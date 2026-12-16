@@ -1,7 +1,7 @@
-# Deploying the Shramko Million Moves
+# Deploying Shramko Million Moves
 
-The site is static: the converter runs in the visitor's browser. The hub serves the built files
-from `dist/` (written by `npm run build`) and a tiny API (feedback, reports, counters, health). Nothing is built on the hub.
+The site is static: the sketches run in the visitor's browser. The hub serves the built files
+from `site/dist/` (written by `npm run build`) and a tiny API (feedback, reports, counters, health). Nothing is built on the hub.
 The hub is shared with other services, so these scripts never touch anything that is not ours.
 
 ## Settings: `deploy/hub.env`
@@ -34,7 +34,7 @@ bash deploy/hub.sh                       # interactive shell
 | `$BASE/incoming/` | uploads in flight (removed after unpacking) |
 | `$MOVES_BACKUPS/moves-predeploy-<UTC>-<id>.tgz` | written before every switch; the newest `MOVES_KEEP_BACKUPS` (10) are kept |
 
-**The release id** is the `sha` in the build's own `release.json`. `web/scripts/post-build.mjs`
+**The release id** is the `sha` in the build's own `release.json`. `the site build`
 writes it as `{"sha": "<12 hex>", "built": "<time>"}`, and it is a content hash of the build. The
 page reads `/release.json`, its error reports carry the same `sha`, and the hub keeps the release
 in `releases/<sha>/`. So all three name the same release.
@@ -52,7 +52,7 @@ Before you start:
 
 - The DNS `A` record for `moves.flyreelstudio.eu` points at the hub.
 - The SSH user can run `docker` and can write `MOVES_BACKUPS`.
-- `dist/` (from `npm run build`) and `api/server.py` exist.
+- `site/dist/` (from `npm run build` in `site/`) and `api/server.py` exist.
 
 1. **Neighbours before.** `python deploy/neighbours.py snap deploy/snapshots/before-init`
    (`deploy/snapshots/` is gitignored).
@@ -86,7 +86,7 @@ Before you start:
 ## Deploying a release
 
 ```bash
-npm run build                    # writes dist/ and dist/release.json
+(cd site && npm run build)       # writes site/dist/ and its release.json
 bash deploy/deploy.sh            # or --check: pack the artifact + read-only preflight, no upload
 ```
 
@@ -206,7 +206,7 @@ python tools/reports/pull.py close R-20261002-0007 --note "fixed in <commit>"
 
 | Script | What it proves |
 |---|---|
-| [`tests/nginx.sh`](tests/nginx.sh) | It runs `nginx -t` on this `nginx.conf` in `nginx:1.29-alpine`, then serves a fake release (behind a symlink) with a fake `moves-api`. It checks: the language redirect (cookie, Accept-Language, query string kept); `/en/` with the exact enforced CSP; the security headers on every kind of response; `.wasm` served as `application/wasm`, immutable and gzipped; dotfiles answering 404; a symlink switch without a reload; the proxy (the real client address, no cookies, body limits, methods); `/api/stats` refused even with a forged `X-Forwarded-For: 127.0.0.1`; the API found again after it is recreated with a new address. |
+| [`tests/nginx.sh`](tests/nginx.sh) | It runs `nginx -t` on this `nginx.conf` in `nginx:1.29-alpine`, then serves a fake release (behind a symlink) with a fake `moves-api`. It checks: the language redirect (cookie, Accept-Language, query string kept); `/en/` with the exact enforced CSP; the security headers on every kind of response; dotfiles answering 404; a symlink switch without a reload; the proxy (the real client address, no cookies, body limits, methods); `/api/stats` refused even with a forged `X-Forwarded-For: 127.0.0.1`; the API found again after it is recreated with a new address. |
 | [`tests/fakehub.sh`](tests/fakehub.sh) | It runs `deploy.sh`, `rollback.sh` and `hub.sh` end to end against a fake hub. That is a local container running the real nginx and this config, plus a `docker` stub; `ssh` is replaced by `docker exec`. It covers: `--init`, then a refused second `--init`; the printed `config.env` command; first, repeat and second deploys; the nginx.conf guard; `--sync-config`, including a broken config; a failed internal check and a failed public check (each puts the previous release back); the lock; pruning; rollback (listing, switching, unknown ids); `--sync-api` (success, a parse error, a failed health check that puts the previous files back); bad `hub.env` files; `--check` making no changes. |
 
 Both need Docker and curl. Run them with `bash deploy/tests/nginx.sh` and

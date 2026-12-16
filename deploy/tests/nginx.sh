@@ -51,8 +51,6 @@ set -e
 r=/srv/releases/aaaaaaaaaaaa
 mkdir -p "$r/en" "$r/es" "$r/pl" "$r/ru" "$r/assets" "$r/.git"
 for l in en es pl ru; do printf "<!doctype html><title>%s</title><script type=module src=/assets/app-1a2b3c.js></script>\n" "$l" > "$r/$l/index.html"; done
-head -c 300000 /dev/urandom > "$r/assets/x.wasm"
-printf "\0asm\1\0\0\0" > "$r/assets/hdr.wasm"
 yes "export const a = 1;" | head -n 400 > "$r/assets/app-1a2b3c.js"
 cp "$r/assets/app-1a2b3c.js" "$r/assets/worker-9f8e.mjs"
 echo "{\"sha\":\"aaaaaaaaaaaa\",\"built\":\"2026-10-02T00:00:00.000Z\"}" > "$r/release.json"
@@ -81,11 +79,13 @@ expect "/ cookie moves_lang=es beats Accept-Language ru" "$(hdr "$(curl -s -D - 
 expect "/ bad cookie moves_lang=xx falls back to Accept-Language pl" "$(hdr "$(curl -s -D - -o /dev/null -H 'Cookie: moves_lang=xx' -H 'Accept-Language: pl' "$URL/")" Location)" "/pl/"
 expect "/?utm_source=x keeps the query" "$(hdr "$(curl -s -D - -o /dev/null "$URL/?utm_source=x")" Location)" "/en/?utm_source=x"
 expect "/ Vary" "$(hdr "$h" Vary)" "Cookie, Accept-Language"
+expect "www host -> 301" "$(code -H "Host: www.moves.flyreelstudio.eu" "$URL/ru/")" 301
+expect "www host -> Location" "$(hdr "$(curl -s -D - -o /dev/null -H "Host: www.moves.flyreelstudio.eu" "$URL/ru/?a=1")" Location)" "https://moves.flyreelstudio.eu/ru/?a=1"
 expect "/en -> 301" "$(code "$URL/en")" 301
 expect "/en -> Location" "$(hdr "$(curl -s -D - -o /dev/null "$URL/en")" Location)" "/en/"
 
 echo "== 5. locale pages and headers"
-CSP_WANT="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://www.googletagmanager.com; worker-src 'self' blob:; connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; img-src 'self' data: blob: https://www.googletagmanager.com https://*.google-analytics.com; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+CSP_WANT="default-src 'self'; script-src 'self'; worker-src 'self' blob:; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 h=$(curl -s -D - -o /dev/null "$URL/en/")
 printf '%s' "$h" | tr -d '\r'
 expect "/en/ status" "$(printf '%s' "$h" | head -n 1 | awk '{print $2}')" 200
@@ -118,7 +118,6 @@ check_headers "/ (302)" "$URL/"
 check_headers "/en (301)" "$URL/en"
 check_headers "/en/ (200)" "$URL/en/"
 check_headers "/assets/app-1a2b3c.js" "$URL/assets/app-1a2b3c.js"
-check_headers "/assets/x.wasm" "$URL/assets/x.wasm"
 check_headers "/release.json" "$URL/release.json"
 check_headers "/healthz" "$URL/healthz"
 check_headers "/.git/config (404)" "$URL/.git/config"
@@ -127,18 +126,11 @@ check_headers "/api/nope (404)" "$URL/api/nope"
 check_headers "/api/stats (403)" "$URL/api/stats"
 check_headers "/api/report GET (403)" "$URL/api/report"
 pp=$(hdr "$(curl -s -D - -o /dev/null "$URL/en/")" Permissions-Policy)
-has "Permissions-Policy allows screen-wake-lock for self" "$pp" "screen-wake-lock=(self)"
 has "Permissions-Policy denies camera" "$pp" "camera=()"
 has "Permissions-Policy denies microphone" "$pp" "microphone=()"
 has "Permissions-Policy denies geolocation" "$pp" "geolocation=()"
 
-echo "== 7. assets, wasm, release.json, healthz"
-h=$(curl -s -D - -o /dev/null -H 'Accept-Encoding: gzip' "$URL/assets/x.wasm")
-printf '%s' "$h" | tr -d '\r'
-expect "x.wasm Content-Type" "$(hdr "$h" Content-Type)" "application/wasm"
-expect "x.wasm Cache-Control" "$(hdr "$h" Cache-Control)" "public, max-age=31536000, immutable"
-expect "x.wasm gzip" "$(hdr "$h" Content-Encoding)" "gzip"
-expect "hdr.wasm (small) Content-Type" "$(hdr "$(curl -s -D - -o /dev/null "$URL/assets/hdr.wasm")" Content-Type)" "application/wasm"
+echo "== 7. assets, release.json, healthz"
 h=$(curl -s -D - -o /dev/null -H 'Accept-Encoding: gzip' "$URL/assets/app-1a2b3c.js")
 expect "app.js Content-Type" "$(hdr "$h" Content-Type)" "application/javascript; charset=utf-8"
 expect "app.js Cache-Control" "$(hdr "$h" Cache-Control)" "public, max-age=31536000, immutable"

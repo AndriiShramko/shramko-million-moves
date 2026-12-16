@@ -2,17 +2,17 @@
 # Ship the built web app (dist/) to the hub and switch to it atomically. Runs on the owner's machine
 # (Git Bash on Windows, or any bash 4+ with ssh, tar, sha256sum, curl). Nothing is built on the hub.
 #
-#   bash deploy/deploy.sh                  # deploy dist/ (npm run build writes it)
+#   bash deploy/deploy.sh                  # deploy site/dist/ (npm run build in site/)
 #   bash deploy/deploy.sh --sync-config    # ... and first put deploy/nginx.conf live (tested, reloaded)
 #   bash deploy/deploy.sh --check          # build the artifact and run the read-only preflight only
 #   bash deploy/deploy.sh --init           # first-time setup of $MOVES_BASE (dirs, compose, nginx, api)
 #   bash deploy/deploy.sh --sync-api       # put api/ live: in place, restart moves-api, health or revert
-# Options: --dist DIR (default dist), --api-dir DIR (default api), --insecure-tls (the public
+# Options: --dist DIR (default site/dist), --api-dir DIR (default api), --insecure-tls (the public
 # check accepts an untrusted certificate: only while the Let's Encrypt STAGING certificate is live).
 #
 # A deploy, in order (any failure stops it; after the switch a failure puts the previous release back):
 #  1. artifact: dist/ copied without dotfiles. The release id is the "sha" of the build's own
-#     release.json (web/scripts/post-build.mjs: a content hash), so the page, its error reports and
+#     release.json (the site build: a content hash), so the page, its error reports and
 #     the hub's releases/<id>/ name the same release. A build without one gets deploy.sh's content
 #     hash and a release.json {sha, built, commit} written for it. dist-<id>.tgz + its sha256.
 #  2. preflight on the hub (read-only): $MOVES_BASE exists, moves-web runs, free disk >= 2 GB and >= 3x
@@ -43,7 +43,7 @@ ROOT="$(cd "$HERE/.." && pwd)"
 MODE=deploy
 SYNC_CONFIG=0
 INSECURE=0
-DIST="$ROOT/dist"
+DIST="$ROOT/site/dist"
 API_DIR="$ROOT/api"
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -68,27 +68,20 @@ trap 'rm -rf "$WORK"' EXIT
 
 # ---------------------------------------------------------------------------------------------
 # step 1: the artifact
-# GA4 guard: each language page must load the measurement id committed in web/src/ga-id.json (in its
-# entry script or a chunk it preloads). A build without it = a site without analytics and without the
-# banner, and nothing else would notice (Drony Bydgoszcz lost 8 days of GA that way). Refuses to ship.
-check_ga() {
-  local rel="$1" ga lang refs r found
-  ga=$(grep -o '"gaId"[[:space:]]*:[[:space:]]*"G-[A-Z0-9]*"' "$ROOT/web/src/ga-id.json" 2>/dev/null | grep -o 'G-[A-Z0-9]*' || true)
-  [[ "$ga" =~ ^G-[A-Z0-9]{6,12}$ ]] || die "REFUSED: no GA measurement id in web/src/ga-id.json"
+# Page guard: every language page exists, and no page loads a script, style or picture from another
+# origin. The CSP would block it anyway, so shipping one means a broken page. Refuses to ship.
+check_pages() {
+  local rel="$1" lang bad
   for lang in en es pl ru; do
     [ -f "$rel/$lang/index.html" ] || die "REFUSED: $lang/index.html is missing from the build"
-    refs=$(grep -oE '<(script[^>]*[[:space:]]src|link[^>]*rel="modulepreload"[^>]*[[:space:]]href)="/?[^"]+\.js"' "$rel/$lang/index.html" | grep -oE '"/?[^"]+\.js"$' | tr -d '"' | sed 's#^/##' || true)
-    found=0
-    for r in $refs; do
-      [ -f "$rel/$r" ] && grep -qF "$ga" "$rel/$r" && found=1
-    done
-    [ "$found" = 1 ] || die "REFUSED: $lang/index.html does not load GA id $ga (scripts: ${refs:-none}). Build with npm run build; nothing was uploaded."
   done
-  say "GA guard: $ga in every language page"
+  bad=$(grep -rlE --include='*.html' '<(script|img|iframe|source|video|audio)[^>]*[[:space:]]src="(https?:)?//' "$rel" || true)
+  [ -z "$bad" ] || die "REFUSED: these pages load something from another origin: $bad"
+  say "page guard: en es pl ru present, nothing loaded from other origins"
 }
 
 build_artifact() {
-  [ -d "$DIST" ] || die "no $DIST: build the web app first (npm run build)"
+  [ -d "$DIST" ] || die "no $DIST: build the site first (npm run build in site/)"
   [ -f "$DIST/en/index.html" ] || die "$DIST/en/index.html is missing: not a complete build"
   mkdir "$WORK/release"
   cp -R "$DIST/." "$WORK/release/"
@@ -107,7 +100,7 @@ build_artifact() {
     source="content hash by deploy.sh (the build wrote no release.json with a sha)"
   fi
   [[ "$ID" =~ ^[0-9a-f]{12}$ ]] || die "could not determine the release id"
-  check_ga "$WORK/release"
+  check_pages "$WORK/release"
   TGZ="$WORK/dist-$ID.tgz"
   tar -czf "$TGZ" -C "$WORK/release" .
   (cd "$WORK" && sha256sum "dist-$ID.tgz" > "dist-$ID.tgz.sha256")

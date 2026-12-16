@@ -23,9 +23,9 @@ services:
       # replaced by a new inode is only seen after `docker restart moves-web`
       - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
     environment:
-      VIRTUAL_HOST: moves.flyreelstudio.eu
+      VIRTUAL_HOST: moves.flyreelstudio.eu,www.moves.flyreelstudio.eu
       VIRTUAL_PORT: "80"
-      LETSENCRYPT_HOST: moves.flyreelstudio.eu
+      LETSENCRYPT_HOST: moves.flyreelstudio.eu,www.moves.flyreelstudio.eu
       LETSENCRYPT_EMAIL: zmei116@gmail.com
     networks: [web-proxy, moves-internal]
     mem_limit: 96m
