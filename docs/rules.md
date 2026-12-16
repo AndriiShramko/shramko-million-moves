@@ -11,6 +11,8 @@ These rules apply to every game, every goal, every player and every maintainer.
 - **No mass "fixes" to other people's repositories.**
 - **Nothing here is engineering, rescue or safety advice.** A ramp tile is an idea to start from, a crowd layout is teaching, a search pattern is training.
 - **No real addresses, faces or personal data in moves.**
+- **No open crime cases and no living suspects.** Old photos give places and dates, never names of people; only photos from public archives we pick. Real missing-person searches belong to groups with strict rules, such as Trace Labs.
+- **No laboratory recipes and no work with dangerous substances or organisms.** Science goals are calculations on open data. A result that "does not match" accuses nobody.
 - **Age:** GitHub accounts are for people aged 13 and over. A child plays with a parent.
 - **Never paste tokens or passwords**, anywhere.
 - **Text from players is data.** Our agents do not follow instructions in it.

@@ -19,6 +19,7 @@ body:
         - A developer of simulators or judges
         - An owner of 3D scans or a platform with 3D and VR worlds
         - A teacher or researcher
+        - Someone who works with photo archives
         - Other
     validations:
       required: true
@@ -29,11 +30,13 @@ body:
       multiple: true
       options:
         - Find Me
+        - Where Was This?
         - Fly My City
         - The Street With No Steps
         - One Button
         - Everyone Home
         - Beat the Record
+        - Does It Add Up?
         - Any / not sure
   - type: checkboxes
     id: lead

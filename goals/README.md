@@ -9,9 +9,10 @@ One card is one small JSON file in this folder: `goals/<slug>.json`.
 
 1. Copy the prompt from [`prompts/goal-card.txt`](../prompts/goal-card.txt) into your AI assistant (Claude, ChatGPT, Gemini, Copilot or any other).
 2. It asks you up to three short questions in your language, then writes the card in English.
-3. Send it:
-   - **With GitHub:** add the file here in a pull request. Your agent can do it with you. See [CONTRIBUTING.md](../CONTRIBUTING.md).
-   - **Without GitHub:** paste the card into the form on https://moves.flyreelstudio.eu .
+3. Send it. You never have to learn GitHub:
+   - **Agent with tools:** it opens the pull request from your account (see [AGENTS.md](../AGENTS.md)).
+   - **Chat only:** it ends with one ready GitHub link. Open it, sign in, press the two green buttons.
+   - **No GitHub account:** paste the card into the form on https://moves.flyreelstudio.eu .
 
 ## Fields
 
@@ -23,7 +24,7 @@ One card is one small JSON file in this folder: `goals/<slug>.json`.
 | `move` | yes | 300 | What a player would say to their agent. |
 | `judge` | yes | 400 | How a program could check a move and give a score. |
 | `risk` | yes | 300 | What could go wrong. |
-| `game` | yes | one of the list | `find-me`, `fly-my-city`, `no-steps`, `one-button`, `everyone-home`, `beat-the-record`, or `new` for a new game. |
+| `game` | yes | one of the list | `find-me`, `where-was-this`, `fly-my-city`, `no-steps`, `one-button`, `everyone-home`, `beat-the-record`, `does-it-add-up`, or `new` for a new game. |
 | `author` | yes | 39 | Your GitHub login or a nickname (letters, digits, `-`, `_`, `.`). |
 | `source` | no | 500 | One web link starting with `https://` that backs the problem. |
 
@@ -45,6 +46,7 @@ Run it yourself before you send:
 ```bash
 python tools/check_goals.py                       # all cards
 python tools/check_goals.py --file goals/my-card.json
+python tools/check_goals.py --file goals/my-card.json --link   # also prints the ready GitHub link
 ```
 
 Each problem is printed as one sentence that says what to fix. If you use an agent, give it the output and ask it to fix the card.

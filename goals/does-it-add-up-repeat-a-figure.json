@@ -1,0 +1,10 @@
+{
+  "title": "Repeat one figure of a paper from its open data",
+  "who": "Students, teachers and scientists who want to know which results were repeated by strangers",
+  "problem": "Many papers publish open data and code, but few results are ever run again by someone else. A reader cannot easily tell which numbers have been repeated.",
+  "move": "Take the open data of this biology paper, repeat figure 2, and tell me in plain words if it matches.",
+  "judge": "The program compares the player's number with the published one, with the allowed error written down before the player starts.",
+  "risk": "Slow and hard for a beginner. Does not match is not wrong, and nobody may be accused. Start with papers whose authors invite it. Open data only: no lab recipes, nothing medical.",
+  "game": "does-it-add-up",
+  "author": "AndriiShramko"
+}

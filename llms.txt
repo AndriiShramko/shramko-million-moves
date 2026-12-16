@@ -5,12 +5,12 @@
 ## Status
 - Idea and first sketches, December 2026. No game has been released. The team is choosing what to build.
 - The only playable thing is a small sketch of idea 1 in the browser; nothing it does is saved.
-- What a person can do today: write a goal card with their own AI assistant and send it as a pull request or through the form on the site.
+- What a person can do today: write a goal card with their own AI assistant. No GitHub knowledge needed: an agent with tools opens the pull request; a chat-only agent gives one prefilled link https://github.com/AndriiShramko/shramko-million-moves/new/main/goals?filename=<slug>.json&value=<percent-encoded JSON>; without an account, the form on the site.
 
 ## Key facts
 - A move is data, never code. An open, deterministic judge replays it and gives a score: judge(move, seed) -> score, replay.
 - Play first, sign in later. A kept move becomes the player's own commit in the public repo.
-- Six candidate ideas: Find Me (drone search patterns), Fly My City (drone tracks in scanned cities), The Street With No Steps (wheelchair ways past real barriers), One Button (one-switch games), Everyone Home (crowd leaving an event; teaching only), Beat the Record (open mathematical records).
+- Eight candidate ideas: Find Me (drone search patterns), Where Was This? (places in old archive photos, never people), Fly My City (drone tracks in scanned cities), The Street With No Steps (wheelchair ways past real barriers), One Button (one-switch games), Everyone Home (crowd leaving an event; teaching only), Beat the Record (open mathematical records), Does It Add Up? (repeat a published number from open data).
 - A goal enters a game only if a program can judge it, a wrong answer cannot hurt anyone, and a real person or group says "I would use this".
 - First number shown: results used by real people. Second: real people whose own move passed the judge. No prizes for quantity.
 - Licences: code and texts MIT; goal cards and moves CC0-1.0.

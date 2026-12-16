@@ -24,7 +24,19 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DIR = ROOT / "goals"
 
-GAMES = ("find-me", "fly-my-city", "no-steps", "one-button", "everyone-home", "beat-the-record", "new")
+GAMES = ("find-me", "where-was-this", "fly-my-city", "no-steps", "one-button", "everyone-home",
+         "beat-the-record", "does-it-add-up", "new")
+
+# GitHub's own prefilled "new file" page: opening it makes the fork and the pull request for the player.
+NEW_FILE_URL = "https://github.com/AndriiShramko/shramko-million-moves/new/main/goals"
+LINK_MAX = 5000  # longer links are cut by some browsers and chats; such cards go through the site form
+
+
+def new_file_link(filename: str, card_text: str) -> str:
+    """The prefilled GitHub link: ?filename=<slug>.json&value=<card>, both percent-encoded."""
+    from urllib.parse import quote
+    value = json.dumps(json.loads(card_text), ensure_ascii=False, indent=2) + "\n"
+    return f"{NEW_FILE_URL}?filename={quote(filename, safe='')}&value={quote(value, safe='')}"
 
 # field -> maximum length in characters; all of them are required except "source"
 LIMITS = {
@@ -225,7 +237,12 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Check goal cards (goals/*.json).")
     ap.add_argument("--dir", type=Path, default=DEFAULT_DIR, help="folder with the cards (default: goals/)")
     ap.add_argument("--file", type=Path, help="check one card; its title is also compared with the cards in --dir")
+    ap.add_argument("--link", action="store_true",
+                    help="with --file: if the card passes, print GitHub's prefilled new-file link for it")
     a = ap.parse_args(argv)
+    if a.link and not a.file:
+        print("--link needs --file.", file=sys.stderr)
+        return 2
     if a.file:
         if not a.file.is_file():
             print(f"No such file: {a.file}", file=sys.stderr)
@@ -241,7 +258,16 @@ def main(argv: list[str] | None = None) -> int:
         if not files:
             print(f"No .json cards found in {a.dir}.", file=sys.stderr)
             return 2
-    return 1 if run(files, others) else 0
+    if run(files, others):
+        return 1
+    if a.link:
+        url = new_file_link(a.file.name, a.file.read_text(encoding="utf-8-sig"))
+        if len(url) > LINK_MAX:
+            print(f"The link would be {len(url)} characters (limit {LINK_MAX}). Send this card through the form "
+                  "on https://moves.flyreelstudio.eu instead.")
+            return 1
+        print(url)
+    return 0
 
 
 if __name__ == "__main__":

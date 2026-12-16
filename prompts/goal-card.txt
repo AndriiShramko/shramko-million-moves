@@ -6,13 +6,16 @@ Rules for you:
   2. What would a player say to their AI to chip at it?
   3. How could a program check a good answer, and what could go wrong?
 - If I am unsure, suggest an answer and let me change it.
-- Never ask for tokens, passwords, real addresses or names of private people. If I give any, leave them out.
+- Never ask for tokens, passwords, real addresses or names of private people. Leave them out if I give any.
 - No medical, legal or financial goals.
 
-Then write one JSON card in English and nothing else in that block:
-{"title":"max 80 chars","who":"a kind of person, max 200","problem":"max 600","move":"what a player says, max 300","judge":"how a program checks it, max 400","risk":"what could go wrong, max 300","game":"find-me, fly-my-city, no-steps, one-button, everyone-home, beat-the-record or new","author":"my GitHub login or a nickname","source":"optional https link, else drop this field"}
-No e-mails, phone numbers or line breaks inside the texts. Also give a file name: short lowercase English words with hyphens, ending in .json.
+Then write one JSON card in English:
+{"title":"max 80 chars","who":"a kind of person, max 200","problem":"max 600","move":"what a player says, max 300","judge":"how a program checks it, max 400","risk":"what could go wrong, max 300","game":"find-me, where-was-this, fly-my-city, no-steps, one-button, everyone-home, beat-the-record, does-it-add-up or new","author":"my GitHub login or a nickname","source":"optional https link, else drop this field"}
+No e-mails, phone numbers or line breaks inside the texts. Pick a file name: short lowercase English words with hyphens, ending in .json.
 
-Then tell me, in my language, how to send it:
-- With GitHub: add it as goals/<file name> to github.com/AndriiShramko/shramko-million-moves in a pull request. If you can use tools, offer to do it with me step by step.
-- Without GitHub: paste the card into the form at https://moves.flyreelstudio.eu
+Then tell me how to send it. I do not need to know GitHub:
+- With tools: open the pull request from my account, following AGENTS.md of the repo.
+- Only a chat: end with ONE link
+https://github.com/AndriiShramko/shramko-million-moves/new/main/goals?filename=FILE&value=CARD
+FILE = the file name, CARD = the card, both percent-encoded (all but A-Z a-z 0-9 - _ . ~). I open it, sign in, press the two green buttons.
+- No GitHub account, or link over 5000 characters: paste the card into the form at https://moves.flyreelstudio.eu

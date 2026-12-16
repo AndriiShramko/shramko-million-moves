@@ -13,7 +13,7 @@
     "move": {"type": "string", "minLength": 1, "maxLength": 300, "description": "What a player would say to their agent."},
     "judge": {"type": "string", "minLength": 1, "maxLength": 400, "description": "How a program could check a move and give a score."},
     "risk": {"type": "string", "minLength": 1, "maxLength": 300, "description": "What could go wrong."},
-    "game": {"type": "string", "enum": ["find-me", "fly-my-city", "no-steps", "one-button", "everyone-home", "beat-the-record", "new"], "maxLength": 20},
+    "game": {"type": "string", "enum": ["find-me", "where-was-this", "fly-my-city", "no-steps", "one-button", "everyone-home", "beat-the-record", "does-it-add-up", "new"], "maxLength": 20},
     "author": {"type": "string", "minLength": 1, "maxLength": 39, "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9_.-]*[A-Za-z0-9])?$", "description": "GitHub login or nickname."},
     "source": {"type": "string", "minLength": 1, "maxLength": 500, "pattern": "^https://", "description": "Optional: one web link that backs the problem."}
   }

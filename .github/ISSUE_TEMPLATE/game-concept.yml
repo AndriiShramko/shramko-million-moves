@@ -1,12 +1,12 @@
 name: A new game or a better idea
-description: Propose a new game, a change to one of the six ideas, or argue that another idea should go first.
+description: Propose a new game, a change to one of the eight ideas, or argue that another idea should go first.
 title: "Idea: "
 labels: ["idea"]
 body:
   - type: markdown
     attributes:
       value: |
-        The six ideas are in `docs/ideas.md`. Honest criticism is as welcome as new ideas.
+        The eight ideas are in `docs/ideas.md`. Honest criticism is as welcome as new ideas.
   - type: input
     id: hook
     attributes:

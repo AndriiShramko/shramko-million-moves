@@ -192,7 +192,75 @@ class Folder(Base):
         self.assertEqual(self.run_main("--dir", str(self.dir))[0], 2)  # empty folder
 
 
+class Link(Base):
+    """The prefilled GitHub link must carry the exact card and file name through percent-encoding."""
+
+    def decode(self, url: str) -> tuple[str, str, dict]:
+        from urllib.parse import parse_qs, urlsplit
+        u = urlsplit(url)
+        self.assertEqual(f"{u.scheme}://{u.netloc}{u.path}", cg.NEW_FILE_URL)
+        q = parse_qs(u.query, keep_blank_values=True, strict_parsing=True)
+        self.assertEqual(sorted(q), ["filename", "value"])
+        return q["filename"][0], q["value"][0], json.loads(q["value"][0])
+
+    def test_round_trip_with_awkward_characters(self):
+        card = self.changed(problem='Quotes " & ampersand + plus # hash % percent ? / = ; Zürich, Łódź, 東京 — dash',
+                            source="https://example.org/a?b=1&c=2#d")
+        p = self.put("awkward-card.json", card)
+        url = cg.new_file_link(p.name, p.read_text(encoding="utf-8"))
+        for ch in ' "&+#{}\n':
+            self.assertNotIn(ch, url.split("&value=", 1)[1], repr(ch))
+        name, value, data = self.decode(url)
+        self.assertEqual(name, "awkward-card.json")
+        self.assertEqual(data, card)
+        # negative control: a naive link (no encoding) loses the text after "&" and "#"
+        naive = f"{cg.NEW_FILE_URL}?filename={p.name}&value={json.dumps(card, ensure_ascii=False)}"
+        from urllib.parse import parse_qs, urlsplit
+        broken = parse_qs(urlsplit(naive).query).get("value", [""])[0]
+        self.assertNotEqual(broken, json.dumps(card, ensure_ascii=False))
+
+    def test_cli_prints_link_only_for_a_good_card(self):
+        p = self.put("good-card.json")
+        out = io.StringIO()
+        old, sys.stdout = sys.stdout, out
+        try:
+            code = cg.main(["--file", str(p), "--dir", str(self.dir), "--link"])
+        finally:
+            sys.stdout = old
+        self.assertEqual(code, 0)
+        url = out.getvalue().strip().splitlines()[-1]
+        self.assertEqual(self.decode(url)[2], GOOD)
+        bad = self.put("bad-card.json", self.changed(game="chess"))
+        out = io.StringIO()
+        old, sys.stdout = sys.stdout, out
+        try:
+            code = cg.main(["--file", str(bad), "--dir", str(self.dir), "--link"])
+        finally:
+            sys.stdout = old
+        self.assertEqual(code, 1)
+        self.assertNotIn("https://github.com", out.getvalue())
+
+    def test_repo_cards_fit_in_a_link(self):
+        for p in cg.collect(ROOT / "goals"):
+            url = cg.new_file_link(p.name, p.read_text(encoding="utf-8"))
+            self.assertLess(len(url), cg.LINK_MAX, p.name)
+            self.assertEqual(self.decode(url)[2], json.loads(p.read_text(encoding="utf-8")))
+
+
 class RepoCards(unittest.TestCase):
+    def test_prompt_is_short_and_lists_every_game(self):
+        text = (ROOT / "prompts" / "goal-card.txt").read_text(encoding="utf-8")
+        self.assertLess(len(text), 1800)
+        for g in cg.GAMES:
+            self.assertIn(g, text)
+        self.assertIn(cg.NEW_FILE_URL + "?filename=", text)
+
+    def test_readme_holds_the_same_prompt(self):
+        prompt = (ROOT / "prompts" / "goal-card.txt").read_text(encoding="utf-8").strip()
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn(prompt, readme)
+
+
     def test_repo_cards_pass(self):
         files = cg.collect(ROOT / "goals")
         self.assertGreaterEqual(len(files), 4)

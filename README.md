@@ -9,6 +9,14 @@ Site: **https://moves.flyreelstudio.eu**
 
 Tell your AI what to do. A million moves, one open game.
 
+## You never have to learn GitHub
+
+You talk to your agent like a player. It does the paperwork. Three ways to keep a move or a card, easiest first:
+
+1. **Your agent has tools** (Claude Code, Codex, Copilot, Cursor and others): say "Send my card to Million Moves". It reads [AGENTS.md](AGENTS.md) and opens the pull request from your account.
+2. **Your agent is only a chat:** the prompt below makes it end with one ready link. Open it, sign in to GitHub, press the two green buttons. GitHub makes your copy (a "fork") and the pull request by itself.
+3. **No GitHub account at all:** paste the card into the form on https://moves.flyreelstudio.eu . The card is used and your nickname is printed on it. To appear in GitHub's own list of contributors you need a GitHub account (free, for people aged 13 and over); we never create one for you and never invent commit authors.
+
 ## How a move works
 
 1. You see a goal, and something already moves on the screen.
@@ -20,21 +28,25 @@ Tell your AI what to do. A million moves, one open game.
 
 Play first, sign in later. There will be ready-made moves for people with no agent, a paste box that accepts messy text, and a file in the repo for people who live in a terminal.
 
-## The six ideas
+## The eight ideas
 
-We will not build all six. We want to test the most promising ones cheaply and keep what people really use.
+We will not build all eight. We want to test the most promising ones cheaply and keep what people really use. We would test Find Me first and Where Was This? second.
 ★ = we think it can spread fastest.
 
 | Idea | What you say to your agent | Who it helps | Honest weak spot |
 |---|---|---|---|
-| ★ **Find Me** — "Someone is lost in the mountains. Your drones have 20 minutes." (we would test it first) | "Two drones along the trail, three in a growing spiral from the last phone signal." | Volunteer drone rescuers: an open library of search patterns compared on identical cases, and a trainer. | Without detection odds (camera, height, trees) it is a toy; no rescue team has tried it yet. |
+| ★ **Find Me** — "Someone is lost in the mountains. Your drones have 20 minutes." | "Two drones along the trail, three in a growing spiral from the last phone signal." | Volunteer drone rescuers: an open library of search patterns compared on identical cases, and a trainer. | Without detection odds (camera, height, trees) it is a toy; no rescue team has tried it yet. |
+| ★ **Where Was This?** — "An old photo. No name, no place. You are the detective." | "Look at the shop sign, the tram and the hills. Which town could this be? Show me two clues that agree." | Museums, family archives and Wikimedia Commons, which holds more than 4,200 pictures of buildings nobody has named in one category alone. | Agents may know famous photos by heart and sound sure when they are wrong, so we score the clues, not the confidence. |
 | ★ **Fly My City** — "Build a drone track inside a real scanned city. Pilots fly it tonight." | "Start under the bridge, dive through the arch, three gates along the river, finish on the roof." | Drone pilots get free training tracks the same day; small museums and towns get open flythrough clips. | Needs good scans and the simulator; first players are mostly drone people. |
 | ★ **The Street With No Steps** — "One street for the whole world. Everyone adds one tile. No steps allowed." | "Here is the three-step entrance of my clinic. Make a way in for a wheelchair, cheap, from plywood." | Shows real barriers people met and many ways past each one. Ideas to start from, not building plans. | After tile 50 every answer may be the same ramp. |
 | **One Button** — "Games anyone can play with one button, a look or a sound." | "A frog that jumps between lily pads, slower every time I miss." | People who can press only one switch, or who play by ear. | Free one-switch game libraries exist already; we will not start without a switch user or a therapist on the team. |
 | **Everyone Home** — "The concert is over. 5,000 people, 4 doors. Get everyone home." | "Close door 2 for cars, arrows to the river side, let families leave first." | Event teams and students see which layouts cause a crush. Teaching only, never a safety plan. | Agents will look for holes in the simulator; somebody may take a game for a calculation. |
 | **Beat the Record** — "Every unsolved record is a monster. Hit it." | "Pack 26 circles into the square. Start from a honeycomb and shake it." | Checked new results for open tables of mathematics. | Laboratories with big computers win most bosses; an event for squads, not the front door. |
+| **Does It Add Up?** — "A science paper is a locked box. Run it again and see if the same number comes out." | "Take the open data of this biology paper, repeat figure 2, and tell me in plain words if it matches." | Students, teachers and scientists who want to know which results were repeated by strangers. | Slow and hard for a beginner; "does not match" is not "wrong", and nobody may be accused. |
 
-All six in full, with the judge of each, our estimate and the ideas on the bench: [docs/ideas.md](docs/ideas.md).
+Real crimes and missing people: the detective feeling is in (Where Was This?, Find Me); open murder cases and living suspects are out. More in [docs/ideas.md](docs/ideas.md#real-crimes-our-answer).
+
+All eight in full, with the judge of each, our estimate and the ideas on the bench: [docs/ideas.md](docs/ideas.md).
 
 ## Make your first move now
 
@@ -42,7 +54,7 @@ Move zero is a **goal card**: a small real problem you know, written so a progra
 
 1. Copy the prompt below into your AI assistant.
 2. Answer up to three short questions, in your own language.
-3. Send the card it writes: with GitHub as a pull request (your agent can help), or paste it into the form on https://moves.flyreelstudio.eu .
+3. Send the card the way your agent tells you: it opens the pull request itself, or gives you one ready link to open, or you paste the card into the form on https://moves.flyreelstudio.eu .
 
 ```text
 Help me write one goal card for Shramko Million Moves, an open game where a move is a prompt and a program scores it: https://moves.flyreelstudio.eu
@@ -53,16 +65,19 @@ Rules for you:
   2. What would a player say to their AI to chip at it?
   3. How could a program check a good answer, and what could go wrong?
 - If I am unsure, suggest an answer and let me change it.
-- Never ask for tokens, passwords, real addresses or names of private people. If I give any, leave them out.
+- Never ask for tokens, passwords, real addresses or names of private people. Leave them out if I give any.
 - No medical, legal or financial goals.
 
-Then write one JSON card in English and nothing else in that block:
-{"title":"max 80 chars","who":"a kind of person, max 200","problem":"max 600","move":"what a player says, max 300","judge":"how a program checks it, max 400","risk":"what could go wrong, max 300","game":"find-me, fly-my-city, no-steps, one-button, everyone-home, beat-the-record or new","author":"my GitHub login or a nickname","source":"optional https link, else drop this field"}
-No e-mails, phone numbers or line breaks inside the texts. Also give a file name: short lowercase English words with hyphens, ending in .json.
+Then write one JSON card in English:
+{"title":"max 80 chars","who":"a kind of person, max 200","problem":"max 600","move":"what a player says, max 300","judge":"how a program checks it, max 400","risk":"what could go wrong, max 300","game":"find-me, where-was-this, fly-my-city, no-steps, one-button, everyone-home, beat-the-record, does-it-add-up or new","author":"my GitHub login or a nickname","source":"optional https link, else drop this field"}
+No e-mails, phone numbers or line breaks inside the texts. Pick a file name: short lowercase English words with hyphens, ending in .json.
 
-Then tell me, in my language, how to send it:
-- With GitHub: add it as goals/<file name> to github.com/AndriiShramko/shramko-million-moves in a pull request. If you can use tools, offer to do it with me step by step.
-- Without GitHub: paste the card into the form at https://moves.flyreelstudio.eu
+Then tell me how to send it. I do not need to know GitHub:
+- With tools: open the pull request from my account, following AGENTS.md of the repo.
+- Only a chat: end with ONE link
+https://github.com/AndriiShramko/shramko-million-moves/new/main/goals?filename=FILE&value=CARD
+FILE = the file name, CARD = the card, both percent-encoded (all but A-Z a-z 0-9 - _ . ~). I open it, sign in, press the two green buttons.
+- No GitHub account, or link over 5000 characters: paste the card into the form at https://moves.flyreelstudio.eu
 ```
 
 The same prompt as a file: [prompts/goal-card.txt](prompts/goal-card.txt). What a card must contain: [goals/README.md](goals/README.md).
@@ -71,7 +86,7 @@ The same prompt as a file: [prompts/goal-card.txt](prompts/goal-card.txt). What 
 
 - **No AI agent?** Open https://moves.flyreelstudio.eu , press "I would play this" on the idea you like, or write your problem in plain words in the form. Someone else's agent can turn it into a card.
 - **Have an opinion?** Comment in the issue of an idea: what is wrong with it, who would really use it, what is a cheaper test.
-- **Know the problem from inside?** Drone rescuers, switch users, parents of wheelchair users, event crews, teachers: a short "I would use this" or "this would not help us, because..." is worth more than code right now.
+- **Know the problem from inside?** Drone rescuers, switch users, parents of wheelchair users, event crews, teachers, archivists, scientists: a short "I would use this" or "this would not help us, because..." is worth more than code right now.
 - **Developer?** Start with [CONTRIBUTING.md](CONTRIBUTING.md#developer-path) and [docs/architecture.md](docs/architecture.md). The first code to write is a judge: `judge(move, seed) -> score, replay`. Run the checks with `python tools/check_goals.py` and `python -m unittest discover -s tools/tests`.
 - **Coding agent working for someone?** Read [AGENTS.md](AGENTS.md) and [AGENT_SETUP.md](AGENT_SETUP.md).
 - **Like the direction?** Star the repo. That is all it is: a way to say so. No reward, nothing in exchange.
@@ -99,9 +114,9 @@ Milestones: 100, 1,000, 10,000, then more than 30,000 people, which would pass e
 
 - **What can I do with my AI subscription that helps other people?** Make a move in a game whose result is checked by a program and can be used by real people. Today: write a goal card.
 - **Can I contribute to open source if I cannot code?** Yes. A goal card is a small JSON file your agent writes for you. You can also send it through the form on the site with no GitHub account.
-- **How do I make my first pull request with the help of ChatGPT or Claude?** Paste the goal-card prompt, then ask your agent to walk you through the pull request step by step. [CONTRIBUTING.md](CONTRIBUTING.md) has the steps.
+- **How do I make my first pull request with the help of ChatGPT or Claude?** Paste the goal-card prompt. A chat gives you one ready GitHub link: open it, sign in, press two green buttons. An agent with tools opens the pull request for you. You never have to learn git.
+- **Can a game help name old photos or check science papers?** Those are two of the ideas: Where Was This? (places in old archive photos, never people) and Does It Add Up? (repeat a published number from open data). Neither exists yet.
 - **Is there a game where AI agents solve real problems?** We searched and did not find one where non-programmers' agents make checked contributions to one shared public repo. That is not proof that none exists. This project is an attempt, and it is at the idea stage.
-- **How can a drone pilot help search and rescue with a game?** Find Me would compare search patterns on identical cases; Fly My City would make practice tracks. Neither exists yet, and neither is rescue advice.
 - **How is AI-made junk kept out?** A machine judge comes first, no prizes for quantity, moves are data and never code, and maintainers merge in batches. See [docs/rules.md](docs/rules.md).
 - **Can my platform embed or fork this?** The plan is one small core plus one folder per game, under MIT, so a platform with 3D and VR worlds can take a folder and run it at home. See [docs/architecture.md](docs/architecture.md).
 - **What happened to games like Foldit and Twitch Plays Pokemon, and what do we learn?** See [docs/what-others-tried.md](docs/what-others-tried.md).
@@ -110,6 +125,7 @@ Milestones: 100, 1,000, 10,000, then more than 30,000 people, which would pass e
 
 - Players who pay for an AI assistant.
 - People who live with a problem a game could chip at: drone rescuers, switch users, parents of wheelchair users, event crews, teachers.
+- People who care for photo archives, and scientists who publish open data and would invite a repeat.
 - Game designers.
 - People who write simulators and judges.
 - Owners of 3D scans and VR platforms.
@@ -117,7 +133,7 @@ Milestones: 100, 1,000, 10,000, then more than 30,000 people, which would pass e
 
 ## More
 
-- [docs/ideas.md](docs/ideas.md): the six ideas in full, Squad Fight, the bench, our estimate.
+- [docs/ideas.md](docs/ideas.md): the eight ideas in full, Squad Fight, the bench, our estimate.
 - [docs/what-others-tried.md](docs/what-others-tried.md): what similar projects did, and the lesson from each.
 - [docs/architecture.md](docs/architecture.md): one small core, many games.
 - [docs/experiments.md](docs/experiments.md): the tests before building big, with pass and stop lines.

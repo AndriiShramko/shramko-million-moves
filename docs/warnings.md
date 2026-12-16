@@ -7,6 +7,8 @@ Read this before you rely on anything here.
 - **Not released.** Idea and first sketches, December 2026. No game has been released. The sketch of idea 1 on the site saves nothing.
 - **Not rescue advice.** Find Me and Fly My City are training and comparison ideas. No rescue team has tried Find Me. Without detection odds (camera, height, trees) the search game is a toy.
 - **Not a building plan.** A tile in The Street With No Steps is an idea to start from. Ask a qualified person before you build anything.
+- **Not an identification service.** Where Was This? names places, never people. A closed case is checked by a human before anything is offered to an archive; no agent edits Wikimedia Commons.
+- **Not a verdict on science.** In Does It Add Up?, "does not match" is not "wrong" and accuses nobody.
 - **Not a safety plan.** Everyone Home is for teaching. A game is not a calculation of a real venue.
 - **Not medical, legal or financial advice** of any kind. Such goals are not accepted.
 - **Not a promise of dates.** We publish no release dates. The "first version" times in [ideas.md](ideas.md) are rough estimates of work, not plans.

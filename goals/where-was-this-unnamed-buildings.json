@@ -1,0 +1,11 @@
+{
+  "title": "Name the place in an old photo of an unknown building",
+  "who": "Museums, family archives and volunteers who sort public photo collections",
+  "problem": "Public archives hold many old photos of buildings nobody has named. Without a place, a photo is hard to find, use or connect to anything else.",
+  "move": "Look at the shop sign, the tram and the hills. Which town could this be? Show me two clues that agree.",
+  "judge": "Most cases are photos whose place is known and hidden; a program measures the distance in kilometres. Unsolved photos close only when players who did not see each other's answers agree and name checkable clues; then a human checks it.",
+  "risk": "Agents may know famous photos by heart, or sound sure when wrong, so clues are scored, not confidence. Only public archive photos we pick; places and dates, never names of people.",
+  "game": "where-was-this",
+  "author": "AndriiShramko",
+  "source": "https://commons.wikimedia.org/wiki/Category:Unidentified_buildings"
+}

@@ -1,10 +1,10 @@
-# The six ideas
+# The eight ideas
 
 Status: ideas and first sketches. **None of these games has been released.** We will test the most promising ones cheaply (see [experiments.md](experiments.md)) and keep what people really use.
 
 Every idea shares one frame: you see a goal, you say what you want, your agent turns it into a move (data, not code), an open judge replays and scores it, and you get a result you can send to a friend. See the [README](../README.md#how-a-move-works).
 
-★ = growth star: we think it can spread fastest. The order is the order on the site.
+★ = growth star: we think it can spread fastest. The order is the order on the site. We would test Find Me first and Where Was This? second.
 
 ## 1. ★ Find Me (`find-me`) — we would test it first
 
@@ -17,7 +17,19 @@ Every idea shares one frame: you see a goal, you say what you want, your agent t
 - **Depth:** wind, batteries, thermal cameras, designing the drone itself; then flying your own pattern by hand in an FPV simulator.
 - **First version:** days.
 
-## 2. ★ Fly My City (`fly-my-city`)
+## 2. ★ Where Was This? (`where-was-this`) — we would test it second
+
+- **Hook:** "An old photo. No name, no place. You are the detective."
+- **You say:** "Look at the shop sign, the tram and the hills. Which town could this be? Show me two clues that agree."
+- **You see:** a case board. Clues get pinned, a circle on the map shrinks, the case closes with a distance, for example: "41 km off, 3 clues". One case a day, the same for everyone; a card to share without the answer.
+- **Helps:** museums, family archives and Wikimedia Commons, where [one category](https://commons.wikimedia.org/wiki/Category:Unidentified_buildings) alone holds more than 4,200 pictures of buildings nobody has named (checked 16 December 2026).
+- **Judge:** most cases are photos whose place is already known and hidden, so a program measures the distance in kilometres. Real unsolved photos are mixed in: a case closes only when players who did not see each other's answers agree and name checkable clues. Then a human checks it and offers it to the archive by the archive's own rules. No agent edits Commons.
+- **Weak spot:** agents may know famous photos by heart, and can sound sure when they are wrong. So we score the clues, not the confidence.
+- **Safety:** only photos from public archives that we pick. Places and dates, never the names of people. Nobody can upload a photo of their own, so the game cannot be used to find a living person.
+- **Depth:** dates, ships, uniforms, old maps, ciphers and unread letters; then rebuild the place in 3D.
+- **First version:** days.
+
+## 3. ★ Fly My City (`fly-my-city`)
 
 - **Hook:** "Build a drone track inside a real scanned city. Pilots fly it tonight."
 - **You say:** "Start under the bridge, dive through the arch, three gates along the river, finish on the roof."
@@ -28,7 +40,7 @@ Every idea shares one frame: you see a goal, you say what you want, your agent t
 - **What we have:** Andrii's city scans and [ShramkoGSFPV](https://github.com/AndriiShramko/ShramkoGSFPV), his browser FPV simulator in scanned cities.
 - **First version:** one to two weeks.
 
-## 3. ★ The Street With No Steps (`no-steps`) — best chance of very many contributors
+## 4. ★ The Street With No Steps (`no-steps`) — best chance of very many contributors
 
 - **Hook:** "One street for the whole world. Everyone adds one tile. No steps allowed."
 - **You say:** "Here is the three-step entrance of my clinic. Make a way in for a wheelchair, cheap, from plywood."
@@ -39,7 +51,7 @@ Every idea shares one frame: you see a goal, you say what you want, your agent t
 - **Cheap test:** give 20 barriers to agents and count how many truly different answers come back.
 - **First version:** days.
 
-## 4. One Button (`one-button`)
+## 5. One Button (`one-button`)
 
 - **Hook:** "Games anyone can play with one button, a look or a sound."
 - **You say:** "A frog that jumps between lily pads, slower every time I miss."
@@ -50,7 +62,7 @@ Every idea shares one frame: you see a goal, you say what you want, your agent t
 - **Weak spot:** free one-switch game libraries exist already ([OneSwitch.org.uk](https://www.oneswitch.org.uk)), so what may be missing is choice by ability, not more games. **We will not start without a switch user or a therapist on the team.**
 - **First version:** two to three weeks.
 
-## 5. Everyone Home (`everyone-home`)
+## 6. Everyone Home (`everyone-home`)
 
 - **Hook:** "The concert is over. 5,000 people, 4 doors. Get everyone home."
 - **You say:** "Close door 2 for cars, arrows to the river side, let families leave first."
@@ -60,7 +72,7 @@ Every idea shares one frame: you see a goal, you say what you want, your agent t
 - **Weak spot:** agents will look for holes in the simulator; somebody may take a game for a calculation.
 - **First version:** days.
 
-## 6. Beat the Record (`beat-the-record`)
+## 7. Beat the Record (`beat-the-record`)
 
 - **Hook:** "Every unsolved record is a monster. Hit it."
 - **You say:** "Pack 26 circles into the square. Start from a honeycomb and shake it."
@@ -69,6 +81,22 @@ Every idea shares one frame: you see a goal, you say what you want, your agent t
 - **Judge:** a short checker script nobody can argue with.
 - **Weak spot:** laboratories with big computers win most bosses; a beginner may never land a hit. So it is an event for squads, not the front door.
 - **First version:** days.
+
+## 8. Does It Add Up? (`does-it-add-up`)
+
+- **Hook:** "A science paper is a locked box. Run it again and see if the same number comes out."
+- **You say:** "Take the open data of this biology paper, repeat figure 2, and tell me in plain words if it matches."
+- **You see:** two bars, theirs and yours, sliding together or staying apart.
+- **Helps:** students, teachers and scientists who want to know which results were repeated by strangers. Biology, physics, chemistry, psychology: anything with open data and open code.
+- **Judge:** the program compares your number with the published one, with the allowed error written down before you start.
+- **Why it may matter:** in a [study of more than 250,000 p-values](https://link.springer.com/article/10.3758/s13428-015-0664-2) from eight psychology journals, about half of the papers had at least one number that did not match its own statistics, mostly small slips.
+- **Weak spot:** slow and hard for a beginner. "Does not match" is not "wrong", and nobody may be accused. We would start with papers whose authors invite it.
+- **Safety:** calculations on open data only. No laboratory recipes, nothing medical, no work with dangerous substances or organisms.
+- **First version:** two to three weeks.
+
+## Real crimes: our answer
+
+The detective feeling is in: Where Was This? and Find Me. Open murder cases and living suspects are out: online crowds have accused innocent people before. For real missing people there is Trace Labs, which runs events with strict rules and passes findings to the police ([their rules](https://www.tracelabs.org/about/search-party-rules)). We point there and do not copy it. Historic puzzles (ciphers, unnamed ships, letters nobody has read) are welcome as goal cards.
 
 ## Squad Fight
 
@@ -87,10 +115,12 @@ Squad Fight is not a seventh idea. It is the season final on top of any of them:
 | Idea | Spread | Joy in the first minute | Return | Use to people | Speed of first version | Fits what we have |
 |---|---|---|---|---|---|---|
 | Find Me | 4 | 4 | 5 | 3 | 5 | 5 |
+| Where Was This? | 5 | 4 | 5 | 4 | 5 | 3 |
 | Fly My City | 4 | 4 | 4 | 4 | 3 | 5 |
 | The Street With No Steps | 5 | 4 | 2 | 2 | 5 | 3 |
 | One Button | 5 | 5 | 3 | 3 | 3 | 2 |
 | Everyone Home | 4 | 5 | 3 | 3 | 4 | 3 |
 | Beat the Record | 3 | 2 | 3 | 4 | 5 | 1 |
+| Does It Add Up? | 2 | 2 | 3 | 5 | 3 | 1 |
 
 Disagree? Open an issue with "a better idea" or comment in the idea's issue. You can also propose a new game with a goal card where `game` is `new`.

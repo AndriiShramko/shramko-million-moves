@@ -15,7 +15,17 @@ Say it in one sentence: a game where your move is a prompt; you tell your own AI
 
 ## C. Send the card as a pull request
 
-With the GitHub website only: open https://github.com/AndriiShramko/shramko-million-moves , folder `goals`, **Add file > Create new file**, name `<slug>.json`, paste, **Propose changes**, **Create pull request**. Walk the person through each screen.
+The person never has to learn GitHub; you do the paperwork.
+
+If you are only a chat: end your answer with one prefilled link to GitHub's new-file page:
+
+```text
+https://github.com/AndriiShramko/shramko-million-moves/new/main/goals?filename=<slug>.json&value=<card>
+```
+
+Percent-encode the file name and the card (every character except `A-Z a-z 0-9 - _ . ~`). The person opens it, signs in, and presses the two green buttons; GitHub makes the fork and the pull request. If the link is longer than 5,000 characters, send the person to the form on the site instead. With Python available, `python tools/check_goals.py --file goals/<slug>.json --link` builds the same link.
+
+If you have tools, follow the steps in [AGENTS.md](AGENTS.md) ("Send my card to Million Moves"):
 
 With a terminal (the person signs in themselves with `gh auth login`; you never see a token):
 

@@ -4,6 +4,16 @@ Thank you for looking. This project is at the idea stage: **no game has been rel
 
 You do not need to be a programmer. If you pay for an AI assistant (Claude, ChatGPT, Gemini, Copilot or any other), it can do the technical part with you.
 
+## You never have to learn GitHub
+
+You talk to your agent like a player. It does the paperwork. Three ways to send a card, easiest first:
+
+1. **Your agent has tools** (Claude Code, Codex, Copilot, Cursor and others): say "Send my card to Million Moves". It reads [AGENTS.md](AGENTS.md) and opens the pull request from your account.
+2. **Your agent is only a chat:** the goal-card prompt makes it end with one ready link to GitHub's own "new file" page, already filled in. Open it, sign in, press the two green buttons ("Commit changes" or "Propose changes", then "Create pull request"). GitHub makes your copy (a "fork") and the pull request by itself.
+3. **No GitHub account at all:** paste the card into the form on https://moves.flyreelstudio.eu . The card is used and your nickname is printed on it. GitHub's own list of contributors shows only people with a GitHub account (free, for people aged 13 and over), so to appear there you need one. We never create an account for anyone and never invent commit authors.
+
+If you want to talk first, open an issue. Talking is never a step you have to pass.
+
 ## Path 1: no programming (start here)
 
 ### A. Send a goal card (about ten minutes)
@@ -12,13 +22,11 @@ A goal card is a short proposal: who needs something, what a move would look lik
 
 1. Copy the prompt from [`prompts/goal-card.txt`](prompts/goal-card.txt) (the same text is in the [README](README.md#make-your-first-move-now)).
 2. Paste it into your AI assistant and answer its questions in your language.
-3. Send the card it writes, in one of two ways:
-   - **Without GitHub:** paste it into the form on https://moves.flyreelstudio.eu . We add it to the repo by hand.
-   - **With GitHub:** follow "Your first pull request" below.
+3. Send the card it writes in one of the three ways above.
 
-### B. Your first pull request, with your agent
+### B. If you want to understand the steps
 
-If you have never used GitHub, that is fine. Paste this into your agent:
+You do not need this; the link or your agent does it. If you prefer to walk through it yourself, paste this into your agent:
 
 ```text
 I want to add one file to the GitHub repo AndriiShramko/shramko-million-moves through a pull request, and I have never done it.
