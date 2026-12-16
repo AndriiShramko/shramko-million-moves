@@ -9,6 +9,7 @@ const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application
 mkdirSync(SHOTS, { recursive: true });
 const results = [];
 const ok = (name, cond, info = '') => { results.push({ name, pass: !!cond, info }); if (!cond) console.log(`FAIL ${name} ${info}`); };
+const tap = async (pg, sel) => { await pg.$eval(sel, (e) => e.scrollIntoView({ block: 'center', behavior: 'instant' })); await sleep(60); await pg.click(sel); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-first-run'] });
@@ -19,7 +20,7 @@ async function open(path, width, opts = {}) {
     const p = await browser.newPage();
     await p.setViewport({ width, height: opts.height || (width < 500 ? 844 : 900), deviceScaleFactor: opts.dpr || 1, isMobile: width < 500, hasTouch: width < 500 });
     if (opts.reduce) await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
-    p.on('console', (m) => { if (m.type() === 'error' || /Content.Security.Policy|Refused to/i.test(m.text())) problems.push(`${path}@${width}: ${m.text()}`); });
+    p.on('console', (m) => { if (opts.allow404 && /status of 404/.test(m.text())) return; if (m.type() === 'error' || /Content.Security.Policy|Refused to/i.test(m.text())) problems.push(`${path}@${width}: ${m.text()}`); });
     p.on('pageerror', (e) => problems.push(`${path}@${width}: pageerror ${e.message}`));
     p.on('requestfailed', (r) => { if (!r.url().includes('/api/')) problems.push(`${path}@${width}: failed ${r.url()}`); });
     p.on('response', (r) => { if (r.status() >= 400 && !r.url().includes('/api/') && !opts.allow404) problems.push(`${path}@${width}: ${r.status()} ${r.url()}`); });
@@ -56,26 +57,26 @@ ok('game starts moving without a click', await p.$eval('#fm-skip', (b) => !b.dis
 const clk1 = await p.$eval('#fm-clock', (e) => e.textContent);
 await sleep(1200);
 ok('clock advances', clk1 !== await p.$eval('#fm-clock', (e) => e.textContent), clk1);
-await p.click('#fm-skip');
+await tap(p, '#fm-skip');
 ok('skip shows result', await p.$eval('#fm-result', (e) => !e.hidden));
 ok('live region announces result', /of 40/.test(await p.$eval('#fm-live', (e) => e.textContent)));
 const scores = {};
 for (const k of ['trails', 'spiral', 'rows']) {
-    await p.click(`[data-preset="${k}"]`);
+    await tap(p, `[data-preset="${k}"]`);
     await sleep(200);
-    await p.click('#fm-skip');
+    await tap(p, '#fm-skip');
     scores[k] = await p.$eval('#fm-r-found', (e) => +e.textContent);
 }
 ok('three ready-made moves give different scores on the page', new Set(Object.values(scores)).size === 3, JSON.stringify(scores));
-await p.click('#fm-replay'); await sleep(300);
+await tap(p, '#fm-replay'); await sleep(300);
 ok('replay restarts', await p.$eval('#fm-skip', (b) => !b.disabled));
-await p.click('#fm-skip');
-await p.click('#fm-copy-result');
+await tap(p, '#fm-skip');
+await tap(p, '#fm-copy-result');
 const copied = await p.evaluate(() => navigator.clipboard.readText());
 ok('copy result gives 2-3 lines', copied.split('\n').length <= 3 && /of 40/.test(copied), copied);
-await p.click('#fm-own');
+await tap(p, '#fm-own');
 ok('own panel opens', await p.$eval('#fm-own-panel', (e) => !e.hidden));
-await p.click('#fm-copy');
+await tap(p, '#fm-copy');
 const prompt = await p.evaluate(() => navigator.clipboard.readText());
 ok('prompt copied, filled, <= 1800 chars', prompt.length <= 1800 && !prompt.includes('{{') && /Last phone signal: \(\d+, \d+\)/.test(prompt), String(prompt.length));
 const gpt = await p.$eval('#fm-chatgpt', (a) => a.href);
@@ -83,27 +84,27 @@ ok('ChatGPT link carries the prompt', gpt.startsWith('https://chatgpt.com/?q=') 
 ok('Claude link carries the prompt', (await p.$eval('#fm-claude', (a) => a.href)).startsWith('https://claude.ai/new?q='));
 const messy = 'Sure! Here is my plan:\n```json\n{\u201cdrones\u201d: [{\u201cplan\u201d: \u201cspiral\u201d, \u201ccenter\u201d: \u201csignal\u201d, \u201cgap\u201d: 250,}, {"plan":"trail","trail":"B"},]}\n```\nGood luck';
 await p.type('#fm-paste', messy, { delay: 0 });
-await p.click('#fm-run'); await sleep(300);
+await tap(p, '#fm-run'); await sleep(300);
 ok('messy paste understood', /Understood/.test(await p.$eval('#fm-status', (e) => e.textContent)));
-await p.click('#fm-skip');
+await tap(p, '#fm-skip');
 ok('own move result compares', /ready-made/.test(await p.$eval('#fm-r-compare', (e) => e.textContent)));
 await p.reload({ waitUntil: 'networkidle0' });
 ok('paste box keeps its text over a reload', (await p.$eval('#fm-paste', (e) => e.value)) === messy);
 await p.$eval('#fm-paste', (e) => { e.value = '{"drones":[{"plan":"spiral","center":[9000,1],"gap":5}]}'; });
-await p.click('#fm-run'); await sleep(200);
+await tap(p, '#fm-run'); await sleep(200);
 const bad = await p.$eval('#fm-status', (e) => e.textContent);
 ok('bad move gives a fix message', /Ask your AI to fix/.test(bad) && /inside the map/.test(bad), bad);
 await p.$eval('#fm-paste', (e) => { e.value = 'just words, no move'; });
-await p.click('#fm-run'); await sleep(200);
+await tap(p, '#fm-run'); await sleep(200);
 ok('no-JSON text explained', /no move in this text/.test(await p.$eval('#fm-status', (e) => e.textContent)));
 
 // votes
-await p.click('[data-vote="find-me"]');
+await tap(p, '[data-vote="find-me"]');
 ok('vote pressed', await p.$eval('[data-vote="find-me"]', (b) => b.getAttribute('aria-pressed') === 'true'));
 ok('undo visible', await p.$eval('[data-unvote="find-me"]', (b) => !b.hidden));
-await p.click('[data-unvote="find-me"]');
+await tap(p, '[data-unvote="find-me"]');
 ok('undo works', await p.$eval('[data-vote="find-me"]', (b) => b.getAttribute('aria-pressed') === 'false'));
-await p.click('[data-vote="where-was-this"]');
+await tap(p, '[data-vote="where-was-this"]');
 await p.reload({ waitUntil: 'networkidle0' });
 ok('vote kept in this browser', await p.$eval('[data-vote="where-was-this"]', (b) => b.getAttribute('aria-pressed') === 'true'));
 
@@ -123,21 +124,21 @@ ok('one button reacts to Space', before !== after);
 
 // feedback dialog
 ok('dialog closed is hidden', await p.$eval('#fb', (d) => getComputedStyle(d).display === 'none'));
-await p.click('.fb-open');
+await tap(p, '.fb-open');
 ok('dialog opens', await p.$eval('#fb', (d) => d.open));
-await p.click('#fb-send'); await sleep(100);
+await tap(p, '#fb-send'); await sleep(100);
 ok('empty message refused', /few words/.test(await p.$eval('#fb .form-status', (e) => e.textContent)));
 await p.type('#fb-message', 'The map did not move on my phone.');
-await p.click('input[name=diag]');
-await p.click('#fb-send'); await sleep(3600);
+await tap(p, 'input[name=diag]');
+await tap(p, '#fb-send'); await sleep(3600);
 ok('bug report number shown', /R-20261216-0001/.test(await p.$eval('#fb .form-status', (e) => e.textContent)));
-await p.click('.tab:nth-of-type(3)');
+await tap(p, '.tab:nth-of-type(3)');
 ok('coop tab shows the lead form', await p.$eval('.fb-coop', (e) => !e.hidden && getComputedStyle(e).display !== 'none'));
 ok('diag list hidden on coop', await p.$eval('.fb-diag', (e) => e.closest('[hidden]') !== null || getComputedStyle(e).display === 'none'));
-await p.click('#fb-send'); await sleep(100);
+await tap(p, '#fb-send'); await sleep(100);
 ok('lead asks for missing fields', /To send, add/.test(await p.$eval('#fb .form-status', (e) => e.textContent)));
-await p.click('.chip'); await p.type('#fb-email', 'test@example.org'); await p.click('input[name=consent]');
-await p.click('#fb-send'); await sleep(3300);
+await tap(p, '.chip'); await p.type('#fb-email', 'test@example.org'); await tap(p, 'input[name=consent]');
+await tap(p, '#fb-send'); await sleep(3300);
 ok('lead sent', /reply to your e-mail/.test(await p.$eval('#fb .form-status', (e) => e.textContent)));
 await p.keyboard.press('Escape');
 ok('Escape closes dialog', await p.$eval('#fb', (d) => !d.open));
@@ -145,15 +146,15 @@ ok('Escape closes dialog', await p.$eval('#fb', (d) => !d.open));
 // goal card
 const card = 'Here is your card:\n```json\n{"title":"Find the dry path to my school","who":"Children who walk to school in a village","problem":"After rain the short path floods.","move":"Mark a dry path on the map","judge":"A height map shows the path stays above water","risk":"A wrong path could be wet","game":"new","author":"tester",}\n```\nFile name: dry-path-to-school.json';
 await p.type('#gc-card', card, { delay: 0 });
-await p.click('#gc-make');
+await tap(p, '#gc-make');
 const link = await p.$eval('#gc-open', (a) => a.href);
 ok('make my link builds the GitHub link', !(await p.$eval('#gc-link', (e) => e.hidden)) && link.includes('/new/main/goals?filename=dry-path-to-school.json&value='), link.slice(0, 120));
 await p.$eval('#gc-card', (e) => { e.value = '{"title":"x"}'; });
-await p.click('#gc-make');
+await tap(p, '#gc-make');
 ok('incomplete card explained', /Ask your AI to add/.test(await p.$eval('#gc-status', (e) => e.textContent)));
-await p.click('#gc-send'); await sleep(3300);
+await tap(p, '#gc-send'); await sleep(3300);
 ok('card form returns number', /R-20261216-0001/.test(await p.$eval('#gc-send-status', (e) => e.textContent)));
-await p.click('#gc-copy');
+await tap(p, '#gc-copy');
 ok('goal prompt copied', (await p.evaluate(() => navigator.clipboard.readText())).length > 200);
 
 // events
@@ -203,7 +204,7 @@ for (const h of internal) {
 const rm = await open('/en/', 1200, { reduce: true });
 await sleep(1500);
 ok('reduced motion: play button shown, nothing running', await rm.$eval('#fm-play', (b) => !b.hidden) && await rm.$eval('#fm-skip', (b) => b.disabled));
-await rm.click('#fm-play'); await sleep(500);
+await tap(rm, '#fm-play'); await sleep(500);
 ok('reduced motion: play starts on request', await rm.$eval('#fm-skip', (b) => !b.disabled));
 ok('reduced motion: sketches wait for play', (await rm.$eval('.sketch-toggle', (b) => b.textContent)).includes('Play'));
 await rm.close();
@@ -215,6 +216,7 @@ wp.on('response', async (r) => { if (r.url().includes('/img/') || r.url().includ
 await wp.setViewport({ width: 1440, height: 900 });
 await wp.goto(BASE + '/en/', { waitUntil: 'networkidle0' });
 await sleep(500);
+bytes = await wp.evaluate(() => { const nav = performance.getEntriesByType('navigation')[0]; return nav.decodedBodySize + performance.getEntriesByType('resource').filter((r) => !r.name.includes('/img/') && !r.name.includes('/api/')).reduce((a, r) => a + r.decodedBodySize, 0); });
 const cls = await wp.evaluate(() => new Promise((res) => { let s = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) s += e.value; }).observe({ type: 'layout-shift', buffered: true }); setTimeout(() => res(s), 500); }));
 ok('home page under 350 KB without the photo (uncompressed)', bytes < 350 * 1024, `${bytes} B`);
 ok('layout shift below 0.05', cls < 0.05, cls.toFixed(4));

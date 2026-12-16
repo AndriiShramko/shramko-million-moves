@@ -1,20 +1,20 @@
 {
-  "_note": "Every outside link of the site lives here. The lead fills in the issue numbers; until then they point at the issues list.",
+  "_note": "Every outside link of the site lives here.",
   "site": "https://moves.flyreelstudio.eu",
   "repo": "https://github.com/AndriiShramko/shramko-million-moves",
   "issues": "https://github.com/AndriiShramko/shramko-million-moves/issues",
-  "umbrella": "https://github.com/AndriiShramko/shramko-million-moves/issues",
+  "umbrella": "https://github.com/AndriiShramko/shramko-million-moves/issues/1",
   "discussions": "https://github.com/AndriiShramko/shramko-million-moves/discussions",
   "newGoal": "https://github.com/AndriiShramko/shramko-million-moves/new/main/goals",
   "ideas": {
-    "find-me": "https://github.com/AndriiShramko/shramko-million-moves/issues",
-    "where-was-this": "https://github.com/AndriiShramko/shramko-million-moves/issues",
-    "fly-my-city": "https://github.com/AndriiShramko/shramko-million-moves/issues",
-    "no-steps": "https://github.com/AndriiShramko/shramko-million-moves/issues",
-    "one-button": "https://github.com/AndriiShramko/shramko-million-moves/issues",
-    "everyone-home": "https://github.com/AndriiShramko/shramko-million-moves/issues",
-    "beat-the-record": "https://github.com/AndriiShramko/shramko-million-moves/issues",
-    "does-it-add-up": "https://github.com/AndriiShramko/shramko-million-moves/issues"
+    "find-me": "https://github.com/AndriiShramko/shramko-million-moves/issues/2",
+    "where-was-this": "https://github.com/AndriiShramko/shramko-million-moves/issues/3",
+    "fly-my-city": "https://github.com/AndriiShramko/shramko-million-moves/issues/4",
+    "no-steps": "https://github.com/AndriiShramko/shramko-million-moves/issues/5",
+    "one-button": "https://github.com/AndriiShramko/shramko-million-moves/issues/6",
+    "everyone-home": "https://github.com/AndriiShramko/shramko-million-moves/issues/7",
+    "beat-the-record": "https://github.com/AndriiShramko/shramko-million-moves/issues/8",
+    "does-it-add-up": "https://github.com/AndriiShramko/shramko-million-moves/issues/9"
   },
   "chatgpt": "https://chatgpt.com/?q=",
   "claude": "https://claude.ai/new?q=",
@@ -39,5 +39,6 @@
   "github-blog": "https://github.blog/open-source/maintainers/welcome-to-the-eternal-september-of-open-source-heres-what-we-plan-to-do-for-maintainers/",
   "chaosbot": "https://github.com/Chaosthebot/Chaos",
   "jupedsim": "https://www.jupedsim.org/",
-  "sumo": "https://eclipse.dev/sumo/"
+  "sumo": "https://eclipse.dev/sumo/",
+  "leads": "https://github.com/AndriiShramko/shramko-million-moves/issues/10"
 }

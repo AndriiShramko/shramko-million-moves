@@ -204,11 +204,6 @@ export function homePage(ctx) {
   </div>
   <div class="game" id="game">
     <div class="game-map">
-      <div class="game-head">
-        <p class="kicker">${esc(g.kicker)}</p>
-        <h2 class="game-hook">${esc(g.hook)}</h2>
-        <p class="case" id="fm-case"></p>
-      </div>
       <div class="map-frame">
         <canvas id="fm-map" width="900" height="600" role="img" aria-label="${esc(g.mapLabel.replace('{found}', '0'))}" aria-describedby="fm-text"></canvas>
         <div class="hud" aria-hidden="true"><span id="fm-clock">0:00 of 20:00</span><span id="fm-found">${esc(g.liveFound.replace('{n}', '0'))}</span></div>
@@ -226,6 +221,11 @@ export function homePage(ctx) {
       <p class="sr-only" id="fm-text"></p>
     </div>
     <div class="game-side">
+      <div class="game-head">
+        <p class="kicker">${esc(g.kicker)}</p>
+        <h2 class="game-hook">${esc(g.hook)}</h2>
+        <p class="case" id="fm-case"></p>
+      </div>
       <h3 class="side-title">${esc(g.pick)}</h3>
       <div class="presets" role="group" aria-label="${esc(g.pick)}">
         ${['spiral', 'trails', 'rows'].map((k) => `<button type="button" class="preset" data-preset="${k}" aria-pressed="false"><span class="preset-name">${esc(P[k].name)}</span><span class="preset-hint">${esc(P[k].hint)}</span><span class="preset-score" data-score="${k}"></span></button>`).join('\n        ')}

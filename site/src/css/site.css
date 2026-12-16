@@ -374,3 +374,10 @@ td.n5 { color: var(--hot); } td.n4 { color: var(--hot2); } td.n3 { color: var(--
   .hero h1 { font-size: 1.12rem; line-height: 1.32; }
 }
 main > section > .log, main > section > .steps, main > section > .how-steps { margin-left: auto; margin-right: auto; }
+.game-side .game-head { display: block; margin: 0 0 6px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.game-side .game-hook { margin: 4px 0 6px; }
+@media (min-width: 1081px) {
+  .game { grid-template-columns: auto minmax(340px, 1fr); }
+  .map-frame { width: clamp(520px, calc((100vh - 370px) * 1.5), calc(100vw - 2 * var(--pad) - 440px)); max-width: 1000px; }
+  .game-map .legend { max-width: clamp(520px, calc((100vh - 370px) * 1.5), calc(100vw - 2 * var(--pad) - 440px)); }
+}
