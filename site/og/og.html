@@ -1,0 +1,52 @@
+<!doctype html>
+<!-- Source of og.png (1200 x 630). Rendered by `node build.mjs --og` with headless Chrome. Not part of dist. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: 'Unbounded'; font-weight: 700; src: url(../node_modules/@fontsource/unbounded/files/unbounded-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: 'IBM Plex Sans'; font-weight: 400; src: url(../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2) format('woff2'); }
+html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #0c100e; color: #ece6d6; }
+canvas { position: absolute; right: 0; top: 0; }
+.txt { position: absolute; left: 64px; top: 70px; width: 560px; }
+.kick { font: 600 20px 'IBM Plex Sans'; letter-spacing: .14em; text-transform: uppercase; color: #ff7a45; }
+h1 { font: 700 64px/1.05 'Unbounded'; margin: 18px 0 26px; letter-spacing: -0.01em; }
+p { font: 400 27px/1.4 'IBM Plex Sans'; color: #c9c6b8; margin: 0; }
+.foot { position: absolute; left: 64px; bottom: 56px; font: 400 22px 'IBM Plex Sans'; color: #8f998c; }
+.foot b { color: #ff5b1f; font-weight: 400; }
+</style>
+</head>
+<body>
+<canvas id="c" width="620" height="630"></canvas>
+<div class="txt">
+  <div class="kick">Shramko Million Moves</div>
+  <h1>Your move is a prompt.</h1>
+  <p>Tell your own AI what to do. An open program scores it. A good move helps real people.</p>
+</div>
+<div class="foot"><b>●</b> Play today's search case: moves.flyreelstudio.eu</div>
+<script type="module">
+import { makeCase, presets, simulate, validateMove, W, H, COLS, ROWS, CELL } from '../src/sim/findme.mjs';
+const c = makeCase('2026-12-16');
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const cw = 620, ch = 630, sx = (x) => 20 + ((x - 1500) / 4500) * 900 * 0.75, sy = (y) => (1 - y / H) * ch;
+const w = COLS + 1;
+for (let L = 800; L < 2400; L += 100) {
+  g.strokeStyle = L % 500 ? 'rgba(120,150,130,.25)' : 'rgba(150,180,160,.5)'; g.lineWidth = L % 500 ? 1 : 1.6; g.beginPath();
+  for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) {
+    const a = c.heights[j*w+i], b = c.heights[j*w+i+1], d = c.heights[(j+1)*w+i], e = c.heights[(j+1)*w+i+1], pts = [];
+    const ed = (h1, h2, x1, y1, x2, y2) => { if ((h1 < L) !== (h2 < L)) { const t = (L-h1)/(h2-h1); pts.push([sx((x1+(x2-x1)*t)*CELL), sy((y1+(y2-y1)*t)*CELL)]); } };
+    ed(a,b,i,j,i+1,j); ed(b,e,i+1,j,i+1,j+1); ed(d,e,i,j+1,i+1,j+1); ed(a,d,i,j,i,j+1);
+    if (pts.length >= 2) { g.moveTo(...pts[0]); g.lineTo(...pts[1]); }
+  }
+  g.stroke();
+}
+const res = simulate(c, validateMove(presets(c).spiral, c).move);
+g.strokeStyle = 'rgba(143,215,255,.55)'; g.lineWidth = 1.6;
+for (const t of res.tracks) { g.beginPath(); for (let k = 0; k < t.xs.length * 0.6; k++) k ? g.lineTo(sx(t.xs[k]), sy(t.ys[k])) : g.moveTo(sx(t.xs[k]), sy(t.ys[k])); g.stroke(); }
+g.setLineDash([6, 6]); g.strokeStyle = '#ff5b1f'; g.lineWidth = 2.5; g.beginPath(); g.arc(sx(c.signal.x), sy(c.signal.y), 60, 0, Math.PI*2); g.stroke(); g.setLineDash([]);
+res.people.forEach((p, i) => { if (!p.found) return; const q = c.people[i]; g.strokeStyle = '#ff5b1f'; g.lineWidth = 2.5; g.beginPath(); g.arc(sx(q.x), sy(q.y), 7, 0, Math.PI*2); g.stroke(); });
+const grd = g.createLinearGradient(0, 0, 220, 0); grd.addColorStop(0, '#0c100e'); grd.addColorStop(1, 'rgba(12,16,14,0)');
+g.fillStyle = grd; g.fillRect(0, 0, 220, ch);
+</script>
+</body>
+</html>

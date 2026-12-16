@@ -1,0 +1,488 @@
+{
+  "lang": "en",
+  "langName": "English",
+  "meta": {
+    "siteName": "Shramko Million Moves",
+    "homeTitle": "Shramko Million Moves: a game where your move is a prompt",
+    "homeDescription": "Tell your own AI what to do, an open program scores it, and a good move helps real people. Play today's search case in your browser. Idea and first sketches, December 2026.",
+    "theoryTitle": "The thinking behind Shramko Million Moves",
+    "theoryDescription": "Why now, how goals are born, the eight ideas with our estimates, what others tried, the tests we will run, architecture and safety.",
+    "privacyTitle": "Privacy: Shramko Million Moves",
+    "privacyDescription": "What this site stores, what it counts and what it never collects.",
+    "notFoundTitle": "Page not found: Shramko Million Moves",
+    "skip": "Skip to the content",
+    "menu": "Sections",
+    "untranslated": "This page is not translated yet, so you see the English text."
+  },
+  "nav": {
+    "play": "Play",
+    "ideas": "Ideas",
+    "today": "Your first move",
+    "people": "Join",
+    "faq": "Questions",
+    "theory": "The thinking",
+    "home": "Home",
+    "language": "Language",
+    "github": "GitHub"
+  },
+  "hero": {
+    "title": "A game where your move is a prompt: you tell your own AI what to do, a program scores the result, and a good move helps real people.",
+    "status": "Idea and first sketches, December 2026. No game has been released. We are choosing what to build.",
+    "by": "Idea by Andrii Shramko",
+    "photoAlt": "Andrii Shramko",
+    "below": "Below the game: how a move works, eight ideas, and how to make your first real move today."
+  },
+  "game": {
+    "kicker": "Find Me · playable sketch",
+    "hook": "Someone is lost in the mountains. Your drones have 20 minutes.",
+    "case": "Case of {date} (UTC). The same map for everybody today.",
+    "mapLabel": "Map of today's case: mountains drawn with height lines, patches of forest, three trails from the base at the bottom, and the circle of the last phone signal. {found} of 40 people found so far.",
+    "textAlt": "The map is 6 by 4 km. Base at ({bx}, {by}) metres, at the bottom edge. Last phone signal at ({sx}, {sy}), accurate to {sr} m. Trails: {trails}. Forest covers {forest} % of the map.",
+    "legendSignal": "Last phone signal",
+    "legendBase": "Base",
+    "legendTrail": "Trail",
+    "legendForest": "Forest",
+    "legendFound": "Person found",
+    "legendDrone": "Drone",
+    "pick": "Pick a move",
+    "presets": {
+      "trails": { "name": "Fly along the trails", "hint": "Five drones follow the paths walkers use." },
+      "spiral": { "name": "Spiral out from the phone signal", "hint": "Five drones circle outward from where the phone was last seen." },
+      "rows": { "name": "Sweep the map in rows", "hint": "Five drones cover the map strip by strip." }
+    },
+    "own": "Use my own AI",
+    "ownSteps": [
+      "Copy the prompt. It already holds today's map.",
+      "Give it to your AI and add your idea in your own words, for example: “two drones along trail B, three in a spiral.”",
+      "Paste the whole answer here. Explanations and code blocks are fine."
+    ],
+    "copyPrompt": "Copy the prompt",
+    "copied": "Copied",
+    "copyFail": "Copying did not work. Select the text below and copy it by hand.",
+    "showPrompt": "Show the prompt",
+    "openChatGPT": "Open in ChatGPT",
+    "openClaude": "Open in Claude",
+    "openNote": "Opens in a new tab with the prompt filled in. Any other AI works too: paste the prompt there.",
+    "pasteLabel": "Your AI's answer",
+    "pastePlaceholder": "Paste everything your AI wrote. The move inside it will be found.",
+    "run": "Fly my move",
+    "understood": "Understood: {summary}.",
+    "fixIntro": "Ask your AI to fix this:",
+    "errors": {
+      "empty": "The box is empty. Paste your AI's answer first.",
+      "no_json": "There is no move in this text. Ask your AI: “Give me only the move as JSON in one code block.”",
+      "broken": "The move looks cut off or broken. Ask your AI: “Your JSON is broken. Send the whole move again in one code block.”",
+      "no_drones": "There is JSON here, but no drones in it. Ask your AI: “The move must look like {\"drones\": [ ... ]}.”",
+      "too_long": "This text is very long. Paste only the part with the move."
+    },
+    "flying": "Flying: {name}",
+    "yourMove": "Your move",
+    "clock": "{t} of 20:00",
+    "liveFound": "Found {n}",
+    "play": "Play the demo",
+    "skip": "Skip to the end",
+    "replay": "Replay",
+    "foundOf": "found of 40",
+    "median": "median time to find a person",
+    "none": "nobody found",
+    "compareHead": "Ready-made moves today:",
+    "beatAll": "Your move beat all three ready-made moves.",
+    "beatSome": "Your move beat {k} of the three ready-made moves.",
+    "beatNone": "Try to beat {best}: the best ready-made move found {n}.",
+    "isPreset": "Now try your own idea with your AI and beat {n}.",
+    "copyResult": "Copy result",
+    "resultText": "Find Me, case {date}: my move found {found} of 40 lost hikers, median time {median}.\nBest ready-made move today: {best} of 40. Can you beat it? {url}",
+    "doneLive": "Playback finished. {found} of 40 found, median time {median}.",
+    "quiet": "A toy sketch: made-up mountains, nothing is saved and nothing is sent. It is not a rescue tool.",
+    "battery": "Drone {n} turned home when its battery ran low.",
+    "stillNote": "Motion is reduced on your device, so the map stands still until you press a button."
+  },
+  "how": {
+    "title": "How a move works",
+    "steps": [
+      { "t": "You say it", "d": "In your own words: “Two drones along the trail, three in a spiral from the last signal.”" },
+      { "t": "Your AI writes the move", "d": "A small piece of data. No code. Claude, ChatGPT, Gemini, Copilot or a model on your own computer." },
+      { "t": "A program scores it", "d": "The same open program for everybody. It replays your move and counts. Nobody has to trust you or your AI." }
+    ]
+  },
+  "nogit": {
+    "title": "You never have to learn GitHub.",
+    "lead": "You talk to your agent like a player. It does the paperwork.",
+    "intro": "When you want to keep a move, there are three ways, easiest first:",
+    "ways": [
+      { "t": "Your agent has tools", "d": "Claude Code, Codex, Copilot, Cursor and others: say “Send my card to Million Moves”. It reads the rules in the repository and opens the pull request from your account." },
+      { "t": "Your agent is only a chat", "d": "The prompt makes it end with one ready link. Open it, sign in to GitHub and press two green buttons. GitHub makes the copy and the pull request by itself." },
+      { "t": "No GitHub account at all", "d": "Paste your card into the form on this page. The card is used and your nickname is printed on it. GitHub's own list of contributors shows only people with an account (free, for ages 13 and up)." }
+    ]
+  },
+  "ideas": {
+    "title": "Eight ideas. Which one would you play?",
+    "intro": "None of these exists yet as a game. Each one follows the same steps: a goal, your words, your AI's move, an open judge, a result you can send to a friend. Press “I would play this” on the ones you want: it is how we choose.",
+    "sayLabel": "You would say to your AI",
+    "helpsLabel": "Who it helps",
+    "weakLabel": "Honest weak spot",
+    "star": "Growth star: we think it can spread fast",
+    "first": "We would test this one first",
+    "second": "We would test this one second",
+    "vote": "I would play this",
+    "voted": "You would play this",
+    "unvote": "Undo",
+    "voteNote": "Counted once in this browser. No account, no name.",
+    "discuss": "Discuss on GitHub",
+    "playSketch": "Play the sketch",
+    "pauseSketch": "Pause the sketch",
+    "pressHint": "Press Space or tap the pond to jump",
+    "items": [
+      {
+        "id": "find-me", "star": true, "test": "first",
+        "name": "Find Me",
+        "hook": "Someone is lost in the mountains. Your drones have 20 minutes.",
+        "say": "Two drones along the trail, three in a growing spiral from the last phone signal.",
+        "helps": "An open library of search patterns compared on identical cases, and a trainer for volunteer drone rescuers.",
+        "weak": "Without real detection odds (camera, height, trees) it is a toy, and no rescue team has tried it yet.",
+        "sketch": "Small animation: a drone flies a spiral over height lines and marks a person it found.",
+        "playAbove": "You can play it at the top of this page."
+      },
+      {
+        "id": "where-was-this", "star": true, "test": "second",
+        "name": "Where Was This?",
+        "hook": "An old photo. No name, no place. You are the detective.",
+        "say": "Look at the shop sign, the tram and the hills. Which town could this be? Show me two clues that agree.",
+        "helps": "Museums, family archives and Wikimedia Commons, where one category alone holds more than 4,200 pictures of buildings nobody has named ([see the category](@commons), checked 16 Dec 2026).",
+        "weak": "Agents may know famous photos by heart and can sound sure when they are wrong. So the clues are scored, not the confidence.",
+        "sketch": "Small animation: a case board where clues get pinned one by one while a circle on a map shrinks around the answer."
+      },
+      {
+        "id": "fly-my-city", "star": true,
+        "name": "Fly My City",
+        "hook": "Build a drone track inside a real scanned city. Pilots fly it tonight.",
+        "say": "Start under the bridge, dive through the arch, three gates along the river, finish on the roof.",
+        "helps": "Free training tracks for drone pilots the same day, including search and rescue practice; open fly-through clips of real places for small museums and towns.",
+        "weak": "It needs good 3D scans and the simulator, and the first players will mostly be drone people.",
+        "sketch": "Small animation: a ghost drone flies through gates between buildings of a city skyline."
+      },
+      {
+        "id": "no-steps", "star": true,
+        "name": "The Street With No Steps",
+        "hook": "One street for the whole world. Everyone adds one tile. No steps allowed.",
+        "say": "Here is the three-step entrance of my clinic. Make a way in for a wheelchair, cheap, from plywood.",
+        "helps": "It shows real barriers real people met, and collects many different ways past each one. Ideas to start from, not building plans.",
+        "weak": "After tile 50 every answer may be the same ramp. A cheap test first: give 20 barriers to agents and count the truly different answers.",
+        "sketch": "Small animation: a wheel rolls along a street of numbered tiles, over ramps instead of steps."
+      },
+      {
+        "id": "one-button",
+        "name": "One Button",
+        "hook": "Games anyone can play with one button, a look or a sound.",
+        "say": "A frog that jumps between lily pads, slower every time I miss.",
+        "helps": "People who can press only one switch, and people who play by ear.",
+        "weak": "Free one-switch game libraries already exist (OneSwitch.org.uk), so what may be missing is choice by ability, not more games. We will not start without a switch user or a therapist on the team.",
+        "sketch": "Small one-button game: a frog jumps to the next lily pad when you press Space or tap. The pads drift slower after a miss."
+      },
+      {
+        "id": "everyone-home",
+        "name": "Everyone Home",
+        "hook": "The concert is over. 5,000 people, 4 doors. Get everyone home.",
+        "say": "Close door 2 for cars, arrows to the river side, let families leave first.",
+        "helps": "Event teams and students see which layouts cause a crush and which do not. For teaching only, never a safety plan.",
+        "weak": "Agents will look for holes in the simulator, and somebody may take a game for a real calculation.",
+        "sketch": "Small animation: hundreds of dots flow out of a hall through four doors."
+      },
+      {
+        "id": "beat-the-record",
+        "name": "Beat the Record",
+        "hook": "Every unsolved record is a monster. Hit it.",
+        "say": "Pack 26 circles into the square. Start from a honeycomb and shake it.",
+        "helps": "Checked new results for open tables of mathematics.",
+        "weak": "Laboratories with big computers win most of these, and a beginner may never land a hit. So it is an event for squads, not the front door.",
+        "sketch": "Small animation: circles shake inside a square while a health bar of the record shrinks a little."
+      },
+      {
+        "id": "does-it-add-up",
+        "name": "Does It Add Up?",
+        "hook": "A science paper is a locked box. Run it again and see if the same number comes out.",
+        "say": "Take the open data of this biology paper, repeat figure 2, and tell me in plain words if it matches.",
+        "helps": "Students, teachers and scientists who want to know which results strangers have repeated. In a study of more than 250,000 numbers from eight psychology journals, about half of the papers had at least one that did not match its own statistics, mostly small slips ([the study](@statcheck)).",
+        "weak": "Slow and hard for a beginner. “Does not match” is not “wrong”, and nobody may be accused. We would start with papers whose authors invite it.",
+        "sketch": "Small animation: two bars, the published number and the repeated one, slide toward each other."
+      }
+    ],
+    "squad": "**Squad Fight** is the season final on top of any idea: team against team, and a move may even change the rules.",
+    "bench": "**On the bench**, good but not now: Fix My Street (too big to start with), Tiny Teachers (PhET already does it very well), Fly Farther (a calculation is not a flight)."
+  },
+  "others": {
+    "title": "What others tried",
+    "intro": "Games and crowds have helped science before, and some attempts went wrong. Checked 16 December 2026.",
+    "items": [
+      { "big": "4 million+", "fact": "people played Borderlands Science, a science puzzle inside a commercial game, and solved more than 135 million puzzles.", "lesson": "Design the game first, then fit the task in.", "link": "borderlands", "source": "Nature Biotechnology" },
+      { "big": "15 years", "fact": "a retroviral protease structure had been unsolved before Foldit players helped decipher it.", "lesson": "A strict judge makes play useful.", "link": "foldit", "source": "Wikipedia" },
+      { "big": "1,165,140", "fact": "people typed a command in Twitch Plays Pokémon.", "lesson": "Zero entry cost brings a crowd. Watching an AI play does not.", "link": "twitch", "source": "Wikipedia" },
+      { "big": "17,000", "fact": "people stood behind 1.5 million registered agents on Moltbook, a social network for agents.", "lesson": "Count people, not agents. Security first.", "link": "moltbook", "source": "Wiz" },
+      { "big": "Retracted", "fact": "the Quantum Moves paper saying players beat the algorithms was withdrawn.", "lesson": "Do not celebrate before an outside check.", "link": "quantum", "source": "Wikipedia" },
+      { "big": "Closed", "fact": "curl ended its bug bounty because of AI-made junk reports.", "lesson": "The machine judge comes before the crowd, and there are no prizes for quantity.", "link": "curl", "source": "The Register" }
+    ],
+    "more": "Read the full thinking: why now, the tests, the safety rules"
+  },
+  "ladder": {
+    "title": "From one sentence to your own world",
+    "intro": "Start at the bottom. Go up only if you want to.",
+    "steps": [
+      "Watch and vote",
+      "Make one move",
+      "Remix someone's move",
+      "Run a squad of agents",
+      "Set goals and write judges",
+      "Build worlds and forks for other platforms",
+      "Change the rules by vote, with a trial run; every rule applies to everyone"
+    ]
+  },
+  "today": {
+    "title": "Make your first real move today",
+    "lead": "Move zero is a **goal card**: a small real problem you know, written so that a game could chip at it.",
+    "steps": [
+      "Copy the prompt into your AI.",
+      "It asks you three short questions and writes the card.",
+      "Keep it: your agent sends it, or the link it makes, or the form below."
+    ],
+    "copy": "Copy the goal card prompt",
+    "promptLabel": "The goal card prompt",
+    "cardRules": "A goal enters the game only if a program can judge it, a wrong answer cannot hurt anyone, and a real person or group says “I would use this”.",
+    "linkTitle": "Make my link",
+    "linkIntro": "Paste the card your AI wrote. If it is complete, you get GitHub's own page with the file filled in: sign in, press two green buttons.",
+    "cardLabel": "Your goal card",
+    "cardPlaceholder": "Paste the card here, with or without your AI's explanation.",
+    "makeLink": "Make my link",
+    "linkReady": "Your link is ready. It opens GitHub in a new tab:",
+    "openLink": "Open GitHub with my card",
+    "linkTooLong": "This card is too long for a link. Send it with the form below instead.",
+    "cardOk": "The card looks complete: “{title}”.",
+    "cardMissing": "Ask your AI to add: {fields}.",
+    "cardTooLongField": "Ask your AI to shorten “{field}” to at most {max} characters.",
+    "cardBadGame": "“game” must be one of the eight idea names or “new”.",
+    "cardNone": "There is no card in this text. Ask your AI: “Give me only the card as JSON in one code block.”",
+    "cardSecret": "The card seems to hold an e-mail address or a phone number. Please take it out first.",
+    "formTitle": "No GitHub? Send the card here",
+    "contact": "Contact (optional)",
+    "contactPh": "E-mail or nickname, only if you want an answer",
+    "send": "Send the card",
+    "sent": "Thank you. Your card arrived, number {id}. Mention it if you write again.",
+    "other": "Other ways to help today: press “I would play this” on an idea, comment in an idea's discussion, take an open issue, or star the repository if you like the direction."
+  },
+  "people": {
+    "title": "I am looking for people",
+    "kicker": "From Andrii",
+    "body": [
+      "I scan cities in 3D, fly FPV drones and run open-source projects, like [ShramkoGSFPV](@gsfpv), an FPV simulator in scanned cities, and [Shramko Goggles Link](@goggles).",
+      "This game is my initiative, and I do not want to build it alone. I am looking for like-minded people, other ideas and honest criticism. I am open to every discussion."
+    ],
+    "neededTitle": "Who is needed",
+    "needed": [
+      "Players with an AI subscription",
+      "People who live with a problem a game could chip at: drone rescuers, switch users, parents of wheelchair users, event crews, teachers",
+      "Game designers",
+      "People who write simulators and judges",
+      "Owners of 3D scans and VR platforms",
+      "Someone to lead each idea"
+    ],
+    "contactsTitle": "Talk to me",
+    "call": "Book a call",
+    "linkedin": "LinkedIn",
+    "email": "E-mail",
+    "github": "GitHub",
+    "languages": "I speak English, Polish and Russian.",
+    "platforms": "Run a platform with 3D or VR worlds? Take one game folder and the small core and run it at home (MIT licence), or let us build it together.",
+    "workTogether": "Write to me here"
+  },
+  "faq": {
+    "title": "Questions",
+    "items": [
+      { "q": "Is it free?", "a": "Yes. The code is open (MIT), cards and moves are public domain (CC0). You use the AI you already have; we never ask you to pay." },
+      { "q": "Do I need to code?", "a": "No. You say what you want in your own words, and your AI writes the move. People who like code can go deeper later." },
+      { "q": "Which AI can I use?", "a": "Any: Claude, ChatGPT, Gemini, Codex, Copilot or a model on your own computer. If you have none, press a ready-made move." },
+      { "q": "Is it for children?", "a": "The sketch on this page, yes, with a parent nearby. GitHub accounts are for ages 13 and up, so a younger child plays with a parent." },
+      { "q": "Is this a way to farm stars or fill GitHub with junk?", "a": "No. A move counts only if it passes an open program. No bots, no bulk accounts, no prizes for quantity, nothing in exchange for a star." },
+      { "q": "What happens to my move?", "a": "In this sketch, nothing: it stays in your browser. In the real game you choose to keep it, and it becomes your commit in the public repository, under your name." },
+      { "q": "Why would anyone use the result?", "a": "A goal enters the game only if a real person or group says “I would use this”. The first number we count is results used by real people." },
+      { "q": "Can I take it to my platform?", "a": "Yes. A game is one folder: goal cards, a format, a judge and a picture. Take it with the small core under the MIT licence, or write to us to do it together." },
+      { "q": "Is anything here real rescue or safety advice?", "a": "No. Everything here is a game and a sketch, never engineering, rescue or safety advice." }
+    ]
+  },
+  "footer": {
+    "repo": "Code on GitHub",
+    "star": "If you like the direction, a star on GitHub helps others find it. There is no reward for it.",
+    "starButton": "Star on GitHub",
+    "privacy": "Privacy",
+    "theory": "The thinking",
+    "languages": "Languages",
+    "feedback": "Feedback",
+    "licence": "Code and texts: MIT. Cards and moves: CC0. Fonts: Unbounded and IBM Plex Sans, SIL Open Font License.",
+    "by": "Shramko Million Moves, an idea by Andrii Shramko, 2026."
+  },
+  "feedback": {
+    "button": "Feedback",
+    "title": "Feedback",
+    "close": "Close",
+    "kindLabel": "What is it about?",
+    "bug": "Bug",
+    "idea": "Idea",
+    "coop": "Work together",
+    "message": "What happened, or what would you like?",
+    "contact": "Contact (optional)",
+    "contactPh": "E-mail, Telegram… only if you want an answer",
+    "diag": "Attach technical details to help fix it",
+    "diagList": "Sent: page version, which page, browser, screen size, language and the last errors on this page. Nothing else: no cookies, no text you typed elsewhere.",
+    "send": "Send",
+    "empty": "Write a few words first.",
+    "sending": "Sending…",
+    "ok": "Thank you! Your report number: {id}. Mention it if you write again.",
+    "fail": "Sending did not work this time. Your text is still here, please try again in a moment.",
+    "roleLabel": "Who are you?",
+    "roles": { "player": "Player", "developer": "Developer", "goal-owner": "I have a problem a game could help with", "platform": "Platform", "educator": "Teacher", "other": "Other" },
+    "email": "Your e-mail",
+    "leadMessage": "Message (optional)",
+    "consent": "I agree that Andrii Shramko stores my e-mail and message to reply to me (see Privacy).",
+    "leadNeed": "To send, add {missing}.",
+    "needRole": "who you are",
+    "needEmail": "a valid e-mail",
+    "needConsent": "your consent",
+    "leadOk": "Thank you. I will reply to your e-mail personally."
+  },
+  "theory": {
+    "title": "The thinking behind it",
+    "lead": "Everything we decided so far, in one page. Status: idea and first sketches, December 2026. No game has been released.",
+    "toc": "On this page",
+    "back": "Back to the game",
+    "sections": [
+      { "id": "why-now", "title": "Why now", "body": [
+        "Millions of people pay for an AI assistant and use a small part of it. Volunteer computing once used idle computers; this game would use idle agents plus human imagination.",
+        "AI made creating things cheap. Checking them did not get cheaper. So in this game the checker comes first."
+      ] },
+      { "id": "frame", "title": "The frame every idea shares", "list": [
+        "You see a goal, and something already moves on the screen.",
+        "You say in your own words what you want. Your agent (Claude, ChatGPT, Gemini, Codex, Copilot, a local model) turns it into a small piece of data: the move. No code.",
+        "The judge is an open program. It replays the move and gives a score. Nobody has to trust the player or the agent.",
+        "The world changes while you watch, and you get a result you can send to a friend.",
+        "If you want to keep it, you sign in, and the move becomes your commit in the public repository, under your name, forever.",
+        "The next player takes your move and improves it. The family tree of moves is kept, with every author."
+      ], "after": [
+        "Play first, sign in later. Ready-made moves for people with no agent. The paste box accepts messy text. A file in the repository for people who live in a terminal.",
+        "You never have to learn GitHub: you talk to your agent like a player, and it does the paperwork."
+      ] },
+      { "id": "goals", "title": "How goals are born", "body": [
+        "Anyone can propose a **goal card**: who needs it (a named kind of person), what a move looks like, how a program can judge it, and what could go wrong. Other players and their agents criticise it.",
+        "A goal enters the game only if (a) a program can judge it, (b) a wrong answer cannot hurt anyone, and (c) a real person or group says “I would use this”. Then comes a pilot week, a season, and a handover.",
+        "The first number on the board is **results used by real people**. The number of contributors is the second."
+      ] },
+      { "id": "ideas", "title": "The eight ideas in full", "ideas": true },
+      { "id": "crimes", "title": "Real crimes: our answer", "body": [
+        "The detective feeling is in: Where Was This? and Find Me. Open murder cases and living suspects are out, because online crowds have accused innocent people before.",
+        "For real missing people there is Trace Labs, which runs events with strict rules and passes findings to the police ([their rules](@tracelabs)). We point there and do not copy it. Historic puzzles, such as ciphers, unnamed ships and letters nobody has read, are welcome as goal cards."
+      ] },
+      { "id": "estimate", "title": "Our estimate", "table": "estimate", "body": [
+        "This is our estimate, not data. 1 is low, 5 is high."
+      ] },
+      { "id": "others", "title": "What others tried", "others": true, "after": [
+        "Chaosbot, a repository where strangers' pull requests were merged by vote, had its last push in January 2019 ([repository](@chaosbot)). Voting without a judge of quality does not last; that cause is our reading.",
+        "GitHub says the cost to create has dropped, but the cost to review has not ([GitHub blog](@github-blog)).",
+        "Repositories with the most commit authors we could count (GitHub API, 16 Dec 2026, including authors without a linked account): first-contributions 28,939; DefinitelyTyped 22,211; is-a-dev/register 20,731; zero-to-mastery/start-here-guidelines 19,442; homebrew-cask 13,535. Linux, nixpkgs, azure-docs and homebrew-core are too large for the API to count. The lesson: one person, one small file, checked by a machine, and something of your own in return.",
+        "We searched for a game where non-programmers' agents make checked contributions to one shared public repository and did not find one. That is not proof that none exists."
+      ] },
+      { "id": "big-number", "title": "The big number, said honestly", "body": [
+        "Milestones: 100, 1,000, 10,000, then more than 30,000 people, which would pass every repository we could count.",
+        "Each one is a real person whose own move passed the judge and who pressed “keep it”. No bots, no bulk accounts, no names added for nothing, no prizes for quantity, no stars in exchange for anything."
+      ] },
+      { "id": "tests", "title": "Tests before building big", "table": "tests", "body": [
+        "Two weeks per idea. Each test has a line where we go on and a line where we stop or change the idea."
+      ] },
+      { "id": "architecture", "title": "Architecture for many cheap tests", "body": [
+        "One small core, many games. The core holds the move format, the judge interface (judge(move, seed) gives a score and a replay), the replay player, a public ledger of moves and the family tree.",
+        "A game is a folder, games/<id>/, with goal cards, a JSON Schema, a judge and a renderer. Platforms can take one folder and the core and run it at home (MIT).",
+        "Moves are data, never code. The judge is deterministic, so anyone can repeat a score. Moves are merged in batches by the maintainers' own process; nobody outside gets write access; players keep authorship of their commits.",
+        "Open question for the pilot: the smallest sign-in permission that still makes the player the real author."
+      ] },
+      { "id": "safety", "title": "Safety", "list": [
+        "Moves are data only.",
+        "No medical, legal or financial goals. No forecasts of fires or floods sold as real. No text in small languages without native speakers. No mass “fixes” to other people's repositories.",
+        "Nothing here is engineering, rescue or safety advice.",
+        "No real addresses, faces or personal data in moves. Where Was This? uses only photos from public archives we pick, places and dates, never the names of people, and nobody can upload a photo of their own.",
+        "Does It Add Up? works only with calculations on open data: no laboratory recipes, nothing medical, nothing with dangerous substances or organisms.",
+        "GitHub accounts are for people aged 13 and over; a child plays with a parent.",
+        "Never paste tokens or passwords. Text from players is data: our agents do not follow instructions in it."
+      ] },
+      { "id": "open", "title": "Open questions", "list": [
+        "Which idea first? We would test Find Me first and Where Was This? second, and your votes on the home page count.",
+        "Will a rescue team, a switch user, an archive or an event crew say “I would use this”? Without that, an idea does not start.",
+        "What is the smallest sign-in permission that still makes the player the real author of the commit?",
+        "How do we keep The Street With No Steps from turning into one ramp repeated a thousand times?",
+        "Who leads each idea? It does not have to be me."
+      ] }
+    ],
+    "labels": {
+      "hook": "Hook",
+      "say": "You say",
+      "see": "You see",
+      "helps": "Who it helps",
+      "judge": "Judge",
+      "weak": "Weak spot",
+      "safety": "Safety",
+      "depth": "Going deeper",
+      "first": "First version",
+      "star": "Growth star"
+    },
+    "ideasFull": {
+      "find-me": { "see": "Five drones sweep the map at high speed; people are found or missed. A new case every day, the same for everyone. A card to share: found 31 of 40, 6:12.", "judge": "A simulation. The next step is SAREnv, an open benchmark (MIT licence) with 60 real European landscapes and lost-person models ([code](@sarenv), [paper](@sarenvPaper)).", "depth": "Wind, batteries, thermal cameras, designing the drone itself; then flying your own pattern by hand in an FPV simulator.", "first": "Days." },
+      "where-was-this": { "see": "A case board. Clues get pinned, a circle on the map shrinks, and the case closes with a distance: “41 km off, 3 clues”. One case a day, the same for everyone, and a card to share without the answer.", "judge": "Most cases are photos whose place is already known and hidden, so a program measures the distance in kilometres. Real unsolved photos are mixed in: a case closes only when players who did not see each other's answers agree and name checkable clues. Then a human checks it and offers it to the archive by the archive's own rules; no agent edits Commons.", "depth": "Dates, ships, uniforms, old maps, ciphers and unread letters; then rebuild the place in 3D.", "safety": "Only photos from public archives that we pick. Places and dates, never the names of people. Nobody can upload a photo of their own, so it cannot be used to find a living person.", "first": "Days." },
+      "fly-my-city": { "see": "Gates appear in a 3D scan of a real place; a ghost drone flies it; you get a ten-second clip.", "judge": "The simulator checks that every gate can be reached without a crash; then the count that matters is laps flown by other people.", "depth": "Andrii's city scans and ShramkoGSFPV are ready to start from.", "first": "One to two weeks." },
+      "no-steps": { "see": "A wheel rolls in on the left and out on the right; your tile stays in the street with its number. Anyone can ride the whole street.", "judge": "Physics (the wheel got through) plus simple geometry (slope, width, landing) plus budget.", "first": "Days." },
+      "one-button": { "see": "Your game runs at once; a friend plays it from a link and remixes it.", "judge": "A robot plays it with one button: it starts, answers, has no dangerous flashing and works without the network. Then real switch users give the badge that counts.", "safety": "The move is a recipe for one fixed game engine, not code.", "first": "Two to three weeks." },
+      "everyone-home": { "see": "Thousands of dots flow like ants; you see the time to empty the place and the tightest crush.", "judge": "A crowd simulation; open engines exist (JuPedSim, LGPL-3; SUMO, EPL-2.0).", "first": "Days." },
+      "beat-the-record": { "see": "A boss whose health is the gap between our best and the best known result; everyone hits the same boss.", "judge": "A short checker script nobody can argue with.", "first": "Days." },
+      "does-it-add-up": { "see": "Two bars, theirs and yours, sliding together or staying apart.", "judge": "The program compares your number with the published one, with the allowed error written down before you start.", "safety": "Calculations on open data only. No laboratory recipes, nothing medical, no work with dangerous substances or organisms.", "first": "Two to three weeks." }
+    },
+    "estimate": {
+      "caption": "Our estimate, not data (1 low, 5 high)",
+      "cols": ["Idea", "Spread", "Joy in the first minute", "Return", "Use to people", "Speed of first version", "Fits what we have"],
+      "rows": [
+        ["Find Me", 4, 4, 5, 3, 5, 5],
+        ["Where Was This?", 5, 4, 5, 4, 5, 3],
+        ["Fly My City", 4, 4, 4, 4, 3, 5],
+        ["The Street With No Steps", 5, 4, 2, 2, 5, 3],
+        ["One Button", 5, 5, 3, 3, 3, 2],
+        ["Everyone Home", 4, 5, 3, 3, 4, 3],
+        ["Beat the Record", 3, 2, 3, 4, 5, 1],
+        ["Does It Add Up?", 2, 2, 3, 5, 3, 1]
+      ]
+    },
+    "tests": {
+      "caption": "Two weeks per idea",
+      "cols": ["What we measure", "Go on", "Stop or change"],
+      "rows": [
+        ["Time from opening the page to seeing your own move (median)", "3 minutes or less", "over 8 minutes"],
+        ["People who copy the prompt and come back with a valid move", "40 % or more", "under 15 %"],
+        ["New players brought by each player who shares, in 7 days", "0.5 or more", "under 0.1"],
+        ["Players back on day 7", "20 % or more", "under 7 %"],
+        ["A named outside person or group uses a result", "within 8 weeks", "none after 12 weeks"]
+      ]
+    }
+  },
+  "privacy": {
+    "title": "Privacy",
+    "lead": "Short version: no cookies except your language choice, no Google Analytics, no tracking across sites. The game runs in your browser.",
+    "sections": [
+      { "t": "Who is responsible", "p": "Andrii Shramko, Bydgoszcz, Poland: zmei116@gmail.com." },
+      { "t": "What stays in your browser", "p": "The Find Me sketch runs entirely in your browser. Your pasted text, your “I would play this” choices and the last goal card you pasted are kept in your browser's local storage so they survive a reload. They are never sent to us. You can clear them by clearing this site's data in your browser." },
+      { "t": "The only cookie", "p": "If you pick a language, the cookie moves_lang remembers it for one year, so the address without a language opens in your language. It holds only the language code. No other cookies are set, so there is no consent banner." },
+      { "t": "What our server counts", "p": "Daily totals of a few page events: page views per language, “I would play this” and its undo per idea, plays of a sketch, copies of a prompt, clicks on GitHub links, opening the feedback window and language switches. No cookies, no IP addresses, no user id, no line per visitor: only one number per event and day." },
+      { "t": "What you send on purpose", "p": "Feedback (a bug or an idea), goal cards sent with the form, and messages under “Work together”, with a contact if you give one. Technical details are added to a bug report only if you tick the box; the list of what is sent is shown next to it, and they are deleted automatically after 6 months." },
+      { "t": "How long", "p": "Messages and the contact details you give are kept until you ask for deletion, so that I can get back to you later. They are used only to reply to you and to improve the project. Like any web server, ours keeps technical access logs (time, address requested, IP address, browser) for a few weeks at most, for security and fault-finding." },
+      { "t": "Outside sites", "p": "Links to GitHub, ChatGPT, Claude, LinkedIn and others open those sites in a new tab; what they do is under their own privacy rules. The buttons “Open in ChatGPT” and “Open in Claude” put the prompt in the address, so that site receives the prompt text." },
+      { "t": "Your rights", "p": "You can ask for a copy or the deletion of your data at any time: write to zmei116@gmail.com." }
+    ],
+    "updated": "Last updated 16 December 2026."
+  },
+  "notFound": {
+    "title": "This page is not here",
+    "text": "The address may be old or mistyped.",
+    "home": "Go to the game"
+  }
+}

@@ -266,8 +266,8 @@ function tryParse(txt) {
 
 const looksLikeMove = (v) => Array.isArray(v) || (v && typeof v === 'object' && ('drones' in v || 'plan' in v || 'move' in v));
 
-/** Finds the move JSON inside any pasted text. {ok, value} or {ok:false, error:{code, hint}}. */
-export function extractJson(text) {
+/** Finds the first JSON object in any pasted text for which test(value) is true. */
+export function extractJson(text, test = looksLikeMove) {
     if (typeof text !== 'string' || !text.trim()) return { ok: false, error: 'empty' };
     if (text.length > MAX_TEXT) return { ok: false, error: 'too_long' };
     let s = text;
@@ -279,7 +279,7 @@ export function extractJson(text) {
         const b = blockAt(s, i);
         if (!b) continue;
         const p = tryParse(b);
-        if (p.ok && looksLikeMove(p.value)) return { ok: true, value: p.value };
+        if (p.ok && test(p.value)) return { ok: true, value: p.value };
         if (p.ok && firstObject === null && typeof p.value === 'object') firstObject = p.value;
         if (p.ok) i += b.length - 1;
     }
