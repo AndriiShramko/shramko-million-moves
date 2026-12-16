@@ -1,0 +1,30 @@
+name: Bug
+description: Something on the site, in the checker or in the docs is wrong or unclear.
+title: "Bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Security problems: do not report them here, see SECURITY.md. Do not paste tokens, passwords or personal data.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it again
+      description: The page or file, what you did, and the exact error text if there is one.
+  - type: input
+    id: where
+    attributes:
+      label: Browser and device, or Python version

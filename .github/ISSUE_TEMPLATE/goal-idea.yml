@@ -1,0 +1,80 @@
+name: Goal idea (goal card)
+description: Propose a goal without making a pull request. Same fields as goals/*.json.
+title: "Goal: "
+labels: ["goal-card"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Easiest way: paste the prompt from `prompts/goal-card.txt` into your AI assistant, then copy its answers here.
+        Cards are public and released under CC0-1.0. **No e-mail addresses, phone numbers, real addresses or names of private people.**
+  - type: input
+    id: title
+    attributes:
+      label: Title
+      description: Short name of the goal (max 80 characters).
+    validations:
+      required: true
+  - type: input
+    id: who
+    attributes:
+      label: Who needs it
+      description: A named kind of person, for example "volunteer drone rescuers" (max 200).
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: The small real problem (max 600).
+    validations:
+      required: true
+  - type: textarea
+    id: move
+    attributes:
+      label: Move
+      description: What a player would say to their agent (max 300).
+    validations:
+      required: true
+  - type: textarea
+    id: judge
+    attributes:
+      label: Judge
+      description: How a program could check a move and give a score (max 400).
+    validations:
+      required: true
+  - type: textarea
+    id: risk
+    attributes:
+      label: Risk
+      description: What could go wrong (max 300).
+    validations:
+      required: true
+  - type: dropdown
+    id: game
+    attributes:
+      label: Game
+      options:
+        - find-me
+        - fly-my-city
+        - no-steps
+        - one-button
+        - everyone-home
+        - beat-the-record
+        - new
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source (optional)
+      description: One web link starting with https:// that backs the problem.
+  - type: checkboxes
+    id: ok
+    attributes:
+      label: Before you send
+      options:
+        - label: This is not a medical, legal or financial goal, and it holds no personal data.
+          required: true
+        - label: I agree the card is released under CC0-1.0.
+          required: true

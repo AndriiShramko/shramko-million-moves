@@ -1,0 +1,50 @@
+name: I want to help or lead
+description: Offer your time, knowledge, scans, platform, or to lead one of the ideas.
+title: "Help: "
+labels: ["help-offer"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. Do not post private contact details here; if you want to talk privately, use the contacts in the README.
+  - type: dropdown
+    id: role
+    attributes:
+      label: I am
+      multiple: true
+      options:
+        - A player with an AI subscription
+        - Someone who lives with a problem a game could chip at
+        - A game designer
+        - A developer of simulators or judges
+        - An owner of 3D scans or a platform with 3D and VR worlds
+        - A teacher or researcher
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: idea
+    attributes:
+      label: Which idea
+      multiple: true
+      options:
+        - Find Me
+        - Fly My City
+        - The Street With No Steps
+        - One Button
+        - Everyone Home
+        - Beat the Record
+        - Any / not sure
+  - type: checkboxes
+    id: lead
+    attributes:
+      label: Leading
+      options:
+        - label: I would like to lead an idea (run its test, answer its issues, decide with Andrii).
+  - type: textarea
+    id: what
+    attributes:
+      label: What you can do
+      description: A few lines. Time you have is useful to know; no promise needed.
+    validations:
+      required: true

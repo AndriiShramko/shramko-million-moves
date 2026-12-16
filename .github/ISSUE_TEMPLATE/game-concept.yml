@@ -1,0 +1,46 @@
+name: A new game or a better idea
+description: Propose a new game, a change to one of the six ideas, or argue that another idea should go first.
+title: "Idea: "
+labels: ["idea"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The six ideas are in `docs/ideas.md`. Honest criticism is as welcome as new ideas.
+  - type: input
+    id: hook
+    attributes:
+      label: Hook
+      description: One line a stranger would understand, like "Someone is lost in the mountains. Your drones have 20 minutes."
+    validations:
+      required: true
+  - type: textarea
+    id: say
+    attributes:
+      label: What a player says to their agent
+    validations:
+      required: true
+  - type: textarea
+    id: helps
+    attributes:
+      label: Who it helps, and how
+      description: A named kind of person. Has anyone like that said "I would use this"?
+    validations:
+      required: true
+  - type: textarea
+    id: judge
+    attributes:
+      label: How a program judges a move
+    validations:
+      required: true
+  - type: textarea
+    id: weak
+    attributes:
+      label: Honest weak spot
+    validations:
+      required: true
+  - type: textarea
+    id: test
+    attributes:
+      label: Cheapest test
+      description: How could we find out in two weeks whether people want it?

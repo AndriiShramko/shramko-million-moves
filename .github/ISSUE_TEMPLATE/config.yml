@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: No GitHub? Use the form on the site
+    url: https://moves.flyreelstudio.eu
+    about: Send a goal card, an idea or a bug without a GitHub account.
+  - name: Security problem
+    url: https://github.com/AndriiShramko/shramko-million-moves/blob/main/SECURITY.md
+    about: Please e-mail security problems; do not open a public issue.
