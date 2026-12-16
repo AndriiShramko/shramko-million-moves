@@ -1,0 +1,11 @@
+{
+  "title": "A frog game you play with one switch",
+  "who": "People who can press only one switch, and the therapists and parents who look for games for them",
+  "problem": "Most games need many buttons or fast hands. A person who can press only one switch has a smaller choice, and it is hard to find a game that fits the way that person plays.",
+  "move": "A frog that jumps between lily pads, slower every time I miss.",
+  "judge": "A robot plays the game with one button: it starts, it answers the press, it has no dangerous flashing and it works without the network. Then real switch users give the badge that counts.",
+  "risk": "Flashing or too fast timing can hurt or exclude a player. A robot cannot tell if a game is fun. We do not start this without a switch user or a therapist on the team.",
+  "game": "one-button",
+  "author": "AndriiShramko",
+  "source": "https://www.oneswitch.org.uk"
+}

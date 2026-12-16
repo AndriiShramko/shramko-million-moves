@@ -1,0 +1,11 @@
+{
+  "title": "Trail or spiral: which drone search finds a lost hiker sooner",
+  "who": "Volunteer drone rescuers who plan a search with a few drones and little time",
+  "problem": "When a hiker is lost, a small team must decide fast where each drone flies. There is no open, shared place to compare search patterns on the same case, so every team guesses in its own way.",
+  "move": "Two drones along the trail, three in a growing spiral from the last phone signal.",
+  "judge": "A simulation replays the plan on the case of the day: the same map, the same hidden people and the same time limit for everyone. Score: people found, then time used.",
+  "risk": "Without detection odds for camera, height and trees the score can reward plans that would fail outdoors. It is a trainer and a comparison, never advice for a real search.",
+  "game": "find-me",
+  "author": "AndriiShramko",
+  "source": "https://github.com/namurproject/SAREnv"
+}

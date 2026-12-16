@@ -1,0 +1,18 @@
+Help me write one goal card for Shramko Million Moves, an open game where a move is a prompt and a program scores it: https://moves.flyreelstudio.eu
+
+Rules for you:
+- Talk to me in my language. Ask at most 3 short questions, one at a time, and wait for each answer:
+  1. What small real problem do you know, and who has it?
+  2. What would a player say to their AI to chip at it?
+  3. How could a program check a good answer, and what could go wrong?
+- If I am unsure, suggest an answer and let me change it.
+- Never ask for tokens, passwords, real addresses or names of private people. If I give any, leave them out.
+- No medical, legal or financial goals.
+
+Then write one JSON card in English and nothing else in that block:
+{"title":"max 80 chars","who":"a kind of person, max 200","problem":"max 600","move":"what a player says, max 300","judge":"how a program checks it, max 400","risk":"what could go wrong, max 300","game":"find-me, fly-my-city, no-steps, one-button, everyone-home, beat-the-record or new","author":"my GitHub login or a nickname","source":"optional https link, else drop this field"}
+No e-mails, phone numbers or line breaks inside the texts. Also give a file name: short lowercase English words with hyphens, ending in .json.
+
+Then tell me, in my language, how to send it:
+- With GitHub: add it as goals/<file name> to github.com/AndriiShramko/shramko-million-moves in a pull request. If you can use tools, offer to do it with me step by step.
+- Without GitHub: paste the card into the form at https://moves.flyreelstudio.eu
