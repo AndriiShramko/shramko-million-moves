@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this project or its goal cards, please cite it as below."
+title: "Shramko Million Moves: a game where your move is a prompt, a program scores it, and a good move helps real people"
+abstract: "An open game at the idea stage (December 2026, nothing released): a player tells their own AI agent what to do, the agent turns it into a small data move, an open deterministic judge replays and scores it, and accepted moves become public commits under the player's name. The repository holds the six candidate ideas, goal cards with a checker, the planned architecture and the tests planned before building."
+type: software
+authors:
+  - family-names: Shramko
+    given-names: Andrii
+    email: zmei116@gmail.com
+    website: "https://www.linkedin.com/in/andrii-shramko/"
+repository-code: "https://github.com/AndriiShramko/shramko-million-moves"
+url: "https://moves.flyreelstudio.eu"
+license: MIT
+keywords:
+  - citizen science
+  - games with a purpose
+  - AI agents
+  - prompts
+  - open source
+  - search and rescue
+  - accessibility
+  - crowd simulation

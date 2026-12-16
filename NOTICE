@@ -1,0 +1,11 @@
+Shramko Million Moves
+Copyright (c) 2026 Andrii Shramko - https://github.com/AndriiShramko
+
+Code and texts: MIT License (see LICENSE).
+Goal cards (goals/*.json) and moves: CC0-1.0, https://creativecommons.org/publicdomain/zero/1.0/
+Contributors keep authorship of their commits; see CONTRIBUTORS.md.
+
+This repository bundles no third-party code at this time.
+Projects named in the documentation (for example SAREnv, JuPedSim, SUMO, OneSwitch.org.uk) are
+independent, are not bundled here, and keep their own licences. Their names are used only to
+describe them; this project is not affiliated with or endorsed by them.
