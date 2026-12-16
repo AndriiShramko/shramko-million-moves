@@ -1,7 +1,8 @@
 # Shramko Million Moves on the hub, in its own directory ($MOVES_BASE in deploy/hub.env).
-# Two containers, no host ports:
+# Three containers, no host ports:
 #   moves-web  nginx:alpine serves the static release (releases/current) behind nginx-proxy + acme
 #   moves-api  a tiny stdlib python API (feedback, reports, counters, health), internal network only
+#   moves-world  the living world (living/), on its own network without internet
 # The web-proxy network is external: never created, changed or removed from here. Neighbours are
 # never touched. First certificate: add compose.staging.yml (Let's Encrypt staging), see README.
 name: moves
@@ -27,7 +28,7 @@ services:
       VIRTUAL_PORT: "80"
       LETSENCRYPT_HOST: moves.flyreelstudio.eu,www.moves.flyreelstudio.eu
       LETSENCRYPT_EMAIL: zmei116@gmail.com
-    networks: [web-proxy, moves-internal]
+    networks: [web-proxy, moves-internal, moves-cage]
     mem_limit: 96m
     memswap_limit: 96m
     cpus: 0.5
@@ -72,9 +73,47 @@ services:
       retries: 3
       start_period: 10s
 
+  # The living world: one node process, stdlib http plus QuickJS (WebAssembly). What players write runs
+  # only inside QuickJS. The container has no secrets, no way out to the internet, a read-only disk.
+  moves-world:
+    image: node:20-alpine
+    container_name: moves-world
+    restart: unless-stopped
+    command: ["node", "--max-old-space-size=160", "/app/server/server.js"]
+    user: "${MOVES_UID:-1000}:${MOVES_GID:-1000}"
+    read_only: true
+    tmpfs: ["/tmp:size=8m"]
+    cap_drop: ["ALL"]
+    volumes:
+      - ./living:/app:ro
+      - ./data/world:/data
+    environment:
+      DATA_DIR: /data
+      CLIENT_DIR: /app/client
+      PORT: "8091"
+      PUBLIC_URL: https://moves.flyreelstudio.eu
+    networks: [moves-cage]
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 0.5
+    pids_limit: 48
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8091/api/world/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
 networks:
   web-proxy:
     external: true
   moves-internal:
     name: moves-internal
     driver: bridge
+  # no route to the internet: whatever happens inside moves-world stays there
+  moves-cage:
+    name: moves-cage
+    driver: bridge
+    internal: true

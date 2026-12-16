@@ -4,7 +4,7 @@ server-side files written by snapshot-server.sh, and a diff between two snapshot
   python deploy/neighbours.py snap <dir>
       server snapshot over SSH (containers, start times, restart counts, vhosts, listening sockets,
       networks, nginx-proxy's generated config) + the HTTP status and body sha256 of every vhost
-  python deploy/neighbours.py diff <before> <after> [--allow moves-web,moves-api] [--stable <b1>,<b2>]
+  python deploy/neighbours.py diff <before> <after> [--allow moves-web,moves-api,moves-world] [--stable <b1>,<b2>]
                                    [--network-prefix moves] [--offline]
 
 The HTTP part requests every vhost found in the live `docker ps` (not a list from notes) with a
@@ -259,7 +259,7 @@ def main(argv: list) -> int:
     d = sub.add_parser('diff', help='compare two snapshots; exit 1 on any problem')
     d.add_argument('before')
     d.add_argument('after')
-    d.add_argument('--allow', default='moves-web,moves-api', help='our containers (comma list), ignored in the diff')
+    d.add_argument('--allow', default='moves-web,moves-api,moves-world', help='our containers (comma list), ignored in the diff')
     d.add_argument('--stable', default='', help='extra BEFORE snapshots (comma list) that mark static bodies')
     d.add_argument('--network-prefix', default='moves', help='networks we may add')
     d.add_argument('--offline', action='store_true', help='skip the nginx-proxy log (replaying old snapshots)')

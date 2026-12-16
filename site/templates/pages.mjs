@@ -199,6 +199,7 @@ export function homePage(ctx) {
     <h1 id="hero-title">${esc(c.hero.title)}</h1>
     <div class="hero-side">
       <p class="status"><span class="status-dot" aria-hidden="true"></span>${esc(c.hero.status)}</p>
+      <a class="btn btn-hot world-door" href="/world/?lang=${c.lang}"><b>${esc(c.hero.world)}</b><span>${esc(c.hero.worldText)}</span></a>
       <a class="byline" href="#people"><picture><source type="image/webp" srcset="/img/andrii-shramko-160.webp 1x, /img/andrii-shramko-320.webp 2x"><img src="/img/andrii-shramko-160.jpg" width="56" height="56" alt="${esc(c.hero.photoAlt)}"></picture><span>${esc(c.hero.by)}</span></a>
     </div>
   </div>

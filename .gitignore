@@ -31,5 +31,8 @@ Thumbs.db
 # e2e browser profile
 .e2e-profile/
 
+# the local test world: keys of players
+living/server/data/
+
 # internal notes, never published
 work/

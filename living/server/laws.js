@@ -1,0 +1,61 @@
+// The common laws. They are the same for everything anybody invents: nothing is forbidden, everything has a size, a strength and a price.
+'use strict';
+const L = {
+  W: 192, H: 192, PLOT: 32, YARD: 14, DT: 0.2, FORCE: 100, FORCE_MAX: 600, DAY: 600, NIGHT_FROM: 0.62,
+  HERO: { hp: 60, speed: 4.2, sight: 18 }, WELL: [96, 96], PEACE: 11,
+  TRACE: { start: 26, end: 3, minutes: 240 }, VALUE: { start: 5, perMin: 0.2, max: 200 }, LOOSE: 75, MEND: 60, HEAL_WALL: 180,
+  DIG: { time: 1.2, every: 3, found: 1.7, hot: 4, warm: 8, cool: 15 }, MAX_THINGS: 420, MAX_PER_PLAYER: 60,
+};
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), num = (v, d) => { v = typeof v === 'string' ? Number(v) : v; return typeof v === 'number' && Number.isFinite(v) ? v : d; };
+const HEX = /^#[0-9a-f]{6}$/i, color = (c, d) => (typeof c === 'string' && HEX.test(c) ? c.toLowerCase() : d);
+// text of one player is seen by other players and read by their agents: short, one line, no links, no markup
+const odd = (c) => c < 32 || c === 127 || (c >= 0x200b && c <= 0x200f) || (c >= 0x2028 && c <= 0x202e) || (c >= 0x2060 && c <= 0x206f) || c === 0xfeff;
+const BAD = new Set('<>`$' + String.fromCharCode(92) + '{}[]|');
+const text = (s, n) => [...String(s === undefined || s === null ? '' : s).slice(0, 4000)].map((c) => (odd(c.codePointAt(0)) ? ' ' : BAD.has(c) ? '' : c)).join('').replace(/(?:https?:|www[.])[^ ]*/gi, '(link)').replace(/ +/g, ' ').trim().slice(0, n);
+const MOTION = { spin: 1, bob: 1, glow: 1, blink: 1, step: 1, flap: 1 };
+function looks(a, n) { return (Array.isArray(a) ? a : []).slice(0, n || 160).filter((b) => Array.isArray(b) && b.length >= 6).map((b) => { const v = b.slice(0, 6).map((q, i) => +num(q, i > 2 ? .3 : 0).toFixed(2)); const o = [clamp(v[0], -13, 13), clamp(v[1], -1, 24), clamp(v[2], -13, 13), clamp(v[3], .04, 26), clamp(v[4], .04, 24), clamp(v[5], .04, 26), color(b[6], '#888888')]; if (MOTION[b[7]]) o.push(b[7]); return o; }); }
+
+const YES = { nose: 7, work: 2, hide: .4 }, YES_F = { slow: .5, hurt: 3, heal: 3, push: 2, hide: .5, muddle: 1 }; // what plain "true" means
+// a thing as the laws see it: whatever was asked, it gets finite strength and a price
+function norm(kind, o) {
+  o = o && typeof o === 'object' ? Object.assign({}, o) : {}; for (const k of ['hit', 'shot']) if (o[k] === true) o[k] = {}; for (const k of Object.keys(YES)) if (o[k] === true) o[k] = YES[k]; if (o.field && typeof o.field === 'object') { o.field = Object.assign({}, o.field); for (const k of Object.keys(YES_F)) if (o.field[k] === true) o.field[k] = YES_F[k]; } const speed = clamp(num(o.speed, 0), 0, 9);
+  const hit = o.hit && typeof o.hit === 'object' ? { power: clamp(num(o.hit.power, 8), 0, 150), reach: clamp(num(o.hit.reach, 1.5), .5, 6), every: clamp(num(o.hit.every, 1), .4, 20) } : null;
+  const shot = o.shot && typeof o.shot === 'object' ? { power: clamp(num(o.shot.power, 8), 0, 150), range: clamp(num(o.shot.range, 14), 2, 40), every: clamp(num(o.shot.every, 1.5), .4, 30), splash: clamp(num(o.shot.splash, 0), 0, 8), over: !!(o.shot.over || o.shot.arc), color: color(o.shot.color, '#ffd27a') } : null;
+  const f = o.field && typeof o.field === 'object' ? o.field : null, z = (k, a, b) => clamp(num(f[k], 0), a, b);
+  const field = f ? { r: clamp(num(f.r, 5), 1, 20), slow: z('slow', 0, .9), hurt: z('hurt', 0, 20), heal: z('heal', 0, 20), push: z('push', -5, 5), fear: f.fear ? 1 : 0, calm: f.calm ? 1 : 0, hide: z('hide', 0, .9), show: f.show ? 1 : 0, muddle: z('muddle', 0, 1), fake: f.fake ? 1 : 0, lift: f.lift ? 1 : 0, friends: !!f.friends, color: color(f.color, '') } : null;
+  let look = looks(o.look); if (!look.length) look = [[0, 0, 0, 1, 1.2, 1, '#b98a5a']]; const poses = Object.create(null); if (o.poses && typeof o.poses === 'object') for (const k of Object.keys(o.poses).slice(0, 4)) { const q = looks(o.poses[k]); if (q.length) poses[text(k, 16)] = q; }
+  const m = o.makes && typeof o.makes === 'object' ? o.makes : null;
+  const t = { kind, name: text(o.name || kind, 40) || kind, look, poses, item: !!o.item, hp: clamp(num(o.hp, 40), 1, 1500), speed: o.item ? 0 : speed, sight: clamp(num(o.sight, 14), 2, 40), hit, shot, field, flies: !!o.flies && speed > 0, solid: !o.item && (o.solid === undefined ? speed === 0 : !!o.solid && speed === 0), gate: !!o.gate, hide: clamp(num(o.hide, 0), 0, .8), digs: !!o.digs, nose: clamp(num(o.nose, 0), 0, 14), work: clamp(num(o.work, 0), 0, 8), carries: !!o.carries, keeps: !!o.keeps, from: typeof o.from === 'string' ? o.from.slice(0, 24) : '', tags: (Array.isArray(o.tags) ? o.tags : []).slice(0, 6).map((s) => text(s, 20)).filter(Boolean), makes: m && typeof m.kind === 'string' && m.kind !== kind ? { kind: m.kind.slice(0, 24), every: clamp(num(m.every, 20), 5, 600), max: clamp(Math.round(num(m.max, 3)), 1, 12) } : null, count: clamp(Math.round(num(o.count, 1)), 0, 40), crowd: o.item || (speed === 0) ? 1 : clamp(Math.round(num(o.crowd, 1)), 1, Math.max(1, Math.min(12, Math.floor(260 / look.length)))), at: o.at, spread: clamp(num(o.spread, 4), 0, 14) };
+  let ext = .4; for (const b of t.look) ext = Math.max(ext, Math.abs(b[0]) + b[3] / 2, Math.abs(b[2]) + b[5] / 2); t.ext = +Math.min(ext, 13).toFixed(2); t.each = price(t); return t;
+}
+// the one law instead of prohibitions: strength costs
+function price(t) {
+  if (t.item) return .4; let c = t.speed ? 1.2 + t.hp / 40 + t.speed * .6 * (t.flies ? 1.8 : 1) : .6 + t.hp / 100;
+  if (t.hit) c += t.hit.power / t.hit.every * .3 * (1 + Math.max(0, t.hit.reach - 1.5) * .18); if (t.shot) c += t.shot.power / t.shot.every * .3 * (1 + t.shot.range / 18) * (1 + t.shot.splash * .3) * (t.shot.over ? 1.25 : 1);
+  if (t.field) { const q = t.field; c += q.r * (q.slow * 1.1 + q.hurt * .2 + q.heal * .14 + Math.abs(q.push) * .35 + q.fear * 1.4 + q.calm * .8 + q.hide * .6 + q.show * .2 + q.muddle * .7 + q.fake * .5 + q.lift * .5); }
+  c += t.work * 1.2 + Math.max(0, t.sight - 16) * .1 + t.hide * 5 + (t.digs ? 4 : 0) + t.nose * 1.5 + (t.carries ? 1 : 0); c += (t.crowd - 1) * .1; return +c.toFixed(2);
+}
+const WALL = { wood: { hp: 50, cost: .1 }, stone: { hp: 130, cost: .2 }, iron: { hp: 260, cost: .4 } }, COST = { moat: .12, bridge: .05, floor: .02 };
+const pt = (p) => { if (Array.isArray(p) && p.length >= 2) p = { x: p[0], z: p[1] }; if (!p || typeof p !== 'object') return null; const x = num(p.x, NaN), z = num(p.z, NaN); return Number.isFinite(x) && Number.isFinite(z) ? [clamp(x, 1.5, L.W - 1.5), clamp(z, 1.5, L.H - 1.5)] : null; };
+// lines, rings and filled rectangles on the ground, in the coordinates of the author's own yard (0,0 is the middle of it)
+function cells(b, home) {
+  const at = (p) => { if (!Array.isArray(p)) return null; const x = num(p[0], NaN), z = num(p[1], NaN); return Number.isFinite(x) && Number.isFinite(z) ? [x, z] : null; }, gaps = (Array.isArray(b.gaps) ? b.gaps : b.gap ? [b.gap] : []).map((g) => { const p = at(g); return p && [p[0], p[1], clamp(num(g[2], 1.5), .5, 8)]; }).filter(Boolean), w = clamp(Math.round(num(b.width, 1)), 1, 6), out = new Map(), Y = L.YARD;
+  const put = (x, z) => { const X = Math.round(x), Z = Math.round(z); if (Math.abs(X) > Y || Math.abs(Z) > Y || gaps.some((g) => (X - g[0]) ** 2 + (Z - g[1]) ** 2 < g[2] * g[2])) return; out.set(X + ',' + Z, [home[0] + X, home[1] + Z]); };
+  const c = at(b.ring), r0 = clamp(num(b.r, 6), 1, Y + 4); if (c) { for (let k = 0; k < w; k++) { const r = r0 + k, n = Math.ceil(r * 8); let px = null; for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, x = Math.round(c[0] + Math.cos(a) * r), z = Math.round(c[1] + Math.sin(a) * r); if (px && px[0] !== x && px[1] !== z) put(px[0], z); put(x, z); px = [x, z]; } } return [...out.values()]; }
+  const f = at(b.from), t = at(b.to); if (!f || !t) return []; if (b.fill) { for (let z = Math.max(-Y, Math.min(f[1], t[1])); z <= Math.min(Y, Math.max(f[1], t[1])); z++) for (let x = Math.max(-Y, Math.min(f[0], t[0])); x <= Math.min(Y, Math.max(f[0], t[0])); x++) put(x, z); return [...out.values()]; }
+  const len = Math.hypot(t[0] - f[0], t[1] - f[1]), n = Math.ceil(len * 3) || 1, nx = -(t[1] - f[1]) / (len || 1), nz = (t[0] - f[0]) / (len || 1); for (let k = 0; k < w; k++) { const o = k - (w - 1) / 2; let p = null; for (let i = 0; i <= n; i++) { const x = Math.round(f[0] + (t[0] - f[0]) * i / n + nx * o), z = Math.round(f[1] + (t[1] - f[1]) * i / n + nz * o); if (p && p[0] !== x && p[1] !== z) put(p[0], z); put(x, z); p = [x, z]; } } return [...out.values()];
+}
+// fits any wish into the force the player has left: fewer, then weaker, never "no"
+function plan(move, force, home) {
+  const notes = [], types = Object.create(null); for (const k of Object.keys(move.things && typeof move.things === 'object' ? move.things : {}).slice(0, 14)) types[k.slice(0, 24)] = norm(k.slice(0, 24), move.things[k]);
+  const builds = (Array.isArray(move.build) ? move.build : []).slice(0, 24).filter((b) => b && typeof b === 'object').map((b) => { const kind = b.moat ? 'moat' : b.bridge ? 'bridge' : b.floor ? 'floor' : 'wall'; return { kind, mat: WALL[b.wall] ? b.wall : 'wood', h: clamp(num(b.h, 2), .4, 5), color: color(b.color || b.floor, kind === 'floor' ? '#9c8f78' : ''), by: types[b.by] && types[b.by].speed ? String(b.by) : '', cells: cells(b, home) }; }).filter((b) => b.cells.length);
+  for (const b of builds) if (b.by && types[b.by].work < 1) { types[b.by].work = 2; types[b.by].each = price(types[b.by]); }
+  const T = Object.values(types); for (const t of T) if (t.makes && !types[t.makes.kind]) t.makes = null; for (const t of T) if (t.from && (!types[t.from] || types[t.from].speed)) t.from = '';
+  const full = (t) => t.each + (t.makes ? types[t.makes.kind].each * t.makes.max * .8 : 0), sum = () => { let c = 0; for (const t of T) c += t.count * full(t); for (const b of builds) c += b.cells.length * (b.kind === 'wall' ? WALL[b.mat].cost : COST[b.kind]); return c; };
+  const asked = sum(); if (asked > force) { const was = T.map((t) => [t, t.count, t.makes && t.makes.max]);
+    for (let g = 0; g < 600 && sum() > force; g++) { const big = T.filter((t) => t.count > 1 || (t.makes && t.makes.max > 1)).sort((a, b) => b.count * full(b) - a.count * full(a))[0]; if (!big) break; if (big.count > 1) big.count--; else big.makes.max--; }
+    if (sum() > force) { const k = Math.max(.05, force / sum()); for (const t of T) { if (t.item) continue; t.hp = Math.max(1, Math.round(t.hp * k)); if (t.hit) t.hit.power = +(t.hit.power * k).toFixed(1); if (t.shot) t.shot.power = +(t.shot.power * k).toFixed(1); if (t.field) { t.field.r = Math.max(1, +(t.field.r * k).toFixed(1)); t.field.hurt *= k; t.field.heal *= k; } t.work *= k; t.nose *= k; if (t.speed) t.speed = +Math.max(.5, t.speed * (.4 + .6 * k)).toFixed(2); t.each = price(t); } for (const b of builds) if (b.kind !== 'floor') b.cells = b.cells.slice(0, Math.max(1, Math.floor(b.cells.length * k))); notes.push(`everything is weaker: the wish costs ${Math.round(asked)} force, only ${Math.round(force)} is free, so strength and walls were cut to about ${Math.round(k * 100)}%`); }
+    for (const [t, c, m] of was) { if (t.count < c) notes.push(`"${t.name}": ${t.count} instead of ${c}`); if (m && t.makes && t.makes.max < m) notes.push(`"${types[t.makes.kind].name}": ${t.makes.max} instead of ${m}`); } }
+  return { types, builds, cost: +sum().toFixed(1), asked: +asked.toFixed(1), notes };
+}
+module.exports = { L, clamp, num, color, text, looks, norm, price, plan, cells, pt, WALL, COST };

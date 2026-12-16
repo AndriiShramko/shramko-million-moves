@@ -3,9 +3,9 @@
 **A game where your move is a prompt: you tell your own AI agent what to do, a program scores the result, and a good move helps real people.**
 Site: **https://moves.flyreelstudio.eu**
 
-> **Status, honestly: idea and first sketches, December 2026. No game has been released. We are choosing what to build.**
-> The only playable thing is a small sketch of idea 1 in the browser, and nothing it does is saved.
-> You can already help: propose a goal (it takes a few minutes, see below), or tell us which idea to build first.
+> **Status, honestly: the first playable world is open as an early test, December 2026: https://moves.flyreelstudio.eu/world/**
+> Hide your treasure, find the treasures of others. You build by talking to your own AI: guards, dragons, banks, detective agencies, whatever you think of. Everybody sees it within a second. How it works and how to connect your chat: [living/](living/).
+> The eight ideas below are older plans; only small sketches of them exist.
 
 Tell your AI what to do. A million moves, one open game.
 

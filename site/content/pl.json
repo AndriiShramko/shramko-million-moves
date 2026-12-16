@@ -27,7 +27,9 @@
   },
   "hero": {
     "title": "Gra, w której ruch to prompt: mówisz swojemu AI, co ma zrobić, program ocenia wynik, a dobry ruch pomaga prawdziwym ludziom.",
-    "status": "Pomysł i pierwsze szkice, grudzień 2026. Żadna gra jeszcze nie wyszła. Wybieramy, co zbudować.",
+    "status": "Pierwszy grywalny świat jest otwarty jako wczesny test, grudzień 2026. Pozostałe pomysły to szkice.",
+    "world": "Wejdź do żywego świata",
+    "worldText": "Ukryj swój skarb, znajdź skarby innych. Budujesz, rozmawiając ze swoim AI, i widzą to wszyscy.",
     "by": "Pomysł: Andrii Shramko",
     "photoAlt": "Andrii Shramko",
     "below": "Pod grą: jak działa ruch, osiem pomysłów i jak już dziś zrobić swój pierwszy prawdziwy ruch."
@@ -349,7 +351,7 @@
   },
   "theory": {
     "title": "Koncepcja",
-    "lead": "Wszystko, co dotąd postanowiliśmy, na jednej stronie. Status: pomysł i pierwsze szkice, grudzień 2026. Żadna gra jeszcze nie wyszła.",
+    "lead": "Wszystko, co dotąd postanowiliśmy, na jednej stronie. Status: żywy świat jest otwarty jako wczesny test, grudzień 2026; reszta to pomysły i szkice.",
     "toc": "Na tej stronie",
     "back": "Wróć do gry",
     "sections": [

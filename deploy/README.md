@@ -29,6 +29,9 @@ bash deploy/hub.sh                       # interactive shell
 | `$BASE/config.env` | `TG_BOT_TOKEN`, `TG_CHAT_ID` for the API. Secrets: only on the hub, never in git |
 | `$BASE/api/` | the API code, mounted read-only at `/app` in `moves-api` |
 | `$BASE/data/` | what the API stores (reports, leads, counters) |
+| `$BASE/living/` | the living world (`living/client`, `seed`, `server`), mounted read-only at `/app` in `moves-world` (node, on `moves-cage` only: no internet, no host port) |
+| `$BASE/data/world/` | what players built: `world.json`, `moves.jsonl`, `wishes.jsonl`, `admin.json`. Never replaced by a deploy |
+| `$MOVES_BACKUPS/moves-world-<UTC>.tgz` | a copy of `data/world`, written by every `world.sh`; the newest 14 are kept |
 | `$BASE/releases/<id>/` | unpacked releases; the newest `MOVES_KEEP_RELEASES` (5) are kept, plus the previous live one |
 | `$BASE/releases/current` | symlink to the live release; nginx serves `/srv/releases/current` |
 | `$BASE/incoming/` | uploads in flight (removed after unpacking) |
@@ -179,6 +182,18 @@ bash deploy/deploy.sh --sync-api
 
 `docker restart` does **not** re-read `config.env`. After changing it, recreate the container:
 `bash deploy/hub.sh 'cd "$BASE" && docker compose up -d --force-recreate moves-api'`.
+
+## Changing the living world (`living/`)
+
+```bash
+bash deploy/world.sh --check   # its tests and a look at the hub, nothing is uploaded
+bash deploy/world.sh           # tests, upload, backup of data/world, swap, restart, health or revert
+```
+
+Players keep everything they built: moves are compiled again at the start from `world.json`. People are away for
+two or three seconds. To take a move or a player out of the world, write `$BASE/data/world/admin.json`:
+`{"removeMoves": ["m12"], "removePlayers": ["p5"], "github": {"p7": "1234+name"}}`; the server reads it within three seconds.
+`living/tools/moves_to_git.py link` writes the `github` part of the same file and keeps the rest.
 
 ## Changing compose.yml (limits, image versions)
 

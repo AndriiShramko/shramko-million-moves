@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Puts living/ (the living world) live on the hub, in place, and proves that it answers.
+#   bash deploy/world.sh            # tests, upload, backup of the world, swap, restart, health or revert
+#   bash deploy/world.sh --check    # tests and a read-only look at the hub, no upload
+# What players built lives in $BASE/data/world and is never replaced: only copied to the backups.
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib.sh
+. "$HERE/lib.sh"
+load_hub_env "${MOVES_HUB_ENV:-$HERE/hub.env}"
+hub_setup
+SRC="$HERE/../living"
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+
+[ -d "$SRC/server/node_modules/quickjs-emscripten-core" ] || die "run npm ci --ignore-scripts in living/server first"
+(cd "$SRC/server" && node test/run.js) || die "the tests of the world do not pass; nothing was uploaded"
+"${SSH[@]}" "df -Pm $(rq "$BASE") | awk 'NR==2{print \"free on the hub: \" \$4 \" MB\"; exit (\$4<2048)}'" || die "less than 2 GB free on the hub"
+[ "${1:-}" = --check ] && exit 0
+
+mkdir "$WORK/living"
+cp -R "$SRC/client" "$SRC/seed" "$SRC/server" "$WORK/living/"
+rm -rf "$WORK/living/server/data" "$WORK/living/server/test"
+find "$WORK/living" -name '*.log' -delete
+tar -czf "$WORK/living.tgz" -C "$WORK/living" .
+upload "$WORK/living.tgz" "$BASE/incoming/living.tgz"
+remote "$BASE" "$BACKUPS" "$VHOST" <<'REMOTE' || die "world.sh stopped (see above)"
+set -euo pipefail
+BASE="$1"; BACKUPS="$2"; VHOST="$3"
+cd "$BASE"
+exec 9>>"$BASE/.deploy.lock"
+flock -n 9 || { echo "REFUSED: another deploy holds the lock"; exit 1; }
+grep -q 'container_name: moves-world' compose.yml || { echo "REFUSED: compose.yml on the hub has no moves-world"; exit 1; }
+rm -rf living.new && mkdir living.new
+tar -xzf incoming/living.tgz -C living.new --no-same-owner --no-same-permissions
+rm -f incoming/living.tgz
+chmod -R u+rwX,go+rX,go-w living.new
+for f in server cage laws world; do
+  docker run --rm --network none --read-only -v "$BASE/living.new:/app:ro" node:20-alpine node --check "/app/server/$f.js" || { rm -rf living.new; echo "REFUSED: $f.js does not parse"; exit 1; }
+done
+mkdir -p data/world living
+if [ -f data/world/world.json ]; then
+  tar -czf "$BACKUPS/moves-world-$(date -u +%Y%m%dT%H%M%SZ).tgz" -C data world
+  ls -1t "$BACKUPS"/moves-world-*.tgz | tail -n +15 | xargs -r rm -f
+fi
+sync_tree() {
+  cp -R "$1/." "$2/"
+  (cd "$2" && find . -type f) | while IFS= read -r f; do [ -e "$1/$f" ] || rm -f "$2/$f"; done
+}
+health() {
+  docker exec moves-web wget -q -S -O /dev/null --header "Host: $VHOST" http://127.0.0.1/api/world/health 2>&1 |
+    grep -E '^ +HTTP/' | tail -n 1 | awk '{print $2}' || true
+}
+rm -rf living.prev && cp -R living living.prev
+sync_tree living.new living
+start() { if docker inspect moves-world >/dev/null 2>&1; then docker restart -t 10 moves-world >/dev/null; else docker compose up -d --no-deps moves-world; fi; }
+start
+code=""
+for _ in $(seq 1 30); do code=$(health); [ "$code" = 200 ] && break; sleep 1; done
+rm -rf living.new
+if [ "$code" != 200 ]; then
+  docker logs --tail 20 moves-world 2>&1 || true
+  if [ -f living.prev/server/server.js ]; then sync_tree living.prev living; start; fi
+  echo "ROLLED BACK: /api/world/health answered ${code:-nothing}"
+  exit 1
+fi
+echo "living/: live, /api/world/health 200 (previous files kept in living.prev)"
+REMOTE
+say "public: $(curl -fsS --max-time 15 "$PUBLIC_URL/api/world/health")"

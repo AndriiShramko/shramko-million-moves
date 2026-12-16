@@ -27,7 +27,9 @@
   },
   "hero": {
     "title": "A game where your move is a prompt: you tell your own AI what to do, a program scores the result, and a good move helps real people.",
-    "status": "Idea and first sketches, December 2026. No game has been released. We are choosing what to build.",
+    "status": "The first playable world is open as an early test, December 2026. The other ideas are sketches.",
+    "world": "Enter the living world",
+    "worldText": "Hide your treasure, find the treasures of others. You build by talking to your own AI, and everybody sees it.",
     "by": "Idea by Andrii Shramko",
     "photoAlt": "Andrii Shramko",
     "below": "Below the game: how a move works, eight ideas, and how to make your first real move today."
@@ -349,7 +351,7 @@
   },
   "theory": {
     "title": "The thinking behind it",
-    "lead": "Everything we decided so far, in one page. Status: idea and first sketches, December 2026. No game has been released.",
+    "lead": "Everything we decided so far, in one page. Status: the living world is open as an early test, December 2026; the rest are ideas and sketches.",
     "toc": "On this page",
     "back": "Back to the game",
     "sections": [

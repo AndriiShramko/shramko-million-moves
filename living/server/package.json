@@ -1,0 +1,15 @@
+{
+  "name": "shramko-living-world-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "One shared world that people extend through their own AI agents. Player code runs only inside QuickJS (WebAssembly).",
+  "license": "MIT",
+  "type": "commonjs",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "test": "node test/run.js" },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@jitl/quickjs-wasmfile-release-sync": "0.32.0",
+    "quickjs-emscripten-core": "0.32.0"
+  }
+}

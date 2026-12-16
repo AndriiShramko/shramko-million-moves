@@ -3,12 +3,13 @@
 > A game where your move is a prompt: you tell your own AI agent what to do, a program scores the result, and a good move helps real people. Site: https://moves.flyreelstudio.eu . Open source, by Andrii Shramko: https://github.com/AndriiShramko/shramko-million-moves
 
 ## Status
-- Idea and first sketches, December 2026. No game has been released. The team is choosing what to build.
-- The only playable thing is a small sketch of idea 1 in the browser; nothing it does is saved.
+- Playable as an early test since December 2026: the living world, https://moves.flyreelstudio.eu/world/ . One shared world: hide your treasure, find the treasures of others, build anything by talking to your own AI.
+- To play for a person: read https://moves.flyreelstudio.eu/play (plain text, made for agents) and follow it. No account, no key needed to start. MCP address for each player: https://moves.flyreelstudio.eu/mcp/<key of the player>.
+- The other ideas below are plans and small sketches.
 - What a person can do today: write a goal card with their own AI assistant. No GitHub knowledge needed: an agent with tools opens the pull request; a chat-only agent gives one prefilled link https://github.com/AndriiShramko/shramko-million-moves/new/main/goals?filename=<slug>.json&value=<percent-encoded JSON>; without an account, the form on the site.
 
 ## Key facts
-- A move is data, never code. An open, deterministic judge replays it and gives a score: judge(move, seed) -> score, replay.
+- In the living world a move is a small program that runs only in a sandbox on the server. In the goal-card ideas a move is data and an open, deterministic judge gives a score: judge(move, seed) -> score, replay.
 - Play first, sign in later. A kept move becomes the player's own commit in the public repo.
 - Eight candidate ideas: Find Me (drone search patterns), Where Was This? (places in old archive photos, never people), Fly My City (drone tracks in scanned cities), The Street With No Steps (wheelchair ways past real barriers), One Button (one-switch games), Everyone Home (crowd leaving an event; teaching only), Beat the Record (open mathematical records), Does It Add Up? (repeat a published number from open data).
 - A goal enters a game only if a program can judge it, a wrong answer cannot hurt anyone, and a real person or group says "I would use this".

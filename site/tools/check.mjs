@@ -196,6 +196,7 @@ for (const path of ['/en/', '/en/theory/', '/en/privacy/', '/ru/', '/404.html'])
 }
 for (const extra of ['/robots.txt', '/sitemap.xml', '/llms.txt', '/og.png', '/favicon.svg', '/release.json', '/en/index.md', '/en/theory/index.md']) internal.add(extra);
 for (const h of internal) {
+    if (h.startsWith('/world/')) continue; // the living world is its own server (living/), deploy/world.sh checks it
     const r = await fetch(BASE + h);
     ok(`file ${h}`, r.status === 200, String(r.status));
 }

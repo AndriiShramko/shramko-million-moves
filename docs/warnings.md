@@ -4,7 +4,7 @@ Read this before you rely on anything here.
 
 ## What this is not
 
-- **Not released.** Idea and first sketches, December 2026. No game has been released. The sketch of idea 1 on the site saves nothing.
+- **Early test.** The living world (https://moves.flyreelstudio.eu/world/) is playable since 17 December 2026 and changes every day: it can break, and worlds may be restarted. The sketch of idea 1 on the site saves nothing.
 - **Not rescue advice.** Find Me and Fly My City are training and comparison ideas. No rescue team has tried Find Me. Without detection odds (camera, height, trees) the search game is a toy.
 - **Not a building plan.** A tile in The Street With No Steps is an idea to start from. Ask a qualified person before you build anything.
 - **Not an identification service.** Where Was This? names places, never people. A closed case is checked by a human before anything is offered to an archive; no agent edits Wikimedia Commons.

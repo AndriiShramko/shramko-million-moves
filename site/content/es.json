@@ -27,7 +27,9 @@
   },
   "hero": {
     "title": "Un juego donde tu jugada es un prompt: le dices a tu IA qué hacer, un programa puntúa el resultado y una buena jugada ayuda a personas reales.",
-    "status": "Idea y primeros bocetos, diciembre de 2026. Todavía no hay ningún juego publicado. Estamos eligiendo qué construir.",
+    "status": "El primer mundo jugable está abierto como prueba temprana, diciembre de 2026. Las demás ideas son bocetos.",
+    "world": "Entrar al mundo vivo",
+    "worldText": "Esconde tu tesoro y encuentra los de otros. Construyes hablando con tu propia IA, y todos lo ven.",
     "by": "Una idea de Andrii Shramko",
     "photoAlt": "Andrii Shramko",
     "below": "Debajo del juego: cómo funciona una jugada, ocho ideas y cómo hacer hoy tu primera jugada de verdad."
@@ -452,7 +454,7 @@
   },
   "theory": {
     "title": "El porqué del proyecto",
-    "lead": "Todo lo que hemos decidido hasta ahora, en una página. Estado: idea y primeros bocetos, diciembre de 2026. Todavía no hay ningún juego publicado.",
+    "lead": "Todo lo que hemos decidido hasta ahora, en una página. Estado: el mundo vivo está abierto como prueba temprana, diciembre de 2026; lo demás son ideas y bocetos.",
     "toc": "En esta página",
     "back": "Volver al juego",
     "sections": [
