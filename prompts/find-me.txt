@@ -1,0 +1,12 @@
+Help me play Find Me, a toy search game (moves.flyreelstudio.eu, open source). Case of {{date}}: 40 lost hikers hide on a 6000 x 4000 m mountain map. x = metres east (0-6000), y = metres north (0-4000).
+Last phone signal: ({{sx}}, {{sy}}), accurate to {{sr}} m. Base, where 5 drones start and land: ({{bx}}, {{by}}). Trails: {{trails}}. Forest covers {{forest}} % of the map.
+Map, 1 character = 250 m, top row is north:
+{{map}}
+. open  # forest  ^ high ridge  a b c trail (capital = trail end)  S signal  H base
+Rules: a drone flies 15 m/s with 20 minutes of battery, 18 km including the way home; it turns home by itself when needed. It sees a person within about 70 m on open ground, only about 40 m in forest, and not always on the first pass. Lost people tend to stay near the signal, near trails, or walk downhill.
+Plans a drone can fly:
+{"plan":"trail","trail":"A","offset":0}  offset -400..400 m sideways
+{"plan":"spiral","center":[x,y],"gap":200,"turn":0}  gap 50..1000 m, turn 0..360 degrees
+{"plan":"rows","area":[x1,y1,x2,y2],"gap":150,"dir":"ns"}  dir "ns" or "ew"
+{"plan":"points","points":[[x,y],[x,y]]}  up to 100 points
+If I wrote an idea after this message, follow it; if not, make your best plan. Explain it in one line, then give only the move in one code block: {"drones":[ five plans ]}
