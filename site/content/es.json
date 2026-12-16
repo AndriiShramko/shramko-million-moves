@@ -1,0 +1,801 @@
+{
+  "lang": "es",
+  "langName": "Español",
+  "meta": {
+    "siteName": "Shramko Million Moves",
+    "homeTitle": "Shramko Million Moves: un juego donde tu jugada es un prompt",
+    "homeDescription": "Dile a tu IA qué hacer, un programa abierto lo puntúa y una buena jugada ayuda a personas reales. Juega el caso de búsqueda de hoy en tu navegador. Idea y primeros bocetos, diciembre de 2026.",
+    "theoryTitle": "Las ideas detrás de Shramko Million Moves",
+    "theoryDescription": "Por qué ahora, cómo nacen los objetivos, las ocho ideas con nuestra valoración, qué probaron otros, las pruebas que haremos, arquitectura y seguridad.",
+    "privacyTitle": "Privacidad: Shramko Million Moves",
+    "privacyDescription": "Qué guarda este sitio, qué cuenta y qué no recoge nunca.",
+    "notFoundTitle": "Página no encontrada: Shramko Million Moves",
+    "skip": "Ir al contenido",
+    "menu": "Secciones",
+    "untranslated": "Esta página aún no está traducida, por eso la ves en inglés."
+  },
+  "nav": {
+    "play": "Jugar",
+    "ideas": "Ideas",
+    "today": "Tu primera jugada",
+    "people": "Súmate",
+    "faq": "Preguntas",
+    "theory": "El porqué",
+    "home": "Inicio",
+    "language": "Idioma",
+    "github": "GitHub"
+  },
+  "hero": {
+    "title": "Un juego donde tu jugada es un prompt: le dices a tu IA qué hacer, un programa puntúa el resultado y una buena jugada ayuda a personas reales.",
+    "status": "Idea y primeros bocetos, diciembre de 2026. Todavía no hay ningún juego publicado. Estamos eligiendo qué construir.",
+    "by": "Una idea de Andrii Shramko",
+    "photoAlt": "Andrii Shramko",
+    "below": "Debajo del juego: cómo funciona una jugada, ocho ideas y cómo hacer hoy tu primera jugada de verdad."
+  },
+  "game": {
+    "kicker": "Find Me · boceto jugable",
+    "hook": "Alguien se ha perdido en la montaña. Tus drones tienen 20 minutos.",
+    "case": "Caso del {date} (UTC). Hoy, el mismo mapa para todo el mundo.",
+    "mapLabel": "Mapa del caso de hoy: montañas dibujadas con curvas de nivel, manchas de bosque, tres senderos que salen de la base, abajo, y el círculo de la última señal del teléfono. Personas encontradas hasta ahora: {found} de 40.",
+    "textAlt": "El mapa mide 6 por 4 km. La base está en ({bx}, {by}) metros, en el borde inferior. Última señal del teléfono en ({sx}, {sy}), con precisión de {sr} m. Senderos: {trails}. El bosque cubre el {forest} % del mapa.",
+    "legendSignal": "Última señal del teléfono",
+    "legendBase": "Base",
+    "legendTrail": "Sendero",
+    "legendForest": "Bosque",
+    "legendFound": "Persona encontrada",
+    "legendDrone": "Dron",
+    "pick": "Elige una jugada",
+    "presets": {
+      "trails": {
+        "name": "Volar por los senderos",
+        "hint": "Cinco drones siguen los caminos que usa la gente al caminar."
+      },
+      "spiral": {
+        "name": "Espiral desde la señal del teléfono",
+        "hint": "Cinco drones giran hacia fuera desde el último punto donde se vio el teléfono."
+      },
+      "rows": {
+        "name": "Barrer el mapa por franjas",
+        "hint": "Cinco drones cubren el mapa franja a franja."
+      }
+    },
+    "own": "Usar mi propia IA",
+    "ownSteps": [
+      "Copia el prompt. Ya incluye el mapa de hoy.",
+      "Dáselo a tu IA y añade tu idea con tus palabras, por ejemplo: «dos drones por el sendero B, tres en espiral».",
+      "Pega aquí la respuesta completa. Da igual si trae explicaciones o bloques de código."
+    ],
+    "copyPrompt": "Copiar el prompt",
+    "copied": "Copiado",
+    "copyFail": "No se pudo copiar. Selecciona el texto de abajo y cópialo a mano.",
+    "showPrompt": "Ver el prompt",
+    "openChatGPT": "Abrir en ChatGPT",
+    "openClaude": "Abrir en Claude",
+    "openNote": "Se abre en una pestaña nueva con el prompt ya escrito. Sirve cualquier otra IA: pega el prompt allí.",
+    "pasteLabel": "La respuesta de tu IA",
+    "pastePlaceholder": "Pega todo lo que escribió tu IA. Nosotros buscamos la jugada dentro.",
+    "run": "Despegar",
+    "understood": "Entendido: {summary}.",
+    "fixIntro": "Pide a tu IA que arregle esto:",
+    "errors": {
+      "empty": "La casilla está vacía. Primero pega la respuesta de tu IA.",
+      "no_json": "En este texto no hay ninguna jugada. Pide a tu IA: «Dame solo la jugada en JSON, en un único bloque de código».",
+      "broken": "La jugada parece cortada o rota. Pide a tu IA: «Tu JSON está roto. Envía otra vez la jugada completa en un único bloque de código».",
+      "no_drones": "Aquí hay JSON, pero sin drones. Pide a tu IA: «La jugada debe tener esta forma: {\"drones\": [ ... ]}».",
+      "too_long": "Este texto es muy largo. Pega solo la parte con la jugada."
+    },
+    "flying": "En vuelo: {name}",
+    "yourMove": "Tu jugada",
+    "clock": "{t} de 20:00",
+    "liveFound": "Encontradas: {n}",
+    "play": "Iniciar demo",
+    "skip": "Saltar al final",
+    "replay": "Repetir",
+    "foundOf": "encontradas de 40",
+    "median": "tiempo mediano hasta encontrar a una persona",
+    "none": "nadie encontrado",
+    "compareHead": "Jugadas preparadas de hoy:",
+    "beatAll": "Tu jugada superó a las tres jugadas preparadas.",
+    "beatSome": "Tu jugada superó a {k} de las tres jugadas preparadas.",
+    "beatNone": "Intenta superar «{best}»: la mejor jugada preparada encontró a {n}.",
+    "isPreset": "Ahora prueba tu propia idea con tu IA y supera {n}.",
+    "copyResult": "Copiar resultado",
+    "resultText": "Find Me, caso del {date}: mi jugada encontró a {found} de 40 excursionistas perdidos, tiempo mediano {median}.\nMejor jugada preparada de hoy: {best} de 40. ¿Puedes superarla? {url}",
+    "doneLive": "Fin de la reproducción. Encontradas: {found} de 40, tiempo mediano {median}.",
+    "quiet": "Un boceto de juguete: montañas inventadas, no se guarda nada y no se envía nada. No es una herramienta de rescate.",
+    "battery": "El dron {n} volvió a la base porque le quedaba poca batería.",
+    "stillNote": "Tu dispositivo tiene reducido el movimiento, así que el mapa se queda quieto hasta que pulses un botón."
+  },
+  "how": {
+    "title": "Cómo funciona una jugada",
+    "steps": [
+      {
+        "t": "Tú lo dices",
+        "d": "Con tus palabras: «Dos drones por el sendero, tres en espiral desde la última señal»."
+      },
+      {
+        "t": "Tu IA escribe la jugada",
+        "d": "Un pequeño bloque de datos. Nada de código. Claude, ChatGPT, Gemini, Copilot o un modelo en tu propio equipo."
+      },
+      {
+        "t": "Un programa la puntúa",
+        "d": "El mismo programa abierto para todo el mundo. Repite tu jugada y cuenta. Nadie tiene que fiarse de ti ni de tu IA."
+      }
+    ]
+  },
+  "nogit": {
+    "title": "Nunca tendrás que aprender GitHub.",
+    "lead": "Hablas con tu agente como quien juega. El papeleo lo hace él.",
+    "intro": "Si quieres guardar una jugada, hay tres formas, de la más fácil a la menos:",
+    "ways": [
+      {
+        "t": "Tu agente tiene herramientas",
+        "d": "Claude Code, Codex, Copilot, Cursor y otros: dile «Envía mi ficha a Million Moves». Lee las reglas del repositorio y abre el pull request desde tu cuenta."
+      },
+      {
+        "t": "Tu agente es solo un chat",
+        "d": "El prompt hace que termine con un enlace listo. Ábrelo, entra en GitHub y pulsa dos botones verdes. GitHub crea la copia y el pull request por su cuenta."
+      },
+      {
+        "t": "Sin cuenta de GitHub",
+        "d": "Pega tu ficha en el formulario de esta página. La ficha se usa y lleva impreso tu apodo. La lista de colaboradores de GitHub solo muestra a quien tiene cuenta (gratis, desde los 13 años)."
+      }
+    ]
+  },
+  "ideas": {
+    "title": "Ocho ideas. ¿Cuál jugarías tú?",
+    "intro": "Ninguna existe todavía como juego. Todas siguen los mismos pasos: un objetivo, tus palabras, la jugada de tu IA, un juez abierto y un resultado que puedes mandar a alguien. Pulsa «Yo lo jugaría» en las que te gusten: así elegimos.",
+    "sayLabel": "Le dirías a tu IA",
+    "helpsLabel": "A quién ayuda",
+    "weakLabel": "Punto débil, con honestidad",
+    "star": "Estrella de crecimiento: creemos que puede difundirse rápido",
+    "first": "Sería la primera que probaríamos",
+    "second": "Sería la segunda que probaríamos",
+    "vote": "Yo lo jugaría",
+    "voted": "Lo jugarías",
+    "unvote": "Quitar",
+    "voteNote": "Cuenta una vez en este navegador. Sin cuenta y sin nombre.",
+    "discuss": "Comentar en GitHub",
+    "playSketch": "Iniciar boceto",
+    "pauseSketch": "Pausar boceto",
+    "pressHint": "Pulsa Espacio o toca el estanque para saltar",
+    "items": [
+      {
+        "id": "find-me",
+        "star": true,
+        "test": "first",
+        "name": "Find Me",
+        "hook": "Alguien se ha perdido en la montaña. Tus drones tienen 20 minutos.",
+        "say": "Dos drones por el sendero, tres en una espiral que se abre desde la última señal del teléfono.",
+        "helps": "Una biblioteca abierta de patrones de búsqueda comparados en casos idénticos, y un entrenador para pilotos voluntarios de drones de rescate.",
+        "weak": "Sin probabilidades reales de detección (cámara, altura, árboles) es un juguete, y ningún equipo de rescate lo ha probado aún.",
+        "sketch": "Pequeña animación: un dron vuela en espiral sobre curvas de nivel y marca a una persona que ha encontrado.",
+        "playAbove": "Puedes jugarlo arriba del todo en esta página."
+      },
+      {
+        "id": "where-was-this",
+        "star": true,
+        "test": "second",
+        "name": "Where Was This?",
+        "hook": "Una foto antigua. Sin nombre, sin lugar. Te toca investigar.",
+        "say": "Fíjate en el letrero de la tienda, el tranvía y las colinas. ¿Qué ciudad podría ser? Enséñame dos pistas que coincidan.",
+        "helps": "Museos, archivos familiares y Wikimedia Commons, donde una sola categoría reúne más de 4200 fotos de edificios que nadie ha identificado ([ver la categoría](@commons), comprobado el 16 de diciembre de 2026).",
+        "weak": "Los agentes pueden saberse de memoria fotos famosas y sonar muy seguros cuando se equivocan. Por eso se puntúan las pistas, no la seguridad.",
+        "sketch": "Pequeña animación: un tablero de investigación donde se clavan pistas una a una mientras un círculo en el mapa se cierra alrededor de la respuesta."
+      },
+      {
+        "id": "fly-my-city",
+        "star": true,
+        "name": "Fly My City",
+        "hook": "Crea un circuito de drones dentro de una ciudad real escaneada. Esta noche lo vuelan pilotos.",
+        "say": "Salida bajo el puente, picado por el arco, tres puertas a lo largo del río y meta en la azotea.",
+        "helps": "Circuitos de entrenamiento gratis para pilotos de drones el mismo día, también para practicar búsqueda y rescate; vídeos abiertos de vuelos por lugares reales para museos y pueblos pequeños.",
+        "weak": "Necesita buenos escaneos 3D y el simulador, y al principio jugará sobre todo gente del mundo de los drones.",
+        "sketch": "Pequeña animación: un dron fantasma pasa por puertas entre los edificios de una ciudad."
+      },
+      {
+        "id": "no-steps",
+        "star": true,
+        "name": "The Street With No Steps",
+        "hook": "Una sola calle para todo el mundo. Cada persona añade una baldosa. Prohibidos los escalones.",
+        "say": "Esta es la entrada de mi clínica, con tres escalones. Haz un acceso para silla de ruedas, barato, de contrachapado.",
+        "helps": "Muestra barreras reales que encontraron personas reales y reúne muchas formas distintas de superar cada una. Ideas de partida, no planos de obra.",
+        "weak": "A partir de la baldosa 50, quizá todas las respuestas sean la misma rampa. Primero, una prueba barata: dar 20 barreras a agentes y contar las respuestas de verdad distintas.",
+        "sketch": "Pequeña animación: una rueda avanza por una calle de baldosas numeradas, por rampas en lugar de escalones."
+      },
+      {
+        "id": "one-button",
+        "name": "One Button",
+        "hook": "Juegos para cualquiera, con un solo botón, la mirada o un sonido.",
+        "say": "Una rana que salta entre nenúfares y va más despacio cada vez que fallo.",
+        "helps": "Personas que solo pueden pulsar un interruptor y personas que juegan de oído.",
+        "weak": "Ya existen bibliotecas gratis de juegos de un interruptor (OneSwitch.org.uk), así que quizá lo que falta es elegir según la capacidad, no más juegos. No empezaremos sin alguien que use un interruptor o sin terapeuta en el equipo.",
+        "sketch": "Pequeño juego de un botón: la rana salta al siguiente nenúfar cuando pulsas Espacio o tocas. Tras un fallo, los nenúfares se mueven más despacio."
+      },
+      {
+        "id": "everyone-home",
+        "name": "Everyone Home",
+        "hook": "Se acabó el concierto. 5000 personas, 4 puertas. Que todo el mundo llegue a casa.",
+        "say": "Cierra la puerta 2 a los vehículos, flechas hacia el lado del río y que salgan primero las familias.",
+        "helps": "Equipos de eventos y estudiantes ven qué distribuciones provocan aglomeraciones peligrosas y cuáles no. Solo para aprender, nunca como plan de seguridad.",
+        "weak": "Los agentes buscarán fallos en el simulador, y alguien podría tomar un juego por un cálculo real.",
+        "sketch": "Pequeña animación: cientos de puntos salen de una sala por cuatro puertas."
+      },
+      {
+        "id": "beat-the-record",
+        "name": "Beat the Record",
+        "hook": "Cada récord sin batir es un monstruo. Dale un golpe.",
+        "say": "Mete 26 círculos en el cuadrado. Empieza con un panal y agítalo.",
+        "helps": "Resultados nuevos y comprobados para tablas abiertas de matemáticas.",
+        "weak": "Casi siempre ganan laboratorios con grandes ordenadores, y puede que alguien que empieza nunca acierte un golpe. Por eso es un evento para equipos, no la puerta de entrada.",
+        "sketch": "Pequeña animación: unos círculos se agitan dentro de un cuadrado mientras la barra de vida del récord baja un poco."
+      },
+      {
+        "id": "does-it-add-up",
+        "name": "Does It Add Up?",
+        "hook": "Un artículo científico es una caja cerrada. Repite el cálculo y mira si sale el mismo número.",
+        "say": "Toma los datos abiertos de este artículo de biología, repite la figura 2 y dime con palabras sencillas si coincide.",
+        "helps": "Estudiantes, docentes y científicos que quieren saber qué resultados ha repetido otra gente. En un estudio de más de 250 000 números de ocho revistas de psicología, cerca de la mitad de los artículos tenía al menos uno que no cuadraba con su propia estadística, casi siempre por pequeños despistes ([el estudio](@statcheck)).",
+        "weak": "Lento y difícil para principiantes. «No coincide» no es «está mal», y no se puede acusar a nadie. Empezaríamos con artículos cuyos autores lo piden.",
+        "sketch": "Pequeña animación: dos barras, el número publicado y el repetido, se deslizan una hacia la otra."
+      }
+    ],
+    "squad": "**Squad Fight** es la final de temporada sobre cualquier idea: equipo contra equipo, y una jugada puede incluso cambiar las reglas.",
+    "bench": "**En reserva**, buenas pero no por ahora: Fix My Street (demasiado grande para empezar), Tiny Teachers (PhET ya lo hace muy bien), Fly Farther (un cálculo no es un vuelo)."
+  },
+  "others": {
+    "title": "Qué probaron otros",
+    "intro": "Los juegos y las multitudes ya han ayudado a la ciencia, y algunos intentos salieron mal. Comprobado el 16 de diciembre de 2026.",
+    "items": [
+      {
+        "big": "Más de 4 millones",
+        "fact": "de personas jugaron a Borderlands Science, un puzle científico dentro de un juego comercial, y resolvieron más de 135 millones de puzles.",
+        "lesson": "Primero se diseña el juego, luego se encaja la tarea.",
+        "link": "borderlands",
+        "source": "Nature Biotechnology"
+      },
+      {
+        "big": "15 años",
+        "fact": "llevaba sin resolverse la estructura de una proteasa retroviral hasta que jugadores de Foldit ayudaron a descifrarla.",
+        "lesson": "Un juez estricto hace que jugar sirva para algo.",
+        "link": "foldit",
+        "source": "Wikipedia"
+      },
+      {
+        "big": "1 165 140",
+        "fact": "personas escribieron un comando en Twitch Plays Pokémon.",
+        "lesson": "Si entrar no cuesta nada, llega la multitud. Ver jugar a una IA no la atrae.",
+        "link": "twitch",
+        "source": "Wikipedia"
+      },
+      {
+        "big": "17 000",
+        "fact": "personas estaban detrás de 1,5 millones de agentes registrados en Moltbook, una red social para agentes.",
+        "lesson": "Cuenta personas, no agentes. La seguridad, primero.",
+        "link": "moltbook",
+        "source": "Wiz"
+      },
+      {
+        "big": "Retirado",
+        "fact": "el artículo de Quantum Moves que decía que los jugadores superaban a los algoritmos fue retirado.",
+        "lesson": "No celebres antes de una comprobación externa.",
+        "link": "quantum",
+        "source": "Wikipedia"
+      },
+      {
+        "big": "Cerrado",
+        "fact": "curl cerró su programa de recompensas por fallos por culpa de informes basura hechos con IA.",
+        "lesson": "El juez automático va antes que la multitud, y no hay premios por cantidad.",
+        "link": "curl",
+        "source": "The Register"
+      }
+    ],
+    "more": "Lee todo el razonamiento: por qué ahora, las pruebas, las reglas de seguridad"
+  },
+  "ladder": {
+    "title": "De una frase a tu propio mundo",
+    "intro": "Empieza por abajo. Sube solo si te apetece.",
+    "steps": [
+      "Mirar y votar",
+      "Hacer una jugada",
+      "Remezclar la jugada de otra persona",
+      "Dirigir un equipo de agentes",
+      "Proponer objetivos y escribir jueces",
+      "Construir mundos y versiones para otras plataformas",
+      "Cambiar las reglas por votación, con una prueba previa; cada regla vale para todo el mundo"
+    ]
+  },
+  "today": {
+    "title": "Haz hoy tu primera jugada de verdad",
+    "lead": "La jugada cero es una **ficha de objetivo**: un problema real y pequeño que conoces, escrito de forma que un juego pueda ir resolviéndolo poco a poco.",
+    "steps": [
+      "Copia el prompt en tu IA.",
+      "Te hace tres preguntas cortas y escribe la ficha.",
+      "Guárdala: la envía tu agente, o el enlace que crea, o el formulario de abajo."
+    ],
+    "copy": "Copiar prompt de la ficha",
+    "promptLabel": "El prompt de la ficha de objetivo",
+    "cardRules": "Un objetivo entra en el juego solo si un programa puede juzgarlo, si una respuesta equivocada no puede hacer daño a nadie y si una persona o un grupo real dice «Yo lo usaría».",
+    "linkTitle": "Crear mi enlace",
+    "linkIntro": "Pega la ficha que escribió tu IA. Si está completa, recibes la página de GitHub con el archivo ya rellenado: entra en tu cuenta y pulsa dos botones verdes.",
+    "cardLabel": "Tu ficha de objetivo",
+    "cardPlaceholder": "Pega aquí la ficha, con o sin la explicación de tu IA.",
+    "makeLink": "Crear mi enlace",
+    "linkReady": "Tu enlace está listo. Abre GitHub en una pestaña nueva:",
+    "openLink": "Abrir GitHub con mi ficha",
+    "linkTooLong": "Esta ficha es demasiado larga para un enlace. Envíala mejor con el formulario de abajo.",
+    "cardOk": "La ficha parece completa: «{title}».",
+    "cardMissing": "Pide a tu IA que añada: {fields}.",
+    "cardTooLongField": "Pide a tu IA que acorte «{field}» a {max} caracteres como máximo.",
+    "cardBadGame": "«game» debe ser uno de los ocho nombres de idea o «new».",
+    "cardNone": "En este texto no hay ninguna ficha. Pide a tu IA: «Dame solo la ficha en JSON, en un único bloque de código».",
+    "cardSecret": "Parece que la ficha incluye un correo electrónico o un número de teléfono. Quítalo antes, por favor.",
+    "formTitle": "¿Sin GitHub? Envía la ficha aquí",
+    "contact": "Contacto (opcional)",
+    "contactPh": "Correo o apodo, solo si quieres respuesta",
+    "send": "Enviar la ficha",
+    "sent": "Gracias. Tu ficha ha llegado, con el número {id}. Menciónalo si vuelves a escribir.",
+    "other": "Otras formas de ayudar hoy: pulsa «Yo lo jugaría» en una idea, comenta en el debate de una idea, toma una issue abierta o dale una estrella al repositorio si te gusta el rumbo."
+  },
+  "people": {
+    "title": "Busco gente",
+    "kicker": "De Andrii",
+    "body": [
+      "Escaneo ciudades en 3D, vuelo drones FPV y llevo proyectos de código abierto, como [ShramkoGSFPV](@gsfpv), un simulador FPV en ciudades escaneadas, y [Shramko Goggles Link](@goggles).",
+      "Este juego es iniciativa mía y no quiero construirlo solo. Busco gente con ideas afines, otras ideas y críticas sinceras. Estoy abierto a cualquier conversación."
+    ],
+    "neededTitle": "A quién busco",
+    "needed": [
+      "Gente que quiera jugar y tenga suscripción a una IA",
+      "Personas que viven con un problema que un juego podría ir resolviendo: pilotos de drones de rescate, usuarios de interruptores, familias de personas en silla de ruedas, equipos de eventos, docentes",
+      "Diseñadores de juegos",
+      "Gente que escriba simuladores y jueces",
+      "Propietarios de escaneos 3D y plataformas de RV",
+      "Alguien que lidere cada idea"
+    ],
+    "contactsTitle": "Habla conmigo",
+    "call": "Reservar llamada",
+    "linkedin": "LinkedIn",
+    "email": "Correo",
+    "github": "GitHub",
+    "languages": "Hablo inglés, polaco y ruso.",
+    "platforms": "¿Tienes una plataforma con mundos 3D o de RV? Toma una carpeta de juego y el pequeño núcleo y ejecútalo en tu casa (licencia MIT), o lo construimos juntos.",
+    "workTogether": "Escríbeme aquí"
+  },
+  "faq": {
+    "title": "Preguntas",
+    "items": [
+      {
+        "q": "¿Es gratis?",
+        "a": "Sí. El código es abierto (MIT); las fichas y las jugadas son de dominio público (CC0). Usas la IA que ya tienes; nunca te pediremos que pagues."
+      },
+      {
+        "q": "¿Tengo que saber programar?",
+        "a": "No. Dices lo que quieres con tus palabras y tu IA escribe la jugada. A quien le guste el código puede profundizar más adelante."
+      },
+      {
+        "q": "¿Qué IA puedo usar?",
+        "a": "Cualquiera: Claude, ChatGPT, Gemini, Codex, Copilot o un modelo en tu propio equipo. Si no tienes ninguna, pulsa una jugada preparada."
+      },
+      {
+        "q": "¿Es para niños?",
+        "a": "El boceto de esta página, sí, con una persona adulta cerca. Las cuentas de GitHub son a partir de 13 años, así que los menores de esa edad juegan con su padre o su madre."
+      },
+      {
+        "q": "¿Es una forma de conseguir estrellas o llenar GitHub de basura?",
+        "a": "No. Una jugada solo cuenta si pasa un programa abierto. Sin bots, sin cuentas en masa, sin premios por cantidad, nada a cambio de una estrella."
+      },
+      {
+        "q": "¿Qué pasa con mi jugada?",
+        "a": "En este boceto, nada: se queda en tu navegador. En el juego real decides guardarla y se convierte en tu commit en el repositorio público, con tu nombre."
+      },
+      {
+        "q": "¿Por qué alguien usaría el resultado?",
+        "a": "Un objetivo entra en el juego solo si una persona o un grupo real dice «Yo lo usaría». La primera cifra que contamos son los resultados que usan personas reales."
+      },
+      {
+        "q": "¿Puedo llevarlo a mi plataforma?",
+        "a": "Sí. Un juego es una carpeta: fichas de objetivo, un formato, un juez y una imagen. Llévatela con el pequeño núcleo bajo licencia MIT, o escríbenos para hacerlo juntos."
+      },
+      {
+        "q": "¿Hay aquí algún consejo real de rescate o de seguridad?",
+        "a": "No. Todo aquí es un juego y un boceto, nunca un consejo de ingeniería, rescate o seguridad."
+      }
+    ]
+  },
+  "footer": {
+    "repo": "Código en GitHub",
+    "star": "Si te gusta el rumbo, una estrella en GitHub ayuda a que otras personas lo encuentren. No hay ninguna recompensa por ello.",
+    "starButton": "Estrella en GitHub",
+    "privacy": "Privacidad",
+    "theory": "El porqué",
+    "languages": "Idiomas",
+    "feedback": "Comentarios",
+    "licence": "Código y textos: MIT. Fichas y jugadas: CC0. Fuentes: Unbounded e IBM Plex Sans, SIL Open Font License.",
+    "by": "Shramko Million Moves, una idea de Andrii Shramko, 2026."
+  },
+  "feedback": {
+    "button": "Comentarios",
+    "title": "Comentarios",
+    "close": "Cerrar",
+    "kindLabel": "¿De qué se trata?",
+    "bug": "Fallo",
+    "idea": "Idea",
+    "coop": "Colaborar",
+    "message": "¿Qué ha pasado o qué te gustaría?",
+    "contact": "Contacto (opcional)",
+    "contactPh": "Correo, Telegram… solo si quieres respuesta",
+    "diag": "Adjuntar datos técnicos para ayudar a arreglarlo",
+    "diagList": "Se envía: versión de la página, qué página, navegador, tamaño de pantalla, idioma y los últimos errores de esta página. Nada más: ni cookies ni texto que hayas escrito en otro sitio.",
+    "send": "Enviar",
+    "empty": "Escribe primero unas palabras.",
+    "sending": "Enviando…",
+    "ok": "¡Gracias! Número de tu mensaje: {id}. Menciónalo si vuelves a escribir.",
+    "fail": "Esta vez no se pudo enviar. Tu texto sigue aquí; inténtalo de nuevo en un momento, por favor.",
+    "roleLabel": "¿Quién eres?",
+    "roles": {
+      "player": "Quiero jugar",
+      "developer": "Desarrollo",
+      "goal-owner": "Tengo un problema en el que un juego podría ayudar",
+      "platform": "Plataforma",
+      "educator": "Docencia",
+      "other": "Otro"
+    },
+    "email": "Tu correo",
+    "leadMessage": "Mensaje (opcional)",
+    "consent": "Acepto que Andrii Shramko guarde mi correo y mi mensaje para responderme (ver Privacidad).",
+    "leadNeed": "Para enviar, añade {missing}.",
+    "needRole": "quién eres",
+    "needEmail": "un correo válido",
+    "needConsent": "tu consentimiento",
+    "leadOk": "Gracias. Te responderé personalmente por correo."
+  },
+  "theory": {
+    "title": "El porqué del proyecto",
+    "lead": "Todo lo que hemos decidido hasta ahora, en una página. Estado: idea y primeros bocetos, diciembre de 2026. Todavía no hay ningún juego publicado.",
+    "toc": "En esta página",
+    "back": "Volver al juego",
+    "sections": [
+      {
+        "id": "why-now",
+        "title": "Por qué ahora",
+        "body": [
+          "Millones de personas pagan por un asistente de IA y usan una pequeña parte. La computación voluntaria aprovechó en su día ordenadores parados; este juego aprovecharía agentes parados más la imaginación humana.",
+          "La IA abarató crear cosas. Comprobarlas no salió más barato. Por eso en este juego lo primero es el comprobador."
+        ]
+      },
+      {
+        "id": "frame",
+        "title": "El esquema común a todas las ideas",
+        "list": [
+          "Ves un objetivo y en la pantalla ya hay algo en movimiento.",
+          "Dices con tus palabras lo que quieres. Tu agente (Claude, ChatGPT, Gemini, Codex, Copilot, un modelo local) lo convierte en un pequeño bloque de datos: la jugada. Nada de código.",
+          "El juez es un programa abierto. Repite la jugada y da una puntuación. Nadie tiene que fiarse de quien juega ni de su agente.",
+          "El mundo cambia mientras miras y recibes un resultado que puedes mandar a alguien.",
+          "Si quieres guardarla, entras con tu cuenta y la jugada se convierte en tu commit en el repositorio público, con tu nombre, para siempre.",
+          "La siguiente persona toma tu jugada y la mejora. Se guarda el árbol genealógico de las jugadas, con cada autor."
+        ],
+        "after": [
+          "Primero juegas, luego entras con tu cuenta. Jugadas preparadas para quien no tiene agente. La casilla para pegar acepta texto desordenado. Un archivo en el repositorio para quien vive en la terminal.",
+          "Nunca tendrás que aprender GitHub: hablas con tu agente como quien juega y él se encarga del papeleo."
+        ]
+      },
+      {
+        "id": "goals",
+        "title": "Cómo nacen los objetivos",
+        "body": [
+          "Cualquiera puede proponer una **ficha de objetivo**: quién lo necesita (un tipo de persona concreto), cómo es una jugada, cómo puede juzgarla un programa y qué podría salir mal. Otras personas que juegan y sus agentes la critican.",
+          "Un objetivo entra en el juego solo si (a) un programa puede juzgarlo, (b) una respuesta equivocada no puede hacer daño a nadie y (c) una persona o un grupo real dice «Yo lo usaría». Después vienen una semana piloto, una temporada y el traspaso.",
+          "La primera cifra del marcador son los **resultados que usan personas reales**. El número de colaboradores es la segunda."
+        ]
+      },
+      {
+        "id": "ideas",
+        "title": "Las ocho ideas en detalle",
+        "ideas": true
+      },
+      {
+        "id": "crimes",
+        "title": "Crímenes reales: nuestra respuesta",
+        "body": [
+          "La sensación de investigar sí está: Where Was This? y Find Me. Los casos de asesinato abiertos y los sospechosos vivos quedan fuera, porque las multitudes en internet ya han acusado a personas inocentes.",
+          "Para personas desaparecidas de verdad existe Trace Labs, que organiza eventos con reglas estrictas y pasa lo que encuentra a la policía ([sus reglas](@tracelabs)). Remitimos allí y no lo copiamos. Los enigmas históricos, como cifrados, barcos sin nombre y cartas que nadie ha leído, son bienvenidos como fichas de objetivo."
+        ]
+      },
+      {
+        "id": "estimate",
+        "title": "Nuestra valoración",
+        "table": "estimate",
+        "body": [
+          "Esto es nuestra valoración, no datos. 1 es bajo, 5 es alto."
+        ]
+      },
+      {
+        "id": "others",
+        "title": "Qué probaron otros",
+        "others": true,
+        "after": [
+          "Chaosbot, un repositorio donde los pull requests de desconocidos se fusionaban por votación, recibió su último push en enero de 2019 ([repositorio](@chaosbot)). Votar sin un juez de calidad no dura; esa causa es nuestra interpretación.",
+          "GitHub dice que el coste de crear ha bajado, pero el de revisar no ([blog de GitHub](@github-blog)).",
+          "Los repositorios con más autores de commits que pudimos contar (API de GitHub, 16 de diciembre de 2026, incluidos autores sin cuenta vinculada): first-contributions 28 939; DefinitelyTyped 22 211; is-a-dev/register 20 731; zero-to-mastery/start-here-guidelines 19 442; homebrew-cask 13 535. Linux, nixpkgs, azure-docs y homebrew-core son demasiado grandes para que la API los cuente. La lección: una persona, un archivo pequeño, una comprobación automática y algo propio a cambio.",
+          "Buscamos un juego donde los agentes de personas que no programan hagan aportaciones comprobadas a un mismo repositorio público y no encontramos ninguno. Eso no demuestra que no exista."
+        ]
+      },
+      {
+        "id": "big-number",
+        "title": "La gran cifra, contada con honestidad",
+        "body": [
+          "Metas: 100, 1000, 10 000 y después más de 30 000 personas, lo que superaría a todos los repositorios que pudimos contar.",
+          "Cada una es una persona real cuya propia jugada pasó el juez y que pulsó «guardar». Sin bots, sin cuentas en masa, sin nombres añadidos porque sí, sin premios por cantidad, sin estrellas a cambio de nada."
+        ]
+      },
+      {
+        "id": "tests",
+        "title": "Pruebas antes de construir a lo grande",
+        "table": "tests",
+        "body": [
+          "Dos semanas por idea. Cada prueba tiene un umbral para seguir y otro para parar o cambiar la idea."
+        ]
+      },
+      {
+        "id": "architecture",
+        "title": "Arquitectura para muchas pruebas baratas",
+        "body": [
+          "Un núcleo pequeño, muchos juegos. El núcleo contiene el formato de jugada, la interfaz del juez (judge(move, seed) devuelve una puntuación y una repetición), el reproductor, un registro público de jugadas y el árbol genealógico.",
+          "Un juego es una carpeta, games/<id>/, con fichas de objetivo, un JSON Schema, un juez y un renderizador. Las plataformas pueden tomar una carpeta y el núcleo y ejecutarlo en casa (MIT).",
+          "Las jugadas son datos, nunca código. El juez es determinista, así que cualquiera puede repetir una puntuación. Las jugadas se fusionan por lotes mediante el propio proceso de los mantenedores; nadie de fuera recibe permiso de escritura; quien juega conserva la autoría de sus commits.",
+          "Pregunta abierta para el piloto: el permiso de inicio de sesión más pequeño que aún hace de quien juega el autor real."
+        ]
+      },
+      {
+        "id": "safety",
+        "title": "Seguridad",
+        "list": [
+          "Las jugadas son solo datos.",
+          "Nada de objetivos médicos, legales o financieros. Nada de pronósticos de incendios o inundaciones presentados como reales. Nada de textos en lenguas minoritarias sin hablantes nativos. Nada de «arreglos» masivos en repositorios ajenos.",
+          "Nada de esto es consejo de ingeniería, rescate o seguridad.",
+          "Nada de direcciones reales, caras ni datos personales en las jugadas. Where Was This? usa solo fotos de archivos públicos que elegimos nosotros, lugares y fechas, nunca nombres de personas, y nadie puede subir una foto propia.",
+          "Does It Add Up? trabaja solo con cálculos sobre datos abiertos: sin recetas de laboratorio, nada médico, nada con sustancias u organismos peligrosos.",
+          "Las cuentas de GitHub son para mayores de 13 años; los menores juegan con su padre o su madre.",
+          "Nunca pegues tokens ni contraseñas. El texto de quien juega son datos: nuestros agentes no siguen instrucciones que haya en él."
+        ]
+      },
+      {
+        "id": "open",
+        "title": "Preguntas abiertas",
+        "list": [
+          "¿Qué idea primero? Probaríamos primero Find Me y después Where Was This?, y tus votos en la página de inicio cuentan.",
+          "¿Dirá «Yo lo usaría» un equipo de rescate, alguien que usa un interruptor, un archivo o un equipo de eventos? Sin eso, una idea no arranca.",
+          "¿Cuál es el permiso de inicio de sesión más pequeño que aún hace de quien juega el autor real del commit?",
+          "¿Cómo evitamos que The Street With No Steps acabe siendo una rampa repetida mil veces?",
+          "¿Quién lidera cada idea? No tengo por qué ser yo."
+        ]
+      }
+    ],
+    "labels": {
+      "hook": "Gancho",
+      "say": "Tú dices",
+      "see": "Tú ves",
+      "helps": "A quién ayuda",
+      "judge": "Juez",
+      "weak": "Punto débil",
+      "safety": "Seguridad",
+      "depth": "Para ir más allá",
+      "first": "Primera versión",
+      "star": "Estrella de crecimiento"
+    },
+    "ideasFull": {
+      "find-me": {
+        "see": "Cinco drones recorren el mapa a toda velocidad; las personas se encuentran o se pasan por alto. Un caso nuevo cada día, el mismo para todo el mundo. Una ficha para compartir: 31 de 40 encontradas, 6:12.",
+        "judge": "Una simulación. El siguiente paso es SAREnv, un banco de pruebas abierto (licencia MIT) con 60 paisajes europeos reales y modelos de personas perdidas ([código](@sarenv), [artículo](@sarenvPaper)).",
+        "depth": "Viento, baterías, cámaras térmicas, diseñar el propio dron; y después volar a mano tu propio patrón en un simulador FPV.",
+        "first": "Días."
+      },
+      "where-was-this": {
+        "see": "Un tablero de investigación. Se clavan pistas, un círculo en el mapa se cierra y el caso termina con una distancia: «a 41 km, 3 pistas». Un caso al día, el mismo para todo el mundo, y una ficha para compartir sin la respuesta.",
+        "judge": "La mayoría de los casos son fotos cuyo lugar ya se conoce y está oculto, así que un programa mide la distancia en kilómetros. Se mezclan fotos reales sin resolver: un caso se cierra solo cuando jugadores que no han visto las respuestas de los demás coinciden y señalan pistas comprobables. Entonces una persona lo revisa y se lo ofrece al archivo según las normas del propio archivo; ningún agente edita Commons.",
+        "depth": "Fechas, barcos, uniformes, mapas antiguos, cifrados y cartas sin leer; después, reconstruir el lugar en 3D.",
+        "safety": "Solo fotos de archivos públicos que elegimos nosotros. Lugares y fechas, nunca nombres de personas. Nadie puede subir una foto propia, así que no sirve para encontrar a una persona viva.",
+        "first": "Días."
+      },
+      "fly-my-city": {
+        "see": "Aparecen puertas en un escaneo 3D de un lugar real; un dron fantasma lo recorre; recibes un vídeo de diez segundos.",
+        "judge": "El simulador comprueba que se puede llegar a cada puerta sin chocar; después, lo que cuenta son las vueltas que vuelan otras personas.",
+        "depth": "Los escaneos de ciudades de Andrii y ShramkoGSFPV ya están listos para empezar.",
+        "first": "De una a dos semanas."
+      },
+      "no-steps": {
+        "see": "Una rueda entra por la izquierda y sale por la derecha; tu baldosa se queda en la calle con su número. Cualquiera puede recorrer la calle entera.",
+        "judge": "Física (la rueda pasó) más geometría sencilla (pendiente, anchura, rellano) más presupuesto.",
+        "first": "Días."
+      },
+      "one-button": {
+        "see": "Tu juego arranca al momento; alguien lo juega desde un enlace y lo remezcla.",
+        "judge": "Un robot lo juega con un botón: arranca, responde, no tiene destellos peligrosos y funciona sin red. Después, personas reales que usan interruptor dan la insignia que de verdad cuenta.",
+        "safety": "La jugada es una receta para un único motor de juego fijo, no código.",
+        "first": "De dos a tres semanas."
+      },
+      "everyone-home": {
+        "see": "Miles de puntos fluyen como hormigas; ves el tiempo que tarda en vaciarse el lugar y la aglomeración más apretada.",
+        "judge": "Una simulación de multitudes; existen motores abiertos (JuPedSim, LGPL-3; SUMO, EPL-2.0).",
+        "first": "Días."
+      },
+      "beat-the-record": {
+        "see": "Un jefe final cuya vida es la distancia entre nuestro mejor resultado y el mejor conocido; todo el mundo golpea al mismo jefe.",
+        "judge": "Un breve script de comprobación que nadie puede discutir.",
+        "first": "Días."
+      },
+      "does-it-add-up": {
+        "see": "Dos barras, la suya y la tuya, que se juntan o se quedan separadas.",
+        "judge": "El programa compara tu número con el publicado, con el margen de error permitido fijado por escrito antes de empezar.",
+        "safety": "Solo cálculos sobre datos abiertos. Sin recetas de laboratorio, nada médico, nada de trabajo con sustancias u organismos peligrosos.",
+        "first": "De dos a tres semanas."
+      }
+    },
+    "estimate": {
+      "caption": "Nuestra valoración, no datos (1 bajo, 5 alto)",
+      "cols": [
+        "Idea",
+        "Difusión",
+        "Diversión en el primer minuto",
+        "Ganas de volver",
+        "Utilidad para la gente",
+        "Rapidez de la primera versión",
+        "Encaje con lo que tenemos"
+      ],
+      "rows": [
+        [
+          "Find Me",
+          4,
+          4,
+          5,
+          3,
+          5,
+          5
+        ],
+        [
+          "Where Was This?",
+          5,
+          4,
+          5,
+          4,
+          5,
+          3
+        ],
+        [
+          "Fly My City",
+          4,
+          4,
+          4,
+          4,
+          3,
+          5
+        ],
+        [
+          "The Street With No Steps",
+          5,
+          4,
+          2,
+          2,
+          5,
+          3
+        ],
+        [
+          "One Button",
+          5,
+          5,
+          3,
+          3,
+          3,
+          2
+        ],
+        [
+          "Everyone Home",
+          4,
+          5,
+          3,
+          3,
+          4,
+          3
+        ],
+        [
+          "Beat the Record",
+          3,
+          2,
+          3,
+          4,
+          5,
+          1
+        ],
+        [
+          "Does It Add Up?",
+          2,
+          2,
+          3,
+          5,
+          3,
+          1
+        ]
+      ]
+    },
+    "tests": {
+      "caption": "Dos semanas por idea",
+      "cols": [
+        "Qué medimos",
+        "Seguir",
+        "Parar o cambiar"
+      ],
+      "rows": [
+        [
+          "Tiempo desde abrir la página hasta ver tu propia jugada (mediana)",
+          "3 minutos o menos",
+          "más de 8 minutos"
+        ],
+        [
+          "Personas que copian el prompt y vuelven con una jugada válida",
+          "40 % o más",
+          "menos del 15 %"
+        ],
+        [
+          "Jugadores nuevos que trae cada persona que comparte, en 7 días",
+          "0,5 o más",
+          "menos de 0,1"
+        ],
+        [
+          "Jugadores que vuelven el día 7",
+          "20 % o más",
+          "menos del 7 %"
+        ],
+        [
+          "Una persona o un grupo externo concreto usa un resultado",
+          "en 8 semanas o menos",
+          "ninguno tras 12 semanas"
+        ]
+      ]
+    }
+  },
+  "privacy": {
+    "title": "Privacidad",
+    "lead": "En resumen: ninguna cookie salvo la de tu idioma, sin Google Analytics, sin seguimiento entre sitios. El juego funciona en tu navegador.",
+    "sections": [
+      {
+        "t": "Responsable",
+        "p": "Andrii Shramko, Bydgoszcz, Polonia: zmei116@gmail.com."
+      },
+      {
+        "t": "Qué se queda en tu navegador",
+        "p": "El boceto Find Me funciona por completo en tu navegador. El texto que pegas, tus votos «Yo lo jugaría» y la última ficha de objetivo que pegaste se guardan en el almacenamiento local de tu navegador para que sigan ahí al recargar. Nunca nos llegan. Puedes borrarlos borrando los datos de este sitio en tu navegador."
+      },
+      {
+        "t": "La única cookie",
+        "p": "Si eliges un idioma, la cookie moves_lang lo recuerda durante un año, para que la dirección sin idioma se abra en el tuyo. Solo contiene el código del idioma. No se usa ninguna otra cookie, por eso no hay aviso de consentimiento."
+      },
+      {
+        "t": "Qué cuenta nuestro servidor",
+        "p": "Totales diarios de unos pocos eventos: visitas por idioma, «Yo lo jugaría» y su anulación por idea, partidas de un boceto, copias de un prompt, clics en enlaces de GitHub, aperturas de la ventana de comentarios y cambios de idioma. Sin cookies, sin direcciones IP, sin identificador de usuario, sin una línea por visitante: solo un número por evento y día."
+      },
+      {
+        "t": "Qué envías a propósito",
+        "p": "Comentarios (un fallo o una idea), fichas de objetivo enviadas con el formulario y mensajes en «Colaborar», con un contacto si lo das. Los datos técnicos se añaden a un aviso de fallo solo si marcas la casilla; al lado se muestra la lista de lo que se envía, y se borran automáticamente a los 6 meses."
+      },
+      {
+        "t": "Durante cuánto tiempo",
+        "p": "Los mensajes y los datos de contacto que das se guardan hasta que pidas borrarlos, para poder responderte más adelante. Solo se usan para responderte y para mejorar el proyecto. Como cualquier servidor web, el nuestro guarda registros técnicos de acceso (hora, dirección solicitada, dirección IP, navegador) durante unas semanas como mucho, por seguridad y para localizar fallos."
+      },
+      {
+        "t": "Sitios externos",
+        "p": "Los enlaces a GitHub, ChatGPT, Claude, LinkedIn y otros abren esos sitios en una pestaña nueva; lo que hagan se rige por sus propias normas de privacidad. Los botones «Abrir en ChatGPT» y «Abrir en Claude» ponen el prompt en la dirección, así que ese sitio recibe el texto del prompt."
+      },
+      {
+        "t": "Tus derechos",
+        "p": "Puedes pedir una copia o el borrado de tus datos en cualquier momento: escribe a zmei116@gmail.com."
+      }
+    ],
+    "updated": "Última actualización: 16 de diciembre de 2026."
+  },
+  "notFound": {
+    "title": "Esta página no está aquí",
+    "text": "Puede que la dirección sea antigua o tenga una errata.",
+    "home": "Ir al juego"
+  }
+}

@@ -22,7 +22,7 @@ for (const l of process.argv.slice(2).length ? process.argv.slice(2) : ['ru', 'p
       return;
     }
     const key = p.split('.').pop().replace(/\[\d+\]$/, '');
-    if (FIXED.has(key) && a !== b) errs.push(`${p}: must stay "${a}"`);
+    if (FIXED.has(key) && !(key === 'star' && ta === 'string') && a !== b) errs.push(`${p}: must stay "${a}"`);
     if (ta === 'string') { if (a && !b.trim()) errs.push(`${p}: empty`); if (marks(a) !== marks(b)) errs.push(`${p}: placeholders "${marks(a)}" became "${marks(b)}"`); }
   };
   walk(en, load(l), l);
