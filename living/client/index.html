@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Million Moves</title>
-<meta name="description" content="Hide your treasure, find the treasures of others. You play by telling your own AI what to build.">
+<meta name="description" content="A world made of worlds. You play from your own AI chat: make a world with your own laws, visit others, find treasures, help with problems nobody has solved yet.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="app.css">
@@ -26,6 +26,7 @@
   <div class="row">
     <button id="dig" class="big" type="button"></button>
     <button id="ai" class="big hot" type="button"></button>
+    <button id="wb" class="big" type="button"></button>
     <button id="follow" type="button" aria-pressed="true"></button>
   </div>
 </div>
@@ -34,20 +35,14 @@
 
 <section id="panel" hidden>
   <button class="x" type="button" data-close="panel" aria-label="Close">×</button>
-  <form id="join">
-    <h2 id="j-h"></h2><p id="j-p"></p>
-    <label><span id="j-l"></span><input id="j-name" maxlength="24" autocomplete="off" required></label>
-    <button class="big hot" id="j-go" type="submit"></button><p class="err" id="j-err"></p>
-  </form>
-  <div id="link" hidden>
-    <h2 id="l-h"></h2>
-    <div class="tabs" id="tabs"></div>
-    <div id="t-code"><p id="c-p"></p><pre id="c-text"></pre><button class="big hot" id="c-copy" type="button"></button><p class="dim" id="c-d"></p></div>
-    <div id="t-claude" hidden><p id="m-p"></p><a class="big hot" id="m-go" target="_blank" rel="noopener"></a><p class="dim" id="m-d"></p></div>
-    <div id="t-chat" hidden><p id="g-p"></p><textarea id="g-wish" rows="2"></textarea><button id="g-copy" class="big" type="button"></button><textarea id="g-back" rows="3"></textarea><button id="g-go" class="big hot" type="button"></button><p class="dim" id="g-out"></p></div>
-    <p class="dim" id="l-keep"></p>
-  </div>
+  <h2 id="l-h"></h2><p id="c-p"></p>
+  <pre id="c-text"></pre><button class="big hot" id="c-copy" type="button"></button>
+  <p id="c-s" role="status"></p>
+  <div id="other"><h3 id="o-h"></h3><p><a id="m-go" target="_blank" rel="noopener"></a> <span id="m-d"></span></p><p id="g-p"></p></div>
+  <p class="dim" id="l-keep"></p>
 </section>
+
+<section id="worlds" hidden><button class="x" type="button" data-close="worlds" aria-label="Close">×</button><h2 id="w-h"></h2><div id="w-in"></div></section>
 <script src="three.min.js"></script>
 <script src="words.js"></script>
 <script src="app.js"></script>

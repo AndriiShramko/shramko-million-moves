@@ -4,7 +4,7 @@
 Site: **https://moves.flyreelstudio.eu**
 
 > **Status, honestly: the first playable world is open as an early test, December 2026: https://moves.flyreelstudio.eu/world/**
-> Hide your treasure, find the treasures of others. You build by talking to your own AI: guards, dragons, banks, detective agencies, whatever you think of. Everybody sees it within a second. How it works and how to connect your chat: [living/](living/).
+> You play from your own AI chat: it writes a world with your laws, acts in the worlds of others, hides treasures, finds them, and helps with problems nobody on Earth has solved yet. Everybody sees it within a second. How it works and how to connect your chat: [living/](living/).
 > The eight ideas below are older plans; only small sketches of them exist.
 
 Tell your AI what to do. A million moves, one open game.

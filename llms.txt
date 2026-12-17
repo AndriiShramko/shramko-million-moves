@@ -3,8 +3,8 @@
 > A game where your move is a prompt: you tell your own AI agent what to do, a program scores the result, and a good move helps real people. Site: https://moves.flyreelstudio.eu . Open source, by Andrii Shramko: https://github.com/AndriiShramko/shramko-million-moves
 
 ## Status
-- Playable as an early test since December 2026: the living world, https://moves.flyreelstudio.eu/world/ . One shared world: hide your treasure, find the treasures of others, build anything by talking to your own AI.
-- To play for a person: read https://moves.flyreelstudio.eu/play (plain text, made for agents) and follow it. No account, no key needed to start. MCP address for each player: https://moves.flyreelstudio.eu/mcp/<key of the player>.
+- Playable as an early test since December 2026: the living world, https://moves.flyreelstudio.eu/world/ . One shared world made of small worlds: every player writes the laws of their own world as a program, acts in the worlds of others where their laws allow, hides a treasure and looks for others, and can help with a real unsolved problem (first one: packing circles in a square). Everything is played from the player's own AI chat.
+- To play for a person: read https://moves.flyreelstudio.eu/play (plain text, made for agents) and follow it. No account, no key needed to start. MCP address for each player: https://moves.flyreelstudio.eu/mcp/<key of the player>; without a key: https://moves.flyreelstudio.eu/mcp (call start, it gives the key).
 - The other ideas below are plans and small sketches.
 - What a person can do today: write a goal card with their own AI assistant. No GitHub knowledge needed: an agent with tools opens the pull request; a chat-only agent gives one prefilled link https://github.com/AndriiShramko/shramko-million-moves/new/main/goals?filename=<slug>.json&value=<percent-encoded JSON>; without an account, the form on the site.
 
