@@ -131,7 +131,7 @@ class World {
     const list = Array.isArray(T.at) && Array.isArray(T.at[0]) ? T.at.map(one).filter(Boolean) : null, at = list && list.length ? null : one(T.at), src = T.from && [...this.units.values()].find((u) => u.m === m.id && u.T.kind === T.from);
     for (let i = 0; i < T.count; i++) {
       let b = list && list.length ? list[i % list.length] : at; const loose = !b || i >= (list && list.length ? list.length : 1); if (!b) b = src ? [src.x, src.z + src.T.ext + 1.5] : [h[0], h[1] + 5]; let x = b[0], z = b[1];
-      for (let k = 0; k < 60; k++) { if (k || loose) { const s = (loose ? T.spread : 0) + k * .12; x = clamp(b[0] + (this.rand() - .5) * 2 * s, h[0] - Y, h[0] + Y); z = clamp(b[1] + (this.rand() - .5) * 2 * s, h[1] - Y, h[1] + Y); } if (T.solid ? this.roomy(x, z, T.ext, h) : T.flies || this.free(x, z)) break; } this.put(T, p, x, z, m);
+      for (let k = 0; k < 60; k++) { if (k || loose) { const s = (loose ? T.spread : 0) + k * .12; x = clamp(b[0] + (this.rand() - .5) * 2 * s, h[0] - Y, h[0] + Y); z = clamp(b[1] + (this.rand() - .5) * 2 * s, h[1] - Y, h[1] + Y); } if (T.solid ? this.roomy(x, z, T.ext, h) : T.flies || (!k && !loose && !T.speed && !T.item) || this.free(x, z)) break; } this.put(T, p, x, z, m);
     }
   }
   // how far from the middle of the yard a thing may stand so that its walls stay inside the yard
@@ -343,7 +343,7 @@ class World {
   }
   // a person obeys the owner: a short list of orders from the chat or from clicks in the browser
   orders(u) {
-    const q = u.queue[0]; if (!q || u.busy) return null; if (!q.t0) q.t0 = this.t; const done = (s) => { if (s) { u.last = s; if (u.report && s !== 'came') u.report.push(s); } u.queue.shift(); return null; }; if (this.t - q.t0 > 80) return done('gave up, too far or shut'); const e = q.id ? this.find(q.id) : null, at = q.id ? e && [e.x, e.z] : q.at; if (!at) return done('it is gone'); const near = d2(u.x, u.z, at[0], at[1]), stuck = u.shut && u.path && !u.path.length && this.t - q.t0 > 2;
+    const q = u.queue[0]; if (!q || u.busy) return null; if (q.k === 'say') { if (this.t - u.sayAt < 2) return null; u.sayAt = -9; this.say(u, q.text); if (u.report) u.report.push('said'); u.queue.shift(); return null; } if (!q.t0) q.t0 = this.t; const done = (s) => { if (s) { u.last = s; if (u.report && s !== 'came') u.report.push(s); } u.queue.shift(); return null; }; if (this.t - q.t0 > 80) return done('gave up, too far or shut'); const e = q.id ? this.find(q.id) : null, at = q.id ? e && [e.x, e.z] : q.at; if (!at) return done('it is gone'); const near = d2(u.x, u.z, at[0], at[1]), stuck = u.shut && u.path && !u.path.length && this.t - q.t0 > 2;
     if (q.k === 'take') { if (near < 1.9) return done(this.take(u, q.id || true) ? 'took' : 'nothing to take'); return stuck ? done('the way is shut: break the wall with a thing that has hit, fly over it, or ask the owner to let you in') : at; } if (q.k === 'dig') { if (near < .6) { if (this.t < u.dd) return null; u.dd = this.t + L.DIG.every; u.busy = this.t + L.DIG.time; return done(''); } return stuck ? done('the way is shut: break the wall with a thing that has hit, fly over it, or ask the owner to let you in') : at; }
     if (near < (q.id ? 2.2 : .4)) return done('came'); return stuck ? done('the way is shut: break the wall with a thing that has hit, fly over it, or ask the owner to let you in') : at;
   }
