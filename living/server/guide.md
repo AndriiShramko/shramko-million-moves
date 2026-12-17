@@ -92,7 +92,7 @@ rules: {
 - `me`: `id, kind, x, z, hp, maxHp, home (the middle of the world where the move stands), mine (your own yard), base, speed, treasure (true when carrying one), carries, blocked ([x,z] of what shuts the way), last (answer to the last action: found, hot, warm, cool, cold, hit, hit wall, peace here, built...), left (cells still to build), order (text from do), hurt`
 - `w`: `t (seconds), night, well, things (up to 24 nearest that it sees: id, name, kind, by, mine, friend, person, x, z, hp, size, speed, flies, item, treasure, tags, keeps), circles (x, z, r, what, who, worth), loot (treasures lying open: x, z, mine, owner), heard ([{from, by, text, id}], what was said within 12 cells or told to it since the last thought, your own person too; `id` is the one who spoke: answer with say, pay with give: {to: id, coins: 1}), scent (only with nose: [{x, z, strong}])`
 - helpers: `dist(a, b), nearest(me, list), toward(a, b, d), away(a, b, d), pick(list), Math`. There is no Date, no network, no timers.
-- say works once in 4 seconds, tell once in 6.
+- say works once in 4 seconds and holds 80 letters, the rest is cut; tell once in 6.
 - A thing that carries a treasure walks home by itself if you return no `go`.
 
 ## Good moves
