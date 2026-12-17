@@ -131,7 +131,7 @@ class World {
     const list = Array.isArray(T.at) && Array.isArray(T.at[0]) ? T.at.map(one).filter(Boolean) : null, at = list && list.length ? null : one(T.at), src = T.from && [...this.units.values()].find((u) => u.m === m.id && u.T.kind === T.from);
     for (let i = 0; i < T.count; i++) {
       let b = list && list.length ? list[i % list.length] : at; const loose = !b || i >= (list && list.length ? list.length : 1); if (!b) b = src ? [src.x, src.z + src.T.ext + 1.5] : [h[0], h[1] + 5]; let x = b[0], z = b[1];
-      for (let k = 0; k < 60; k++) { if (k || loose) { const s = (loose ? T.spread : 0) + k * .12; x = clamp(b[0] + (this.rand() - .5) * 2 * s, h[0] - Y, h[0] + Y); z = clamp(b[1] + (this.rand() - .5) * 2 * s, h[1] - Y, h[1] + Y); } if (T.solid ? this.roomy(x, z, T.ext, h) : T.flies || (!k && !loose && !T.speed && !T.item) || this.free(x, z)) break; } this.put(T, p, x, z, m);
+      for (let k = 0; k < 60; k++) { if (k || loose) { const s = (loose ? T.spread : 0) + k * .12; x = clamp(b[0] + (this.rand() - .5) * 2 * s, h[0] - Y, h[0] + Y); z = clamp(b[1] + (this.rand() - .5) * 2 * s, h[1] - Y, h[1] + Y); } if (T.solid ? this.roomy(x, z, T.ext, h) : T.flies || (!k && !loose && !T.speed && !T.item) || this.free(x, z)) break; } const u = this.put(T, p, x, z, m); if (u && !loose && !T.speed && !T.item) u.a = 0;
     }
   }
   // how far from the middle of the yard a thing may stand so that its walls stay inside the yard
