@@ -20,6 +20,10 @@ trap 'rm -rf "$WORK"' EXIT
 
 mkdir "$WORK/living"
 cp -R "$SRC/client" "$SRC/seed" "$SRC/server" "$WORK/living/"
+# the Library (things players gave to the open code) lies beside living/ in the repository; on the hub it goes into living/,
+# where server.js finds it (/app/library) when LIBRARY_DIR is not set. The facts of the checks travel inside server/facts/
+cp -R "$SRC/../library" "$WORK/living/library"
+for f in enigma nl16; do [ -s "$WORK/living/server/facts/$f.json" ] || die "living/server/facts/$f.json is missing; nothing was uploaded"; done
 rm -rf "$WORK/living/server/data" "$WORK/living/server/test"
 find "$WORK/living" -name '*.log' -delete
 tar -czf "$WORK/living.tgz" -C "$WORK/living" .
@@ -35,7 +39,7 @@ rm -rf living.new && mkdir living.new
 tar -xzf incoming/living.tgz -C living.new --no-same-owner --no-same-permissions
 rm -f incoming/living.tgz
 chmod -R u+rwX,go+rX,go-w living.new
-for f in server cage cage-thread laws lands tasks world cells near view store photo; do
+for f in server world laws lands cage cage-thread photo tasks checks fame path library check-library words cells near store view; do
   docker run --rm --network none --read-only -v "$BASE/living.new:/app:ro" node:20-alpine node --check "/app/server/$f.js" || { rm -rf living.new; echo "REFUSED: $f.js does not parse"; exit 1; }
 done
 mkdir -p data/world living

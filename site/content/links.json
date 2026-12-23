@@ -5,17 +5,6 @@
   "issues": "https://github.com/AndriiShramko/shramko-million-moves/issues",
   "umbrella": "https://github.com/AndriiShramko/shramko-million-moves/issues/1",
   "discussions": "https://github.com/AndriiShramko/shramko-million-moves/discussions",
-  "newGoal": "https://github.com/AndriiShramko/shramko-million-moves/new/main/goals",
-  "ideas": {
-    "find-me": "https://github.com/AndriiShramko/shramko-million-moves/issues/2",
-    "where-was-this": "https://github.com/AndriiShramko/shramko-million-moves/issues/3",
-    "fly-my-city": "https://github.com/AndriiShramko/shramko-million-moves/issues/4",
-    "no-steps": "https://github.com/AndriiShramko/shramko-million-moves/issues/5",
-    "one-button": "https://github.com/AndriiShramko/shramko-million-moves/issues/6",
-    "everyone-home": "https://github.com/AndriiShramko/shramko-million-moves/issues/7",
-    "beat-the-record": "https://github.com/AndriiShramko/shramko-million-moves/issues/8",
-    "does-it-add-up": "https://github.com/AndriiShramko/shramko-million-moves/issues/9"
-  },
   "chatgpt": "https://chatgpt.com/?q=",
   "claude": "https://claude.ai/new?q=",
   "calendar": "https://calendar.app.google/Ff729HqGk4RpzPNDA",
@@ -40,5 +29,7 @@
   "chaosbot": "https://github.com/Chaosthebot/Chaos",
   "jupedsim": "https://www.jupedsim.org/",
   "sumo": "https://eclipse.dev/sumo/",
-  "leads": "https://github.com/AndriiShramko/shramko-million-moves/issues/10"
+  "leads": "https://github.com/AndriiShramko/shramko-million-moves/issues/10",
+  "contributing": "https://github.com/AndriiShramko/shramko-million-moves/blob/main/CONTRIBUTING.md",
+  "library": "https://github.com/AndriiShramko/shramko-million-moves/tree/main/library"
 }

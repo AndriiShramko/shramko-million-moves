@@ -70,15 +70,16 @@ echo "== 4. language redirect at /"
 h=$(curl -s -D - -o /dev/null "$URL/")
 expect "/ no Accept-Language -> status" "$(printf '%s' "$h" | head -n 1 | awk '{print $2}')" 302
 expect "/ no Accept-Language -> Location" "$(hdr "$h" Location)" "/en/"
-expect "/ Accept-Language pl" "$(hdr "$(curl -s -D - -o /dev/null -H 'Accept-Language: pl-PL,pl;q=0.9,en;q=0.8' "$URL/")" Location)" "/pl/"
-expect "/ Accept-Language es" "$(hdr "$(curl -s -D - -o /dev/null -H 'Accept-Language: es-ES' "$URL/")" Location)" "/es/"
-expect "/ Accept-Language ru" "$(hdr "$(curl -s -D - -o /dev/null -H 'Accept-Language: ru-RU,ru;q=0.9' "$URL/")" Location)" "/ru/"
-expect "/ Accept-Language uk -> ru" "$(hdr "$(curl -s -D - -o /dev/null -H 'Accept-Language: uk-UA' "$URL/")" Location)" "/ru/"
+expect "/ Accept-Language pl" "$(hdr "$(curl -s -D - -o /dev/null -H 'Accept-Language: pl-PL,pl;q=0.9,en;q=0.8' "$URL/")" Location)" "/en/"
+expect "/ Accept-Language es" "$(hdr "$(curl -s -D - -o /dev/null -H 'Accept-Language: es-ES' "$URL/")" Location)" "/en/"
+expect "/ Accept-Language ru" "$(hdr "$(curl -s -D - -o /dev/null -H 'Accept-Language: ru-RU,ru;q=0.9' "$URL/")" Location)" "/en/"
+expect "/ Accept-Language uk" "$(hdr "$(curl -s -D - -o /dev/null -H 'Accept-Language: uk-UA' "$URL/")" Location)" "/en/"
 expect "/ Accept-Language de -> en" "$(hdr "$(curl -s -D - -o /dev/null -H 'Accept-Language: de-DE,pl;q=0.5' "$URL/")" Location)" "/en/"
 expect "/ cookie moves_lang=es beats Accept-Language ru" "$(hdr "$(curl -s -D - -o /dev/null -H 'Cookie: moves_lang=es' -H 'Accept-Language: ru' "$URL/")" Location)" "/es/"
-expect "/ bad cookie moves_lang=xx falls back to Accept-Language pl" "$(hdr "$(curl -s -D - -o /dev/null -H 'Cookie: moves_lang=xx' -H 'Accept-Language: pl' "$URL/")" Location)" "/pl/"
+expect "/ bad cookie moves_lang=xx gives English" "$(hdr "$(curl -s -D - -o /dev/null -H 'Cookie: moves_lang=xx' -H 'Accept-Language: pl' "$URL/")" Location)" "/en/"
 expect "/?utm_source=x keeps the query" "$(hdr "$(curl -s -D - -o /dev/null "$URL/?utm_source=x")" Location)" "/en/?utm_source=x"
-expect "/ Vary" "$(hdr "$h" Vary)" "Cookie, Accept-Language"
+expect "/ Vary" "$(hdr "$h" Vary)" "Cookie"
+expect "/ru/theory/ is gone -> /ru/" "$(hdr "$(curl -s -D - -o /dev/null "$URL/ru/theory/")" Location)" "/ru/"
 expect "www host -> 301" "$(code -H "Host: www.moves.flyreelstudio.eu" "$URL/ru/")" 301
 expect "www host -> Location" "$(hdr "$(curl -s -D - -o /dev/null -H "Host: www.moves.flyreelstudio.eu" "$URL/ru/?a=1")" Location)" "https://moves.flyreelstudio.eu/ru/?a=1"
 expect "/en -> 301" "$(code "$URL/en")" 301

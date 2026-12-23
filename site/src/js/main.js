@@ -1,7 +1,4 @@
-// Every page: counters, language cookie, copy, votes, feedback, goal cards; the home page adds the game.
-import { initGame } from './game.js';
-import { initSketches } from './sketches.js';
-import { extractJson } from '../sim/findme.mjs';
+// Every page: counters, the language choice, the feedback window; the home page adds live numbers of the world.
 
 const $ = (id) => document.getElementById(id);
 const fill = (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
@@ -36,50 +33,12 @@ document.addEventListener('click', (e) => {
     }
 });
 
-// ---------- copy ----------
-async function copyText(text) {
-    try { await navigator.clipboard.writeText(text); return true; } catch { /* fall back */ }
-    try {
-        const t = document.createElement('textarea');
-        t.value = text; t.setAttribute('readonly', ''); t.className = 'hp';
-        document.body.append(t); t.select();
-        const ok = document.execCommand('copy');
-        t.remove();
-        return ok;
-    } catch { return false; }
-}
-
 const api = async (path, body) => {
     const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'omit' });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     return r.json().catch(() => ({}));
 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-
-// ---------- votes: once per browser, can be undone ----------
-const VOTES = 'mm.votes';
-const votes = (() => { try { return JSON.parse(localStorage.getItem(VOTES) || '{}'); } catch { return {}; } })();
-const saveVotes = () => { try { localStorage.setItem(VOTES, JSON.stringify(votes)); } catch { /* off */ } };
-function paintVote(id) {
-    const b = document.querySelector(`[data-vote="${id}"]`), u = document.querySelector(`[data-unvote="${id}"]`);
-    if (!b) return;
-    const on = !!votes[id];
-    b.setAttribute('aria-pressed', String(on));
-    b.querySelector('.vote-label').textContent = on ? data.ideas.voted : data.ideas.vote;
-    u.hidden = !on;
-}
-document.querySelectorAll('[data-vote]').forEach((b) => {
-    const id = b.dataset.vote;
-    paintVote(id);
-    b.addEventListener('click', () => {
-        if (votes[id]) { delete votes[id]; track('unvote', id); } else { votes[id] = 1; track('vote', id); }
-        saveVotes(); paintVote(id);
-    });
-    document.querySelector(`[data-unvote="${id}"]`).addEventListener('click', () => {
-        if (!votes[id]) return;
-        delete votes[id]; track('unvote', id); saveVotes(); paintVote(id); b.focus();
-    });
-});
 
 // ---------- feedback: Bug · Idea · Work together ----------
 (function feedback() {
@@ -168,73 +127,18 @@ document.querySelectorAll('[data-vote]').forEach((b) => {
     }
 })();
 
-// ---------- goal card: copy the prompt, make the GitHub link, or send by form ----------
-(function goalCard() {
-    const box = $('gc-card');
-    if (!box) return;
-    const T = data.today;
-    const CARD = 'mm.card';
-    const MAX = { title: 80, who: 200, problem: 600, move: 300, judge: 400, risk: 300, game: 40, author: 60, source: 300 };
-    const REQ = ['title', 'who', 'problem', 'move', 'judge', 'risk', 'game', 'author'];
-    const GAMES = ['find-me', 'where-was-this', 'fly-my-city', 'no-steps', 'one-button', 'everyone-home', 'beat-the-record', 'does-it-add-up', 'new'];
-    const shown = Date.now();
-    try { box.value = localStorage.getItem(CARD) ?? ''; } catch { /* off */ }
-    box.addEventListener('input', () => { try { localStorage.setItem(CARD, box.value.slice(0, 20000)); } catch { /* off */ } $('gc-link').hidden = true; });
+// ---------- live numbers of the world: the page is whole without them ----------
+const get = (u) => fetch(u, { credentials: 'omit' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+if ($('live-people')) get('/api/world/health').then((h) => { if (h && h.players > 0) $('live-people').textContent = fill(data.live.people, { players: h.players.toLocaleString(data.lang), moves: h.moves.toLocaleString(data.lang) }); });
+if ($('top-rows')) get('/api/world/fame').then((l) => {
+    const rows = l && (l.top || []); if (!rows || !rows.length) return;
+    $('top-rows').replaceChildren(...rows.slice(0, 10).map((p, i) => { const tr = document.createElement('tr'); for (const v of [i + 1, p.name, p.title || '', p.score]) { const td = document.createElement('td'); td.textContent = v; tr.append(td); } return tr; }));
+    $('top-box').hidden = false;
+});
 
-    $('gc-copy').addEventListener('click', async (e) => {
-        const b = e.currentTarget;
-        const ok = await copyText($('gc-prompt').textContent);
-        track('prompt_copy', 'goal-card');
-        const old = b.textContent;
-        b.textContent = ok ? data.game.copied : data.game.copyFail;
-        if (!ok) $('gc-prompt').closest('details').open = true;
-        setTimeout(() => { b.textContent = old; }, 1800);
-    });
-
-    const say = (text, cls) => { const s = $('gc-status'); s.replaceChildren(); const p = document.createElement('p'); p.className = cls; p.textContent = text; s.append(p); };
-    $('gc-make').addEventListener('click', () => {
-        $('gc-link').hidden = true;
-        const x = extractJson(box.value, (v) => v && typeof v === 'object' && !Array.isArray(v) && ('title' in v || 'problem' in v || 'judge' in v));
-        if (!x.ok) { say(T.cardNone, 'bad'); return; }
-        const card = {};
-        for (const k of Object.keys(MAX)) if (typeof x.value[k] === 'string' && x.value[k].trim()) card[k] = x.value[k].trim();
-        const missing = REQ.filter((k) => !card[k]);
-        if (missing.length) { say(fill(T.cardMissing, { fields: missing.map((m) => `"${m}"`).join(', ') }), 'bad'); return; }
-        const long = Object.keys(card).find((k) => card[k].length > MAX[k]);
-        if (long) { say(fill(T.cardTooLongField, { field: long, max: MAX[long] }), 'bad'); return; }
-        if (!GAMES.includes(card.game)) { say(T.cardBadGame, 'bad'); return; }
-        if (Object.values(card).some((v) => /[^\s@]+@[^\s@]+\.[a-z]{2,}/i.test(v) || /\+?\d[\d\s().-]{7,}\d/.test(v))) { say(T.cardSecret, 'bad'); return; }
-        if (card.source && !/^https:\/\/\S+$/.test(card.source)) delete card.source;
-        const named = box.value.match(/([a-z0-9]+(?:-[a-z0-9]+)*)\.json/);
-        const slug = (named ? named[1] : card.title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')).slice(0, 60) || 'my-goal';
-        const value = encodeURIComponent(JSON.stringify(card, null, 2) + '\n');
-        if (value.length > 5000) { say(T.linkTooLong, 'bad'); return; }
-        $('gc-open').href = `${data.links.newGoal}?filename=${encodeURIComponent(slug + '.json')}&value=${value}`;
-        say(fill(T.cardOk, { title: card.title }), 'ok');
-        $('gc-link').hidden = false;
-    });
-
-    $('gc-send').addEventListener('click', async () => {
-        const st = $('gc-send-status');
-        const text = box.value.trim();
-        if (!text) { st.textContent = data.feedback.empty; box.focus(); return; }
-        const b = $('gc-send');
-        b.disabled = true; st.textContent = data.feedback.sending;
-        const w = MIN_MS - (Date.now() - shown);
-        if (w > 0) await wait(w);
-        try {
-            const r = await api('/api/report', { kind: 'idea', message: ('[goal card]\n' + text).slice(0, 2000), contact: $('gc-contact').value.trim() || undefined, lang: data.lang, page: 'goal-card', website: $('gc-website').value, t: Date.now() - shown });
-            st.textContent = fill(T.sent, { id: r.id || '-' });
-        } catch {
-            st.textContent = data.feedback.fail;
-        } finally { b.disabled = false; }
-    });
-})();
-
-// ---------- home page: the game and the idea sketches ----------
-if ($('game')) {
-    try { initGame(data, { track, copyText }); } catch (e) { keep(`game: ${e.message}`); console.error(e); }
-}
-if (document.querySelector('[data-sketch]')) {
-    initSketches({ onPlay: (id) => track('demo_play', id), labels: { play: data.ideas.playSketch, pause: data.ideas.pauseSketch } });
+// ---------- the levels at the side follow the reader ----------
+const rail = [...document.querySelectorAll('.rail a')];
+if (rail.length && 'IntersectionObserver' in window) {
+    const eye = new IntersectionObserver((list) => { for (const e of list) if (e.isIntersecting) for (const l of rail) if (l.hash === '#' + e.target.id) l.setAttribute('aria-current', 'true'); else l.removeAttribute('aria-current'); }, { rootMargin: '-45% 0px -50% 0px' });
+    document.querySelectorAll('main > section[id]').forEach((s) => eye.observe(s));
 }
