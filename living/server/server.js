@@ -52,7 +52,7 @@ function note(m, p, replaced) { const r = { n: rowsAt.length + 1, id: m.id, p: p
 // fame, the way of the player and the library are made when the world stands; what the world tells goes to fame too
 function begin() {
   fame = new Fame(W, { words: (id) => words.count(id), mark }); lib = new Library(process.env.LIBRARY_DIR || [path.join(__dirname, '..', '..', 'library'), path.join(__dirname, '..', 'library')].find((d) => fs.existsSync(d))); // in the repository library/ is beside living/, on the hub deploy/world.sh puts it into living/ for (const b of lib.bad) console.log('library', b);
-  kind = new Kind(W, fame, { mark }); picks = new Pick({ W: () => W, TASKS, limit, text, dir: DATA });
+  kind = new Kind(W, fame, { mark }); picks = new Pick({ W: () => W, TASKS, limit, text, dir: DATA, gives: (p, m) => { const c = way.facts(p); return way.gives(p, c) && c.give.id === m; } });
   way = new Path(W, fame, { base: PUBLIC, kind, ask: process.env.ASK !== '0', tasks: (p, w) => tasks.offer(p, w), info: (id) => (Object.prototype.hasOwnProperty.call(TASKS, id) ? { title: TASKS[id].title, judge: TASKS[id].judge } : null), more: (k) => { const id = Object.keys(TASKS).filter((i) => String(k).startsWith(i)).sort((a, b) => b.length - a.length)[0]; return (id && TASKS[id].more) || ''; }, lib: (p) => { const l = [...lib.all.values()].filter((e) => e.p !== p.id); return l.length ? l[(Number(p.id.slice(1)) + new Date().getUTCDate()) % l.length] : null; } });
   const news = W.news.bind(W); W.news = (t, o) => { const e = news(t, o); try { fame.event(t, e); kind.event(t, e); } catch (x) { console.log('fame', x.message); } return e; };
   // whose files are in the library: the code in the head of a file was given only to that player

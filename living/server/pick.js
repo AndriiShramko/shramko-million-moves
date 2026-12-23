@@ -7,9 +7,9 @@ const MIN = 60000, POINT = 10 * MIN, BUSY = 20000, KEEP = 60 * 24 * 60 * MIN, WA
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
 class Pick {
-  // o: W() the world, TASKS, limit(name, who, max, seconds), text(s, n) cleans a text, dir where the files lie, now
+  // o: W() the world, gives(p, move) this thing may be offered to the game now, TASKS, limit(name, who, max, seconds), text(s, n) cleans a text, dir where the files lie, now
   constructor(o) {
-    this.W = o.W; this.TASKS = o.TASKS; this.limit = o.limit; this.text = o.text; this.dir = o.dir || ''; this.now = o.now || Date.now; this.at = new Map(); this.busy = new Map(); this.taken = new Map();
+    this.W = o.W; this.TASKS = o.TASKS; this.limit = o.limit; this.text = o.text; this.dir = o.dir || ''; this.now = o.now || Date.now; this.gives = o.gives || (() => false); this.at = new Map(); this.busy = new Map(); this.taken = new Map();
     if (this.dir) try { for (const [k, v] of Object.entries(JSON.parse(fs.readFileSync(this.file(), 'utf8')))) if (v && has(this.TASKS, String(v.task))) this.taken.set(k, v); } catch (e) { /* the first start: nothing was taken yet */ }
   }
   file() { return path.join(this.dir, 'picks.json'); }
@@ -31,7 +31,7 @@ class Pick {
       const x = Number(b.x), z = Number(b.z); if (!Number.isFinite(x) || !Number.isFinite(z) || x < 0 || z < 0 || x >= 32768 || z >= 32768) return { error: 'say what: id, world or x and z', code: 400 }; e = { words: 'a free spot', x, z, lv: Math.max(-8, Math.min(8, Math.round(Number(b.level) || 0))) };
     }
     const host = W.ownerAt(e.x, e.z); this.at.set(p.id, Object.assign(e, { at: this.now(), host })); if (this.at.size > MANY) this.at.delete(this.at.keys().next().value);
-    return { ok: true, may: { build: W.may(p.id, 'build', host), take: W.may(p.id, 'take', host) } };
+    const m = e.own && e.id !== undefined ? (W.units.get(e.id) || {}).m : ''; return { ok: true, give: (m && this.gives(p, m)) || undefined, may: { build: W.may(p.id, 'build', host), take: W.may(p.id, 'take', host) } };
   }
   pointed(p) {
     const e = this.at.get(p.id); if (!e) return ''; if (this.now() - e.at > POINT) { this.at.delete(p.id); return ''; } if (e.id !== undefined && !this.W().units.has(e.id)) { this.at.delete(p.id); return ''; }
