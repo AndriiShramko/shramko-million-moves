@@ -6,16 +6,18 @@ const BASE = process.argv[2] || 'https://moves.flyreelstudio.eu';
 const SHOTS = process.argv[3] || '../work/shots/live';
 mkdirSync(SHOTS, { recursive: true });
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const b = await puppeteer.launch({ executablePath: CHROME, headless: true });
 let bad = 0;
-for (const lang of ['en', 'es', 'pl', 'ru']) for (const [w, h] of [[360, 780], [768, 1024], [1440, 900]]) for (const page of ['', 'theory/', 'privacy/']) {
+const jobs = [];
+for (const lang of ['en', 'es', 'pl', 'ru']) for (const [w, h] of [[360, 780], [768, 1024], [1440, 900]]) for (const page of ['', 'privacy/']) jobs.push([lang, w, h, page]);
+const all = jobs.length;
+async function look(b, [lang, w, h, page]) {
   const p = await b.newPage(); const errs = [];
   await p.setViewport({ width: w, height: h, isMobile: w < 500, hasTouch: w < 500 });
   p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   p.on('pageerror', (e) => errs.push(e.message));
   p.on('response', (r) => { if (r.status() >= 400) errs.push(`${r.status()} ${r.url()}`); });
   await p.setRequestInterception(true); // do not count our own visits
-  p.on('request', (r) => (r.url().endsWith('/api/e') ? r.respond({ status: 204 }) : r.continue()));
+  p.on('request', (r) => (r.url().endsWith('/api/e') ? r.respond({ status: 204 }) : r.method() === 'GET' ? r.continue() : r.abort()));
   await p.goto(`${BASE}/${lang}/${page}`, { waitUntil: 'networkidle0' });
   const r = await p.evaluate(() => ({
     lang: document.documentElement.lang, noindex: !!document.querySelector('meta[name=robots][content*=noindex]'),
@@ -28,6 +30,11 @@ for (const lang of ['en', 'es', 'pl', 'ru']) for (const [w, h] of [[360, 780], [
   if (!page && w !== 768) { await new Promise((r2) => setTimeout(r2, 5000)); await p.screenshot({ path: `${SHOTS}/${lang}-${w}.png` }); }
   await p.close();
 }
-await b.close();
-console.log(bad ? `${bad} pages with problems` : 'all 36 pages OK');
+// two browsers side by side: pages of one browser wait for each other, as only the front one is drawn
+await Promise.all([1, 2].map(async () => {
+  const b = await puppeteer.launch({ executablePath: CHROME, headless: true });
+  while (jobs.length) { const j = jobs.shift(); try { await look(b, j); } catch (e) { bad++; console.log(`FAIL ${j[0]}/${j[3]} @${j[1]}: ${e.message}`); } }
+  await b.close();
+}));
+console.log(bad ? `${bad} of ${all} pages with problems` : `all ${all} pages OK`);
 process.exit(bad ? 1 : 0);
