@@ -41,7 +41,7 @@
       // the connector is there and nobody talks yet: only the words that are missing now, nothing to copy twice
       if (state === 'linked' && !me() && again !== true) { const t = carries(S.e_play); carry(); return show('chat', S.e_linked, p(S.e_linked_p), quote(t), copied(t), el('div', {}, link(S.oh, () => chat(true))), link(S.e_have, have)); }
       let k; try { k = await fresh(); } catch (e) { return show('chat', S.jh, p(S.e_x_net, 'err')); } const m = me(), t = carries(say(m ? 'e_ctext' : 'ctext', { url: `${location.origin}/play/${k}` })); carry();
-      show('chat', m ? say('lh', { who: m.name }) : S.jh, p(m ? S.e_go_p : S.cp), quote(t), copied(t), el('p', { id: 'en-c', cls: 'wait', role: 'status' }), h3(S.oh), el('p', {}, el('a', { href: linker(k), target: '_blank', rel: 'noopener' }, S.mgo), ' ' + (S.md || '')), p(S.gp),
+      show('chat', !m ? S.jh : m.chat > Date.now() - HOUR ? say('lh', { who: m.name }) : S.e_go_on, p(m ? S.e_go_p : S.cp), quote(t), copied(t), el('p', { id: 'en-c', cls: 'wait', role: 'status' }), h3(S.oh), el('p', {}, el('a', { href: linker(k), target: '_blank', rel: 'noopener' }, S.mgo), ' ' + (S.md || '')), p(S.gp),
         m ? el('div', { cls: 'row en-foot' }, m.kept ? null : btn(S.e_keep, keep), btn(S.e_who, who)) : link(S.e_have, have)); told();
     }
     function told() { const c = $('en-c'); if (c) c.textContent = me() || !state ? '' : state === 'read' ? S.sread : S.snew; }
@@ -59,7 +59,7 @@
     async function finger() { const r = await sign(); if (r.error) return note(r.error === 'net' ? S.e_x_net : S.e_x_pass, true); await inside(r); }
     // in: the page is somebody's now
     async function inside(r) {
-      close(); state = ''; line = ''; const m = await be(''); if (!m) return; store('mm-home', '1'); if (r.next) paper(r.next, S.e_next_code); else if (wish()) chat(); if (r.warn) h.toast(S.e_x_copy, 8000); else hi(m);
+      close(); state = ''; line = ''; const m = await be(''); if (!m) return; store('mm-home', '1'); if (r.next) paper(r.next, S.e_next_code); else if (wish() && !r.warn) chat(); if (r.warn) h.toast(S.e_x_copy, 8000); else if (box.hidden && !wish()) hi(m);
     }
     // what went wrong, in words, always with the next step
     function failed(r, way, body) {

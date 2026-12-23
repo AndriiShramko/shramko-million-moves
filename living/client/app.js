@@ -221,7 +221,7 @@
   function alone(id) { if (id !== 'card') Q.close(); if (id !== 'panel') E.close(); for (const w of ['worlds', 'news', 'give', 'langs']) if (w !== id) $(w).hidden = true; }
   $('lang').addEventListener('click', () => { if (!$('langs').hidden) alone('langs'); });
   // who this page is, and every way in and back: entry.js
-  const E = window.MMEntry({ S, get, post, copy, toast, mine, alone, me: () => me, be: async (k) => { key = k || 'cookie'; me = null; following = true; focus = null; const dead = await mine(true); return me || { dead }; }, hint: (t, stay) => Q.hint(t, stay ? 0 : 20000) });
+  const E = window.MMEntry({ S, get, post, copy, toast, mine, alone, me: () => me, be: async (k) => { key = k || 'cookie'; me = null; following = true; focus = null; const dead = await mine(true); if (me && !me.guest) Q.touched(); return me || { dead }; }, hint: (t, stay) => Q.hint(t, stay ? 0 : 20000) });
   $('ai').onclick = () => E.open();
 
   // ---------- the worlds of others and the people who need help ----------
