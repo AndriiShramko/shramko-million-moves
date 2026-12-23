@@ -144,8 +144,14 @@
 
   // ---------- circles, chests, labels ----------
   const ringG = new T.Group(), chestG = new T.Group(); scene.add(ringG, chestG); const labels = []; function label(c, t) { const e = document.createElement('div'); e.className = c; e.textContent = t; $('labels').append(e); return e; }
+  // one small flower for every thank-you that the owner of a world got, at its front; after 24 the number says the rest
+  const FLOWERS = 24, still0 = new T.Object3D(); let bloom = null; function flowers() {
+    if (!bloom) bloom = ['#ff8fb1', '#fff4d6', '#b79bff', '#ff9d5c'].map((c) => shape([[0, 0, 0, .09, .62, .09, '#3f8f45'], [.13, .16, 0, .2, .06, .12, '#5fb35a'], [-.12, .28, .02, .18, .06, .11, '#5fb35a'], [0, .6, 0, .5, .13, .17, c], [0, .6, 0, .17, .13, .5, c], [0, .62, 0, .19, .19, .19, '#ffcf3a']]).still);
+    const at = bloom.map(() => []); for (const q of M.plots) { const n = (P.get(q.p) || {}).thx || 0; for (let i = 0; i < Math.min(n, FLOWERS); i++) { const k = i >> 1, side = i % 2 ? 1 : -1, row = k % 2; at[(i + (i >> 1) + q.k) % bloom.length].push([q.x + side * (4.4 + k * .8), q.z + 15 + row * .55, .85 + ((i * 7 + q.k) % 5) * .08, i * 1.7]); } if (n > FLOWERS) labels.push({ e: label('tag zone', S.say('flowers', { n })), x: q.x + 6, y: .1, z: q.z + 16.5, lv: 0 }); }
+    at.forEach((l, i) => { if (!l.length) return; const m = new T.InstancedMesh(bloom[i], lit, l.length); l.forEach((f, j) => { still0.position.set(f[0], 0, f[1]); still0.rotation.y = f[3]; still0.scale.setScalar(f[2]); still0.updateMatrix(); m.setMatrixAt(j, still0.matrix); }); m.castShadow = true; m.frustumCulled = false; m.userData.lv = 0; ringG.add(m); });
+  }
   function rings() {
-    for (const l of labels) l.e.remove(); labels.length = 0; ringG.clear();
+    for (const l of labels) l.e.remove(); labels.length = 0; for (const m of ringG.children) if (m.isInstancedMesh) m.dispose(); ringG.clear(); flowers();
     const ring = (c, col, lv, y, k, mine) => { const g = new T.Mesh(new T.CircleGeometry(c.r, 64), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: (mine ? .04 : .11) * k, depthWrite: false })), o = new T.Mesh(new T.RingGeometry(c.r - .3, c.r, 72), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: .95 * k, depthWrite: false })); g.rotation.x = o.rotation.x = -Math.PI / 2; g.position.set(c.x, y + .05, c.z); o.position.set(c.x, y + .06, c.z); g.renderOrder = 1; o.renderOrder = 2; g.userData.lv = o.userData.lv = lv; ringG.add(g, o); };
     for (const c of M.circles) { const p = P.get(c.p), col = p ? p.color : '#ffffff', mine = me && c.p === me.id, lv = c.level || 0, text = `${c.what} · ${S.worth(c.worth)}${lv ? ' · ' + S.lvl(lv) : ''}`, tag = (y, l) => { const e = label('tag circle', text); e.style.borderLeft = '5px solid ' + col; labels.push({ e, x: c.x, y: y + .4, z: c.z - c.r, lv: l }); }; ring(c, col, lv, lv * LH, 1, mine); tag(lv * LH, lv);
       if (lv < 0) { ring(c, col, 0, 0, .45, mine); tag(0, 0); } } // a treasure under the ground shows on the ground too, paler: people must know where to go down

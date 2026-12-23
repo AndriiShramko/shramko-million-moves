@@ -21,9 +21,11 @@ const Lands = {
   ground(m) { return this.home(this.players.get((m && m.in) || (m && m.p))); },
   relaw(pid) { let law = null; for (const m of this.mine(pid)) if (m.rules && !m.in) law = m; if (law) this.laws.set(pid, law); else this.laws.delete(pid); const p = this.players.get(pid), r = p && this.homeOf(p); if (r) { this.stir(r); this.refit(r); } },
   rule(host) { const m = this.laws.get(host); return m ? m.rules : null; },
-  may(pid, act, host) { if (!host || host === pid) return true; const r = this.rule(host), w = r ? r.let[act] : DEF[act]; if (w === 'all') return true; if (w === 'nobody') return false; if (w === 'friends') return this.friendly(pid, host); const p = this.players.get(pid); return !!p && w.includes(p.name.toLowerCase()); },
+  // a player may close the own world to another one (kind.js): it holds for the person, not for the name, and a new name does not open it
+  closed(host, pid) { const p = this.players.get(host); return !!p && !!p.closed && p.closed.includes(pid); },
+  may(pid, act, host) { if (!host || host === pid) return true; if (this.closed(host, pid)) return false; const r = this.rule(host), w = r ? r.let[act] : DEF[act]; if (w === 'all') return true; if (w === 'nobody') return false; if (w === 'friends') return this.friendly(pid, host); const p = this.players.get(pid); return !!p && w.includes(p.name.toLowerCase()); },
   // peace works both ways: who may not hit in a world can not be hit there either, so nobody shoots from behind a rule
-  fight(u, e) { const h = e.land; return !h || (this.may(u.p, 'hit', h) && this.may(e.p, 'hit', h)); },
+  fight(u, e) { const h = e.land; if (this.closed(u.p, e.p) || this.closed(e.p, u.p)) return false; return !h || (this.may(u.p, 'hit', h) && this.may(e.p, 'hit', h)); },
   // the owner of a world may let people fly in it: their own little persons rise anywhere above the ground there and need no floor
   wings(u) { if (!u.hero || !u.land) return false; const r = this.rule(u.land); return !!r && r.let.fly !== 'nobody' && this.may(u.p, 'fly', u.land); },
   // Inside the maker's own world a thing is as big as the maker likes. Over somebody else's world a thing or a person is drawn
