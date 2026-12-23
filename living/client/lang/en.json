@@ -230,6 +230,7 @@
  "more": "More about it",
  "tGainMore": "If you beat the best answer in the world, it goes to the people who keep the table, with your name.",
  "tHelp": "Help: {what}",
+ "chipLost": "{what}: {who} has a better answer now, {share} %.",
  "tMet": "It is you! I have your answer. Thank you.",
  "dec": ".",
  "task:lean:need": "You need to write in Lean, a language for proofs, and use GitHub. It takes a few hours.",

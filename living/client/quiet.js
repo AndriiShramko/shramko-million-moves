@@ -137,7 +137,7 @@ window.QUIET = function (app) {
   // the line at the top follows what the server says about my task, wherever it was taken, answered or put aside: here or in the chat
   function turn(pick, did) {
     const t = pick && tasks.find((e) => e.id === pick.task), box = $('took'), old = wasPick, k = JSON.stringify([pick, did]); box.hidden = !t; if (old && old.k === k) return; wasPick = { k, task: t ? t.id : '', done: !!t && pick.done, did };
-    if (t) { const c = C.chip(t, pick), text = document.createElement('button'); text.type = 'button'; text.className = 'what'; text.textContent = c.text; text.onclick = () => taskCard(t); box.className = pick.done ? 'done' : ''; box.replaceChildren(text, ...c.buttons.map((b) => { const e = document.createElement('button'); e.type = 'button'; e.className = 'small'; e.textContent = b.t; e.onclick = () => choose(b.id, t, e); return e; })); }
+    if (t) { const c = C.chip(t, pick, life().did[t.id]), text = document.createElement('button'); text.type = 'button'; text.className = 'what'; text.textContent = c.text; text.onclick = () => taskCard(t); box.className = pick.done ? 'done' : ''; box.replaceChildren(text, ...c.buttons.map((b) => { const e = document.createElement('button'); e.type = 'button'; e.className = 'small'; e.textContent = b.t; e.onclick = () => choose(b.id, t, e); return e; })); }
     if (!old) return; if (old.did !== did) load(); const about = card && ['task', 'taken'].includes(card.kind) && card.ctx.task;
     if (old.task && !old.done && !t) { if (about && about.id === old.task) close(); hint(S.tAside, 6000); } else if (about && (card.kind === 'task' || !t || t.id !== about.id || pick.done)) taskCard(about); slowAt = 0;
   }

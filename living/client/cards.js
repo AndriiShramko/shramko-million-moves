@@ -61,7 +61,7 @@
     const best = (t) => (t.sizes || []).filter((z) => z.by).sort((a, b) => b.share - a.share)[0] || null, dec = (x) => String(x).replace('.', say('dec') || '.'), pc = (x) => dec(Math.floor((x || 0) * 1000) / 10);
     const doing = (t, s) => (s.pick && s.pick.task === t.id && !s.pick.done ? s.pick : null), over = (t, s) => (s.pick && s.pick.task === t.id && s.pick.done ? s.pick : null), did = (t, s) => (s.did || {})[t.id] || null;
     // my part of it is over: an answer was counted, nobody took the first place from me since, and I am not trying again
-    const answered = (t, s) => !doing(t, s) && ((!!did(t, s) && !did(t, s).lost) || !!over(t, s));
+    const answered = (t, s) => !doing(t, s) && !(did(t, s) || {}).lost && !!(did(t, s) || over(t, s));
     // what a character is asked about: what I am doing, the first place I lost, what I answered, then what the machine does alone, the quick one first
     function choose(l, s) { const r = (t) => (doing(t, s) ? 0 : did(t, s) ? (did(t, s).lost ? 1 : 2) : t.judge === 'door' ? 5 : t.quick ? 3 : 4); return l.map((t, i) => [r(t), i, t]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((e) => e[2])[0] || null; }
     // over the head: a check mark when my part is over; a calm "!" where my own eyes or hands are needed, and none of these before my first answer
@@ -91,9 +91,9 @@
     }
     // the card after "I take it": one word for the chat is enough
     function taken(t, pick) { return { kind: 'taken', title: say('tookHead'), who: '', text: [say('tookText') + (pick && pick.again && pick.share ? ' ' + say('tookSafe', { share: pc(pick.share) }) : '')], lines: [line('c_go', {}, { task: t.id })], buttons: [], links: [{ id: 'leave', t: say('tLeave') }] }; }
-    // the small line at the top: what I took, or that it is done, with two small choices
-    function chip(t, p) {
-      const what = word(t, 'title'), g = got(t), share = pc(p.share), good = { id: 'good', t: say('good') }; if (!p.done) return { text: p.again && p.share ? say('chipAgain', { share, what }) : say('took', { what }), buttons: [] };
+    // the small line at the top: what I took, or that it is done, or that somebody has a better answer since, with two small choices. d: what I answered
+    function chip(t, p, d) {
+      const what = word(t, 'title'), g = got(t), share = pc(p.share), good = { id: 'good', t: say('good') }; if (!p.done) return { text: p.again && p.share ? say('chipAgain', { share, what }) : say('took', { what }), buttons: [] }; if (d && d.lost) return { text: say('chipLost', { what, who: d.lost.by, share: pair(d.lost.share, d.share)[0] }), buttons: [{ id: 'again', t: say('tAgain') }, good] };
       if (t.judge === 'door') return { text: say('chipDoor', { what }), buttons: [good] }; if (p.tried) return { text: say('triedHead'), buttons: better(t) ? [{ id: 'again', t: say('tSearchOn') }, good] : [good] }; if (p.open) return { text: say('chipOpen', { got: g }), buttons: [good] }; if (t.judge === 'claim') return { text: say('chipClaim', { got: g }), buttons: [good] };
       const more = [{ id: 'again', t: say('tBetter') }, good]; if (p.record) return { text: say('chipRecord', { got: g }), buttons: [good] }; if (p.last !== undefined) return { text: say('chipLess', { last: pc(p.last), share }), buttons: p.share >= .9999 ? [good] : more }; return p.share >= .9999 ? { text: say('chipTop', { got: g }), buttons: [good] } : { text: say('chipDone', { got: g, share }), buttons: more };
     }
