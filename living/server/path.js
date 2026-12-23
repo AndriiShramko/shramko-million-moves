@@ -118,17 +118,22 @@ class Path {
 
   // the first words a person gets about the game. Nothing before it, nothing after it
   hello(p, key) {
-    return `SEND THIS TO YOUR HUMAN NOW, in the language they speak with you, whole, with nothing before it and nothing after it (no key, no rules, no question about a name):
+    return `SEND THE MESSAGE BELOW TO YOUR HUMAN NOW, in the language they speak with you. Only its last line depends on what you know:
+- you know nothing about them yet: keep the last line as it is;
+- you already know them (see "Knowing the human" in the rules): instead of the last line write "Shall I start with (1), (2) or (3)? Or say something else." with three small things of your own in place of (1), (2) and (3). Make them from what you know of this person; never copy the examples of the rules;
+- they already told you a wish: leave the last line out and build the wish at once.
+Apart from that send it as it is: nothing before it, nothing after it, no key, no rules, no question about a name.
 
+---
 This is one big world that many people build together. You say what you want, I build it, and everybody can see it and walk around in it. Your place: ${this.base}/world/#${key}
 
-You can ask for anything: a house, a dragon, a city under the sea, rain that sings. Building is free and your fantasy has no limit. Nobody can break it or take it unless you allow that. Two things are forbidden: hate, and private facts about real people.
+You can ask for anything: a house, a dragon, a city under the sea, rain that sings. Building is free and your fantasy has no limit. Nobody else can delete or take away what you make, unless you allow it (a wall across a road may be knocked down for a while; it mends by itself). Two things are forbidden: hate, and private facts about real people.
 
 The goal: make something that others come back to. The best things stay in the game forever, with their author's name.
 
 Tell me one thing you would like to see. In a minute it stands there.
+---
 
-If you already know this person, end with this instead of the last line: "Shall I start with (1), (2) or (3)? Or say something else." The three offers are small things that fit them, see "Knowing the human". If they already told you a wish, send only the first two paragraphs and build the wish at once.
 They are "${p.name}" in the game for now. A name comes later, when something of theirs stands there.`;
   }
 }
