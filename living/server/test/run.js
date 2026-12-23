@@ -2,7 +2,8 @@
 'use strict';
 const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path'), { spawn } = require('child_process');
 const { ready, Cage } = require('../cage.js'), { World, wrap } = require('../world.js');
-let failed = 0; async function test(name, f) { const t = Date.now(); try { await f(); console.log('ok  ', name, Date.now() - t + ' ms'); } catch (e) { failed++; console.log('FAIL', name, '\n     ', e && e.message); } }
+// node test/run.js 2/4 runs the second quarter of the checks; the four parts side by side are the whole suite
+const [part, parts] = (/^\d+\/\d+$/.test(process.argv[2] || '') ? process.argv[2] : '1/1').split('/').map(Number); let failed = 0, nth = 0, chain = false; async function test(name, f) { if (!chain && nth++ % parts !== part - 1) return; const t = Date.now(); try { await f(); console.log('ok  ', name, Date.now() - t + ' ms'); } catch (e) { failed++; console.log('FAIL', name, '\n     ', e && e.message); } }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,speed:5,hp:50,nose:9,digs:true,carries:true,hit:{power:30},look:[[0,0,0,.5,.6,1,'#aa7744']],think(me,w,mem){if(me.treasure)return{go:me.home,say:'Got it'};if(w.scent.length){const s=w.scent[0];return{go:s,dig:s,hit:me.blocked}}const c=w.circles[0];if(!c)return{};if(w.t%9<1||!mem.a)mem.a=Math.random()*6;return{go:[c.x+Math.cos(mem.a)*c.r*.7,c.z+Math.sin(mem.a)*c.r*.7],hit:me.blocked}}}}})`;
 
@@ -259,6 +260,14 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     const one = w.make(B, "({name:'One',build:[{wall:'hedge',from:[-6,3],to:[6,3]}],things:{pup:{at:[0,-5],speed:3,look:[[0,0,0,.5,.5,.5,'#ff0000']],think(me){return {go:[me.home[0],me.home[1]+8]}}}}})"); assert(!one.error, one.error); run(w, 30);
     const pup = [...w.units.values()].find((u) => u.T.kind === 'pup'); assert(pup.z > hb[1] + 6, 'the newer walker stands at ' + (pup.z - hb[1]).toFixed(1) + ' steps from its middle: the old crowd took every search of a way');
   });
+  await test('a player translates the page: words are checked, marks are kept, a stranger needs a second voice', () => {
+    const { Words } = require('../words.js'), dir = require('path').join(__dirname, '..', '..', 'client', 'lang'), w = new Words(dir), a = { id: 'p1', name: 'Ola' }, b = { id: 'p2', name: 'Jan' }, c = { id: 'p3', name: 'Ewa' };
+    const r = w.put(a, 'pl', { dig: 'Kop tutaj', players: { one: '{n} gracz', few: '{n} gracze', many: '{n} graczy', other: '{n} gracza' }, f_make: '{who} zrobil: {what}', f_join: 'ktos przyszedl', nothing: 'x', copy: '<b>Kopiuj</b> $`' });
+    assert(r.n === 4 && r.bad.length === 2, JSON.stringify(r)); assert(!/[<>$`]/.test(w.get('pl').copy), w.get('pl').copy); assert(w.get('pl').f_make === '{who} zrobil: {what}', w.get('pl').f_make);
+    assert(w.put(b, 'pl', { dig: 'Kopiemy' }).wait === 1 && w.get('pl').dig === 'Kop tutaj', 'one stranger changed the word'); assert(w.put(b, 'pl', { dig: 'Kopiemy' }).n === 0, 'the same stranger counted twice'); assert(w.put(c, 'pl', { dig: 'Kopiemy' }).n === 1 && w.get('pl').dig === 'Kopiemy', 'two voices did not change it');
+    assert(w.put(a, 'en', { dig: 'x' }).error && w.put(a, '../x', { dig: 'x' }).error && w.put(a, '__proto__', { dig: 'x' }).error, 'a wrong code was taken'); const n = new Words(dir, JSON.parse(JSON.stringify(w.data()))); assert(n.get('pl').dig === 'Kopiemy' && n.list().some((l) => l.code === 'pl') && JSON.parse(n.file('pl'))._by.includes('Ola'), 'lost after a restart');
+    const ru = w.get('ru'), bad = w.keys.filter((k) => ru[k] === undefined || w.check(k, ru[k]).error); assert(!bad.length, 'ru.json: ' + bad.slice(0, 5).map((k) => k + ' ' + (ru[k] === undefined ? 'missing' : w.check(k, ru[k]).error)).join('; '));
+  });
   await test('the picture draws a rider at the seat of its mount, on the level of the mount', () => {
     const { shot } = require('../photo.js'), { base } = require('../world.js'), { w, A, ha } = two(), mid = (o, f) => { const z = require('zlib'), b = o.png, raw = z.inflateSync(b.subarray(b.indexOf('IDAT') + 4, b.indexOf('IEND') - 8)); let n = 0, sx = 0, sy = 0; for (let y = 0; y < o.h; y++) for (let x = 0; x < o.w; x++) { const i = y * (o.w * 3 + 1) + 1 + x * 3; if (f(raw[i], raw[i + 1], raw[i + 2])) { n++; sx += x; sy += y; } } return n ? [sx / n, sy / n, n] : null; };
     const r = w.make(A, "({name:'Lift',build:[{floor:'#888888',from:[2,2],to:[10,10],fill:true,level:3}],things:{cabin:{level:3,at:[6,6],seat:[-3,1,0],look:[[0,0,0,2,1,2,'#00ffff']]}}})"); assert(!r.error, r.error); const h = w.units.get(A.hero), cab = [...w.units.values()].find((u) => u.T.kind === 'cabin'), wr = w.wear(A, [[0, 0, 0, 1, 1.6, 1, '#ff00ff']]); assert(!wr.error, wr.error);
@@ -307,6 +316,8 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   const start = async () => { srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env: Object.assign({}, process.env, { PORT: String(port), DATA_DIR: dir, PUBLIC_URL: base }) }); srv.stdout.on('data', (d) => { log += d; }); srv.stderr.on('data', (d) => { log += d; }); for (let i = 0; i < 60; i++) { try { if ((await fetch(base + '/api/world/health')).ok) return; } catch (e) { void e; } await sleep(100); } throw new Error('the server did not start: ' + log); };
   const req = async (u, b, h) => { const r = await fetch(base + u, b === undefined ? { headers: h } : { method: 'POST', body: typeof b === 'string' ? b : JSON.stringify(b), headers: h }); const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) { void e; } return { s: r.status, t, j }; };
   let K = '', P = '';
+  // from here one server lives through all the checks in their order, so only the last part runs them, and all of them
+  if (part !== parts) { console.log(failed ? failed + ' FAILED' : 'all checks passed'); process.exit(failed ? 1 : 0); } chain = true;
   await start();
   await test('join, read the rules, make, hide, look', async () => {
     const r = await req('/api/world/join', { name: 'Андрей' }); assert.equal(r.s, 200); K = r.j.key; P = r.j.id; assert.equal(r.j.name, 'Андрей'); const g = await req('/play/' + K); assert(g.t.includes('/w/' + K + '/make') && !/\{\{/.test(g.t)); const m = await req(`/w/${K}/make`, DOGS); assert.equal(m.s, 200, m.t); assert(m.t.startsWith('DONE')); const y = r.j.yard, h = await req(`/w/${K}/hide`, { x: y[0] + 3, z: y[1] - 3, name: 'Пирог' }); assert(h.t.startsWith('DONE'), h.t); const l = await req(`/w/${K}/look`); assert(l.t.includes('Пирог') && l.t.includes('Dogs'));
