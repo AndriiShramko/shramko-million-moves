@@ -115,6 +115,8 @@ function create({ now = Date.now, bytes = crypto.randomBytes, url = 'http://loca
     if (e.t) return { id: e.d.id, dead: { at: e.t.at, why: e.t.why, label: e.t.label } };
     const t = now(), a = e.a; /* a page that shows an old key is no sign of the chat */ if (!(side === 'query' && a.kind === 'old')) { if (!a.seen) { a.came = t; if (a.kind === 'chat' && t - (a.gave || a.made) > HOUR) a.late = 1; } /* the list shows it to the minute; written down once in a while is enough */ if (!a.seen || t - (saw.get(a) || 0) > 2 * MIN) { saw.set(a, t); changed(e.d.id); } if (!(a.seen > t)) a.seen = t; } return { id: e.d.id, a };
   }
+  // does this word open anything: a key, a link for a door, a return code, an invitation. It only looks, nobody is marked as seen
+  function known(word) { const s = String(word || ''), h = sha(s), c = typed(s); return ['k', 'd'].some((k) => ix.has(k + h)) || invites.has(h) || claims.has(h) || (c.length === 16 && ix.has('c' + sha(c))); }
   function guest(id) { const d = people.get(id) || open(id), key = secret(); add(d, { kind: 'guest', h: sha(key), seen: now() }); return key; }
 
   // ---------- a newcomer: the page invites a chat ----------
@@ -291,6 +293,6 @@ function create({ now = Date.now, bytes = crypto.randomBytes, url = 'http://loca
   function hands(id, meId) { const d = people.get(id); return d ? [...d.l, ...d.t].filter((a) => a.kind !== 'guest').map((a) => ({ id: a.id, kind: a.kind, no: a.no, label: a.label, me: a.id === meId || undefined, from: a.via || a.from || undefined, came: isWay(a) ? a.made : a.came || (a.seen ? a.made : undefined), out: a.why ? a.at : undefined, why: a.why, by: a.by })) : []; }
   function label(id, aId, text) { const a = at(people.get(id), aId); if (a && text && text !== 'chat' && a.label !== text) { a.label = text; changed(id); } }
 
-  return { site: S, newKey: () => secret(), open, save, forget, sweep, who, guest, invite, openInvite, waits, step, state, born, hand, returns, chat, door, enter, move, passOptions, passMake, askOptions, passIn, codeMake, codeIn, cut, list, fresh, tell, mine, kept, ways, above, hands, label, people, invites };
+  return { site: S, newKey: () => secret(), open, save, forget, sweep, who, known, guest, invite, openInvite, waits, step, state, born, hand, returns, chat, door, enter, move, passOptions, passMake, askOptions, passIn, codeMake, codeIn, cut, list, fresh, tell, mine, kept, ways, above, hands, label, people, invites };
 }
 module.exports = { create, site, chatLabel, pageLabel, typed, sha, T, MAX };

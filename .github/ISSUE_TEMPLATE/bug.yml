@@ -1,16 +1,25 @@
 name: Bug
-description: Something on the site, in the checker or in the docs is wrong or unclear.
+description: Something in the game, on the site or in the docs is wrong or unclear.
 title: "Bug: "
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Security problems: do not report them here, see SECURITY.md. Do not paste tokens, passwords or personal data.
+        You play the game? Tell your chat "something is broken here": it knows more about it, writes it down without GitHub, and can repair it with you ([how](https://github.com/AndriiShramko/shramko-million-moves/blob/main/CONTRIBUTING.md#3-something-is-broken-your-ai-can-repair-it)).
+        Security problems: do not report them here, see SECURITY.md. Do not paste keys, links with a key in them, tokens, passwords or personal data.
+  - type: textarea
+    id: did
+    attributes:
+      label: What you did
+      description: The page or file, and the last steps before it happened.
+    validations:
+      required: true
   - type: textarea
     id: what
     attributes:
       label: What happened
+      description: The exact text of the error, if there is one.
     validations:
       required: true
   - type: textarea
@@ -20,11 +29,12 @@ body:
     validations:
       required: true
   - type: textarea
-    id: steps
+    id: facts
     attributes:
-      label: Steps to see it again
-      description: The page or file, what you did, and the exact error text if there is one.
+      label: What the game knew about it
+      description: "If you know it: version of the game, browser and device, size of the window, language. Your chat gets it with GET broken."
   - type: input
-    id: where
+    id: note
     attributes:
-      label: Browser and device, or Python version
+      label: Number of the note in the game
+      description: "Only if your chat has written it down there already, for example: note 3 of player p12."

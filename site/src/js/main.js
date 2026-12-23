@@ -68,6 +68,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
         track('feedback_open');
         (kind() === 'coop' ? form.querySelector('input[name=role]') : msg).focus();
     }));
+    // the game sends people without a chat here: /ru/#fb opens the form at once
+    if (location.hash === '#fb') document.querySelector('[data-fb="bug"]')?.click();
     $('fb-close').addEventListener('click', () => dlg.close());
     dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
     form.addEventListener('submit', (e) => e.preventDefault());

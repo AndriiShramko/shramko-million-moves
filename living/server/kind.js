@@ -7,6 +7,7 @@ const MIN = 60000, DAY = 864e5, WEEK = 7 * DAY, KEEP = 30 * DAY, MANY = 50, has 
 const name = (s) => '"' + String(s || '').replace(/"/g, '') + '"';
 // a deed in three voices: what the other one did (for the chat of the one who got it), what the thanks are for (for the chat of the one who did it), and the same for the chat of the one who thanks
 const DEEDS = {
+  repaired: { rank: 7, did: (d) => `repaired something in the game that your person had told about: ${name(d.what)}`, thx: (d) => `repairing something in the game that they had told about: ${name(d.what)}`, own: (d) => `repairing ${name(d.what)} in the game` },
   wish: { rank: 6, did: (d) => `built ${name(d.what)} in the world of your person, who had wished: ${name(d.wish)}`, thx: (d) => `building ${name(d.what)} after they had wished for something`, own: (d) => `building ${name(d.what)} after your person had wished for it` },
   built: { rank: 5, did: (d) => `built ${name(d.what)} in the world of your person`, thx: (d) => `building ${name(d.what)} in their world`, own: (d) => `building ${name(d.what)} in the world of your person` },
   paid: { rank: 4, did: (d) => `paid your person ${d.coins} coin${d.coins === 1 ? '' : 's'}`, thx: (d) => `the ${d.coins} coin${d.coins === 1 ? '' : 's'} they got from your person`, own: (d) => `the ${d.coins} coin${d.coins === 1 ? '' : 's'}` },

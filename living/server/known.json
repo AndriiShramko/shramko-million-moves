@@ -1,0 +1,82 @@
+{
+  "entries": [
+    {
+      "id": "unknown-world",
+      "title": "A link to a world that does not exist shows another world without a word",
+      "see": "Open the page of the world with ?see= and a number that nobody has, for example ?see=999999. The Meadow of Small Things appears, as if it were the right one. Expected: one calm sentence that this world is not there, and then the meadow.",
+      "where": [
+        { "file": "living/client/quiet.js", "what": "start(): when the number is not found, the search goes on with the list PRETTY" },
+        { "file": "living/client/lang/en.json", "what": "the new sentence, and the same key in ru.json" }
+      ],
+      "hard": "easy",
+      "likes": ["code", "build"],
+      "state": "open",
+      "notes": []
+    },
+    {
+      "id": "two-equal-news",
+      "title": "Two counted answers to one task give two news lines that look the same",
+      "see": "Only a new best answer makes a line, so do it in a copy of the game on your own computer, where nobody has solved anything: send an answer for 31 barrels and one for 37 to the task with the barrels. In the news two lines stand under each other that say exactly the same. Expected: one line, the newest.",
+      "where": [
+        { "file": "living/server/server.js", "what": "solve(): W.news('solve', ...) for every size that is new" },
+        { "file": "living/client/quiet.js", "what": "named(): both lines get the name of the task without the number; the list of the news could make one of them" }
+      ],
+      "hard": "easy",
+      "likes": ["code"],
+      "state": "open",
+      "notes": []
+    },
+    {
+      "id": "card-over-buttons",
+      "title": "On a phone an open card hides the buttons at the bottom",
+      "see": "Open the world on a phone, or in a window 390 wide, and tap a character. While the card is open the row of buttons at the bottom is gone, also the button of the own chat. Expected: the most important button stays in reach.",
+      "where": [
+        { "file": "living/client/app.css", "what": "body.carded #bar in the part for narrow windows" },
+        { "file": "living/client/quiet.js", "what": "room(): where the card gets its place" }
+      ],
+      "file": "living/client/app.css",
+      "hard": "middle",
+      "likes": ["build"],
+      "state": "open",
+      "notes": []
+    },
+    {
+      "id": "bubble-over-newcomer",
+      "title": "A speech bubble lies over the person who has just come in",
+      "see": "Enter a world whose character greets everybody, and stand close to it. The bubble with its words covers the little person of the player, so one does not see where one stands. Expected: the bubble goes up or to the side.",
+      "where": [
+        { "file": "living/client/texts.js", "what": "the place of a text of the kind say, and what it has to stay away from" }
+      ],
+      "hard": "middle",
+      "likes": ["code"],
+      "state": "open",
+      "notes": []
+    },
+    {
+      "id": "page-in-spanish",
+      "title": "The page of the world does not speak Spanish",
+      "see": "Open the page with a browser in Spanish: everything is in English. There is a file for English and one for Russian only. A player can translate it with their chat, a few words or all of them, and everybody sees them at once.",
+      "where": [
+        { "file": "living/client/lang/en.json", "what": "the words to translate; the new file is es.json beside it" }
+      ],
+      "game": "words/es",
+      "hard": "easy",
+      "likes": ["talk", "read"],
+      "state": "open",
+      "notes": []
+    },
+    {
+      "id": "page-in-polish",
+      "title": "The page of the world does not speak Polish",
+      "see": "Open the page with a browser in Polish: everything is in English. There is a file for English and one for Russian only. A player can translate it with their chat, a few words or all of them, and everybody sees them at once.",
+      "where": [
+        { "file": "living/client/lang/en.json", "what": "the words to translate; the new file is pl.json beside it" }
+      ],
+      "game": "words/pl",
+      "hard": "easy",
+      "likes": ["talk", "read"],
+      "state": "open",
+      "notes": []
+    }
+  ]
+}

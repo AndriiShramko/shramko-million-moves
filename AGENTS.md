@@ -20,6 +20,17 @@ Nothing from this repository is needed. If they gave you a sentence with `https:
 
 The game leads you: `GET https://moves.flyreelstudio.eu/w/<key>/wish` lists their ideas, `.../wish/<number>` shows both ways, a suggestion or a pull request with code. The rules above hold here too: a clear yes, their own account, one thing. Then go on with "Working on the engine". The key in these addresses is secret: never in code, commits or pull requests.
 
+## The person says "fix what is broken"
+
+1. They play: the game knows more than they do. `GET https://moves.flyreelstudio.eu/w/<key>/broken` gives the facts of the last half hour and says which case it is. A fault of the game itself: `POST .../tell/broken` writes it down, `GET .../tell/<number>?terminal=1` leads you from the fork to the pull request.
+2. They do not play, or have nothing of their own: take one open entry of [living/server/known.json](living/server/known.json) that suits them. One at a time, their choice.
+3. See the fault yourself in a local world before you change anything. You can not make it happen? Say so and stop.
+4. Look into [docs/decisions.md](docs/decisions.md): it may be meant so. Then tell them why, and change nothing.
+5. A check that fails because of the fault, then the smallest repair, then all checks. Only the look is wrong: a picture before and after.
+6. Let them try it. A clear yes, then the pull request from their own account, with what was wrong, what changed and what the checks really said.
+7. Dangerous for others (a way into another person's world, a key that can be seen, code outside of its cage)? No issue, no pull request: [SECURITY.md](SECURITY.md).
+8. It did not work out? Send nothing. Write down what you found, in the note of the game or in an issue: file, line, what you tried.
+
 ## Working on the engine
 
 - `living/server/`: the world (`server.js`, `world.js`, `laws.js`, `cage.js`, `tasks.js`, `checks.js`, `fame.js`, `library.js`, `play.md`, `rules.md`). `living/client/`: the page. `living/seed/`: the first characters. `site/`: the static site. `api/`: its feedback API. `deploy/`: maintainer only. `library/`: things players gave.

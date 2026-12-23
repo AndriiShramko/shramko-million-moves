@@ -24,6 +24,7 @@ The game server ([`living/server`](living/server)) writes to its own disk, never
 - **The keys** as SHA-256 fingerprints, never the keys themselves. Every browser and every chat of a player has a key of its own, with a label ("Chrome, Windows", "Claude"), since when and last seen. Only the player sees this list.
 - **For "Keep my world"** the public half of a passkey (finger, face and PIN never leave the device), or the SHA-256 of a return code.
 - **A bin:** what was removed or replaced in a world stays for 30 days and can come back.
+- **Read only by the keepers:** what players tell the makers of the game (faults, wishes, opinions), with short facts about the page: version of the game, kind of browser, size of the window, language, what was refused. Faults that pages notice by themselves are counted, without a player or an address. A wish may be told to a neighbour in the game. Nothing of it goes to GitHub unless the player sends it from their own account.
 - **No client address.** To see that two players share one home, the server compares addresses hashed with a random salt that changes every day and lives only in memory.
 
 ## Who may play as a player
