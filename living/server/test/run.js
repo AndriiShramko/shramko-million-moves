@@ -75,7 +75,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   });
   await test('the own person of a player may look like anything, and keeps the look', () => {
     const { w, A } = two(), u = w.units.get(A.hero), was = u.T.def, r = w.wear(A, [[0, 0, 0, 2, 1.2, 4, '#3d8a4c'], [0, 1.2, 1.6, 1.2, 1, 1.4, '#3d8a4c'], [1.6, 1, 0, 2.4, .1, 1.6, '#2f6a3a', 'flap'], [0, 0, 0, 90, 90, 90, '#ff0000']]);
-    assert(r.ok && r.boxes === 4, JSON.stringify(r)); assert(u.T.def !== was && w.defs[u.T.def].look.length === 4 && w.defs[u.T.def].kind === 'person'); assert(u.T.look[3][3] <= 6 && u.T.look[3][4] <= 10, 'a person is not a mountain');
+    assert(r.ok && r.boxes === 4, JSON.stringify(r)); assert(u.T.def !== was && w.defs[u.T.def].look.length === 4 && w.defs[u.T.def].kind === 'person'); assert(u.T.look[3][3] <= 16 && u.T.look[3][4] <= 40, 'a person is not a mountain');
     assert(w.wear(A, 'dragon').error); w.t += 5; assert(w.wear(A, 'dragon').error && A.look.length === 4, 'a wrong look changes nothing'); w.t += 5; const b = w.wear(A, null); assert(b.ok && !A.look && u.T.look.length === 8, 'the usual look is back');
   });
   await test('from the sky of one world to the sky of another the way goes over the ground', () => {
@@ -107,7 +107,80 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     run(w, 30); assert.equal(one('spark').length, 0, 'sparks did not leave');
     w.hurt(house, 999, b); w.hurt(star, 999, b); assert(!house.out && !star.out && house.hp === house.T.hp, 'a thing without strength was hurt');
     w.jump(b, [ha[0] + .5, ha[1] + 12.5, 0]); b.queue.push({ k: 'go', at: [ha[0] + .5, ha[1] + 3.5], id: 0 }); let wide = 0; for (let i = 0; i < 20; i++) { w.step(); wide = Math.max(wide, Math.abs(b.x - ha[0] - .5)); } assert(Math.abs(b.z - ha[1] - 3.5) < .6 && wide < 1, 'a stranger was stopped by a free house: ' + [b.x - ha[0], b.z - ha[1], wide]);
-    w.jump(a, [ha[0] + .5, ha[1] + 12.5, 0]); a.queue.push({ k: 'go', at: [ha[0] + .5, ha[1] + 3.5], id: 0 }); wide = 0; for (let i = 0; i < 60; i++) { w.step(); wide = Math.max(wide, Math.abs(a.x - ha[0] - .5)); } assert(Math.abs(a.z - ha[1] - 3.5) < .6 && wide > 2.5, 'the owner walked through the own house: ' + [a.x - ha[0], a.z - ha[1], wide]);
+    w.jump(a, [ha[0] + .5, ha[1] + 12.5, 0]); a.queue.push({ k: 'go', at: [ha[0] + .5, ha[1] + 3.5], id: 0 }); wide = 0; for (let i = 0; i < 60; i++) { w.step(); wide = Math.max(wide, Math.abs(a.x - ha[0] - .5)); } assert(Math.abs(a.z - ha[1] - 3.5) < .6 && wide < 1, 'the owner was stopped by the own free house: ' + [a.x - ha[0], a.z - ha[1], wide]);
+  });
+  await test('a chat that writes world coordinates in a move is understood, and is told why a thing stands elsewhere', () => {
+    const { w, A, ha } = two(), r = w.make(A, `({name:'Abs',things:{pole:{at:[${ha[0] + 5},${ha[1] - 3}],look:[[0,0,0,1,3,1,'#888888']]},wide:{at:[-13,0],look:[[0,0,0,20,2,2,'#888888']]},far:{at:[${ha[0] + 60},${ha[1] + 70}],look:[[0,0,0,1,1,1,'#888888']]}},build:[{floor:'#ffffff',from:[${ha[0] - 2},${ha[1] - 2}],to:[${ha[0] + 2},${ha[1] + 2}],fill:true,level:2}],rules:{zones:{door:[${ha[0] + 6},${ha[1] + 6},2]}}})`);
+    assert(!r.error, r.error); const one = (k) => [...w.units.values()].find((u) => u.T.kind === k), pole = one('pole'); assert(Math.abs(pole.x - ha[0] - 5) < .1 && Math.abs(pole.z - ha[1] + 3) < .1, 'the pole is at ' + [pole.x - ha[0], pole.z - ha[1]]); assert.equal(r.move.abs, 1);
+    assert.equal(one('wide').why, 'edge'); assert.equal(one('far').why, 'out'); assert(w.floor.has(2 * 192 * 192 + (ha[1] - 2) * 192 + ha[0] - 2) && w.floor.has(2 * 192 * 192 + (ha[1] + 2) * 192 + ha[0] + 2), 'the floor is not where the world coordinates say'); assert.equal(r.move.rules.zones[0].x, 6);
+    const plain = w.make(A, "({name:'Plain',things:{pole:{at:[5,-3],look:[[0,0,0,1,3,1,'#888888']]}}})"); assert(!plain.move.abs, 'steps from the middle were taken for world coordinates');
+  });
+  await test('the things of a player know where the player is and what time it is', () => {
+    const clock = Date.UTC(2026, 11, 23, 14, 5, 9), w = new World({ now: () => clock }), A = w.join({ name: 'Anna' }), a = w.units.get(A.hero);
+    const r = w.make(A, "({name:'Clock',things:{clock:{at:[3,3],look:[[0,0,0,1,3,1,'#888888']],think(me,w){return{label:w.utc.join(':')+' '+Math.round(w.you.x)+','+Math.round(w.you.z)+','+w.you.level}}}}})"); assert(!r.error && !r.bad.length, r.error || r.bad.join());
+    w.jump(a, [20.5, 170.5, 0]); run(w, 3); const c = [...w.units.values()].find((u) => u.T.kind === 'clock'); assert.equal(c.label, '14:5:9 21,171,0');
+  });
+  await test('the owner of a world may let people fly in it', () => {
+    const { w, A, ha, b } = two(), a = w.units.get(A.hero), r = w.make(A, "({name:'Bat land',rules:{let:{fly:'owner'}}})"); assert(!r.error, r.error); assert.deepEqual(r.move.rules.let.fly, []);
+    a.queue.push({ k: 'go', at: [ha[0] + 8.5, ha[1] + 8.5, 3], id: 0 }); run(w, 12); assert.equal(a.lv, 3, 'the owner is on level ' + a.lv); assert(Math.hypot(a.x - ha[0] - 8.5, a.z - ha[1] - 8.5) < 1, 'the owner is at ' + [a.x - ha[0], a.z - ha[1]]); run(w, 5); assert.equal(a.lv, 3, 'the owner fell');
+    w.jump(b, [ha[0] + 5.5, ha[1] + 5.5, 0]); b.queue.push({ k: 'go', at: [ha[0] + 8.5, ha[1] + 8.5, 3], id: 0 }); run(w, 14); assert(!(b.lv === 3 && Math.hypot(b.x - ha[0] - 8.5, b.z - ha[1] - 8.5) < 1), 'a stranger flew without leave');
+    a.queue.push({ k: 'go', at: [ha[0] + 20.5, ha[1] + 40.5, 3], id: 0 }); run(w, 25); assert.equal(a.lv, 0, 'the owner flies outside the own world, level ' + a.lv);
+  });
+  await test('what is free takes no ground from people and rides between levels down a slope', () => {
+    const { w, A, ha } = two(), r = w.make(A, "({name:'Metro',things:{rail:{level:-2,at:[0,5],look:[[0,0,0,12,.2,.4,'#999999']]},train:{level:-2,at:[-8,6],speed:4,look:[[0,0,0,3,2,1.4,'#cc3333']],think(me){return{go:[me.home[0]+8,me.home[1]+6,-4]}}}},build:[{floor:'#777777',from:[-10,4],to:[-4,7],fill:true,level:-2},{floor:'#777777',from:[4,4],to:[10,7],fill:true,level:-4}]})");
+    assert(!r.error && !r.bad.length && r.move.cost === 0, r.error || r.bad.join()); const one = (k) => [...w.units.values()].find((u) => u.T.kind === k), rail = one('rail'), train = one('train'); let cells = 0; for (const v of w.solid) if (v === rail.id) cells++; assert(cells > 8 && cells <= 30, 'a thin rail takes ' + cells + ' cells');
+    const seen = []; for (let i = 0; i < 5 * 9; i++) { w.step(); seen.push([w.row(train)[10], train.x - ha[0]]); } assert.equal(train.lv, -4, 'the train is on level ' + train.lv); assert(Math.abs(train.x - ha[0] - 8) < 1, 'the train is at ' + (train.x - ha[0]));
+    const mid = seen.filter((q) => q[0] > -3.9 && q[0] < -2.1); assert(mid.length > 4 && mid.some((q) => q[0] % 1 !== 0), 'no slope: ' + JSON.stringify(seen.slice(0, 12))); assert(mid[mid.length - 1][1] - mid[0][1] > 6, 'the train fell straight down: ' + JSON.stringify(mid.map((q) => q[1].toFixed(1))));
+  });
+  await test('a lift that can not put its visitor tells the owner why, a free hut on the landing does not stop it', () => {
+    const { w, A, ha, b } = two(), r = w.make(A, "({name:'Bad lift',rules:{zones:{lift:[5,5,2]},on(e){if(e.type==='zone')return{put:[10,10,5]}}}})"); assert(!r.error && !r.bad.length, r.error || r.bad.join());
+    w.jump(b, [ha[0] + .5, ha[1] + 12, 0]); b.queue.push({ k: 'go', at: [ha[0] + 5.5, ha[1] + 5.5], id: 0 }); run(w, 8); assert.equal(b.lv, 0); assert(A.inbox.some((e) => e.type === 'error' && /no floor/.test(e.text)), JSON.stringify(A.inbox.slice(-3)));
+    const g = w.make(A, "({name:'Good lift',things:{hut:{level:4,at:[0,6],look:[[0,0,0,5,3,5,'#cc9966']]}},rules:{zones:{lift:[5,5,2]},on(e){if(e.type==='zone')return{put:[0,6,4]}}},build:[{floor:'#ffffff',from:[-3,0],to:[3,9],fill:true,level:4}]})", { replace: r.move.id }); assert(!g.error && !g.bad.length, g.error || g.bad.join());
+    w.jump(b, [ha[0] + .5, ha[1] + 12, 0]); b.queue.push({ k: 'go', at: [ha[0] + 5.5, ha[1] + 5.5], id: 0 }); run(w, 8); assert.equal(b.lv, 4, 'a free hut on the landing place stopped the lift');
+  });
+  await test('a chat gets a picture of its world: every box, floor and wall', () => {
+    const { shot } = require('../photo.js'), { base } = require('../world.js'), { w, A, ha } = two(), r = w.make(A, "({name:'Tower',things:{tower:{at:[5,0],look:[[0,0,0,3,30,3,'#ff0000']]},cloud:{level:3,at:[-6,-6],look:[[0,0,0,5,1,4,'#0000ff']]}},build:[{floor:'#00ff00',from:[-10,-10],to:[-2,-2],fill:true,level:3},{wall:'stone',from:[-8,10],to:[8,10]}]})"); assert(!r.error, r.error);
+    const count = (o, f) => { const z = require('zlib'), b = o.png; assert.equal(b.subarray(1, 4).toString(), 'PNG'); const w0 = b.readUInt32BE(16), h0 = b.readUInt32BE(20); assert.equal(w0, o.w); assert.equal(h0, o.h); const raw = z.inflateSync(b.subarray(b.indexOf('IDAT') + 4, b.indexOf('IEND') - 8)); let n = 0; for (let y = 0; y < h0; y++) for (let x = 0; x < w0; x++) { const i = y * (w0 * 3 + 1) + 1 + x * 3; if (f(raw[i], raw[i + 1], raw[i + 2])) n++; } return n; };
+    const red = (r0, g, b) => r0 > 150 && g < 40 && b < 40, blue = (r0, g, b) => b > 150 && r0 < 40 && g < 40, green = (r0, g, b) => g > 200 && r0 < 40 && b < 40;
+    const all = shot(w, base, { x: ha[0], z: ha[1] }); assert(all.w > 200 && all.h > all.w, 'a picture of ' + all.w + 'x' + all.h); assert(count(all, red) > 200, 'no tower in the picture'); assert(count(all, blue) > 20, 'no cloud'); assert(count(all, green) > 100, 'no floor in the sky'); assert(/left edge is x=/.test(all.text));
+    const sky = shot(w, base, { x: ha[0], z: ha[1], level: 3 }); assert.equal(count(sky, red), 0, 'the tower stands on the ground, not on level 3'); assert(count(sky, blue) > 100); const top = shot(w, base, { x: ha[0], z: ha[1], view: 'top', r: 8 }); assert.equal(top.w, top.h); assert(count(top, red) > 50);
+    const under = shot(w, base, { x: ha[0], z: ha[1], level: 'under' }); assert.equal(count(under, red) + count(under, blue), 0);
+  });
+  await test('words on a box are kept for the page, a person rides a thing and a thing moves whom it touches', () => {
+    const { looks } = require('../laws.js'), l = looks([[0, 0, 0, 5, 2, .3, '#222222', '', 'ОТКРЫТО'], [0, 3, 0, 8, 3, .2, '#ff0000', 'words', 'ПРИВЕТ МАМА'], [0, 0, 0, 1, 1, 1, '#fff000', 'words'], [0, 0, 0, 1, 1, 1, '#fff000', 'spin', '<b>hi</b>']]); assert.deepEqual(l[0].slice(7), ['', 'ОТКРЫТО']); assert.deepEqual(l[1].slice(7), ['words', 'ПРИВЕТ МАМА']); assert.equal(l[2].length, 7); assert.deepEqual(l[3].slice(7), ['spin', 'bhi/b']);
+    const { w, A, B, ha, b } = two(), a = w.units.get(A.hero), r = w.make(A, "({name:'Rides',things:{train:{at:[-8,6],speed:4,seat:[0,1.5,0],look:[[0,0,0,3,2,1.4,'#cc3333']],think(me,w){return{go:[me.home[0]+(Math.floor(w.t/8)%2?-8:8),me.home[1]+6,Math.floor(w.t/8)%2?0:-2],label:me.riders.join('+')}}},guard:{at:[10,-10],speed:2,hp:50,hit:{power:5},look:[[0,0,0,1,2,1,'#333333']]},catcher:{at:[9,9],look:[[0,0,0,1,3,1,'#553311']],think(me,w){const p=w.things.find(t=>t.person&&!t.mine);return p&&dist(me,p)<2.5?{put:{who:p,at:[me.home[0]-10,me.home[1]-12,0]}}:{}}}}})");
+    assert(!r.error && !r.bad.length, r.error || r.bad.join()); const one = (k) => [...w.units.values()].find((u) => u.T.kind === k), train = one('train'), guard = one('guard'); assert.deepEqual(w.defs[train.T.def].seat, [0, 1.5, 0]);
+    a.queue.push({ k: 'ride', at: null, id: train.id }); run(w, 6); assert.equal(a.ride, train.id, 'the owner does not ride: ' + a.last); let far = 0, low = 0; for (let i = 0; i < 5 * 20; i++) { w.step(); far = Math.max(far, Math.hypot(a.x - train.x, a.z - train.z)); if (a.lv === -2) low++; } assert(far < 1.2, 'the rider fell behind by ' + far); assert(low > 3, 'the rider did not go down with the train'); assert.equal(train.label, 'Anna'); assert.equal(w.row(a)[14], train.id);
+    w.jump(b, [ha[0] + 3.5, ha[1] + 12.5, 0]); b.queue.push({ k: 'ride', at: null, id: guard.id }); run(w, 12); assert(!b.ride, 'a stranger rides a guard'); assert(/free things/.test(b.last), b.last);
+    b.queue.push({ k: 'ride', at: null, id: train.id }); run(w, 30); assert.equal(b.ride, train.id, 'a visitor can not ride a free train: ' + b.last); run(w, 3); assert.equal(train.label.split('+').sort().join('+'), 'Anna+Boris'); w.alight(b); b.queue.push({ k: 'go', at: [ha[0] + 3.5, ha[1] + 12.5, 0], id: 0 }); run(w, 14); assert(!b.ride);
+    a.queue.push({ k: 'go', at: [ha[0] + 2.5, ha[1] + 4.5, 0], id: 0 }); run(w, 14); assert(!a.ride, 'an order to go did not end the ride');
+    b.queue.push({ k: 'go', at: [ha[0] + 9.5, ha[1] + 10.5, 0], id: 0 }); run(w, 14); assert(Math.hypot(b.x - ha[0] + 10, b.z - ha[1] + 12) < 1.5, 'the catcher did not move the visitor: ' + [b.x - ha[0], b.z - ha[1], one('catcher').last]); assert(/moved by/.test(b.last), b.last);
+  });
+  await test('what is free shuts no way, not even for the things of its owner', () => {
+    const { w, A, ha } = two(), r = w.make(A, "({name:'Road',things:{road:{at:[0,6],look:[[0,0,0,20,.2,3,'#555555']]},car:{at:[-9,6],speed:5,look:[[0,0,0,1,1,2,'#ff0000']],think(me){return{go:[me.home[0]+9,me.home[1]+6]}}}}})"); assert(!r.error && !r.bad.length, r.error || r.bad.join());
+    const car = [...w.units.values()].find((u) => u.T.kind === 'car'); let wide = 0; for (let i = 0; i < 5 * 6; i++) { w.step(); wide = Math.max(wide, Math.abs(car.z - ha[1] - 6)); } assert(Math.abs(car.x - ha[0] - 9) < 1, 'the car is at ' + (car.x - ha[0])); assert(wide < .6, 'the car left its own road by ' + wide);
+  });
+  await test('a giant keeps its size at home and is a guest in the world of another, unless giants are let in', () => {
+    const { shot } = require('../photo.js'), { base } = require('../world.js'), { w, A, B, ha } = two(), hb = w.home(B), a = w.units.get(A.hero);
+    const r = w.make(A, "({name:'Big',things:{whale:{at:[0,0],speed:6,flies:true,look:[[0,0,0,20,6,8,'#3355aa'],[0,6,0,6,2,.3,'#111111','','КИТ']],think(me,w,mem){return{go:[" + (hb[0] + .5) + ',' + (hb[1] + .5) + "],face:'east'}}},ring:{at:[0,5],look:[[48,0,0,2,2,2,'#ff0000']]}}})");
+    assert(!r.error && !r.bad.length, r.error || r.bad.join()); assert(r.move.types.ring.cut, 'a look that did not fit is not told'); assert(!r.move.types.whale.cut);
+    const whale = [...w.units.values()].find((u) => u.T.kind === 'whale'); w.fits(); assert(!whale.fit, 'a giant is made smaller at home');
+    run(w, 25); assert(Math.hypot(whale.x - hb[0] - .5, whale.z - hb[1] - .5) < 3, 'the whale did not come: ' + [whale.x, whale.z]); assert(whale.fit > 0 && whale.fit <= .35, 'a giant covers the world of a neighbour: ' + whale.fit);
+    const row = w.row(whale); assert.equal(row[11], 3, 'the page draws it at ' + row[11]); assert.equal(row[3], Math.round(1.571 * 20), 'face east is not kept');
+    const s = shot(w, base, { x: hb[0], z: hb[1] }); assert(/"КИТ" on whale #/.test(s.text), s.text);
+    assert(!w.wear(A, [[0, 0, 0, 16, 30, 16, '#ff00ff']]).error); w.jump(a, [hb[0] + 4.5, hb[1] + 4.5, 0]); w.fits(); assert(a.fit > .3 && a.fit < .45, 'a giant person in the world of another: ' + a.fit); assert.equal(a.fitBy, B.id);
+    w.jump(a, [ha[0] + 4.5, ha[1] + 4.5, 0]); w.fits(); assert(!a.fit, 'a giant person is made smaller at home'); w.jump(a, [hb[0] + 4.5, hb[1] + 4.5, 0]);
+    const o = w.make(B, "({name:'Open',rules:{let:{giants:'all'}}})"); assert(!o.error, o.error); w.fits(); assert(!whale.fit && !a.fit, 'giants are let in, but ' + [whale.fit, a.fit]);
+  });
+  await test('a thing rises, rolls and leans, a world keeps its own night, music and storm, a thing makes a sound', () => {
+    const { shot } = require('../photo.js'), { base } = require('../world.js'), { w, A, ha } = two();
+    const poses = Array.from({ length: 15 }, (_, i) => 'p' + i + ":[[0,0,0,1,1,1,'#ff0000']]").join(',');
+    const r = w.make(A, "({name:'Clock',rules:{feel:{time:'night',weather:'storm',tune:'E4 g4 a4:2 - zz <b> c#5',tempo:90,wave:'square'}},things:{hand:{at:[0,6],up:20,look:[[0,0,0,.4,9,.2,'#ff0000']],poses:{" + poses + "},think(me,w,mem){mem.n=w.night;return{roll:90,lean:-30,up:7.5,sound:'c5 e5 g5',label:String(w.night)}}},cabin:{at:[5,5],speed:3,hp:60,hit:{power:3},look:[[0,0,0,1,1,1,'#00ff00']],think(){return{up:30}}}}})");
+    assert(!r.error && !r.bad.length, r.error || r.bad.join()); const one = (k) => [...w.units.values()].find((u) => u.T.kind === k), hand = one('hand'), cabin = one('cabin'); assert.equal(Object.keys(r.move.types.hand.poses).length, 12); assert.equal(r.move.types.hand.lost, 3);
+    const f = w.rule(A.id).feel; assert.equal(f.time, 'night'); assert.equal(f.weather, 'storm'); assert.equal(f.tune, 'e4 g4 a4:2 - c#5'); assert.equal(f.tempo, 90); assert.equal(f.wave, 'square');
+    const n0 = w.seq; run(w, 4); const row = w.row(hand); assert.deepEqual(row.slice(14), [0, 75, 90, -30], 'the tail of the row is ' + row.slice(11)); assert.equal(hand.label, 'true', 'a thing in a world of eternal night sees day'); assert(!cabin.hi, 'a thing with strength rises');
+    assert(w.events.some((e) => e.n > n0 && e.type === 'sound' && e.s === 'c5 e5 g5' && e.id === hand.id), 'no sound was heard'); assert(w.dark(hand) && !w.night);
+    const s = shot(w, base, { x: ha[0], z: ha[1], r: 10 }); assert(s.png.length > 500);
   });
   await test('a world lifts its visitor into the sky from a marked place', () => {
     const { w, A, ha, b } = two(), r = w.make(A, "({name:'Tower',rules:{zones:{lift:[5,5,2],top:[0,6,2,4]},on(e){if(e.type==='zone'&&e.zone==='lift')return{put:[0,6,4],say:'Up you go'};if(e.type==='zone'&&e.zone==='top')return{say:'You are on level '+e.level}}},build:[{floor:'#ffffff',from:[-3,3],to:[3,9],fill:true,level:4},{floor:'#ffffff',from:[0,0],to:[0,3],level:4}]})"); assert(!r.error && !r.bad.length, r.error || r.bad.join());

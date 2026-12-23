@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const en = {
-    pop: (p, g) => `${p} ${p === 1 ? 'player' : 'players'}, ${g} ${g === 1 ? 'guest' : 'guests'}`, dig: 'Dig here', ai: 'Connect my chat', aiOn: 'My chat', follow: 'Follow me', up: 'One level up', down: 'One level down', sky: 'Show what is in the sky', lvl: (n) => (n > 0 ? `Sky ${n}` : n < 0 ? `Underground ${-n}` : 'Ground'),
+    pop: (p, g) => `${p} ${p === 1 ? 'player' : 'players'}, ${g} ${g === 1 ? 'guest' : 'guests'}`, dig: 'Dig here', ai: 'Connect my chat', aiOn: 'My chat', follow: 'Follow me', snd: 'Music and sounds of the worlds', up: 'One level up', down: 'One level down', sky: 'Show what is in the sky', lvl: (n) => (n > 0 ? `Sky ${n}` : n < 0 ? `Underground ${-n}` : 'Ground'),
     start: 'A treasure is hidden inside every coloured circle. Click inside one: your little person goes there and digs.', hot: 'Hot! Very close!', warm: 'Warm', cool: 'Cool', cold: 'Cold', found: 'Found it! Carry it home.', foundGuest: 'Found it! Carry it to the well.', full: 'The village is full of guests. You can watch.', lost: 'No connection to the world. Trying again.',
     worth: (n) => `${n} coins`, coins: 'Coins', force: 'Force', safe: 'Your treasure is at home. Tell your chat to hide it.', hid: (n, w) => `${n} is hidden, worth ${w} coins`, hand: (n) => `${n} is being carried away!`, ground: (n) => `${n} lies open!`,
     jh: 'Connect your chat', lh: (n) => `${n}, your chat plays here`, cp: 'Send this sentence to your own AI chat. It comes in by itself, asks your name and builds whatever you say: on the ground, in the sky, under the ground.', ctext: (u) => `Let's play Million Moves. Read ${u} with curl and play for me.`, copy: 'Copy', copied: 'Copied',
@@ -15,7 +15,7 @@
     mine: { found: (e) => `${e.by} (${e.who}) found your ${e.what}!`, lost: (e) => `${e.who} got your ${e.what}. Hide it again.`, won: (e) => `Yours! +${e.coins} coins`, letter: (e) => `${e.who}: ${e.text}`, coins: (e) => `${e.who} paid you ${e.coins}` },
   };
   const ru = {
-    pop: (p, g) => `игроков ${p}, гостей ${g}`, dig: 'Копать здесь', ai: 'Подключить свой чат', aiOn: 'Мой чат', follow: 'За мной', up: 'На уровень выше', down: 'На уровень ниже', sky: 'Показывать то, что в небе', lvl: (n) => (n > 0 ? `Небо ${n}` : n < 0 ? `Подземелье ${-n}` : 'Земля'),
+    pop: (p, g) => `игроков ${p}, гостей ${g}`, dig: 'Копать здесь', ai: 'Подключить свой чат', aiOn: 'Мой чат', follow: 'За мной', snd: 'Музыка и звуки миров', up: 'На уровень выше', down: 'На уровень ниже', sky: 'Показывать то, что в небе', lvl: (n) => (n > 0 ? `Небо ${n}` : n < 0 ? `Подземелье ${-n}` : 'Земля'),
     start: 'В каждом цветном круге спрятан клад. Кликни внутри круга: твой человечек пойдёт туда и копнёт.', hot: 'Горячо! Совсем рядом!', warm: 'Тепло', cool: 'Прохладно', cold: 'Холодно', found: 'Нашёл! Неси домой.', foundGuest: 'Нашёл! Неси к колодцу.', full: 'В деревне слишком много гостей. Можно смотреть.', lost: 'Нет связи с миром. Пробую снова.',
     worth: (n) => `монет: ${n}`, coins: 'Монеты', force: 'Силы', safe: 'Твой клад дома. Скажи своему чату его спрятать.', hid: (n, w) => `${n}: спрятан, стоит ${w} монет`, hand: (n) => `${n}: его уносят!`, ground: (n) => `${n}: лежит на виду!`,
     jh: 'Подключи свой чат', lh: (n) => `${n}, твой чат играет здесь`, cp: 'Отправь эту фразу в свой чат с ИИ. Он сам зайдёт в игру, спросит имя и построит всё, что скажешь: на земле, в небе, под землёй.', ctext: (u) => `Давай играть в Million Moves. Прочитай ${u} через curl и играй за меня.`, copy: 'Скопировать', copied: 'Скопировано',

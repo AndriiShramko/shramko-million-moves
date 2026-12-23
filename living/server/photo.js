@@ -1,0 +1,85 @@
+// Eyes for a chat. A chat can not open the page, so it asks for a picture of a part of the world and looks at it:
+// every box of every thing, the floors, the walls and the water, drawn in a slanted view like the page shows them.
+// No library: boxes turned by quarter turns become plain rectangles on the screen, a depth buffer decides what is in front.
+'use strict';
+const zlib = require('zlib'), fs = require('fs'), path = require('path');
+const { L, clamp, num, lev } = require('./laws.js');
+const LH = 12, MAXW = 960, MAXH = 1100, KZ = .62, KY = .78;
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc = (b) => { let c = ~0; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return ~c >>> 0; };
+const rows = (w, h, rgb) => { const row = w * 3 + 1, raw = Buffer.alloc(row * h); for (let y = 0; y < h; y++) rgb.copy(raw, y * row + 1, y * w * 3, (y + 1) * w * 3); return raw; };
+function png(w, h, rgb, packed) {
+  const chunk = (type, data) => { const b = Buffer.alloc(12 + data.length); b.writeUInt32BE(data.length, 0); b.write(type, 4, 'ascii'); data.copy(b, 8); b.writeUInt32BE(crc(b.subarray(4, 8 + data.length)), 8 + data.length); return b; };
+  const head = Buffer.alloc(13); head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head[8] = 8; head[9] = 2;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', packed || zlib.deflateSync(rows(w, h, rgb), { level: 1 })), chunk('IEND', Buffer.alloc(0))]);
+}
+const rgb = (c) => { const n = parseInt(String(c || '#888888').slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+const turn = (k, x, z) => (k === 1 ? [z, -x] : k === 2 ? [-x, -z] : k === 3 ? [-z, x] : [x, z]);
+// letters as small bitmaps (font.json, made once from a real font): each is [width, 16 rows of bits]
+const FONT = (() => { try { const f = JSON.parse(fs.readFileSync(path.join(__dirname, 'font.json'), 'utf8')), g = new Map(); for (const k of Object.keys(f.g)) { const q = f.g[k], r = []; for (let y = 0; y < f.h; y++) r.push(parseInt(q[1].slice(y * 4, y * 4 + 4), 36)); g.set(k, [q[0] + 1, r]); } return { h: f.h, space: f.space, g }; } catch (e) { return null; } })();
+const VIEW = { south: 0, west: 1, north: 2, east: 3, top: 0 }, WALLS = { wood: '#a9773f', stone: '#9aa0a6', iron: '#5d6470', light: '#f4f4f4', bridge: '#b08a57' };
+
+// W: the world, base: the first cell of a level, o: { x, z, r, level: 'sky' | 'under' | number, view }
+function shot(W, base, o) {
+  const view = VIEW[o.view] === undefined ? 'south' : o.view, kv = VIEW[view], top = view === 'top', kz = top ? 1 : KZ, ky = top ? 0 : KY;
+  const R = Math.round(clamp(num(o.r, 16), 3, 30)), cx = Math.floor(o.x) + .5, cz = Math.floor(o.z) + .5, half = R + .5;
+  const one = o.level !== undefined && o.level !== null && o.level !== '' && o.level !== 'sky' && o.level !== 'under' && o.level !== 'all', lo = one ? lev(o.level, 0) : o.level === 'under' ? -L.LEVELS : 0, hi = one ? lo : o.level === 'under' ? -1 : L.LEVELS;
+  const said = [], boxes = [], add = (x, y, z, w, h, d, c, k, t) => { if (boxes.length < 40000) boxes.push([x, y, z, w, h, d, c, k || 0, t || '']); };
+  const inside = (x, z, e) => Math.abs(x - cx) <= half + e && Math.abs(z - cz) <= half + e;
+  // the ground: grass inside worlds, a road between them
+  if (lo <= 0 && hi >= 0) for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) {
+    const x = Math.floor(cx) + dx, z = Math.floor(cz) + dz; if (x < 0 || z < 0 || x >= L.W || z >= L.H) continue; const own = W.ownerAt(x + .5, z + .5), r = own && W.rule(own), [px, pz] = turn(kv, dx, dz);
+    add(px, -.3, pz, 1, .3, 1, own ? (r && r.feel.ground) || ((x + z) & 1 ? '#9ccc7a' : '#96c674') : '#d9c59a');
+  }
+  let used = new Set([0]);
+  const cell = (c) => { const k = Math.floor(c / (L.W * L.H)), lv = k > L.LEVELS ? k - (2 * L.LEVELS + 1) : k, r = c - k * L.W * L.H, z = Math.floor(r / L.W), x = r - z * L.W; return [x, z, lv]; };
+  for (const [c, q] of W.floor) { const [x, z, lv] = cell(c); if (lv < lo || lv > hi || !inside(x + .5, z + .5, 0)) continue; const [px, pz] = turn(kv, x + .5 - cx, z + .5 - cz); used.add(lv); add(px, lv * LH - .25, pz, 1, .25, 1, q[0] || '#9c8f78'); }
+  for (const [c, q] of W.cellOf) { if (q.back) continue; const [x, z, lv] = cell(c); if (lv < lo || lv > hi || !inside(x + .5, z + .5, 0)) continue; const [px, pz] = turn(kv, x + .5 - cx, z + .5 - cz); used.add(lv);
+    if (W.moat[c]) add(px, lv * LH - .2, pz, 1, .22, 1, '#4aa3df'); else if (q.k === 'bridge') add(px, lv * LH, pz, 1, .2, 1, WALLS.bridge); else if (W.wall[c] > 0 || q.k === 'light') add(px, lv * LH, pz, 1, q.h || 2, 1, q.c || WALLS[q.k] || WALLS.wood); }
+  const thing = (u, look, x, z, lv, size, tint, a, upY) => {
+    const t = tint ? rgb(tint) : null, ku = (Math.round(a / (Math.PI / 2)) % 4 + 4) % 4, [px, pz] = turn(kv, x - cx, z - cz), k = (ku + kv) & 3, y0 = lv * LH + upY;
+    // a rolled or leaning thing: every box is cut into small cubes and each cube is turned (the renderer knows only upright boxes)
+    if (u.roll || u.lean) { const ro = (u.roll || 0) * Math.PI / 180, le = (u.lean || 0) * Math.PI / 180, cr = Math.cos(ro), sr = Math.sin(ro), cl = Math.cos(le), sl = Math.sin(le);
+      for (const b of look) { let c = rgb(b[6]); if (t) c = [c[0] * t[0] / 255, c[1] * t[1] / 255, c[2] * t[2] / 255]; let e = Math.max(Math.min(b[3], b[4], b[5]), Math.max(b[3], b[4], b[5]) / 14, .15), nx = Math.ceil(b[3] / e), ny = Math.ceil(b[4] / e), nz = Math.ceil(b[5] / e); while (nx * ny * nz > 120) { e *= 1.3; nx = Math.ceil(b[3] / e); ny = Math.ceil(b[4] / e); nz = Math.ceil(b[5] / e); }
+        const g = Math.max(b[3] / nx, b[4] / ny, b[5] / nz) * 1.08; for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) for (let m = 0; m < nz; m++) { const X = b[0] - b[3] / 2 + (i + .5) * b[3] / nx, Y = b[1] + (j + .5) * b[4] / ny, Z = b[2] - b[5] / 2 + (m + .5) * b[5] / nz, x1 = X * cr + Y * sr, y1 = -X * sr + Y * cr, y2 = y1 * cl - Z * sl, z2 = y1 * sl + Z * cl, [lx, lz] = turn(k, x1, z2); add(px + lx * size, y0 + (y2 - g / 2) * size, pz + lz * size, g * size, g * size, g * size, c, b[7] === 'glow' || b[7] === 'blink' ? 1 : 0); } }
+      return; }
+    for (const b of look) { const [lx, lz] = turn(k, b[0], b[2]), w = k & 1 ? b[5] : b[3], d = k & 1 ? b[3] : b[5]; let c = rgb(b[6]); if (t) c = [c[0] * t[0] / 255, c[1] * t[1] / 255, c[2] * t[2] / 255]; add(px + lx * size, y0 + b[1] * size, pz + lz * size, w * size, b[4] * size, d * size, c, b[7] === 'glow' || b[7] === 'blink' ? 1 : b[7] === 'words' ? 2 : 0, b[8]); }
+  };
+  for (const u of W.units.values()) {
+    if (u.out || u.by || u.lv < lo || u.lv > hi) continue; const T = u.T, e = Math.min(T.ext, 13) * (u.size || 1) + (T.crowd > 1 ? T.ext * 6 : 0); if (!inside(u.x, u.z, e)) continue; used.add(u.lv);
+    const look = u.pose && T.poses && T.poses[u.pose] ? T.poses[u.pose] : T.look, n = T.crowd > 1 ? T.crowd : 1, size = (u.size || 1) * (u.fit || 1); for (const b of look) if (b[8] && said.length < 16) said.push(`"${b[8]}" on ${T.name} #${u.id} at ${Math.round(u.x)},${Math.round(u.z)}${u.lv ? ' level ' + u.lv : ''}`);
+    for (let i = 0; i < n; i++) { const a = i * 2.4 + u.id, r = i ? T.ext * (1.5 + Math.sqrt(i) * 1.1) : 0; thing(u, look, u.x + Math.cos(a) * r, u.z + Math.sin(a) * r, u.lv, size, u.tint, u.face !== undefined ? u.face : T.solid ? 0 : u.a + (i ? Math.sin(u.id + i * 5) * .5 : 0), (T.up || 0) + (u.hi || 0) + (T.flies && u.lv >= 0 ? 2.6 : 0)); }
+  }
+  for (const p of W.players.values()) { const T = p.treasure; if (!T || (T.state !== 'safe' && T.state !== 'ground') || !T.look) continue; const lv = T.lv || 0; if (lv < lo || lv > hi || !inside(T.x, T.z, 1)) continue; thing({ id: 0 }, T.look, T.x, T.z, lv, 1, '', 0, 0); }
+  // the stairs: a pale square in the middle of every world, on every level where something is
+  for (const q of W.plots) for (const lv of used) { if (lv < lo || lv > hi || !inside(q.x + .5, q.z + .5, 2)) continue; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const [px, pz] = turn(kv, q.x + dx + .5 - cx, q.z + dz + .5 - cz); add(px, lv * LH - .1, pz, 1, .14, 1, '#efe9d6'); } }
+  // only what lies inside the picture decides its height
+  const yLo = (one ? lo : o.level === 'under' ? Math.min(...used, -1) : 0) * LH - .5; let yHi = yLo + 4; for (const b of boxes) if (Math.abs(b[0]) <= half + 2 && Math.abs(b[2]) <= half + 2) yHi = Math.max(yHi, b[1] + b[4]); yHi = Math.min(yHi + .5, yLo + 125);
+  const span = 2 * half, s = clamp(Math.min(MAXW / span, MAXH / (span * kz + (yHi - yLo) * ky)), 2, 30), Ww = Math.max(8, Math.round(span * s)), Hh = Math.max(8, Math.round((span * kz + (yHi - yLo) * ky) * s)), oy = (yHi - yLo) * ky * s;
+  const hr = W.rule(W.ownerAt(cx, cz) || ''), dusk = !!hr && hr.feel.time === 'night', bg = (one && lo < 0) || o.level === 'under' ? [58, 46, 37] : dusk ? [24, 29, 62] : [196, 226, 243], px = Buffer.alloc(Ww * Hh * 3, Buffer.from(bg)), zb = new Float32Array(Ww * Hh).fill(-1e9);
+  const sy = (z, y) => oy + (z + half) * s * kz - (y - yLo) * s * ky;
+  // one picture may cost the server only so much: a world of a hundred thousand huge boxes is drawn as far as the budget goes
+  let ink = 12e6; const fill = (x0, x1, ya, yb, da, db, c, k) => { let r0 = Math.round(ya), r1 = Math.round(yb); if (r1 <= r0) r1 = r0 + 1; if (x1 <= x0) x1 = x0 + 1; const a = Math.max(0, x0), b = Math.min(Ww, x1), R0 = c[0] * k, G0 = c[1] * k, B0 = c[2] * k; if (b <= a || ink <= 0) return; ink -= (b - a) * Math.max(0, Math.min(Hh, r1) - Math.max(0, r0)); for (let y = Math.max(0, r0); y < Math.min(Hh, r1); y++) { const dep = da + (db - da) * ((y - r0) / (r1 - r0)); let i = y * Ww + a; for (let x = a; x < b; x++, i++) if (dep + .002 >= zb[i]) { zb[i] = dep; px[i * 3] = R0; px[i * 3 + 1] = G0; px[i * 3 + 2] = B0; } } };
+  // words on one face of a box, the way the page writes them: as high as the face lets, never wider than it
+  const write = (str, X0, X1, Y0, Y1, da, db, c) => {
+    if (!FONT || Y1 - Y0 < 5 || X1 - X0 < 8) return false; const gl = [...str].map((ch) => FONT.g.get(ch) || FONT.g.get(ch.toUpperCase()) || null); let tw = 0; for (const g of gl) tw += g ? g[0] : FONT.space; if (!tw) return false;
+    const k = Math.min((Y1 - Y0) * .86 / 11, (X1 - X0) * .94 / tw); if (k < .55) return false; const ox = (X0 + X1) / 2 - tw * k / 2, oy = (Y0 + Y1) / 2 - 7.5 * k;
+    for (let y = Math.max(0, Math.floor(oy)); y < Math.min(Hh, Math.ceil(oy + FONT.h * k)); y++) {
+      const fy = Math.floor((y + .5 - oy) / k); if (fy < 0 || fy >= FONT.h) continue; const dep = da + (db - da) * clamp((y - Y0) / (Y1 - Y0), 0, 1) + .03; let gx = 0;
+      for (const g of gl) { if (g && g[1][fy]) { const bits = g[1][fy], a = Math.max(0, Math.floor(ox + gx * k)), e = Math.min(Ww, Math.ceil(ox + (gx + g[0]) * k)); for (let x = a; x < e; x++) { const fx = Math.floor((x + .5 - ox) / k - gx); if (fx >= 0 && fx < g[0] && (bits >> fx) & 1) { const i = y * Ww + x; if (dep + .002 >= zb[i]) { zb[i] = dep; px[i * 3] = c[0]; px[i * 3 + 1] = c[1]; px[i * 3 + 2] = c[2]; } } } } gx += g ? g[0] : FONT.space; }
+    } return true;
+  };
+  const draw = (from, most) => { const stop = ink - most; let i = from; for (; i < boxes.length && ink > 0 && ink > stop; i++) { const b = boxes[i];
+    const c = typeof b[6] === 'string' ? rgb(b[6]) : b[6], x0 = Math.round((b[0] - b[3] / 2 + half) * s), x1 = Math.round((b[0] + b[3] / 2 + half) * s), z0 = b[2] - b[5] / 2, z1 = b[2] + b[5] / 2, Y = b[1] + b[4];
+    if (b[7] !== 2) { fill(x0, x1, sy(z0, Y), sy(z1, Y), Y * kz + z0 * ky, Y * kz + z1 * ky, c, 1); if (ky > 0) fill(x0, x1, sy(z1, Y), sy(z1, b[1]), Y * kz + z1 * ky, b[1] * kz + z1 * ky, c, b[7] ? 1 : .74); }
+    if (b[8]) { const flat = b[4] < Math.min(b[3], b[5]) * .5, pen = b[7] === 2 ? c : c[0] * .3 + c[1] * .59 + c[2] * .11 > 140 ? [28, 31, 38] : [255, 255, 255]; let done = false;
+      if (flat) done = write(b[8], x0, x1, sy(z0, Y), sy(z1, Y), Y * kz + z0 * ky, Y * kz + z1 * ky, pen); else if (ky > 0 && b[3] >= b[5]) done = write(b[8], x0, x1, sy(z1, Y), sy(z1, b[1]), Y * kz + z1 * ky, b[1] * kz + z1 * ky, pen);
+      if (!done && b[7] === 2 && ky > 0) fill(x0, x1, sy(z1, Y), sy(z1, b[1]), Y * kz + z1 * ky, b[1] * kz + z1 * ky, c, 1); }
+  } return i; };
+  const edge = turn((4 - kv) & 3, -half, -half), side = top ? 'straight from above' : 'from the ' + view;
+  const text = () => `Picture ${Ww}x${Hh}: ${2 * R + 1} by ${2 * R + 1} cells around ${Math.floor(cx)},${Math.floor(cz)}, ${one ? 'only level ' + lo : o.level === 'under' ? 'the underground' : 'the ground and the sky'}, seen ${side}; one step is ${+s.toFixed(1)} pixels${kv ? '' : `, the left edge is x=${Math.round(cx + edge[0])}, the far edge is z=${Math.round(cz + edge[1])}`}. ${said.length ? 'Words on boxes (written in the picture too where they are big enough to read): ' + said.join('; ') + '.' : 'No box in this picture carries words.'}${dusk ? ' It is always night in this world.' : ''}${ink <= 0 ? ' The picture is not whole: there is too much to draw at once, ask for one level or a smaller r.' : ''}`;
+  if (!o.soft) { draw(0, Infinity); return { png: png(Ww, Hh, px), text: text(), w: Ww, h: Hh }; }
+  // on the live server a picture is drawn in small pieces between the steps of the world, and packed away from the main thread
+  return (async () => { for (let i = 0; i < boxes.length && ink > 0;) { i = draw(i, 5e5); await new Promise(setImmediate); } const packed = await new Promise((ok, no) => zlib.deflate(rows(Ww, Hh, px), { level: 1 }, (e, b) => (e ? no(e) : ok(b)))); return { png: png(Ww, Hh, px, packed), text: text(), w: Ww, h: Hh }; })();
+}
+module.exports = { shot, png };

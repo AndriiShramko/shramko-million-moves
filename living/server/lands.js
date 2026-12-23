@@ -2,16 +2,16 @@
 // and writes a small program, rules.on(event), that answers to what visitors do: greets, pays, opens, moves them.
 // These are methods of World (world.js); the program itself runs in the owner's cage like every other text of a player.
 'use strict';
-const { L, clamp, num, color, lev, text } = require('./laws.js');
-const COLS = L.W / L.PLOT, HALF = L.YARD + .5, FX = ['spark', 'smoke', 'rain', 'hearts', 'light', 'snow', 'confetti', 'ring'], SKY = ['rain', 'snow', 'hearts', 'confetti', 'light'];
-const DEF = { build: 'friends', hit: 'all', take: 'all' }, MOVED = 6, f1 = (v) => +v.toFixed(1), obj = (o) => (o && typeof o === 'object' ? o : {});
-const who = (v, d) => (v === true || v === 'all' || v === 'everybody' ? 'all' : v === false || v === 'nobody' || v === 'none' ? 'nobody' : v === 'friends' ? 'friends' : Array.isArray(v) ? v.slice(0, 20).map((s) => text(s, 24).toLowerCase()).filter(Boolean) : d);
+const { L, clamp, num, color, lev, text, local, tune } = require('./laws.js');
+const COLS = L.W / L.PLOT, HALF = L.YARD + .5, FX = ['spark', 'smoke', 'rain', 'hearts', 'light', 'snow', 'confetti', 'ring'], SKY = ['rain', 'snow', 'hearts', 'confetti', 'light', 'storm'], WAVE = ['sine', 'square', 'triangle', 'sawtooth'];
+const DEF = { build: 'friends', hit: 'all', take: 'all', giants: 'friends' }, MOVED = 6, GUEST = 3, DIM = new WeakMap(), f1 = (v) => +v.toFixed(1), obj = (o) => (o && typeof o === 'object' ? o : {});
+const who = (v, d) => (v === true || v === 'all' || v === 'everybody' ? 'all' : v === false || v === 'nobody' || v === 'none' ? 'nobody' : v === 'friends' ? 'friends' : v === 'owner' || v === 'me' ? [] : Array.isArray(v) ? v.slice(0, 20).map((s) => text(s, 24).toLowerCase()).filter(Boolean) : d);
 
 // what a player wrote under "rules", as plain finite data
-function rules(r, on) {
+function rules(r, on, home) {
   if (!r || typeof r !== 'object') return null; const a = obj(r.let), f = obj(r.feel), zones = [];
-  for (const k of Object.keys(obj(r.zones)).slice(0, 24)) { const z = r.zones[k], n = (v) => clamp(num(v, 0), -L.YARD, L.YARD), l = Array.isArray(z) ? z : [obj(z).x, obj(z).z, obj(z).r, obj(z).level]; if (Number.isFinite(num(l[0], NaN)) && Number.isFinite(num(l[1], NaN))) zones.push({ name: text(k, 24), x: n(l[0]), z: n(l[1]), r: clamp(num(l[2], 1.5), .8, 6), lv: lev(l[3], 0) }); }
-  return { name: text(r.name, 40), about: text(r.about, 240), let: { build: who(a.build, DEF.build), hit: who(a.hit, DEF.hit), take: who(a.take, DEF.take) }, feel: { speed: clamp(num(f.speed, 1), .4, 1.8), size: clamp(num(f.size, 1), .4, 2.2), ground: color(f.ground, ''), light: color(f.light, ''), weather: SKY.includes(f.weather) ? f.weather : '' }, zones, on: !!on };
+  for (const k of Object.keys(obj(r.zones)).slice(0, 24)) { const z = r.zones[k], n = (v) => clamp(num(v, 0), -L.YARD, L.YARD), l = Array.isArray(z) ? z : [obj(z).x, obj(z).z, obj(z).r, obj(z).level]; if (Number.isFinite(num(l[0], NaN)) && Number.isFinite(num(l[1], NaN))) { const q = local([num(l[0], 0), num(l[1], 0)], home); zones.push({ name: text(k, 24), x: n(q[0]), z: n(q[1]), r: clamp(num(l[2], 1.5), .8, 6), lv: lev(l[3], 0) }); } }
+  return { name: text(r.name, 40), about: text(r.about, 240), let: { build: who(a.build, DEF.build), hit: who(a.hit, DEF.hit), take: who(a.take, DEF.take), fly: who(a.fly, 'nobody'), giants: who(a.giants, DEF.giants) }, feel: { speed: clamp(num(f.speed, 1), .4, 1.8), size: clamp(num(f.size, 1), .4, 2.2), ground: color(f.ground, ''), light: color(f.light, ''), weather: SKY.includes(f.weather) ? f.weather : '', time: f.time === 'night' || f.time === 'day' ? f.time : '', tune: tune(f.tune, 96), tempo: clamp(Math.round(num(f.tempo, 110)), 40, 300), wave: WAVE.includes(f.wave) ? f.wave : 'triangle' }, zones, on: !!on };
 }
 
 const Lands = {
@@ -24,10 +24,28 @@ const Lands = {
   may(pid, act, host) { if (!host || host === pid) return true; const r = this.rule(host), w = r ? r.let[act] : DEF[act]; if (w === 'all') return true; if (w === 'nobody') return false; if (w === 'friends') return this.friendly(pid, host); const p = this.players.get(pid); return !!p && w.includes(p.name.toLowerCase()); },
   // peace works both ways: who may not hit in a world can not be hit there either, so nobody shoots from behind a rule
   fight(u, e) { const h = e.land; return !h || (this.may(u.p, 'hit', h) && this.may(e.p, 'hit', h)); },
+  // the owner of a world may let people fly in it: their own little persons rise anywhere above the ground there and need no floor
+  wings(u) { if (!u.hero || !u.land) return false; const r = this.rule(u.land); return !!r && r.let.fly !== 'nobody' && this.may(u.p, 'fly', u.land); },
+  // Inside the maker's own world a thing is as big as the maker likes. Over somebody else's world a thing or a person is drawn
+  // no bigger than a guest (6 by 6 steps, one level high) unless that world lets giants in: nobody covers a neighbour's world.
+  dims(T) { let d = DIM.get(T); if (!d) { let x = .4, z = .4, top = 1; for (const b of T.look) { x = Math.max(x, Math.abs(b[0]) + b[3] / 2); z = Math.max(z, Math.abs(b[2]) + b[5] / 2); top = Math.max(top, b[1] + b[4]); } const k = T.crowd > 1 ? 2.5 + Math.sqrt(T.crowd - 1) * 1.1 : 1, r = Math.max(x, z), sq = T.speed > 0 || T.crowd > 1; DIM.set(T, d = [sq ? r * k : x, sq ? r * k : z, top + Math.max(0, T.up || 0)]); } return d; },
+  fits() {
+    for (const u of this.units.values()) {
+      if (u.out || u.by) continue; const d = this.dims(u.T), s = u.size || 1; let f = 1, by = '';
+      if (d[0] * s > GUEST || d[1] * s > GUEST || d[2] * s > 12) {
+        const guest = Math.min(s, GUEST / d[0], GUEST / d[1], 12 / d[2]), m = u.m && this.moves.get(u.m), home = (m && m.in) || u.p; let room = s;
+        for (const q of this.plots) { if (!q.owner || q.owner === u.p || q.owner === home) continue; const r = Math.max((Math.abs(u.x - q.x - .5) - HALF) / d[0], (Math.abs(u.z - q.z - .5) - HALF) / d[1]); if (r < room && !this.may(u.p, 'giants', q.owner)) { room = r; by = q.owner; } }
+        f = Math.max(guest, room) / s;
+      }
+      const n = f < .97 ? Math.max(.02, +f.toFixed(2)) : 0; if (n !== (u.fit || 0)) { u.fit = n; if (!u.T.dyn && !u.born) this.mv++; } u.fitBy = n ? by : '';
+    }
+  },
+  // a world may keep its own time of day: always night or always day for everything inside it
+  dark(u) { const h = u.T.speed > 0 ? u.land : this.ownerAt(u.x, u.z), r = h && this.rule(h); return r && r.feel.time ? r.feel.time === 'night' : !!this.night; },
   // the road in front of a world: where visitors arrive
   front(p) { const h = this.home(p); return [h[0] + .5 + (this.rand() - .5) * 3, Math.min(L.H - 2, h[1] + 16.5), 0]; },
   tempo(u) { if (!u.land || u.carry === -1) return 1; const r = this.rule(u.land); return r ? r.feel.speed : 1; },
-  jump(u, at) { this.ev('jump', { id: u.id, x: f1(u.x), z: f1(u.z), X: f1(at[0]), Z: f1(at[1]) }); [u.x, u.z] = at; if (at[2] !== undefined) u.lv = at[2]; u.rise = 0; u.path = null; u.blocked = null; u.busy = 0; if (u.queue) u.queue = []; u.zone = ''; },
+  jump(u, at) { this.ev('jump', { id: u.id, x: f1(u.x), z: f1(u.z), X: f1(at[0]), Z: f1(at[1]) }); [u.x, u.z] = at; if (at[2] !== undefined) u.lv = at[2]; u.rise = 0; u.ride = 0; u.path = null; u.blocked = null; u.busy = 0; u.last = ''; if (u.queue) u.queue = []; u.zone = ''; },
 
   // who came, who left, who stepped on a marked place
   cross(us) {
@@ -54,8 +72,9 @@ const Lands = {
     if (a.say && u) { const s = text(a.say, 140); u.voices = (u.voices || []).filter((t) => this.t - t < 5); if (s && u.voices.length < 3) { u.voices.push(this.t); this.ev('voice', { id: u.id, p: p.id, text: s, x: f1(u.x), z: f1(u.z) }); if (u.hero && v) { if (u.report) u.report.push({ voice: s, who: p.name }); if (v !== p) this.inbox(v, 'voice', { who: p.name, text: s }); } } }
     if (a.pay !== undefined) { const b = a.pay && typeof a.pay === 'object' ? a.pay : null, to = b && b.to !== undefined ? this.who(b.to) : v, n = Math.floor(num(b ? b.coins : a.pay, 0)), k = p.id + '>' + (to || {}).id; if (to && to !== p && !to.guest && n > 0 && p.coins >= n && this.t - (this.gave.get(k) || -99) > 10) { if (this.gave.size > 4000) this.gave.clear(); this.gave.set(k, this.t); this.pay(p, to, n, 'the rules of this world'); } }
     // moving a visitor is the answer to a step or a word of that visitor and works rarely, so it can not keep searchers out; who carries a treasure is not moved
-    if (a.put !== undefined && u && !u.out && u.carry !== -1 && !u.busy && (q.e.type === 'zone' || q.e.type === 'say') && this.t - (u.putAt || -99) > MOVED) { let at = null; if (typeof a.put === 'string') { const o = this.who(a.put); if (o && o.plot >= 0) at = this.front(o); } else { const k = Array.isArray(a.put) ? a.put : [obj(a.put).x, obj(a.put).z, obj(a.put).level], x = num(k[0], NaN), z = num(k[1], NaN); if (Number.isFinite(x) && Number.isFinite(z)) at = [h[0] + .5 + clamp(x, -L.YARD, L.YARD), h[1] + .5 + clamp(z, -L.YARD, L.YARD), lev(k[2], u.lv)]; } if (at && ((u.T.flies && at[2] >= 0) || this.free(at[0], at[1], at[2]))) { u.putAt = this.t; this.jump(u, at); } }
+    if (a.put !== undefined && u && !u.out && u.carry !== -1 && !u.busy && (q.e.type === 'zone' || q.e.type === 'say') && this.t - (u.putAt || -99) > MOVED) { let at = null; if (typeof a.put === 'string') { const o = this.who(a.put); if (o && o.plot >= 0) at = this.front(o); } else { const k = Array.isArray(a.put) ? a.put : [obj(a.put).x, obj(a.put).z, obj(a.put).level], g = local([num(k[0], NaN), num(k[1], NaN)], h), x = g[0], z = g[1]; if (Number.isFinite(x) && Number.isFinite(z)) at = [h[0] + .5 + clamp(x, -L.YARD, L.YARD), h[1] + .5 + clamp(z, -L.YARD, L.YARD), lev(k[2], u.lv)]; } if (at && ((u.T.flies && at[2] >= 0) || this.free(at[0], at[1], at[2]))) { u.putAt = this.t; this.jump(u, at); u.last = 'moved by the world of ' + p.name; } else if (at && !m.putTold) { m.putTold = 1; this.inbox(p, 'error', { what: 'rules.on', m: m.id, text: `put could not move a visitor to ${Math.round(at[0] - h[0] - .5)},${Math.round(at[1] - h[1] - .5)} level ${at[2]}: ${at[2] && !this.real[Math.floor(at[1]) * L.W + Math.floor(at[0]) + (((at[2] % 17) + 17) % 17) * L.W * L.H] ? 'there is no floor at that spot on that level, lay one with build floor' : 'a wall, water or a building with strength stands there'}. The visitor stayed where they were` }); } }
     if (a.order && typeof a.order === 'object') for (const k of Object.keys(a.order).slice(0, 6)) for (const t of this.units.values()) if (t.p === p.id && t.m && t.T.kind === k) t.order = text(a.order[k], 120);
+    if (a.sound && u && this.t - (u.sndAt || -9) >= 1.5) { const s = tune(a.sound, 16); if (s) { u.sndAt = this.t; this.ev('sound', { id: u.id, x: f1(u.x), z: f1(u.z), lv: u.lv, s }); } }
     if (a.fx && u && this.t - (u.fxAt || -9) > 1) { const f = typeof a.fx === 'object' ? a.fx : { kind: a.fx }; u.fxAt = this.t; this.ev('fx', { id: u.id, k: FX.includes(f.kind) ? f.kind : 'spark', c: color(f.color, '#ffe08a'), r: clamp(num(f.r, 2), .5, 10) }); }
     if ((a.let || a.feel) && this.t - (m.lawAt || -99) > 10) { m.lawAt = this.t; const r = m.rules, n = rules({ let: Object.assign({}, r.let, obj(a.let)), feel: Object.assign({}, r.feel, obj(a.feel)) }); r.let = n.let; r.feel = n.feel; this.mv++; }
   },
