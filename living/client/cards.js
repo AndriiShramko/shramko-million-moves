@@ -37,13 +37,14 @@
       const v = { who: o.name, world: landName(w) }, l = []; if (me && o.id === me.id) return { kind: 'me', title: o.name, who: say('isMe') + '.', text: [say('meText')], lines: me.guest ? [] : [line('c_wear', v, { wear: 1 }), line('c_new', v, { look: 1 })], buttons: me.guest ? [{ id: 'connect', t: say('ai'), hot: 1 }] : [], links: [] };
       if (real(o)) l.push(line('c_hello', v, { tell: o.id }), line('c_friend', v, { friend: o.id }), line('c_see', { who: o.name, world: o.name }, { visit: o.id })); return { kind: 'person', title: o.name, who: what(o, me) + '.', text: o.guest ? [say('guestText')] : [], lines: l, buttons: [], links: [] };
     }
-    // w: { p, n, name, by, about, let, own, may, npc }
+    // w: { p, n, name, by, about, let, own, may, npc }; more: { treasure, task: what is asked for there, s: what I have to do with it }. Somebody
+    // asks for help: that is the one thing to do on this card, beside going there
     function world(w, me, more) {
-      const v = { world: landName(w), who: w.by, thing: '' }, l = [], buttons = [], links = [], o = { id: w.p, npc: w.npc, name: w.by };
-      if (w.own) { l.push(line('c_new', v, { look: 1 }), line('c_named', v, { build: 'home' })); links.push({ id: 'link', t: say('friendLink') }, { id: 'picture', t: say('picture') }); if (more && more.treasure) links.push({ id: 'treasure', t: say('myTreasure') }); } else {
-        if (can(w, 'build')) l.push(line('c_bench', v, { build: w.p })); l.push(line('c_see', v, { visit: w.p })); if (!w.npc) { if (!can(w, 'build')) l.push(line('c_ask', v, { tell: w.p })); l.push(line('c_nice', v, { tell: w.p })); } buttons.push({ id: 'visit', t: say('visit') }); if (more && more.task) buttons.push({ id: 'task', t: say('tHelp', { what: word(more.task, 'title') }), hot: 1 });
+      const v = { world: landName(w), who: w.by, thing: '' }, l = [], buttons = [], links = [], o = { id: w.p, npc: w.npc, name: w.by }, t = more && more.task, over = t && answered(t, more.s || {});
+      if (w.own) { l.push(line('c_new', v, { look: 1 }), line('c_named', v, { build: 'home' })); links.push({ id: 'link', t: say('friendLink') }, { id: 'picture', t: say('picture') }); if (more && more.treasure) links.push({ id: 'treasure', t: say('myTreasure') }); } else if (t && !over) buttons.push({ id: 'task', t: say('tHelp', { what: word(t, 'title') }), hot: 1 }, { id: 'visit', t: say('visit') }); else {
+        if (can(w, 'build')) l.push(line('c_bench', v, { build: w.p })); l.push(line('c_see', v, { visit: w.p })); if (!w.npc) { if (!can(w, 'build')) l.push(line('c_ask', v, { tell: w.p })); l.push(line('c_nice', v, { tell: w.p })); } buttons.push({ id: 'visit', t: say('visit') }); if (over) links.push({ id: 'task', t: say('tAnswer', { what: word(t, 'title') }) });
       }
-      return { kind: 'world', title: landName(w), who: w.own ? say('own') : say('lives', { who: w.by }) + ' ' + what(o, me) + '.', text: [w.about || '', rights(w), w.own ? say('safeHere') : ''].filter(Boolean), lines: l.slice(0, 3), buttons, links };
+      return { kind: 'world', fact: t && !over && !w.own ? fact(t) : '', title: landName(w), who: w.own ? say('own') : say('lives', { who: w.by }) + ' ' + what(o, me) + '.', text: [w.about || '', rights(w), w.own ? say('safeHere') : ''].filter(Boolean), lines: l.slice(0, 3), buttons, links };
     }
     function land(me) { const m = me && !me.guest; return { kind: 'land', title: say('landHead'), who: '', text: [say(m ? 'landMine' : 'landText')], lines: m ? [line('c_new', {}, { look: 1 })] : [], buttons: m ? [] : [{ id: 'connect', t: say('ai'), hot: 1 }], links: [] }; }
     // e: a letter from the inbox { type: letter | thanks | sorry, who, text }
@@ -54,25 +55,51 @@
     }
 
     // ---------- a real problem ----------
-    // t: a row of /api/world/tasks; s: { chat: a chat is connected, pick: the task taken { task, share, done, record, open }, name: whose name is mine }
+    // t: a row of /api/world/tasks; s: { chat: a chat is connected, pick: the task taken { task, share, again, done, last, tried, record, open }, did: what
+    // I have answered so far { task: { share, top, proven, more, coins, door, open, lost: { by, share } } }, name: how I am called, other: another request of the same character }
     const word = (t, k) => { const s = say(`task:${t.id}:${k}`); return s || (k === 'title' ? t.title : k === 'story' ? t.asks : ''); };
-    const best = (t) => (t.sizes || []).filter((z) => z.by).sort((a, b) => b.share - a.share)[0] || null, pc = (x) => String(Math.floor((x || 0) * 1000) / 10);
-    function task(t, s) {
-      const who = S.npc[t.face] || t.face || t.who, title = word(t, 'title'), v = { who, what: title }, door = t.judge === 'door', b = best(t), mine = s.pick && s.pick.task === t.id ? s.pick : null, link = /https?:\/\/[^\s;,)]+/.exec(t.source || ''), l = [], buttons = [], links = [], more = []; let text;
-      if (mine && mine.done) {
-        text = [mine.open ? say('doneOpen') : door ? say('doneDoor') : say('doneCount', { share: pc(mine.share) }), mine.record ? say('doneRecord') : '', door || mine.open ? '' : b && b.by === s.name ? say('doneBoard') : b ? say('doneOther', { who: b.by, share: pc(b.share) }) : ''].filter(Boolean); buttons.push({ id: 'leave', t: say('good'), hot: 1 });
-      } else {
-        // first what is asked, what it takes and what one gets; where it comes from and who is best waits under "More about it"
-        text = [word(t, 'story'), door ? say('tDoor', { you: word(t, 'you') }) : say('tCount'), say(door ? 'tGainDoor' : 'tGain')]; more.push({ t: say('tTruth'), href: link ? link[0] : '', a: say('tSource') }); if (!door && t.judge === 'number') more.push(b ? say('tBest', { share: pc(b.share), who: b.by }) : say('tNobody'), say('tGainMore'));
-        if (mine) { if (mine.share) text.push(say('tookShare', { share: pc(mine.share) })); l.push(line('c_go_on', v, { task: t.id })); links.push({ id: 'leave', t: say('tLeave') }); } else if (s.chat) { buttons.push({ id: 'take', t: say('tTake'), hot: 1 }); l.push(line('c_help', v, { task: t.id })); } else buttons.push({ id: 'takeConnect', t: say('tTakeConnect'), hot: 1 });
+    const best = (t) => (t.sizes || []).filter((z) => z.by).sort((a, b) => b.share - a.share)[0] || null, dec = (x) => String(x).replace('.', say('dec') || '.'), pc = (x) => dec(Math.floor((x || 0) * 1000) / 10);
+    const doing = (t, s) => (s.pick && s.pick.task === t.id && !s.pick.done ? s.pick : null), over = (t, s) => (s.pick && s.pick.task === t.id && s.pick.done ? s.pick : null), did = (t, s) => (s.did || {})[t.id] || null;
+    // my part of it is over: an answer was counted, nobody took the first place from me since, and I am not trying again
+    const answered = (t, s) => !doing(t, s) && !(did(t, s) || {}).lost && !!(did(t, s) || over(t, s));
+    // what a character is asked about: what I am doing, the first place I lost, what I answered, then what the machine does alone, the quick one first
+    function choose(l, s) { const r = (t) => (doing(t, s) ? 0 : did(t, s) ? (did(t, s).lost ? 1 : 2) : t.judge === 'door' ? 5 : t.quick ? 3 : 4); return l.map((t, i) => [r(t), i, t]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((e) => e[2])[0] || null; }
+    // over the head: a check mark when my part is over; a calm "!" where my own eyes or hands are needed, and none of these before my first answer
+    function sign(t, s) { if (!t) return null; if (did(t, s) && answered(t, s)) return { text: '✓', cls: 'help ok' }; if (t.judge !== 'door') return { text: '!', cls: 'help' }; return doing(t, s) || Object.keys(s.did || {}).length ? { text: '!', cls: 'help calm' } : null; }
+    // the first line of a card, before any button: how long it takes and what I must be able to do
+    const fact = (t) => (t.judge === 'door' ? say(`task:${t.id}:need`) : say(t.judge === 'filter' ? 'tSearch' : 'tCount')), got = (t) => say('got:' + String(t.home || '').replace('npc-', '')) || say('gotIt'), better = (t) => t.judge === 'number' || t.judge === 'filter';
+    // two shares that look the same get more digits
+    const pair = (a, b) => (pc(a) === pc(b) && a !== b ? [a, b].map((x) => dec(+(x * 100).toFixed(4))) : [pc(a), pc(b)]);
+    // as good as the best known answer; and what a try gave that was not better: the same variant, or another one of this problem
+    const full = (p) => (p.share || 0) >= .9999, less = (p, share) => say(p.other !== undefined ? 'chipOther' : 'chipLess', { last: pc(p.last), share: pc(share) });
+    function done(t, s, title) {
+      const d = did(t, s) || {}, p = over(t, s) || {}, share = Math.max(d.share || 0, p.share || 0), b = best(t), top = share >= .9999, coins = d.coins || p.coins || 0, text = [], buttons = [], links = []; let who = got(t) + '.';
+      if (p.tried) { who = say('triedHead'); text.push(say('triedText')); } else if (t.judge === 'door') { who = say('doorHead'); text.push(say('doneDoor')); } else if (d.open || p.open) text.push(say('doneOpen')); else if (t.judge === 'claim') text.push(say('doneClaim')); else {
+        if (p.last !== undefined) text.push(less(p, share)); text.push(say('doneCount', { share: pc(share) }) + (top && !p.record ? ' ' + say(d.proven ? 'doneSure' : 'doneTop') : '')); if (p.record) text.push(say('doneRecord')); if (d.top) text.push(/^Newcomer \d+$/.test(s.name || '') ? say('doneBoardNew', { who: s.name }) : say('doneBoard')); else if (b && b.share > share) { const [x] = pair(b.share, share); text.push(say('doneOther', { who: b.by, share: x })); }
       }
-      return { kind: 'task', title, who: say('tWho', { who }), text, more, lines: l, buttons, links, or: !mine && s.chat ? say('tOr') : '' };
+      if (coins) text.push(say('doneCoins', { n: coins })); else if (t.judge === 'number' && t.coins) text.push(say('doneNoCoins', { n: pc(t.coins) })); const use = word(t, 'use'); if (use) text.push(use); if (t.judge === 'number' && !p.record && !top) text.push(say('doneWhat'));
+      if (better(t) && !d.open && !p.open && (!top || d.more)) buttons.push({ id: 'again', t: say(p.tried ? 'tSearchOn' : top ? 'tHarder' : 'tAgain'), hot: top ? 0 : 1 }); if (over(t, s)) buttons.push({ id: 'good', t: say('good'), hot: buttons.some((b) => b.hot) ? 0 : 1 }); if (s.other) links.push({ id: 'other', t: say('tOther', { what: word(s.other, 'title') }) });
+      return { kind: 'task', over: 1, title, who, text, more: [], lines: [], buttons, links, or: '' };
+    }
+    function task(t, s) {
+      const who = S.npc[t.face] || t.face || t.who, title = word(t, 'title'), v = { who, what: title }, door = t.judge === 'door', b = best(t), mine = doing(t, s), lost = (did(t, s) || {}).lost, link = /https?:\/\/[^\s;,)]+/.exec(t.source || ''), l = [], buttons = [], links = [], more = []; if (answered(t, s)) return done(t, s, title);
+      // first how long it takes and what one must be able to do, then what is asked and what one gets; where it comes from and who is best waits under "More about it"
+      const text = [word(t, 'story')], again = !!mine && mine.again && mine.share, my = (did(t, s) || {}).share; if (lost) { const [x, y] = pair(lost.share, my); text.splice(0, 1, say('lostText', { who: lost.by, share: x, mine: y })); } else if (again) text.splice(0, 1, full(mine) ? say('againTop') : say('againText', { share: pc(mine.share) }));
+      if (door) text.push(say('tDoor', { you: word(t, 'you') }), say('tGainDoor')); else text.push(t.judge === 'filter' ? say('tNoCoins') : say('tGain') + ' ' + (t.judge === 'claim' ? say('tCoinsClaim') : say('tCoins', { n: pc(t.coins) })));
+      more.push({ t: say('tTruth'), href: link ? link[0] : '', a: say('tSource') }); if (t.judge === 'number') more.push(b ? say('tBest', { share: pc(b.share), who: b.by }) : say('tNobody'), say('tGainMore'));
+      if (mine) { l.push(again ? line(full(mine) ? 'c_go_harder' : 'c_go_better', { what: title, share: pc(mine.share) }, { task: t.id }) : line(better(t) ? 'c_go_on' : 'c_go_on_door', v, { task: t.id })); links.push({ id: 'leave', t: say('tLeave') }); } else if (lost) buttons.push({ id: 'again', t: say('tAgain'), hot: 1 }); else if (s.chat) { buttons.push({ id: 'take', t: say('tTake'), hot: 1 }); l.push(line('c_help', v, { task: t.id })); } else buttons.push({ id: 'takeConnect', t: say('tTakeConnect'), hot: 1 });
+      if (s.other && !mine) links.push({ id: 'other', t: say('tOther', { what: word(s.other, 'title') }) });
+      return { kind: 'task', title, who: say('tWho', { who }), fact: fact(t), text, more, lines: l, buttons, links, or: !mine && s.chat ? say('tOr') : '' };
     }
     // the card after "I take it": one word for the chat is enough
-    function taken(t) { return { kind: 'taken', title: say('tookHead'), who: '', text: [say('tookText')], lines: [line('c_go', {}, { task: t.id })], buttons: [], links: [{ id: 'leave', t: say('tLeave') }] }; }
-    // the small line in the bar while a task is taken
-    const chip = (t, pick) => (pick.done ? say('tookDone', { what: word(t, 'title') }) : say('took', { what: word(t, 'title') }) + (pick.share ? ' ' + say('tookShare', { share: pc(pick.share) }) : ''));
-    return { thing, person, world, land, letter, treasure, task, taken, chip, rights, can, title: (t) => word(t, 'title') };
+    function taken(t, pick) { return { kind: 'taken', title: say('tookHead'), who: '', text: [say('tookText') + (pick && pick.again && pick.share ? ' ' + say('tookSafe', { share: pc(pick.share) }) : '')], lines: [line('c_go', {}, { task: t.id })], buttons: [], links: [{ id: 'leave', t: say('tLeave') }] }; }
+    // the small line at the top: what I took, or that it is done, or that somebody has a better answer since, with two small choices. d: what I answered
+    function chip(t, p, d) {
+      const what = word(t, 'title'), g = got(t), share = pc(p.share), good = { id: 'good', t: say('good') }; if (!p.done) return { text: p.again && full(p) ? say('chipHarder', { what }) : p.again && p.share ? say('chipAgain', { share, what }) : say('took', { what }), buttons: [] }; if (d && d.lost) return { text: say('chipLost', { what, who: d.lost.by, share: pair(d.lost.share, d.share)[0] }), buttons: [{ id: 'again', t: say('tAgain') }, good] };
+      if (t.judge === 'door') return { text: say('chipDoor', { what }), buttons: [good] }; if (p.tried) return { text: say('triedHead'), buttons: better(t) ? [{ id: 'again', t: say('tSearchOn') }, good] : [good] }; if (p.open) return { text: say('chipOpen', { got: g }), buttons: [good] }; if (t.judge === 'claim') return { text: say('chipClaim', { got: g }), buttons: [good] };
+      const more = [{ id: 'again', t: say('tBetter') }, good]; if (p.record) return { text: say('chipRecord', { got: g }), buttons: [good] }; if (p.last !== undefined) return { text: less(p, p.share), buttons: p.share >= .9999 ? [good] : more }; return p.share >= .9999 ? { text: say(d && d.proven ? 'chipSure' : 'chipTop', { got: g }), buttons: [good] } : { text: say('chipDone', { got: g, share }), buttons: more };
+    }
+    return { thing, person, world, land, letter, treasure, task, taken, chip, rights, can, choose, sign, answered, title: (t) => word(t, 'title') };
   }
 
   // who stands with "!" over the head in the worlds of the game: the character with the name of the owner, or this one
