@@ -16,11 +16,10 @@ Say it in one sentence: "You say it, your AI builds it in one world we all share
 
 Only when the game brings it up or the person asks, and only for a thing they made.
 
-1. `GET https://moves.flyreelstudio.eu/w/<key>/give/<move>` returns the three ways and what to say. Follow it.
-2. Ask first, wait for a clear yes, then tell the game the answer as it says.
-3. **Any chat:** give the person the page with one button. They sign in to GitHub themselves and press the green buttons; GitHub makes the fork and the pull request.
+1. `GET https://moves.flyreelstudio.eu/w/<key>/give/<move>` returns the two ways and what to say. Follow it.
+2. Ask first, wait for a clear yes ("ok, you decide" is not one), then tell the game the answer as it says.
+3. **Any chat:** give the person the page with the steps. They sign in to GitHub themselves and press the green buttons; GitHub makes the fork and the pull request.
 4. **With a terminal on their computer, if they already use GitHub there:** run the commands the game returned, line by line, in a folder of its own. The person only does the sign-in. You never see a token.
-5. **If both get stuck:** the prefilled issue the game links to.
 
 The rules of the file: [library/README.md](library/README.md). One pull request, one thing, from the person's own account. Never invent an author. Never push to `main`.
 
