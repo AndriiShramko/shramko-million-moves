@@ -89,8 +89,8 @@ function create({ now = Date.now, bytes = crypto.randomBytes, url = 'http://loca
     const a = l.sort((x, y) => n[y.from] - n[x.from] || x.seen - y.seen || x.made - y.made)[0]; if (a) drop(d, a, 'idle');
   }
   function drop(d, a, why, by) {
-    const i = d.l.indexOf(a); if (i < 0) return; d.l.splice(i, 1); ix.delete(space(a.kind) + a.h); for (const c of d.l) if (c.from === a.id) c.from = a.from; for (const o of d.d) if (o.from === a.id) o.from = a.from;
-    if (why) { const t = { h: a.h, id: a.id, kind: a.kind, label: a.label, no: a.no, rank: a.rank, stand: a.stand, from: a.from, up: a.up, made: a.made, came: a.came, at: now(), why, by: by || undefined }; d.t.push(t); ix.set(space(a.kind) + a.h, { d, t }); while (d.t.length > MAX.DEAD) unbury(d, d.t.find((x) => !worked(d.id, x.id)) || d.t[0]); }
+    const i = d.l.indexOf(a); if (i < 0) return; d.l.splice(i, 1); ix.delete(space(a.kind) + a.h); /* via: who really let it in, for the diary */ for (const c of d.l) if (c.from === a.id) { c.via = c.via || a.id; c.from = a.from; } for (const o of d.d) if (o.from === a.id) o.from = a.from;
+    if (why) { const t = { h: a.h, id: a.id, kind: a.kind, label: a.label, no: a.no, rank: a.rank, stand: a.stand, from: a.from, via: a.via, up: a.up, made: a.made, came: a.came, at: now(), why, by: by || undefined }; d.t.push(t); ix.set(space(a.kind) + a.h, { d, t }); while (d.t.length > MAX.DEAD) unbury(d, d.t.find((x) => !worked(d.id, x.id)) || d.t[0]); }
     changed(d.id);
   }
   function unbury(d, t) { d.t.splice(d.t.indexOf(t), 1); ix.delete(space(t.kind) + t.h); }
@@ -288,7 +288,7 @@ function create({ now = Date.now, bytes = crypto.randomBytes, url = 'http://loca
     if (!a || a.rank === undefined) return rank <= d.born; if (!may(d, me, a)) return false; return !(isChat(a) && a.up !== undefined && a.from !== me.id && a.up < rank);
   }
   // everybody who is or was here, for the names in the diary: who came when, let in by whom, and who went when
-  function hands(id, meId) { const d = people.get(id); return d ? [...d.l, ...d.t].filter((a) => a.kind !== 'guest').map((a) => ({ id: a.id, kind: a.kind, no: a.no, label: a.label, me: a.id === meId || undefined, from: a.from || undefined, came: isWay(a) ? a.made : a.came || (a.seen ? a.made : undefined), out: a.why ? a.at : undefined, why: a.why, by: a.by })) : []; }
+  function hands(id, meId) { const d = people.get(id); return d ? [...d.l, ...d.t].filter((a) => a.kind !== 'guest').map((a) => ({ id: a.id, kind: a.kind, no: a.no, label: a.label, me: a.id === meId || undefined, from: a.via || a.from || undefined, came: isWay(a) ? a.made : a.came || (a.seen ? a.made : undefined), out: a.why ? a.at : undefined, why: a.why, by: a.by })) : []; }
   function label(id, aId, text) { const a = at(people.get(id), aId); if (a && text && text !== 'chat' && a.label !== text) { a.label = text; changed(id); } }
 
   return { site: S, newKey: () => secret(), open, save, forget, sweep, who, guest, invite, openInvite, waits, step, state, born, hand, returns, chat, door, enter, move, passOptions, passMake, askOptions, passIn, codeMake, codeIn, cut, list, fresh, tell, mine, kept, ways, above, hands, label, people, invites };

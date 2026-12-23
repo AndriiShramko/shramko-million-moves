@@ -6,6 +6,11 @@
 #panel input[type="text"] { font: inherit; font-family: ui-monospace, Consolas, monospace; padding: 11px 12px; border: 1px solid var(--line); border-radius: 12px; min-width: 0; flex: 1 1 230px; text-transform: uppercase; }
 #panel label { display: block; margin: 12px 0; } #panel input[type="checkbox"] { width: 20px; height: 20px; vertical-align: -4px; }
 #panel .w { align-items: flex-start; } #panel .w.new { background: #fff4d6; margin: 0 -10px; padding: 12px 10px; border-radius: 10px; } #panel .w p { margin: 2px 0; }
+.en-face { flex: none; width: 30px; height: 30px; border-radius: 9px; color: #fff; font-weight: 700; font-size: 15px; line-height: 30px; text-align: center; } .en-face.chat { border-radius: 50%; } .en-what { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+#panel h4 { margin: 18px 0 6px; font-size: 15px; color: var(--dim, #5d6672); } #panel .en-line { display: flex; gap: 10px; align-items: baseline; justify-content: space-between; } #panel .en-line button { display: none; flex: none; padding: 4px 10px; font-size: 14px; } #panel .en-g.fine .en-line button { display: block; }
+.en-act { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; margin-top: 8px; } .en-act button.as-link { margin: 0; } #panel :is(.en-act, .en-line) button:not(.as-link) { background: #fff; color: var(--ink); }
+#panel .en-lines { border-left: 3px solid var(--line); padding-left: 12px; margin: 8px 0 12px; } #panel .en-lines p { margin: 4px 0; } #panel .en-has { font-weight: 600; }
+#n-in time { color: #5d6672; font-size: 14px; } #n-in li.en-first { cursor: default; }
 .en-do { display: flex; flex-direction: column; gap: 6px; flex: none; } #panel .en-do button:not(.hot) { background: #fff; color: var(--ink); }
 .en-foot { border-top: 1px solid var(--line); padding-top: 14px; }
 #en-c:empty { display: none; } #en-s { font-weight: 600; } #en-s:empty { display: none; }
