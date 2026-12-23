@@ -32,10 +32,12 @@ function shot(W, base, o) {
     add(px, -.3, pz, 1, .3, 1, own ? (r && r.feel.ground) || ((x + z) & 1 ? '#9ccc7a' : '#96c674') : '#d9c59a');
   }
   let used = new Set([0]);
-  const cell = (c) => { const k = Math.floor(c / (L.W * L.H)), lv = k > L.LEVELS ? k - (2 * L.LEVELS + 1) : k, r = c - k * L.W * L.H, z = Math.floor(r / L.W), x = r - z * L.W; return [x, z, lv]; };
-  for (const [c, q] of W.floor) { const [x, z, lv] = cell(c); if (lv < lo || lv > hi || !inside(x + .5, z + .5, 0)) continue; const [px, pz] = turn(kv, x + .5 - cx, z + .5 - cz); used.add(lv); add(px, lv * LH - .25, pz, 1, .25, 1, q[0] || '#9c8f78'); }
-  for (const [c, q] of W.cellOf) { if (q.back) continue; const [x, z, lv] = cell(c); if (lv < lo || lv > hi || !inside(x + .5, z + .5, 0)) continue; const [px, pz] = turn(kv, x + .5 - cx, z + .5 - cz); used.add(lv);
-    if (W.moat[c]) add(px, lv * LH - .2, pz, 1, .22, 1, '#4aa3df'); else if (q.k === 'bridge') add(px, lv * LH, pz, 1, .2, 1, WALLS.bridge); else if (W.wall[c] > 0 || q.k === 'light') add(px, lv * LH, pz, 1, q.h || 2, 1, q.c || WALLS[q.k] || WALLS.wood); }
+  // only the plots that the picture touches are looked at
+  const plots = W.seen({ x: cx, z: cz, r: half });
+  for (const g of plots) for (const b of W.stack(g.px, g.pz)) {
+    const lv = b.lv, fl = b.floor, md = b.made; if (lv < lo || lv > hi) continue; for (let k = 0; k < 1024; k++) {
+      const x = g.px * 32 + (k & 31), z = g.pz * 32 + (k >> 5), f = fl && fl.get(k), q = md && md.get(k); if ((!f && !q) || !inside(x + .5, z + .5, 0)) continue; const [px, pz] = turn(kv, x + .5 - cx, z + .5 - cz); used.add(lv); if (f) add(px, lv * LH - .25, pz, 1, .25, 1, f[0] || '#9c8f78'); if (!q || (W.broken.size && W.broken.has(b.cell(k)))) continue;
+      if (b.moat && b.moat[k]) add(px, lv * LH - .2, pz, 1, .22, 1, '#4aa3df'); else if (q.k === 'bridge') add(px, lv * LH, pz, 1, .2, 1, WALLS.bridge); else if ((b.wall && b.wall[k] > 0) || q.k === 'light') add(px, lv * LH, pz, 1, q.h || 2, 1, q.c || WALLS[q.k] || WALLS.wood); } }
   const thing = (u, look, x, z, lv, size, tint, a, upY) => {
     const t = tint ? rgb(tint) : null, ku = (Math.round(a / (Math.PI / 2)) % 4 + 4) % 4, [px, pz] = turn(kv, x - cx, z - cz), k = (ku + kv) & 3, y0 = lv * LH + upY;
     // a rolled or leaning thing: every box is cut into small cubes and each cube is turned (the renderer knows only upright boxes)
@@ -46,7 +48,7 @@ function shot(W, base, o) {
     for (const b of look) { const [lx, lz] = turn(k, b[0], b[2]), w = k & 1 ? b[5] : b[3], d = k & 1 ? b[3] : b[5]; let c = rgb(b[6]); if (t) c = [c[0] * t[0] / 255, c[1] * t[1] / 255, c[2] * t[2] / 255]; add(px + lx * size, y0 + b[1] * size, pz + lz * size, w * size, b[4] * size, d * size, c, b[7] === 'glow' || b[7] === 'blink' ? 1 : b[7] === 'words' ? 2 : 0, b[8]); }
   };
   const host = W.ownerAt(cx, cz) || '', others = new Map();
-  for (const u of W.units.values()) {
+  for (const g of W.seen({ x: cx, z: cz, r: half + 64 })) for (const u of g.units) {
     const mt = u.ride ? W.units.get(u.ride) || null : null, olv = mt ? mt.lv : u.lv; if (u.out || u.by || olv < lo || olv > hi) continue; const T = u.T, e = Math.min(T.ext, 13) * (u.size || 1) + (T.crowd > 1 ? T.ext * 6 : 0); if (!inside(u.x, u.z, e)) continue; used.add(olv); if (host && u.p !== host && W.ownerAt(u.x, u.z) === host) { const pl = W.players.get(u.p), k = (pl && pl.hero === u.id ? 'the person' : JSON.stringify(T.name || T.kind || 'thing')) + ' of ' + (pl ? pl.name : 'the valley'); others.set(k, (others.get(k) || 0) + 1); }
     const mk = mt ? (mt.size || 1) * (mt.fit || 1) : 1, seat = mt ? mt.T.seat || [0, mt.T.look.reduce((s, b) => Math.max(s, b[1] + b[4]), .5), 0] : [0, 0, 0], mw = mt ? (mt.face !== undefined ? mt.face : mt.T.solid ? 0 : mt.a) : 0, sit = mt ? (mt.T.up || 0) + (mt.hi || 0) - (u.hi || 0) + (mt.T.flies && mt.lv >= 0 ? 2.6 : 0) + seat[1] * mk : 0, ox = mt ? mt.x + (seat[0] * Math.cos(mw) + seat[2] * Math.sin(mw)) * mk : u.x, oz = mt ? mt.z + (-seat[0] * Math.sin(mw) + seat[2] * Math.cos(mw)) * mk : u.z;
     const look = u.pose && T.poses && T.poses[u.pose] ? T.poses[u.pose] : T.look, n = T.crowd > 1 ? T.crowd : 1, law = T.speed > 0 ? W.rule(W.ownerAt(u.x, u.z) || '') : null, size = (u.size || 1) * (u.fit || 1) * (law && law.feel.size ? law.feel.size : 1); for (const b of look) if (b[8] && said.length < 16) said.push(`"${b[8]}" on ${T.name} #${u.id} at ${Math.round(u.x)},${Math.round(u.z)}${u.lv ? ' level ' + u.lv : ''}`);
@@ -55,9 +57,9 @@ function shot(W, base, o) {
     if (u.label && tags.length < 24) { tags.push(`"${u.label}" over ${T.name} #${u.id}`); let top = 1; for (const b of look) top = Math.max(top, b[1] + b[4]); const [qx, qz] = turn(kv, u.x - cx, u.z - cz); add(qx, u.lv * LH + top * size + (T.up || 0) + (u.hi || 0) + (T.flies && u.lv >= 0 ? 2.6 : 0) + .35, qz, Math.max(1, [...u.label].length * .42 + .4), .95, .06, rgb('#ffffff'), 0, u.label); }
   }
   const talk = []; for (let i = W.said.length - 1; i >= 0 && talk.length < 8; i--) { const q = W.said[i]; if (W.t - q.t > 30) break; if (inside(q.x, q.z, 0)) talk.push(`${q.who} of ${q.by}: "${q.text}"`); }
-  for (const p of W.players.values()) { const T = p.treasure; if (!T || (T.state !== 'safe' && T.state !== 'ground') || !T.look) continue; const lv = T.lv || 0; if (lv < lo || lv > hi || !inside(T.x, T.z, 1)) continue; thing({ id: 0 }, T.look, T.x, T.z, lv, 1, '', 0, 0); }
+  for (const g of plots) for (const id of [g.owner, ...g.hoard]) { const p = W.players.get(id), T = p && p.treasure; if (!T || (T.state !== 'safe' && T.state !== 'ground') || !T.look) continue; const lv = T.lv || 0; if (lv < lo || lv > hi || !inside(T.x, T.z, 1)) continue; thing({ id: 0 }, T.look, T.x, T.z, lv, 1, '', 0, 0); }
   // the stairs: a pale square in the middle of every world, on every level where something is
-  for (const q of W.plots) for (const lv of used) { if (lv < lo || lv > hi || !inside(q.x + .5, q.z + .5, 2)) continue; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const [px, pz] = turn(kv, q.x + dx + .5 - cx, q.z + dz + .5 - cz); add(px, lv * LH - .1, pz, 1, .14, 1, '#efe9d6'); } }
+  for (let j = Math.max(0, (cz - half - 32) >> 5); j <= (cz + half) >> 5; j++) for (let i = Math.max(0, (cx - half - 32) >> 5); i <= (cx + half) >> 5; i++) for (const lv of used) { const q = { x: i * 32 + 16, z: j * 32 + 16 }; if (lv < lo || lv > hi || !inside(q.x + .5, q.z + .5, 2)) continue; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const [px, pz] = turn(kv, q.x + dx + .5 - cx, q.z + dz + .5 - cz); add(px, lv * LH - .1, pz, 1, .14, 1, '#efe9d6'); } }
   // only what lies inside the picture decides its height
   const yLo = (one ? lo : o.level === 'under' ? Math.min(...used, -1) : 0) * LH - .5; let yHi = yLo + 4; for (const b of boxes) if (Math.abs(b[0]) <= half + 2 && Math.abs(b[2]) <= half + 2) yHi = Math.max(yHi, b[1] + b[4]); yHi = Math.min(yHi + .5, yLo + 125);
   const span = 2 * half, s = clamp(Math.min(MAXW / span, MAXH / (span * kz + (yHi - yLo) * ky)), 2, 30), Ww = Math.max(8, Math.round(span * s)), Hh = Math.max(8, Math.round((span * kz + (yHi - yLo) * ky) * s)), oy = (yHi - yLo) * ky * s;
