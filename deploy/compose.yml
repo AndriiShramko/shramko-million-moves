@@ -79,7 +79,7 @@ services:
     image: node:20-alpine
     container_name: moves-world
     restart: unless-stopped
-    command: ["node", "--max-old-space-size=160", "/app/server/server.js"]
+    command: ["node", "--max-old-space-size=512", "/app/server/server.js"]
     user: "${MOVES_UID:-1000}:${MOVES_GID:-1000}"
     read_only: true
     tmpfs: ["/tmp:size=8m"]
@@ -93,8 +93,9 @@ services:
       PORT: "8091"
       PUBLIC_URL: https://moves.flyreelstudio.eu
     networks: [moves-cage]
-    mem_limit: 256m
-    memswap_limit: 256m
+    # the land has no edge: 5000 worlds and 105 000 things took 276-381 MB, 809 MB right after a wave of 5000 newcomers
+    mem_limit: 900m
+    memswap_limit: 900m
     cpus: 0.5
     pids_limit: 48
     security_opt: ["no-new-privileges:true"]
