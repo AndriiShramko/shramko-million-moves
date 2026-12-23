@@ -31,7 +31,7 @@ bash deploy/hub.sh                       # interactive shell
 | `$BASE/api/` | the API code, mounted read-only at `/app` in `moves-api` |
 | `$BASE/data/` | what the API stores (reports, leads, counters) |
 | `$BASE/living/` | the living world (`living/client`, `seed`, `server`), mounted read-only at `/app` in `moves-world` (node, on `moves-cage` only: no internet, no host port) |
-| `$BASE/data/world/` | what players built: `world.jsonl` (the state; an older `world.json` was read once and is not used any more), `moves.jsonl`, `wishes.jsonl`, `admin.json`. Never replaced by a deploy |
+| `$BASE/data/world/` | what players built: `world.jsonl` (the state; an older `world.json` was read once and is not used any more), `moves.jsonl`, `wishes.jsonl` (what players miss in the game itself; the game promises them that the builders read it, so before every new version: `node living/tools/ideas.js wishes.jsonl`), `admin.json`. Never replaced by a deploy |
 | `$MOVES_BACKUPS/moves-world-<UTC>.tgz` | a copy of `data/world`, written by every `world.sh`; the newest 14 are kept |
 | `$BASE/releases/<id>/` | unpacked releases; the newest `MOVES_KEEP_RELEASES` (5) are kept, plus the previous live one |
 | `$BASE/releases/current` | symlink to the live release; nginx serves `/srv/releases/current` |

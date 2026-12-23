@@ -7,7 +7,7 @@ const FULL = 'the bin is full. Too many things that somebody else made for this 
 const clock = (ms) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ') + ' UTC', WHY = { removed: 'taken away', replaced: 'replaced by a newer version', trimmed: 'a part of it was taken away', painted: 'painted over', undone: 'taken away by an undo on the page' };
 
 class Entry {
-  // o: {A, bin, world(), base, limit, rename(p, nick), q}
+  // o: {A, bin, world(), base, limit, rename(p, nick), q, brought(claim, id): the page with this claim is the player id now}
   constructor(o) { Object.assign(this, o); this.fed = new WeakMap(); }
 
   // ---------- the bin: what a change takes away is kept first ----------
@@ -75,7 +75,7 @@ class Entry {
     const cookie = this.cookie(req), have = A.who(cookie, 'page'), label = pageLabel(req.headers['user-agent']), o = { have, claim: cookie, label, sure: b.sure === true, ip }, nick = (id) => (W.players.get(id) || {}).name;
     const come = (r) => {
       if (r.error) return no(r.error, { name: r.id && nick(r.id), me: have && have.a ? nick(have.id) : undefined, alone: r.error === 'other' && have && have.a ? !Object.values(Object.assign(A.ways(have.id, have.a.id), { last: 0 })).some(Boolean) : undefined, at: r.at }, r.error === 'slow' ? 429 : 400);
-      if (r.key) res.setHeader('Set-Cookie', A.site.set(r.key)); return yes({ ok: true, id: r.id, name: nick(r.id), same: r.same, handed: r.handed && r.handed.length ? r.handed.length : undefined, next: r.next, warn: r.warn, saved: r.saved || undefined });
+      this.brought(cookie, r.id); if (r.key) res.setHeader('Set-Cookie', A.site.set(r.key)); return yes({ ok: true, id: r.id, name: nick(r.id), same: r.same, handed: r.handed && r.handed.length ? r.handed.length : undefined, next: r.next, warn: r.warn, saved: r.saved || undefined });
     };
     if (what === 'enter') return come(A.enter(b.code, o)); if (what === 'move') return come(A.move(b.key, o)); if (what === 'code') return come(A.codeIn(b.code, o)); if (what === 'ask') return A.site.passkeys ? yes(A.askOptions()) : no('nopass'); if (what === 'pass') return come(A.passIn(b, o));
     if (what === 'leave') { if (have && have.a) A.cut(have.id, have.a.id, have.a.id); res.setHeader('Set-Cookie', A.site.clear()); return yes(); }

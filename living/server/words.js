@@ -23,7 +23,7 @@ class Words {
   count(id) { let n = 0; for (const L of Object.values(this.live)) for (const e of Object.values(L)) if (e.p === id) n++; return n; }
   name(code) { try { const n = new Intl.DisplayNames([code], { type: 'language' }).of(code); return n ? n[0].toLocaleUpperCase(code) + n.slice(1) : code; } catch (e) { return code; } }
   share(code) { const D = this.get(code); return D ? Object.keys(D).length / this.keys.length : 0; }
-  list() { return [{ code: 'en', name: 'English', share: 1, by: [] }, ...[...new Set([...Object.keys(this.base), ...Object.keys(this.live)])].map((code) => ({ code, name: this.name(code), share: +this.share(code).toFixed(3), by: this.by(code).slice(0, 5) })).filter((l) => l.share > .02).sort((a, b) => a.name.localeCompare(b.name))]; }
+  list() { return [{ code: 'en', name: 'English', share: 1, by: [] }, ...[...new Set([...Object.keys(this.base), ...Object.keys(this.live)])].map((code) => ({ code, name: this.name(code), share: +this.share(code).toFixed(3), by: this.by(code).slice(0, 5) })).filter((l) => l.share > .02 || Object.keys(this.get(l.code) || {}).length > 7).sort((a, b) => a.name.localeCompare(b.name))]; }
   check(k, v) {
     const E = this.en[k], forms = typeof E === 'object', max = (Math.max(...all(E).map((s) => s.length)) * 3) + 40; if (forms ? !(v && (typeof v === 'string' || (typeof v === 'object' && !Array.isArray(v)))) : typeof v !== 'string') return { error: forms ? 'needs the forms of the number: {"one":"...","other":"..."}' : 'needs one sentence' };
     if (typeof v === 'object') { const o = {}; for (const f of FORMS) if (typeof v[f] === 'string') o[f] = v[f]; if (!o.other) return { error: 'needs the form "other"' }; v = o; }

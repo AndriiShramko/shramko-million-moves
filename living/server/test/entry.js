@@ -48,6 +48,12 @@ module.exports = async (test) => {
     assert.equal((await O.b.ask('/api/world/entry/who')).s, 405); assert.equal((await O.b.ask('/api/world/order', { orders: [{ say: 'hi' }] })).s, 200); assert.equal((await O.b.me()).id, O.id);
   });
   await test('entry: a guest looks around with a key of their own, by header and by the old address', async () => { const g = page(), r = (await g.ask('/api/world/guest', {})).j; assert(r.key && !r.watch, 'a guest got a link'); assert.equal((await g.ask('/api/world/me', undefined, { 'x-mm-guest': r.key })).j.id, r.id); assert.equal((await g.ask('/api/world/me?k=' + r.key)).j.id, r.id); assert.equal((await W(r.key, 'look')).s, 404); assert.equal((await g.ask('/api/world/order', { orders: [{ go: [3, 3] }] }, { 'x-mm-guest': r.key })).s, 200); });
+  await test('entry: a guest gets no page of their own, no code and no chat by the way of the old addresses', async () => {
+    const g = page(), r = (await g.ask('/api/world/guest', {})).j, m = await g.go('move', { key: r.key }); assert.equal(m.s, 400, m.t); assert.equal(m.j.error, 'unknown'); assert.equal(m.set, '', 'a cookie for a guest'); assert.equal(g.cookie, ''); assert.equal((await g.go('paper', {}, { 'x-mm-guest': r.key })).s, 404); const i = await g.ask('/api/world/invite', {}, { 'x-mm-guest': r.key }); assert(i.j.key && !i.j.known, 'the chat of a guest'); secrets.push(i.j.key);
+  });
+  await test('entry: nobody may put the page into a frame, also when nothing stands before this server', async () => {
+    for (const u of ['/world/', '/world/entry.js', '/api/world/me', '/play', '/nothing']) { const h = (await fetch(base + u)).headers; assert.equal(h.get('x-frame-options'), 'DENY', u); assert(/frame-ancestors 'none'/.test(h.get('content-security-policy') || ''), u + ': ' + h.get('content-security-policy')); }
+  });
   await test('entry: the link of a chat opens the world once, in one browser', async () => {
     const link = await door(O.k), b = page(PHONE), r = await b.through(link); assert.equal(r.j.id, O.id, r.t); assert.equal((await b.me()).name, 'Olga'); const c = page(); assert.equal((await c.through(link)).j.error, 'used'); assert.equal(c.cookie, ''); assert.equal((await c.go('enter', { code: 'nothingnothing' })).j.error, 'unknown'); assert.equal((await W(O.k, 'door')).s, 405, 'a link is made by reading a page');
     // the browser of somebody else says whose world that is, and goes in only when it is sure

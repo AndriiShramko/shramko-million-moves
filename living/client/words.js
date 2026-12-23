@@ -27,8 +27,8 @@
     const npc = {}; for (const k of Object.keys(en)) if (k.startsWith('npc:') && D[k]) npc[k.slice(4)] = D[k];
     return Object.assign(S, { f, mine, npc, say, let: { all: raw('let_all'), friends: raw('let_friends'), nobody: raw('let_nobody') },
       pop: (p, g) => [say('players', { n: p }), say('guests', { n: g })].join(', '), lvl: (n) => (n > 0 ? say('lvl_sky', { n }) : n < 0 ? say('lvl_under', { n: -n }) : raw('lvl_ground')), worth: (n) => say('worth', { n }),
-      cellar: (t) => say('cellar', { n: t.n, share: pc(t.share) }) + (t.by ? ' · ' + t.by : ''), barrels: (n) => say('barrels', { n }), task: { title: raw('task_title'), asks: raw('task_asks'), truth: raw('task_truth'), how: raw('task_how'), src: raw('task_src') },
-      hid: (what, coins) => say('hid', { what, coins }), hand: (what) => say('hand', { what }), ground: (what) => say('ground', { what }), lh: (who) => say('lh', { who }), ctext: (url) => say('ctext', { url }), sready: (who) => say('sready', { who }), inside: (n) => say('inside', { n }), wfound: (n, all) => (all > n ? say('w_found_of', { n, all }) : say('w_found', { n })), wall: (n) => say('w_all', { n }), wvisits: (n) => say('w_visits', { n }), person: (p) => say('person', { coins: p.coins, n: p.found }) });
+      
+      hid: (what, coins) => say('hid', { what, coins }), hand: (what) => say('hand', { what }), ground: (what) => say('ground', { what }), lh: (who) => say('lh', { who }), ctext: (url) => say('ctext', { url }), sready: (who) => say('sready', { who }), inside: (n) => say('inside', { n }), wfound: (n, all) => (all > n ? say('w_found_of', { n, all }) : say('w_found', { n })), wall: (n) => say('w_all', { n }), wvisits: (n) => say('w_visits', { n }) });
   }
 
   // the list of languages behind the button with the short name of the language

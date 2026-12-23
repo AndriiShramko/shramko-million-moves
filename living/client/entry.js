@@ -11,7 +11,13 @@
   const device = () => !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.get);
 
   window.MMEntry = function (h) {
-    const S = h.S, say = S.say, me = () => { const m = h.me(); return m && !m.guest ? m : null; }; let state = '', line = '', view = '', shut = {}, busy = false, dead = null;
+    const S = h.S, say = S.say, me = () => { const m = h.me(); return m && !m.guest ? m : null; }; let state = '', line = '', view = '', shut = {}, busy = false, dead = null, want = null;
+    // What the person chose on a card before their chat was there, {say, task, at}: for ten minutes every line that they copy carries it,
+    // and a task is taken on the server too, so that the chat hears of it even when only the bare line was sent
+    const wish = () => (want && Date.now() - want.at < 6e5 ? want : null), carries = (t) => (wish() && want.say ? `${t} ${want.say}` : t);
+    async function carry() { const w = wish(), task = w && w.task; if (!task) return; w.task = ''; try { await h.post('pick', { task }); if (me()) await h.mine(); } catch (e) { w.task = task; } }
+    // said once: either the line over the buttons welcomes them, together with the way on, or the small box does
+    const hi = (m) => { if (m.chat > Date.now() - HOUR || shut.back) h.toast(say('e_hi', { who: m.name }), 4000); };
     // who is this page now? key: of a guest, or '' for the cookie
     const be = async (key) => { const r = await h.be(key); dead = (r && r.dead) || null; return r && r.id ? r : null; };
     const when = (t) => { const d = new Date(t), o = Date.now() - t < 20 * HOUR && t <= Date.now() ? { hour: '2-digit', minute: '2-digit' } : { dateStyle: 'medium', timeStyle: 'short' }; try { return d.toLocaleString(document.documentElement.lang || undefined, o); } catch (e) { return d.toLocaleString(); } };
@@ -21,7 +27,7 @@
     const copied = (t) => { const b = btn(S.copy, () => h.copy(t, b), 'big hot'); return b; }, quote = (t) => el('pre', {}, t);
     const box = $('panel'), bar = el('div', { id: 'en-bar', role: 'status', hidden: true }); $('bar').prepend(bar);
     const close = () => { box.hidden = true; view = ''; box.replaceChildren(); };
-    function show(name, title, ...kids) { view = name; for (const id of ['worlds', 'card', 'langs', 'give']) if ($(id)) $(id).hidden = true; box.replaceChildren(el('button', { type: 'button', cls: 'x', 'aria-label': 'Close', on: close }, '×'), el('h2', { id: 'en-h' }, title), ...kids.filter(Boolean)); box.hidden = false; box.scrollTop = 0; box.focus({ preventScroll: true }); }
+    function show(name, title, ...kids) { view = name; h.alone('panel'); box.replaceChildren(el('button', { type: 'button', cls: 'x', 'aria-label': 'Close', on: close }, '×'), el('h2', { id: 'en-h' }, title), ...kids.filter(Boolean)); box.hidden = false; box.scrollTop = 0; box.focus({ preventScroll: true }); }
     const note = (t, bad) => { let n = $('en-s'); if (!n) { n = el('p', { id: 'en-s', role: 'status' }); box.append(n); } n.textContent = t || ''; n.className = bad ? 'err' : ''; if (t) n.scrollIntoView({ block: 'nearest' }); };
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && !box.hidden) close(); });
     // one thing at a time, so that a second press does not ask the device or the server twice
@@ -33,15 +39,15 @@
     const linker = (k) => `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=${encodeURIComponent('Million Moves')}&connectorUrl=${encodeURIComponent(`${location.origin}/mcp/${k}`)}`;
     async function chat(again) {
       // the connector is there and nobody talks yet: only the words that are missing now, nothing to copy twice
-      if (state === 'linked' && !me() && again !== true) return show('chat', S.e_linked, p(S.e_linked_p), quote(S.e_play), copied(S.e_play), el('div', {}, link(S.oh, () => chat(true))), link(S.e_have, have));
-      let k; try { k = await fresh(); } catch (e) { return show('chat', S.jh, p(S.e_x_net, 'err')); } const m = me(), t = say(m ? 'e_ctext' : 'ctext', { url: `${location.origin}/play/${k}` });
+      if (state === 'linked' && !me() && again !== true) { const t = carries(S.e_play); carry(); return show('chat', S.e_linked, p(S.e_linked_p), quote(t), copied(t), el('div', {}, link(S.oh, () => chat(true))), link(S.e_have, have)); }
+      let k; try { k = await fresh(); } catch (e) { return show('chat', S.jh, p(S.e_x_net, 'err')); } const m = me(), t = carries(say(m ? 'e_ctext' : 'ctext', { url: `${location.origin}/play/${k}` })); carry();
       show('chat', m ? say('lh', { who: m.name }) : S.jh, p(m ? S.e_go_p : S.cp), quote(t), copied(t), el('p', { id: 'en-c', cls: 'wait', role: 'status' }), h3(S.oh), el('p', {}, el('a', { href: linker(k), target: '_blank', rel: 'noopener' }, S.mgo), ' ' + (S.md || '')), p(S.gp),
         m ? el('div', { cls: 'row en-foot' }, m.kept ? null : btn(S.e_keep, keep), btn(S.e_who, who)) : link(S.e_have, have)); told();
     }
     function told() { const c = $('en-c'); if (c) c.textContent = me() || !state ? '' : state === 'read' ? S.sread : S.snew; }
     // before a new world is made: perhaps there is one already
     const ask = () => show('ask', S.e_q, p(S.e_q_p), row(btn(S.e_no, chat, 'big hot'), btn(S.e_yes, have, 'big')));
-    function open() { if (me() || state) return chat(); return ask(); }
+    function open(o) { if (o) want = Object.assign({ at: Date.now() }, o); if (me() || state) return chat(); return ask(); }
 
     // ---------- the ways back ----------
     function have() {
@@ -53,7 +59,7 @@
     async function finger() { const r = await sign(); if (r.error) return note(r.error === 'net' ? S.e_x_net : S.e_x_pass, true); await inside(r); }
     // in: the page is somebody's now
     async function inside(r) {
-      close(); state = ''; line = ''; const m = await be(''); if (!m) return; store('mm-home', '1'); if (r.next) paper(r.next, S.e_next_code); if (r.warn) h.toast(S.e_x_copy, 8000); else h.toast(say('e_hi', { who: m.name }), 4000);
+      close(); state = ''; line = ''; const m = await be(''); if (!m) return; store('mm-home', '1'); if (r.next) paper(r.next, S.e_next_code); else if (wish()) chat(); if (r.warn) h.toast(S.e_x_copy, 8000); else hi(m);
     }
     // what went wrong, in words, always with the next step
     function failed(r, way, body) {
@@ -94,7 +100,7 @@
       if (shut[k]) k = ''; if (bar.dataset.k === k && k !== '') return; bar.dataset.k = k; bar.hidden = !k; if (k && !news) kids.push(el('button', { type: 'button', cls: 'en-x', 'aria-label': 'Close', on: () => { shut[k] = 1; strip(); } }, '×')); bar.replaceChildren(...(k ? kids : []));
     }
     // the chat has made the player: whoever hears it first, this question or the regular look at the own player, opens the world once
-    function ready(m) { state = ''; line = ''; store('mm-home', '1'); if (view === 'chat' || view === 'ask') close(); h.hint(S.first); h.toast(say('sready', { who: m.name }), 5000); }
+    function ready(m) { state = ''; line = ''; want = null; store('mm-home', '1'); if (view === 'chat' || view === 'ask') close(); h.hint(S.first); h.toast(say('sready', { who: m.name }), 5000); }
     function hud() { const m = me(); if (m && state) ready(m); $('ai').textContent = m ? S.aiOn : state === 'linked' ? S.e_linked : state === 'read' ? S.e_reading : state ? S.e_wait : S.ai; $('ai').classList.toggle('calm', !m && (state === 'new' || state === 'read')); strip(); }
 
     // ---------- the page begins, waits, and hears that it is not welcome any more ----------
@@ -109,10 +115,10 @@
       let r = null, way = '', body = null; if (code) { way = 'enter'; body = { code }; } else if (old) { way = 'move'; body = { key: old }; }
       if (way) { r = await go(way, body); if (r.error === 'net' && way === 'move') store('mm-key', old); else if (way === 'move' && r.error !== 'other') store('mm-key', null); }
       const m = await be(''); if (m) store('mm-home', '1'); else if (dead && !(r && r.error)) return lost(dead); else { try { state = (await h.get('invite')).state || ''; } catch (e) { state = ''; } await guest(); } hud();
-      if (r && r.error) { if (r.error === 'other' || way === 'enter' || r.error === 'net') failed(r, way, body); else if (!m) failed({ error: 'unknown' }, way, body); } else if (r && m && !r.same) h.toast(say('e_hi', { who: m.name }), 4000); if (asked && !m) have();
+      if (r && r.error) { if (r.error === 'other' || way === 'enter' || r.error === 'net') failed(r, way, body); else if (!m) failed({ error: 'unknown' }, way, body); } else if (r && m && !r.same) hi(m); if (asked && !m) have();
     }
     // this browser was disconnected (dead: {at, why}) or its player is not there any more
     async function lost(dead) { store('mm-home', null); state = ''; line = ''; hud(); await guest(); if (!dead) return; have(); const t = box.querySelector('h2'); t.textContent = S.e_dead; t.after(p(dead.why === 'idle' ? say('e_dead_idle', { when: when(dead.at) }) : say('e_dead_p', { when: when(dead.at) }), 'err'), p(S.e_dead_back)); }
-    return { enter, open, lost, tick: hud };
+    return { enter, open, close, lost, tick: hud };
   };
 })();

@@ -135,8 +135,8 @@ function create({ now = Date.now, bytes = crypto.randomBytes, url = 'http://loca
   // a player is born: the chat that made it, and the page that invited this chat. Without a claim an invitation is one from before
   function born(id, key, label) {
     const h = sha(key), v = invites.get(h), d = people.get(id) || open(id), t = now(); if (ix.has('k' + h)) return null;
-    const chat = add(d, { kind: v && !v.c && !v.bare ? 'old' : 'chat', h, label: (label !== 'chat' && label) || (v && v.label) || label || '', rank: d.born, stand: d.born, seen: t }); let page = null; uninvite(h, true);
-    if (v && v.c && !ix.has('k' + v.c)) { page = add(d, { kind: 'page', h: v.c, label: v.page || '', rank: d.born, seen: t }); d.first = page.id; take(d, page, v.c); } return { chat, page };
+    const chat = add(d, { kind: v && !v.c && !v.bare ? 'old' : 'chat', h, label: (label !== 'chat' && label) || (v && v.label) || label || '', made: t, rank: d.born, stand: d.born, seen: t }); let page = null; uninvite(h, true);
+    if (v && v.c && !ix.has('k' + v.c)) { page = add(d, { kind: 'page', h: v.c, label: v.page || '', made: t, rank: d.born, seen: t }); /* both at one moment: a page one millisecond younger would be news to its own chat */ d.first = page.id; take(d, page, v.c); } return { chat, page };
   }
   // The unused invitations of a page go to the player whom this page belongs to now: their keys become chats of this player
   function take(d, page, c) {
@@ -173,7 +173,7 @@ function create({ now = Date.now, bytes = crypto.randomBytes, url = 'http://loca
   }
   // a page that comes with a key from before gets one of its own. The first one is the page of the owner, the others came later
   function move(key, o = {}) {
-    const w = who(key, 'query'); if (!w || !w.a) return { error: w ? 'dead' : 'unknown' }; const d = people.get(w.id), was = already(d, o); if (was) return was;
+    const w = who(key, 'query'); if (w && w.a && w.a.kind === 'guest') return { error: 'unknown' }; /* a guest has nothing to move: a page of its own would make a throwaway player last for ever */ if (!w || !w.a) return { error: w ? 'dead' : 'unknown' }; const d = people.get(w.id), was = already(d, o); if (was) return was;
     const first = firstPage(d), r = arrive(d, first ? { rank: d.born } : { from: w.a.id }, o); if (first) d.first = r.a.id; return r;
   }
 
@@ -266,7 +266,7 @@ function create({ now = Date.now, bytes = crypto.randomBytes, url = 'http://loca
   // can not wash it away. A page that came through the own door is told too: the link may have been read by somebody else. It is told until a page that could disconnect it says "that was me", or for a week
   function fresh(id, meId) {
     const d = people.get(id), me = at(d, meId), t = now(); if (!me) return [];
-    return d.l.filter((a) => a !== me && !a.ok && (a.seen || isWay(a)) && a.id !== me.from && (a.from !== me.id || a.back || a.kind === 'page') && a.made + T.NEWS > t && (a.made > me.made || me.rank < a.rank)).map((a) => ({ id: a.id, kind: a.kind, label: a.label, at: a.made }));
+    return d.l.filter((a) => a !== me && !a.ok && (a.seen || isWay(a)) && a.id !== me.from && (a.from !== me.id || a.back || a.kind === 'page') && a.made + T.NEWS > t && (a.made > me.made || me.rank < a.rank || (!!a.back && a.from === me.id))).map((a) => ({ id: a.id, kind: a.kind, label: a.label, at: a.made }));
   }
   // the same for a chat, every one told only once
   function tell(id, meId) { const me = at(people.get(id), meId), told = (me && me.told) || [], l = fresh(id, meId).filter((a) => !told.includes(a.id)); if (l.length) { me.told = told.concat(l.map((a) => a.id)).slice(-20); changed(id); } return l; }
