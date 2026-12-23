@@ -190,7 +190,7 @@
       }
     ],
     "repo": "Código en GitHub",
-    "after": "Los programadores también son bienvenidos en el motor: el mundo, la jaula que ejecuta las jugadas, la imagen, el servidor. Todo está en [el repositorio](@repo); nadie escribe en él directamente, cada cambio llega como pull request."
+    "after": "Los programadores también son bienvenidos en el motor: el mundo, la jaula que ejecuta las jugadas, la imagen, el servidor. Todo está en [el repositorio](@repo). Solo escriben en él el responsable del proyecto y sus propios agentes; el cambio de cualquier otra persona llega como pull request desde su propio fork, y el responsable lo revisa y lo incorpora."
   },
   "people": {
     "title": "Quién empezó esto",

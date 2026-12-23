@@ -190,7 +190,7 @@
       }
     ],
     "repo": "Code on GitHub",
-    "after": "Programmers are welcome in the engine as well: the world, the cage that runs moves, the picture, the server. Everything is in [the repository](@repo); nobody pushes to it directly, every change comes as a pull request."
+    "after": "Programmers are welcome in the engine as well: the world, the cage that runs moves, the picture, the server. Everything is in [the repository](@repo). Only the maintainer and his own agents write to it; a change from anybody else comes as a pull request from their own fork, and the maintainer checks and merges it."
   },
   "people": {
     "title": "Who started this",

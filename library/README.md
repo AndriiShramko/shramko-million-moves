@@ -30,4 +30,4 @@ The rest is the move itself, the same JavaScript object your chat sent to the wo
 - Your own thing only, sent from your own account. One thing per file; changes to your own files are welcome.
 - Nothing that would be refused in the game: no personal data, no hate, nothing that pretends to be a real organisation.
 - Files here are under the MIT licence, as the first lines say. Moves that stay only in the game are CC0.
-- Maintainers merge; nobody pushes to `main` directly.
+- Only the maintainer (Andrii Shramko) and his own agents, on his own accounts, write to `main`. Nobody else gets write access: every change from anybody else comes as a pull request from their own fork, and the maintainer checks and merges it.

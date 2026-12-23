@@ -74,7 +74,7 @@ It means: "I wrote this, or I have the right to send it, and I agree it is publi
 
 1. The automatic checks run on your pull request. If one fails, it prints what to fix; give that text to your AI.
 2. A maintainer reads it, and may ask questions or suggest changes.
-3. The maintainer merges accepted pull requests. **Nobody pushes to `main` directly** and nobody outside gets write access; every change, ours included, is a pull request. You keep authorship of your commits.
+3. The maintainer merges accepted pull requests. Only the maintainer (Andrii Shramko) and his own agents, on his own accounts, write to `main`. Nobody else gets write access: every change from anybody else comes as a pull request from their own fork, and the maintainer checks and merges it. You keep authorship of your commits.
 4. You are credited: see [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
 There are no coins, prizes or rewards for pull requests, stars or forks. We cannot promise how fast we answer; this is a small project. A polite reminder in the pull request after a while is welcome.

@@ -82,7 +82,7 @@ The goal is 100,000 people who write this world together on GitHub. What we will
 - No coins, prizes or rewards for pull requests, stars or forks.
 - Nobody is asked before they have made something they are proud of.
 - Nobody gets an account, a token or a commit made for them.
-- Nobody gets write access and nobody pushes to `main`: every change is a pull request that the maintainer merges.
+- Only the maintainer (Andrii Shramko) and his own agents, on his own accounts, write to `main`. Nobody else gets write access: every change from anybody else comes as a pull request from their own fork, and the maintainer checks and merges it.
 
 ## For programmers
 

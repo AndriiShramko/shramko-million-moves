@@ -190,7 +190,7 @@
       }
     ],
     "repo": "Kod na GitHub",
-    "after": "Programiści są mile widziani także w silniku: świat, klatka, w której działają ruchy, obraz, serwer. Wszystko jest w [repozytorium](@repo); nikt nie zapisuje do niego bezpośrednio, każda zmiana przychodzi jako pull request."
+    "after": "Programiści są mile widziani także w silniku: świat, klatka, w której działają ruchy, obraz, serwer. Wszystko jest w [repozytorium](@repo). Zapisują do niego tylko opiekun projektu i jego własne agenty; zmiana od kogokolwiek innego przychodzi jako pull request z własnego forka, a opiekun ją sprawdza i scala."
   },
   "people": {
     "title": "Kto to zaczął",

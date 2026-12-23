@@ -41,7 +41,7 @@ A player gives their own thing from their own account, one thing per file. Nothi
 
 ## How merging works
 
-- Nobody outside gets write access, and nobody pushes to `main` directly. Every change is a pull request, merged by the maintainer.
+- Only the maintainer (Andrii Shramko) and his own agents, on his own accounts, write to `main`. Nobody else gets write access: every change from anybody else comes as a pull request from their own fork, and the maintainer checks and merges it.
 - Every contributor keeps authorship of their commits.
 - CI checks every pull request: Library files are only read, by a check taken from the base branch, so a pull request cannot change the check that judges it.
 
