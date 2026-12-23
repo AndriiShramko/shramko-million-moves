@@ -17,7 +17,7 @@ class World {
     this.t = 0; this.tick = 0; this.seq = 0; this.nid = 1; this.mv = 1; this.ord = 0; this.vt = 0; this.budget = 12; this.asks = []; this.laws = new Map(); this.calls = new Map(); this.gave = new Map(); this.came = new Map();
     this.players = new Map(); this.moves = new Map(); this.units = new Map(); this.cages = new Map(); this.books = new Map(); this.names = new Map(); this.twins = new Map(); this.tones = new Map();
     // the plots with something on them, the net of cells, and the short lists of what needs a look by the clock, asleep or not (near.js)
-    this.regs = new Map(); this.net = new Map(); this.awake = new Set(); this.here = new Map(); this.loose = new Set(); this.downs = new Set(); this.riding = new Set(); this.felt = new Set(); this.unfit = new Set(); this.low = 0; this.far = 5; this.marked = new Set(); this.runId = Math.random().toString(36).slice(2, 8);
+    this.regs = new Map(); this.net = new Map(); this.awake = new Set(); this.here = new Map(); this.loose = new Set(); this.downs = new Set(); this.riding = new Set(); this.felt = new Set(); this.unfit = new Set(); this.pics = new Set(); this.picB = 0; this.low = 0; this.far = 5; this.marked = new Set(); this.runId = Math.random().toString(36).slice(2, 8);
     this.defs = []; this.events = []; this.log = []; this.shots = []; this.said = [];
     // floors and walls of the whole land, kept by plots (cells.js); the walls that lie in ruins and when they stand again
     this.blocks = new Map(); this.bk = -1; this.bb = undefined; this.floor = new Field(this, 'floor'); this.cellOf = new Field(this, 'made'); this.broken = new Map(); this.q = new Map();

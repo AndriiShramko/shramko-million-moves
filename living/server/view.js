@@ -3,7 +3,7 @@
 // The answers are built once for a plot and shared by all who look at it. These are methods of World (world.js).
 'use strict';
 const { L, clamp } = require('./laws.js'), { SIDE, LV } = require('./cells.js');
-const ROWS = 1500, LOUD = new Set(['join', 'make', 'won', 'found', 'cash', 'hide']), AWAKE = 40, f1 = (v) => +v.toFixed(1), SEEN = Symbol.for('mm.at');
+const PICS = 48e6, ROWS = 1500, LOUD = new Set(['join', 'make', 'won', 'found', 'cash', 'hide']), AWAKE = 40, f1 = (v) => +v.toFixed(1), SEEN = Symbol.for('mm.at');
 
 const View = {
   // a view is a point and how far one sees from it
@@ -28,7 +28,9 @@ const View = {
     if (r.pic && r.pic.cv === r.cv) return r.pic.s; const floor = [], cells = [], still = []; for (const b of this.stack(r.px, r.pz)) {
       const f = b.floor, m = b.made; if (f && f.n) f.pal.forEach((q, i) => { if (!q) return; const s = this.runs(f.ix, i); if (s.length) floor.push([b.lv, q[0], s]); });
       if (m && m.n) { let ix = m.ix; if (this.broken.size) { ix = Uint16Array.from(m.ix); for (let k = 0; k < 1024; k++) if (ix[k] && this.broken.has(b.cell(k))) ix[k] = 0; } m.pal.forEach((q, i) => { if (!q) return; const s = this.runs(ix, i); if (s.length) cells.push([b.lv, q.k, q.h || 0, q.c || 0, s]); }); } }
-    for (const u of r.units) if (!u.live) still.push(this.row(u)); const s = `"cells":${JSON.stringify(cells)},"floor":${JSON.stringify(floor)},"still":${JSON.stringify(still)}`; if (r.on) r.pic = { cv: r.cv, s }; return s;
+    for (const u of r.units) if (!u.live) still.push(this.row(u)); const s = `"cells":${JSON.stringify(cells)},"floor":${JSON.stringify(floor)},"still":${JSON.stringify(still)}`; this.picB += s.length - (r.pic ? r.pic.s.length : 0); this.pics.delete(r); this.pics.add(r); r.pic = { cv: r.cv, s };
+    // the texts of the plots that somebody looked at lately are kept, the oldest go first
+    if (this.picB > PICS) for (const o of this.pics) { if (this.picB < PICS * .8) break; if (o === r) continue; this.picB -= o.pic.s.length; o.pic = null; this.pics.delete(o); } return s;
   },
   face(p) { return { id: p.id, name: p.name, color: p.color, guest: p.guest, npc: p.npc, hero: p.hero || 0, coins: p.coins, found: p.found, kept: p.kept, force: p.force, visits: p.visits || 0, n: p.plot + 1, x: p.plot >= 0 ? p.mid[0] : 0, z: p.plot >= 0 ? p.mid[1] : 0 }; },
   // one plot for the page; had is the number of the heavy part the page has already

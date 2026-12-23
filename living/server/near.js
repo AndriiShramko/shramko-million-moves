@@ -20,7 +20,7 @@ const Near = {
   regAt(x, z) { return this.regs.get(pk(x, z)); },
   reg1(k) { let r = this.regs.get(k); if (!r) this.regs.set(k, r = new Reg(k, ++this.mv)); return r; },
   // a plot with nothing on it and without an owner is forgotten
-  idle(r) { if (r.owner || r.units.size || r.hoard.size || r.moves.length || r.away.size) return; this.awake.delete(r); r.on = false; this.regs.delete(r.k); },
+  idle(r) { if (r.owner || r.units.size || r.hoard.size || r.moves.length || r.away.size) return; this.awake.delete(r); r.on = false; this.regs.delete(r.k); if (r.pic) { this.picB -= r.pic.s.length; this.pics.delete(r); r.pic = null; } },
   // the page asks only for plots whose number has changed; heavy is what stands still: floors, walls, houses
   stir(r, heavy) { if (!r) return; r.mv = ++this.mv; if (heavy) r.cv = r.mv; },
   homeOf(p) { return p && p.plot >= 0 ? this.regs.get(p.rk) : undefined; },
@@ -64,14 +64,14 @@ const Near = {
   wake(r, sec) { if (!r) return; const t = this.t + (sec || NAP); if (t > r.until) r.until = t; if (!r.on) this.rouse(r); },
   rouse(r) { r.on = true; this.awake.add(r); },
   // the chat of a player spoke: the home and the plot where the person stands are awake now and for some minutes
-  touch(p, sec) { if (!p) return; this.marked.add(p.id); const t = this.t + (sec || NAP); if (!(this.here.get(p.id) > t)) this.here.set(p.id, t); this.wake(this.homeOf(p), 5); const u = this.units.get(p.hero); if (u) this.wake(u.reg, 5); },
+  touch(p, sec) { if (!p) return; const t = this.t + (sec || NAP); if (!(this.here.get(p.id) > t)) this.here.set(p.id, t); this.wake(this.homeOf(p), 5); const u = this.units.get(p.hero); if (u) this.wake(u.reg, 5); },
   led(u, h) { return u.carry === -1 || (!!h && h.until >= this.t); },
   // once a second: who is here keeps the plots awake, the others fall asleep
   drowse() {
     for (const [id, t] of this.here) { const p = this.players.get(id), u = p && this.units.get(p.hero); if (!p || (t < this.t && !(u && u.queue.length))) { this.here.delete(id); continue; } if (t >= this.t) this.wake(this.homeOf(p), 3); if (u) this.wake(u.reg, 3); }
     for (const id of this.loose) { const p = this.players.get(id), T = p && p.treasure, u = T && T.state === 'hand' && this.units.get(T.hand); if (u && u.reg && this.t - (T.took || 0) < HELD) { u.reg.via = this.t + 3; if (!u.reg.on) this.rouse(u.reg); } }
     for (const r of [...this.awake]) if (r.until >= this.t) for (const u of r.away) if (u.reg !== r) { u.reg.via = this.t + 3; if (!u.reg.on) this.rouse(u.reg); }
-    for (const r of [...this.awake]) if (r.until < this.t && r.via < this.t) { r.on = false; this.awake.delete(r); r.pic = null; for (const u of r.act) { u.sp = 0; u.act = NOACT; u.path = null; } }
+    for (const r of [...this.awake]) if (r.until < this.t && r.via < this.t) { r.on = false; this.awake.delete(r); for (const u of r.act) { u.sp = 0; u.act = NOACT; u.path = null; } }
     this.stow();
   },
   // a cage costs memory, so only the players of the last while have one; the others keep the memory of their things as text

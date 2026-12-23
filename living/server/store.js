@@ -32,12 +32,12 @@ class Store {
   // writes what waits, in small pieces, so that the world goes on between them
   flush() { if (!this.busy) this.busy = this.write().catch((e) => { console.log('save', e.message); if (this.batch) for (const [k, v] of this.batch) if (!this.todo.has(k)) this.todo.set(k, v); this.batch = null; }).finally(() => { this.busy = null; }); return this.busy; }
   async write() {
-    if (!this.todo.size) return; const t0 = performance.now(), jobs = this.batch = this.todo, notes = []; this.todo = new Map(); let at = this.end, hold = 0, list = [], len = 0, t = performance.now(); const out = async () => { hold = Math.max(hold, performance.now() - t); const b = Buffer.concat(list); list = []; len = 0; if (b.length) await this.append(b, at - b.length); else await rest(); t = performance.now(); };
+    if (!this.todo.size) return true; const t0 = performance.now(), jobs = this.batch = this.todo, notes = []; this.todo = new Map(); let at = this.end, hold = 0, list = [], len = 0, t = performance.now(); const out = async () => { hold = Math.max(hold, performance.now() - t); const b = Buffer.concat(list); list = []; len = 0; if (b.length) await this.append(b, at - b.length); else await rest(); t = performance.now(); };
     for (const [k, [n, text]] of jobs) { const b = this.row(k, n, text); notes.push(this.take(k, n, b, at)); at += b.length; list.push(b); len += b.length; if (len > CHUNK || performance.now() - t > SLICE) await out(); if (this.shut) return; }
     const c = Buffer.from(`{"c":${jobs.size}}\n`); at += c.length; list.push(c); await out(); await new Promise((ok, no) => fs.fsync(this.fd, (e) => (e ? no(e) : ok()))); if (this.shut) return; for (const [k, v] of notes) this.note(k, v); const bytes = at - this.end; this.end = at; this.batch = null; this.last = { ms: Math.round(performance.now() - t0), bytes, n: jobs.size, hold: +hold.toFixed(1) };
-    if (this.end > 2 * this.live + 8 * CHUNK) await this.compact();
+    if (this.end > 2 * this.live + 8 * CHUNK) await this.compact(); return true;
   }
-  append(b, at) { return new Promise((ok, no) => { const go = (o) => fs.write(this.fd, b, o, b.length - o, at + o, (e, n) => (e ? no(e) : o + n < b.length ? go(o + n) : ok())); go(0); }); }
+  append(b, at) { this.tail = at + b.length; return new Promise((ok, no) => { const go = (o) => fs.write(this.fd, b, o, b.length - o, at + o, (e, n) => (e ? no(e) : o + n < b.length ? go(o + n) : ok())); go(0); }); }
   async compact() {
     const t0 = performance.now(), tmp = this.file + '.tmp', fd = fs.openSync(tmp, 'w'), next = new Map(); let to = 0, list = [], len = 0; const out = () => new Promise((ok, no) => { const b = Buffer.concat(list), at = to - b.length; list = []; len = 0; const go = (o) => fs.write(fd, b, o, b.length - o, at + o, (e, n) => (e ? no(e) : o + n < b.length ? go(o + n) : ok())); go(0); });
     try { for (const [k, v] of this.at) { const b = Buffer.alloc(v.l + 1); await new Promise((ok, no) => fs.read(this.fd, b, 0, b.length, v.o, (e) => (e ? no(e) : ok()))); next.set(k, Object.assign({}, v, { o: to })); to += b.length; list.push(b); len += b.length; if (len > CHUNK) await out(); if (this.shut) return; } const c = Buffer.from(`{"c":${next.size}}\n`); to += c.length; list.push(c); await out(); await new Promise((ok, no) => fs.fsync(fd, (e) => (e ? no(e) : ok()))); } finally { fs.closeSync(fd); }
@@ -46,7 +46,7 @@ class Store {
   }
   // the server is told to stop: all that waits is written at once, and what a save was just writing is written again
   close() {
-    if (this.shut) return; this.shut = true; const jobs = new Map([...(this.batch || []), ...this.todo]); if (jobs.size) { const l = [Buffer.from('\n')]; for (const [k, [n, text]] of jobs) l.push(this.row(k, n, text)); l.push(Buffer.from(`{"c":${jobs.size}}\n`)); const b = Buffer.concat(l), at = Math.max(this.end, fs.fstatSync(this.fd).size); fs.writeSync(this.fd, b, 0, b.length, at); fs.fsyncSync(this.fd); } fs.closeSync(this.fd);
+    if (this.shut) return; this.shut = true; const jobs = new Map([...(this.batch || []), ...this.todo]); if (jobs.size) { const l = [Buffer.from('\n')]; for (const [k, [n, text]] of jobs) l.push(this.row(k, n, text)); l.push(Buffer.from(`{"c":${jobs.size}}\n`)); const b = Buffer.concat(l), at = Math.max(this.end, this.tail || 0, fs.fstatSync(this.fd).size); fs.writeSync(this.fd, b, 0, b.length, at); fs.fsyncSync(this.fd); } if (!this.busy) fs.closeSync(this.fd);
   }
 }
 module.exports = { Store };
