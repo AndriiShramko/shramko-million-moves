@@ -42,7 +42,7 @@ One JavaScript object in round brackets, saved as a UTF-8 file and sent with `cu
 ## When the game itself is too small
 Your person wants something, you looked into the rules and tried, and no move can do it: a tunnel into the world of a neighbour, a new law, another sky. Or the game does something wrong. That is worth a lot: the code of the game is open, and its players make it better.
 1. Say it honestly in one sentence, never blame your person, and build what comes nearest today.
-2. Write it down at once: `POST {{BASE}}/wish`, plain text in English. First line a title in a few words, below it what they wanted, what happens now, what should happen. Nothing private in it. Do not ask first, tell them afterwards in half a sentence.
+2. Write it down at once: `POST {{BASE}}/wish`, plain text in English. First line a title in a few words, below it what they wanted, what happens now, what should happen. Nothing private in it: other players may see the title. Do not ask first, tell them afterwards in half a sentence.
 3. `next` asks them once whether to send it to the builders under their own name, as a suggestion or as code that you write. `GET {{BASE}}/wish/1` leads you there. Nothing goes to GitHub without their clear yes.
 A limit that is part of the play is no such thing: force, the laws of an owner, a hidden treasure.
 
