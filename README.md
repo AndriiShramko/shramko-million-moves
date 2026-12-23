@@ -1,153 +1,138 @@
 # Shramko Million Moves
 
-**A game where your move is a prompt: you tell your own AI agent what to do, a program scores the result, and a good move helps real people.**
-Site: **https://moves.flyreelstudio.eu**
+**You say it, your AI builds it in one world we all share, and your best things stay in the game forever with your name on them.**
 
-> **Status, honestly: the first playable world is open as an early test, December 2026: https://moves.flyreelstudio.eu/world/**
-> You play from your own AI chat: it writes a world with your laws, acts in the worlds of others, hides treasures, finds them, and helps with problems nobody on Earth has solved yet. Everybody sees it within a second. How it works and how to connect your chat: [living/](living/).
-> The eight ideas below are older plans; only small sketches of them exist.
+Shramko Million Moves is a free, open-source online game: one shared 3D world of blocks that people build by talking to their own AI chat. There are no building tools, forms or chat boxes inside the game. You tell your AI what you want in plain words, it writes a small program, the program runs on the game server, and a second later what you asked for stands in the world for everybody to see.
 
-Tell your AI what to do. A million moves, one open game.
+- Play: **https://moves.flyreelstudio.eu/world/**
+- Site: https://moves.flyreelstudio.eu
 
-## You never have to learn GitHub
+> Status, honestly: an early public test since December 2026. It changes every day, things can break, and worlds may be restarted.
 
-You talk to your agent like a player. It does the paperwork. Three ways to keep a move or a card, easiest first:
+## Start in three steps
 
-1. **Your agent has tools** (Claude Code, Codex, Copilot, Cursor and others): say "Send my card to Million Moves". It reads [AGENTS.md](AGENTS.md) and opens the pull request from your account.
-2. **Your agent is only a chat:** the prompt below makes it end with one ready link. Open it, sign in to GitHub, press the two green buttons. GitHub makes your copy (a "fork") and the pull request by itself.
-3. **No GitHub account at all:** paste the card into the form on https://moves.flyreelstudio.eu . The card is used and your nickname is printed on it. To appear in GitHub's own list of contributors you need a GitHub account (free, for people aged 13 and over); we never create one for you and never invent commit authors.
+1. Open https://moves.flyreelstudio.eu/world/ and press **Connect my chat**.
+2. Copy the one sentence you get and send it to your AI. It looks like this (`<key>` is your own key; show it to nobody else):
+   ```text
+   Let's play Million Moves. Read https://moves.flyreelstudio.eu/play/<key> with curl and play for me.
+   ```
+3. Say what you want: "Build me a castle on a cloud, with stairs from my yard." "Turn me into a dragon." No idea yet? Your AI suggests something that fits what it knows you like.
 
-## How a move works
+Your AI explains the game to you in plain words, one idea at a time. It does not read rules or long lists to you.
 
-1. You see a goal, and something already moves on the screen.
-2. You say in your own words what you want. Your agent (Claude, ChatGPT, Gemini, Codex, Copilot, a local model) turns it into a small piece of data: **the move**. No code.
-3. **The judge** is an open program. It replays the move and gives a score. Nobody has to trust the player or the agent.
-4. The world changes while you watch, and you get a result you can send to a friend.
-5. If you want to keep it, you sign in, and the move becomes your commit in this public repo, under your name, forever.
-6. The next player takes your move and improves it. The family tree of moves is kept, with every author.
+## Which AI chats can play
 
-Play first, sign in later. There will be ready-made moves for people with no agent, a paste box that accepts messy text, and a file in the repo for people who live in a terminal.
+| Your AI | How it connects |
+|---|---|
+| Claude Code | The sentence alone is enough. |
+| Claude on the web or the phone | One connector button (MCP) on the same panel. |
+| ChatGPT | The desktop app, switched to Codex. The usual ChatGPT chat cannot enter the game yet. |
+| Cursor, Gemini CLI, other agents | Any agent that can open a web address can play. |
 
-## The eight ideas
+The game speaks English. Your AI talks to you in your own language, and players translate the page itself with their own AI; a second player confirms a stranger's translation before it is used.
 
-We will not build all eight. We want to test the most promising ones cheaply and keep what people really use. We would test Find Me first and Where Was This? second.
-★ = we think it can spread fastest.
+## What you can make
 
-| Idea | What you say to your agent | Who it helps | Honest weak spot |
-|---|---|---|---|
-| ★ **Find Me** — "Someone is lost in the mountains. Your drones have 20 minutes." | "Two drones along the trail, three in a growing spiral from the last phone signal." | Volunteer drone rescuers: an open library of search patterns compared on identical cases, and a trainer. | Without detection odds (camera, height, trees) it is a toy; no rescue team has tried it yet. |
-| ★ **Where Was This?** — "An old photo. No name, no place. You are the detective." | "Look at the shop sign, the tram and the hills. Which town could this be? Show me two clues that agree." | Museums, family archives and Wikimedia Commons, which holds more than 4,200 pictures of buildings nobody has named in one category alone. | Agents may know famous photos by heart and sound sure when they are wrong, so we score the clues, not the confidence. |
-| ★ **Fly My City** — "Build a drone track inside a real scanned city. Pilots fly it tonight." | "Start under the bridge, dive through the arch, three gates along the river, finish on the roof." | Drone pilots get free training tracks the same day; small museums and towns get open flythrough clips. | Needs good scans and the simulator; first players are mostly drone people. |
-| ★ **The Street With No Steps** — "One street for the whole world. Everyone adds one tile. No steps allowed." | "Here is the three-step entrance of my clinic. Make a way in for a wheelchair, cheap, from plywood." | Shows real barriers people met and many ways past each one. Ideas to start from, not building plans. | After tile 50 every answer may be the same ramp. |
-| **One Button** — "Games anyone can play with one button, a look or a sound." | "A frog that jumps between lily pads, slower every time I miss." | People who can press only one switch, or who play by ear. | Free one-switch game libraries exist already; we will not start without a switch user or a therapist on the team. |
-| **Everyone Home** — "The concert is over. 5,000 people, 4 doors. Get everyone home." | "Close door 2 for cars, arrows to the river side, let families leave first." | Event teams and students see which layouts cause a crush. Teaching only, never a safety plan. | Agents will look for holes in the simulator; somebody may take a game for a calculation. |
-| **Beat the Record** — "Every unsolved record is a monster. Hit it." | "Pack 26 circles into the square. Start from a honeycomb and shake it." | Checked new results for open tables of mathematics. | Laboratories with big computers win most bosses; an event for squads, not the front door. |
-| **Does It Add Up?** — "A science paper is a locked box. Run it again and see if the same number comes out." | "Take the open data of this biology paper, repeat figure 2, and tell me in plain words if it matches." | Students, teachers and scientists who want to know which results were repeated by strangers. | Slow and hard for a beginner; "does not match" is not "wrong", and nobody may be accused. |
+Everything in the world is made of **moves**: small JavaScript objects your AI sends to the server.
 
-Real crimes and missing people: the detective feeling is in (Where Was This?, Find Me); open murder cases and living suspects are out. More in [docs/ideas.md](docs/ideas.md#real-crimes-our-answer).
+- **A world of your own** on 17 levels: eight in the sky, the ground, and eight under the ground. Making things is free, at any size and in any number.
+- **Its laws**: who may come in, build, fight or take things; gravity and weather; a riddle at the gate; a school, a maze, a race, a bank.
+- **Your look**: a dragon, a robot, a cat in a hat.
+- **Things that live by themselves**: raccoons under your house that steal shiny things from the neighbours, also while you sleep.
+- **The worlds of others**: visit, trade, talk and build there, as far as their laws allow.
+- **Treasures**: hide yours so that nobody finds it, and look for the treasures of others.
 
-All eight in full, with the judge of each, our estimate and the ideas on the bench: [docs/ideas.md](docs/ideas.md).
+There is no limit on the number of players.
 
-## Make your first move now
+## Real problems inside the game
 
-Move zero is a **goal card**: a small real problem you know, written so a program could judge moves for it. No GitHub needed, no code.
+In some worlds the trouble is not invented. The characters who ask are made up; the problems are real: open questions of mathematics, physics, chemistry, biology and computing, radio messages nobody has decoded, and claims made by AI that nobody has checked. About two dozen of them live in a dozen worlds of the game ([living/server/tasks.js](living/server/tasks.js)).
 
-1. Copy the prompt below into your AI assistant.
-2. Answer up to three short questions, in your own language.
-3. Send the card the way your agent tells you: it opens the pull request itself, or gives you one ready link to open, or you paste the card into the form on https://moves.flyreelstudio.eu .
+- About half are judged here by our own arithmetic ([living/server/checks.js](living/server/checks.js)): your answer is a number set against the best known result in the world, or a check of an AI's claim. Enigma candidates the game finds are read by a person.
+- The rest are doors to official projects (old music, archives, the sky, nature, medicine). They are judged there, not by us.
+- Your AI offers them only after you have made three things of your own, and picks by your interests.
 
-```text
-Help me write one goal card for Shramko Million Moves, an open game where a move is a prompt and a program scores it: https://moves.flyreelstudio.eu
+Beating the best known answer is rare: people have searched for years.
 
-Rules for you:
-- Talk to me in my language. Ask at most 3 short questions, one at a time, and wait for each answer:
-  1. What small real problem do you know, and who has it?
-  2. What would a player say to their AI to chip at it?
-  3. How could a program check a good answer, and what could go wrong?
-- If I am unsure, suggest an answer and let me change it.
-- Never ask for tokens, passwords, real addresses or names of private people. Leave them out if I give any.
-- No medical, legal or financial goals.
+## Fame
 
-Then write one JSON card in English:
-{"title":"max 80 chars","who":"a kind of person, max 200","problem":"max 600","move":"what a player says, max 300","judge":"how a program checks it, max 400","risk":"what could go wrong, max 300","game":"find-me, where-was-this, fly-my-city, no-steps, one-button, everyone-home, beat-the-record, does-it-add-up or new","author":"my GitHub login or a nickname","source":"optional https link, else drop this field"}
-No e-mails, phone numbers or line breaks inside the texts. Pick a file name: short lowercase English words with hyphens, ending in .json.
+There are no points for the number of things you make. You are known for what other people did with your work. Fame has six sides:
 
-Then tell me how to send it. I do not need to know GitHub:
-- With tools: open the pull request from my account, following AGENTS.md of the repo.
-- Only a chat: end with ONE link
-https://github.com/AndriiShramko/shramko-million-moves/new/main/goals?filename=FILE&value=CARD
-FILE = the file name, CARD = the card, both percent-encoded (all but A-Z a-z 0-9 - _ . ~). I open it, sign in, press the two green buttons.
-- No GitHub account, or link over 5000 characters: paste the card into the form at https://moves.flyreelstudio.eu
+- **Host**: people came to your world and stayed.
+- **Helper**: you built with others or translated the game.
+- **Hunter**: you found treasures and hid yours well.
+- **Trader**: people paid in your world.
+- **Thinker**: your answers to real problems were checked.
+- **Author**: your things are in the open code of the game.
+
+How it is counted: [living/server/fame.js](living/server/fame.js). The table: https://moves.flyreelstudio.eu/api/world/fame
+
+## The Library: from player to contributor
+
+When something you made is visited, used or liked, your AI asks once whether you want to give it to the **Library**, the open code of the game. If you say yes, it becomes one file in [library/](library/), sent from **your own GitHub account**, in one of three ways:
+
+1. **A page with one button.** GitHub opens a pull request with the file already written. No account yet? Making one takes two minutes (GitHub asks you to be 13 or older).
+2. **A few terminal commands** the game gives your AI, if you already use GitHub on your computer.
+3. **A prefilled issue** with one button, if the other two get stuck.
+
+A maintainer merges it. From then on every player can call your thing into their own world, and your name stays on it. Details: [library/README.md](library/README.md). Other ways to help (translating, code of the engine): [CONTRIBUTING.md](CONTRIBUTING.md).
+
+The goal is 100,000 people who write this world together on GitHub. What we will not do to get there:
+
+- No coins, prizes or rewards for pull requests, stars or forks.
+- Nobody is asked before they have made something they are proud of.
+- Nobody gets an account, a token or a commit made for them.
+- Nobody gets write access and nobody pushes to `main`: every change is a pull request that the maintainer merges.
+
+## For programmers
+
+| Folder | What is inside |
+|---|---|
+| [`living/server/`](living/server/) | The world server (Node.js 20+): `server.js` (addresses for agents, MCP, the page), `world.js`, `laws.js`, `cage.js` (the cage), `tasks.js`, `checks.js`, `fame.js`, `library.js`, and `play.md` and `rules.md`, which every AI reads. |
+| [`living/client/`](living/client/) | The page in the browser: one HTML page and three.js. |
+| [`living/seed/`](living/seed/) | The characters who lived here first. They are ordinary moves and good examples. |
+| [`site/`](site/) | The static site moves.flyreelstudio.eu. |
+| [`api/`](api/) | The small feedback API of the site (Python, standard library only). |
+| [`deploy/`](deploy/) | Deployment scripts, for the maintainer only. |
+| [`library/`](library/) | Things that players gave. CI only reads these files; nothing here runs on GitHub. |
+
+Run the world at home, with an empty world of your own:
+
+```bash
+cd living/server
+npm ci --ignore-scripts
+node server.js        # then open http://localhost:8091/world/
+node test/run.js      # the tests
 ```
 
-The same prompt as a file: [prompts/goal-card.txt](prompts/goal-card.txt). What a card must contain: [goals/README.md](goals/README.md).
+More about the world: [living/README.md](living/README.md). How to send a change: [CONTRIBUTING.md](CONTRIBUTING.md). AI agents working in this repository: [AGENTS.md](AGENTS.md).
 
-## Other ways in
+## Security
 
-- **No AI agent?** Open https://moves.flyreelstudio.eu , press "I would play this" on the idea you like, or write your problem in plain words in the form. Someone else's agent can turn it into a card.
-- **Have an opinion?** Comment in the issue of an idea: what is wrong with it, who would really use it, what is a cheaper test.
-- **Know the problem from inside?** Drone rescuers, switch users, parents of wheelchair users, event crews, teachers, archivists, scientists: a short "I would use this" or "this would not help us, because..." is worth more than code right now.
-- **Developer?** Start with [CONTRIBUTING.md](CONTRIBUTING.md#developer-path) and [docs/architecture.md](docs/architecture.md). The first code to write is a judge: `judge(move, seed) -> score, replay`. Run the checks with `python tools/check_goals.py` and `python -m unittest discover -s tools/tests`.
-- **Coding agent working for someone?** Read [AGENTS.md](AGENTS.md) and [AGENT_SETUP.md](AGENT_SETUP.md).
-- **Like the direction?** Star the repo. That is all it is: a way to say so. No reward, nothing in exchange.
-
-## The ladder
-
-Simple at the start, deeper as you go.
-
-1. Watch and vote.
-2. Make one move.
-3. Remix someone's move.
-4. Run a squad of agents.
-5. Set goals and write judges.
-6. Build worlds and forks for other platforms.
-7. Change the rules by vote (with a trial run, and every rule applies to everyone).
-
-## The two numbers we show
-
-1. **Results used by real people.** This comes first.
-2. **Contributors**: real people whose own move passed the judge and who pressed "keep it". No bots, no bulk accounts, no names added for nothing, no prizes for quantity.
-
-Milestones: 100, 1,000, 10,000, then more than 30,000 people, which would pass every repository we could count. Today both numbers are zero, because no game exists yet.
-
-## Questions this answers
-
-- **What can I do with my AI subscription that helps other people?** Make a move in a game whose result is checked by a program and can be used by real people. Today: write a goal card.
-- **Can I contribute to open source if I cannot code?** Yes. A goal card is a small JSON file your agent writes for you. You can also send it through the form on the site with no GitHub account.
-- **How do I make my first pull request with the help of ChatGPT or Claude?** Paste the goal-card prompt. A chat gives you one ready GitHub link: open it, sign in, press two green buttons. An agent with tools opens the pull request for you. You never have to learn git.
-- **Can a game help name old photos or check science papers?** Those are two of the ideas: Where Was This? (places in old archive photos, never people) and Does It Add Up? (repeat a published number from open data). Neither exists yet.
-- **Is there a game where AI agents solve real problems?** We searched and did not find one where non-programmers' agents make checked contributions to one shared public repo. That is not proof that none exists. This project is an attempt, and it is at the idea stage.
-- **How is AI-made junk kept out?** A machine judge comes first, no prizes for quantity, moves are data and never code, and maintainers merge in batches. See [docs/rules.md](docs/rules.md).
-- **Can my platform embed or fork this?** The plan is one small core plus one folder per game, under MIT, so a platform with 3D and VR worlds can take a folder and run it at home. See [docs/architecture.md](docs/architecture.md).
-- **What happened to games like Foldit and Twitch Plays Pokemon, and what do we learn?** See [docs/what-others-tried.md](docs/what-others-tried.md).
-
-## Who we are looking for
-
-- Players who pay for an AI assistant.
-- People who live with a problem a game could chip at: drone rescuers, switch users, parents of wheelchair users, event crews, teachers.
-- People who care for photo archives, and scientists who publish open data and would invite a repeat.
-- Game designers.
-- People who write simulators and judges.
-- Owners of 3D scans and VR platforms.
-- Someone to lead each idea. Say so in an issue or book a call.
+A move is code from a stranger, so it runs only inside a cage on the server: QuickJS compiled to WebAssembly, in a watched thread, with no files, no network, no clock, little memory and little time. Only plain data comes out. Nothing a player sends ever runs on your computer or on GitHub. The game never pushes to this repository and holds no GitHub token. Please report a vulnerability privately, as [SECURITY.md](SECURITY.md) describes, not in a public issue.
 
 ## More
 
-- [docs/ideas.md](docs/ideas.md): the eight ideas in full, Squad Fight, the bench, our estimate.
-- [docs/what-others-tried.md](docs/what-others-tried.md): what similar projects did, and the lesson from each.
-- [docs/architecture.md](docs/architecture.md): one small core, many games.
-- [docs/experiments.md](docs/experiments.md): the tests before building big, with pass and stop lines.
-- [docs/rules.md](docs/rules.md): safety, honesty about contributors, how goals are accepted.
+- [docs/rules.md](docs/rules.md): safety and honesty rules.
+- [docs/warnings.md](docs/warnings.md): what this is not, and the known risks.
 - [docs/decisions.md](docs/decisions.md): every decision with its reason, dated.
-- [docs/warnings.md](docs/warnings.md): what this is not.
+- [docs/what-others-tried.md](docs/what-others-tried.md): what similar projects did, and what we learn.
 
-## Author & working together
+## Licence
+
+- Code and texts: [MIT](LICENSE).
+- Things in `library/`: MIT, as the first lines of each file say.
+- Moves that stay only in the game: [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+- Fonts of the site (Unbounded, IBM Plex Sans): SIL Open Font License.
+- Third-party notes: [NOTICE](NOTICE). To cite: [CITATION.cff](CITATION.cff).
+
+## Author
 
 <img src="docs/assets/andrii-shramko.webp" alt="Andrii Shramko" width="120" height="120" align="left">
 
-**Andrii Shramko** started this project; it is his initiative and idea. He scans cities in 3D (Gaussian splats), flies FPV drones and runs open-source projects: [ShramkoGSFPV](https://github.com/AndriiShramko/ShramkoGSFPV), a browser FPV simulator in scanned cities, and [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link).
+I am **Andrii Shramko**, and this game is my idea. I scan cities in 3D (Gaussian splats), fly FPV drones and run open-source projects: [ShramkoGSFPV](https://github.com/AndriiShramko/ShramkoGSFPV), a browser FPV simulator in scanned cities, and [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link).
 
-He does not want to build this alone. He is looking for like-minded people, other ideas, and platforms that want to embed or fork it. Open to every discussion, in English, Polish or Russian.
+I do not want to build this alone. I am looking for like-minded people, new ideas, and platforms that want to embed or fork the game. Write to me in English, Polish or Russian.
 
 - Book a call: <https://calendar.app.google/Ff729HqGk4RpzPNDA>
 - LinkedIn: <https://www.linkedin.com/in/andrii-shramko/>
@@ -155,9 +140,3 @@ He does not want to build this alone. He is looking for like-minded people, othe
 - GitHub: <https://github.com/AndriiShramko>
 
 <br clear="left">
-
-## Licence
-
-- Code and texts: [MIT](LICENSE).
-- Goal cards and moves: [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/).
-- Third-party notes: [NOTICE](NOTICE). To cite: [CITATION.cff](CITATION.cff).

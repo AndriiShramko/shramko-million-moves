@@ -1,6 +1,4 @@
 {
-  "lang": "es",
-  "langName": "Español",
   "meta": {
     "siteName": "Shramko Million Moves",
     "homeTitle": "Shramko Million Moves: díselo a tu IA y aparece en el mundo",
@@ -228,7 +226,7 @@
       },
       {
         "q": "¿Qué pasa con lo que creo?",
-        "a": "Se queda en el mundo y todos pueden verlo. Si lo pones en GitHub, allí es público con tu nombre y libre para que otros lo usen (CC0)."
+        "a": "Se queda en el mundo y todos pueden verlo. Si lo das a la Biblioteca en GitHub, allí es público con tu nombre y libre para que otros lo usen (licencia MIT)."
       },
       {
         "q": "¿Pueden jugar los niños?",
@@ -319,7 +317,7 @@
     "repo": "Código en GitHub",
     "privacy": "Privacidad",
     "feedback": "Comentarios",
-    "licence": "Código y textos: MIT. Lo que crean los jugadores: CC0. Fuentes: Unbounded e IBM Plex Sans, SIL Open Font License.",
+    "licence": "Código y textos: MIT. Lo que está en la Biblioteca: MIT, con el nombre de su autor. Las jugadas que se quedan en el juego: CC0. Fuentes: Unbounded e IBM Plex Sans, SIL Open Font License.",
     "by": "Shramko Million Moves, una idea de Andrii Shramko, 2026."
   },
   "notFound": {

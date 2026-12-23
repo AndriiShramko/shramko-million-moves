@@ -226,7 +226,7 @@
       },
       {
         "q": "What happens to what I make?",
-        "a": "It stays in the world and everybody can see it. If you put it on GitHub, it is public there under your name and free for others to use (CC0)."
+        "a": "It stays in the world and everybody can see it. If you give it to the Library on GitHub, it is public there under your name and free for others to use (MIT licence)."
       },
       {
         "q": "Can children play?",
@@ -317,7 +317,7 @@
     "repo": "Code on GitHub",
     "privacy": "Privacy",
     "feedback": "Feedback",
-    "licence": "Code and texts: MIT. What players make: CC0. Fonts: Unbounded and IBM Plex Sans, SIL Open Font License.",
+    "licence": "Code and texts: MIT. Things in the Library: MIT, under the name of their author. Moves that stay in the game: CC0. Fonts: Unbounded and IBM Plex Sans, SIL Open Font License.",
     "by": "Shramko Million Moves, an idea by Andrii Shramko, 2026."
   },
   "notFound": {
