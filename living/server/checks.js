@@ -1,0 +1,323 @@
+// The judges of the real tasks: numbers in, { score, ... } or { error } out. No code of a player runs here, so nobody can cheat or harm.
+// The slowest one needs about 0.1 s. Tests with known good and broken answers: test/checks.js
+'use strict';
+
+const isArr = Array.isArray;
+const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+const vec = (p, n) => isArr(p) && p.length === n && p.every((v) => Number.isFinite(v) && Math.abs(v) < 1e9);
+const points = (a, min, max, dim) => isArr(a) && a.length >= min && a.length <= max && a.every((p) => vec(p, dim));
+
+// 1. LABS: a string of +1 / -1 (or 0 / 1). Energy E = sum over shifts k of (sum s[i]s[i+k])^2. Smaller E is better; merit F = N^2 / 2E.
+const LABS_BEST = { 101: 578, 121: 844, 141: 1126, 201: 2220, 241: 3600, 303: 6335 };
+function labs(b) {
+  const s = b && b.s;
+  if (typeof s !== 'string' || !/^[01]{3,600}$/.test(s)) return { error: 'Send s: a string of 0 and 1, 3 to 600 long.' };
+  const n = s.length, x = Int8Array.from(s, (c) => (c === '1' ? 1 : -1));
+  let E = 0;
+  for (let k = 1; k < n; k++) { let c = 0; for (let i = 0; i + k < n; i++) c += x[i] * x[i + k]; E += c * c; }
+  return { score: n * n / (2 * E), energy: E, n, best: LABS_BEST[n] || null };
+}
+
+// 2. Thomson: n charges on a sphere. Points are pushed onto the unit sphere; energy = sum 1/distance. Smaller is better.
+const THOMSON_BEST = { 12: 49.165253058, 32: 412.261274651, 100: 4448.350634331, 200: 18438.842717530, 282: 37147.294418462, 470: 104822.886324279 };
+function thomson(b) {
+  const p = b && b.points;
+  if (!points(p, 2, 500, 3)) return { error: 'Send points: 2 to 500 triples [x, y, z].' };
+  const q = [];
+  for (const v of p) { const r = Math.hypot(v[0], v[1], v[2]); if (!(r > 1e-9)) return { error: 'A point stands in the middle of the sphere.' }; q.push(v[0] / r, v[1] / r, v[2] / r); }
+  const n = p.length; let E = 0;
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    const d = Math.hypot(q[3 * i] - q[3 * j], q[3 * i + 1] - q[3 * j + 1], q[3 * i + 2] - q[3 * j + 2]);
+    if (!(d > 1e-9)) return { error: 'Two charges stand on the same spot.' };
+    E += 1 / d;
+  }
+  return { score: E, n, best: THOMSON_BEST[n] || null };
+}
+
+// 3. Lennard-Jones cluster: energy = sum 4 (r^-12 - r^-6). Smaller (more negative) is better.
+const LJ_BEST = { 13: -44.326801, 23: -92.844472, 38: null, 77: -409.083517, 98: -543.665361 };
+function lennardJones(b) {
+  const p = b && b.points;
+  if (!points(p, 2, 149, 3)) return { error: 'Send points: 2 to 149 triples [x, y, z] in units of sigma.' };
+  const n = p.length; let E = 0;
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    const r2 = (p[i][0] - p[j][0]) ** 2 + (p[i][1] - p[j][1]) ** 2 + (p[i][2] - p[j][2]) ** 2;
+    if (!(r2 > 0.25)) return { error: 'Two atoms are inside each other (closer than 0.5 sigma).' };
+    const s6 = 1 / (r2 * r2 * r2); E += 4 * (s6 * s6 - s6);
+  }
+  return { score: E, n, best: LJ_BEST[n] || null };
+}
+
+// 4. HP protein on the square lattice. moves: string of U D L R, length n-1. Energy = -(number of H-H neighbours not next in the chain).
+const HP = {
+  'S1-1': ['HPHPPHHPHPPHPHHPPHPH', -9],
+  'S1-7': ['PPHHHPHHHHHHHHPPPHHHHHHHHHHPHPPPHHHHHHHHHHHHPPPPHHHHHHPHHPHP', -36],
+  'S1-8': ['HHHHHHHHHHHHPHPHPPHHPPHHPPHPPHHPPHHPPHPPHHPPHHPPHPHPHHHHHHHHHHHH', -42],
+  'S1-9': ['HHHHPPPPHHHHHHHHHHHHPPPPPPHHHHHHHHHHHHPPPHHHHHHHHHHHHPPPHHHHHHHHHHHHPPPHPPHHPPHHPPHPH', -53],
+  'S1-10': ['PPPHHPPHHHHPPHHHPHHPHHPHHHHPPPPPPPPHHHHHHPPHHHHHHPPPPPPPPPHPHHPHHHHHHHHHHHPPHHHPHHPHPPHPHHHPPPPPPHHH', -50],
+};
+function hpFold(b) {
+  const id = String(b && b.id), m = b && b.moves;
+  if (!Object.prototype.hasOwnProperty.call(HP, id)) return { error: 'id is one of ' + Object.keys(HP).join(', ') };
+  const [seq, best] = HP[id];
+  if (typeof m !== 'string' || m.length !== seq.length - 1 || /[^UDLR]/.test(m)) return { error: `Send moves: ${seq.length - 1} letters U D L R.` };
+  const at = new Map([['0,0', 0]]), pos = [[0, 0]];
+  const D = { U: [0, 1], D: [0, -1], L: [-1, 0], R: [1, 0] };
+  for (let i = 0; i < m.length; i++) {
+    const x = pos[i][0] + D[m[i]][0], y = pos[i][1] + D[m[i]][1], k = x + ',' + y;
+    if (at.has(k)) return { error: `The chain crosses itself at bead ${i + 1}.` };
+    at.set(k, i + 1); pos.push([x, y]);
+  }
+  let E = 0;
+  for (let i = 0; i < seq.length; i++) if (seq[i] === 'H') for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+    const j = at.get((pos[i][0] + dx) + ',' + (pos[i][1] + dy));
+    if (j !== undefined && j > i + 1 && seq[j] === 'H') E--;
+  }
+  return { score: E, n: seq.length, best };
+}
+
+// 5 and 6. Enigma (Wehrmacht I and naval M4). The player sends a key; the server deciphers its own stored ciphertext.
+const WHEELS = { 1: ['EKMFLGDQVZNTOWYHXUSPAIBRCJ', 'Q'], 2: ['AJDKSIRUXBLHWTMCQGZNPYFVOE', 'E'], 3: ['BDFHJLCPRTXVZNYEIWGAKMUSQO', 'V'],
+  4: ['ESOVPZJAYQUIRHXLNFTGKDCMWB', 'J'], 5: ['VZBRGITYUPSDNHLXAWMJQOFECK', 'Z'], 6: ['JPGVOUMFYQBENHZRDKASXLICTW', 'ZM'],
+  7: ['NZJHGRCXMYSWBOUFAIVLPEKQDT', 'ZM'], 8: ['FKQHTLXOCBJSPDZRAMEWNIUYGV', 'ZM'] };
+const GREEK = { beta: 'LEYJVCNIXWPBQMDRTAKZGFUHOS', gamma: 'FSOKANUERHMBTIYCXLQZPGVWJD' };
+const REFL = { B: 'YRUHQSLDPXNGOKMIEBFZCWVJAT', C: 'FVPJIAOYEDRZXWGCTKUQSBNMHL', Bthin: 'ENKQAUYWJICOPBLMDXZVFTHRGS', Cthin: 'RDOBJNTKVEHMLFCWZAXGYIPSUQ' };
+const MESSAGES = require('./facts/enigma.json').messages; // the radio messages have a licence of their own, it stands in that file
+const code = (c) => c.charCodeAt(0) - 65;
+const table = (s) => Int8Array.from(s, code);
+const inverse = (t) => { const r = new Int8Array(26); for (let i = 0; i < 26; i++) r[t[i]] = i; return r; };
+function machine(key, m4) {
+  const three = (a) => typeof a === 'string' && /^[A-Z]+$/.test(a) && a.length === (m4 ? 4 : 3);
+  if (!key || !isArr(key.wheels) || key.wheels.length !== 3 || !key.wheels.every((w) => int(w, 1, m4 ? 8 : 5)) || new Set(key.wheels).size !== 3) return { error: 'wheels: three different numbers, left to right.' };
+  if (!three(key.rings) || !three(key.start)) return { error: `rings and start: ${m4 ? 4 : 3} letters A-Z each.` };
+  const refl = REFL[m4 ? key.reflector + 'thin' : key.reflector];
+  if (!refl) return { error: 'reflector: B or C.' };
+  if (m4 && !GREEK[key.greek]) return { error: 'greek: beta or gamma.' };
+  const plug = Int8Array.from({ length: 26 }, (_, i) => i);
+  const pairs = key.plugs || [];
+  if (!isArr(pairs) || pairs.length > 13) return { error: 'plugs: up to 13 pairs like "AC".' };
+  for (const p of pairs) {
+    if (typeof p !== 'string' || !/^[A-Z]{2}$/.test(p) || p[0] === p[1] || plug[code(p[0])] !== code(p[0]) || plug[code(p[1])] !== code(p[1])) return { error: 'plugs: two different letters in a pair, each letter once.' };
+    plug[code(p[0])] = code(p[1]); plug[code(p[1])] = code(p[0]);
+  }
+  const W = key.wheels.map((w) => { const f = table(WHEELS[w][0]); return { f, b: inverse(f), notch: [...WHEELS[w][1]].map(code) }; });
+  if (m4) { const f = table(GREEK[key.greek]); W.unshift({ f, b: inverse(f), notch: [] }); }
+  const ring = [...key.rings].map(code), pos = [...key.start].map(code), U = table(refl), o = m4 ? 1 : 0;
+  return { run(text) {
+    let out = '';
+    for (let n = 0; n < text.length; n++) {
+      const L = o, M = o + 1, R = o + 2;
+      if (W[M].notch.includes(pos[M])) { pos[M] = (pos[M] + 1) % 26; pos[L] = (pos[L] + 1) % 26; } else if (W[R].notch.includes(pos[R])) pos[M] = (pos[M] + 1) % 26;
+      pos[R] = (pos[R] + 1) % 26;
+      let c = plug[code(text[n])];
+      for (let i = W.length - 1; i >= 0; i--) { const s = (pos[i] - ring[i] + 26) % 26; c = (W[i].f[(c + s) % 26] - s + 26) % 26; }
+      c = U[c];
+      for (let i = 0; i < W.length; i++) { const s = (pos[i] - ring[i] + 26) % 26; c = (W[i].b[(c + s) % 26] - s + 26) % 26; }
+      out += String.fromCharCode(65 + plug[c]);
+    }
+    return out;
+  } };
+}
+// How German is a text: share of its letters covered by common words of German army radio (greedy best cover). Random letters give under 0.1.
+const GERMAN = ('AAN ABSCHNITT ABTEILUNG ALLE ANGABE ANGRIFF ANTWORT ARTILLERIE AUF AUS BEFEHL BEFINDE BEI BIS BITTE BTTE BRIGADE BRUECKE DAS DEM DEN DER DES DIE DIVISION DORF EIN EINE EINS ' +
+  'FEIND FERNSPRECH FUER FUNK FUNKSPRUCH FUNKANTWORT GEGEN GEZ GRUPPE HAUPTSTRASSE HEUTE HIER IST KEIN KOMPANIE KOLONNE KORPS LAGE MARSCH MARSQ MELDUNG MIQ MIT MORGEN NACH NACHSCHUB NEUE NICHT NORD ' +
+  'NULL ODER OST PUNKT QUARTIER RAUM REGIMENT RICHTUNG SIND SOFORT SPRIT STAB STANDORT STELLUNG STRASSE SUED SWEI DREI VIER FUENF SEQS SIEBEN AQT NEUN UHR UND VON VOR WEG WEGES WEST ZUG ZUM ZUR ZURUEQ UBOOT QUADRAT KURS SCHIFF MARINE HAFEN')
+  .split(' ').filter((w) => w.length >= 3);
+function germanness(t) {
+  const best = new Int32Array(t.length + 1);
+  for (let i = t.length - 1; i >= 0; i--) {
+    best[i] = best[i + 1] + (t[i] === 'X' && i > 0 && best[i + 1] > 0 ? 1 : 0);
+    for (const w of GERMAN) if (t.startsWith(w, i)) best[i] = Math.max(best[i], w.length + best[i + w.length]);
+  }
+  return best[0] / t.length;
+}
+function enigma(b) {
+  const id = String(b && b.message);
+  if (!Object.prototype.hasOwnProperty.call(MESSAGES, id)) return { error: 'message is one of ' + Object.keys(MESSAGES).join(', ') };
+  const M = MESSAGES[id], m = machine(b.key, M.m4);
+  if (m.error) return m;
+  const plain = m.run(M.text), score = germanness(plain);
+  // a high score is only a candidate: a person or the owner of the message must read it
+  return { score, plain, candidate: score >= 0.4, state: M.state };
+}
+
+// 7. Kissing number: integer vectors (numbers or digit strings) in dimension d. All angles between them must be 60 degrees or more. Score = how many.
+const KISS_BEST = { 3: 12, 4: 24, 8: 240, 11: 593, 12: 840 }; // 11: 604 is claimed (arXiv 2606.10402)
+function kissing(b) {
+  const p = b && b.points;
+  if (!isArr(p) || p.length < 2 || p.length > 900 || !isArr(p[0])) return { error: 'Send points: 2 to 900 vectors of whole numbers.' };
+  const d = p[0].length, n = p.length;
+  if (!int(d, 3, 24)) return { error: 'Dimension 3 to 24.' };
+  const f = new Float64Array(n * d), norm = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    if (!isArr(p[i]) || p[i].length !== d) return { error: `Vector ${i} has another length.` };
+    for (let k = 0; k < d; k++) {
+      const v = p[i][k];
+      if (!((typeof v === 'number' && Number.isSafeInteger(v)) || (typeof v === 'string' && /^-?\d{1,30}$/.test(v)))) return { error: 'Only whole numbers (large ones as strings).' };
+      f[i * d + k] = Number(v); norm[i] += f[i * d + k] ** 2;
+    }
+    if (!(norm[i] > 0)) return { error: `Vector ${i} is zero.` };
+  }
+  let big = null, hard = 0;
+  const B = (i) => (big || (big = []))[i] || (big[i] = p[i].map((v) => BigInt(v)));
+  const dot = (x, y) => x.reduce((s, v, k) => s + v * y[k], 0n);
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    let s = 0; for (let k = 0; k < d; k++) s += f[i * d + k] * f[j * d + k];
+    const c = s / Math.sqrt(norm[i] * norm[j]);
+    if (c < 0.5 - 1e-10) continue;
+    if (c > 0.5 + 1e-10) return { error: `Vectors ${i} and ${j} are closer than 60 degrees.` };
+    if (++hard > 12000) return { error: 'Too many touching pairs to check exactly.' };
+    const u = B(i), v = B(j), uv = dot(u, v);
+    if (uv > 0n && 4n * uv * uv > dot(u, u) * dot(v, v)) return { error: `Vectors ${i} and ${j} are closer than 60 degrees (exact arithmetic).` };
+  }
+  return { score: n, dimension: d, best: KISS_BEST[d] || null };
+}
+
+// 8. Hadamard matrix: n rows, each a string of + and -. Every two rows must agree in exactly half of the places.
+function hadamard(b) {
+  const rows = b && b.rows;
+  if (!isArr(rows) || rows.length < 4 || rows.length > 1004 || rows.length % 4) return { error: 'Send rows: a multiple of 4, up to 1004.' };
+  const n = rows.length, w = Math.ceil(n / 32), bits = new Uint32Array(n * w);
+  for (let i = 0; i < n; i++) {
+    const r = rows[i];
+    if (typeof r !== 'string' || r.length !== n || /[^+-]/.test(r)) return { error: `Row ${i} must have ${n} signs + or -.` };
+    for (let j = 0; j < n; j++) if (r[j] === '+') bits[i * w + (j >>> 5)] |= 1 << (j & 31);
+  }
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    let diff = 0;
+    for (let k = 0; k < w; k++) { let v = bits[i * w + k] ^ bits[j * w + k]; v -= (v >>> 1) & 0x55555555; v = (v & 0x33333333) + ((v >>> 2) & 0x33333333); diff += Math.imul((v + (v >>> 4)) & 0x0f0f0f0f, 0x01010101) >>> 24; }
+    if (diff !== n / 2) return { error: `Rows ${i} and ${j} are not at right angles.` };
+  }
+  return { score: n };
+}
+
+// 9. Ramsey: a graph with no r points all joined and no s points all unjoined proves R(r,s) >= n+1. rows: n strings of 0 and 1.
+const RAMSEY_BEST = { '3,13': 61 };
+function ramsey(b) {
+  const r = b && b.r, s = b && b.s, rows = b && b.rows;
+  if (!int(r, 3, 4) || !int(s, 3, 14)) return { error: 'r is 3 or 4, s is 3 to 14.' };
+  if (!isArr(rows) || rows.length < 2 || rows.length > 64) return { error: 'Send rows: 2 to 64 strings of 0 and 1.' };
+  const n = rows.length;
+  for (let i = 0; i < n; i++) if (typeof rows[i] !== 'string' || rows[i].length !== n || /[^01]/.test(rows[i])) return { error: `Row ${i} must have ${n} figures 0 or 1.` };
+  // sets of vertices are two 32-bit words (low, high)
+  const AL = new Int32Array(n), AH = new Int32Array(n), NL = new Int32Array(n), NH = new Int32Array(n);
+  const allL = n >= 32 ? -1 : (1 << n) - 1, allH = n > 32 ? (n >= 64 ? -1 : (1 << (n - 32)) - 1) : 0;
+  const bit = (L, H, v) => (v < 32 ? [L | (1 << v), H] : [L, H | (1 << (v - 32))]);
+  for (let i = 0; i < n; i++) {
+    let l = 0, h = 0;
+    for (let j = 0; j < n; j++) { if (rows[i][j] !== rows[j][i] || (i === j && rows[i][j] === '1')) return { error: 'The table must be symmetric with 0 on the diagonal.' }; if (rows[i][j] === '1') [l, h] = bit(l, h, j); }
+    AL[i] = l; AH[i] = h;
+    let sl = 0, sh = 0; [sl, sh] = bit(0, 0, i);
+    NL[i] = allL & ~l & ~sl; NH[i] = allH & ~h & ~sh;
+  }
+  const t0 = Date.now(); let steps = 0, late = false;
+  const tz = (x) => 31 - Math.clz32(x & -x);
+  // is there a clique of size k inside the set (pl, ph) of graph (GL, GH)? greedy colouring gives the bound
+  function clique(GL, GH, pl, ph, k) {
+    if (k === 0) return true;
+    if ((++steps & 4095) === 0 && Date.now() - t0 > 180) late = true;
+    if (late) return false;
+    const ov = [], oc = []; let rl = pl, rh = ph, colour = 0;
+    while (rl | rh) {
+      colour++; let ql = rl, qh = rh;
+      while (ql | qh) {
+        const v = ql ? tz(ql) : 32 + tz(qh);
+        ov.push(v); oc.push(colour);
+        if (v < 32) { rl &= ~(1 << v); ql &= ~(1 << v); } else { rh &= ~(1 << (v - 32)); qh &= ~(1 << (v - 32)); }
+        ql &= ~GL[v]; qh &= ~GH[v];
+      }
+    }
+    for (let i = ov.length - 1; i >= 0; i--) {
+      const v = ov[i]; if (oc[i] < k) return false;
+      if (clique(GL, GH, pl & GL[v], ph & GH[v], k - 1)) return true;
+      if (v < 32) pl &= ~(1 << v); else ph &= ~(1 << (v - 32));
+    }
+    return false;
+  }
+  if (clique(AL, AH, allL, allH, r)) return { error: `There are ${r} points all joined to each other.` };
+  if (clique(NL, NH, allL, allH, s)) return { error: `There are ${s} points with no line between any two.` };
+  if (late) return { error: 'This graph is too large to check here in time.' };
+  return { score: n + 1, r, s, best: RAMSEY_BEST[r + ',' + s] || null };
+}
+
+// 10. Matrix multiplication: U (n*m rows), V (m*p), W (p*n), each with R columns. sum_r U[a][r] V[b][r] W[c][r] must be 1 exactly when a=(i,j), b=(j,k), c=(k,i).
+const TENSOR_BEST = { '2,2,2': 7, '3,3,3': 23, '2,4,5': 32, '3,4,6': 54 };
+function tensor(b) {
+  const { n, m, p, U, V, W } = b || {};
+  if (![n, m, p].every((v) => int(v, 2, 8)) || n * m * p > 200) return { error: 'n, m, p: 2 to 8, n*m*p at most 200.' };
+  const R = isArr(U) && isArr(U[0]) ? U[0].length : 0;
+  if (!int(R, 1, 250)) return { error: 'Send U, V, W with 1 to 250 columns.' };
+  const ok = (M, rows) => isArr(M) && M.length === rows && M.every((x) => vec(x, R) && x.every((v) => Number.isInteger(v * 16)));
+  if (!ok(U, n * m) || !ok(V, m * p) || !ok(W, p * n)) return { error: 'U is (n*m) x R, V is (m*p) x R, W is (p*n) x R; numbers are multiples of 1/16.' };
+  for (let a = 0; a < n * m; a++) for (let c = 0; c < m * p; c++) {
+    const uv = U[a].map((v, r) => v * V[c][r]);
+    for (let d = 0; d < p * n; d++) {
+      let s = 0; for (let r = 0; r < R; r++) s += uv[r] * W[d][r];
+      const want = (a % m === Math.floor(c / p) && c % p === Math.floor(d / n) && d % n === Math.floor(a / m)) ? 1 : 0;
+      if (s !== want) return { error: `The recipe is wrong at entry (${a}, ${c}, ${d}): ${s} instead of ${want}.` };
+    }
+  }
+  return { score: R, best: TENSOR_BEST[[n, m, p].join()] || null };
+}
+
+// 11. Sorting network: comparators [i, j] with i<j. It sorts everything if it sorts every string of 0 and 1. Smaller is better.
+const SORT_BEST = { 17: 71, 18: 77, 19: 85, 20: 91, 21: 99, 22: 106 };
+function sortNet(b) {
+  const n = b && b.n, c = b && b.comparators;
+  if (!int(n, 2, 22)) return { error: 'n is 2 to 22.' };
+  if (!isArr(c) || c.length > 400 || !c.every((x) => isArr(x) && x.length === 2 && int(x[0], 0, n - 1) && int(x[1], 0, n - 1) && x[0] < x[1])) return { error: 'comparators: up to 400 pairs [i, j] with i < j.' };
+  const LOW = [0xaaaaaaaa, 0xcccccccc, 0xf0f0f0f0, 0xff00ff00, 0xffff0000], words = n > 5 ? 2 ** (n - 5) : 1, w = new Int32Array(n);
+  for (let k = 0; k < words; k++) {
+    for (let i = 0; i < n; i++) w[i] = i < 5 ? LOW[i] | 0 : (k >>> (i - 5)) & 1 ? -1 : 0;
+    for (let t = 0; t < c.length; t++) { const i = c[t][0], j = c[t][1], x = w[i], y = w[j]; w[i] = x & y; w[j] = x | y; }
+    for (let i = 0; i + 1 < n; i++) if (w[i] & ~w[i + 1]) return { error: 'The network does not sort every input.' };
+  }
+  return { score: c.length, n, best: SORT_BEST[n] || null };
+}
+
+// 12. Travelling tournament NL16: 16 teams, 30 rounds, everybody meets everybody at home and away. games: [home, away, round].
+// At most 3 home or 3 away games in a row, no return match in the next round. Score = all kilometres (miles) travelled. Smaller is better.
+const NL16 = require('./facts/nl16.json').distance;
+function tournament(b) {
+  const g = b && b.games, n = 16, T = 30;
+  if (!isArr(g) || g.length !== n * (n - 1)) return { error: `Send ${n * (n - 1)} games [home, away, round].` };
+  const plan = Array.from({ length: n }, () => new Array(T).fill(null)), seen = new Set();
+  for (const x of g) {
+    if (!isArr(x) || !int(x[0], 0, n - 1) || !int(x[1], 0, n - 1) || !int(x[2], 0, T - 1) || x[0] === x[1]) return { error: 'A game is [home 0-15, away 0-15, round 0-29].' };
+    const [h, a, s] = x;
+    if (seen.has(h * n + a)) return { error: `The game ${h} - ${a} is there twice.` };
+    seen.add(h * n + a);
+    if (plan[h][s] || plan[a][s]) return { error: `A team plays twice in round ${s}.` };
+    plan[h][s] = [a, true]; plan[a][s] = [h, false];
+  }
+  let total = 0;
+  for (let t = 0; t < n; t++) {
+    let where = t, run = 0, home = null, last = -1;
+    for (let s = 0; s < T; s++) {
+      const [o, isHome] = plan[t][s];
+      run = isHome === home ? run + 1 : 1; home = isHome;
+      if (run > 3) return { error: `Team ${t} plays more than 3 ${isHome ? 'home' : 'away'} games in a row.` };
+      if (o === last) return { error: `Team ${t} meets ${o} twice in a row.` };
+      last = o;
+      const next = isHome ? t : o; total += NL16[where][next]; where = next;
+    }
+    total += NL16[where][t];
+  }
+  return { score: total, best: 271476, lowerBound: 249500 };
+}
+
+// 13. Snake in the box: a path on the corners of an n-dimensional cube that never comes near itself. path: corner numbers. Longer is better.
+const SNAKE_BEST = { 5: 13, 9: 191, 10: 379, 11: 746, 12: 1476, 13: 2932 };
+function snake(b) {
+  const n = b && b.n, p = b && b.path;
+  if (!int(n, 3, 14)) return { error: 'n is 3 to 14.' };
+  if (!isArr(p) || p.length < 2 || p.length > 8000 || !p.every((v) => int(v, 0, 2 ** n - 1))) return { error: 'path: corner numbers from 0 to 2^n - 1.' };
+  const at = new Int32Array(2 ** n).fill(-1);
+  for (let i = 0; i < p.length; i++) { if (at[p[i]] >= 0) return { error: `Corner ${p[i]} is used twice.` }; at[p[i]] = i; }
+  for (let i = 0; i + 1 < p.length; i++) { const d = p[i] ^ p[i + 1]; if (!d || d & (d - 1)) return { error: `Step ${i} does not go along an edge.` }; }
+  for (let i = 0; i < p.length; i++) for (let k = 0; k < n; k++) { const j = at[p[i] ^ (1 << k)]; if (j >= 0 && Math.abs(i - j) > 1) return { error: `The snake touches itself near step ${i}.` }; }
+  return { score: p.length - 1, n, best: SNAKE_BEST[n] || null };
+}
+
+const CHECKS = { labs, thomson, lennardJones, hpFold, enigma, kissing, hadamard, ramsey, tensor, sortNet, tournament, snake };
+module.exports = Object.assign({ CHECKS, machine, germanness, MESSAGES, HP, NL16 }, CHECKS);

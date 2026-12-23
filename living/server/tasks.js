@@ -1,8 +1,9 @@
-// Real problems that nobody on Earth has solved yet. They live in the world as people with a trouble of their own.
-// A task is: who asks, what it is in truth, and check(), our own arithmetic that judges an answer. Answers are numbers,
-// never code, so they cannot cheat or harm. A new task is a new entry in TASKS with its own check and its source.
+// Real problems that nobody on Earth has solved yet, and claims of AI that somebody has to check. They live in the worlds of the game as
+// characters with a trouble; the characters are invented, the problems, their sources and their checks are real. An answer is numbers,
+// never code: the judge is our own arithmetic in checks.js. A task judged outside the game is a door: the game shows the official place
+// and sends nothing there itself. A new task is a new entry in TASKS with its source.
 'use strict';
-const { text, num } = require('./laws.js');
+const { text, num } = require('./laws.js'), C = require('./checks.js');
 
 // n equal circles in the smallest square. The answer is n points (middles of the barrels); their spread and their smallest
 // distance give the size of the barrels in a cellar with the side 1, whatever scale the player used.
@@ -15,36 +16,277 @@ function cellar(n, points) {
 }
 // what the cooper has before anybody helps: barrels in plain rows
 function rows(n) { const k = Math.ceil(Math.sqrt(n)), l = []; for (let i = 0; i < n; i++) l.push([i % k, Math.floor(i / k)]); return l; }
+const arr = Array.isArray, len = (v) => (arr(v) ? v.length : 0);
 
+// world, who: where the task lives and who tells it. fits: hobbies and jobs it suits, the chat picks by them. quick: a first answer in
+// about five minutes. judge: number (a score against the best known), claim (a right answer confirms what an AI claims), filter (a
+// candidate that a person must read), door (judged outside the game). sizes: the best known answer for every size; better: which way.
 const TASKS = {
   cellar: {
-    who: 'Cooper Bartek', title: 'The smallest cellar', check: cellar, start: rows, show: 37, unit: 'radius of one barrel when the side of the cellar is 1; bigger is better',
+    world: 'The Cellar under the Brewery', who: 'Cooper Bartek', field: 'maths', fits: 'maths, puzzles, packing, warehouses, logistics, programming', quick: 1, judge: 'number',
+    title: 'The smallest cellar', check: (b) => cellar(Math.floor(num(b.n, 0)), b.points), size: (b) => Math.floor(num(b.n, 0)), start: rows, show: 37, better: 'more', unit: 'radius of one barrel when the side of the cellar is 1; bigger is better',
     asks: 'I have round barrels and dig a square cellar for them. It must be as small as it can be, digging is hard. How do I place them?',
     truth: 'This is circle packing in a square, an open problem of mathematics: for these numbers of barrels nobody has proven the best way. The numbers to beat are the best ones known in the world, from the table of Eckard Specht.',
+    short: 'how to pack equal circles into the smallest square; for these numbers nobody has proven the best way',
     source: 'http://www.packomania.com/csq/ (read on 2026-12-17, last update there 30-Nov-2026)',
-    // only sizes that the table does not mark as proven
-    best: { 31: .089338333351, 37: .082089766429, 50: .071377103865, 61: .064666268906, 68: .062520077998, 100: .051401071774, 150: .042145465901 },
+    sizes: { 31: .089338333351, 37: .082089766429, 50: .071377103865, 61: .064666268906, 68: .062520077998, 100: .051401071774, 150: .042145465901 }, // only sizes that the table does not mark as proven
     how: 'Body: {"n":37,"points":[[x,y], ... 37 middles of barrels]} in any scale. Write a small program and run it on the player\'s computer: many random starts, push the closest pairs apart, then polish the best one with smaller and smaller steps. Two or three minutes are enough for a good first answer; longer runs get closer to the best in the world.',
   },
+  labs: {
+    world: 'The Laboratory on the Bridge', who: 'Oskar, who writes down every mistake', field: 'physics', fits: 'radio, radar, drones, signals, electronics, programming, puzzles', quick: 1, judge: 'number',
+    title: 'A call without an echo', check: C.labs, size: (b) => len(b.s) || String(b.s || '').length, value: (r) => r.energy, better: 'less', unit: 'energy of the echoes; smaller is better',
+    asks: 'My radio under the bridge hears its own echo from the river. I need a long call of beeps whose echo does not sound like the call itself. Which one?',
+    truth: 'This is the LABS problem (low autocorrelation binary sequences): radar and radio need strings of +1 and -1 whose shifted copies hardly match. For long strings nobody knows the best one; people search with big computers.',
+    short: 'radar needs long strings of plus and minus with weak echoes, and for long strings nobody knows the best one',
+    source: 'https://github.com/borkob/git_labs (table results-2018, the numbers below); newer records for lengths 450 and more: https://arxiv.org/abs/2607.09688',
+    sizes: { 101: 578, 121: 844, 141: 1126, 201: 2220, 241: 3600, 303: 6335 },
+    how: 'Body: {"s":"0110..."}: 0 and 1, one of the lengths below (0 stands for -1). Energy E = the sum over every shift k of (the sum of s[i]*s[i+k]) squared. Method: start from a random string, flip one sign at a time and keep the flip when E falls, restart many times; tabu search is better. A few minutes give a fair answer.',
+  },
+  thomson: {
+    world: 'The Laboratory on the Bridge', who: 'Oskar, who writes down every mistake', field: 'physics', fits: 'physics, chemistry, geodesic domes, football, 3D art, teaching', quick: 1, judge: 'number',
+    title: 'Charges on a ball', check: C.thomson, size: (b) => len(b.points), better: 'less', unit: 'energy (the sum of 1/distance over all pairs); smaller is better',
+    asks: 'I put electric charges on a metal ball and they run apart. Where do they stop, so that they push each other the least?',
+    truth: 'This is the Thomson problem of 1904; it is used to think about electrons and the shells of viruses. For 12 charges the answer is known (an icosahedron); for most other numbers nobody has proven the best layout.',
+    short: 'where charges on a ball settle so that they push each other the least; for most numbers it is not proven',
+    source: 'https://en.wikipedia.org/wiki/Thomson_problem (table of the best known energies)',
+    sizes: { 12: 49.165253058, 32: 412.261274651, 100: 4448.350634331, 200: 18438.842717530, 282: 37147.294418462, 470: 104822.886324279 },
+    how: 'Body: {"points":[[x,y,z], ...]} with one of the numbers of charges below, in any scale: the server puts them onto the ball. Method: random starts, move every charge a little along the push of the others and back onto the ball, polish with smaller steps. 12 is a good first test, its answer is known.',
+  },
+  argon: {
+    world: 'The Laboratory on the Bridge', who: 'Oskar, who writes down every mistake', field: 'chemistry', fits: 'chemistry, physics, materials, programming, teaching', judge: 'number',
+    title: 'A lump of argon', check: C.lennardJones, size: (b) => len(b.points), better: 'less', unit: 'energy; lower (more negative) is better',
+    asks: 'When argon gets very cold, its atoms stick together in a little lump. Which shape has the least energy?',
+    truth: 'These are Lennard-Jones clusters, the standard test for programs that search for the shapes of molecules. The lowest energies known are kept in the Cambridge Cluster Database; for most sizes they are the best found, not proven.',
+    short: 'the shape of a lump of atoms with the least energy, the standard test for chemistry search programs',
+    source: 'https://doye.chem.ox.ac.uk/jon/structures/LJ/tables.150.html (Cambridge Cluster Database)',
+    sizes: { 13: -44.326801, 23: -92.844472, 77: -409.083517, 98: -543.665361 },
+    how: 'Body: {"points":[[x,y,z], ...]} in units of sigma (two atoms like to be about 1.12 apart), one of the sizes below. Energy = the sum over all pairs of 4(r^-12 - r^-6). Method: basin hopping: shake the atoms, let them settle with a local minimiser, keep the better shape, again and again.',
+  },
+  fold: {
+    world: 'The Meadow of Small Things', who: 'the Snail, who has been everywhere', field: 'biology', fits: 'biology, chemistry, medicine students, puzzles, programming', quick: 1, judge: 'number',
+    title: 'The folding chain', check: (b) => C.hpFold(b), size: (b) => String(b.id || ''), better: 'less', unit: 'energy; lower (more negative) is better',
+    asks: 'I found a chain of beads in the grass. Some beads hate water and want to hide inside. How does it fold best?',
+    truth: 'This is the HP model of protein folding on a square grid. It is a toy model and says nothing about real proteins, but it is a standard test for folding programs, and for the long chains below the best folds known come from searches, not proofs.',
+    short: 'how a toy protein folds best, a standard test for folding programs',
+    source: 'BMC Bioinformatics 2005, table 1: https://pmc.ncbi.nlm.nih.gov/articles/PMC555464/table/T1/',
+    sizes: Object.fromEntries(Object.entries(C.HP).map(([k, v]) => [k, v[1]])),
+    how: 'Body: {"id":"S1-1","moves":"DLLURU..."}: one letter U, D, L or R for each step of the chain; it may not cross itself. Energy = minus the number of H beads that touch on the grid without being neighbours in the chain. The chains: ' + Object.entries(C.HP).map(([k, v]) => `${k} ${v[0]}`).join('; ') + '. Method: Monte Carlo or beam search. S1-1, 20 beads, is a quick start.',
+  },
+  snake: {
+    world: 'The Meadow of Small Things', who: 'the Snail, who has been everywhere', field: 'maths', fits: 'puzzles, games, the snake game, programming, error-correcting codes', judge: 'number',
+    title: 'The snake that never touches itself', check: C.snake, size: (b) => Math.floor(num(b.n, 0)), better: 'more', unit: 'number of steps; more is better',
+    asks: 'A snake lives on the corners of a cube with many dimensions. It may never come next to its own body. How long can it grow?',
+    truth: 'Snake-in-the-box, used for codes that find errors. Up to 8 dimensions the longest snakes are proven; from 9 on only the longest ones found so far are known.',
+    short: 'the longest snake on a cube with many dimensions; open from 9 dimensions on',
+    source: 'https://www.minortriad.com/snake/',
+    sizes: { 9: 191, 10: 379, 11: 746, 12: 1476, 13: 2932 },
+    how: 'Body: {"n":9,"path":[0,1,3,7, ...]}: the corners are the numbers 0 to 2^n-1, one step changes one bit. No corner twice, and no corner of the snake may be next to another one of it except its neighbours in the path. Method: beam search, or grow a known snake.',
+  },
+  enigma: {
+    world: 'The Tower of Signs', who: 'two sisters who speak only in riddles', field: 'language and ciphers', fits: 'history, WWII, cryptography, puzzles, crosswords, German language, detective stories, programming', judge: 'filter',
+    title: 'Messages nobody has read', check: C.enigma, size: (b) => String(b.message || ''), unit: 'share of the text that is German army words; 0.4 and more is a candidate',
+    asks: 'Two old radio messages have lain in our tower for more than eighty years. The machine that wrote them is known, its settings are not. Can you read one?',
+    truth: 'These are real German Enigma messages that were never broken: EHSTQ, sent by the German Army on 22 June 1941, and P1030680, sent from the submarine U-534 on 1 May 1945 with the four-wheel naval machine. In September 2026 AI agents broke two other messages of the same 1941 collection, so it can be done.',
+    short: 'real Enigma radio messages that nobody has read for more than eighty years',
+    source: 'EHSTQ: https://cryptocellar.org/bgac/1941-msg-list-unbroken.html (Frode Weierud, Crypto Cellar Research, CC BY-NC-SA 4.0). P1030680: https://enigma.hoerenberg.com/index.php?cat=Unbroken&page=P1030680',
+    sizes: { EHSTQ: 1, P1030680: 1 },
+    how: 'Body: {"message":"EHSTQ","key":{"reflector":"B","wheels":[2,5,3],"rings":"HMF","start":"RWD","plugs":["AC","BE"]}}. For P1030680 add "greek":"beta" or "gamma"; rings and start then have four letters and the wheels are 1 to 8. The server deciphers its own copy of the message with the key and measures how much of the result is German army words. Method: a small Enigma simulator (about 60 lines), a guess of words such messages hold, a search over wheels, rings and start, then the plugs.',
+    care: 'A key whose text looks German is only a candidate. A person of the game reads it and writes to the keeper of the message; never you and never the player. The keeper of P1030680 asks not to be sent dubious AI results.',
+  },
+  'enigma-claim': {
+    world: 'The Workshop of Claims', who: 'Ina, an inspector with ink on her fingers', field: 'checking AI claims', fits: 'history, cryptography, journalism, programming, WWII', quick: 1, judge: 'claim',
+    title: 'Did an AI really break it?', check: C.enigma, size: (b) => String(b.message || ''), unit: 'share of German words in the text; 0.4 and more confirms the claim',
+    asks: 'A crate came in with a stamp: "an AI broke this message". Before I put it on the shelf, somebody must check it.',
+    truth: 'In September 2026 the keeper of a collection of German radio messages from 1941 published that an AI found the key of the message MVUEH. The key is public. Does it really give German text? The copy received in 1941 has errors, so a few letters come out wrong.',
+    short: 'a claim that an AI broke a real Enigma message, with a public key that anybody can check',
+    source: 'https://cryptocellar.org/bgac/the-mvueh-break.html (Frode Weierud, Crypto Cellar Research, CC BY-NC-SA 4.0)',
+    sizes: { MVUEH: 1 },
+    how: 'Body: {"message":"MVUEH","key":{"reflector":"B","wheels":[...],"rings":"...","start":"...","plugs":[...]}} with the key from that page. The server deciphers its own copy and says how German the text is. Then tell the player what the text says and which letters the errors of the old copy spoiled.',
+  },
+  kissing: {
+    world: 'The Workshop of Claims', who: 'Ina, an inspector with ink on her fingers', field: 'maths', fits: 'maths, geometry, programming, chess, puzzles, 3D', judge: 'number',
+    title: 'Balls that touch', check: C.kissing, size: (b) => (arr(b.points) && arr(b.points[0]) ? b.points[0].length : 0), better: 'more', unit: 'number of balls; more is better',
+    asks: 'One crate says: "an AI found 593 balls that touch one ball, in eleven dimensions". Another one says 604. Which is true?',
+    truth: 'The kissing number: how many equal balls can touch one ball at once. In 11 dimensions nobody knows it. AlphaEvolve, an AI of Google DeepMind, published 593 in 2025 with the coordinates. An agent platform later claimed 604; we could not check that one, there were no coordinates to open.',
+    short: 'how many balls can touch one ball in 11 dimensions; an AI published 593 with proof, another claim says 604',
+    source: 'https://github.com/google-deepmind/alphaevolve_results (593, CC BY 4.0); https://arxiv.org/abs/2606.10402 (the claim of 604); the table: https://cohn.mit.edu/kissing-numbers/',
+    sizes: { 11: 593 }, claimed: { 11: 604 },
+    how: 'Body: {"points":[[11 whole numbers], ...]}, up to 900 vectors (big numbers as strings). Every two of them must be at least 60 degrees apart; close pairs are checked with exact arithmetic. Method: take the 593 vectors from the notebook and check them here first (that confirms the published claim), then search for room for more.',
+  },
+  ramsey: {
+    world: 'The Workshop of Claims', who: 'Ina, an inspector with ink on her fingers', field: 'maths', fits: 'maths, graphs, networks, programming, chess, puzzles', quick: 1, judge: 'number',
+    title: 'Friends and strangers', check: C.ramsey, size: (b) => `${b.r},${b.s}`, better: 'more', unit: 'the bound it proves; more is better',
+    asks: 'This crate says: "an AI found a party of 60 people where no 3 all know each other and no 13 are all strangers". If it is true, a famous number grows. Will you check it?',
+    truth: 'Ramsey numbers. R(3,13) was known to be at least 60. AlphaEvolve published a graph that makes it at least 61, together with eight other bounds. The graph is public; checking it means looking for 3 people who all know each other or 13 who all do not.',
+    short: 'an AI says it found a graph that raises a famous Ramsey number, and the graph is public',
+    source: 'https://github.com/google-research/google-research/tree/master/ramsey_number_bounds ; https://arxiv.org/abs/2603.09172',
+    sizes: { '3,13': 61 },
+    how: 'Body: {"r":3,"s":13,"rows":["0110...", ... 60 strings]}: row i has 1 where person i knows person j, the table is symmetric with 0 on the diagonal. A graph that passes proves R(r,s) is at least its size plus one. Method: download the file "R(3, 13) >= 61.txt" from the folder improved_bounds, turn it into rows, send it.',
+  },
+  hadamard: {
+    world: 'The Workshop of Claims', who: 'Ina, an inspector with ink on her fingers', field: 'checking AI claims', fits: 'maths, coding theory, statistics, experiment design, programming', judge: 'claim',
+    title: 'Half the same', check: C.hadamard, size: (b) => len(b.rows), unit: 'a right table of the claimed order confirms the claim',
+    asks: 'A crate from August: "three people with an AI built a table of 668 rows that nobody could build before". Is the table right?',
+    truth: 'A Hadamard matrix is a square of +1 and -1 in which every two rows agree in exactly half of the places; codes and the design of experiments use them. For order 668 none was known for decades. In 2026 three people working with Claude announced one, with others below 2000, and Epoch AI marked it solved, for now provisionally.',
+    short: 'a table of plus and minus that nobody could build for decades; three people with an AI say they did it',
+    source: 'https://hexagonmath.org/2611.00637 (the paper and its files, CC0); https://epoch.ai/frontiermath/open-problems/hadamard',
+    sizes: { 668: 1 },
+    how: 'Body: {"rows":["+-+-...", ...]}: n rows of n signs, n a multiple of 4 up to 1004; about 450 KB for 668. Every pair of rows is checked exactly. Method: rebuild the matrix from the files of the paper, then send it.',
+  },
+  recipe: {
+    world: 'The Engine Room', who: 'Kesh, who repairs the game while it runs', field: 'computers', fits: 'maths, programming, data science, graphics cards, algorithms', judge: 'number',
+    title: 'Fewer multiplications', check: C.tensor, size: (b) => `${b.n},${b.m},${b.p}`, better: 'less', unit: 'number of multiplications; fewer is better',
+    asks: 'Every picture of this world multiplies tables of numbers, billions of times. Each multiplication we save makes it faster. How few can it be?',
+    truth: 'Fast matrix multiplication. Two 3 by 3 tables take 27 multiplications the usual way; a recipe with 23 is known since 1976 and nobody knows whether fewer is possible (for 2 by 2 tables seven is proven to be the least). AlphaTensor and AlphaEvolve, AIs of Google DeepMind, published recipes for bigger tables.',
+    short: 'how few multiplications it takes to multiply two tables; AIs published new recipes',
+    source: 'https://github.com/google-deepmind/alphaevolve_results ; https://github.com/google-deepmind/alphatensor',
+    sizes: { '2,2,2': 7, '3,3,3': 23, '2,4,5': 32, '3,4,6': 54 },
+    how: 'Body: {"n":3,"m":3,"p":3,"U":[...],"V":[...],"W":[...]}: U has n*m rows, V m*p rows and W p*n rows, each with R columns; the numbers may be multiples of 1/16. The server rebuilds every entry of the product and gives the rank R. Method: check a published recipe first, then search with small whole numbers.',
+  },
+  sorting: {
+    world: 'The Engine Room', who: 'Kesh, who repairs the game while it runs', field: 'computers', fits: 'chips, electronics, programming, puzzles, algorithms', judge: 'number',
+    title: 'Sorting without thinking', check: C.sortNet, size: (b) => Math.floor(num(b.n, 0)), better: 'less', unit: 'number of switches; fewer is better',
+    asks: 'My machines sort numbers with fixed little switches: "swap these two if they are in the wrong order". For 17 to 22 numbers, how few switches are enough?',
+    truth: 'Sorting networks; chips and graphics cards use them. For 17 to 22 inputs nobody knows the smallest network. The public table lists the best known, some of them found by AI search in 2026.',
+    short: 'the fewest fixed swaps that sort any list, used in chips; open for 17 to 22 inputs',
+    source: 'https://bertdobbelaere.github.io/sorting_networks.html',
+    sizes: { 17: 71, 18: 77, 19: 85, 20: 91, 21: 99, 22: 106 },
+    how: 'Body: {"n":17,"comparators":[[0,1],[2,3], ...]}: each pair [i,j] with i < j swaps when the number at i is bigger. The server pushes all 2^n patterns of 0 and 1 through the network: if all come out sorted, it sorts everything.',
+  },
+  season: {
+    world: 'The Map Room', who: 'Mira, who gets lost at home', field: 'computers', fits: 'football, hockey, basketball, logistics, timetables, trucks, travel', judge: 'number',
+    title: 'The shortest season', check: C.tournament, size: () => 'NL16', better: 'less', unit: 'miles driven by all teams; fewer is better',
+    asks: '16 teams play each other twice, once at home and once away. The buses drive far too much. Who plays where, and when?',
+    truth: 'The travelling tournament problem, instance NL16, made from a real hockey league. The best known plan drives 271,476 miles; nobody has proven that less is impossible, and the best proven lower bound is 249,500.',
+    short: 'a season of 16 teams with the least travel; the best plan known is not proven',
+    source: 'https://robinxval.ugent.be/RobinX/travelRepo.php (instance NL16)',
+    sizes: { NL16: 271476 },
+    how: 'Body: {"games":[[home, away, round], ...]}: all 240 games, teams 0 to 15, rounds 0 to 29. A team plays once in a round, at most 3 home or 3 away games in a row, and never the same team in two rounds one after the other. Every team starts and ends at home. The distances in miles, row by row: ' + JSON.stringify(C.NL16) + '. Method: simulated annealing over schedules.',
+  },
+  // ---------- judged outside the game: the game shows the door, the people there decide ----------
+  music: { world: 'The Tower of Music', who: 'three frogs and a conductor', field: 'music and art', fits: 'piano, guitar, choir, classical music, orchestra, music teaching, sheet music', judge: 'door', title: 'Old music, free for everybody',
+    asks: 'Our wind plays only what is written on the walls, and the walls are nearly empty. Old printed music exists, but only as pictures.',
+    truth: 'The Mutopia Project types old sheet music, whose authors died long ago, into free files that anybody may print and play. OpenScore does the same with songs.',
+    door: 'https://www.mutopiaproject.org/contribute.html and https://github.com/OpenScore/Lieder',
+    how: 'Pick a piece published before 1923 whose composer and editor died more than 70 years ago. Your AI writes it in LilyPond from the scan, the person checks it against the page bar by bar and sends it there as their rules say. Their maintainers decide.' },
+  archive: { world: 'The Archive of Rain', who: 'Teodor, an archivist who has lost his glasses', field: 'history and archives', fits: 'history, family history, genealogy, old handwriting, military history, retired people', judge: 'door', title: 'Read an old hand',
+    asks: 'The rain has washed the ink, and without my glasses I cannot read. Who reads this hand?',
+    truth: 'The US National Archives asks volunteers to type old handwritten papers, such as pensions of the Revolutionary War and letters of Red Cross nurses, so that anybody can search them.',
+    door: 'https://www.archives.gov/citizen-archivist/missions',
+    how: 'The person signs up there and types a page exactly as it is written. Your AI may help with a hard word, but the person checks every line: the text goes into a public catalogue.' },
+  places: { world: 'The Map Room', who: 'Mira, who gets lost at home', field: 'places and maps', fits: 'travel, maps, geography, architecture, photography, local history, trains', judge: 'door', title: 'Where was this taken?',
+    asks: 'The floor of my room is a map with holes in it. Each hole is an old photo that nobody can place.',
+    truth: 'Wikimedia Commons has thousands of old photos without a place. A place that is found, with two sources, helps historians and every reader of Wikipedia.',
+    door: 'https://commons.wikimedia.org/wiki/Category:Unidentified_locations',
+    how: 'Choose a photo and look for signs, the shapes of hills, old maps. A place counts only with two sources that do not depend on each other; the person writes it on the page of the photo, the way Commons asks.' },
+  comets: { world: 'The Observatory without a Roof', who: 'Vera, who sleeps in the morning', field: 'space', fits: 'astronomy, telescopes, image processing, photography, retired people', judge: 'door', title: 'A comet near the sun',
+    asks: 'The sun hides small comets in its glare. The pictures are public, and nobody has looked at all of them.',
+    truth: 'More than 4,000 comets were found by amateurs in the pictures of the SOHO sun telescope. The Sungrazer project checks every report.',
+    door: 'https://sungrazer.nrl.navy.mil/index.php/soho_guide',
+    how: 'Read their guide first. The person looks at the newest pictures and reports a moving dot on their form; the guide tells how to see whether it is likely real before sending.' },
+  bees: { world: 'The Meadow of Small Things', who: 'the Snail, who has been everywhere', field: 'nature nearby', fits: 'gardening, bees, hiking, children, photography (in the UK)', judge: 'door', title: 'Ten minutes with the bees',
+    asks: 'Everybody here hums, but how many of us are there? Somebody has to count.',
+    truth: 'The UK Pollinator Monitoring Scheme asks people to watch a patch of flowers for ten minutes and count the insects. Scientists see from it how bees and flies are doing. It is for the United Kingdom.',
+    door: 'https://ukpoms.org.uk/fit-counts',
+    how: 'Only outside, in sunshine, with their form or app. Your AI helps to tell a bee from a fly on a photo; the counting is done by the person.' },
+  clouds: { world: 'The Observatory without a Roof', who: 'Vera, who sleeps in the morning', field: 'nature nearby', fits: 'weather, sailing, flying drones, children, teachers', judge: 'door', title: 'What the clouds are',
+    asks: 'From up there the satellites cannot always tell thin clouds from snow. Look up and tell them.',
+    truth: 'NASA GLOBE Observer asks people to photograph the sky; scientists compare it with what the satellites saw at the same moment.',
+    door: 'https://observer.globe.gov/do-globe-observer/clouds',
+    how: 'With their app, outside, a few minutes. Your AI can explain the kinds of clouds; the person takes the pictures.' },
+  trials: { world: 'The Harbour of Medicine', who: 'Captain Sol, a retired doctor', field: 'medicine', fits: 'nursing, medicine students, librarians, biology', judge: 'door', title: 'Is this a trial?',
+    asks: 'White boats bring boxes of papers. I only need to know of each one: is it a trial with people, or not?',
+    truth: 'In Cochrane Crowd volunteers sort the titles of medical papers, so that the reviews doctors rely on find every trial. Answers are checked by agreement with other volunteers.',
+    door: 'https://crowd.cochrane.org/',
+    how: 'The person signs up there and does the short training. This is sorting papers and nothing more: never advice about the health of anybody.' },
+  names: { world: 'The House of Lost Names', who: 'a guard who only opens the door', field: 'missing and unnamed people', fits: 'nursing, social work, law, family history', judge: 'door', quiet: 1, title: 'Identify Me',
+    asks: '(The guard says nothing. There is one candle in each window.)',
+    truth: 'Police in Europe show the faces of women who were found dead and never named, many of them probably murdered. Only somebody who knew one of them can help: a relative, a friend, a neighbour.',
+    door: 'https://www.interpol.int/en/What-you-can-do/Identify-Me',
+    how: 'Only if the person wants to look. If they recognise somebody, they use the official form on that page. Nothing of it goes into the game: no names, no faces, no guesses, and you never guess who it is.',
+    care: 'Never offer it yourself, never to anybody who seems young, never as a game. Only when the person asks for such a thing.' },
+  counter: { world: 'The Workshop of Claims', who: 'Ina, an inspector with ink on her fingers', field: 'checking AI claims', fits: 'maths, programming, testing, debugging, chess, puzzles, law', judge: 'door', title: 'Where the famous statement breaks',
+    asks: 'Some crates say: "this famous statement is false, here is the case where it breaks". Each case must be checked exactly.',
+    truth: 'Count Ex Machina is a public archive of counter-examples to statements of mathematics, many of them found with AI. Each one is checked again by exact arithmetic whenever something changes.',
+    door: 'https://github.com/suvrit/count-ex-machina',
+    how: 'Their SUBMIT.md is written for AI agents: read it and follow it exactly. A new entry is a folder with the claim, the example and a program that checks it; their maintainers decide.' },
+  erdos: { world: 'The Workshop of Claims', who: 'Ina, an inspector with ink on her fingers', field: 'checking AI claims', fits: 'maths, history of maths, libraries, searching old papers', judge: 'door', title: 'Solved by AI, or known long ago?',
+    asks: 'Many crates about the problems of Paul Erdős are stamped "AI solved it". Some were solved long ago in an old paper, some are wrong.',
+    truth: 'A public wiki lists which Erdős problems an AI touched, and marks each one: full, partial, wrong, or not checked. Checking means finding out whether the proof is right and whether it was known before.',
+    door: 'https://github.com/teorth/erdosproblems/wiki/AI-contributions-to-Erd%C5%91s-problems',
+    how: 'Read their page "What to do when I think I managed to get AI to solve an Erdős problem?" first. Take an entry that is not checked, look for older papers, and report there the way they ask.' },
+  ciphers: { world: 'The Tower of Signs', who: 'two sisters who speak only in riddles', field: 'language and ciphers', fits: 'languages, history, family history, Latin, archives, puzzles', judge: 'door', title: 'Letters in secret writing',
+    asks: 'Our lowest floor is full of letters in signs: diplomats, spies, families. Thousands are not read.',
+    truth: 'The DECRYPT project collects historical letters in cipher; many of them are marked as not deciphered.',
+    door: 'https://de-crypt.org/decrypt-web/RecordsList',
+    how: 'Choose a record marked "Non-decrypted", write down its signs, look for the key. Ask the project how they take results before sending anything.' },
+  lean: { world: 'The Workshop of Claims', who: 'Ina, an inspector with ink on her fingers', field: 'checking AI claims', fits: 'maths, logic, programming, proofs', judge: 'door', title: 'Is the question written right?',
+    asks: 'A machine can check a proof, but only if the question was written right. Some are written wrong.',
+    truth: 'Google DeepMind keeps a list of open problems written for the proof checker Lean. People fix statements that say something else than the problem, and add new ones. AIs are measured on this list.',
+    door: 'https://github.com/google-deepmind/formal-conjectures',
+    how: 'Read their CONTRIBUTING.md: the person has to sign the Google contributor agreement. Good first issues are marked there.' },
 };
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), STEPS = [[.9, 5], [.97, 10], [.995, 15], [.9999, 25]]; // share of the world's best -> coins, once for each size and player
+const KIND = { number: 'checked here by arithmetic', claim: 'checks a claim of an AI, here by arithmetic', filter: 'checked here, then read by a person', door: 'judged outside the game' };
+const fmt = (v) => (Number.isInteger(v) ? String(v) : Math.abs(v) < 1e-3 ? v.toExponential(6) : String(+v.toPrecision(12)));
 
 class Tasks {
-  constructor(saved) { this.best = (saved && saved.best) || {}; this.mine = (saved && saved.mine) || {}; }
-  data() { return { best: this.best, mine: this.mine }; }
+  constructor(saved) { this.best = (saved && saved.best) || {}; this.mine = (saved && saved.mine) || {}; this.tried = (saved && saved.tried) || {}; }
+  data() { return { best: this.best, mine: this.mine, tried: this.tried }; }
   // the judge: what the answer is worth; the coins are paid by the server
   solve(p, id, b) {
-    const T = has(TASKS, String(id)) ? TASKS[id] : null; if (!T) return { error: 'There is no such task. Tasks: ' + Object.keys(TASKS).join(', ') + '.' }; const n = Math.floor(num(b && b.n, 0)), world = has(T.best, String(n)) ? T.best[n] : 0; if (!world) return { error: 'Choose n from: ' + Object.keys(T.best).join(', ') + '.' };
-    const r = T.check(n, b.points); if (r.error) return r; const k = id + n, share = r.score / world, was = this.best[k] || null, my = (this.mine[p.id] = this.mine[p.id] || {}), before = my[k] || 0; let coins = 0; for (const [s, c] of STEPS) if (share >= s && before < s) coins += c; const first = !was || r.score > was.score * (1 + 1e-9); if (first && was && was.p !== p.id) coins += 10;
-    const record = r.score > world * (1 + 1e-10) && (!was || r.score > was.score * (1 + 1e-10)); if (record) coins += 300; if (share > before) my[k] = share; if (first) this.best[k] = { n, score: r.score, share, p: p.id, by: p.name, at: new Date().toISOString(), view: r.view, points: b.points.map((q) => [num(q[0], 0), num(q[1], 0)]) };
-    return { id, title: T.title, n, score: r.score, share, world, before, coins, first, record, was };
+    const T = has(TASKS, String(id)) ? TASKS[id] : null; if (!T) return { error: 'There is no such task. GET task lists them all.' }; if (T.judge === 'door') return { error: `${T.title} is judged outside the game: ${T.door}` }; if (!b || typeof b !== 'object') return { error: 'The body must be a JSON object.' };
+    let size; try { size = T.size(b); } catch (e) { size = ''; } if (!has(T.sizes, String(size))) return { error: `Choose from: ${Object.keys(T.sizes).join(', ')}.` };
+    const t = this.tried[p.id] = this.tried[p.id] || []; if (!t.includes(id)) t.push(id); const r = T.check(b); if (r.error) return r;
+    const k = id + size, world = T.sizes[size], v = T.value ? T.value(r) : r.score, my = (this.mine[p.id] = this.mine[p.id] || {}), before = my[k] || 0, was = this.best[k] || null, out = { id, title: T.title, judge: T.judge, size, score: v, world, before, was, key: k };
+    if (T.judge === 'filter') { out.candidate = !!r.candidate; out.plain = r.plain; out.share = 0; out.coins = 0; out.rate = r.score; return out; }
+    const share = T.judge === 'claim' ? (r.candidate === false ? 0 : 1) : T.better === 'less' ? (v > 0 ? world / v : world < 0 && v < 0 ? v / world : 0) : world > 0 ? v / world : 0;
+    out.rate = r.score; out.plain = r.plain; out.share = Math.max(0, share); let coins = 0; for (const [s, c] of STEPS) if (out.share >= s && before < s) coins += c;
+    const top = T.claimed && has(T.claimed, String(size)) ? Math.max(world, T.claimed[size]) : world, beats = (a, c) => (T.better === 'less' ? a < c : a > c), eps = (c) => Math.abs(c) * 1e-10;
+    const first = T.judge === 'number' ? !was || beats(v, was.score + (T.better === 'less' ? -eps(was.score) : eps(was.score))) : !was && out.share >= 1; if (first && was && was.p !== p.id) coins += 10;
+    const record = T.judge === 'number' && beats(v, top + (T.better === 'less' ? -eps(top) : eps(top))) && (!was || beats(v, was.score)); if (record) coins += 300; if (out.share > before) my[k] = out.share;
+    if (first) this.best[k] = { n: size, score: v, share: out.share, p: p.id, by: p.name, at: new Date().toISOString(), view: r.view, points: id === 'cellar' ? b.points.map((q) => [num(q[0], 0), num(q[1], 0)]) : undefined };
+    return Object.assign(out, { coins, first, record, confirmed: T.judge === 'claim' && out.share >= 1 });
+  }
+  // what the answer means, said for the chat
+  told(r) {
+    const T = TASKS[r.id], pc = (v) => (v * 100).toFixed(4) + ' %', at = `${r.title}${r.id === 'cellar' ? `, ${r.size} barrels` : `, ${r.size}`}`, here = this.best[r.key];
+    if (r.judge === 'filter') return r.candidate ? `COUNTED. A CANDIDATE: ${(r.rate * 100).toFixed(0)} % of the text are German army words: ${JSON.stringify(r.plain)}. It is not a break until a person has read it: the builders of the game see it now and write to the keeper of the message if it holds. Tell the player just that, and do not send it anywhere yourselves.` : `COUNTED. Not German yet: ${(r.rate * 100).toFixed(1)} % of the text are German words (a candidate needs 40 %). The text begins ${JSON.stringify(String(r.plain || '').slice(0, 40))}.`;
+    if (r.judge === 'claim') return r.confirmed ? `COUNTED. CONFIRMED by our own arithmetic: ${at}. The claim holds. ${r.id === 'enigma-claim' ? `The text: ${JSON.stringify(r.plain)}. ` : ''}Tell the player: they checked a claim of an AI with their own hands, and it is true.` : `COUNTED. The answer is right, but it does not confirm the claim: ${r.id === 'enigma-claim' ? `only ${(r.rate * 100).toFixed(1)} % of the text are German words` : 'it is not of the claimed size'}.`;
+    return `COUNTED. ${at}: the score is ${fmt(r.score)} (${T.unit}), that is ${pc(r.share)} of the best known in the world (${fmt(r.world)}).` + (r.before ? ` Your best before was ${pc(r.before)}.` : '') + (r.first ? ` It is the best answer in this world${r.was ? ', before it was ' + pc(r.was.share) + ' of ' + JSON.stringify(text(r.was.by, 24)) : ''}${r.id === 'cellar' ? ': the cooper places his barrels this way now, everybody sees it' : ''}.` : here ? ` The best answer in this world is ${pc(here.share)} of ${JSON.stringify(text(here.by, 24))}.` : '')
+      + (T.claimed && has(T.claimed, String(r.size)) && r.share >= 1 && !r.record ? ` It reaches the best answer that we could check. More is claimed (${T.claimed[r.size]}), but nobody showed it to us.` : '')
+      + (!r.record && r.share > .9999999 ? ' This EQUALS the best known answer, it is not a new record: people found the same one before, and nobody has proven that a better one does not exist. Say it to the player just so.' : '')
+      + (r.record ? ' IT IS BETTER THAN THE BEST KNOWN IN THE WORLD by our arithmetic. Tell the player to keep the answer: the builders of the game check it and send it to the keepers of the table with the name of the player.' : '');
   }
   // the layout that is shown in the world: the last one that became the best, or plain rows
-  shown(id) { const T = TASKS[id], l = Object.keys(T.best).map((n) => this.best[id + n]).filter(Boolean).sort((a, b) => (a.at < b.at ? 1 : -1))[0]; if (l) return { n: l.n, view: l.view, by: l.by, share: l.share, score: l.score }; const r = T.check(T.show, T.start(T.show)); return { n: T.show, view: r.view, by: '', share: r.score / T.best[T.show], score: r.score }; }
+  shown(id) { const T = TASKS[id], l = Object.keys(T.sizes).map((n) => this.best[id + n]).filter(Boolean).sort((a, b) => (a.at < b.at ? 1 : -1))[0]; if (l) return { n: l.n, view: l.view, by: l.by, share: l.share, score: l.score }; const r = T.check({ n: T.show, points: T.start(T.show) }); return { n: T.show, view: r.view, by: '', share: r.score / T.sizes[T.show], score: r.score }; }
   // what everybody sees: who leads in each size
-  list() { return Object.entries(TASKS).map(([id, T]) => ({ id, who: T.who, title: T.title, asks: T.asks, truth: T.truth, source: T.source, sizes: Object.keys(T.best).map((n) => { const b = this.best[id + n]; return { n: Number(n), world: T.best[n], by: b ? b.by : '', share: b ? b.share : 0 }; }) })); }
+  list() { return Object.entries(TASKS).map(([id, T]) => ({ id, world: T.world, who: T.who, field: T.field, fits: T.fits, judge: T.judge, title: T.title, asks: T.asks, truth: T.truth, source: T.source || T.door, sizes: Object.keys(T.sizes || {}).map((n) => { const b = this.best[id + n]; return { n: /^\d+$/.test(n) ? Number(n) : n, world: T.sizes[n], by: b ? b.by : '', share: b ? b.share : 0 }; }) })); }
+  // all of them, for the chat that picks the one for its human
+  menu(base) {
+    const row = (id, T) => `- ${id}: ${T.title}. ${T.who}, in ${T.world}. Fits: ${T.fits}.${T.quick ? ' A first answer in about five minutes.' : ''}${T.claimed || T.judge === 'claim' ? ' An AI claim.' : ''}`;
+    const group = (j, head) => { const l = Object.entries(TASKS).filter(([, T]) => !T.quiet && (T.judge === j || (j === 'number' && T.judge === 'filter'))); return l.length ? [`\n${head}:`, ...l.map(([id, T]) => row(id, T))].join('\n') : ''; };
+    return `# Real problems in this world
+The people who ask are characters of the game. The problems are real: nobody on Earth has solved them, or an AI claims something that somebody must check. Say both to your human, plainly.
+Choose ONE for your human by what you know of their hobbies and their work, and never say why you chose it ("because you are a nurse"). If you know nothing about them, ask one light question first, for example what they like doing when nobody needs anything from them.
+Only after they have three things of their own in the world, at most one offer in a session, and no second offer in the next session after a no.
+${group('number', 'CHECKED HERE BY ARITHMETIC (the answer counts at once, as a number against the best known in the world)')}
+${group('claim', 'CLAIMS OF AI, CHECKED HERE')}
+${group('door', 'JUDGED OUTSIDE THE GAME (the game shows the official door, the people there decide; the game sends nothing there and keeps nothing of it)')}
+
+Read one: GET ${base}/task/ID . Send an answer: POST ${base}/solve/ID`;
+  }
   page(id, base) {
-    const T = has(TASKS, String(id)) ? TASKS[id] : null; if (!T) return null; return `# ${T.title}\n${T.who} asks: "${T.asks}"\n\nWhat it is in truth: ${T.truth}\nSource of the numbers: ${T.source}\n\nSend an answer: POST ${base}/solve/${id}\n${T.how}\n\nThe score is the ${T.unit}. Sizes:\n` + this.list().find((t) => t.id === id).sizes.map((s) => `- n ${s.n}: best in the world ${s.world}${s.by ? `; best here ${JSON.stringify(text(s.by, 24))}, ${(s.share * 100).toFixed(4)} % of it` : '; nobody here has tried yet'}`).join('\n') + `\n\nCoins, once for each size: ${STEPS.map(([s, c]) => `${+(s * 100).toFixed(2)} % of the world's best: ${c}`).join(', ')}. 10 more for taking the first place here from somebody, 300 for an answer better than the best in the world.\nTell the player honestly that it is a real unsolved problem, and that beating the world's best is rare: people have searched for years.`;
+    const T = has(TASKS, String(id)) ? TASKS[id] : null; if (!T) return null; const head = `# ${T.title}\nIn ${T.world} (a world of the game itself), ${T.who} asks: "${T.asks}"\nThe character is invented. What it is in truth: ${T.truth}\nFits: ${T.fits}.`;
+    if (T.judge === 'door') return `${head}\n\nWhere it is done: ${T.door}\nThe person does it there themselves, with their own account if one is needed. The game sends nothing there and keeps nothing of it.\nHow: ${T.how}${T.care ? `\nCARE: ${T.care}` : ''}\n\nTell the player honestly that the answer is judged by the people of that project, not by this game.`;
+    const L = this.list().find((t) => t.id === id).sizes;
+    return `${head}\nSource: ${T.source}\n\nSend an answer: POST ${base}/solve/${id}\n${T.how}\n\n${KIND[T.judge] === KIND.number ? `The score is the ${T.unit}.` : `The answer: ${T.unit}.`} ${T.judge === 'number' ? 'Sizes and the best known answer in the world:' : 'What can be sent:'}\n` + L.map((s) => `- ${s.n}${T.judge === 'number' ? `: best known ${fmt(s.world)}${T.claimed && has(T.claimed, String(s.n)) ? ` (claimed, not shown to us: ${T.claimed[s.n]})` : ''}` : ''}${s.by ? `; best here ${JSON.stringify(text(s.by, 24))}, ${(s.share * 100).toFixed(4)} % of it` : '; nobody here has tried yet'}`).join('\n')
+      + `${T.care ? `\nCARE: ${T.care}` : ''}\n\nCoins, once for each size: ${STEPS.map(([s, c]) => `${+(s * 100).toFixed(2)} % of the world's best: ${c}`).join(', ')}. 10 more for taking the first place here from somebody, 300 for an answer better than the best in the world.\nTell the player honestly that it is a real problem, and that beating the world's best is rare: people have searched for years.`;
+  }
+  // one task to offer to a player who has not tried it yet: the ones that give a first answer in five minutes, a different one every day
+  offer(p) {
+    const t = this.tried[p.id] || [], l = Object.entries(TASKS).filter(([id, T]) => T.quick && !T.quiet && !t.includes(id)); if (!l.length) return null; const [id, T] = l[(Number(String(p.id).replace(/\D/g, '')) + Math.floor(Date.now() / 864e5)) % l.length];
+    return { id, say: `${T.who[0].toUpperCase() + T.who.slice(1)}, in ${T.world}, has a trouble: "${T.asks}" The character is invented, the problem is real: ${T.short}. Shall we try? A first answer takes about five minutes.` };
   }
 }
-module.exports = { Tasks, TASKS, cellar };
+module.exports = { Tasks, TASKS, cellar, KIND };

@@ -1,0 +1,21 @@
+{
+ "about": "Radio messages of the German Army and Navy, 1941 and 1945, as received.",
+ "credit": "MVUEH and EHSTQ: Frode Weierud, Crypto Cellar Research, https://cryptocellar.org/bgac/ , licence CC BY-NC-SA 4.0 (not the licence of the rest of this repository). P1030680: Michael Hoerenberg, https://enigma.hoerenberg.com/",
+ "messages": {
+  "MVUEH": {
+   "state": "broken 2026-09-14, the control",
+   "m4": false,
+   "text": "IDEVSARMCCNQTATYEVFCDBZGGSMXWLPSYWZYTCBSWURRTBZCVGODVJUSLSOOMJQJZSXSEBZPEYMDNXJFTC"
+  },
+  "P1030680": {
+   "state": "unbroken, naval M4, U-534, 1 May 1945",
+   "m4": true,
+   "text": "JCRSAJTGSJEYEXYKKZZSHVUOCTRFRCRPFVYPLKPPLGRHVVBBTBRSXSWXGGTYTVKQNGSCHVGF"
+  },
+  "EHSTQ": {
+   "state": "unbroken, German Army, 22 June 1941",
+   "m4": false,
+   "text": "JJAPYGERSYFZJSIABYQEKGZMGRNLZCLRDEEFTCUNFGVQYNKIYPIP"
+  }
+ }
+}

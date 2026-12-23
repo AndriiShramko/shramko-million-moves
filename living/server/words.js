@@ -19,6 +19,8 @@ class Words {
   // the words of a language: what players sent, over what the repository has
   get(code) { const b = has(this.base, code) ? this.base[code].words : null, l = has(this.live, code) ? this.live[code] : null; if (!b && !l) return null; const o = {}; for (const k of this.keys) { const v = l && has(l, k) && l[k].v !== undefined ? l[k].v : b ? b[k] : undefined; if (v !== undefined) o[k] = v; } return o; }
   by(code) { const s = new Set(has(this.base, code) ? this.base[code].by : []); for (const e of Object.values(has(this.live, code) ? this.live[code] : {})) if (e.by) s.add(e.by); return [...s]; }
+  // how many words of all languages came from this player
+  count(id) { let n = 0; for (const L of Object.values(this.live)) for (const e of Object.values(L)) if (e.p === id) n++; return n; }
   name(code) { try { const n = new Intl.DisplayNames([code], { type: 'language' }).of(code); return n ? n[0].toLocaleUpperCase(code) + n.slice(1) : code; } catch (e) { return code; } }
   share(code) { const D = this.get(code); return D ? Object.keys(D).length / this.keys.length : 0; }
   list() { return [{ code: 'en', name: 'English', share: 1, by: [] }, ...[...new Set([...Object.keys(this.base), ...Object.keys(this.live)])].map((code) => ({ code, name: this.name(code), share: +this.share(code).toFixed(3), by: this.by(code).slice(0, 5) })).filter((l) => l.share > .02).sort((a, b) => a.name.localeCompare(b.name))]; }
