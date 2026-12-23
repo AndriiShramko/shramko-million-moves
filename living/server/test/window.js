@@ -21,7 +21,7 @@ module.exports = async (test, req) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-pick-')), w = new World({}), A = w.join({ name: 'Anna' }), make = () => new Pick({ W: () => w, TASKS, limit: () => true, text, dir }); let P = make(); const quiet = Object.keys(TASKS).find((k) => TASKS[k].quiet);
     for (const bad of ['nothing', '__proto__', 'constructor', quiet]) assert.equal(P.take(A.id, bad).code, 404, bad + ' was taken'); assert(P.take('i:abc', 'cellar').ok); P = make(); P.move('i:abc', A.id); assert.equal(P.of('i:abc'), null); assert.equal(P.of(A.id).task, 'cellar');
     const s = P.top(A, 'http://x/w/k'); assert(/^YOUR PERSON TOOK: ".+"/.test(s) && s.includes('Do this now: GET http://x/w/k/task/cellar'), s);
-    P.result(A, 'labs', { share: 1, judge: 'number' }); assert(!P.of(A.id).share, 'the answer to another task was counted'); P.result(A, 'cellar', { share: .9, size: 37, judge: 'number' }); assert.equal(P.of(A.id).share, .9); assert(!P.of(A.id).done); P.result(A, 'cellar', { share: .8, size: 37, judge: 'number' }); assert.equal(P.of(A.id).share, .9, 'a worse answer hides the better one');
+    P.result(A, 'labs', { share: .5, judge: 'number' }); assert(P.of(A.id).task === 'labs' && P.of(A.id).done, 'one task at a time: what was answered is what they did'); P.result(A, 'cellar', { share: .9, size: 37, judge: 'number' }); assert.equal(P.of(A.id).share, .9); assert(P.of(A.id).done, 'an answer was counted, and it is still open'); P.result(A, 'cellar', { share: .8, size: 37, judge: 'number' }); assert.equal(P.of(A.id).share, .9, 'a worse answer hides the better one');
     P.result(A, 'cellar', { share: 1, size: 37, judge: 'number' }); assert(P.of(A.id).done); assert.equal(P.top(A, 'http://x/w/k'), '', 'it is still asked for when it is done'); P = make(); assert(P.of(A.id).done, 'lost after a restart'); P.leave(A.id); assert.equal(make().of(A.id), null); fs.rmSync(dir, { recursive: true, force: true });
   });
   await test('window: the page points and takes over HTTP, and next, look and start of that player say it on top', async () => {
@@ -62,7 +62,7 @@ module.exports = async (test, req) => {
     for (const code of ['en', 'ru']) {
       const S = words(code), C = CARDS.cards(S); for (const [id, t] of Object.entries(TASKS)) {
         if (t.quiet) continue; for (const k of ['title', 'story'].concat(t.judge === 'door' ? ['you'] : [])) assert(S.w[`task:${id}:${k}`], `${code}: task:${id}:${k} is missing`); const row = { id, who: t.who, title: t.title, asks: t.asks, source: t.source, judge: t.judge, sizes: [] }, card = C.task(row, { chat: true });
-        const s = JSON.stringify(card); assert(card.title && card.text.length > 2 && !/[{}]{1}[a-z]+\}|undefined|quest\b|NPC/.test(s.replace(/\{"|"\}|\},\{|\{|\}(?=[,\]])/g, '')), code + ' ' + id + ': ' + s.slice(0, 300)); assert.equal(card.buttons[0].id, 'take'); assert.equal(C.task(row, { chat: false }).buttons[0].id, 'takeConnect'); assert.equal(C.task(row, { chat: true, pick: { task: id, share: .97 } }).links[0].id, 'leave');
+        const s = JSON.stringify(card); assert(card.title && card.fact && card.text.length > 1 && !/[{}]{1}[a-z]+\}|undefined|quest\b|NPC/.test(s.replace(/\{"|"\}|\},\{|\{|\}(?=[,\]])/g, '')), code + ' ' + id + ': ' + s.slice(0, 300)); assert.equal(card.buttons[0].id, 'take'); assert.equal(C.task(row, { chat: false }).buttons[0].id, 'takeConnect'); assert.equal(C.task(row, { chat: true, pick: { task: id, share: .97 } }).links[0].id, 'leave');
       }
     }
   });

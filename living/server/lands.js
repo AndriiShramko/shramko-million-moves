@@ -58,6 +58,11 @@ const Lands = {
   // a world may keep its own time of day: always night or always day for everything inside it
   dark(u) { const h = u.T.speed > 0 ? u.land : this.ownerAt(u.x, u.z), r = h && this.rule(h); return r && r.feel.time ? r.feel.time === 'night' : !!this.night; },
   // the road in front of a world: where visitors arrive
+  // a free spot inside this world, two or three steps in front of the one who lives there: a visitor who goes in with one button stands there
+  inner(p) {
+    const h = this.home(p), here = (u) => !u.out && !u.lv && this.ownerAt(u.x, u.z) === p.id, l = [...this.book(p.id).units].filter((u) => !u.T.item && here(u)), me = this.units.get(p.hero), f = (p.npc ? l.find((u) => u.T.name === p.name) || l.find((u) => u.T.thinks && u.T.speed) : me && here(me) && me) || { x: h[0] + .5, z: h[1] + 5 };
+    let best = null; for (let r = 2; r <= 9 && !best; r++) for (let k = 0; k < 16; k++) { const a = Math.PI / 2 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 8, x = f.x + Math.cos(a) * r, z = f.z + Math.sin(a) * r; if (Math.abs(x - h[0] - .5) < 12.5 && Math.abs(z - h[1] - .5) < 12.5 && [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([i, j]) => this.free(x + i, z + j, 0))) { best = [x, z, 0]; break; } } return best;
+  },
   front(p) { const h = this.home(p); return [h[0] + .5 + (this.rand() - .5) * 3, Math.min(L.H - 2, h[1] + 16.5), 0]; },
   tempo(u) { if (!u.land || u.carry === -1) return 1; const r = this.rule(u.land); return r ? r.feel.speed : 1; },
   jump(u, at) { this.ev('jump', { id: u.id, x: f1(u.x), z: f1(u.z), X: f1(at[0]), Z: f1(at[1]) }); [u.x, u.z] = at; if (at[2] !== undefined) u.lv = at[2]; u.rise = 0; if (u.ride) { u.ride = 0; u.hi = 0; } u.path = null; u.blocked = null; u.busy = 0; u.last = ''; if (u.queue) u.queue = []; u.zone = ''; this.settle(u); },

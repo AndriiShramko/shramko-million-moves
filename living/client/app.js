@@ -5,7 +5,8 @@
   // the world has levels: 0 is the ground, above it the sky, below it the underground. A level is LH high on the screen
   const LH = 12;
   const begins = Object.keys(S.npc || {}).filter((k) => k.endsWith(' ')); // a word with a space at its end is the beginning of a sentence: a name or a number follows
-  const own = (o) => { if (!S.npc) return o; const has = (k) => Object.prototype.hasOwnProperty.call(S.npc, k); if (typeof o === 'string') { if (has(o)) return S.npc[o]; const k = begins.find((b) => o.startsWith(b)); return k ? S.npc[k] + own(o.slice(k.length)) : o; } for (const k of ['name', 'who', 'what', 'text', 'owner', 'by', 'to', 'say', 'about']) if (typeof o[k] === 'string') o[k] = own(o[k]); return o; };
+  const forms = Object.keys(S.npc || {}).filter((k) => k.includes('{who}')).map((k) => [new RegExp('^' + k.split('{who}').map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.{1,40})') + '$'), S.npc[k]]); // a sentence with the name of a player in it
+  const own = (o) => { if (!S.npc) return o; const has = (k) => Object.prototype.hasOwnProperty.call(S.npc, k); if (typeof o === 'string') { if (has(o)) return S.npc[o]; const k = begins.find((b) => o.startsWith(b)), f = !k && forms.find((e) => e[0].test(o)); return k ? S.npc[k] + own(o.slice(k.length)) : f ? f[1].replace('{who}', () => f[0].exec(o)[1]) : o; } for (const k of ['name', 'who', 'what', 'text', 'owner', 'by', 'to', 'say', 'about']) if (typeof o[k] === 'string') o[k] = own(o[k]); return o; };
   for (const [id, k] of [['dig', 'dig'], ['ai', 'ai'], ['follow', 'home'], ['wb', 'worlds'], ['w-h', 'worlds'], ['c-p', 'cp'], ['c-copy', 'copy'], ['o-h', 'oh'], ['m-go', 'mgo'], ['m-d', 'md'], ['g-p', 'gp']]) $(id).textContent = S[k];
   for (const [id, k] of [['lv-up', 'up'], ['lv-dn', 'down'], ['lv-sky', 'sky'], ['snd', 'snd']]) { $(id).title = S[k]; $(id).setAttribute('aria-label', S[k]); }
 
@@ -232,7 +233,7 @@
   // ---------- the worlds of others and the people who need help ----------
   const maybe = (v) => (Array.isArray(v) ? v.join(', ') : S.let[v]);
   // into the world of somebody else: a player walks in, a guest only looks
-  function visit(c) { $('worlds').hidden = true; if (key && me && !me.guest) { order({ visit: c.p }); following = true; manual = false; focus = null; } else look(c.x, c.z + 1, Math.min(dist, 50)); press(); }
+  function visit(c) { $('worlds').hidden = true; if (key && me && !me.guest) { order({ visit: c.p, in: 1 }); following = true; manual = false; focus = null; } else look(c.x, c.z + 1, Math.min(dist, 50)); press(); }
   let asked = 0; const lists = async (find) => {
     const n0 = ++asked, box = $('w-in'), row = (h, p, dim, b, f) => { const d = document.createElement('div'); d.className = 'w'; d.innerHTML = '<div><h3>' + esc(h) + '</h3>' + (p ? '<p>' + esc(p) + '</p>' : '') + (dim ? '<p class="dim">' + esc(dim) + '</p>' : '') + '</div>'; if (b) { const q = document.createElement('button'); q.type = 'button'; q.textContent = b; q.onclick = f; d.append(q); } box.append(d); }, head = (t) => { const h = document.createElement('h3'); h.className = 'w-head'; h.textContent = t; box.append(h); };
     const go = (c) => () => visit(c), line = (c) => { own(c); if (me && c.p === me.id) return; row((c.name || c.by) + ' · world' + c.n, c.about, S.owner + ' ' + c.by + '. ' + S.build + ' ' + maybe(c.build) + '.' + (c.inside ? ' ' + S.inside(c.inside) : '') + (c.visits ? ' ' + S.wvisits(c.visits) : ''), S.visit, go(c)); };
