@@ -3,7 +3,7 @@
 'use strict';
 const { L, clamp, num, color, lev, text, tune, looks, plan, pt, local, WALL } = require('./laws.js');
 const FACE = { south: 0, east: +(Math.PI / 2).toFixed(3), north: +Math.PI.toFixed(3), west: +(Math.PI * 1.5).toFixed(3) };
-const { Cage } = require('./cage.js'), { Lands, rules } = require('./lands.js'), { Cells, Field, base, lvOf, ci, xOf, zOf, kOf, middle, plotXY, SIDE, W, H, N, LV } = require('./cells.js'), { Near, NOACT, NOTHING } = require('./near.js'), { View } = require('./view.js');
+const { Names } = require('./bin.js'), { Cage } = require('./cage.js'), { Lands, rules } = require('./lands.js'), { Cells, Field, base, lvOf, ci, xOf, zOf, kOf, middle, plotXY, SIDE, W, H, N, LV } = require('./cells.js'), { Near, NOACT, NOTHING } = require('./near.js'), { View } = require('./view.js');
 const DT = L.DT, WIN = 512, LEG = 200, BUDGET = 36, AT = Symbol.for('mm.at'), d2 = (a, b, c, d) => Math.hypot(a - c, b - d), f1 = (v) => +v.toFixed(1);
 const clock = (ms) => { const d = new Date(ms); return [d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds()]; };
 const COLORS = ['#e4572e', '#3f88c5', '#f3a712', '#7a5cc9', '#2a9d6f', '#d7408a', '#1fa8a8', '#b5651d'];
@@ -15,7 +15,7 @@ class World {
   constructor(opt = {}) {
     this.rand = opt.rand || Math.random; this.now = opt.now || Date.now;
     this.t = 0; this.tick = 0; this.seq = 0; this.nid = 1; this.mv = 1; this.ord = 0; this.vt = 0; this.budget = 12; this.asks = []; this.laws = new Map(); this.calls = new Map(); this.gave = new Map(); this.came = new Map();
-    this.players = new Map(); this.moves = new Map(); this.units = new Map(); this.cages = new Map(); this.books = new Map(); this.names = new Map(); this.twins = new Map(); this.tones = new Map();
+    this.players = new Map(); this.moves = new Map(); this.units = new Map(); this.cages = new Map(); this.books = new Map(); this.names = new Names(); this.twins = new Map(); this.tones = new Map();
     // the plots with something on them, the net of cells, and the short lists of what needs a look by the clock, asleep or not (near.js)
     this.regs = new Map(); this.net = new Map(); this.awake = new Set(); this.here = new Map(); this.loose = new Set(); this.downs = new Set(); this.riding = new Set(); this.felt = new Set(); this.unfit = new Set(); this.pics = new Set(); this.picB = 0; this.low = 0; this.far = 5; this.marked = new Set(); this.runId = Math.random().toString(36).slice(2, 8);
     this.defs = []; this.events = []; this.log = []; this.shots = []; this.said = [];
@@ -33,7 +33,7 @@ class World {
   // ---------- people ----------
   join(o) {
     const name = text(o.name, 24) || 'Guest', tw = name.slice(0, 20).toLowerCase(), k0 = this.twins.get(tw) || 2; let nm = name, k = k0;
-    while (this.names.has(nm.toLowerCase())) nm = name.slice(0, 20) + ' ' + k++; if (k !== k0) this.twins.set(tw, k);
+    while (this.names.taken(nm)) nm = name.slice(0, 20) + ' ' + k++; if (k !== k0) this.twins.set(tw, k);
     const guest = !!o.guest, p = { id: o.id || 'p' + this.nid++, name: nm, color: color(o.color, this.fresh()), guest, npc: !!o.npc, coins: guest ? 0 : 10, force: o.force || L.FORCE, plot: -1, friends: [], inbox: [], found: 0, kept: 0, github: '', since: this.now(), seen: this.now(), treasure: null };
     if (!guest) {
       // a saved player comes back to the same plot

@@ -14,6 +14,8 @@ const STEPS = [
   { id: 'alive', likes: ['build', 'dream', 'play', 'code'], due: (c) => c.n >= 1, done: (c) => c.thinks, say: (c) => `${name(c.last.name)} only stands there. It could do something by itself: light up at night, or follow whoever comes near. What should it do?`, help: () => 'think in the thing' },
   { id: 'people', likes: ['talk', 'hunt', 'play', 'dream'], due: (c) => c.n >= 2 && c.near, done: (c) => c.worlds > 0, key: (c) => c.near && c.near.id, say: (c) => `You are not alone here. Near your land is the world of ${c.near.name}, ${c.near.who}. ${c.near.about} Shall we walk over there for a minute?`, help: (c) => `do [{"visit":"${c.near.id}"}], then the {"go":...} its answer names, then tell in two sentences what is there and who lives there` },
   { id: 'answer', likes: ['talk', 'play', 'dream'], due: (c) => c.thinks, done: (c) => c.hears, say: (c) => `Things here can also hear. If somebody says good evening to ${name(c.last.name)}, it can answer. What should it say?`, help: () => 'w.heard in think, or on() in the rules of the world' },
+  // how they come back when this browser forgets them (access.js): said once, when there is something to lose
+  { id: 'keep', likes: [], once: 1, due: (c) => !!c.ways && c.ways.pages > 0 && !c.ways.kept && (c.n >= 3 || c.sess >= 2), done: (c) => !!(c.ways && c.ways.kept), say: () => 'Your world is known only to this browser. So that you can come back from any device, press "Keep my world" on your page: then your finger, your face or the PIN of your device brings you back. It takes half a minute, no e-mail and no password.', help: (c, base) => `they press it themselves on ${base}/world/, you can not do it for them. For another device right now: POST door` },
   // a neighbour who could use a hand (kind.js): a real one, at most one a session; it is never "done"
   { id: 'hand', likes: ['talk', 'build'], due: (c) => c.n >= 2 && !!c.hand, done: () => false, boost: () => -2, key: (c) => c.hand && c.hand.say, fresh: 1, say: (c) => c.hand.say, help: (c) => c.hand.help },
   { id: 'place', likes: ['build', 'dream'], due: (c) => c.n >= 3, done: (c) => c.named || c.things >= 20, say: (c) => `You have ${c.list}. Together that could be a place with a name. What is it called?`, help: () => 'a move with only rules: { name, about }, and a sign with words' },
@@ -38,7 +40,7 @@ const FAME = { id: 'fame', likes: [], say: () => 'This game has a table of fame.
 const NAME = STEPS.find((s) => s.id === 'name');
 class Path {
   // o.tasks(p, worlds): one real problem to offer, a problem of a world in worlds first (the person met its character there); o.info(id): { title, judge } of a task
-  constructor(W, fame, o = {}) { this.W = W; this.fame = fame; this.now = o.now || Date.now; this.test = fame.test; this.base = o.base || ''; this.tasks = o.tasks || (() => null); this.info = o.info || (() => null); this.lib = o.lib || (() => null); this.kind = o.kind || null; this.more = o.more || (() => ''); this.askOn = o.ask !== false; }
+  constructor(W, fame, o = {}) { this.W = W; this.fame = fame; this.now = o.now || Date.now; this.test = fame.test; this.base = o.base || ''; this.tasks = o.tasks || (() => null); this.info = o.info || (() => null); this.lib = o.lib || (() => null); this.kind = o.kind || null; this.ways = o.ways || (() => null); this.more = o.more || (() => ''); this.askOn = o.ask !== false; }
   // every call of the chat of this player; a silence of two hours ends a session. back: when the last session ended, for "new since last time"
   touch(p) { const now = this.now(); if (!p.act || now - p.act > 2 * HOUR) { p.sess = (p.sess || 0) + 1; p.calls = 0; p.left = p.act || 0; p.back = p.act || 0; } p.calls = (p.calls || 0) + 1; this.fame.act(p); }
   // the chat read the page of a real problem (read) or the person said they did a problem judged outside the game (did)
@@ -58,7 +60,7 @@ class Path {
     const met = Object.keys(p.been || {}).map((id) => W.players.get(id)).filter((q) => q && q.npc).map((q) => (W.rule(q.id) || {}).name || q.name), R = p.studied || {}, D = p.reported || {};
     const pending = Object.keys(R).filter((id) => !D[id] && now - R[id] > 30 * MIN && now - R[id] < 14 * DAY).map((id) => [id, this.info(id)]).find(([, t]) => t && t.judge === 'door');
     const mine = own.filter((m) => !m.err), dear = (this.proud(p) || {}).m, give = mine.find((m) => m.id === dear) || mine.slice().sort((a, b) => (b.rev || 1) - (a.rev || 1) || (b.at || 0) - (a.at || 0))[0] || null;
-    const top = Object.entries(f.tasks || {}).sort((a, b) => b[1] - a[1])[0]; return { best: top ? top[0] : '', more: top ? this.more(top[0]) : '', hand: this.kind ? this.kind.hand(p, this.near(p, true)) : null, worlds: Object.keys(p.been || {}).length, read: Object.keys(R).length > 0, claimed: Object.keys(D).length > 0, door: pending ? { id: pending[0], title: pending[1].title } : null, give, gave: !!(p.given || p.github),
+    const top = Object.entries(f.tasks || {}).sort((a, b) => b[1] - a[1])[0]; return { ways: this.ways(p.id), best: top ? top[0] : '', more: top ? this.more(top[0]) : '', hand: this.kind ? this.kind.hand(p, this.near(p, true)) : null, worlds: Object.keys(p.been || {}).length, read: Object.keys(R).length > 0, claimed: Object.keys(D).length > 0, door: pending ? { id: pending[0], title: pending[1].title } : null, give, gave: !!(p.given || p.github),
       p, n: Math.max(own.length, 0), last: l[l.length - 1] || null, list: own.slice(-3).map((m) => name(m.name)).join(', '), things, fixes: Math.max(p.fixes || 0, ...l.map((m) => (m.rev || 1) - 1), 0), thinks: ts.some((t) => t.thinks), hears: l.some((m) => /\bheard\b/.test(m.code) || (m.rules && m.rules.on)), rules: l.some((m) => m.rules), named: l.some((m) => m.rules && m.rules.name), pays: l.some((m) => m.rules && m.rules.on && /\bpay\b/.test(m.code)), sess: p.sess || 1, guests: real, gifts: l.length - own.length, hid: T.state !== 'safe' || p.kept > 0 || has(p.first, 'secret'), share: top ? top[1] : 0,
       near: e ? { id: 'world' + (e.plot + 1), name: e.name, who: this.who(e), about: show(e) } : null, open: open ? { id: 'world' + (open.plot + 1), name: open.name } : null, circle: c ? { x: c.x, z: c.z, r: c.r, level: c.level, what: c.what, who: c.who, where: ((W.rule(o.id) || {}).name || o.name) } : null, task: this.tasks(p, met), lib: this.lib(p), used: l.some((m) => m.use), see: `${this.base}/world/?see=${p.plot + 1}` };
   }
@@ -129,7 +131,8 @@ class Path {
   }
 
   // the first words a person gets about the game. Nothing before it, nothing after it
-  hello(p, key) {
+  // link: opens their world once in the browser where they open it
+  hello(p, key, link) {
     return `SEND THE MESSAGE BELOW TO YOUR HUMAN NOW, in the language they speak with you. Only its last line depends on what you know:
 - you know nothing about them yet: keep the last line as it is;
 - you already know them (see "Knowing the human" in the rules): instead of the last line write "Shall I start with (1), (2) or (3)? Or say something else." with three small things of your own in place of (1), (2) and (3). Make them from what you know of this person; never copy the examples of the rules;
@@ -137,8 +140,8 @@ class Path {
 Apart from that send it as it is: nothing before it, nothing after it, no rules, no question about a name.
 
 ---
-This is one big world that many people build together. You say what you want, I build it, and everybody can see it and walk around in it. Your place: ${this.base}/world/#${key}
-(Keep this link to yourself: whoever has it plays as you.)
+This is one big world that many people build together. You say what you want, I build it, and everybody can see it and walk around in it. Your place: ${link || this.base + '/world/'}
+(Open it within a day. It works once, then your browser knows you. Send it to nobody: whoever opens it first plays as you.)
 
 You can ask for anything: a house, a dragon, a city under the sea, rain that sings. Building is free and your fantasy has no limit. Nobody else can delete or take away what you make, unless you allow it. Two things stay out: hate, and private facts about real people.
 

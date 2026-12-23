@@ -20,7 +20,7 @@ function alike(name) {
 
 class Bin {
   // db is the store of the world (store.js); its lines here are b:PLAYER:NUMBER and n:PLAYER
-  constructor({ db, now = Date.now }) { this.db = db; this.now = now; this.all = new Map(); this.names = new Map(); this.n = 0; }
+  constructor({ db, now = Date.now }) { this.db = db; this.now = now; this.all = new Map(); this.names = new Map(); this.n = 0; this.looks = null; }
   load() {
     for (const k of this.db.keys('b:')) { const e = this.db.get(k); if (!e) continue; const pid = k.slice(2, k.lastIndexOf(':')); e.size = (e.z || '').length; delete e.z; this.of(pid).push(e); this.n = Math.max(this.n, e.n); }
     for (const k of this.db.keys('n:')) { const l = this.db.get(k); if (l) this.names.set(k.slice(2), l); } return this;
@@ -69,25 +69,32 @@ class Bin {
     for (const ord of new Set([...all.filter((e) => D.has(e.by)), ...living.filter((m) => D.has(m.by))].map((e) => e.ord))) {
       const l = all.filter((e) => e.ord === ord), last = l[l.length - 1], m = living.find((x) => x.ord === ord), theirs = l.filter((e) => D.has(e.by) && !D.has(e.maker)), good = theirs.length ? theirs.find((e) => e.rev === theirs[theirs.length - 1].rev) : null;
       const hand = m && (!last || (m.rev || 1) > last.rev) ? m.by : last.by; if (!D.has(hand)) { if (good) left.push({ n: good.n, m: good.m, name: good.name }); continue; }
-      if (good) back.push({ n: good.n, m: good.m, name: good.name, instead: m ? m.id : undefined }); else if (m) drop.push(m.id);
+      if (good) back.push({ n: good.n, m: good.m, ord, name: good.name, instead: m ? m.id : undefined }); else if (m) drop.push(m.id);
     }
     return { drop, back, left, name: this.nameBefore(pid, D) };
   }
-  // the entries that a finished undo has used up make room again
-  done(pid, ids) { const D = new Set(ids); for (const e of [...(this.all.get(pid) || [])]) if (D.has(e.by) && e.why !== 'undone') this.lose(pid, e); }
+  // what an undo has put back makes room again; ords: the things that really came back. The others stay in the bin
+  done(pid, ids, ords) { const D = new Set(ids); for (const e of [...(this.all.get(pid) || [])]) if (D.has(e.by) && ords.has(e.ord) && e.why !== 'undone') this.lose(pid, e); }
   // the person empties the bin; ok(access) says whether this page may decide about what that access threw away
   clear(pid, ok) { let n = 0; for (const e of [...(this.all.get(pid) || [])]) if (ok(e.by)) { this.lose(pid, e); n++; } return n; }
 
   // A nick that was given up stays with its player for 30 days: nobody else can take it meanwhile, and an undo can bring it back
   named(pid, by, was) {
-    const l = (this.names.get(pid) || []).filter((e) => e.at + KEEP > this.now()), last = l[l.length - 1]; if (last && last.by === by) last.at = this.now(); else l.push({ at: this.now(), by, was }); while (l.length > NAMES) l.shift(); this.names.set(pid, l); this.keepNames(pid);
+    const l = (this.names.get(pid) || []).filter((e) => e.at + KEEP > this.now()), last = l[l.length - 1]; if (last && last.by === by) last.at = this.now(); else l.push({ at: this.now(), by, was }); while (l.length > NAMES) l.shift(); this.names.set(pid, l); this.looks = null; this.keepNames(pid);
   }
   keepNames(pid) { this.db.put('n:' + pid, 0, () => (this.names.has(pid) ? JSON.stringify(this.names.get(pid)) : null)); }
   nameBefore(pid, D) { let was; const l = this.names.get(pid) || []; for (let i = l.length - 1; i >= 0 && D.has(l[i].by); i--) was = l[i].was; return was; }
-  // the names that players gave up lately, as [how it looks, player], to put beside the living ones
-  *held() { const t = this.now(); for (const [pid, l] of this.names) for (const e of l) if (e.at + KEEP > t) yield [alike(e.was), pid]; }
+  // whose given-up nick looks like this
+  holder(look) { if (!this.looks) { this.looks = new Map(); for (const [pid, l] of this.names) for (const e of l) this.looks.set(alike(e.was), [pid, e.at + KEEP]); } const h = this.looks.get(look); return h && h[1] > this.now() ? h[0] : undefined; }
 
-  forget(pid) { for (const e of [...(this.all.get(pid) || [])]) this.lose(pid, e); if (this.names.delete(pid)) this.db.del('n:' + pid); }
-  sweep() { const t = this.now(); for (const [pid, l] of this.all) for (const e of [...l]) if (e.at + KEEP <= t) this.lose(pid, e); for (const [pid, l] of this.names) if (l.every((e) => e.at + KEEP <= t)) { this.names.delete(pid); this.db.del('n:' + pid); } }
+  forget(pid) { for (const e of [...(this.all.get(pid) || [])]) this.lose(pid, e); if (this.names.delete(pid)) { this.looks = null; this.db.del('n:' + pid); } }
+  sweep() { const t = this.now(); for (const [pid, l] of this.all) for (const e of [...l]) if (e.at + KEEP <= t) this.lose(pid, e); for (const [pid, l] of this.names) if (l.every((e) => e.at + KEEP <= t)) { this.names.delete(pid); this.looks = null; this.db.del('n:' + pid); } }
 }
-module.exports = { Bin, alike, OWN, BIG, EACH, KEEP };
+// The names of the world, small letters -> player. A name that only looks like the name of somebody else is taken too
+class Names extends Map {
+  set(k, id) { const l = this.looks || (this.looks = new Map()), a = alike(k); if (!l.has(a)) l.set(a, new Set()); l.get(a).add(id); return super.set(k, id); }
+  delete(k) { const a = alike(k), s = this.looks && this.looks.get(a); if (s) { s.delete(this.get(k)); if (!s.size) this.looks.delete(a); } return super.delete(k); }
+  // for the player id (nobody: a newcomer); holder(look) tells who gave such a name up lately
+  taken(name, id) { const n = String(name).toLowerCase(), a = alike(n), s = this.looks && this.looks.get(a), h = this.holder && this.holder(a); return (this.has(n) && this.get(n) !== id) || (!!s && [...s].some((e) => e !== id)) || (h !== undefined && h !== id); }
+}
+module.exports = { Bin, Names, alike, OWN, BIG, EACH, KEEP };

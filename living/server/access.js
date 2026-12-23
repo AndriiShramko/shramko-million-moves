@@ -19,8 +19,9 @@ const T = { DOOR: 15 * MIN, START: DAY, UNUSED: DAY, INVITE: 7 * DAY, LINKED: 30
 const MAX = { ACCESSES: 60, DEAD: 60, DOORS: 5, PASSES: 5, ALLPASSES: 40, INVITES: 10, ALLINVITES: 200000, TRIES: 10, ALLTRIES: 100000 };
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', PAPER = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-// a key of which kind opens which side of the server; "query" is the old way ?k=, "guest" the header of a page that nobody knows yet
-const SIDES = { page: ['page'], chat: ['chat', 'old'], query: ['old'], guest: ['guest'] };
+// a key of which kind opens which side of the server; "query" is the old way ?k=
+// (keys from before, and guests on pages that were open during a deploy), "guest" the header of a page that nobody knows yet
+const SIDES = { page: ['page'], chat: ['chat', 'old'], query: ['old', 'guest'], guest: ['guest'] };
 const isWay = (a) => a.kind === 'pass' || a.kind === 'code', isChat = (a) => a.kind === 'chat' || a.kind === 'old';
 const b64 = (s, max) => (typeof s === 'string' && s.length <= max && /^[\w-]+$/.test(s) ? Buffer.from(s, 'base64url') : null);
 
@@ -113,9 +114,10 @@ function create({ now = Date.now, bytes = crypto.randomBytes, url = 'http://loca
   // ---------- a newcomer: the page invites a chat ----------
   // The claim is the cookie of the page from the first moment: no trade that a closed tab of a phone or a lost answer could break. It
   // becomes the key of the page when the chat makes the player. Pressed twice: both invitations hang on one claim.
-  function invite(claim) {
+  // label: the device of this page, for the list of who is connected
+  function invite(claim, label) {
     const key = secret(); let c = typeof claim === 'string' ? sha(claim) : ''; if (!claims.has(c)) { claim = secret(); c = sha(claim); claims.set(c, new Set()); }
-    const l = claims.get(c); while (l.size >= MAX.INVITES) uninvite(l.values().next().value, true); setInvite(sha(key), { at: now(), state: 'new', c }); if (invites.size > MAX.ALLINVITES) uninvite(invites.keys().next().value); return { key, claim };
+    const l = claims.get(c); while (l.size >= MAX.INVITES) uninvite(l.values().next().value, true); setInvite(sha(key), { at: now(), state: 'new', c, page: label || undefined }); if (invites.size > MAX.ALLINVITES) uninvite(invites.keys().next().value); return { key, claim };
   }
   function setInvite(h, v) { invites.set(h, v); if (v.c) { if (!claims.has(v.c)) claims.set(v.c, new Set()); claims.get(v.c).add(h); } keep(h, v); }
   function uninvite(h, stay) { const v = invites.get(h); if (!v) return; invites.delete(h); const l = v.c && claims.get(v.c); if (l) { l.delete(h); if (!l.size && !stay) claims.delete(v.c); } keep(h, null); }
@@ -124,7 +126,7 @@ function create({ now = Date.now, bytes = crypto.randomBytes, url = 'http://loca
   const waits = (key) => (typeof key === 'string' && key ? invites.get(sha(key)) || null : null);
   const STEPS = ['new', 'linked', 'read'];
   // linked: a connector said hello, no talk yet; read: a talk has read the first page
-  function step(key, state) { const h = sha(String(key)), v = invites.get(h); if (v && STEPS.indexOf(state) > STEPS.indexOf(v.state)) setInvite(h, Object.assign({}, v, { state })); }
+  function step(key, state, label) { const h = sha(String(key)), v = invites.get(h), up = v && STEPS.indexOf(state) > STEPS.indexOf(v.state), named = v && label && label !== 'chat' && v.label !== label; if (up || named) setInvite(h, Object.assign({}, v, { state: up ? state : v.state, label: named ? label : v.label })); }
   // what the page shows: new, linked, read, ready (with the player), or '' when it holds no invitation
   function state(claim) {
     const w = who(claim, 'page'); if (w && w.a) return { state: 'ready', id: w.id }; const l = typeof claim === 'string' && claims.get(sha(claim)); if (!l) return { state: '' };
@@ -133,12 +135,12 @@ function create({ now = Date.now, bytes = crypto.randomBytes, url = 'http://loca
   // a player is born: the chat that made it, and the page that invited this chat. Without a claim an invitation is one from before
   function born(id, key, label) {
     const h = sha(key), v = invites.get(h), d = people.get(id) || open(id), t = now(); if (ix.has('k' + h)) return null;
-    const chat = add(d, { kind: v && !v.c ? 'old' : 'chat', h, label: label || '', rank: d.born, stand: d.born, seen: t }); let page = null; uninvite(h, true);
-    if (v && v.c && !ix.has('k' + v.c)) { page = add(d, { kind: 'page', h: v.c, rank: d.born, seen: t }); d.first = page.id; take(d, page, v.c); } return { chat, page };
+    const chat = add(d, { kind: v && !v.c && !v.bare ? 'old' : 'chat', h, label: (label !== 'chat' && label) || (v && v.label) || label || '', rank: d.born, stand: d.born, seen: t }); let page = null; uninvite(h, true);
+    if (v && v.c && !ix.has('k' + v.c)) { page = add(d, { kind: 'page', h: v.c, label: v.page || '', rank: d.born, seen: t }); d.first = page.id; take(d, page, v.c); } return { chat, page };
   }
   // The unused invitations of a page go to the player whom this page belongs to now: their keys become chats of this player
   function take(d, page, c) {
-    const out = []; for (const h of [...(claims.get(c) || [])]) { const v = invites.get(h); uninvite(h, true); if (!ix.has('k' + h)) out.push(add(d, { kind: 'chat', h, from: page.id, seen: v.state === 'new' ? 0 : now(), back: 1 }).id); }
+    const out = []; for (const h of [...(claims.get(c) || [])]) { const v = invites.get(h); uninvite(h, true); if (!ix.has('k' + h)) out.push(add(d, { kind: 'chat', h, label: v.label || '', from: page.id, seen: v.state === 'new' ? 0 : now(), back: 1 }).id); }
     claims.delete(c); return out;
   }
   // the same for a page that is known already; the claim is the proof, and an invitation that has made a player is not there any more
@@ -148,10 +150,11 @@ function create({ now = Date.now, bytes = crypto.randomBytes, url = 'http://loca
 
   // ---------- more chats, and doors for more pages ----------
   function chat(id, meId, label) { const d = people.get(id), me = at(d, meId); if (!me || me.kind !== 'page') return null; const key = secret(); return { key, a: add(d, { kind: 'chat', h: sha(key), from: me.id, label: label || '' }) }; }
-  // o.first: the door of start, for the first page of a world. o.top: the maintainer opens it for a proved owner who has nothing left
+  // o.first: the door of start, for the first page of a world. o.top: the maintainer opens it for a proved owner who has nothing left; then
+  // o.h is the sha256 of a code that only the maintainer and the owner know, and o.until its end
   function door(id, meId, o = {}) {
-    const d = people.get(id), me = at(d, meId), t = now(); if (!d || (!me && !o.top) || (me && (isWay(me) || me.kind === 'guest'))) return null; const mine = d.d.filter((x) => x.from === (me ? me.id : '') && !x.used); if (mine.length >= MAX.DOORS) shut(d, mine[0]);
-    const code = secret(), x = { h: sha(code), from: me ? me.id : '', made: t, until: t + (o.first || o.top ? T.START : T.DOOR) }; if (o.first) x.first = 1; if (o.top) x.top = 1; d.d.push(x); ix.set('d' + x.h, { d, o: x }); changed(id); return { code, until: x.until };
+    const d = people.get(id), me = at(d, meId), t = now(); if (!d || (!me && !o.top) || (me && (isWay(me) || me.kind === 'guest'))) return null; const mine = d.d.filter((x) => x.from === (me ? me.id : '') && !x.used && !x.first && !x.top); if (mine.length >= MAX.DOORS) shut(d, mine[0]);
+    if (o.h && ix.has('d' + o.h)) return null; const code = o.h ? '' : secret(), x = { h: o.h || sha(code), from: me ? me.id : '', made: t, until: o.until || t + (o.first || o.top ? T.START : T.DOOR) }; if (o.first) x.first = 1; if (o.top) x.top = 1; d.d.push(x); ix.set('d' + x.h, { d, o: x }); changed(id); return { code, until: x.until };
   }
   // the page never came back with its cookie: the answer was lost on the way, so the same door or code may be tried again
   function ghost(d, id) { const a = at(d, id); if (!a || a.kind !== 'page' || a.seen) return false; for (const c of d.l.filter((x) => x.from === a.id && isWay(x))) drop(d, c); drop(d, a); if (d.first === a.id) d.first = ''; return true; }
@@ -265,14 +268,16 @@ function create({ now = Date.now, bytes = crypto.randomBytes, url = 'http://loca
     const d = people.get(id), me = at(d, meId), t = now(); if (!me) return [];
     return d.l.filter((a) => a !== me && !a.ok && (a.seen || isWay(a)) && a.id !== me.from && (a.from !== me.id || a.back || a.kind === 'page') && a.made + T.NEWS > t && (a.made > me.made || me.rank < a.rank)).map((a) => ({ id: a.id, kind: a.kind, label: a.label, at: a.made }));
   }
+  // the same for a chat, every one told only once
+  function tell(id, meId) { const me = at(people.get(id), meId), told = (me && me.told) || [], l = fresh(id, meId).filter((a) => !told.includes(a.id)); if (l.length) { me.told = told.concat(l.map((a) => a.id)).slice(-20); changed(id); } return l; }
   function mine(id, meId, aId) { const d = people.get(id), a = at(d, aId); if (!may(d, at(d, meId), a)) return false; a.ok = 1; changed(id); return true; }
   // is there a passkey or a code; and which ways are left for this person without the access x
   function kept(id) { const d = people.get(id); return !!d && d.l.some((a) => isWay(a) && !a.ends); }
-  function ways(id, x) { const d = people.get(id), l = d ? d.l.filter((a) => a.id !== x && !a.ends) : []; return { pages: l.filter((a) => a.kind === 'page' && a.seen).length, chats: l.filter((a) => isChat(a) && a.seen).length, kept: l.some(isWay) }; }
+  function ways(id, x) { const d = people.get(id), l = d ? d.l.filter((a) => a.id !== x && !a.ends) : []; return { pages: l.filter((a) => a.kind === 'page' && a.seen).length, chats: l.filter((a) => isChat(a) && a.seen).length, kept: l.some(isWay), last: Math.max(0, ...l.filter(isChat).map((a) => a.seen)) }; }
   // may the page meId decide about what the access x did, also when x is gone already
   function above(id, meId, x) { const d = people.get(id), me = at(d, meId), a = at(d, x); return !!me && me.kind === 'page' && (a ? !!may(d, me, a) : d.t.some((t) => t.id === x && t.by === me.id)); }
   function label(id, aId, text) { const a = at(people.get(id), aId); if (a && text && text !== 'chat' && a.label !== text) { a.label = text; changed(id); } }
 
-  return { site: S, newKey: () => secret(), open, save, forget, sweep, who, guest, invite, openInvite, waits, step, state, born, hand, returns, chat, door, enter, move, passOptions, passMake, askOptions, passIn, codeMake, codeIn, cut, list, fresh, mine, kept, ways, above, label, people, invites };
+  return { site: S, newKey: () => secret(), open, save, forget, sweep, who, guest, invite, openInvite, waits, step, state, born, hand, returns, chat, door, enter, move, passOptions, passMake, askOptions, passIn, codeMake, codeIn, cut, list, fresh, tell, mine, kept, ways, above, label, people, invites };
 }
 module.exports = { create, site, chatLabel, pageLabel, typed, sha, T, MAX };
