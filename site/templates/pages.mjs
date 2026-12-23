@@ -2,6 +2,8 @@
 // The page goes down through the levels of the game's world: sky, ground, underground.
 // Inline markup allowed in content strings: **bold** and [text](@linkKey or https://...).
 
+// the name of every language in that language itself: a person finds their language by its own name
+const OWN = { en: 'English', es: 'Español', pl: 'Polski', ru: 'Русский' };
 export const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 export function makeFmt(links) {
@@ -36,7 +38,7 @@ function head(ctx, page) {
 <meta name="description" content="${esc(desc)}">
 ${translated ? '' : '<meta name="robots" content="noindex">\n'}<link rel="canonical" href="${site}/${lang}/${path}">
 ${alt}
-<link rel="alternate" hreflang="x-default" href="${site}/en/${path}">
+<link rel="alternate" hreflang="x-default" href="${path ? site + '/en/' + path : site + '/'}">
 ${page === 'home' ? `<link rel="alternate" type="text/markdown" href="${site}/${lang}/index.md">\n` : ''}<meta name="theme-color" content="#8fb7c9">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="${esc(c.meta.siteName)}">
@@ -59,7 +61,7 @@ const world = (ctx, where, cls, text) => `<a class="${cls}" href="/world/${ctx.l
 function langSwitch(ctx, page, cls) {
     const { c, lang, langs } = ctx;
     const path = page === 'privacy' ? 'privacy/' : '';
-    return `<nav class="${cls}" aria-label="${esc(c.nav.language)}"><ul>${langs.map((l) => `<li><a href="/${l.code}/${path}" hreflang="${l.code}" lang="${l.code}" data-lang="${l.code}"${l.code === lang ? ' aria-current="true"' : ''}>${l.code.toUpperCase()}</a></li>`).join('')}</ul></nav>`;
+    return `<nav class="${cls}" aria-label="${esc(c.nav.language)}"><ul>${langs.map((l) => `<li><a href="/${l.code}/${path}" hreflang="${l.code}" lang="${l.code}" data-lang="${l.code}" title="${OWN[l.code] || l.code}" aria-label="${OWN[l.code] || l.code}"${l.code === lang ? ' aria-current="true"' : ''}>${l.code.toUpperCase()}</a></li>`).join('')}</ul></nav>`;
 }
 
 function header(ctx, page) {

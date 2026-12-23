@@ -4,7 +4,13 @@
 (function () {
   'use strict';
   const q = new URLSearchParams(location.search).get('lang'), keep = (v) => { try { if (v) localStorage.setItem('mm-lang', v); return localStorage.getItem('mm-lang'); } catch (e) { return v; } };
-  const code = (/^[a-z]{2,3}(-[a-z0-9]{1,8}){0,3}$/i.test(q || '') ? keep(q) : keep()) || 'en', get = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  // the language of the page: 1. the one the person chose (?lang= or the language button, kept in this browser), 2. the one they chose
+  // on the main site (cookie moves_lang), 3. the first language of the browser's own list that players have translated,
+  // 4. English. Only a choice of the person is kept; the browser's language is asked again on every visit.
+  const okCode = (v) => /^[a-z]{2,3}(-[a-z0-9]{1,8}){0,3}$/i.test(v || ''), site = (/(?:^|;\s*)moves_lang=([a-z]{2,3})(?:;|$)/.exec(document.cookie) || [])[1];
+  const chosen = (okCode(q) ? keep(q) : keep()) || site || '', get = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const browser = (list) => { const ready = (list || []).filter((e) => e.share >= 0.5), langs = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || '']).map((x) => String(x).toLowerCase());
+    for (const b of langs) { const l = ready.find((e) => e.code.toLowerCase() === b) || ready.find((e) => e.code.toLowerCase().split('-')[0] === b.split('-')[0]); if (l) return l.code; } return 'en'; };
   const run = (src) => { const s = document.createElement('script'); s.src = src; document.body.append(s); };
 
   function build(en, D, lang) {
@@ -32,12 +38,10 @@
     const go = (c) => { keep(c); const u = new URL(location.href); u.searchParams.delete('lang'); if (u.href === location.href) location.reload(); else location.replace(u.href); };
     into.replaceChildren(...list.map((l) => { const a = document.createElement('button'); a.type = 'button'; a.lang = l.code; a.setAttribute('aria-pressed', String(l.code === lang)); a.textContent = l.name + (l.share < 1 ? ` ${Math.floor(l.share * 100)} %` : ''); if (l.by.length) a.title = S.say('lang_by', { who: l.by.join(', ') }); a.onclick = () => go(l.code); return a; }));
     const p = document.createElement('p'); p.className = 'dim'; p.textContent = S.lang_add; into.append(p); b.onclick = () => { box.hidden = !box.hidden; }; for (const x of box.querySelectorAll('[data-close]')) x.onclick = () => { box.hidden = true; };
-    // the first visit of a person whose own language is ready here: one quiet hint, never a language they did not choose
-    const own = String(navigator.language || '').slice(0, 2).toLowerCase(), l = list.find((e) => e.code.slice(0, 2) === own && e.share > .6); let seen = 1; try { seen = localStorage.getItem('mm-lang-seen'); localStorage.setItem('mm-lang-seen', '1'); } catch (e) { void e; } if (l && lang === 'en' && own !== 'en' && !seen) box.hidden = false;
   }
 
   (async () => {
-    const [en, list, D] = await Promise.all([get('lang/en.json'), get('/api/world/words'), code === 'en' ? null : get('/api/world/words/' + code)]), lang = D ? code : 'en';
+    const [en, list] = await Promise.all([get('lang/en.json'), get('/api/world/words')]), code = chosen || browser(list), D = code === 'en' ? null : await get('/api/world/words/' + code), lang = D ? code : 'en';
     document.documentElement.lang = lang; document.documentElement.dir = /^(ar|he|fa|ur|yi|dv|ps|sd|ug)\b/.test(lang) ? 'rtl' : 'ltr';
     window.WORDS = build(en || {}, D || {}, lang); menu(window.WORDS, list || [{ code: 'en', name: 'English', share: 1, by: [] }], lang); run('app.js');
   })();
