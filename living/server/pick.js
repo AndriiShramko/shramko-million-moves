@@ -4,7 +4,7 @@
 // The life of a task: taken, on the page or in words -> an answer was counted: their part is over (done) -> "Good" closes it, or once
 // more (again). One at a time. An answer to a task that nobody took looks the same. What was ever answered is known by tasks.js.
 'use strict';
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), shelf = require('./shelf.js');
 const MIN = 60000, POINT = 10 * MIN, BUSY = 20000, KEEP = 60 * 24 * 60 * MIN, WAIT = 7 * 24 * 60 * MIN, SHOWN = 24 * 60 * MIN, MANY = 20000;
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), pc = (x) => (Math.floor((x || 0) * 1000) / 10).toFixed(1) + ' %', cap = (s) => s[0].toUpperCase() + s.slice(1);
 
@@ -89,7 +89,7 @@ class Pick {
   // ---------- "Report" ----------
   report(p, who, b) {
     if (!this.limit('report', who, 6, 3600) || !this.limit('reports', 'all', 300, 3600)) return { error: 'Thank you, that is enough for now.', code: 429 }; const W = this.W(), u = W.units.get(Number(b.id)), m = u && u.m ? W.moves.get(u.m) : null, o = u && W.players.get(u.p); if (!u || !o) return { error: 'there is no such thing', code: 404 };
-    const row = { at: new Date(this.now()).toISOString(), by: p ? p.id : 'a visitor', thing: this.text(u.T.name, 60), move: m ? m.id : '', owner: o.id, name: o.name, x: Math.round(u.x), z: Math.round(u.z), level: u.lv }; if (this.dir) fs.appendFileSync(path.join(this.dir, 'reports.jsonl'), JSON.stringify(row) + '\n'); return { ok: true, row };
+    const row = { at: new Date(this.now()).toISOString(), why: ['rude', 'broken', 'way'].includes(b.why) ? b.why : undefined, by: p ? p.id : 'a visitor', thing: this.text(u.T.name, 60), move: m ? m.id : '', owner: o.id, name: o.name, x: Math.round(u.x), z: Math.round(u.z), level: u.lv }; if (this.dir) shelf.add(path.join(this.dir, 'reports.jsonl'), row); return { ok: true, row };
   }
 }
 module.exports = { Pick, POINT, BUSY };

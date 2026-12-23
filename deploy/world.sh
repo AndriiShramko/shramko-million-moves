@@ -44,7 +44,7 @@ rm -rf living.new && mkdir living.new
 tar -xzf incoming/living.tgz -C living.new --no-same-owner --no-same-permissions
 rm -f incoming/living.tgz
 chmod -R u+rwX,go+rX,go-w living.new
-for f in server world laws kind lands cage cage-thread photo tasks checks fame path library check-library words cells near store view ideas pick; do
+for f in server world laws kind lands cage cage-thread photo tasks checks fame path library check-library words cells near store view ideas pick tell shelf inbox; do
   docker run --rm --network none --read-only -v "$BASE/living.new:/app:ro" node:20-alpine node --check "/app/server/$f.js" || { rm -rf living.new; echo "REFUSED: $f.js does not parse"; exit 1; }
 done
 mkdir -p data/world living

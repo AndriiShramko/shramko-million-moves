@@ -10,6 +10,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
 (async () => {
   await ready();
   await require('./page.js')(test);
+  await require('./tell.js').pure(test);
 
   await test('foreign code has no way out of the cage', () => {
     const secret = 'cage-secret'; process.env.MM_TEST = secret;
@@ -562,6 +563,8 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await test('moves are exported without keys', async () => { const e = await req('/api/world/export?from=0'); assert(e.j.rows.length >= 1); assert(!e.t.includes(K)); assert(e.j.rows[0].code.includes('Sniffer')); });
   await require('./window.js')(test, req);
   await require('./life.js')(test, req);
+  srv.kill(); await sleep(500); await start(); // the count of new players from one address begins anew
+  await require('./tell.js').server(test, req, { dir });
   log += await require('./far.js')(test);
   srv.kill(); await sleep(300); fs.rmSync(dir, { recursive: true, force: true }); const errors = log.split('\n').filter((s) => /^(step|route|save|sweep|seed)/.test(s)); if (errors.length) { failed++; console.log('FAIL server log:', errors.slice(0, 5).join('\n')); }
   console.log(failed ? failed + ' FAILED' : 'all checks passed'); process.exit(failed ? 1 : 0);

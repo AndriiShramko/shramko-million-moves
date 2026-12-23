@@ -47,7 +47,7 @@ The world itself is open code too. Ideas that a move cannot do (a new law, anoth
 | `client/` | what you see: one page, three.js. `app.js` draws the world, `texts.js` decides which words may stand over it and where, `cards.js` says what one can do with a thing, `quiet.js` puts it on the screen, `lang/` holds the words |
 | `seed/` | the villagers who lived here first; they are ordinary moves, good examples |
 | `moves/` | moves of players, one file each |
-| `tools/` | `ideas.js`: reads what players miss in the game itself (`wishes.jsonl`). `moves_to_git.py`, the old script that wrote moves into git; moves do not reach the repository this way now |
+| `tools/` | `moves_to_git.py`, the old script that wrote moves into git; moves do not reach the repository this way now |
 
 ### How one land holds any number of worlds
 
