@@ -5,20 +5,22 @@
 'use strict';
 const { text } = require('./laws.js'), { Library, slug, REPO } = require('./library.js');
 const KEEP = 20, LONG = 1500, LINK = 6000, FRESH = 14 * 864e5;
+// a fault may need a line of code to be understood; the title is shown to other players and stays plain
+const CODE = '[]{}|$' + String.fromCharCode(92), plain = (s) => text(s.replace(/[[{]/g, '(').replace(/[\]}]/g, ')'), 4000);
 // an idea becomes public one day: no addresses, no key of the player, nobody is called by an @
-const clean = (s, key) => (key ? String(s || '').split(key).join('KEY') : String(s || '')).replace(/@/g, ' ').replace(/\r\n?/g, '\n').split('\n').map((l) => text(l, 4000)).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+const clean = (s, key) => (key ? String(s || '').split(key).join('KEY') : String(s || '')).replace(/@/g, ' ').replace(/\r\n?/g, '\n').replace(/</g, '\u2039').replace(/>/g, '\u203a').split('\n').map((l) => text(l, 4000, CODE)).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 const short = (s, n) => (s.length <= n ? s : s.slice(0, n).replace(/\s+\S*$/, '') || s.slice(0, n));
 
 class Ideas {
   // the first line is the title, the rest says what the person wanted, what happens now and what should happen. The same title again changes the older note
   // o: what tell.js adds. kind (none: a wish), n the number of the note that is changed, said the words of the person, facts what the game knew, sealed it stays private
   static note(p, s, key, now, o = {}) {
-    const l = clean(s, key).split('\n'), whole = l.join('\n'); if (whole.replace(/\s/g, '').length < 8) return null; const title = short(l[0].trim(), 80), full = l.length > 1 ? l.slice(1).join('\n').trim() || l[0] : l[0], body = short(full, LONG), cut = full.length > LONG, all = p.ideas = p.ideas || [], old = all.find((i) => (o.n ? i.n === o.n : i.title.toLowerCase() === title.toLowerCase())), more = (i) => { for (const k of ['kind', 'said', 'facts', 'sealed']) if (o[k] && o[k].length !== 0) i[k] = o[k]; return i; };
+    const l = clean(s, key).split('\n'), whole = l.join('\n'); if (whole.replace(/\s/g, '').length < 8) return null; const head = plain(l[0]), title = short(head, 80), rest = l.slice(1).join('\n').trim(), full = !rest ? l[0] : title === head ? rest : l[0].trim() + '\n' + rest /* a title that is too long is cut, and nothing of it is lost */, body = short(full, LONG), cut = full.length > LONG, all = p.ideas = p.ideas || [], old = all.find((i) => (o.n ? i.n === o.n : i.title.toLowerCase() === title.toLowerCase())), more = (i) => { for (const k of ['kind', 'said', 'facts', 'sealed']) if (o[k] && o[k].length !== 0) i[k] = o[k]; return i; };
     if (old) { if (old.sealed) o = Object.assign({}, o, { kind: old.kind }); else delete old.kind; if (o.n) old.title = title; old.text = body; old.at = now; old.cut = cut; return more(old); } const i = more({ n: p.ideaN = (p.ideaN || 0) + 1, at: now, title, text: body, cut }); all.push(i); if (all.length > KEEP) all.shift(); return i;
   }
   static get(p, n) { return (p.ideas || []).find((i) => String(i.n) === String(n || '').trim()) || null; }
   // the one idea that next still has to ask about: a fresh one, once, and never after "stop asking"
-  static waiting(p, now) { return p.ask && p.ask.never ? null : (p.ideas || []).filter((i) => !i.kind && !i.asked && now - i.at < FRESH).pop() || null; }
+  static waiting(p, now) { return p.ask && (p.ask.never || now - (p.ask.quiet || 0) < 864e5) ? null : (p.ideas || []).filter((i) => !i.kind && !i.asked && now - i.at < FRESH).pop() || null; }
   static lately(p, now) { return (p.ideas || []).some((i) => i.asked && now - i.asked < 864e5); }
   // what stands on GitHub for everybody to read
   static public(p, i) { return `${i.text}\n\nFrom the game: idea ${i.n} of player ${p.id}. My AI wrote it down for me.\n`; }

@@ -39,6 +39,8 @@ button:hover, a.big:hover { filter: brightness(.96); } button:focus-visible, a:f
 button:disabled { opacity: .55; cursor: default; }
 #panel, #card, #worlds, #give { position: fixed; background: var(--paper); border-radius: 18px; box-shadow: 0 12px 44px #0006; padding: 20px 22px; }
 #panel, #worlds, #give { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(540px, 94vw); max-height: 88vh; overflow: auto; }
+/* a window that goes on below its edge shows a shadow there */
+#panel, #card { background: linear-gradient(var(--paper) 40%, transparent) top / 100% 44px no-repeat local, linear-gradient(transparent, var(--paper) 60%) bottom / 100% 44px no-repeat local, linear-gradient(#0003, transparent) top / 100% 12px no-repeat scroll, linear-gradient(transparent, #0003) bottom / 100% 14px no-repeat scroll, var(--paper); }
 #give ol { padding-left: 22px; margin: 6px 0 10px; } #give li { margin: 5px 0; } #give h3 { margin: 14px 0 4px; font-size: 17px; } #give .row { justify-content: flex-start; margin: 12px 0 4px; } #gv-s { font-weight: 600; min-height: 1.2em; }
 #en-c { font-weight: 600; } #en-c.wait::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--hot); margin-right: 8px; animation: beat 1.2s infinite ease-in-out; } @keyframes beat { 50% { opacity: .25; } }
 #card a, #panel a { color: #1f5fa8; font-weight: 600; }

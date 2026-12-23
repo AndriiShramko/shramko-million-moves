@@ -48,7 +48,8 @@
   }
   // a hidden page asks rarely, so its silence says nothing; when it comes back it gets the same time again
   document.addEventListener('visibilitychange', () => { good = now(); });
-  let lost = 0, started = 0; setInterval(() => {
+  let lost = 0, started = 0, whom = ''; setInterval(() => {
+    const me = q && q.app.me, w = me ? (me.guest ? 'guest' : me.id) : ''; if (w && w !== whom) { if (whom) hello(); whom = w; } // the visitor has become a player: the server knows nothing of the page of this player yet
     if (document.hidden) return; const t = now(), net = bad > 2 && t - good > SLOW, blind = (lost && t - lost > 5000) || (!q && started && t - started > (faults.some((f) => f.k === 'script') ? 6000 : SLOW)); if (blind && !q && why !== 'picture') note('picture', 'the page did not start', '');
     if (blind) { if (why !== 'picture') { calm(''); calm('picture'); } } else if (net) { if (!why) calm('net'); } else if (why === 'net' || why === 'picture' || (why === 'button' && t > till)) calm('');
   }, 1000); addEventListener('load', () => { started = now() || 1; });
@@ -57,7 +58,7 @@
   // ---------- "Something wrong or missing?" ----------
   function card() {
     const S = q.S, guest = !(q.app.me && !q.app.me.guest), site = `/${['en', 'es', 'pl', 'ru'].includes(document.documentElement.lang) ? document.documentElement.lang : 'en'}/#fb`; for (const id of ['panel', 'worlds', 'news']) document.getElementById(id).hidden = true;
-    q.open({ kind: 'tell', title: S.tellAsk, who: '', text: guest ? [{ t: S.tellForm, href: site, a: S.tellFormGo }, S.tellConnect] : [S.tellOwn], lines: guest ? [] : ['tell1', 'tell2', 'tell3'].map((k) => ({ t: S[k] })), buttons: guest ? [{ id: 'connect', t: S.ai, hot: 1 }] : [], links: [] }, {});
+    q.open({ kind: 'tell', title: S.tellAsk, who: '', text: guest ? [{ t: S.tellForm, href: site, a: S.tellFormGo }, S.tellConnect] : [S.tellOwn], lines: guest ? [] : ['tell1', 'tell2', 'tell3'].map((k) => ({ t: S[k] })), buttons: guest ? [{ id: 'connect', t: S.ai, hot: 1 }] : [], links: [], moreT: S.tellMine, more: guest ? [] : (q.app.me.told || []).map((e) => `${S.tellN.replace('{n}', e.n)} «${e.t}»: ${S['told_' + e.s]}`) }, {});
   }
   function foot(id) { const box = document.getElementById(id); if (!box || box.querySelector(':scope > .tell')) return; const p = el('p', 'tell'), b = el('button', 'link', q.S.tellAsk); b.type = 'button'; b.onclick = card; p.append(b); box.append(p); }
 
