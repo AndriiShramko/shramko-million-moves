@@ -30,7 +30,7 @@ bash deploy/hub.sh                       # interactive shell
 | `$BASE/api/` | the API code, mounted read-only at `/app` in `moves-api` |
 | `$BASE/data/` | what the API stores (reports, leads, counters) |
 | `$BASE/living/` | the living world (`living/client`, `seed`, `server`), mounted read-only at `/app` in `moves-world` (node, on `moves-cage` only: no internet, no host port) |
-| `$BASE/data/world/` | what players built: `world.json`, `moves.jsonl`, `wishes.jsonl`, `admin.json`. Never replaced by a deploy |
+| `$BASE/data/world/` | what players built: `world.jsonl` (the state; an older `world.json` was read once and is not used any more), `moves.jsonl`, `wishes.jsonl`, `admin.json`. Never replaced by a deploy |
 | `$MOVES_BACKUPS/moves-world-<UTC>.tgz` | a copy of `data/world`, written by every `world.sh`; the newest 14 are kept |
 | `$BASE/releases/<id>/` | unpacked releases; the newest `MOVES_KEEP_RELEASES` (5) are kept, plus the previous live one |
 | `$BASE/releases/current` | symlink to the live release; nginx serves `/srv/releases/current` |
@@ -190,7 +190,8 @@ bash deploy/world.sh --check   # its tests and a look at the hub, nothing is upl
 bash deploy/world.sh           # tests, upload, backup of data/world, swap, restart, health or revert
 ```
 
-Players keep everything they built: moves are compiled again at the start from `world.json`. People are away for
+Players keep everything they built: moves are compiled again at the start from `world.jsonl`. The server before the land without an edge knows
+only `world.json`: after a step back to it, what was built since the change is not seen (it stays in `world.jsonl`). People are away for
 two or three seconds. To take a move or a player out of the world, write `$BASE/data/world/admin.json`:
 `{"removeMoves": ["m12"], "removePlayers": ["p5"], "github": {"p7": "1234+name"}}`; the server reads it within three seconds.
 `living/tools/moves_to_git.py link` writes the `github` part of the same file and keeps the rest.

@@ -3,7 +3,7 @@
     python living/tools/moves_to_git.py link      who proved which moves are theirs (reads the public issues)
     python living/tools/moves_to_git.py commit    one commit per move, author = the player
     ... --world URL      another world (default: the public one)
-    ... --claims FILE    world.json of a local world instead of the hub (for tests)
+    ... --claims FILE    world.jsonl (or an old world.json) of a local world instead of the hub (for tests)
     ... --dry            show, change nothing
 
 Runs only on the maintainer's computer: the server has no token and cannot write here. Moves are
@@ -61,10 +61,29 @@ def issues():
     return out
 
 
+def players(text):
+    """The players of a save file. The last line of a player counts; a save without its closing line "c" does not."""
+    if not text.startswith(('{"k":', '{"c":')):
+        return json.loads(text)["players"]
+    kept, wait = {}, {}
+    for row in text.split("\n"):
+        if row.startswith('{"c":'):
+            kept.update(wait)
+            wait = {}
+        elif row.startswith('{"k":"p:'):
+            try:
+                r = json.loads(row)
+            except ValueError:
+                continue
+            wait[r["k"]] = r["v"]
+    return [p for p in kept.values() if p]
+
+
 def link(a):
     """The author of an issue that carries the player's secret code is the owner of that player."""
-    world = json.loads(Path(a.claims).read_text("utf-8") if a.claims else hub('cat "$BASE/data/world/world.json"'))
-    claims = {p["id"]: p for p in world["players"] if p.get("claim")}
+    save = Path(a.claims).read_text("utf-8") if a.claims else hub(
+        'cd "$BASE/data/world" && { grep -E \'^[{]"(k":"p:|c":)\' world.jsonl 2>/dev/null || cat world.json; }')
+    claims = {p["id"]: p for p in players(save) if p.get("claim")}
     found = {}
     for i in issues():
         m = BODY.search(i.get("body") or "")
