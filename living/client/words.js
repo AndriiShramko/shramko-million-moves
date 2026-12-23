@@ -23,7 +23,7 @@
     const S = {}, f = {}, mine = {}; for (const k of Object.keys(en)) if (typeof en[k] === 'string' && !k.startsWith('npc:')) S[k] = raw(k);
     const pc = (x) => ((x || 0) * 100).toFixed(2), actor = (e, n) => (e.hero ? e.who : n === 'grab' ? e.by : [e.by, e.who].filter(Boolean).join(', '));
     for (const k of Object.keys(en)) if (k.startsWith('f_') && k !== 'f_make_in') { const n = k.slice(2); f[n] = (e) => news(n === 'make' && e.to ? 'f_make_in' : k, Object.assign({}, e, n === 'found' || n === 'grab' ? { who: actor(e, n) } : null, e.share === undefined ? null : { share: pc(e.share) })); }
-    for (const k of Object.keys(en)) if (k.startsWith('mine_')) mine[k.slice(5)] = (e) => say(k, e);
+    for (const k of Object.keys(en)) if (k.startsWith('mine_')) mine[k.slice(5)] = (e) => say(k, e); mine.fixed = (e) => say(e.who ? 'mine_fixed_by' : 'mine_fixed', e);
     const npc = {}; for (const k of Object.keys(en)) if (k.startsWith('npc:') && D[k]) npc[k.slice(4)] = D[k];
     return Object.assign(S, { f, mine, npc, say, let: { all: raw('let_all'), friends: raw('let_friends'), nobody: raw('let_nobody') },
       pop: (p, g) => [say('players', { n: p }), say('guests', { n: g })].join(', '), lvl: (n) => (n > 0 ? say('lvl_sky', { n }) : n < 0 ? say('lvl_under', { n: -n }) : raw('lvl_ground')), worth: (n) => say('worth', { n }),

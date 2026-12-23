@@ -16,7 +16,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #8fb7c9; fon
 #top { position: fixed; left: max(14px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; pointer-events: none; }
 #brand, #me { background: var(--paper); border-radius: 12px; padding: 8px 14px; box-shadow: 0 2px 10px #0003; }
 #brand b { font-size: 18px; } #here { display: block; color: var(--dim); font-size: 14px; max-width: min(320px, 60vw); overflow-wrap: anywhere; } #here:empty { display: none; }
-#busy, #took { background: var(--paper); border-radius: 12px; padding: 6px 14px; font-size: 14px; box-shadow: 0 2px 10px #0003; pointer-events: auto; text-align: left; max-width: min(320px, 70vw); } #busy::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #2a9d6f; margin-right: 8px; animation: beat 1.2s infinite ease-in-out; }
+#busy, #took, #oops { background: var(--paper); border-radius: 12px; padding: 6px 14px; font-size: 14px; box-shadow: 0 2px 10px #0003; pointer-events: auto; text-align: left; max-width: min(320px, 70vw); } #busy::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #2a9d6f; margin-right: 8px; animation: beat 1.2s infinite ease-in-out; }
 #lang { pointer-events: auto; margin-left: 10px; padding: 3px 9px; font-size: 13px; font-weight: 700; border-radius: 9px; }
 #langs { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, 94vw); max-height: 80vh; overflow: auto; background: var(--paper); border-radius: 18px; box-shadow: 0 12px 44px #0006; padding: 20px 22px; z-index: 5; }
 #langs h2 { margin: 0 0 12px; } #langs-in { display: flex; flex-wrap: wrap; gap: 8px; } #langs-in p { flex-basis: 100%; margin: 8px 0 0; }
@@ -57,9 +57,10 @@ label { display: block; margin: 12px 0; } label span { display: block; font-size
 input, textarea { font: inherit; width: 100%; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); margin: 4px 0; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #23262e; color: #fff; border-radius: 12px; padding: 14px; font: 15px/1.45 "Cascadia Mono", Consolas, monospace; margin: 10px 0; user-select: all; }
 .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 12px; } .tabs button { padding: 8px 12px; font-size: 14px; }
+.tell { margin: 10px 0 0; } .why { font-size: 14px; } .why .link { margin-left: 8px; }
 .dim { color: var(--dim); font-size: 14px; } .err { color: #b3261e; } .err:empty { display: none; }
 /* the line at the top about the task I took: a sentence and, when it is done, two small choices */
-#took .what { background: none; box-shadow: none; padding: 0; border-radius: 0; font: inherit; color: inherit; text-align: left; display: block; } #took .small { margin: 8px 6px 2px 0; padding: 7px 10px; font-size: 14px; font-weight: 600; border-radius: 10px; background: #f3ecdc; color: var(--ink, #23262e); box-shadow: none; } #took.done { border-left: 5px solid #2a9d6f; padding: 9px 14px 8px 11px; }
+#took .what { background: none; box-shadow: none; padding: 0; border-radius: 0; font: inherit; color: inherit; text-align: left; display: block; } #oops { border-left: 5px solid #d8481f; } #took .small, #oops .small { margin: 8px 6px 2px 0; padding: 7px 10px; font-size: 14px; font-weight: 600; border-radius: 10px; background: #f3ecdc; color: var(--ink, #23262e); box-shadow: none; } #took.done { border-left: 5px solid #2a9d6f; padding: 9px 14px 8px 11px; }
 #card .fact { font-weight: 600; background: #eaf4ee; border-radius: 10px; padding: 8px 12px; } #card .over { color: #1f7a55; font-weight: 700; }
 .tag.help.ok { background: #2a9d6f; color: #fff; } .tag.help.calm { background: #fffdf6; color: #8a6a12; }
 body.open #hint { display: none; } body.carded #bar .hot { background: var(--paper); color: var(--ink); } @media (min-width: 1100px) { #card { bottom: 16px; } }

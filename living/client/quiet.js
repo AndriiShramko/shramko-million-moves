@@ -114,7 +114,7 @@ window.QUIET = function (app) {
 
   async function act(id, e) {
     const x = (card && card.ctx) || {}, o = location.origin; if (id === 'visit') { const p = P.get(x.world); close(); if (p) app.visit({ p: x.world, x: p.x, z: p.z }); } else if (id === 'task') taskCard(x.task); else if (id === 'other') taskCard(x.other); else if (id === 'picture') snap = true; else if (id === 'connect') { close(); app.connect(); } else if (id === 'link') app.copy(`${o}/world/?see=${(P.get(x.world) || {}).n}`, e, S.friendLink);
-    else if (id === 'report') { e.disabled = true; try { await app.post('report', { key: app.key, id: x.a.id }); e.textContent = S.reported; } catch (err) { e.textContent = err.message; } } else if (id === 'hunt') { store('mm-hunt', '1'); huntTill = now() + 10 * 60000; again(10 * 60000); $('card').hidden = true; card = null; app.look(x.c.x, x.c.z, Math.max(app.dist, Math.min(60, x.c.r * 2.4))); hint(S.trTip, 20000); bar(); app.rings(); } else if (id === 'another') chestCard(x.s, x.i + 1);
+    else if (id === 'report') window.TELL.report(e, x.a.id); else if (id === 'hunt') { store('mm-hunt', '1'); huntTill = now() + 10 * 60000; again(10 * 60000); $('card').hidden = true; card = null; app.look(x.c.x, x.c.z, Math.max(app.dist, Math.min(60, x.c.r * 2.4))); hint(S.trTip, 20000); bar(); app.rings(); } else if (id === 'another') chestCard(x.s, x.i + 1);
     else if (id === 'treasure') { ownTill = now() + M3; again(M3); close(); app.rings(); app.chests(); const at = app.me.treasure.at; if (at) app.look(at[0], at[1], 40, at[2]); } else if (['take', 'again', 'good', 'leave'].includes(id)) choose(id, x.task, e); else if (id === 'takeConnect') { await wish(say('c_took', { what: C.title(x.task) })); if (app.inv) app.post('pick', { invite: app.inv, task: x.task.id }).catch(() => {}); }
   }
   // a tap on a text or on the mark of a treasure; false: the tap was meant for the world below
@@ -176,5 +176,6 @@ window.QUIET = function (app) {
   // where on the screen a thing with this name is, or the nearest one to the middle: for the checks in a browser
   function at(name) { let best = 1e9, q = null; for (const a of [...A.values(), ...app.ST]) { if (a.d.kind === 'person' || !app.vis(a.lv) || (name && a.d.name !== name)) continue; const c = {}; project(c, a.x, (a.g ? a.g.position.y : a.ly) + (a.tall || 1) * (a.size || 1) * .5, a.z); const d = Math.hypot(c.x - innerWidth / 2, c.y - innerHeight / 2); if (d < best) { best = d; q = [c.x, c.y]; } } return q; }
 
+  if (window.TELL) window.TELL.join({ S, app, open, room, COVER });
   return { at, frame, talk, voice, dug, news, inbox, bar, info, tap, ground, ring, spots, hunting, close, hint, home, built, start, touched, worldCard, moved: () => { movedAt = now(); }, own: () => now() < ownTill, get pool() { return pool; }, get shown() { return shown; }, get card() { return card; } };
 };
