@@ -3,7 +3,7 @@
 const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path'), { spawn } = require('child_process');
 const { ready, Cage } = require('../cage.js'), { World, wrap, base, lvOf, ci } = require('../world.js');
 // node test/run.js 2/4 runs the second quarter of the checks; the four parts side by side are the whole suite; node test/run.js "every word" runs the checks with these words in the name (not those that need the server)
-const [part, parts] = (/^\d+\/\d+$/.test(process.argv[2] || '') ? process.argv[2] : '1/1').split('/').map(Number); const only = process.argv[2] && !process.argv[2].includes('/') ? process.argv[2] : ''; let failed = 0, nth = 0, chain = false; async function test(name, f) { if (only ? !name.includes(only) : !chain && nth++ % parts !== part - 1) return; const t = Date.now(); try { await f(); console.log('ok  ', name, Date.now() - t + ' ms'); } catch (e) { failed++; console.log('FAIL', name, '\n     ', e && e.message); } }
+const [part, parts] = (/^\d+\/\d+$/.test(process.argv[2] || '') ? process.argv[2] : '1/1').split('/').map(Number); const only = process.argv[2] && !process.argv[2].includes('/') ? process.argv[2] : ''; let failed = 0, nth = 0, ran = 0, chain = false; async function test(name, f) { if (only ? !name.includes(only) : !chain && nth++ % parts !== part - 1) return; ran++; const t = Date.now(); try { await f(); console.log('ok  ', name, Date.now() - t + ' ms'); } catch (e) { failed++; console.log('FAIL', name, '\n     ', e && e.message); } }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,speed:5,hp:50,nose:9,digs:true,carries:true,hit:{power:30},look:[[0,0,0,.5,.6,1,'#aa7744']],think(me,w,mem){if(me.treasure)return{go:me.home,say:'Got it'};if(w.scent.length){const s=w.scent[0];return{go:s,dig:s,hit:me.blocked}}const c=w.circles[0];if(!c)return{};if(w.t%9<1||!mem.a)mem.a=Math.random()*6;return{go:[c.x+Math.cos(mem.a)*c.r*.7,c.z+Math.sin(mem.a)*c.r*.7],hit:me.blocked}}}}})`;
 
@@ -24,6 +24,12 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   });
   await test('a move that freezes is put to sleep, the world goes on', () => {
     const w = new World({}), A = w.join({ name: 'Anna' }), B = w.join({ name: 'Boris' }); w.make(B, `({things:{walker:{speed:2,look:[[0,0,0,1,1,1,'#00ff00']],think(me,w){return{go:[me.home[0]+Math.cos(w.t/4)*9,me.home[1]+Math.sin(w.t/4)*9]}}}}})`); const r = w.make(A, `({things:{a:{look:[[0,0,0,1,1,1,'#ff0000']],think(me,w,mem){mem.n=(mem.n||0)+1;if(mem.n<3)return{};const o={};for(let i=0;i<2e4;i++)o['k'+i]=i;while(1)JSON.stringify(o)}}}})`); assert(!r.error); let slow = 0; for (let i = 0; i < 5 * 130; i++) { const at = Date.now(); w.step(); slow = Math.max(slow, Date.now() - at); } assert(A.froze >= 1 && A.froze <= 2, 'froze ' + A.froze); assert(slow < 2500, 'a step took ' + slow); assert([...w.units.values()].some((u) => u.p === B.id && u.act && u.act.go), 'the others stopped too');
+  });
+  await test('a floor laid past the edge of a world is left out, and the answer says so', () => {
+    const { plan } = require('../laws'), home = [16, 16], one = (b) => plan({ build: [b] }, 100, home);
+    const far = one({ floor: '#665544', from: [0, 0], to: [40, 0], level: -1 }); assert(far.builds[0].cells.length === 15 && /past the edge of the world was left out/.test(far.notes.join()));
+    const out = one({ floor: '#665544', from: [20, 0], to: [40, 0], level: -1 }); assert(!out.builds.length && /left out/.test(out.notes.join()));
+    for (const b of [{ floor: '#665544', from: [-14, -14], to: [14, 14], fill: true }, { floor: '#665544', from: [-15, 0], to: [15, 0], width: 3 }, { wall: 'light', ring: [0, 0], r: 14 }]) assert(!one(b).notes.length);
   });
   await test('a wrong move gets words a chat can act on', () => {
     const w = new World({}), A = w.join({ name: 'Anna' }); for (const [code, re] of [['hello world', /\w{4}/], ['({})', /\w{4}/], ['({things:{a:{think(){while(1);}}}})', /\w{4}/]]) { const r = w.make(A, code), s = r.error || JSON.stringify(r.bad); assert(re.test(s || ''), code); } assert(w.units.size < 20);
@@ -400,6 +406,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   let K = '', P = '';
   { const { Library } = require('../library.js'), f = path.join(dir, 'library', '07', 'p7'); fs.mkdirSync(f, { recursive: true }); fs.writeFileSync(path.join(f, 'blue-well.js'), Library.file({ id: 'p7', name: 'Ola', claim: '0123456789' }, { name: 'Blue well', words: 'a blue well', code: "({name:'Blue well',things:{well:{look:[[0,0,0,1,1,1,'#3366ff']]}}})" }, 'blue-well')); }
   // from here one server lives through all the checks in their order, so only the last part runs them, and all of them
+  if (only && !ran) { console.log(`NOTHING RAN: no check with "${only}" in its name, or it needs the server and runs only in the whole suite`); process.exit(1); }
   if (part !== parts || only) { console.log(failed ? failed + ' FAILED' : 'all checks passed'); process.exit(failed ? 1 : 0); } chain = true;
   await start();
   await test('join, read the rules, make, hide, look', async () => {
