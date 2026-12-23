@@ -23,7 +23,7 @@ class Ideas {
   // what stands on GitHub for everybody to read
   static public(p, i) { return `${i.text}\n\nFrom the game: idea ${i.n} of player ${p.id}. My AI wrote it down for me.\n`; }
   static link(p, i) { const bare = `${REPO}/issues/new?title=${encodeURIComponent('Idea: ' + i.title)}`, whole = bare + '&body=' + encodeURIComponent(Ideas.public(p, i)); return whole.length <= LINK ? { url: whole, fits: true } : { url: bare, fits: false }; }
-  static commands(i, base) { const b = 'idea-' + (slug(i.title) || i.n); return Library.fork(b).concat(`curl -s "${base}/wish/${i.n}?file=1" -o ../idea-${i.n}.md`); }
+  static commands(i, base) { const b = 'idea-' + (slug(i.title) || i.n); return Library.copy(b).concat(`curl -s "${base}/wish/${i.n}?file=1" -o ../idea-${i.n}.md`); }
   static list(p, base, q) { const l = (p.ideas || []).filter((i) => !i.kind); return `${l.length ? 'Ideas for the game itself that your person had:\n' + l.map((i) => `- ${i.n}: ${q(i.title)}`).join('\n') + `\nGET ${base}/wish/NUMBER shows how one of them reaches the builders of the game.` : 'Your person had no idea for the game itself yet.'}\nA new one: POST ${base}/wish, plain text. First line: a title in a few words. Below it: what they wanted, what happens now, what should happen instead. In English, so that every builder can read it, and with nothing private in it.`; }
   static page(p, i, base, q) {
     const g = Ideas.link(p, i), c = Ideas.commands(i, base), b = /switch -c (\S+)/.exec(c.join('\n'))[1];
@@ -49,16 +49,20 @@ WAY 1, FOR EVERYBODY: a suggestion. Give them this link: ${g.url}
 2. They see the title and the text${g.fits ? ', already written, and may change them' : '. The text was too long for the link: give it to them to paste into the big field'}.
 3. They press the green button under the text ("Create" or "Submit new issue"). Done when they see a page with the idea and a green label "Open".
 
-WAY 2, only with a terminal on their computer: you build it yourself. Say what happens before you begin: you download the open code of the game into a folder of its own, change it there and run its tests on their computer; nothing changes in the world before the keepers take it in. Everybody can see their copy of the code on GitHub and the change with their GitHub name on it from the moment you send it, not only when it is taken in. It needs git, gh (the program of GitHub) and Node on the computer: look first what is there, and ask before you install anything. A clear yes to that too, then line by line in a new folder:
+WAY 2, only with a terminal on their computer: you build it yourself. Say what happens before you begin: you download the open code of the game into a folder of its own, change it there and run its tests on their computer; nothing changes in the world before the keepers take it in. That much needs no account, and nobody sees it. It needs git and Node on the computer: look first what is there, and ask before you install anything. On Windows run the lines in Git Bash, it comes with git: PowerShell reads some of them otherwise. A clear yes to that too, then line by line in a new folder:
 \`\`\`
 ${c.join('\n')}
 \`\`\`
 Then:
 1. Read AGENTS.md, part 3 of CONTRIBUTING.md and the part "Change the laws, the engine, the look" of living/README.md. Look into docs/decisions.md: if it was decided otherwise on purpose, tell your person why and take WAY 1.
 2. Change one thing, as small as it can be, and add a test for it to living/server/test/run.js. The code of players never leaves its sandbox. If you lift a limit, find out first what it protects.
-3. \`cd living/server && npm ci --ignore-scripts && node test/run.js\`: everything has to pass. Then \`npm start\` and let your person try it at http://localhost:8091/world/ .
+3. \`cd living/server && npm ci --ignore-scripts && node test/run.js\`: everything has to pass. It takes about four minutes; if your commands may not run so long: \`node test/run.js 1/4\`, then 2/4, 3/4, 4/4. Then \`npm start\` and let your person try it at http://localhost:8091/world/ .
 4. Write what you changed and the real result of the tests under the text in ../idea-${i.n}.md. No address of this game with a key in it, neither there nor in the code.
-5. \`git add\` the files you changed, \`git commit -s -m "..."\`, \`git push -u origin ${b}\`, then \`gh pr create --repo AndriiShramko/shramko-million-moves --title "..." --body-file ../idea-${i.n}.md\`. Give your person the link it prints.
+5. SEND IT, after one more clear yes: from here on everybody can see their copy of the code on GitHub and the change with their GitHub name on it, not only when it is taken in. It needs gh (the program of GitHub) and a free account; they sign in themselves, in the window that opens. FILES are the ones you changed, TITLE a few words:
+\`\`\`
+${Library.send(b, 'FILES', 'TITLE', `../idea-${i.n}.md`).join('\n')}
+\`\`\`
+Give your person the link it prints.
 It did not work after an honest try? Say so and take WAY 1: a clear description is a real help too.`;
   }
 }

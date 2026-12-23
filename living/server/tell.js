@@ -124,6 +124,8 @@ class Tell {
     return { now, page: g, open: !!g && now - g.seen < 20000, old: !!g && !!g.v && g.v !== this.v, seen: g ? fresh(g.l) : [], calls: fresh(this.calls.get(p.id)), stopped: W.mine(p.id).filter(err).map((m) => ({ id: m.id, name: m.name, err: err(m) })), h, host, near: near.map(thing), other: near.filter((e) => e.p !== p.id && err(W.moves.get(e.m))).map(thing), point: u ? { s: thing(u), other: u.p !== p.id && !(W.players.get(u.p) || {}).npc, plot: (W.players.get(u.p) || {}).plot } : null, whose };
   }
   seen(e) { return `${{ script: 'a mistake in the program of the page', refused: 'the server did not answer as it should', network: 'the connection was lost', picture: 'the picture of the world was lost', button: 'a button did nothing' }[e.k]}: ${q(e.m)}${e.line ? ' at ' + e.line : ''}${e.n > 1 ? `, ${e.n} times` : ''}`; }
+  // the note button is silent in most worlds, because only few have a melody
+  tune(host) { const W = this.W(), has = (id) => { const r = id && W.rule(id); return !!(r && r.feel && r.feel.tune); }, e = has(host) ? null : [...W.players.values()].find((o) => o.npc && has(o.id)), r = e && W.rule(e.id); return (has(host) ? 'the world they stand in has a melody, the round button with the note turns it on and off' : `the place they stand in has no melody, so the round button with the note stays silent there${e ? `. World${e.plot + 1}, ${q(r.name || e.name)}, has one` : ''}`) + '. Things can make sounds everywhere.'; }
   // the same in a few lines without a name, a place or a person: this goes with a note, and later to GitHub if the person wants that
   short(p) {
     const f = this.facts(p), g = f.page, l = [`version of the game ${this.v}${f.old ? `, the page is from ${g.v}` : ''}`]; if (g && g.b) l.push(`${g.b}, ${g.size}${g.lang ? ', language ' + g.lang : ''}`); for (const e of f.seen.slice(0, 4)) l.push('the page noticed: ' + this.seen(e)); for (const e of f.calls.slice(0, 3)) l.push(`the server answered to ${e.c}: ${e.why}`); if (f.stopped.length) l.push(`things of this player that stand still because of a mistake: ${f.stopped.length}`); return l;
@@ -145,6 +147,7 @@ WHAT THE GAME KNOWS
 - The server refused or changed in your calls: ${f.calls.map((e) => `${e.c}: ${q(e.why)}${e.n > 1 ? `, ${e.n} times` : ''} (${ago(f.now - e.at)})`).join('; ') || 'nothing'}.
 - Things of theirs that stand still because of a mistake: ${f.stopped.slice(0, 6).map((m) => `${m.id} ${q(m.name)}: ${q(m.err)}`).join('; ') || 'none'}.
 - They stand: ${f.h ? `at ${Math.round(f.h.x)},${Math.round(f.h.z)}${f.h.lv ? ' on level ' + f.h.lv : ''}, ${f.host ? 'land ' + f.whose(f.host) : 'free land'}${f.h.out ? ', knocked out for a few seconds' : ''}. Beside them: ${f.near.join('; ') || 'nothing'}` : 'nowhere now'}.${f.point ? `\n- They point at: ${f.point.s}.` : ''}
+- Sound: ${this.tune(f.host)}
 - The game: version ${this.v}, running for ${up < 120 ? up + ' minutes' : Math.round(up / 60) + ' hours'}${up < 3 ? ': it has just begun anew, a short break was normal' : ''}.
 
 WHICH OF THESE IS IT, AND WHAT YOU DO NOW
@@ -161,12 +164,12 @@ Something is missing, not broken: POST ${base}/tell/wish. They like or do not li
   // the body is plain text, or JSON { title, text, said }. A line "Said: ..." holds the words of the person in their own language, for the bell of their page
   static body(s) {
     let j = null; if (/^\s*\{/.test(s || '')) try { j = JSON.parse(s); } catch (e) { j = null; } if (j && typeof j === 'object' && (j.title || j.text)) return { s: `${String(j.title || '').replace(/\s+/g, ' ')}\n${j.text || ''}`.trim(), said: j.said ? String(j.said) : '' };
-    let said = ''; const t = String(s || '').replace(/^[ \t]*said:[ \t]*(.+)$/im, (m, w) => { said = w; return ''; }); return { s: t, said };
+    let said = ''; const t = String(s || '').replace(/\r\n/g, '\n').replace(/\n+What the game knew about it:\n(?:- .*(?:\n|$))+/, '\n').replace(/\n+From the game: (?:note|idea) \d+ of player p\d+\. My AI wrote it down for me\.[ \t]*/, '\n').replace(/^[ \t]*said:[ \t]*(.+)$/im, (m, w) => { said = w; return ''; }); return { s: t, said };
   }
   tell(p, key, kind, raw, n) {
     const now = this.now(), base = `${this.base}/w/${key}`, b = Tell.body(raw), old = n ? Ideas.get(p, n) : null; if (n && !old) return 'NOT DONE. There is no note with this number. GET tell lists them.'; if (n) kind = old.kind || 'wish'; if (!KINDS.includes(kind)) return `NOT DONE. Say what it is: POST ${base}/tell/broken (something does not work), tell/wish (something is missing), tell/opinion (they like or do not like something), tell/private (it is dangerous for others: only the keepers read it).`;
     if (!this.limit('wish', p.id, 30, 86400)) return 'NOT DONE. Thirty notes a day are enough. Tomorrow again.'; if (kind !== 'private' && !this.limit('notes', 'all', 3000, 3600)) return 'NOT DONE. Very many people write just now. Nothing was kept: send it again in an hour.';
-    const c = scrub(b.s, key, this.isKey), shut = kind === 'private' || (old && old.sealed), risky = c.found || (kind === 'broken' && SAFETY.test(c.s)), k = shut || risky ? 'private' : kind, facts = k === 'wish' ? [] : this.short(p).map((l) => text(l, 260));
+    const c = scrub(b.s, key, this.isKey), shut = kind === 'private' || (old && old.sealed), risky = c.found || (kind === 'broken' && SAFETY.test(c.s)), k = shut || risky ? 'private' : kind, facts = k === 'wish' ? [] : old && old.facts && old.facts.length ? old.facts : this.short(p).map((l) => text(l, 260));
     const i = Ideas.note(p, c.s, key, now, { kind: k === 'wish' ? undefined : k, n: old ? old.n : 0, said: text(scrub(b.said, key, this.isKey).s, 120), facts, sealed: shut ? 1 : undefined }); if (!i) return kind === 'wish' ? 'NOT DONE. Write the idea in a sentence or two: the first line a title, below it what your person wanted, what happens now and what should happen.' : `NOT DONE. Say it in a sentence or two, in English: the first line a title${kind === 'opinion' ? '' : ', below it what they did, what happened and what they expected'}.`;
     const K = i.kind || 'wish'; shelf.add(path.join(this.dir, FILE[K]), { at: new Date(now).toISOString(), p: p.id, by: p.name, n: i.n, kind: K === 'wish' ? undefined : K, title: i.title, text: i.text, said: i.said || undefined, facts: facts.length ? facts : undefined, v: this.v });
     if (K === 'wish') p.wished = { at: now, text: text(i.title, 160) }; this.mark(p); return this.answer(p, i, K, base, risky && !shut);
@@ -222,9 +225,9 @@ Yes: GET ${base}/tell/help/${e.id}?terminal=${terminal ? 1 : 0} . Not this one: 
 
   // ---------- the ways into the open code ----------
   ways(s, base, terminal) {
-    const t = terminal === undefined ? '' : terminal ? '1' : '0', where = s.where ? `The keepers know the place:\n${s.where.map((w) => `- ${w.file}: ${w.what}`).join('\n')}\nIf it is not there, the map:\n${MAP}` : `Find the place first. The map:\n${MAP}`, cmd = Library.fork(s.branch).concat(`curl -s "${base}/${s.at}?file=1" -o ../${s.name}.md`), one = s.file || 'PATH';
+    const t = terminal === undefined ? '' : terminal ? '1' : '0', where = s.where ? `The keepers know the place:\n${s.where.map((w) => `- ${w.file}: ${w.what}`).join('\n')}\nIf it is not there, the map:\n${MAP}` : `Find the place first. The map:\n${MAP}`, cmd = Library.copy(s.branch).concat(`curl -s "${base}/${s.at}?file=1" -o ../${s.name}.md`), one = s.file || 'PATH';
     const A = `WAY 1, WITH A TERMINAL ON THEIR COMPUTER: you repair it, and it goes out under their name.
-Say first what happens: you download the open code of the game into a folder of its own, change it there and test it on their computer. Nothing changes in the game before the keepers take it in; everybody can see their copy and the change with their GitHub name from the moment you send it. It needs git, gh (the program of GitHub) and Node 20 or newer: look what is there, ask before you install anything. A clear yes, then line by line in a new folder:
+Say first what happens: you download the open code of the game into a folder of its own, change it there and test it on their computer. They need no account for that, and nobody sees it. Only when it works, and they say yes a second time, does it go out (6). It needs git and Node 20 or newer: look what is there, ask before you install anything. On Windows run the lines in Git Bash, it comes with git: PowerShell reads some of them otherwise. A clear yes, then line by line in a new folder:
 \`\`\`
 ${cmd.join('\n')}
 \`\`\`
@@ -232,9 +235,14 @@ ${cmd.join('\n')}
 2. FIND THE PLACE. ${where}
    Then look into docs/decisions.md. It was decided so on purpose? Tell your person why, and stop here: that is an answer too.
 3. A CHECK THAT FAILS. Add one to living/server/test/run.js that says what should happen (look at its neighbours), and run only it: \`node test/run.js "words of its name"\`. It has to say FAIL now. "NOTHING RAN" means that the words are wrong or that the check stands among those that need the server; those run with \`node test/run.js\`. Only the look is wrong? Then a picture before and after instead of a check.
-4. REPAIR IT, as small as it can be, one thing only. The same check says ok now. Then all of them: \`node test/run.js\`. A test that failed before you touched anything is not yours: say so in the text.
-5. LET THEM TRY IT at http://localhost:8091/world/ (start the server anew first): "Is it good now?"
-6. SEND IT, after a second clear yes. Write under the text in ../${s.name}.md what was wrong, what you changed and what the tests really said. No address of the game with a key in it, neither there nor in the code. \`git add\` the files you changed, \`git commit -s -m "Fix: ..."\`, \`git push -u origin ${s.branch}\`, \`gh pr create --repo AndriiShramko/shramko-million-moves --title "Fix: ..." --body-file ../${s.name}.md\`. Give them the link it prints. The keepers look at it and answer there; when it is in the game, next tells your person.
+4. REPAIR IT, as small as it can be, one thing only. The same check says ok now. Then all of them: \`node test/run.js\`, about four minutes; if your commands may not run so long: \`node test/run.js 1/4\`, then 2/4, 3/4, 4/4. A test that failed before you touched anything is not yours: say so in the text.
+5. LET THEM TRY IT at http://localhost:8091/world/ (start the server anew first), in the place where it went wrong: that world is empty and they stand somewhere else in it, so say exactly where to go and what to press. Then: "Is it good now?"
+6. SEND IT, after a second clear yes: from here on everybody can see their copy and the change with their GitHub name. It needs gh (the program of GitHub) and a free account. They sign in themselves in the window that opens; no account yet: "Create an account" there, a nickname is enough, GitHub sends a code to their e-mail. Give them time. First write under the text in ../${s.name}.md what was wrong, what you changed and what the tests really said. No address of the game with a key in it, neither there nor in the code. Then, with the FILES you changed and a TITLE in a few words:
+\`\`\`
+${Library.send(s.branch, 'FILES', 'Fix: TITLE', `../${s.name}.md`).join('\n')}
+\`\`\`
+Give them the link it prints. The keepers look at it and answer there; when it is in the game, next tells your person.
+IT WORKS, BUT THEY WANT NO ACCOUNT, or not today? Fine, the work is not lost: POST ${base}/${/help/.test(s.at) ? 'tell/broken' : s.at} with the same first line, below it the file, the line, what stood there and what stands there now. The keepers can take it in from that. Say honestly that their name then stands in the notes of the keepers and not on the change.
 IT DID NOT WORK OUT after an honest try? Send nothing. Write down what you found: POST ${base}/${/help/.test(s.at) ? 'tell/broken' : s.at}, the whole text anew, with the file, the line and what you tried. That shortens the way for the next one: say that to your person, it is true.`;
     const B = `WAY ${t === '0' ? 1 : 2}, WITHOUT A TERMINAL: a small change in ONE file, on the website of GitHub. For a word, a translation, a number, a line of style. GitHub makes the copy and the request by itself.
 You prepare everything, they only press. Which file? ${where}
