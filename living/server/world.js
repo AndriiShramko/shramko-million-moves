@@ -326,7 +326,7 @@ class World {
       if (u.out || !this.units.has(u.id)) continue;
       if (u.T.item) { if (u.by) { const q = this.units.get(u.by); if (q && q.carry === u.id) { u.x = q.x; u.z = q.z; u.lv = q.lv; this.settle(u); } else u.by = 0; } continue; } if (u.T.speed) { this.act(u); if (u.reg) this.settle(u); }
     }
-    if (this.shots.length) { const l = this.shots.filter((s) => this.t >= s.at); if (l.length) { this.shots = this.shots.filter((s) => this.t < s.at); for (const s of l) this.land(s); } } const ms = performance.now() - T0; this.cost.step += ms; this.cost.max = Math.max(this.cost.max || 0, ms);
+    if (this.shots.length) { const l = this.shots.filter((s) => this.t >= s.at); if (l.length) { this.shots = this.shots.filter((s) => this.t < s.at); for (const s of l) this.land(s); } } const ms = performance.now() - T0; this.cost.step += ms; this.cost.max = Math.max(this.cost.max || 0, ms); this.cost.late = Math.max(this.cost.late || 0, ms);
   }
   land(s) {
     const by = s.by; if (s.cell >= 0) this.harm(s.cell, s.S.power, by);

@@ -19,8 +19,10 @@ const View = {
     const l = this.seen(v), nums = [], u = [], ev = []; let n = 0, far = 0; for (const r of l) { nums.push(r.k, r.mv, r.cv); if (n < ROWS && r.act.size) { const s = this.rows(r); if (s) { u.push(s); n += r.rowN; } } }
     const h = me && this.units.get(me.hero); if (h && !l.includes(h.reg)) u.push(JSON.stringify(this.row(h)));
     for (let i = this.events.length - 1; i >= 0 && this.events[i].n > since && ev.length < 120; i--) { const e = this.events[i]; if (this.heard(e, v, me) || (e.news && LOUD.has(e.type) && far++ < 6)) ev.push(e); }
-    return `{"t":${+this.t.toFixed(2)},"day":${+this.day.toFixed(3)},"seq":${this.seq},"v":[${nums}],"people":${this.here.size},"worlds":${this.books.size},"u":[${u}],"ev":${JSON.stringify(ev.reverse())}}`;
+    return `{"t":${+this.t.toFixed(2)},"day":${+this.day.toFixed(3)},"seq":${this.seq},"v":[${nums}],"people":[${this.crowd()}],"u":[${u}],"ev":${JSON.stringify(ev.reverse())}}`;
   },
+  // how many players and guests there are, counted anew every few seconds
+  crowd() { if (!this.pop || this.t - this.popAt > 4) { let a = 0, g = 0; for (const p of this.players.values()) if (p.guest) g++; else if (!p.npc) a++; this.pop = [a, g]; this.popAt = this.t; } return this.pop; },
   // cells that follow each other are told as a start and a length
   runs(ix, i) { const o = []; for (let k = 0, s = -1; k <= 1024; k++) { const on = k < 1024 && ix[k] === i; if (on && s < 0) s = k; else if (!on && s >= 0) { o.push(s, k - s); s = -1; } } return o; },
   // floors, walls and houses of a plot: [level, colour, runs] and [level, kind, height, colour, runs]
@@ -47,7 +49,7 @@ const View = {
     return `{"plots":[${ps}],"players":${JSON.stringify([...faces].map((id) => this.players.get(id)).filter(Boolean).map((p) => this.face(p)))},"circles":${JSON.stringify(circles)},"hands":${JSON.stringify(hands)}${more ? ',' + JSON.stringify(more).slice(1, -1) : ''}}`;
   },
   // one line of the list of worlds
-  card(p) { const r = this.rule(p.id), q = this.homeOf(p); return { p: p.id, by: p.name, n: p.plot + 1, name: (r && r.name) || '', about: (r && r.about) || '', x: p.mid[0], z: p.mid[1], visits: p.visits || 0, moves: q ? q.moves.length : 0, color: p.color, npc: p.npc }; },
+  card(p) { const r = this.rule(p.id), q = this.homeOf(p); return { p: p.id, by: p.name, n: p.plot + 1, name: (r && r.name) || '', about: (r && r.about) || '', x: p.mid[0], z: p.mid[1], visits: p.visits || 0, moves: q ? q.moves.length : 0, build: r ? r.let.build : 'friends', inside: q ? [...q.units].filter((u) => u.hero && u.p !== p.id && u.land === p.id).length : 0 }; },
   // the list of worlds on the page: near the viewer, the most visited, or what was searched for
   list(v, find) { if (find) { const l = this.search(find, 30, v.x, v.z); return { found: l.map((p) => this.card(p)), all: l.all || 0 }; } const near = this.around(v.x, v.z, 12, (r) => !!r.owner && r.moves.length > 0, 40).map((r) => this.players.get(r.owner)).filter(Boolean); return { near: near.map((p) => this.card(p)), top: this.popular(12).map((p) => this.card(p)), all: [...this.players.values()].reduce((n, p) => n + (p.plot >= 0 ? 1 : 0), 0) }; },
 
