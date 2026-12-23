@@ -66,7 +66,7 @@ class Entry {
   // Safari and others forget a cookie by its date: a page that comes every day keeps it for ever
   renew(req, res, a) { const t = Date.now(); if ((this.fed.get(a) || 0) + DAY > t) return; this.fed.set(a, t); res.setHeader('Set-Cookie', this.A.site.set(this.cookie(req))); }
   // what the page shows about coming back
-  about(p, w) { const A = this.A, v = A.ways(p.id); return { kept: v.kept, chat: v.last, news: A.fresh(p.id, w.a.id), passkeys: A.site.passkeys, old: w.a.kind === 'old' || undefined }; }
+  about(p, w) { const A = this.A, v = A.ways(p.id), l = this.world().book(p.id).moves; return { own: l.size === undefined ? l.length : l.size, kept: v.kept, chat: v.last, news: A.fresh(p.id, w.a.id), passkeys: A.site.passkeys, old: w.a.kind === 'old' || undefined }; }
 
   // send(code, object); read(): the body as an object. true: this address was ours
   async page(P, req, res, { post, ip, send, read }) {

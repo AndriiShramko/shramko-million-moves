@@ -107,7 +107,7 @@ function create({ now = Date.now, bytes = crypto.randomBytes, url = 'http://loca
     const e = typeof key === 'string' && key.length >= 8 && key.length <= 64 ? ix.get('k' + sha(key)) : null; if (!e) return null; const kind = (e.a || e.t).kind; if (!(SIDES[side] || []).includes(kind)) return null;
     if (e.a && e.a.kind === 'chat' && !e.a.seen && e.a.made + T.UNUSED <= now()) { tidy(e.d); return who(key, side); }
     if (e.t) return { id: e.d.id, dead: { at: e.t.at, why: e.t.why, label: e.t.label } };
-    const t = now(), a = e.a; if (!a.seen || t - a.seen > 10 * MIN) { a.seen = t; changed(e.d.id); } return { id: e.d.id, a };
+    const t = now(), a = e.a; /* a page that shows an old key is no sign of the chat */ if (!(side === 'query' && a.kind === 'old') && (!a.seen || t - a.seen > 10 * MIN)) { a.seen = t; changed(e.d.id); } return { id: e.d.id, a };
   }
   function guest(id) { const d = people.get(id) || open(id), key = secret(); add(d, { kind: 'guest', h: sha(key), seen: now() }); return key; }
 

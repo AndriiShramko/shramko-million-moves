@@ -8,6 +8,7 @@
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="entry.css">
 </head>
 <body>
 <canvas id="c" aria-label="Million Moves"></canvas>
@@ -41,19 +42,13 @@
 
 <section id="card" hidden><button class="x" type="button" data-close="card" aria-label="Close">×</button><div id="card-in"></div></section>
 
-<section id="panel" hidden>
-  <button class="x" type="button" data-close="panel" aria-label="Close">×</button>
-  <h2 id="l-h"></h2><p id="c-p"></p>
-  <pre id="c-text"></pre><button class="big hot" id="c-copy" type="button"></button>
-  <p id="c-s" role="status"></p>
-  <div id="other"><h3 id="o-h"></h3><p><a id="m-go" target="_blank" rel="noopener"></a> <span id="m-d"></span></p><p id="g-p"></p></div>
-  <p class="dim" id="l-keep"></p>
-</section>
+<section id="panel" role="dialog" aria-labelledby="en-h" tabindex="-1" hidden></section>
 
 <section id="worlds" hidden><button class="x" type="button" data-close="worlds" aria-label="Close">×</button><h2 id="w-h"></h2><input id="w-find" type="search" maxlength="40" autocomplete="off" spellcheck="false"><div id="w-in"></div></section>
 <section id="give" hidden><button class="x" type="button" data-close="give" aria-label="Close">×</button><div id="give-in"></div></section>
 <section id="langs" hidden><button class="x" type="button" data-close="langs" aria-label="Close">×</button><h2 id="langs-h"></h2><div id="langs-in"></div></section>
 <script src="three.min.js"></script>
+<script src="entry.js"></script>
 <script src="words.js"></script>
 </body>
 </html>

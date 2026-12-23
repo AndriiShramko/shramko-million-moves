@@ -1,0 +1,16 @@
+/* The ways into the own world (entry.js): the window with its steps and the line over the buttons. Colours come from app.css. */
+#panel:focus { outline: none; }
+#panel h3 { margin: 18px 0 4px; font-size: 17px; overflow-wrap: anywhere; } #panel .w h3 { margin: 0 0 2px; font-size: 16px; }
+#panel .row { justify-content: flex-start; margin: 14px 0 4px; } #panel pre { margin: 6px 0 10px; }
+#panel pre.code { font-size: 24px; font-weight: 700; letter-spacing: 1px; text-align: center; white-space: pre-wrap; }
+#panel input[type="text"] { font: inherit; font-family: ui-monospace, Consolas, monospace; padding: 11px 12px; border: 1px solid var(--line); border-radius: 12px; min-width: 0; flex: 1 1 230px; text-transform: uppercase; }
+#panel label { display: block; margin: 12px 0; } #panel input[type="checkbox"] { width: 20px; height: 20px; vertical-align: -4px; }
+#panel .w { align-items: flex-start; } #panel .w.new { background: #fff4d6; margin: 0 -10px; padding: 12px 10px; border-radius: 10px; } #panel .w p { margin: 2px 0; }
+.en-do { display: flex; flex-direction: column; gap: 6px; flex: none; } #panel .en-do button:not(.hot) { background: #fff; color: var(--ink); }
+.en-foot { border-top: 1px solid var(--line); padding-top: 14px; }
+#en-c b { display: block; } #en-c:empty { display: none; } #en-s { font-weight: 600; } #en-s:empty { display: none; }
+button.as-link { background: none; box-shadow: none; padding: 8px 0; text-decoration: underline; color: inherit; text-align: left; margin-top: 8px; }
+#en-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; background: var(--paper); border-radius: 14px; box-shadow: 0 4px 18px #0004; padding: 8px 14px; pointer-events: auto; font-size: 16px; }
+#en-bar[hidden] { display: none; } #en-bar button { box-shadow: none; padding: 8px 14px; font-weight: 700; } #en-bar button:not(.hot) { background: #fff; } #en-bar .en-x { padding: 4px 8px; background: none; font-size: 20px; line-height: 1; }
+#ai.calm { background: var(--paper); color: var(--ink); }
+@media (max-width: 720px) { #en-bar { font-size: 15px; padding: 8px 10px; } #panel .w { gap: 8px; } #panel pre.code { font-size: 20px; } }
