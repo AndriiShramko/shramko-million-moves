@@ -1,6 +1,6 @@
 # Contributing to Shramko Million Moves
 
-Thank you for looking. You do not need to be a programmer: if you have an AI chat (Claude, ChatGPT, Gemini or another), it does the technical part with you. There are three ways to help, easiest first.
+Thank you for looking. You do not need to be a programmer: if you have an AI chat (Claude, ChatGPT, Gemini or another), it does the technical part with you. There are four ways to help, easiest first.
 
 ## 1. From the game: give a thing to the Library
 
@@ -19,7 +19,26 @@ The game speaks English. Any player can translate the page into any language wit
 
 The languages kept in the repository are in [living/client/lang/](living/client/lang/). A pull request that fixes a word there is welcome.
 
-## 3. Code of the engine
+## 3. Something is broken: your AI can repair it
+
+Tell your chat in the game what is wrong, in your own words: "something is broken here: ...". It looks at what your page and the server noticed, helps right away if it can, and writes the rest down. That note has arrived, you need no GitHub for it. Then it asks once whether you want to repair it together:
+
+- **Your chat can run commands on your computer** (Claude Code, Codex, Cursor, Gemini CLI): it makes your own copy of the code, finds the place, writes a check that fails, repairs it, runs all checks and lets you try the game at home. Only after your clear yes it sends the pull request from your account.
+- **It can not:** a small change in one file (a word, a translation, a number, a colour) goes over the website of GitHub. Your chat tells you exactly what to find, what to write there and which button comes next.
+- **Neither:** then the note is enough.
+
+You have no fault of your own and want to help? Ask your chat "how can I help the game?". It knows the open small things from [living/server/known.json](living/server/known.json) and offers one that suits you. When something is repaired, everybody who told about it hears it from their chat, with the name of the one who did it.
+
+Without the game: open an issue of the kind "Bug", its fields are the same as those of the note. Dangerous for others (a way into another person's world, a key that can be seen, code outside of its cage)? Never an issue: [SECURITY.md](SECURITY.md).
+
+What a good repair looks like, for you and your AI:
+
+1. See the fault yourself in your own copy (`cd living/server && npm ci --ignore-scripts && npm start`, then http://localhost:8091/world/).
+2. Add a check to `living/server/test/` that fails because of it: `node test/run.js "words of its name"`.
+3. Repair it as small as it can be, one thing in one pull request. The same check passes, then all of them.
+4. In the text: what was wrong, what changed, what the checks really said. If it stands in `known.json`, set `state` to `repaired`, with the day in `when`, your name in `by` and your number in the game (`p12`) in `player`: then the game tells everybody who waited for it.
+
+## 4. Code of the engine
 
 The world itself is open: the server, the cage that runs moves, the laws, the picture, the real problems and their checks. Ideas a move cannot do (a new law, another sky, boats, music) are pull requests.
 

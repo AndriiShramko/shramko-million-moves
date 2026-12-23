@@ -76,6 +76,8 @@ When something you made is visited, used or liked, your AI asks once whether you
 
 A maintainer merges it. From then on every player can call your thing into their own world, and your name stays on it. Details: [library/README.md](library/README.md). Other ways to help (translating, code of the engine): [CONTRIBUTING.md](CONTRIBUTING.md).
 
+**Something is broken, or you miss something?** Tell your chat in your own words. It finds out what happened, writes it down for the makers of the game, and if you like, it [repairs the game itself with you](CONTRIBUTING.md#3-something-is-broken-your-ai-can-repair-it): the change carries your name.
+
 The goal is 100,000 people who write this world together on GitHub. What we will not do to get there:
 
 - No coins, prizes or rewards for pull requests, stars or forks.

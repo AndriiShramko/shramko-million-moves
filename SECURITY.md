@@ -21,6 +21,7 @@ The game server ([`living/server`](living/server)) writes to its own disk, never
 
 - **Public in the game:** the name of a player, the code of their moves with the wish in words, what their person does, answers to problems, translations, and the GitHub name if they gave one.
 - **Shown only to the two players:** letters from one player to another.
+- **Read only by the keepers:** what players tell the makers of the game (faults, wishes, opinions), with short facts about the page: version of the game, kind of browser, size of the window, language, what was refused. Faults that pages notice by themselves are counted, without a player or an address. A wish may be told to a neighbour in the game. Nothing of it goes to GitHub unless the player sends it from their own account.
 - **The key of a player** as a SHA-256 fingerprint, never the key itself. Whoever has the link with `#KEY` plays as that person, so treat it like a password.
 - **No client address.** To see that two players share one home, the server compares addresses hashed with a random salt that changes every day and lives only in memory.
 
