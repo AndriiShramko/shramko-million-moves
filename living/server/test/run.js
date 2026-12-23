@@ -183,6 +183,20 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     assert(w.events.some((e) => e.n > n0 && e.type === 'sound' && e.s === 'c5 e5 g5' && e.id === hand.id), 'no sound was heard'); assert(w.dark(hand) && !w.night);
     const s = shot(w, base, { x: ha[0], z: ha[1], r: 10 }); assert(s.png.length > 500); assert(/"true" over hand #/.test(s.text), s.text); assert(/hand of Anna: "Tick"/.test(s.text), s.text); assert(/always night/.test(s.text));
   });
+  await test('two neighbours join a tunnel and a bridge at the edge of their worlds, the road on the ground stays free', () => {
+    const { w, A, B } = two(); let ha = w.home(A), hb = w.home(B), n = 0;
+    while (Math.abs(ha[0] - hb[0]) + Math.abs(ha[1] - hb[1]) !== 32 && n++ < 12) { const C = w.join({ name: 'N' + n }), hc = w.home(C); if (Math.abs(ha[0] - hc[0]) + Math.abs(ha[1] - hc[1]) === 32) { hb = hc; B.id = C.id; } }
+    const dx = Math.sign(hb[0] - ha[0]), dz = Math.sign(hb[1] - ha[1]); assert.equal(Math.abs(dx) + Math.abs(dz), 1, 'no neighbour found: ' + ha + ' ' + hb);
+    const V = w.join({ name: 'Vera' }), b = w.units.get(V.hero), half = (sx, sz) => `({name:'Way',rules:{let:{stairs:'owner'}},build:[${[-1, 2, 0].map((l) => `{floor:'#5b4a3a',from:[0,0],to:[${sx * 16},${sz * 16}],width:3,level:${l}}`).join()}]})`;
+    const own = w.make(w.players.get(A.id), half(dx, dz)); assert(!own.error && !own.bad.length, own.error || own.bad.join());
+    const go = (lv, sec) => { w.jump(b, [ha[0] + .5 + dx * 3, ha[1] + .5 + dz * 3, lv]); b.report = []; b.queue = [{ k: 'go', at: [hb[0] + .5 - dx * 9, hb[1] + .5 - dz * 9, lv], id: 0 }]; b.path = null; run(w, sec); return Math.abs(b.x - hb[0] - .5) <= 14.5 && Math.abs(b.z - hb[1] - .5) <= 14.5 && b.lv === lv; };
+    const shut = w.make(w.players.get(B.id), "({name:'Shut',rules:{let:{stairs:'owner'}},things:{sign:{at:[5,5],look:[[0,0,0,1,1,1,'#ffffff']]}}})"); assert(!shut.error, shut.error);
+    assert(!go(-1, 20), 'one half of a tunnel led into the world of the neighbour');
+    const far = w.make(w.players.get(B.id), half(-dx, -dz)); assert(!far.error && !far.bad.length, far.error || far.bad.join());
+    for (const lv of [-1, 2]) assert(go(lv, 25), `level ${lv}: the two halves do not meet, the person stands at ${b.x.toFixed(1)},${b.z.toFixed(1)},${b.lv}: ${b.last}`);
+    for (const m of w.moves.values()) for (const e of m.builds) { const c = [...e.cells].map((k) => [(k & 31) - 16, (k >> 5) - 16]), out = c.filter((q) => Math.abs(q[0]) > 14 || Math.abs(q[1]) > 14).length; if (e.lv) assert(out > 0, 'the floor stops before the edge'); else assert.equal(out, 0, 'a floor lies on the road'); }
+    const wall = w.make(w.players.get(A.id), `({name:'Wall',build:[{wall:'light',from:[${dx * 16 - dz * 5},${dz * 16 - dx * 5}],to:[${dx * 16 + dz * 5},${dz * 16 + dx * 5}],level:-1}]})`); assert(wall.error || ![...w.moves.values()].some((m) => m.name === 'Wall' && m.builds.length), 'a wall stands on the strip between two worlds');
+  });
   await test('a world shuts its middle stairs for visitors, the way to the ground stays open, a thing of the owner carries people down', () => {
     const { w, A, ha, b } = two(), r = w.make(A, "({name:'Maze',rules:{let:{stairs:'owner'}},build:[{floor:'#555555',from:[-2,-2],to:[10,10],fill:true,level:-1}],things:{hole:{at:[6,6],look:[[0,0,0,1,.2,1,'#000000']],think(me,w){const t=w.things.find(e=>e.person&&!e.mine);return t?{put:{who:t.id,at:[me.home[0]+8,me.home[1]+8,-1]}}:null}}}})");
     assert(!r.error && !r.bad.length, r.error || r.bad.join()); assert.deepEqual(w.rule(A.id).let.stairs, []);
