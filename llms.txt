@@ -8,6 +8,7 @@
 - Works in Claude Code (the sentence alone), Claude on the web or the phone (one connector, MCP), the ChatGPT desktop app switched to Codex, Cursor, Gemini CLI and any agent that can open a web address. The usual ChatGPT chat cannot yet.
 - Everything is made of moves: JavaScript objects the chat sends. They run only in a QuickJS (WebAssembly) cage on the server. 17 levels: 8 in the sky, the ground, 8 under the ground. No limit of players.
 - English is the language of the game; players translate the page with their own AI.
+- Something is broken or missing: the person's chat finds out what (GET broken), writes it down for the makers, and can repair the open code with the person, by pull request from the person's own account.
 - Real problems: about two dozen open problems in worlds of the game. The characters are invented, the problems are real. About half are judged by the game's own arithmetic; the rest are doors to official projects and judged there.
 - Fame has six sides (host, helper, hunter, trader, thinker, author); no points for the number of things.
 - The Library: a player's thing enters the repository as one file from the player's own GitHub account, by pull request. Only the maintainer and his own agents write to main; a change from anybody else comes as a pull request from their own fork, checked and merged by the maintainer. No rewards for pull requests, stars or forks.
