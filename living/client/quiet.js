@@ -27,7 +27,7 @@ window.QUIET = function (app) {
     for (const a of list) {
       const my = me && a.id === me.hero; if (!close(a.x, a.z) || !(my ? app.vis(a.lv) : app.seen(a.lv)) || (a.g && !a.g.visible)) continue; const p = P.get(a.p), group = 'a' + a.id; if (a.say && t > a.say.till) a.say = null;
       if (a.say) put('s' + a.say.n, a.say.kind, 'say' + (a.say.voice ? ' voice' : ''), a.say.text, { a, group });
-      if (tapped === a.id && card) put('t' + a.id, 'tap', 'lab', card.title, { a, group });
+      if (tapped === a.id && card && card.kind === 'thing') put('t' + a.id, 'tap', 'lab', a.d.name, { a, group });
       if (a.d.kind === 'person') { if (my) put('me', 'me', 'who mine', me.guest ? S.you : me.name, { a, group }); else if (p && p.guest) { if (!band) put('n' + a.id, 'who', 'who', p.name, { a, group }); } else if (p && !(plates.has(a.p) && lordAt(a.x, a.z) === a.p)) put('n' + a.id, 'player', 'who', p.name, { a, group }); } else if (band < 2 && faceOf(a, p)) { const k = taskOf(a.p); if (k) put('h' + a.id, 'help', 'help', '!', { a, group: 'h' + a.id, task: k }); else if (!band) put('n' + a.id, 'who', 'who', a.d.name, { a, group }); }
       if (a.text && !band) put('l' + a.id, 'label', 'lab', a.text, { a, group });
     }
@@ -80,16 +80,19 @@ window.QUIET = function (app) {
   // d: what cards.js made of it; ctx: what the buttons need
   function open(d, ctx) {
     card = Object.assign(d, { ctx }); const box = $('card-in'), el = (tag, text, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text; box.append(e); return e; }; box.textContent = ''; el('h3', d.title); if (d.who) el('p', d.who, 'dim');
-    for (const q of d.text) { if (typeof q === 'string') el('p', q); else { const e = el('p', q.t + ' '); if (q.href) { const a = document.createElement('a'); a.href = q.href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = q.a; e.append(a); } } }
+    const para = (q) => { if (typeof q === 'string') return el('p', q); const e = el('p', q.t + ' '); if (q.href) { const a = document.createElement('a'); a.href = q.href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = q.a; e.append(a); } return e; }; for (const q of d.text) para(q);
     if (d.quote) { if (d.quote[0]) el('p', d.quote[0], 'dim'); el('q', d.quote[1]); } const row = document.createElement('div'); row.className = 'row'; if (d.buttons.length) { row.append(...d.buttons.map((b) => button(b, b.hot ? 'big hot' : 'big'))); box.append(row); }
-    if (d.lines.length) { if (d.kind !== 'taken') el('p', d.or || S.sayChat, 'dim'); for (const l of d.lines) { const e = document.createElement('div'), t = document.createElement('span'), c = document.createElement('button'); e.className = 'line'; t.textContent = l.t; c.type = 'button'; c.textContent = S.copy; c.onclick = () => app.copy(l.t, c); e.append(t, c); box.append(e); } }
+    if (d.lines.length) { const guest = !mine(); if (d.kind !== 'taken') el('p', guest ? S.askHead : d.or || S.sayChat, 'dim'); for (const l of d.lines) { const e = document.createElement('div'), t = document.createElement('span'), c = document.createElement('button'); e.className = 'line'; t.textContent = l.t; c.type = 'button'; c.textContent = guest ? S.ask : S.copy; c.onclick = () => (guest ? wish(say('c_wish', { what: l.t })) : app.copy(l.t, c)); e.append(t, c); box.append(e); } }
+    if (d.more && d.more.length) { const e = document.createElement('details'), h = document.createElement('summary'); h.textContent = S.more; e.append(h, ...d.more.map(para)); box.append(e); }
     if (d.links.length) { const e = document.createElement('p'); e.className = 'links'; e.append(...d.links.map((b) => button(b, 'link'))); box.append(e); } $('card').hidden = false; $('card').scrollTop = 0; $('worlds').hidden = true; $('news').hidden = true; slowAt = 0;
   }
+  // a visitor without a chat asks for something: the one sentence that connects the chat carries the wish with it
+  async function wish(t) { close(); await app.connect(); if (app.inv) $('c-text').textContent += ' ' + t; }
   // the thing one tapped: the card comes at once, what the server allows comes with its answer
   async function info(a) {
     const o = P.get(a.p), w0 = worldOf(lordAt(a.x, a.z)); tapped = a.id; if (o && o.npc && (faceOf(a, o) || (a.p === 'npc-cooper' && /^(cellar|barrels)/.test(a.d.kind)))) { const t = taskOf(a.p); if (t) { taskCard(t); tapped = a.id; point({ id: a.id }); return; } }
     if (a.d.kind === 'person' && o) { open(C.person(o, worldOf(o.id), app.me), { a }); if (o.id !== (app.me || {}).id) point({ id: a.id }); return; }
-    const l = app.M.moves.filter((m) => m.p === a.p), q = l.find((m) => m.id === a.mid) || (l.length === 1 ? l[0] : null), t = { id: a.id, name: a.d.name, own: !!app.me && a.p === app.me.id, item: a.d.item, soft: a.d.soft, walks: a.d.walks, seat: a.d.seat, keeps: a.d.keeps, down: a.st === 1, words: q && q.words, says: q && app.own(q.say) };
+    const l = app.M.moves.filter((m) => m.p === a.p), q = l.find((m) => m.id === a.mid) || (l.length === 1 ? l[0] : null), t = { id: a.id, name: a.d.name, own: !!app.me && a.p === app.me.id, item: a.d.item, soft: a.d.soft, kind: a.d.kind, walks: a.d.walks, seat: a.d.seat, keeps: a.d.keeps, down: a.st === 1, words: q && q.words, says: q && app.own(q.say) };
     const show = (r) => open(C.thing(t, o, w0 && Object.assign({}, w0, r ? { may: r.may } : null), app.me, r), { a }); show(); const at = card, r = await point({ id: a.id }); if (r && card === at) show(r);
   }
   async function worldCard(id) { const w = worldOf(id); if (!w) return; const own = app.me && app.me.treasure, more = { treasure: !!own && own.state === 'hidden' }, show = (r) => open(C.world(r ? Object.assign({}, w, { may: r.may }) : w, app.me, more), { world: id }); tapped = null; show(); const at = card, r = await point({ world: id }); if (r && card === at) show(r); }
@@ -101,7 +104,7 @@ window.QUIET = function (app) {
   async function act(id, e) {
     const x = (card && card.ctx) || {}, o = location.origin; if (id === 'visit') { const p = P.get(x.world); close(); if (p) app.visit({ p: x.world, x: p.x, z: p.z }); } else if (id === 'picture') snap = true; else if (id === 'connect') { close(); app.connect(); } else if (id === 'link') app.copy(`${o}/world/?see=${(P.get(x.world) || {}).n}`, e, S.friendLink);
     else if (id === 'report') { e.disabled = true; try { await app.post('report', { key: app.key, id: x.a.id }); e.textContent = S.reported; } catch (err) { e.textContent = err.message; } } else if (id === 'hunt') { store('mm-hunt', '1'); huntTill = now() + 10 * 60000; again(10 * 60000); $('card').hidden = true; card = null; app.look(x.c.x, x.c.z, Math.max(app.dist, Math.min(60, x.c.r * 2.4))); hint(S.trTip, 20000); bar(); app.rings(); } else if (id === 'another') chestCard(x.s, x.i + 1);
-    else if (id === 'treasure') { ownTill = now() + M3; again(M3); close(); app.rings(); app.chests(); const at = app.me.treasure.at; if (at) app.look(at[0], at[1], 40, at[2]); } else if (id === 'take') { e.disabled = true; try { await app.post('pick', { key: app.key, task: x.task.id }); app.mine(); open(C.taken(x.task), { task: x.task }); } catch (err) { e.textContent = err.message; } } else if (id === 'takeConnect') { store('mm-take', x.task.id); close(); await app.connect(); if (app.inv) app.post('pick', { invite: app.inv, task: x.task.id }).catch(() => {}); $('c-text').textContent += ' ' + say('c_took', { what: C.title(x.task) }); } else if (id === 'leave') { close(); try { await app.post('pick', { key: app.key, leave: 1 }); } catch (err) { void err; } app.mine(); }
+    else if (id === 'treasure') { ownTill = now() + M3; again(M3); close(); app.rings(); app.chests(); const at = app.me.treasure.at; if (at) app.look(at[0], at[1], 40, at[2]); } else if (id === 'take') { e.disabled = true; try { await app.post('pick', { key: app.key, task: x.task.id }); app.mine(); open(C.taken(x.task), { task: x.task }); } catch (err) { e.textContent = err.message; } } else if (id === 'takeConnect') { await wish(say('c_took', { what: C.title(x.task) })); if (app.inv) app.post('pick', { invite: app.inv, task: x.task.id }).catch(() => {}); } else if (id === 'leave') { close(); try { await app.post('pick', { key: app.key, leave: 1 }); } catch (err) { void err; } app.mine(); }
   }
   // a tap on a text or on the mark of a treasure; false: the tap was meant for the world below
   function tap(x, y) {
@@ -114,10 +117,11 @@ window.QUIET = function (app) {
   // ---------- the bar: where I am, what my chat does, what I took ----------
   let hintT = 0; function hint(t, ms) { $('hint').textContent = t; clearTimeout(hintT); if (ms) hintT = setTimeout(() => { if ($('hint').textContent === t) $('hint').textContent = ''; }, ms); }
   function place(t) { const id = lordAt(target.x, target.z), k = id || (Math.hypot(target.x - 96, target.z - 96) < 14 ? '*' : '-'); if (k !== hereNew) { hereNew = k; hereSince = t; } if (k !== here && (here === null || t - hereSince > 300)) { here = k; herePlot = id; } const what = here === '*' ? S.square : here === '-' ? S.freeLand : nameOf(herePlot), h = hero(), me = !mine() || (app.following && h) || (h && lordAt(h.x, h.z) === herePlot && herePlot), s = what ? say(me ? 'here' : 'looking', { what }) : ''; if ($('here').textContent !== s) $('here').textContent = s; const away = mine() ? !app.following || !h || lordAt(h.x, h.z) !== app.me.id : startAt && Math.hypot(target.x - startAt[0], target.z - startAt[1]) > 14; $('follow').hidden = !away; }
-  function bar() {
+  let busyT = 0; function bar() {
     const me = app.me, m = mine(), hunt = hunting(); $('dig').hidden = !hunt; $('ai').textContent = m ? S.aiOn : S.ai; const wants = store('mm-hunt') === '1' || (me && me.found), coins = m && (wants || me.coins !== 10), force = m && me.used > 0, T1 = m && me.treasure; $('me').hidden = !m;
     if (m) $('me').innerHTML = `<b>${esc(me.name)}</b>${coins ? ` &nbsp;${S.coins}: ${me.coins}` : ''}${force ? ` &nbsp;${S.force}: ${me.used}/${me.force}` : ''}${T1 && (T1.state === 'hand' || T1.state === 'ground') ? '<br>' + (T1.state === 'hand' ? S.hand(esc(T1.name)) : S.ground(esc(T1.name))) : ''}`;
-    $('busy').hidden = !(m && me.busy); $('busy').textContent = S.busy; const pick = m && me.pick, t = pick && tasks.find((e) => e.id === pick.task); $('took').hidden = !t; if (t) { $('took').textContent = C.chip(t, pick); const k = pick.task + pick.done; if (pick.done && wasPick && wasPick !== k) taskCard(t); wasPick = k; }
+    // busy: for how many more milliseconds the chat counts as at work; a build that has landed ends it
+    const left = m && me.busy ? (me.busyTill = me.busyTill || now() + me.busy) - now() : 0; clearTimeout(busyT); $('busy').hidden = left <= 0; $('busy').textContent = S.busy; if (left > 0) busyT = setTimeout(bar, left + 30); const pick = m && me.pick, t = pick && tasks.find((e) => e.id === pick.task); $('took').hidden = !t; if (t) { $('took').textContent = C.chip(t, pick); const k = pick.task + pick.done; if (pick.done && wasPick && wasPick !== k) taskCard(t); wasPick = k; }
   }
   $('took').onclick = () => { const t = tasks.find((e) => app.me && app.me.pick && e.id === app.me.pick.task); if (t) taskCard(t); };
 
@@ -135,7 +139,7 @@ window.QUIET = function (app) {
   };
 
   // ---------- what my chat has just built is shown to me, unless I am moving the camera myself ----------
-  function built(e) { if (!app.me || e.p !== app.me.id || (e.type !== 'make' && e.type !== 'change') || e.x === undefined || now() - movedAt < 8000) return; setTimeout(() => { const a = [...A.values(), ...app.ST].filter((q) => q.p === e.p && q.d.kind !== 'person').sort((p, q) => q.id - p.id)[0]; app.look(a ? a.x : e.x, a ? a.z : e.z, Math.min(app.dist, 40), a ? a.lv : 0); if (e.type === 'make') hint(words(e).replace(/<[^>]*>/g, ''), 8000); }, 1500); }
+  function built(e) { if (!app.me || e.p !== app.me.id || (e.type !== 'make' && e.type !== 'change')) return; app.me.busy = 0; bar(); if (e.x === undefined || now() - movedAt < 8000) return; setTimeout(() => { const a = [...A.values(), ...app.ST].filter((q) => q.p === e.p && q.d.kind !== 'person').sort((p, q) => q.id - p.id)[0]; app.look(a ? a.x : e.x, a ? a.z : e.z, Math.min(app.dist, 40), a ? a.lv : 0); if (e.type === 'make') hint(words(e).replace(/<[^>]*>/g, ''), 8000); }, 1500); }
 
   // ---------- the first look ----------
   const PRETTY = ['The Tower of Music', 'The Meadow of Small Things', 'The Harbour of Medicine'];
@@ -150,5 +154,5 @@ window.QUIET = function (app) {
   // where on the screen a thing with this name is, or the nearest one to the middle: for the checks in a browser
   function at(name) { let best = 1e9, q = null; for (const a of [...A.values(), ...app.ST]) { if (a.d.kind === 'person' || !app.vis(a.lv) || (name && a.d.name !== name)) continue; const c = {}; project(c, a.x, (a.g ? a.g.position.y : a.ly) + (a.tall || 1) * (a.size || 1) * .5, a.z); const d = Math.hypot(c.x - innerWidth / 2, c.y - innerHeight / 2); if (d < best) { best = d; q = [c.x, c.y]; } } return q; }
 
-  return { at, frame, talk, voice, dug, news, inbox, bar, info, tap, ground, ring, spots, hunting, close, hint, home, built, start, touched, worldCard, moved: () => { movedAt = now(); }, own: () => now() < ownTill, get shown() { return shown; }, get card() { return card; } };
+  return { at, frame, talk, voice, dug, news, inbox, bar, info, tap, ground, ring, spots, hunting, close, hint, home, built, start, touched, worldCard, moved: () => { movedAt = now(); }, own: () => now() < ownTill, get pool() { return pool; }, get shown() { return shown; }, get card() { return card; } };
 };

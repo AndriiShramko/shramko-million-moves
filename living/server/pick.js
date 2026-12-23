@@ -40,7 +40,9 @@ class Pick {
 
   // ---------- the chat is at work ----------
   works(p) { this.busy.set(p.id, this.now()); if (this.busy.size > MANY) this.busy.delete(this.busy.keys().next().value); }
-  working(p) { return this.now() - (this.busy.get(p.id) || 0) < BUSY; }
+  rests(p) { this.busy.delete(p.id); } // what it built stands there
+  // for how many more milliseconds it counts as at work
+  working(p) { return Math.max(0, BUSY - (this.now() - (this.busy.get(p.id) || 0))); }
 
   // ---------- a task taken with one button ----------
   // who: the id of a player, or 'i:' and the hash of an invitation whose chat has not come yet
