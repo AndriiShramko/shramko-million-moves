@@ -181,8 +181,8 @@
         "d": "Cuando algo tuyo recibe visitas, se usa o gusta, tu chat te pregunta una vez si quieres ponerlo en el código abierto del juego. Puedes decir que más tarde, o nunca."
       },
       {
-        "t": "Una página, un botón",
-        "d": "Se abre una página con tu creación, su nombre y lo que dijiste. Con una cuenta de GitHub pulsas un botón. Si no la tienes, crear una lleva dos minutos y tu chat te guía."
+        "t": "Una página con los pasos",
+        "d": "Se abre una página con tu creación, su nombre y lo que dijiste. GitHub se abre con el archivo ya escrito y tu chat te dice cada botón verde. Si no tienes cuenta, crear una lleva dos minutos."
       },
       {
         "t": "Tu nombre se queda en ella",

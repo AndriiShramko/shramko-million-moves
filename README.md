@@ -69,11 +69,10 @@ How it is counted: [living/server/fame.js](living/server/fame.js). The table: ht
 
 ## The Library: from player to contributor
 
-When something you made is visited, used or liked, your AI asks once whether you want to give it to the **Library**, the open code of the game. If you say yes, it becomes one file in [library/](library/), sent from **your own GitHub account**, in one of three ways:
+When something you made is visited, used or liked, your AI asks once whether you want to give it to the **Library**, the open code of the game. If you say yes, it becomes one file in [library/](library/), sent from **your own GitHub account**, in one of two ways:
 
-1. **A page with one button.** GitHub opens a pull request with the file already written. No account yet? Making one takes two minutes (GitHub asks you to be 13 or older).
+1. **A page with the steps.** GitHub opens with the file already written; you press four green buttons, and your AI says each one with you. No account yet? Making one takes two minutes (GitHub asks you to be 13 or older).
 2. **A few terminal commands** the game gives your AI, if you already use GitHub on your computer.
-3. **A prefilled issue** with one button, if the other two get stuck.
 
 A maintainer merges it. From then on every player can call your thing into their own world, and your name stays on it. Details: [library/README.md](library/README.md). Other ways to help (translating, code of the engine): [CONTRIBUTING.md](CONTRIBUTING.md).
 

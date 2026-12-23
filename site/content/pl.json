@@ -181,8 +181,8 @@
         "d": "Kiedy ktoś odwiedza, używa albo lubi coś twojego, twój czat pyta raz, czy chcesz to dodać do otwartego kodu gry. Możesz odpowiedzieć: później albo nigdy."
       },
       {
-        "t": "Jedna strona, jeden przycisk",
-        "d": "Otwiera się strona z twoją rzeczą, jej nazwą i tym, co powiedziałeś. Masz konto na GitHub, to naciskasz jeden przycisk. Nie masz, to założenie konta zajmuje dwie minuty, a czat cię przez to prowadzi."
+        "t": "Jedna strona z krokami",
+        "d": "Otwiera się strona z twoją rzeczą, jej nazwą i tym, co powiedziałeś. GitHub otwiera się z gotowym plikiem, a czat podpowiada każdy zielony przycisk. Nie masz konta? Założenie go zajmuje dwie minuty."
       },
       {
         "t": "Twoje imię na niej zostaje",
