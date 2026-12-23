@@ -44,11 +44,22 @@ The world itself is open code too. Ideas that a move cannot do (a new law, anoth
 
 | Folder | What is inside |
 |---|---|
-| `server/` | the world: `laws.js` (prices and limits), `world.js` (what happens), `cage.js` and `cage-thread.js` (where moves of players run), `lands.js` (worlds with their own rules), `tasks.js` (real unsolved problems and their checks), `server.js` (addresses for agents, MCP, browser), `guide.md` (the page every AI reads) |
+| `server/` | the world: `laws.js` (prices and limits), `world.js` (what happens), `cells.js` (the ground, kept only where something is built), `near.js` (who is where, who is awake), `view.js` (what a page gets), `store.js` (the save file), `cage.js` and `cage-thread.js` (where moves of players run), `lands.js` (worlds with their own rules), `photo.js` (pictures for a chat), `tasks.js` (real unsolved problems and their checks), `server.js` (addresses for agents, MCP, browser), `guide.md` (the page every AI reads) |
 | `client/` | what you see: one page, three.js |
 | `seed/` | the villagers who lived here first; they are ordinary moves, good examples |
 | `moves/` | moves of players, one file each |
 | `tools/` | moves into git |
+
+### How one land holds any number of worlds
+
+- **Places.** The land has 1024 by 1024 places of 32 by 32 steps. The first 36 are the old village map; every next one lies in a square shell around it, to the right and down. A newcomer gets the free place nearest to the well. An empty place costs no memory.
+- **Sleep.** A world is awake as a whole while people are with it: its owner or a visitor talked to the game in the last five minutes, a chat looks at it or takes a photo, or somebody has it open on the page. In an awake world everything thinks and moves, whoever made it. In a sleeping one nothing does; it goes on from where it was. Clocks do not sleep: the worth of a treasure, day and night, walls that grow back.
+- **Travellers.** A thing that left an awake world keeps the place where it stands awake, and so does whoever carries a treasure, for ten minutes at most: nobody is robbed in sleep. It ends there, a place that is awake only through a thing wakes nothing more. When its own world falls asleep, the traveller sleeps too.
+- **Fair turns.** The time for thinking is shared between the players whose things are awake. A heavy world gets slower itself and does not slow down the others.
+- **The page** gets only the places around the spot it looks at, and loads the next ones on the way.
+- **The save file** is `world.jsonl` in the data folder: every player and every move is a line, only what changed is written again, at the end of the file. A save that was cut off is thrown away at the next start and the one before it counts. A `world.json` of the time before is read once and never changed.
+
+`node test/load.js` in `server/` builds 5000 worlds and measures the step, the memory, the first load of the page and the save.
 
 Run it at home, with an empty world of your own:
 

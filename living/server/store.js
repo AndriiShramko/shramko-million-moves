@@ -30,7 +30,7 @@ class Store {
   row(k, n, text) { const v = text ? text() : null; return Buffer.from(`{"k":"${k}","o":${n},"v":${v || 'null'}}\n`); }
   take(k, n, b, at) { return [k, { o: at, l: b.length - 1, n, h: Buffer.byteLength(`{"k":"${k}","o":${n},"v":`), gone: b.length < 200 && b.toString('utf8').endsWith('"v":null}\n') }]; }
   // writes what waits, in small pieces, so that the world goes on between them
-  flush() { if (!this.busy) this.busy = this.write().catch((e) => { console.log('save', e.message); if (this.batch) for (const [k, v] of this.batch) if (!this.todo.has(k)) this.todo.set(k, v); this.batch = null; }).finally(() => { this.busy = null; }); return this.busy; }
+  flush() { if (!this.busy) this.busy = this.write().catch((e) => { console.log('save', e.message); if (this.batch) for (const [k, v] of this.batch) if (!this.todo.has(k)) this.todo.set(k, v); this.batch = null; }).finally(() => { this.busy = null; if (this.shut) fs.closeSync(this.fd); }); return this.busy; }
   async write() {
     if (!this.todo.size) return true; const t0 = performance.now(), jobs = this.batch = this.todo, notes = []; this.todo = new Map(); let at = this.end, hold = 0, list = [], len = 0, t = performance.now(); const out = async () => { hold = Math.max(hold, performance.now() - t); const b = Buffer.concat(list); list = []; len = 0; if (b.length) await this.append(b, at - b.length); else await rest(); t = performance.now(); };
     for (const [k, [n, text]] of jobs) { const b = this.row(k, n, text); notes.push(this.take(k, n, b, at)); at += b.length; list.push(b); len += b.length; if (len > CHUNK || performance.now() - t > SLICE) await out(); if (this.shut) return; }

@@ -2,7 +2,8 @@
 // "what is hidden here") is asked of a plot, never of the whole world. These are methods of World (world.js).
 //
 // THE LAW OF SLEEP. A plot is awake while people are with it, and it is awake or asleep as a whole:
-//  1. people wake a plot: a person of a player whose chat spoke in the last NAP seconds stands there, or it is the home of that player,
+//  1. people wake a plot: a person of a player whose chat spoke in the last NAP seconds stands there or at its border (who comes to visit
+//     stands on the road in front of the world, and that is a guest already), or it is the home of that player,
 //     or a chat looked at it, or a page looks at it now (view). A person who still walks an order is awake until the end of the way.
 //  2. in a plot that is awake everything thinks and moves, whoever made it. In a plot that sleeps nothing does; it goes on where it was.
 //  3. a thing that walked out of a world that people keep awake keeps awake the plot where it stands, and so does who carries a treasure,
@@ -10,7 +11,7 @@
 //  4. time does not sleep: the worth of a treasure, day and night, broken walls, the wounded, an open treasure go on by the clock.
 'use strict';
 const { L, clamp } = require('./laws.js'), { plotXY, plotNo, SIDE, OLD, LV } = require('./cells.js');
-const NAP = 300, HELD = 600, CAGES = 150, d2 = (a, b, c, d) => Math.hypot(a - c, b - d), pk = (x, z) => ((z / 32) | 0) * SIDE + ((x / 32) | 0), FIELD = ['slow', 'hurt', 'heal', 'push', 'fear', 'calm', 'hide', 'show', 'muddle', 'fake', 'lift'];
+const NAP = 300, HELD = 600, CAGES = 150, DOOR = 4, d2 = (a, b, c, d) => Math.hypot(a - c, b - d), pk = (x, z) => ((z / 32) | 0) * SIDE + ((x / 32) | 0), FIELD = ['slow', 'hurt', 'heal', 'push', 'fear', 'calm', 'hide', 'show', 'muddle', 'fake', 'lift'];
 
 class Reg {
   constructor(k, v) { this.k = k; this.px = k % SIDE; this.pz = (k / SIDE) | 0; this.n = plotNo(this.px, this.pz); this.x = this.px * 32 + 16; this.z = this.pz * 32 + 16; this.owner = ''; this.units = new Set(); this.act = new Set(); this.src = new Set(); this.away = new Set(); this.hoard = new Set(); this.moves = []; this.until = this.via = -1; this.on = false; this.mv = this.cv = v; }
@@ -51,7 +52,7 @@ const Near = {
     const k = pk(u.x, u.z), o = u.reg, g = (u.x >> 4) + (u.z >> 4) * 2048 + (u.lv + LV) * 4194304; if (g !== u.gk) { this.unhook(u); u.gk = g; const l = this.net.get(g); if (l) l.add(u); else this.net.set(g, new Set([u])); } if (o && o.k === k) return;
     const r = u.reg = this.reg1(k); r.units.add(u); if (u.on) r.act.add(u); if (u.fieldy) r.src.add(u); if (o) { o.units.delete(u); o.act.delete(u); o.src.delete(u); if (!u.live) this.stir(o, true); } if (!u.live) this.stir(r, true);
     if (u.hides) for (const id of u.hides) { const b = this.book(id); if (b.lies) b.lies.hoard.delete(id); b.lies = r; r.hoard.add(id); } if (o) this.idle(o);
-    if (u.hero) { if (this.here.has(u.p) || u.queue.length) this.wake(r, 5); return; } const h = u.home0 && this.regs.get(u.home0); if (h) { if (h === r) h.away.delete(u); else h.away.add(u); } if (o && !r.on && this.led(u, h)) { r.via = this.t + 2; this.rouse(r); }
+    if (u.hero) { if (this.here.has(u.p) || u.queue.length) this.greet(u, 5); return; } const h = u.home0 && this.regs.get(u.home0); if (h) { if (h === r) h.away.delete(u); else h.away.add(u); } if (o && !r.on && this.led(u, h)) { r.via = this.t + 2; this.rouse(r); }
   },
   unhook(u) { const l = u.gk >= 0 && this.net.get(u.gk); if (l) { l.delete(u); if (!l.size) this.net.delete(u.gk); } u.gk = -1; },
   unsettle(u) { this.unhook(u); const r = u.reg; if (!r) return; r.units.delete(u); r.act.delete(u); r.src.delete(u); const h = u.home0 && this.regs.get(u.home0); if (h) h.away.delete(u); u.reg = null; if (!u.live) this.stir(r, true); this.idle(r); },
@@ -63,12 +64,14 @@ const Near = {
   // ---------- awake and asleep ----------
   wake(r, sec) { if (!r) return; const t = this.t + (sec || NAP); if (t > r.until) r.until = t; if (!r.on) this.rouse(r); },
   rouse(r) { r.on = true; this.awake.add(r); },
+  // a person is with the plot where they stand and with every plot whose border is a few cells away
+  greet(u, sec) { const a = (u.x - DOOR) >> 5, b = (u.x + DOOR) >> 5, c = (u.z - DOOR) >> 5, d = (u.z + DOOR) >> 5; for (let j = Math.max(0, c); j <= d; j++) for (let i = Math.max(0, a); i <= b; i++) this.wake(this.regs.get(j * SIDE + i), sec); },
   // the chat of a player spoke: the home and the plot where the person stands are awake now and for some minutes
-  touch(p, sec) { if (!p) return; const t = this.t + (sec || NAP); if (!(this.here.get(p.id) > t)) this.here.set(p.id, t); this.wake(this.homeOf(p), 5); const u = this.units.get(p.hero); if (u) this.wake(u.reg, 5); },
+  touch(p, sec) { if (!p) return; const t = this.t + (sec || NAP); if (!(this.here.get(p.id) > t)) this.here.set(p.id, t); this.wake(this.homeOf(p), 5); const u = this.units.get(p.hero); if (u) this.greet(u, 5); },
   led(u, h) { return u.carry === -1 || (!!h && h.until >= this.t); },
   // once a second: who is here keeps the plots awake, the others fall asleep
   drowse() {
-    for (const [id, t] of this.here) { const p = this.players.get(id), u = p && this.units.get(p.hero); if (!p || (t < this.t && !(u && u.queue.length))) { this.here.delete(id); continue; } if (t >= this.t) this.wake(this.homeOf(p), 3); if (u) this.wake(u.reg, 3); }
+    for (const [id, t] of this.here) { const p = this.players.get(id), u = p && this.units.get(p.hero); if (!p || (t < this.t && !(u && u.queue.length))) { this.here.delete(id); continue; } if (t >= this.t) this.wake(this.homeOf(p), 3); if (u) this.greet(u, 3); }
     for (const id of this.loose) { const p = this.players.get(id), T = p && p.treasure, u = T && T.state === 'hand' && this.units.get(T.hand); if (u && u.reg && this.t - (T.took || 0) < HELD) { u.reg.via = this.t + 3; if (!u.reg.on) this.rouse(u.reg); } }
     for (const r of [...this.awake]) if (r.until >= this.t) for (const u of r.away) if (u.reg !== r) { u.reg.via = this.t + 3; if (!u.reg.on) this.rouse(u.reg); }
     for (const r of [...this.awake]) if (r.until < this.t && r.via < this.t) { r.on = false; this.awake.delete(r); for (const u of r.act) { u.sp = 0; u.act = NOACT; u.path = null; } }

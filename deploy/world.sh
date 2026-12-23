@@ -35,11 +35,11 @@ rm -rf living.new && mkdir living.new
 tar -xzf incoming/living.tgz -C living.new --no-same-owner --no-same-permissions
 rm -f incoming/living.tgz
 chmod -R u+rwX,go+rX,go-w living.new
-for f in server cage laws lands tasks world; do
+for f in server cage cage-thread laws lands tasks world cells near view store photo; do
   docker run --rm --network none --read-only -v "$BASE/living.new:/app:ro" node:20-alpine node --check "/app/server/$f.js" || { rm -rf living.new; echo "REFUSED: $f.js does not parse"; exit 1; }
 done
 mkdir -p data/world living
-if [ -f data/world/world.json ]; then
+if [ -f data/world/world.json ] || [ -f data/world/world.jsonl ]; then
   tar -czf "$BACKUPS/moves-world-$(date -u +%Y%m%dT%H%M%SZ).tgz" -C data world
   ls -1t "$BACKUPS"/moves-world-*.tgz | tail -n +15 | xargs -r rm -f
 fi

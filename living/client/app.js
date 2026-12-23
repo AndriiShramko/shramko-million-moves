@@ -67,7 +67,7 @@
   // trees stand where nobody lives, and thicker outside the land
   let WOOD = null, bare = true; function plant() {
     bare = false; empty(woods); if (!WOOD) WOOD = TREE.map(merged); const X = Math.floor(target.x / 32) * 32, Z = Math.floor(target.z / 32) * 32, lists = [[], [], []]; woods.position.set(X, 0, Z);
-    for (const ch of CH.values()) { if (ch.full || !(ch.known || ch.wild)) continue; for (let k = 0; k < (ch.wild ? 16 : 11); k++) { const a = hash(ch.i * 97 + k, ch.j * 61 + 5), b = hash(ch.i * 31 + 7, ch.j * 89 + k); lists[k % 5 === 4 ? 2 : k % 2].push([ch.ox - X + 4 + a * 24, ch.oz - Z + 4 + b * 24, (ch.wild ? 1.3 : .8) + a * .6, b * TAU]); } }
+    for (const ch of CH.values()) { if (!ch.trees) continue; for (let k = 0; k < (ch.wild ? 16 : 11); k++) { const a = hash(ch.i * 97 + k, ch.j * 61 + 5), b = hash(ch.i * 31 + 7, ch.j * 89 + k); lists[k % 5 === 4 ? 2 : k % 2].push([ch.ox - X + 4 + a * 24, ch.oz - Z + 4 + b * 24, (ch.wild ? 1.3 : .8) + a * .6, b * TAU]); } }
     const m4 = new T.Matrix4(), qt = new T.Quaternion(), up = new T.Vector3(0, 1, 0); lists.forEach((l, i) => { if (!l.length) return; const m = new T.InstancedMesh(WOOD[i], lit, l.length); l.forEach((q, n) => m.setMatrixAt(n, m4.compose(new T.Vector3(q[0], 0, q[1]), qt.setFromAxisAngle(up, q[3]), new T.Vector3(q[2], q[2], q[2])))); m.castShadow = true; m.frustumCulled = false; woods.add(m); });
   }
   const WCOL = { wood: '#a9743f', stone: '#9ba0a6', iron: '#5b6673', light: '#efe6d2', hedge: '#3f8a3a' }, empty = (g) => { while (g.children.length) { const c = g.children.pop(); c.parent = null; if (c.dispose) c.dispose(); } };
@@ -95,15 +95,15 @@
   const reach = () => Math.round(Math.min(112, 16 + dist * .95)), todo = new Set(); let fitAt = 0, asking = false, mapAt = 0, ringAt = 0;
   function fit() {
     const r = Math.min(180, 24 + dist * 1.15), a = Math.floor((target.x - r) / 32), b = Math.floor((target.x + r) / 32), c = Math.floor((target.z - r) / 32), e = Math.floor((target.z + r) / 32); let less = false;
-    for (let j = c; j <= e; j++) for (let i = a; i <= b; i++) { const k = numOf(i, j); if (CH.has(k)) continue; const g = new T.Group(), m = new T.Mesh(tile, TURF[0].mat), ch = { k, i, j, ox: i * 32, oz: j * 32, x: i * 32 + 16, z: j * 32 + 16, wild: typeof k === 'string', known: false, full: false, d: null, mv: -1, want: -1, g, ground: m, used: new Set(), st: [], water: [], roof: null }; g.position.set(ch.ox, 0, ch.oz); m.rotation.x = -Math.PI / 2; m.position.set(ch.x, 0, ch.z); m.receiveShadow = true; scene.add(g, m); CH.set(k, ch); paint(ch); bare = true; }
+    for (let j = c; j <= e; j++) for (let i = a; i <= b; i++) { const k = numOf(i, j); if (CH.has(k)) continue; const g = new T.Group(), m = new T.Mesh(tile, TURF[0].mat), ch = { k, i, j, ox: i * 32, oz: j * 32, x: i * 32 + 16, z: j * 32 + 16, wild: typeof k === 'string', trees: typeof k === 'string', d: null, mv: -1, want: -1, g, ground: m, used: new Set(), st: [], water: [], roof: null }; g.position.set(ch.ox, 0, ch.oz); m.rotation.x = -Math.PI / 2; m.position.set(ch.x, 0, ch.z); m.receiveShadow = true; scene.add(g, m); CH.set(k, ch); paint(ch); bare = true; }
     for (const ch of CH.values()) if (Math.abs(ch.x - target.x) > r + 60 || Math.abs(ch.z - target.z) > r + 60) { less = less || !!ch.d; drop(ch); bare = true; } if (less) merge(); if (bare) plant();
   }
   function drop(ch) { ch.d = null; build(ch); if (ch.mat) { ch.mat.map.dispose(); ch.mat.dispose(); } scene.remove(ch.g, ch.ground); todo.delete(ch); CH.delete(ch.k); }
   function build(ch) { empty(ch.g); ch.used = new Set(); if (ch.d) { raise(ch); stills(ch); stairs(ch); } else { ch.water = []; ch.st = []; ch.roof = null; for (const a of [...A.values()]) if (a.still && a.ch === ch.k) gone(a); } paint(ch); }
   // what the server says about the plots in view: a number that has changed is a plot to ask for, a plot it does not name is empty
   function numbers(v, x, z, r) {
-    const named = new Set(); let less = false; for (let i = 0; i < v.length; i += 3) { named.add(v[i]); const ch = CH.get(v[i]); if (!ch) continue; ch.want = v[i + 1]; if (!ch.full) { ch.known = ch.full = true; bare = true; } }
-    const a = (x - r) >> 5, b = (x + r) >> 5, c = (z - r) >> 5, e = (z + r) >> 5; for (const ch of CH.values()) { if (ch.wild || ch.i < a || ch.i > b || ch.j < c || ch.j > e || named.has(ch.k)) continue; if (!ch.known || ch.full) { ch.known = true; ch.full = false; bare = true; } if (ch.d) { ch.d = null; ch.mv = ch.want = -1; build(ch); less = true; } } if (less) merge();
+    const named = new Set(); let less = false; for (let i = 0; i < v.length; i += 3) { named.add(v[i]); const ch = CH.get(v[i]); if (!ch) continue; ch.want = v[i + 1]; }
+    const a = (x - r) >> 5, b = (x + r) >> 5, c = (z - r) >> 5, e = (z + r) >> 5; for (const ch of CH.values()) { if (ch.wild || ch.i < a || ch.i > b || ch.j < c || ch.j > e || named.has(ch.k)) continue; if (!ch.trees) ch.trees = bare = true; if (ch.d) { ch.d = null; ch.mv = ch.want = -1; build(ch); less = true; } } if (less) merge();
   }
   // walls, floors and still things come only when they changed: the page tells which version of a plot it has
   async function refresh(x, z, r) {
@@ -111,7 +111,7 @@
     try {
       const ask = l.slice(0, 40), m = await get('map?x=' + x + '&z=' + z + '&r=' + r + '&l=' + (ask.map((c) => c.k + ':' + (c.d ? c.d.cv : -1)).join(',') || '-1:0')); if (m.run !== run) return; for (const p of m.players) P.set(p.id, own(p)); m.circles.forEach(own); M.circles = m.circles; M.hands = m.hands; M.task = m.task; M.peace = m.peace; for (const c of ask) c.want = c.mv;
       const got = []; for (const q of m.plots) { const ch = CH.get(q.k); if (!ch) continue; if (!q.cells) { if (!ch.d || ch.d.cv !== q.cv) continue; q.cells = ch.d.cells; q.floor = ch.d.floor; q.still = ch.d.still; } q.moves.forEach(own); q.loot.forEach(own); if (q.world) own(q.world); got.push([ch, q]); }
-      await defs(got.flatMap(([, q]) => q.still.map((u) => u[5]))); for (const [ch, q] of got) { if (CH.get(ch.k) !== ch) continue; const heavy = !ch.d || ch.d.cv !== q.cv; ch.d = q; ch.mv = ch.want = q.mv; if (heavy) todo.add(ch); else paint(ch); } merge();
+      await defs(got.flatMap(([, q]) => q.still.map((u) => u[5]))); for (const [ch, q] of got) { if (CH.get(ch.k) !== ch) continue; const heavy = !ch.d || ch.d.cv !== q.cv, free = !q.p && !q.moves.length; if (ch.trees !== free) { ch.trees = free; bare = true; } ch.d = q; ch.mv = ch.want = q.mv; if (heavy) todo.add(ch); else paint(ch); } merge();
     } finally { asking = false; }
   }
   // the lists that the rest of the page reads, put together from the plots that are here
