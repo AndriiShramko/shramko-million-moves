@@ -8,9 +8,10 @@
 #panel .w { align-items: flex-start; } #panel .w.new { background: #fff4d6; margin: 0 -10px; padding: 12px 10px; border-radius: 10px; } #panel .w p { margin: 2px 0; }
 .en-do { display: flex; flex-direction: column; gap: 6px; flex: none; } #panel .en-do button:not(.hot) { background: #fff; color: var(--ink); }
 .en-foot { border-top: 1px solid var(--line); padding-top: 14px; }
-#en-c b { display: block; } #en-c:empty { display: none; } #en-s { font-weight: 600; } #en-s:empty { display: none; }
+#en-c:empty { display: none; } #en-s { font-weight: 600; } #en-s:empty { display: none; }
 button.as-link { background: none; box-shadow: none; padding: 8px 0; text-decoration: underline; color: inherit; text-align: left; margin-top: 8px; }
 #en-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; background: var(--paper); border-radius: 14px; box-shadow: 0 4px 18px #0004; padding: 8px 14px; pointer-events: auto; font-size: 16px; }
 #en-bar[hidden] { display: none; } #en-bar button { box-shadow: none; padding: 8px 14px; font-weight: 700; } #en-bar button:not(.hot) { background: #fff; } #en-bar .en-x { padding: 4px 8px; background: none; font-size: 20px; line-height: 1; }
+.en-two { display: inline-flex; gap: 8px; }
 #ai.calm { background: var(--paper); color: var(--ink); }
 @media (max-width: 720px) { #en-bar { font-size: 15px; padding: 8px 10px; } #panel .w { gap: 8px; } #panel pre.code { font-size: 20px; } }

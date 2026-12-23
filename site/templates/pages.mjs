@@ -56,7 +56,7 @@ ${preload}
 </head>`;
 }
 
-const world = (ctx, where, cls, text) => `<a class="${cls}" href="/world/${ctx.lang === 'en' ? '' : `?lang=${ctx.lang}`}" data-track="world_open" data-where="${where}">${esc(text)}</a>`;
+const world = (ctx, where, cls, text, more = '') => `<a class="${cls}" href="/world/${ctx.lang === 'en' ? '' : `?lang=${ctx.lang}`}${more}"${more ? '' : ` data-back="${esc(ctx.c.hero.back)}"`} data-track="world_open" data-where="${where}">${esc(text)}</a>`;
 
 function langSwitch(ctx, page, cls) {
     const { c, lang, langs } = ctx;
@@ -165,6 +165,7 @@ export function homePage(ctx) {
     <p class="hero-sub">${esc(c.hero.sub)}</p>
     <p class="doors">${world(ctx, 'hero', 'btn btn-hot btn-big', c.hero.open)} <a class="btn btn-big btn-clear" href="#start">${esc(c.hero.how)}</a></p>
     <p class="hero-note">${esc(c.hero.note)} <span id="live-people"></span></p>
+    <p class="hero-note have-world">${world(ctx, 'have', '', c.hero.have, '#have')}</p>
   </div>
   <div class="hero-pic">${pic('hero', c.hero.alt, 1920, 900, true)}</div>
 </section>

@@ -31,12 +31,14 @@
     // The line for a new chat. Its key is only in the memory of this page; a new window makes a new line, and all lines lead to one player
     async function fresh() { if (line) return line; const r = await h.post('invite', {}); if (!r.known) state = 'new'; line = r.key; hud(); return line; }
     const linker = (k) => `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=${encodeURIComponent('Million Moves')}&connectorUrl=${encodeURIComponent(`${location.origin}/mcp/${k}`)}`;
-    async function chat() {
+    async function chat(again) {
+      // the connector is there and nobody talks yet: only the words that are missing now, nothing to copy twice
+      if (state === 'linked' && !me() && again !== true) return show('chat', S.e_linked, p(S.e_linked_p), quote(S.e_play), copied(S.e_play), el('div', {}, link(S.oh, () => chat(true))), link(S.e_have, have));
       let k; try { k = await fresh(); } catch (e) { return show('chat', S.jh, p(S.e_x_net, 'err')); } const m = me(), t = say(m ? 'e_ctext' : 'ctext', { url: `${location.origin}/play/${k}` });
       show('chat', m ? say('lh', { who: m.name }) : S.jh, p(m ? S.e_go_p : S.cp), quote(t), copied(t), el('p', { id: 'en-c', cls: 'wait', role: 'status' }), h3(S.oh), el('p', {}, el('a', { href: linker(k), target: '_blank', rel: 'noopener' }, S.mgo), ' ' + (S.md || '')), p(S.gp),
         m ? el('div', { cls: 'row en-foot' }, m.kept ? null : btn(S.e_keep, keep), btn(S.e_who, who)) : link(S.e_have, have)); told();
     }
-    function told() { const c = $('en-c'); if (!c) return; if (me() || !state) { c.textContent = ''; return; } if (state === 'linked') c.replaceChildren(el('b', {}, S.e_linked_p), quote(S.e_play), copied(S.e_play)); else c.textContent = state === 'read' ? S.sread : S.snew; }
+    function told() { const c = $('en-c'); if (c) c.textContent = me() || !state ? '' : state === 'read' ? S.sread : S.snew; }
     // before a new world is made: perhaps there is one already
     const ask = () => show('ask', S.e_q, p(S.e_q_p), row(btn(S.e_no, chat, 'big hot'), btn(S.e_yes, have, 'big')));
     function open() { if (me() || state) return chat(); return ask(); }
@@ -55,7 +57,7 @@
     }
     // what went wrong, in words, always with the next step
     function failed(r, way, body) {
-      if (r.error === 'other') return show('other', say('e_other', { me: r.me, who: r.name }), r.alone ? p(say('e_other_alone', { me: r.me }), 'err') : null, row(btn(say('e_go_in', { who: r.name }), once(async () => { const a = await go(way, Object.assign({}, body, { sure: true })); if (a.error) failed(a, way, body); else { if (way === 'move') store('mm-key', null); await inside(a); } }), 'big'), btn(say('e_stay', { who: r.me }), close, 'big hot'), r.alone && !(me() || {}).kept ? btn(S.e_keep, keep) : null));
+      if (r.error === 'other') return show('other', say('e_other', { me: r.me, who: r.name }), r.alone ? p(say('e_other_alone', { me: r.me }), 'err') : null, row(btn(say('e_go_in', { who: r.name }), once(async () => { const a = await go(way, Object.assign({}, body, { sure: true })); if (a.error) failed(a, way, body); else { if (way === 'move') store('mm-key', null); await inside(a); } }), 'big'), btn(say('e_stay', { me: r.me }), close, 'big hot'), r.alone && !(me() || {}).kept ? btn(S.e_keep, keep) : null));
       if (way === 'code') return note(r.error === 'used' ? say('e_x_code_used', { when: when(r.at) }) : r.error === 'slow' ? S.e_x_slow : r.error === 'net' ? S.e_x_net : S.e_x_code, true);
       have(); box.querySelector('h2').after(p(r.error === 'used' ? S.e_x_used : r.error === 'old' ? S.e_x_old : r.error === 'net' ? S.e_x_net : S.e_x_link, 'err'));
     }
@@ -71,8 +73,8 @@
     const kind = (a) => ({ page: S.e_k_page, chat: S.e_k_chat, old: S.e_k_old, pass: S.e_k_pass, code: S.e_k_code })[a.kind] || a.kind, title = (a) => (a.label ? `${kind(a)}: ${a.label}` : kind(a));
     async function who() {
       const r = await go('who'); if (r.error) { if (r.s === 410) return h.mine(); return show('who', S.e_who, p(S.e_x_net, 'err')); } const alone = !r.ways.kept && r.list.filter((a) => a.kind !== 'pass' && a.kind !== 'code' && !a.me && a.seen).length === 0;
-      const item = (a) => el('div', { cls: 'w' + (a.fresh ? ' new' : '') }, el('div', {}, h3(title(a) + (a.me ? ` (${S.e_this})` : '')), p([say('e_since', { when: when(a.made) }), a.seen && !a.me ? say('e_seen', { when: when(a.seen) }) : '', a.ends ? say('e_ends', { when: when(a.ends) }) : ''].filter(Boolean).join(', '), 'dim'), !a.me && !a.can ? p(a.when ? say('e_when', { when: when(a.when) }) : S.e_earlier, 'dim') : null), a.me ? null : el('div', { cls: 'en-do' }, a.fresh && a.can ? btn(S.e_was_me, once(async () => { await go('mine', { id: a.id }); await h.mine(); await who(); })) : null, a.can && !a.ends ? btn(S.e_cut, () => sure(a), 'hot') : null));
-      show('who', S.e_who, p(S.e_who_p), ...r.list.map(item), device() && r.passkeys && r.ways.kept && r.list.some((a) => !a.can && !a.me) ? btn(S.e_prove, once(async () => { const x = await sign(); if (x.error) return note(x.error === 'net' ? S.e_x_net : S.e_x_pass, true); if (!x.same) { await inside(x); } await who(); })) : null,
+      const item = (a) => el('div', { cls: 'w' + (a.fresh ? ' new' : '') }, el('div', {}, h3(title(a) + (a.me ? ` (${S.e_this})` : '')), p([say('e_since', { when: when(a.made) }), a.seen && !a.me ? say('e_seen', { when: when(a.seen) }) : '', a.ends ? say('e_ends', { when: when(a.ends) }) : ''].filter(Boolean).join(', '), 'dim'), !a.me && !a.can && a.when ? p(say('e_when', { when: when(a.when) }), 'dim') : null), a.me ? null : el('div', { cls: 'en-do' }, a.fresh && a.can ? btn(S.e_was_me, once(async () => { await go('mine', { id: a.id }); await h.mine(); await who(); })) : null, a.can && !a.ends ? btn(S.e_cut, () => sure(a), 'hot') : null));
+      show('who', S.e_who, p(S.e_who_p), ...[...r.list.filter((a) => a.fresh), ...r.list.filter((a) => !a.fresh)].map(item), r.list.some((a) => !a.me && !a.can && !a.when) ? p(S.e_earlier, 'dim') : null, device() && r.passkeys && r.ways.kept && r.list.some((a) => !a.can && !a.me) ? btn(S.e_prove, once(async () => { const x = await sign(); if (x.error) return note(x.error === 'net' ? S.e_x_net : S.e_x_pass, true); if (!x.same) { await inside(x); } await who(); })) : null,
         el('div', { cls: 'row en-foot' }, (me() || {}).kept ? null : btn(S.e_keep, keep), r.bin ? btn(say('e_empty', { n: r.bin }), () => show('empty', S.e_empty_q, p(S.e_empty_p), row(btn(S.e_empty_do, once(async () => { await go('empty'); await who(); }), 'big'), btn(S.e_back, who, 'big hot')))) : null), link(S.e_leave, () => show('leave', S.e_leave, p(S.e_leave_p), alone ? p(S.e_leave_alone, 'err') : null, row(btn(S.e_cut, once(async () => { const x = await go('leave'); if (x.error) return note(S.e_x_net, true); store('mm-home', null); location.replace(location.pathname); }), 'big'), alone ? btn(S.e_keep, keep, 'big hot') : null, btn(S.e_back, who, 'big')))));
     }
     function sure(a) {
@@ -86,7 +88,7 @@
     // ---------- the line over the buttons: news first, then the way on, then the offer to keep the world ----------
     function strip() {
       const m = me(), news = m && (m.news || [])[0]; let k = '', kids = [];
-      if (news) { k = 'new ' + news.id; kids = [el('span', {}, say('e_news', { what: title(news), when: when(news.at) })), btn(S.e_was_me, once(async () => { const r = await go('mine', { id: news.id }); if (r.error) shut[k] = 1; await h.mine(); strip(); })), btn(S.e_not_me, who, 'hot')]; }
+      if (news) { k = 'new ' + news.id; kids = [el('span', {}, say('e_news', { what: title(news), when: when(news.at) })), el('span', { cls: 'en-two' }, btn(S.e_was_me, once(async () => { const r = await go('mine', { id: news.id }); if (r.error) shut[k] = 1; await h.mine(); strip(); })), btn(S.e_not_me, who, 'hot'))]; }
       else if (m && !(m.chat > Date.now() - HOUR)) { k = 'back'; kids = [el('span', {}, say('e_hi', { who: m.name })), btn(S.e_go_on, chat, 'hot')]; }
       else if (m && !m.kept && m.own > 0) { k = 'keep'; kids = [el('span', {}, S.e_offer), btn(S.e_keep, keep, 'hot')]; }
       if (shut[k]) k = ''; if (bar.dataset.k === k && k !== '') return; bar.dataset.k = k; bar.hidden = !k; if (k && !news) kids.push(el('button', { type: 'button', cls: 'en-x', 'aria-label': 'Close', on: () => { shut[k] = 1; strip(); } }, '×')); bar.replaceChildren(...(k ? kids : []));
@@ -97,7 +99,7 @@
 
     // ---------- the page begins, waits, and hears that it is not welcome any more ----------
     async function wait() {
-      if (!state || me() || document.hidden) return; let r; try { r = await h.get('invite'); } catch (e) { return; } if (r.state === state) return; if (r.state === 'ready') { await be(''); return; } state = r.state; hud(); told();
+      if (!state || me() || document.hidden) return; let r; try { r = await h.get('invite'); } catch (e) { return; } if (r.state === state) return; if (r.state === 'ready') { await be(''); return; } state = r.state; hud(); if (state === 'linked' && view === 'chat' && !box.hidden) chat(); else told();
     }
     setInterval(wait, 2500);
     async function guest() { try { const r = await h.post('guest', { name: S.guest }); await be(r.key); } catch (e) { h.hint(S.full, true); } }

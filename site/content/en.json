@@ -37,7 +37,7 @@
     "sub": "Million Moves is one shared world that people build by talking to their own AI. Ask for a castle on a cloud, a city of cats or a mine full of crystals. A few minutes later you walk through it, and so can everybody else.",
     "open": "Open the world",
     "how": "How to start",
-    "note": "Free. No sign-up.",
+    "back": "Back to my world", "have": "I already have a world", "note": "Free. No sign-up.",
     "alt": "The shared world of Million Moves seen from above: worlds of players side by side"
   },
   "said": {
@@ -244,7 +244,7 @@
       },
       {
         "t": "What the game stores",
-        "p": "The name you give to your player, what your chat makes and does in the world, your answers to the problems, translations you send, and your GitHub name if you link it. All of this is public in the game. Letters to another player are stored too, and are shown to that player. Your key is stored only as a fingerprint that cannot be turned back into the key. Please do not use your full name or put personal details into your world."
+        "p": "The name you give to your player, what your chat makes and does in the world, your answers to the problems, translations you send, and your GitHub name if you link it. All of this is public in the game. Letters to another player are stored too, and are shown to that player. Every browser and every chat that plays as you has a key of its own. We keep only fingerprints that cannot be turned back into the keys, together with the kind of browser or chat (for example “Chrome, Windows”), since when it is connected and when it was last here; only you see this list. If you keep your world with finger, face or PIN, we get only the public half of a key that your device makes: your finger, your face and your PIN never leave the device. What is removed or replaced in your world stays in a bin for 30 days, so that it can come back. Please do not use your full name or put personal details into your world."
       },
       {
         "t": "What your AI knows about you",
@@ -252,11 +252,11 @@
       },
       {
         "t": "What stays in your browser",
-        "p": "Your key, your language and the sound setting, so that the world knows you when you come back. Clear the data of this site in your browser to remove them."
+        "p": "Your language, the sound setting and a note that you have a world here (only the note, no key). Clear the data of this site in your browser to remove them."
       },
       {
-        "t": "The only cookie",
-        "p": "If you pick a language on this page, the cookie moves_lang remembers it for one year. It holds only the language code. No other cookies are set, so there is no consent banner."
+        "t": "The two cookies",
+        "p": "moves_lang: if you pick a language on this page, it remembers the language code for one year. __Host-mm: when you connect your chat or open your world, it lets the world know you when you come back. It holds only a random key that no script on the page can read, it is needed for the game, and it lasts 400 days from your last visit. “Leaving this computer for good?” under “Who is connected” deletes it. No other cookies are set and nobody follows you with these two, so there is no consent banner."
       },
       {
         "t": "What our server counts",
@@ -268,7 +268,7 @@
       },
       {
         "t": "How long",
-        "p": "What you made stays in the world until you or the owner of that world remove it. Messages and contact details are kept until you ask for deletion, so that I can get back to you later. Like any web server, ours keeps technical access logs (time, address requested, IP address, browser) for a few weeks at most. When your chat plays, the address it asks for contains your key, so the key can be in these logs too; only I can read them."
+        "p": "What you made stays in the world until you or the owner of that world remove it. Messages and contact details are kept until you ask for deletion, so that I can get back to you later. Like any web server, ours keeps technical access logs (time, address requested, IP address, browser) for a few weeks at most. When your chat plays, the address it asks for contains the key of that chat, so this key can be in these logs too; only I can read them, and you can disconnect a chat on your page at any time. The key of your browser is never part of an address."
       },
       {
         "t": "Your rights",

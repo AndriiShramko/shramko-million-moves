@@ -21,12 +21,22 @@ The game server ([`living/server`](living/server)) writes to its own disk, never
 
 - **Public in the game:** the name of a player, the code of their moves with the wish in words, what their person does, answers to problems, translations, and the GitHub name if they gave one.
 - **Shown only to the two players:** letters from one player to another.
-- **The key of a player** as a SHA-256 fingerprint, never the key itself. Whoever has the link with `#KEY` plays as that person, so treat it like a password.
+- **The keys** as SHA-256 fingerprints, never the keys themselves. Every browser and every chat of a player has a key of its own, with a label ("Chrome, Windows", "Claude"), since when and last seen. Only the player sees this list.
+- **For "Keep my world"** the public half of a passkey (finger, face and PIN never leave the device), or the SHA-256 of a return code.
+- **A bin:** what was removed or replaced in a world stays for 30 days and can come back.
 - **No client address.** To see that two players share one home, the server compares addresses hashed with a random salt that changes every day and lives only in memory.
+
+## Who may play as a player
+
+- **The page** is known by the cookie `__Host-mm`: random, HttpOnly, Secure, SameSite=Strict, 400 days. No script can read it, it stands in no address and no answer. Every POST that uses it must come from our own address. It does not open the side of the chat.
+- **A chat** has its key in the address (`/w/KEY/`, `/play/KEY`, `/mcp/KEY`). It can play, but it does not see who is connected and can not disconnect anybody. It can make a link that opens the page once, for 15 minutes (24 hours for the first one of a new player). Whoever has the address of a chat plays as that person, so treat it like a password.
+- **Whoever came earlier can disconnect whoever came later**, never the other way round, and everything that the later one had connected goes with it. What it removed or changed can be undone.
+- **Links from before** (`/world/#KEY`) still work: the browser trades the key for a cookie and takes it out of the address. Such a link stays valid until the player disconnects it.
+- **Lost everything?** Without a passkey, a return code, a known browser or a chat nobody can open that world. The keepers do it only for somebody who proves the GitHub account of their Library file.
 
 ## Access logs
 
-Like any web server, the ones in front of the site and the game keep technical access logs (time, address requested, IP address, browser). They are rotated by size and last a few weeks at most. The address a chat asks for contains the key of its player, so keys can stand in these logs. Only the owner of the server can read them.
+Like any web server, the ones in front of the site and the game keep technical access logs (time, address requested, IP address, browser). They are rotated by size and last a few weeks at most. The address a chat asks for contains the key of this chat, so such keys can stand in these logs. The part of a link after `#` is never sent, and the cookie is not logged. Only the owner of the server can read them.
 
 ## Rules for contributions
 

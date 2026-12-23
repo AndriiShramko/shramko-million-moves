@@ -196,6 +196,12 @@ only `world.json`: after a step back to it, what was built since the change is n
 two or three seconds. To take a move or a player out of the world, write `$BASE/data/world/admin.json`:
 `{"removeMoves": ["m12"], "removePlayers": ["p5"], "github": {"p7": "1234+name"}}`; the server reads it within three seconds.
 
+**A door for a player who has lost everything.** Only for somebody who proves the GitHub account whose Library file carries the mark of this
+player (`player p12, code ...` in its second line); a story is no proof. Make a code and its fingerprint on your own computer: `code=$(openssl rand -hex 16); printf %s "$code" | sha256sum`.
+Write only the fingerprint into `admin.json`: `"doors": [{"p": "p12", "h": "<sha256>", "at": "2026-12-23T12:00:00Z"}]`. Send the person the link
+`https://moves.flyreelstudio.eu/world/#in=CODE` in a private message. It works once, for 24 hours from `at`, and the browser that opens it is stronger than all
+others of this player, so that they can disconnect strangers. Take the line out afterwards.
+
 ## Changing compose.yml (limits, image versions)
 
 1. Keep a copy: `bash deploy/hub.sh 'cp "$BASE/compose.yml" "$BASE/compose.yml.prev"'`.

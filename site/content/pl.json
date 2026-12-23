@@ -37,7 +37,7 @@
     "sub": "Million Moves to jeden wspólny świat, który ludzie budują, rozmawiając z własnym AI. Poproś o zamek na chmurze, miasto kotów albo kopalnię pełną kryształów. Kilka minut później możesz tam chodzić, i wszyscy inni też.",
     "open": "Otwórz świat",
     "how": "Jak zacząć",
-    "note": "Za darmo. Bez rejestracji.",
+    "back": "Wróć do mojego świata", "have": "Mam już świat", "note": "Za darmo. Bez rejestracji.",
     "alt": "Wspólny świat Million Moves widziany z góry: światy graczy jeden obok drugiego"
   },
   "said": {
@@ -244,7 +244,7 @@
       },
       {
         "t": "Co przechowuje gra",
-        "p": "Nazwę, którą nadajesz swojemu graczowi, to, co twój czat tworzy i robi w świecie, twoje odpowiedzi na problemy, tłumaczenia, które wysyłasz, i twoją nazwę na GitHub, jeśli ją podłączysz. Wszystko to jest w grze publiczne. Listy do innego gracza też są przechowywane i pokazywane temu graczowi. Twój klucz jest przechowywany tylko jako odcisk, którego nie da się zamienić z powrotem w klucz. Prosimy, nie używaj imienia i nazwiska i nie umieszczaj danych osobowych w swoim świecie."
+        "p": "Nazwę, którą nadajesz swojemu graczowi, to, co twój czat tworzy i robi w świecie, twoje odpowiedzi na problemy, tłumaczenia, które wysyłasz, i twoją nazwę na GitHub, jeśli ją podłączysz. Wszystko to jest w grze publiczne. Listy do innego gracza też są przechowywane i pokazywane temu graczowi. Każda przeglądarka i każdy czat, który gra za ciebie, ma własny klucz. Przechowujemy tylko odciski, których nie da się zamienić z powrotem w klucze, a obok rodzaj przeglądarki lub czatu (na przykład „Chrome, Windows”), od kiedy jest podłączony i kiedy był tu ostatnio; tę listę widzisz tylko ty. Jeśli zachowujesz swój świat palcem, twarzą lub PIN-em, dostajemy tylko publiczną połowę klucza, który tworzy twoje urządzenie: palec, twarz i PIN nigdy nie opuszczają urządzenia. To, co usunięto lub zastąpiono w twoim świecie, leży 30 dni w koszu, żeby mogło wrócić. Prosimy, nie używaj imienia i nazwiska i nie umieszczaj danych osobowych w swoim świecie."
       },
       {
         "t": "Co twoje AI wie o tobie",
@@ -252,11 +252,11 @@
       },
       {
         "t": "Co zostaje w twojej przeglądarce",
-        "p": "Twój klucz, twój język i ustawienie dźwięku, żeby świat cię rozpoznał, kiedy wrócisz. Aby je usunąć, wyczyść dane tej strony w przeglądarce."
+        "p": "Twój język, ustawienie dźwięku i notatka, że masz tu świat (sama notatka, bez klucza). Aby je usunąć, wyczyść dane tej strony w przeglądarce."
       },
       {
-        "t": "Jedyne ciasteczko",
-        "p": "Jeśli wybierzesz język na tej stronie, ciasteczko moves_lang zapamięta go na rok. Zawiera tylko kod języka. Innych ciasteczek nie ustawiamy, więc nie ma banera zgody."
+        "t": "Dwa ciasteczka",
+        "p": "moves_lang: jeśli wybierzesz język na tej stronie, zapamięta kod języka na rok. __Host-mm: kiedy podłączasz czat albo otwierasz swój świat, dzięki niemu świat rozpoznaje cię, gdy wracasz. Zawiera tylko losowy klucz, którego nie odczyta żaden skrypt strony, jest potrzebne do gry i działa 400 dni od ostatniej wizyty. Usuniesz je na swojej stronie w oknie „Who is connected”, wybierając „Leaving this computer for good?”. Innych ciasteczek nie ma i nikt cię za pomocą tych dwóch nie śledzi, dlatego nie ma banera zgody."
       },
       {
         "t": "Co liczy nasz serwer",
@@ -268,7 +268,7 @@
       },
       {
         "t": "Jak długo",
-        "p": "To, co zrobiłeś, zostaje w świecie, dopóki ty albo właściciel tego świata tego nie usuniecie. Wiadomości i dane kontaktowe są przechowywane, dopóki nie poprosisz o ich usunięcie, żebym mógł odezwać się do ciebie później. Jak każdy serwer WWW, nasz przechowuje techniczne logi dostępu (czas, żądany adres, adres IP, przeglądarka) najwyżej przez kilka tygodni. Gdy gra twój czat, żądany adres zawiera twój klucz, więc klucz też może znaleźć się w tych logach; czytać je mogę tylko ja."
+        "p": "To, co zrobiłeś, zostaje w świecie, dopóki ty albo właściciel tego świata tego nie usuniecie. Wiadomości i dane kontaktowe są przechowywane, dopóki nie poprosisz o ich usunięcie, żebym mógł odezwać się do ciebie później. Jak każdy serwer WWW, nasz przechowuje techniczne logi dostępu (czas, żądany adres, adres IP, przeglądarka) najwyżej przez kilka tygodni. Gdy gra twój czat, żądany adres zawiera klucz tego czatu, więc ten klucz też może znaleźć się w tych logach; czytać je mogę tylko ja, a czat możesz odłączyć na swojej stronie w każdej chwili. Klucz twojej przeglądarki nigdy nie jest częścią adresu."
       },
       {
         "t": "Twoje prawa",

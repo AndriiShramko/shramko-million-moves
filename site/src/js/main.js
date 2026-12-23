@@ -127,6 +127,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     }
 })();
 
+// ---------- who has a world in this browser goes back to it (the world page leaves a note, never a key) ----------
+try { if (localStorage.getItem('mm-home') === '1') { for (const a of document.querySelectorAll('a[data-back]')) a.textContent = a.dataset.back; for (const e of document.querySelectorAll('.have-world')) e.hidden = true; } } catch { /* without storage the button says what it always says */ }
+
 // ---------- live numbers of the world: the page is whole without them ----------
 const get = (u) => fetch(u, { credentials: 'omit' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 if ($('live-people')) get('/api/world/health').then((h) => { if (h && h.players > 0) $('live-people').textContent = fill(data.live.people, { players: h.players.toLocaleString(data.lang), moves: Number(h.moves || 0).toLocaleString(data.lang) }); });

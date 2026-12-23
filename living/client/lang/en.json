@@ -255,7 +255,7 @@
  "e_seen": "last here {when}",
  "e_ends": "it will be disconnected {when}, unless somebody uses it before",
  "e_when": "You can disconnect it from {when} on.",
- "e_earlier": "It was here before this browser, so it can not be disconnected from here.",
+ "e_earlier": "What has no button here was connected before this browser, so it can not be disconnected from here.",
  "e_prove": "I am the owner: finger, face or PIN",
  "e_cut": "Disconnect",
  "e_cut_q": "Disconnect {what}?",
