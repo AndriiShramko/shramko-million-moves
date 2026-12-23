@@ -209,7 +209,7 @@ class World {
   // is this floor joined to the stairs in the middle of its world, so that anybody can walk to it
   joined(x, z, lv) {
     if (!lv) return true; const B = base(lv), q = this.plotAt(x, z), s = ci(x, z); if (!this.realAt(B + s)) return false; const seen = new Set([s]), l = [s];
-    while (l.length) { const c = l.pop(), cx = xOf(c), cz = zOf(c); if (Math.abs(cx - q.x) <= 1 && Math.abs(cz - q.z) <= 1) return true; for (const d of [1, -1, W, -W]) { const m = c + d; if (m < 0 || m >= N || seen.has(m) || !this.realAt(B + m) || Math.abs((m % W) - cx) > 1) continue; seen.add(m); l.push(m); } } return false;
+    while (l.length) { const c = l.pop(), cx = xOf(c), cz = zOf(c); if (Math.abs(cx - q.x) <= 1 && Math.abs(cz - q.z) <= 1) return true; for (const d of [1, -1, W, -W]) { const m = c + d; if (m < 0 || m >= N || seen.has(m) || !this.realAt(B + m) || Math.abs((m % W) - cx) > 1 || this.plotAt(m % W, zOf(m)).k !== q.k) continue; seen.add(m); l.push(m); } } return false;
   }
   // a treasure above or below the ground stays where people can walk to it: when its floor is gone, it comes out onto the ground
   vet(r) { if (this.hold) return; for (const g of r ? [r] : [...this.regs.values()]) for (const id of [...g.hoard]) { const p = this.players.get(id), T = p.treasure; if (T.state !== 'hidden') continue; const q = this.where(T), u = T.in && this.units.get(T.in); if (!q[2] || (u && u.T.speed) || this.joined(q[0], q[1], q[2])) continue; T.in = 0; T.x = q[0]; T.z = q[1]; T.lv = 0; this.surface(p, 'the floor that led to it is gone'); } }
@@ -296,10 +296,17 @@ class World {
   // a thing without strength in the world where its move stands: it needs no stairs and no floor there
   athome(u) { const m = u.T.soft && u.m && this.moves.get(u.m); return !!m && u.land === (m.in || m.p); }
   glide(u, gx, gz, sp) { const l = d2(u.x, u.z, gx, gz), s = Math.min(sp * DT, l); u.path = null; u.blocked = null; if (l < .05) { u.sp = 0; return; } this.turn(u, gx, gz); u.x += (gx - u.x) / l * s; u.z += (gz - u.z) / l * s; u.sp = sp; }
+  // do floors lead from here to a place in another world on this level? Looked up again every few seconds, as floors come and go;
+  // a thing that hunts somebody keeps the answer for the whole world of its goal, a person asks for every new place
+  linked(u, gx, gz) {
+    const o = u.link, goal = ci(gx, gz, u.lv), key = u.hero ? goal : -1 - this.plotAt(gx, gz).k; if (o && o[0] === key && o[1] === u.lv && this.t < o[2]) return o[3]; const t0 = performance.now(), from = ci(u.x, u.z, u.lv), seen = new Set([from]), l = [from]; let ok = false;
+    if (this.pass(goal, u)) for (let i = 0; i < l.length && i < 5200; i++) { const c = l[i]; if (c === goal) { ok = true; break; } for (const d of [1, -1, W, -W]) { const m = c + d; if (!seen.has(m) && m >= N && Math.abs(xOf(m) - xOf(c)) < 2 && lvOf(m) === u.lv && this.pass(m, u)) { seen.add(m); l.push(m); } } }
+    u.link = [key, u.lv, this.t + (ok ? 4 : 2), ok]; if ((this.sought += performance.now() - t0) > 14) this.budget = 0; return ok;
+  }
   route(u, gx, gz, glv, sp) {
     if (glv === undefined) glv = u.lv; const own = this.athome(u), fly = ((u.T.flies || u.lift) && u.lv >= 0 && glv >= 0) || own, here = this.plotAt(u.x, u.z), there = this.plotAt(gx, gz);
-    // on its own level a thing just walks; the sky and the underground of two worlds are joined only over the ground
-    if (glv === u.lv && (fly || !u.lv || here.k === there.k)) { u.rise = 0; if (own && u.lv && !u.T.flies && (!this.realAt(ci(u.x, u.z, u.lv)) || !this.realAt(ci(gx, gz, u.lv)) || this.t < (u.adrift || 0))) return this.glide(u, gx, gz, sp); this.walk(u, gx, gz, sp); if (own && u.lv && !u.T.flies && u.shut && u.air) u.adrift = this.t + 3; return; }
+    // on its own level a thing just walks; the sky and the underground of two worlds are joined where their floors meet at the edge, else over the ground
+    if (glv === u.lv && (fly || !u.lv || here.k === there.k || this.linked(u, gx, gz))) { u.rise = 0; if (own && u.lv && !u.T.flies && (!this.realAt(ci(u.x, u.z, u.lv)) || !this.realAt(ci(gx, gz, u.lv)) || this.t < (u.adrift || 0))) return this.glide(u, gx, gz, sp); this.walk(u, gx, gz, sp); if (own && u.lv && !u.T.flies && u.shut && u.air) u.adrift = this.t + 3; return; }
     const q = u.lv ? here : there, sx = q.x + .5, sz = q.z + .5;
     // the owner may shut the middle stairs for visitors, but never on the way to the ground: nobody is locked in
     if (!fly) { const t0 = u.lv && here.k !== there.k ? 0 : glv, host = this.ownerAt(sx, sz); if (Math.abs(u.lv + Math.sign(t0 - u.lv)) > Math.abs(u.lv) && host && !this.may(u.p, 'stairs', host)) { u.rise = 0; u.sp = 0; u.path = null; u.last = 'the stairs in the middle of the world of ' + (this.players.get(host) || {}).name + ' are shut for visitors (to the ground they are always open): look for a thing of that world that carries people to another floor'; if (u.hero) u.barred = u.last; return; } }
