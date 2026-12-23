@@ -2,7 +2,7 @@
 // open repository, each was sent there by its author from their own GitHub account and merged by the maintainers. Here they are
 // only read. The code of a file runs where the code of every move runs: in the cage of the player who uses it.
 'use strict';
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { text, L } = require('./laws.js');
 const REPO = 'https://github.com/AndriiShramko/shramko-million-moves', PID = /^p\d{1,9}$/, NAME = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 const BY = /^\/\/ by (.{1,60}) \(player (p\d{1,9}), code ([0-9a-f]{10})\) for Shramko Million Moves$/, LINK = 6000;
@@ -23,8 +23,10 @@ class Library {
   get(id) { return this.all.get(String(id || '').trim()) || null; }
   find(s, n = 20) { const w = line(s, 60).toLowerCase().split(' ').filter(Boolean), l = [...this.all.values()].filter((e) => w.every((x) => (e.title + ' ' + e.said + ' ' + e.by + ' ' + e.id).toLowerCase().includes(x))); return l.slice(0, n); }
   page(s, base, q) { const l = this.find(s, 30); return `# The Library: things of other players that may stand in every world\n${l.length ? l.map((e) => `- ${e.id}: ${q(e.title)} by ${q(e.by)}${e.said ? ', who said ' + q(e.said) : ''}`).join('\n') : this.all.size ? 'Nothing fits these words. Without find= you see everything.' : 'It is still empty. The first thing in it will be the first one a player gives.'}\n\nPut one into the world of your player as it is: POST ${base}/make?use=ID with an empty body. To fit it in (another place, another colour) read it first: GET ${base}/library/ID, change it and send it as the body of the same address. The name of its author stays on it and they hear about it.\n`; }
+  // the secret code of a player proves on GitHub who owns the player (moves_to_git.py link), so a public file carries only a mark made from it
+  static mark(claim) { return crypto.createHash('sha256').update('shramko-library:' + String(claim || '')).digest('hex').slice(0, 10); }
   // the file that goes from a player into the repository
-  static file(p, m, name) { return `// ${line(m.name, 60) || 'A thing'}\n// by ${line(p.name, 40).replace(/[()]/g, '')} (player ${p.id}, code ${p.claim}) for Shramko Million Moves\n// I said: "${line(m.words, 300).replace(/"/g, '')}". My AI wrote the code. I give it under the MIT licence.\n${String(m.code).replace(/\r\n/g, '\n').trim()}\n`; }
+  static file(p, m, name) { return `// ${line(m.name, 60) || 'A thing'}\n// by ${line(p.name, 40).replace(/[()]/g, '')} (player ${p.id}, code ${Library.mark(p.claim)}) for Shramko Million Moves\n// I said: "${line(m.words, 300).replace(/"/g, '')}". My AI wrote the code. I give it under the MIT licence.\n${String(m.code).replace(/\r\n/g, '\n').trim()}\n`; }
   static give(p, m, want) {
     const name = slug(want) || slug(m.name) || 'thing-' + m.id, file = Library.file(p, m, name), at = place(p.id, NAME.test(name) ? name : 'thing-' + m.id), bare = `${REPO}/new/main?filename=${encodeURIComponent(at)}`, whole = bare + '&value=' + encodeURIComponent(file), fits = whole.length <= LINK;
     return { move: m.id, title: line(m.name, 60), said: line(m.words, 300), name, path: at, file, fits, link: fits ? whole : bare };

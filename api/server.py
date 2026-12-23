@@ -609,6 +609,7 @@ EVENTS: dict[str, str | None] = {
     "unvote": "concept",
     "demo_play": "concept",
     "prompt_copy": "where",     # which "give this to your agent" prompt was copied
+    "world_open": "where",      # from which place of the page the world of the game was opened
     "repo_click": "where",
     "star_click": "where",
     "feedback_open": None,
