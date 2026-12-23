@@ -1,5 +1,5 @@
 name: I want to help or lead
-description: Offer your time, knowledge, scans, platform, or to lead one of the ideas.
+description: Offer your time, knowledge, scans, platform, or to lead a part of the game.
 title: "Help: "
 labels: ["help-offer"]
 body:
@@ -24,26 +24,23 @@ body:
     validations:
       required: true
   - type: dropdown
-    id: idea
+    id: part
     attributes:
-      label: Which idea
+      label: Which part of the game (one shared world, moves.flyreelstudio.eu/world/)
       multiple: true
       options:
-        - Find Me
-        - Where Was This?
-        - Fly My City
-        - The Street With No Steps
-        - One Button
-        - Everyone Home
-        - Beat the Record
-        - Does It Add Up?
+        - Playing and making things in the world
+        - The engine (world, cage, picture, server)
+        - Real problems and their checks
+        - Translating
+        - 3D and VR
         - Any / not sure
   - type: checkboxes
     id: lead
     attributes:
       label: Leading
       options:
-        - label: I would like to lead an idea (run its test, answer its issues, decide with Andrii).
+        - label: I would like to lead a part of the game (answer its issues, decide with Andrii).
   - type: textarea
     id: what
     attributes:
