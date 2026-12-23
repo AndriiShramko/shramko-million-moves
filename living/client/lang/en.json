@@ -282,7 +282,7 @@
  "tAside": "Put aside. You can come back to it at any time.",
  "tNoCoins": "There are no coins for this one: a person reads the answer, not the game.",
  "tCoinsClaim": "Coins: when the check holds.",
- "tCoins": "Coins: from {n} % of the record. The record is the best answer known in the world.",
+ "tCoins": "You get coins when the answer reaches {n} % of the record. The record is the best answer known in the world.",
  "tSearch": "Your AI searches alone, for a few minutes. Most likely it will not work out at once: nobody has read this yet.",
  "builtDone": "Done: {what}",
  "myWorld": "your own world",
