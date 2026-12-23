@@ -30,7 +30,7 @@
   function failed(p, s) { note('button', `${p} ${s}`, ''); till = now() + 45000; calm('button'); }
 
   // ---------- telling the server ----------
-  const session = () => (q && q.app.key) || kept('mm-key');
+  const session = () => (q && q.app.key) || (/^#(\w{8,40})$/.exec(location.hash || '') || [])[1] || kept('mm-key');
   async function post(l) { const b = { key: session() || undefined, v: version || undefined, w: innerWidth, h: innerHeight, lang: navigator.language, l }; const r = await own(API + 'fault', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }); if (!r.ok) throw new Error('http ' + r.status); const j = await r.json(); if (!version) version = String(j.v || ''); }
   async function send() {
     timer = 0; const l = faults.filter((f) => f.n > f.told); if (!l.length || sent >= 30) return; sent++; const pack = l.map((f) => ({ k: f.k, m: f.m, at: f.at || undefined, n: f.n - f.told, first: f.told ? undefined : 1 })), was = l.map((f) => f.n);
@@ -65,7 +65,7 @@
     join(o) { q = o; o.COVER.push('oops'); hello(); for (const id of ['panel', 'news', 'worlds']) { foot(id); const box = document.getElementById(id); if (box) new MutationObserver(() => foot(id)).observe(box, { childList: true }); } if (why === 'picture' && !lost) calm(''); },
     // "Report" on the card of a thing: one tap more says what is wrong with it
     report(e, id) {
-      const S = q.S, box = el('span', 'why', S.repWhat); e.replaceWith(box); for (const [k, t] of [['rude', S.repRude], ['broken', S.repBroken], ['way', S.repWay]]) { const b = el('button', 'link', t); b.type = 'button'; b.onclick = async () => { for (const x of box.querySelectorAll('button')) x.disabled = true; try { await q.app.post('report', { key: q.app.key, id, why: k }); box.textContent = S.reported; } catch (err) { box.textContent = err.message; } }; box.append(' ', b); }
+      const S = q.S, box = el('span', 'why', S.repWhat); e.replaceWith(box); for (const [k, t] of [['rude', S.repRude], ['broken', S.repBroken], ['way', S.repWay]]) { const b = el('button', 'link', t); b.type = 'button'; b.onclick = async () => { for (const x of box.querySelectorAll('button')) x.disabled = true; try { await q.app.post('report', { key: q.app.key, id, why: k }); box.textContent = S.reported; } catch (err) { if (err.status < 500) box.textContent = err.message; else for (const x of box.querySelectorAll('button')) x.disabled = false; } }; box.append(' ', b); }
     },
   };
 })();

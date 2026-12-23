@@ -109,7 +109,7 @@ window.QUIET = function (app) {
   function chestCard(s, i) { const c = s.l[i % s.l.length]; hunted = c.p; huntTill = now() + M3; again(M3); app.rings(); bar(); tapped = null; open(C.treasure(c, worldOf(lordAt(c.x, c.z)), s.l.length - 1), { s, i, c }); }
   const taskCard = (t) => { const other = otherOf(t); tapped = null; open(C.task(t, Object.assign(life(), { other })), { task: t, other }); };
   // take it, once more, put it aside, or "Good": the same from a card and from the line at the top. What is put aside gets its word in bar()
-  async function choose(id, t, e) { if (e) e.disabled = true; try { await app.post('pick', Object.assign({ key: app.key }, id === 'take' || id === 'again' ? { task: t.id } : { leave: 1 })); } catch (err) { if (e) e.textContent = err.message; return; } if (id === 'take' || id === 'again') { await app.mine(); open(C.taken(t, app.me && app.me.pick), { task: t }); } else { close(); app.mine(); } }
+  async function choose(id, t, e) { if (e) e.disabled = true; try { await app.post('pick', Object.assign({ key: app.key }, id === 'take' || id === 'again' ? { task: t.id } : { leave: 1 })); } catch (err) { if (e && err.status < 500) e.textContent = err.message; else if (e) e.disabled = false; return; } if (id === 'take' || id === 'again') { await app.mine(); open(C.taken(t, app.me && app.me.pick), { task: t }); } else { close(); app.mine(); } }
   const letterCard = (e) => { tapped = null; open(C.letter(e), {}); };
 
   async function act(id, e) {
