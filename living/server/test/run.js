@@ -234,6 +234,13 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     // the floor really goes away: now it comes up
     w.remove(r3.move.id); assert.notEqual(A.treasure.state, 'hidden', 'it stayed in the rock'); void B; void hb;
   });
+  await test('a move that is sent anew keeps its place in the order, so that after a start of the server things stand on its floor again', () => {
+    const { w, A, ha } = two(), cloud = (to) => "({name:'Cloud',build:[{floor:'#ffffff',from:[0,2],to:[" + to + ",8],fill:true,level:2}]})", keys = "({name:'Keys',things:{key:{item:true,level:2,count:3,at:[[2,5],[4,5],[6,5]],look:[[0,0,0,.4,.2,.4,'#ffcc00']]}}})";
+    const a = w.make(A, cloud(6)), b = w.make(A, keys); assert(!a.error && !b.error, a.error || b.error); const at = () => [...w.units.values()].filter((u) => u.T.kind === 'key').map((u) => Math.round(u.x - ha[0]) + ',' + Math.round(u.z - ha[1]) + ',' + u.lv).sort().join(' '), first = at(); assert.equal(first, '2,5,2 4,5,2 6,5,2');
+    const a2 = w.make(A, cloud(10), { replace: a.move.id }); assert(!a2.error, a2.error); assert.deepEqual([...w.moves.keys()].filter((k) => w.moves.get(k).p === A.id), [a2.move.id, b.move.id], 'the changed move went to the end');
+    // a start of the server: all moves are made again in their order
+    const saved = [...w.moves.values()].filter((m) => m.p === A.id).map((m) => ({ id: m.id, code: m.code })); for (const m of saved) w.remove(m.id, true); w.hold = 1; for (const m of saved) assert(!w.make(A, m.code, { id: m.id, quiet: true, built: true }).error); w.hold = 0; w.vet(); assert.equal(at(), first, 'the keys moved aside at the start');
+  });
   await test('a world lifts its visitor into the sky from a marked place', () => {
     const { w, A, ha, b } = two(), r = w.make(A, "({name:'Tower',rules:{zones:{lift:[5,5,2],top:[0,6,2,4]},on(e){if(e.type==='zone'&&e.zone==='lift')return{put:[0,6,4],say:'Up you go'};if(e.type==='zone'&&e.zone==='top')return{say:'You are on level '+e.level}}},build:[{floor:'#ffffff',from:[-3,3],to:[3,9],fill:true,level:4},{floor:'#ffffff',from:[0,0],to:[0,3],level:4}]})"); assert(!r.error && !r.bad.length, r.error || r.bad.join());
     w.jump(b, [ha[0] + .5, ha[1] + 12, 0]); b.report = []; b.queue.push({ k: 'go', at: [ha[0] + 5.5, ha[1] + 5.5], id: 0 }); run(w, 8); assert.equal(b.lv, 4, 'not lifted'); assert(b.report.some((s) => s.voice === 'You are on level 4'), JSON.stringify(b.report));
