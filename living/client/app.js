@@ -230,6 +230,17 @@
   let typed = 0; $('w-find').placeholder = S.wfind; $('w-find').setAttribute('aria-label', S.wfind); $('w-find').oninput = () => { clearTimeout(typed); typed = setTimeout(() => lists($('w-find').value.trim()), 250); };
   $('wb').onclick = () => { $('panel').hidden = true; $('worlds').hidden = false; $('w-find').value = ''; lists(''); };
   async function cellarCard() { const l = await get('tasks'), t = l.find((e) => e.id === 'cellar'); if (!t) return; $('card').hidden = false; $('card-in').innerHTML = `<h3>${esc(S.task.title)}</h3><p>${esc(S.task.asks)}</p><p><b>${esc(S.task.truth)}</b></p><table>${t.sizes.map((z) => `<tr><td>${esc(S.barrels(z.n))}</td><td>${z.by ? (z.share * 100).toFixed(2) + ' %' : '·'}</td><td>${z.by ? esc(z.by) : esc(S.free)}</td></tr>`).join('')}</table><p class="dim">${esc(S.task.how)} <a href="${esc(t.source.split(' ')[0])}" target="_blank" rel="noopener">${esc(S.task.src)}</a></p>`; }
+  // ---------- the page of a gift, /world/?give=ID#key: the thing goes into the open code of the game from the person's own GitHub account ----------
+  async function givePage() {
+    const id = new URLSearchParams(location.search).get('give'); if (!id || !/^\w{1,24}$/.test(id) || !key) return; let g; try { const r = await fetch('/w/' + key + '/give/' + encodeURIComponent(id) + '?json=1', { cache: 'no-store' }); if (!r.ok) return; g = await r.json(); } catch (e) { return; }
+    const list = (l) => '<ol>' + l.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ol>', put = async (t) => { try { await navigator.clipboard.writeText(t); } catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); } };
+    $('give-in').innerHTML = `<h2>${esc(S.say('gvHead', { title: g.title }))}</h2><p>${esc(S.say('gvBy', { name: g.by }))}${g.said ? ' ' + esc(S.say('gvSaid', { said: g.said })) : ''}</p><p><b>${esc(g.said ? S.gvPublic : S.gvPublicCode)}</b></p><p>${esc(S.gvLicence)}</p>`
+      + `<div class="row"><button class="big hot" id="gv-have" type="button">${esc(S.gvHave)}</button><button class="big" id="gv-new" type="button">${esc(S.gvNew)}</button></div><p id="gv-s" role="status"></p>`
+      + `<div id="gv-acc" hidden><h3>${esc(S.gvAccHead)}</h3>${list([S.gvAccA, S.gvAccB, S.gvAccC])}</div><h3>${esc(S.gvStepsHead)}</h3>${list([S.gvStepA, S.gvStepB, g.fits ? S.gvStepC : S.gvStepPaste, S.gvStepD, S.gvStepE, S.gvStepF])}<p class="dim">${esc(S.gvPass)}</p>`;
+    $('panel').hidden = true; $('worlds').hidden = true; $('give').hidden = false;
+    $('gv-have').onclick = async () => { if (!g.fits) await put(g.file); window.open(g.link, '_blank', 'noopener'); $('gv-s').textContent = g.fits ? S.gvOpened : S.gvCopied; };
+    $('gv-new').onclick = () => { window.open('https://github.com/signup', '_blank', 'noopener'); $('gv-acc').hidden = false; $('gv-s').textContent = S.gvSignup; };
+  }
   async function enter() { const k = location.hash.slice(1) || localStorage.getItem('mm-key') || ''; if (/^[\w]{8,40}$/.test(k)) { key = k; await mine(); if (me) { localStorage.setItem('mm-key', k); return; } } try { const r = await post('guest', { name: S.guest }); key = r.key; await mine(); } catch (e) { $('hint').textContent = S.full; } } addEventListener('hashchange', () => { const k = location.hash.slice(1); if (k && k !== key) location.reload(); });
 
   // ---------- every frame ----------
@@ -266,6 +277,6 @@
     if (flag.visible) { const k = (now - flag.userData.t) / 900; flag.scale.setScalar(1 + Math.sin(Math.min(1, k) * Math.PI) * .6); flag.material.opacity = Math.max(0, 1 - k * .5); if (k > 2) flag.visible = false; } for (const ch of CH.values()) for (const w of ch.water) w.position.y = Math.sin(t * 1.3) * .025;
     if (following && h0) focus = [h0.x, h0.z]; if (focus) { const k = Math.hypot(focus[0] - target.x, focus[1] - target.z) > 90 ? 1 : Math.min(1, dt * 4); target.x += (focus[0] - target.x) * k; target.z += (focus[1] - target.z) * k; if (k === 1) fitAt = 0; } target.x = Math.min(EDGE - 4, Math.max(4, target.x)); target.z = Math.min(EDGE - 4, Math.max(4, target.z)); cam.position.set(target.x + Math.sin(yaw) * dist * .62, ty + dist * .8, target.z + Math.cos(yaw) * dist * .62); cam.lookAt(target.x, ty, target.z); sun.position.set(target.x - 53, ty + 110, target.z + 46); sun.target.position.set(target.x, ty, target.z); scene.fog.near = dist + 70; scene.fog.far = dist + 300; gl.render(scene, cam);
   }
-  press(); fit(); enter().then(() => hud()).catch(() => {}).then(poll); setInterval(mine, 3000); requestAnimationFrame(frame);
+  press(); fit(); enter().then(() => { hud(); givePage(); }).catch(() => {}).then(poll); setInterval(mine, 3000); requestAnimationFrame(frame);
   window.__mm = { A, get me() { return me; }, get M() { return M; }, get ST() { return ST; }, get snaps() { return snaps; }, get level() { return VL; }, CH, set level(v) { level(v); }, target, set dist(v) { dist = v; }, look(x, z, d, lv) { following = false; focus = [x, z]; target.set(x, 0, z); if (d) dist = d; if (lv !== undefined) { level(lv); ty = VL * LH; } press(); }, order, info };
 })();
