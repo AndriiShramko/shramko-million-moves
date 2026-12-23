@@ -164,63 +164,63 @@ const TASKS = {
     how: 'Body: {"games":[[home, away, round], ...]}: all 240 games, teams 0 to 15, rounds 0 to 29. A team plays once in a round, at most 3 home or 3 away games in a row, and never the same team in two rounds one after the other. Every team starts and ends at home. The distances in miles, row by row: ' + JSON.stringify(C.NL16) + '. Method: simulated annealing over schedules.',
   },
   // ---------- judged outside the game: the game shows the door, the people there decide ----------
-  music: { world: 'The Tower of Music', who: 'three frogs and a conductor', field: 'music and art', fits: 'piano, guitar, choir, classical music, orchestra, music teaching, sheet music', judge: 'door', title: 'Old music, free for everybody',
+  music: { world: 'The Tower of Music', who: 'three frogs and a conductor', field: 'music and art', fits: 'piano, guitar, choir, classical music, orchestra, music teaching, sheet music', judge: 'door', title: 'Old music, free for everybody', short: 'old printed music, free for everybody, typed note by note into files that anybody may print and play',
     asks: 'Our wind plays only what is written on the walls, and the walls are nearly empty. Old printed music exists, but only as pictures.',
     truth: 'The Mutopia Project types old sheet music, whose authors died long ago, into free files that anybody may print and play. OpenScore does the same with songs.',
     door: 'https://www.mutopiaproject.org/contribute.html and https://github.com/OpenScore/Lieder',
     how: 'Pick a piece published before 1923 whose composer and editor died more than 70 years ago. Your AI writes it in LilyPond from the scan, the person checks it against the page bar by bar and sends it there as their rules say. Their maintainers decide.' },
-  archive: { world: 'The Archive of Rain', who: 'Teodor, an archivist who has lost his glasses', field: 'history and archives', fits: 'history, family history, genealogy, old handwriting, military history, retired people', judge: 'door', title: 'Read an old hand',
+  archive: { world: 'The Archive of Rain', who: 'Teodor, an archivist who has lost his glasses', field: 'history and archives', fits: 'history, family history, genealogy, old handwriting, military history, retired people', judge: 'door', title: 'Read an old hand', short: 'old handwritten papers of the US National Archives, typed by volunteers so that anybody can search them',
     asks: 'The rain has washed the ink, and without my glasses I cannot read. Who reads this hand?',
     truth: 'The US National Archives asks volunteers to type old handwritten papers, such as pensions of the Revolutionary War and letters of Red Cross nurses, so that anybody can search them.',
     door: 'https://www.archives.gov/citizen-archivist/missions',
     how: 'The person signs up there and types a page exactly as it is written. Your AI may help with a hard word, but the person checks every line: the text goes into a public catalogue.' },
-  places: { world: 'The Map Room', who: 'Mira, who gets lost at home', field: 'places and maps', fits: 'travel, maps, geography, architecture, photography, local history, trains', judge: 'door', title: 'Where was this taken?',
+  places: { world: 'The Map Room', who: 'Mira, who gets lost at home', field: 'places and maps', fits: 'travel, maps, geography, architecture, photography, local history, trains', judge: 'door', title: 'Where was this taken?', short: 'old photos on Wikimedia Commons that nobody can place; a place found with two sources helps every reader',
     asks: 'The floor of my room is a map with holes in it. Each hole is an old photo that nobody can place.',
     truth: 'Wikimedia Commons has thousands of old photos without a place. A place that is found, with two sources, helps historians and every reader of Wikipedia.',
     door: 'https://commons.wikimedia.org/wiki/Category:Unidentified_locations',
     how: 'Choose a photo and look for signs, the shapes of hills, old maps. A place counts only with two sources that do not depend on each other; the person writes it on the page of the photo, the way Commons asks.' },
-  comets: { world: 'The Observatory without a Roof', who: 'Vera, who sleeps in the morning', field: 'space', fits: 'astronomy, telescopes, image processing, photography, retired people', judge: 'door', title: 'A comet near the sun',
+  comets: { world: 'The Observatory without a Roof', who: 'Vera, who sleeps in the morning', field: 'space', fits: 'astronomy, telescopes, image processing, photography, retired people', judge: 'door', title: 'A comet near the sun', short: 'amateurs find small comets in the public pictures of a sun telescope; more than 4,000 were found this way',
     asks: 'The sun hides small comets in its glare. The pictures are public, and nobody has looked at all of them.',
     truth: 'More than 4,000 comets were found by amateurs in the pictures of the SOHO sun telescope. The Sungrazer project checks every report.',
     door: 'https://sungrazer.nrl.navy.mil/index.php/soho_guide',
     how: 'Read their guide first. The person looks at the newest pictures and reports a moving dot on their form; the guide tells how to see whether it is likely real before sending.' },
-  bees: { world: 'The Meadow of Small Things', who: 'the Snail, who has been everywhere', field: 'nature nearby', fits: 'gardening, bees, hiking, children, photography (in the UK)', judge: 'door', title: 'Ten minutes with the bees',
+  bees: { world: 'The Meadow of Small Things', who: 'the Snail, who has been everywhere', field: 'nature nearby', fits: 'gardening, bees, hiking, children, photography (in the UK)', judge: 'door', title: 'Ten minutes with the bees', short: 'ten minutes of counting insects on flowers tells scientists how bees and flies are doing in the United Kingdom',
     asks: 'Everybody here hums, but how many of us are there? Somebody has to count.',
     truth: 'The UK Pollinator Monitoring Scheme asks people to watch a patch of flowers for ten minutes and count the insects. Scientists see from it how bees and flies are doing. It is for the United Kingdom.',
     door: 'https://ukpoms.org.uk/fit-counts',
     how: 'Only outside, in sunshine, with their form or app. Your AI helps to tell a bee from a fly on a photo; the counting is done by the person.' },
-  clouds: { world: 'The Observatory without a Roof', who: 'Vera, who sleeps in the morning', field: 'nature nearby', fits: 'weather, sailing, flying drones, children, teachers', judge: 'door', title: 'What the clouds are',
+  clouds: { world: 'The Observatory without a Roof', who: 'Vera, who sleeps in the morning', field: 'nature nearby', fits: 'weather, sailing, flying drones, children, teachers', judge: 'door', title: 'What the clouds are', short: 'photos of the sky help NASA scientists tell thin clouds from snow in what their satellites see',
     asks: 'From up there the satellites cannot always tell thin clouds from snow. Look up and tell them.',
     truth: 'NASA GLOBE Observer asks people to photograph the sky; scientists compare it with what the satellites saw at the same moment.',
     door: 'https://observer.globe.gov/do-globe-observer/clouds',
     how: 'With their app, outside, a few minutes. Your AI can explain the kinds of clouds; the person takes the pictures.' },
-  trials: { world: 'The Harbour of Medicine', who: 'Captain Sol, a retired doctor', field: 'medicine', fits: 'nursing, medicine students, librarians, biology', judge: 'door', title: 'Is this a trial?',
+  trials: { world: 'The Harbour of Medicine', who: 'Captain Sol, a retired doctor', field: 'medicine', fits: 'nursing, medicine students, librarians, biology', judge: 'door', title: 'Is this a trial?', short: 'sorting the titles of medical papers, so that the reviews doctors rely on find every trial',
     asks: 'White boats bring boxes of papers. I only need to know of each one: is it a trial with people, or not?',
     truth: 'In Cochrane Crowd volunteers sort the titles of medical papers, so that the reviews doctors rely on find every trial. Answers are checked by agreement with other volunteers.',
     door: 'https://crowd.cochrane.org/',
     how: 'The person signs up there and does the short training. This is sorting papers and nothing more: never advice about the health of anybody.' },
-  names: { world: 'The House of Lost Names', who: 'a guard who only opens the door', field: 'missing and unnamed people', fits: 'nursing, social work, law, family history', judge: 'door', quiet: 1, title: 'Identify Me',
+  names: { world: 'The House of Lost Names', who: 'a guard who only opens the door', field: 'missing and unnamed people', fits: 'nursing, social work, law, family history', judge: 'door', quiet: 1, title: 'Identify Me', short: 'the police in Europe show women who were found dead and never named; only somebody who knew one can help',
     asks: '(The guard says nothing. There is one candle in each window.)',
     truth: 'Police in Europe show the faces of women who were found dead and never named, many of them probably murdered. Only somebody who knew one of them can help: a relative, a friend, a neighbour.',
     door: 'https://www.interpol.int/en/What-you-can-do/Identify-Me',
     how: 'Only if the person wants to look. If they recognise somebody, they use the official form on that page. Nothing of it goes into the game: no names, no faces, no guesses, and you never guess who it is.',
     care: 'Never offer it yourself, never to anybody who seems young, never as a game. Only when the person asks for such a thing.' },
-  counter: { world: 'The Workshop of Claims', who: 'Ina, an inspector with ink on her fingers', field: 'checking AI claims', fits: 'maths, programming, testing, debugging, chess, puzzles, law', judge: 'door', title: 'Where the famous statement breaks',
+  counter: { world: 'The Workshop of Claims', who: 'Ina, an inspector with ink on her fingers', field: 'checking AI claims', fits: 'maths, programming, testing, debugging, chess, puzzles, law', judge: 'door', title: 'Where the famous statement breaks', short: 'a public archive of cases where famous statements of mathematics break, many found with AI, each checked exactly',
     asks: 'Some crates say: "this famous statement is false, here is the case where it breaks". Each case must be checked exactly.',
     truth: 'Count Ex Machina is a public archive of counter-examples to statements of mathematics, many of them found with AI. Each one is checked again by exact arithmetic whenever something changes.',
     door: 'https://github.com/suvrit/count-ex-machina',
     how: 'Their SUBMIT.md is written for AI agents: read it and follow it exactly. A new entry is a folder with the claim, the example and a program that checks it; their maintainers decide.' },
-  erdos: { world: 'The Workshop of Claims', who: 'Ina, an inspector with ink on her fingers', field: 'checking AI claims', fits: 'maths, history of maths, libraries, searching old papers', judge: 'door', title: 'Solved by AI, or known long ago?',
+  erdos: { world: 'The Workshop of Claims', who: 'Ina, an inspector with ink on her fingers', field: 'checking AI claims', fits: 'maths, history of maths, libraries, searching old papers', judge: 'door', title: 'Solved by AI, or known long ago?', short: 'which problems of Paul Erdős an AI really solved, and which were solved long ago or are wrong',
     asks: 'Many crates about the problems of Paul Erdős are stamped "AI solved it". Some were solved long ago in an old paper, some are wrong.',
     truth: 'A public wiki lists which Erdős problems an AI touched, and marks each one: full, partial, wrong, or not checked. Checking means finding out whether the proof is right and whether it was known before.',
     door: 'https://github.com/teorth/erdosproblems/wiki/AI-contributions-to-Erd%C5%91s-problems',
     how: 'Read their page "What to do when I think I managed to get AI to solve an Erdős problem?" first. Take an entry that is not checked, look for older papers, and report there the way they ask.' },
-  ciphers: { world: 'The Tower of Signs', who: 'two sisters who speak only in riddles', field: 'language and ciphers', fits: 'languages, history, family history, Latin, archives, puzzles', judge: 'door', title: 'Letters in secret writing',
+  ciphers: { world: 'The Tower of Signs', who: 'two sisters who speak only in riddles', field: 'language and ciphers', fits: 'languages, history, family history, Latin, archives, puzzles', judge: 'door', title: 'Letters in secret writing', short: 'historical letters in secret writing that nobody has read yet',
     asks: 'Our lowest floor is full of letters in signs: diplomats, spies, families. Thousands are not read.',
     truth: 'The DECRYPT project collects historical letters in cipher; many of them are marked as not deciphered.',
     door: 'https://de-crypt.org/decrypt-web/RecordsList',
     how: 'Choose a record marked "Non-decrypted", write down its signs, look for the key. Ask the project how they take results before sending anything.' },
-  lean: { world: 'The Workshop of Claims', who: 'Ina, an inspector with ink on her fingers', field: 'checking AI claims', fits: 'maths, logic, programming, proofs', judge: 'door', title: 'Is the question written right?',
+  lean: { world: 'The Workshop of Claims', who: 'Ina, an inspector with ink on her fingers', field: 'checking AI claims', fits: 'maths, logic, programming, proofs', judge: 'door', title: 'Is the question written right?', short: 'open problems written for a machine that checks proofs; some are written wrong and need fixing',
     asks: 'A machine can check a proof, but only if the question was written right. Some are written wrong.',
     truth: 'Google DeepMind keeps a list of open problems written for the proof checker Lean. People fix statements that say something else than the problem, and add new ones. AIs are measured on this list.',
     door: 'https://github.com/google-deepmind/formal-conjectures',
@@ -235,7 +235,7 @@ class Tasks {
   data() { return { best: this.best, mine: this.mine, tried: this.tried }; }
   // the judge: what the answer is worth; the coins are paid by the server
   solve(p, id, b) {
-    const T = has(TASKS, String(id)) ? TASKS[id] : null; if (!T) return { error: 'There is no such task. GET task lists them all.' }; if (T.judge === 'door') return { error: `${T.title} is judged outside the game: ${T.door}` }; if (!b || typeof b !== 'object') return { error: 'The body must be a JSON object.' };
+    const T = has(TASKS, String(id)) ? TASKS[id] : null; if (!T) return { error: 'There is no such task. GET task lists them all.' }; if (T.judge === 'door') return { error: `${T.title} is judged outside the game, on ${T.door}. When your person did it there, send {"did":"what they did, in a few words","link":"the page of their report, if there is one"} to this same address: the game notes it.` }; if (!b || typeof b !== 'object') return { error: 'The body must be a JSON object.' };
     let size; try { size = T.size(b); } catch (e) { size = ''; } if (!has(T.sizes, String(size))) return { error: `Choose from: ${Object.keys(T.sizes).join(', ')}.` };
     const t = this.tried[p.id] = this.tried[p.id] || []; if (!t.includes(id)) t.push(id); const r = T.check(b); if (r.error) return r;
     const k = id + size, world = T.sizes[size], v = T.value ? T.value(r) : r.score, my = (this.mine[p.id] = this.mine[p.id] || {}), before = my[k] || 0, was = this.best[k] || null, out = { id, title: T.title, judge: T.judge, size, score: v, world, before, was, key: k };
@@ -269,7 +269,7 @@ class Tasks {
     return `# Real problems in this world
 The people who ask are characters of the game. The problems are real: nobody on Earth has solved them, or an AI claims something that somebody must check. Say both to your human, plainly.
 Choose ONE for your human by what you know of their hobbies and their work, and never say why you chose it ("because you are a nurse"). If you know nothing about them, ask one light question first, for example what they like doing when nobody needs anything from them.
-Only after they have three things of their own in the world, at most one offer in a session, and no second offer in the next session after a no.
+When to bring one up: when \`next\` offers it; when your person met its character in the character's world and the character asked for help (then go ahead at once, however little they have built); or when your person asks for something real. Not on your own in the first minutes of play. At most one new problem offered in a session, and after a no none in the next session.
 ${group('number', 'CHECKED HERE BY ARITHMETIC (the answer counts at once, as a number against the best known in the world)')}
 ${group('claim', 'CLAIMS OF AI, CHECKED HERE')}
 ${group('door', 'JUDGED OUTSIDE THE GAME (the game shows the official door, the people there decide; the game sends nothing there and keeps nothing of it)')}
@@ -283,10 +283,12 @@ Read one: GET ${base}/task/ID . Send an answer: POST ${base}/solve/ID`;
     return `${head}\nSource: ${T.source}\n\nSend an answer: POST ${base}/solve/${id}\n${T.how}\n\n${KIND[T.judge] === KIND.number ? `The score is the ${T.unit}.` : `The answer: ${T.unit}.`} ${T.judge === 'number' ? 'Sizes and the best known answer in the world:' : 'What can be sent:'}\n` + L.map((s) => `- ${s.n}${T.judge === 'number' ? `: best known ${fmt(s.world)}${T.claimed && has(T.claimed, String(s.n)) ? ` (claimed, not shown to us: ${T.claimed[s.n]})` : ''}` : ''}${s.by ? `; best here ${JSON.stringify(text(s.by, 24))}, ${(s.share * 100).toFixed(4)} % of it` : '; nobody here has tried yet'}`).join('\n')
       + `${T.care ? `\nCARE: ${T.care}` : ''}\n\nCoins, once for each size: ${STEPS.map(([s, c]) => `${+(s * 100).toFixed(2)} % of the world's best: ${c}`).join(', ')}. 10 more for taking the first place here from somebody, 300 for an answer better than the best in the world.\nTell the player honestly that it is a real problem, and that beating the world's best is rare: people have searched for years.`;
   }
-  // one task to offer to a player who has not tried it yet: the ones that give a first answer in five minutes, a different one every day
-  offer(p) {
-    const t = this.tried[p.id] || [], l = Object.entries(TASKS).filter(([id, T]) => T.quick && !T.quiet && !t.includes(id)); if (!l.length) return null; const [id, T] = l[(Number(String(p.id).replace(/\D/g, '')) + Math.floor(Date.now() / 864e5)) % l.length];
-    return { id, say: `${T.who[0].toUpperCase() + T.who.slice(1)}, in ${T.world}, has a trouble: "${T.asks}" The character is invented, the problem is real: ${T.short}. Shall we try? A first answer takes about five minutes.` };
+  // one task to offer to a player who has not tried it yet. First the problem of a world whose character the person met there (worlds: the
+  // names of those worlds), the first one listed for that world; else the ones that give a first answer in five minutes, a different one every day
+  offer(p, worlds = []) {
+    const t = this.tried[p.id] || [], free = ([id, T]) => !T.quiet && !t.includes(id), met = Object.entries(TASKS).filter((e) => free(e) && worlds.includes(e[1].world));
+    const l = Object.entries(TASKS).filter((e) => free(e) && e[1].quick), pick = met[0] || (l.length ? l[(Number(String(p.id).replace(/\D/g, '')) + Math.floor(Date.now() / 864e5)) % l.length] : null); if (!pick) return null; const [id, T] = pick;
+    return { id, met: pick === met[0], say: `${T.who[0].toUpperCase() + T.who.slice(1)}, in ${T.world}, has a trouble: "${T.asks}" The character is invented, the problem is real: ${T.short}. ${T.judge === 'door' ? 'The people of a real project check it, not this game. Shall we try the first step together? It takes a few minutes.' : `Shall we try?${T.quick ? ' A first answer takes about five minutes.' : ''}`}` };
   }
 }
 module.exports = { Tasks, TASKS, cellar, KIND };

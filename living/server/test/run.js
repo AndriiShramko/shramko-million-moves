@@ -331,7 +331,8 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     const claim = t.solve(p, 'ramsey', { r: 3, s: 13, rows: F.ramsey313 }); assert(claim.share === 1 && /EQUALS/.test(t.told(claim)));
     assert(t.solve(p, 'music', {}).error.includes('outside')); assert(t.solve(p, 'nothing', {}).error); assert(t.solve(p, 'labs', { s: '0101' }).error.includes('Choose from'));
     const o = t.offer({ id: 'p4' }); assert(o && TASKS[o.id].quick && o.say.includes('real'), JSON.stringify(o)); assert(!Object.values(TASKS).some((T) => T.quiet && T.quick), 'a quiet task may never be offered');
-    const m = t.menu('B'); for (const id of Object.keys(TASKS).filter((k) => !TASKS[k].quiet)) assert(m.includes(id + ':'), id); assert(/never say why you chose it/.test(m) && /three things/.test(m));
+    const v = t.offer({ id: 'p4' }, ['The Observatory without a Roof']); assert(v && v.id === 'comets' && v.met && /Vera/.test(v.say) && /first step/.test(v.say), 'the character the person met is not the one offered: ' + JSON.stringify(v));
+    const m = t.menu('B'); for (const id of Object.keys(TASKS).filter((k) => !TASKS[k].quiet)) assert(m.includes(id + ':'), id); assert(/never say why you chose it/.test(m) && /met its character/.test(m) && !/three things/.test(m), 'the list of problems and the characters do not agree on when to offer');
   });
 
   // ---------- over HTTP, the way agents come ----------
@@ -386,6 +387,29 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     const F = require('./answers.json'), a = await req(`/w/${k}/solve/fold`, { id: 'S1-1', moves: F.hp['S1-1'] }); assert(a.t.startsWith('COUNTED') && /EQUALS/.test(a.t) && /coins/.test(a.t), a.t);
     const big = await req(`/w/${k}/solve/ramsey`, { r: 3, s: 13, rows: F.ramsey313 }); assert(big.t.startsWith('COUNTED'), big.t); assert((await req(`/w/${k}/solve`, { a: 1 })).t.includes('Say which task'));
     const mcp = (await req('/mcp/' + k, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'solve', arguments: { task: 'labs', answer: { s: F.labs['101'] } } } })).j.result.content[0].text; assert(mcp.startsWith('COUNTED'), mcp);
+  });
+  await test('a character who asks for help and the list of problems agree: after a visit to its world its problem is the next step, whatever was built', async () => {
+    const k = (await req('/api/world/invite', {})).j.key; await req(`/w/${k}/start`, ''); assert((await req(`/w/${k}/make`, "({name:'Lamp',things:{lamp:{look:[[0,0,0,1,1,1,'#ffcc00']]}}})")).t.startsWith('DONE'));
+    const v = await req(`/w/${k}/do`, [{ visit: 'Vera' }]); assert(/stands on the road in front of the world of "Vera"/.test(v.t), v.t);
+    const n = (await req(`/w/${k}/next`)).t, step = n.split('NEXT STEP')[1] || ''; assert(/Vera/.test(step.split('\n- ')[1] || '') && /task\/comets/.test(step) && /go ahead now/.test(step), 'the problem of the world just visited is not the next step: ' + n);
+    const m = (await req(`/w/${k}/task`)).t; assert(/met its character/.test(m) && !/three things/.test(m), m.slice(0, 600));
+    const d = await req(`/w/${k}/solve/comets`, { did: 'read the guide and looked at the newest pictures' }); assert(d.s === 200 && d.t.startsWith('DONE. The game noted') && /no coins and no fame/.test(d.t), d.t); assert((await req(`/w/${k}/solve/comets`, { did: '' })).t.startsWith('NOT DONE'));
+  });
+  await test('next leads one step at a time to the end of the path, never "nothing is due", and then tells what is new', async () => {
+    const k = (await req('/api/world/invite', {})).j.key; await req(`/w/${k}/start`, ''); assert((await req(`/w/${k}/make`, "({name:'Little tower',things:{tower:{look:[[0,0,0,1,3,1,'#8899aa']]}}})")).t.startsWith('DONE'));
+    const seen = []; let end = '';
+    for (let i = 0; i < 30 && !end; i++) {
+      const t = (await req(`/w/${k}/next`)).t; assert(!/Nothing special/i.test(t), 'next stopped leading: ' + t); if (/THE WHOLE PATH IS WALKED/.test(t)) { end = t; break; }
+      assert(/NEXT STEP/.test(t), 'no next step: ' + t); const body = t.split('NEXT STEP')[1], say = (body.split('\n- "')[1] || '').split('"\n')[0], how = (body.split('how (for you): ')[1] || '').split('\n')[0]; seen.push(say);
+      const visit = /do \[\{"visit":"(world\d+)"\}\]/.exec(how), task = /GET task\/([\w-]+)/.exec(how);
+      if (/You are not alone here/.test(say) && visit) await req(`/w/${k}/do`, [{ visit: visit[1] }]);
+      else if (/has a trouble/.test(say) && task) await req(`/w/${k}/task/${task[1]}`);
+      else if (/Did you get to/.test(say)) await req(`/w/${k}/solve/${/solve\/([\w-]+)/.exec(how)[1]}`, { did: 'one report' });
+      else if (/part of the game itself/.test(say)) assert.equal((await req(`/w/${k}/give`, 'later')).s, 200);
+      else if (/table of fame/.test(say)) assert.equal((await req(`/w/${k}/fame`)).s, 200);
+    }
+    const all = seen.map((x) => x.slice(0, 70)).join(' | '), whole = seen.join(' | '); assert(end, 'the path did not end in 30 calls: ' + all); for (const re of [/not alone here/, /has a trouble/, /part of the game itself/, /table of fame/]) assert(re.test(whole), `the path skipped ${re}: ${all}`);
+    assert(/One idea that grows from what they made last/.test(end) && /new since last time/.test(end), end);
   });
   await test('one player builds in the world of another, visits it, helps the cooper', async () => {
     const H = (await req('/api/world/join', { name: 'Хозяйка' })).j, G = (await req('/api/world/join', { name: 'Гость' })).j, rules = "({name:'Базар',rules:{name:'Базар Хозяйки',about:'Ставьте свои лавки',let:{build:'all'},on(e){if(e.type==='enter')return{say:'Добро пожаловать, '+e.who};if(e.type==='build')return{pay:2}}}})"; assert((await req(`/w/${H.key}/make`, rules)).t.startsWith('DONE'));
