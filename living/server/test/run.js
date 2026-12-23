@@ -200,6 +200,9 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     w.make(A, "({name:'Laws',rules:{let:{build:'all'}}})"); x = w.paint(B, { thing: wheel.id, color: '#22cc44' }); assert.equal(x.n, 1, JSON.stringify(x)); assert.equal(wheel.tint, '#22cc44'); assert(A.inbox.some((e) => e.type === 'painted' && e.who === 'Boris'), 'the owner was not told'); assert.equal(w.row(wheel)[12], '#22cc44');
     w.jump(b, [ha[0] + .5, ha[1] + 3, 0]); x = w.paint(B, { kind: 'wheel', color: '#0000ff' }); assert.equal(x.n, 1); assert.equal(wheel.tint, '#0000ff'); assert(w.paint(B, { thing: wheel.id, color: 'green paint' }).error); x = w.paint(A, { thing: wheel.id, color: '' }); assert.equal(x.n, 1); assert.equal(wheel.tint, '');
     const hero = w.units.get(A.hero); x = w.paint(B, { thing: hero.id, color: '#00ff00' }); assert.equal(x.n, 0, 'a person was painted');
+    // paint stays after a start of the server: the move is made again from its code and its paint
+    w.paint(B, { thing: wheel.id, color: '#22cc44' }); const mv = w.moves.get(wheel.m), code = mv.code, tints = mv.tints; assert.deepEqual(tints, [{ kind: 'wheel', n: 0, color: '#22cc44' }]); w.remove(mv.id, true); const again = w.make(A, code, { id: mv.id, tints, quiet: true }); assert(!again.error, again.error); const wheel2 = [...w.units.values()].find((u) => u.T.kind === 'wheel'); assert.equal(wheel2.tint, '#22cc44', 'the paint was lost');
+    w.paint(A, { thing: wheel2.id, color: '' }); assert.equal(w.moves.get(wheel2.m).tints.length, 0);
   });
   await test('a part of a move is taken away and stays away: a level, a kind, one thing', () => {
     const { w, A, B } = two(); w.make(A, "({name:'Laws',rules:{let:{build:'all'}}})");
