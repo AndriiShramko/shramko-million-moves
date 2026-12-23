@@ -18,7 +18,7 @@ window.QUIET = function (app) {
   // the parts of a thing that are big enough to hide a person
   const solid = (d) => d.hides || (d.hides = d.solid ? d.look.filter((b) => !b[7] && b[3] > 1.4 && b[4] > 1.2 && b[5] > .8).sort((a, b) => b[3] * b[4] * b[5] - a[3] * a[4] * a[5]).slice(0, 6) : []);
   // what I have to do with the problems: is my chat there, what I took, what I answered
-  const life = () => ({ chat: mine(), pick: (app.me && app.me.pick) || null, did: (app.me && app.me.did) || {} }), asked = (id) => (app.WD.get(id) ? tasks.filter((t) => !t.quiet && t.home === id) : []), taskOf = (id) => C.choose(asked(id), life());
+  const life = () => ({ chat: mine(), pick: (app.me && app.me.pick) || null, did: (app.me && app.me.did) || {}, name: app.me && app.me.name }), asked = (id) => (app.WD.get(id) ? tasks.filter((t) => !t.quiet && t.home === id) : []), taskOf = (id) => C.choose(asked(id), life());
   // another request of the same character, when this one is over
   const otherOf = (t) => { const s = life(); return C.answered(t, s) ? C.choose(asked(t.home).filter((e) => e !== t && !C.answered(e, s)), s) : null; };
   const faceOf = (a, p) => { if (!p) return false; if (a.face === undefined || a.faceN !== a.n) { a.faceN = a.n; a.face = !!p && !!p.npc && !!a.d.walks && (a.d.name === p.name || a.d.name === app.own(FACE[p.id] || '-')); } return a.face; };
@@ -26,7 +26,7 @@ window.QUIET = function (app) {
   // five times a second: what could be said at all, what lies under a button, what hides behind a house
   function gather(t) {
     band = X.band(app.dist, band); pool = []; const me = app.me, r = app.dist * 1.5 + 14, close = (x, z) => Math.abs(x - target.x) < r && Math.abs(z - target.z) < r, list = [...A.values(), ...app.ST.filter((a) => a.text)], plates = new Set(); place(t);
-    if (app.seen(0)) for (const q of app.M.plots) { const p = P.get(q.p); if (!p || !close(q.x, q.z) || (q.p === herePlot && band < 2)) continue; plates.add(q.p); put('w' + q.p, 'world', 'yard', nameOf(q.p), { plot: q, tint: p.color, world: q.p }); }
+    if (app.seen(0)) for (const q of app.M.plots) { const p = P.get(q.p); if (!p || !close(q.x, q.z) || (q.p === herePlot && band < 2)) continue; plates.add(q.p); const g = asked(q.p).length ? C.sign(taskOf(q.p), life()) : null; put('w' + q.p, 'world', 'yard' + (g && g.cls === 'help' ? ' asks' : ''), nameOf(q.p), { plot: q, tint: p.color, world: q.p }); }
     for (const a of list) {
       const my = me && a.id === me.hero; if (!close(a.x, a.z) || !(my ? app.vis(a.lv) : app.seen(a.lv)) || (a.g && !a.g.visible)) continue; const p = P.get(a.p), group = 'a' + a.id; if (a.say && t > a.say.till) a.say = null;
       if (a.say) put('s' + a.say.n, a.say.kind, 'say' + (a.say.voice ? ' voice' : ''), a.say.text, { a, group });

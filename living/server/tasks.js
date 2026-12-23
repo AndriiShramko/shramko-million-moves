@@ -23,7 +23,9 @@ const arr = Array.isArray, len = (v) => (arr(v) ? v.length : 0);
 // candidate that a person must read), door (judged outside the game). sizes: the best known answer for every size; better: which way.
 // Two kinds of help, and a person must see which one before they say yes: all but door the machine does alone, a door needs the eyes or
 // the hands of the person: time says how long, need what they must be able to do ("your person must be able to ..."). easy: the machine
-// is done in a minute or two, and how.
+// is done in a minute or two, and how. proven: the sizes whose best answer is proven to be the best there can be (vague: for the others
+// we do not know whether somebody has a proof, so nothing is said about it).
+const proven = (T, n) => !!T.proven && T.proven.includes(String(n));
 const TASKS = {
   cellar: {
     more: 'Shall the barrels try to squeeze a little closer?', easy: 'Take 31 barrels and let the program run for two minutes.',
@@ -53,7 +55,7 @@ const TASKS = {
     truth: 'This is the Thomson problem of 1904; it is used to think about electrons and the shells of viruses. For 12 charges the answer is known (an icosahedron); for most other numbers nobody has proven the best layout.',
     short: 'where charges on a ball settle so that they push each other the least; for most numbers it is not proven',
     source: 'https://en.wikipedia.org/wiki/Thomson_problem (table of the best known energies)',
-    sizes: { 12: 49.165253058, 32: 412.261274651, 100: 4448.350634331, 200: 18438.842717530, 282: 37147.294418462, 470: 104822.886324279 },
+    proven: ['12'], sizes: { 12: 49.165253058, 32: 412.261274651, 100: 4448.350634331, 200: 18438.842717530, 282: 37147.294418462, 470: 104822.886324279 },
     how: 'Body: {"points":[[x,y,z], ...]} with one of the numbers of charges below, in any scale: the server puts them onto the ball. Method: random starts, move every charge a little along the push of the others and back onto the ball, polish with smaller steps. 12 is a good first test, its answer is known.',
   },
   argon: {
@@ -75,7 +77,7 @@ const TASKS = {
     truth: 'This is the HP model of protein folding on a square grid. It is a toy model and says nothing about real proteins, but it is a standard test for folding programs, and for the long chains below the best folds known come from searches, not proofs.',
     short: 'how a toy protein folds best, a standard test for folding programs',
     source: 'BMC Bioinformatics 2005, table 1: https://pmc.ncbi.nlm.nih.gov/articles/PMC555464/table/T1/',
-    sizes: Object.fromEntries(Object.entries(C.HP).map(([k, v]) => [k, v[1]])),
+    proven: ['S1-1'], vague: 1, sizes: Object.fromEntries(Object.entries(C.HP).map(([k, v]) => [k, v[1]])), // S1-1: all 125,668,733 ways to lay it were tried on 2026-12-23, none has more than 9 contacts
     how: 'Body: {"id":"S1-1","moves":"DLLURU..."}: one letter U, D, L or R for each step of the chain; it may not cross itself. Energy = minus the number of H beads that touch on the grid without being neighbours in the chain. The chains: ' + Object.entries(C.HP).map(([k, v]) => `${k} ${v[0]}`).join('; ') + '. Method: Monte Carlo or beam search. S1-1, 20 beads, is a quick start.',
   },
   snake: {
@@ -147,7 +149,7 @@ const TASKS = {
     truth: 'Fast matrix multiplication. Two 3 by 3 tables take 27 multiplications the usual way; a recipe with 23 is known since 1976 and nobody knows whether fewer is possible (for 2 by 2 tables seven is proven to be the least). AlphaTensor and AlphaEvolve, AIs of Google DeepMind, published recipes for bigger tables.',
     short: 'how few multiplications it takes to multiply two tables; AIs published new recipes',
     source: 'https://github.com/google-deepmind/alphaevolve_results ; https://github.com/google-deepmind/alphatensor',
-    sizes: { '2,2,2': 7, '3,3,3': 23, '2,4,5': 32, '3,4,6': 54 },
+    proven: ['2,2,2'], sizes: { '2,2,2': 7, '3,3,3': 23, '2,4,5': 32, '3,4,6': 54 },
     how: 'Body: {"n":3,"m":3,"p":3,"U":[...],"V":[...],"W":[...]}: U has n*m rows, V m*p rows and W p*n rows, each with R columns; the numbers may be multiples of 1/16. The server rebuilds every entry of the product and gives the rank R. Method: check a published recipe first, then search with small whole numbers.',
   },
   sorting: {
@@ -253,7 +255,7 @@ class Tasks {
     const my = this.mine[p.id] || {}, got = this.got[p.id] || {}, lost = this.lost[p.id] || {}, out = {};
     for (const [id, T] of Object.entries(TASKS)) {
       if (T.judge === 'door') { if (has(p.reported || {}, id)) out[id] = { door: 1 }; continue; } let size = '', share = 0, sum = 0; for (const n of Object.keys(T.sizes)) { const s = my[id + n] || 0; sum += paid(s); if (s > share) { share = s; size = n; } }
-      if (share > 0) { const b = this.best[id + size]; out[id] = { share: +share.toFixed(6), size, top: b && b.p === p.id ? 1 : undefined, coins: has(got, id) ? got[id] : sum, lost: lost[id + size] && b && b.p !== p.id ? { by: b.by, share: +b.share.toFixed(6) } : undefined }; } else if ((this.open[p.id] || {})[id]) out[id] = { open: 1 };
+      if (share > 0) { const b = this.best[id + size]; out[id] = { share: +share.toFixed(6), size, proven: proven(T, size) ? 1 : undefined, more: Object.keys(T.sizes).some((n) => !((my[id + n] || 0) >= .9999)) ? 1 : undefined, top: b && b.p === p.id ? 1 : undefined, coins: has(got, id) ? got[id] : sum, lost: lost[id + size] && b && b.p !== p.id ? { by: b.by, share: +b.share.toFixed(6) } : undefined }; } else if ((this.open[p.id] || {})[id]) out[id] = { open: 1 };
     } return out;
   }
   // put aside: not offered again by itself
@@ -263,7 +265,7 @@ class Tasks {
     const T = has(TASKS, String(id)) ? TASKS[id] : null; if (!T) return { error: 'There is no such task. GET task lists them all.' }; if (T.judge === 'door') return { error: `${T.title} is judged outside the game, on ${T.door}. When your person did it there, send {"did":"what they did, in a few words","link":"the page of their report, if there is one"} to this same address: the game notes it.` }; if (!b || typeof b !== 'object') return { error: 'The body must be a JSON object.' };
     let size; try { size = T.size(b); } catch (e) { size = ''; } if (!has(T.sizes, String(size))) return { error: `Choose from: ${Object.keys(T.sizes).join(', ')}.` };
     const t = this.tried[p.id] = this.tried[p.id] || []; if (!t.includes(id)) t.push(id); const r = T.check(b); if (r.error) return r;
-    const k = id + size, world = T.sizes[size], v = T.value ? T.value(r) : r.score, my = (this.mine[p.id] = this.mine[p.id] || {}), before = my[k] || 0, was = this.best[k] || null, all = this.answered(p)[id], out = { id, title: T.title, judge: T.judge, size, score: v, world, before, was, key: k, best: (all && all.share) || 0 };
+    const k = id + size, world = T.sizes[size], v = T.value ? T.value(r) : r.score, my = (this.mine[p.id] = this.mine[p.id] || {}), before = my[k] || 0, was = this.best[k] || null, all = this.answered(p)[id], out = { id, title: T.title, judge: T.judge, size, score: v, world, before, was, key: k, best: (all && all.share) || 0, bestSize: all && all.size };
     if (T.judge === 'filter') { out.candidate = !!r.candidate; if (r.candidate) (this.open[p.id] = this.open[p.id] || {})[id] = 1; out.plain = r.plain; out.share = 0; out.coins = 0; out.rate = r.score; return out; }
     const share = T.judge === 'claim' ? (r.candidate === false ? 0 : 1) : T.better === 'less' ? (v > 0 ? world / v : world < 0 && v < 0 ? v / world : 0) : world > 0 ? v / world : 0;
     out.rate = r.score; out.plain = r.plain; out.share = Math.max(0, share); let coins = 0; for (const [s, c] of STEPS) if (out.share >= s && before < s) coins += c;
@@ -281,13 +283,13 @@ class Tasks {
     if (r.judge === 'claim') return r.confirmed ? `COUNTED. CONFIRMED by our own arithmetic: ${at}. The claim holds. ${r.id === 'enigma-claim' ? `The text: ${JSON.stringify(r.plain)}. ` : ''}Tell the player: they checked a claim of an AI with their own hands, and it is true.` : `COUNTED. The answer is right, but it does not confirm the claim: ${r.id === 'enigma-claim' ? `only ${(r.rate * 100).toFixed(1)} % of the text are German words` : 'it is not of the claimed size'}.`;
     return `COUNTED. ${at}: the score is ${fmt(r.score)} (${T.unit}), that is ${pc(r.share)} of the best known in the world (${fmt(r.world)}).` + (r.before ? ` Your best before was ${pc(r.before)}.` : '') + (r.first ? ` It is the best answer in this world${r.was ? ', before it was ' + pc(r.was.share) + ' of ' + JSON.stringify(text(r.was.by, 24)) : ''}${r.id === 'cellar' ? ': the cooper places his barrels this way now, everybody sees it' : ''}.` : here ? ` The best answer in this world is ${pc(here.share)} of ${JSON.stringify(text(here.by, 24))}.` : '')
       + (T.claimed && has(T.claimed, String(r.size)) && r.share >= 1 && !r.record ? ` It reaches the best answer that we could check. More is claimed (${T.claimed[r.size]}), but nobody showed it to us.` : '')
-      + (!r.record && r.share > .9999999 ? ' This EQUALS the best known answer, it is not a new record: people found the same one before, and nobody has proven that a better one does not exist. Say it to the player just so.' : '')
+      + (!r.record && r.share > .9999999 ? ' This EQUALS the best known answer, it is not a new record: people found the same one before' + (proven(T, r.size) ? ', and for this size it is proven that no better one exists' : T.vague ? '' : ', and nobody has proven that a better one does not exist') + '. Say it to the player just so.' : '')
       + (r.record ? ' IT IS BETTER THAN THE BEST KNOWN IN THE WORLD by our arithmetic. Tell the player to keep the answer: the builders of the game check it and send it to the keepers of the table with the name of the player.' : '');
   }
   // the layout that is shown in the world: the last one that became the best, or plain rows
   shown(id) { const T = TASKS[id], l = Object.keys(T.sizes).map((n) => this.best[id + n]).filter(Boolean).sort((a, b) => (a.at < b.at ? 1 : -1))[0]; if (l) return { n: l.n, view: l.view, by: l.by, share: l.share, score: l.score }; const r = T.check({ n: T.show, points: T.start(T.show) }); return { n: T.show, view: r.view, by: '', share: r.score / T.sizes[T.show], score: r.score }; }
   // what everybody sees: who leads in each size
-  list() { return Object.entries(TASKS).map(([id, T]) => ({ id, world: T.world, who: T.who, field: T.field, fits: T.fits, judge: T.judge, title: T.title, asks: T.asks, truth: T.truth, source: T.source || T.door, coins: T.judge === 'door' || T.judge === 'filter' ? 0 : STEPS[0][0], sizes: Object.keys(T.sizes || {}).map((n) => { const b = this.best[id + n]; return { n: /^\d+$/.test(n) ? Number(n) : n, world: T.sizes[n], by: b ? b.by : '', share: b ? b.share : 0 }; }) })); }
+  list() { return Object.entries(TASKS).map(([id, T]) => ({ id, world: T.world, who: T.who, field: T.field, fits: T.fits, judge: T.judge, title: T.title, asks: T.asks, truth: T.truth, source: T.source || T.door, coins: T.judge === 'door' || T.judge === 'filter' ? 0 : STEPS[0][0], sizes: Object.keys(T.sizes || {}).map((n) => { const b = this.best[id + n]; return { n: /^\d+$/.test(n) ? Number(n) : n, world: T.sizes[n], proven: proven(T, n) ? 1 : undefined, by: b ? b.by : '', share: b ? b.share : 0 }; }) })); }
   // begins with a page outside the game: said in the first line, so that a chat without the web does not end there
   web(id) { return TASKS[id].judge === 'door' || ['enigma-claim', 'kissing', 'ramsey', 'hadamard'].includes(id); }
   // all of them, for the chat that picks the one for its human

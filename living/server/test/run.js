@@ -562,8 +562,9 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await test('every whole move shown in play.md and rules.md is taken by make, as a chat would send it', async () => { const blocks = ['play.md', 'rules.md'].flatMap((f) => [...fs.readFileSync(path.join(__dirname, '..', f), 'utf8').matchAll(/```js\n([\s\S]*?)```/g)].map((m) => [f, m[1].trim()])).filter(([, c]) => c.startsWith('(')); assert(blocks.length >= 1, 'no example found'); for (const [f, c] of blocks) { const k = (await req('/api/world/join', { name: 'Reader' })).j.key, r = await req(`/w/${k}/make`, c); assert(/^DONE/.test(r.t), f + ': ' + r.t.slice(0, 300)); } });
   await test('moves are exported without keys', async () => { const e = await req('/api/world/export?from=0'); assert(e.j.rows.length >= 1); assert(!e.t.includes(K)); assert(e.j.rows[0].code.includes('Sniffer')); });
   await require('./window.js')(test, req);
-  await require('./life.js')(test, req);
-  srv.kill(); await sleep(500); await start(); // the count of new players from one address begins anew
+  // an address may bring 15 new players an hour, and all checks come from one address: a fresh server counts from zero
+  const fresh = async () => { srv.kill(); await sleep(500); await start(); };
+  await fresh(); await require('./life.js')(test, req); await fresh();
   await require('./tell.js').server(test, req, { dir });
   log += await require('./far.js')(test);
   srv.kill(); await sleep(300); fs.rmSync(dir, { recursive: true, force: true }); const errors = log.split('\n').filter((s) => /^(step|route|save|sweep|seed)/.test(s)); if (errors.length) { failed++; console.log('FAIL server log:', errors.slice(0, 5).join('\n')); }
