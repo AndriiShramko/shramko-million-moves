@@ -12,6 +12,9 @@
 //     without a proof: it goes after SETTLE, and one use of it in that time keeps it. So a page left open can not lock out the person
 //     who holds the passkey. What other, later pages made has no such shelter.
 //  5. Disconnecting takes along what the access made, all the way down, but never something stronger than the one who disconnects.
+//  6. Taking back what an access DID (story.js) needs the same strength, also when that access is gone: its rank stays with its gravestone.
+//     And one thing more: a line that a page gave to a chat speaks for that page. A stranger who came in at ten can not take back what
+//     the chat did that the owner connected at eleven, because the page of the owner is older than the one of the stranger.
 'use strict';
 const crypto = require('crypto');
 const MIN = 6e4, HOUR = 36e5, DAY = 864e5, SETTLE = 7 * DAY, YEAR = 400 * DAY;
@@ -52,30 +55,33 @@ const typed = (s) => [...String(s || '').slice(0, 80).normalize('NFKC').toUpperC
 
 // now: the clock in ms; bytes(n): random bytes; url: the public address; changed(id): this player must be saved;
 // keep(h, v): an invitation is saved, or forgotten when v is null
-function create({ now = Date.now, bytes = crypto.randomBytes, url = 'http://localhost', changed = () => {}, keep = () => {} } = {}) {
-  const S = site(url), people = new Map(), ix = new Map(), invites = new Map(), claims = new Map(), proofs = new WeakMap(), spent = new Map(), tries = new Map(), mac = bytes(32), rpHash = crypto.createHash('sha256').update(S.rp).digest();
+// worked(id, access): there are changes in the diary by this access, so its gravestone is needed longer than others
+function create({ now = Date.now, bytes = crypto.randomBytes, url = 'http://localhost', changed = () => {}, keep = () => {}, worked = () => false } = {}) {
+  const S = site(url), people = new Map(), ix = new Map(), invites = new Map(), claims = new Map(), proofs = new WeakMap(), saw = new WeakMap(), spent = new Map(), tries = new Map(), mac = bytes(32), rpHash = crypto.createHash('sha256').update(S.rp).digest();
   // 22 letters and digits: 131 random bits, whole in every address and every shell
   function secret(n = 22, abc = LETTERS) { let s = ''; const top = 256 - (256 % abc.length); while (s.length < n) for (const b of bytes(n * 2)) if (b < top && s.length < n) s += abc[b % abc.length]; return s; }
   const at = (d, id) => (d && id ? d.l.find((a) => a.id === id) : undefined), copy = (l) => (l || []).map((e) => Object.assign({}, e));
   // the four kinds of secrets never meet: the number of a passkey is no secret and must not work as a key
   const space = (kind) => (kind === 'pass' ? 'w' : kind === 'code' ? 'c' : 'k');
   function index(d, a) { ix.set(space(a.kind) + a.h, { d, a }); }
+  // chats and browsers are counted, so that a person can tell them apart: chat 1, chat 2, browser 1
+  function number(d, a) { const k = isChat(a) ? 'chat' : a.kind === 'page' ? 'page' : ''; if (k && !a.no) a.no = d.c[k] = (d.c[k] || 0) + 1; }
 
   // ---------- the data of a player ----------
   function open(id, q = {}) {
-    const s = q.acc || {}, d = { id, born: s.born || q.since || now(), n: s.n || 0, first: s.first || '', l: copy(s.l), d: copy(s.d), t: copy(s.t) }; people.set(id, d);
-    for (const a of d.l) index(d, a); for (const o of d.d) ix.set('d' + o.h, { d, o }); for (const t of d.t) ix.set(space(t.kind) + t.h, { d, t });
+    const s = q.acc || {}, d = { id, born: s.born || q.since || now(), n: s.n || 0, c: Object.assign({}, s.c), first: s.first || '', l: copy(s.l), d: copy(s.d), t: copy(s.t) }; people.set(id, d);
+    for (const a of d.l) { number(d, a); index(d, a); } for (const o of d.d) ix.set('d' + o.h, { d, o }); for (const t of d.t) ix.set(space(t.kind) + t.h, { d, t });
     // keys from before, and those that an older server made after a way back to it: both sides, as strong as the world is old
     for (const h of q.ks || []) if (!ix.has('k' + h)) add(d, { kind: 'old', h, rank: d.born, stand: d.born, made: d.born, seen: q.seen || d.born });
     return d;
   }
   // ks is for an older server only: after a way back to it the chats still work
-  function save(id) { const d = people.get(id); return d ? { acc: { born: d.born, n: d.n, first: d.first || undefined, l: d.l, d: d.d.length ? d.d : undefined, t: d.t.length ? d.t : undefined }, ks: d.l.filter(isChat).map((a) => a.h) } : {}; }
+  function save(id) { const d = people.get(id); return d ? { acc: { born: d.born, n: d.n, c: d.c, first: d.first || undefined, l: d.l, d: d.d.length ? d.d : undefined, t: d.t.length ? d.t : undefined }, ks: d.l.filter(isChat).map((a) => a.h) } : {}; }
   function forget(id) { const d = people.get(id); if (!d) return; for (const a of [...d.l, ...d.t]) ix.delete(space(a.kind) + a.h); for (const o of d.d) ix.delete('d' + o.h); people.delete(id); }
 
   function add(d, o) {
     const t = now(), a = Object.assign({ id: 'a' + ++d.n, kind: '', label: '', made: t, rank: t, stand: t, from: '', seen: 0 }, o); if (d.l.length >= MAX.ACCESSES) crowd(d, a.from);
-    d.l.push(a); index(d, a); changed(d.id); return a;
+    number(d, a); d.l.push(a); index(d, a); changed(d.id); return a;
   }
   // too many: the one who made the most of them loses the one that was silent the longest, so that nobody can push out the others
   function crowd(d, from) {
@@ -84,7 +90,7 @@ function create({ now = Date.now, bytes = crypto.randomBytes, url = 'http://loca
   }
   function drop(d, a, why, by) {
     const i = d.l.indexOf(a); if (i < 0) return; d.l.splice(i, 1); ix.delete(space(a.kind) + a.h); for (const c of d.l) if (c.from === a.id) c.from = a.from; for (const o of d.d) if (o.from === a.id) o.from = a.from;
-    if (why) { const t = { h: a.h, id: a.id, kind: a.kind, label: a.label, at: now(), why, by: by || undefined }; d.t.push(t); ix.set(space(a.kind) + a.h, { d, t }); while (d.t.length > MAX.DEAD) unbury(d, d.t[0]); }
+    if (why) { const t = { h: a.h, id: a.id, kind: a.kind, label: a.label, no: a.no, rank: a.rank, stand: a.stand, from: a.from, up: a.up, made: a.made, came: a.came, at: now(), why, by: by || undefined }; d.t.push(t); ix.set(space(a.kind) + a.h, { d, t }); while (d.t.length > MAX.DEAD) unbury(d, d.t.find((x) => !worked(d.id, x.id)) || d.t[0]); }
     changed(d.id);
   }
   function unbury(d, t) { d.t.splice(d.t.indexOf(t), 1); ix.delete(space(t.kind) + t.h); }
@@ -107,7 +113,7 @@ function create({ now = Date.now, bytes = crypto.randomBytes, url = 'http://loca
     const e = typeof key === 'string' && key.length >= 8 && key.length <= 64 ? ix.get('k' + sha(key)) : null; if (!e) return null; const kind = (e.a || e.t).kind; if (!(SIDES[side] || []).includes(kind)) return null;
     if (e.a && e.a.kind === 'chat' && !e.a.seen && e.a.made + T.UNUSED <= now()) { tidy(e.d); return who(key, side); }
     if (e.t) return { id: e.d.id, dead: { at: e.t.at, why: e.t.why, label: e.t.label } };
-    const t = now(), a = e.a; /* a page that shows an old key is no sign of the chat */ if (!(side === 'query' && a.kind === 'old') && (!a.seen || t - a.seen > 10 * MIN)) { a.seen = t; changed(e.d.id); } return { id: e.d.id, a };
+    const t = now(), a = e.a; /* a page that shows an old key is no sign of the chat */ if (!(side === 'query' && a.kind === 'old')) { if (!a.seen) { a.came = t; if (a.kind === 'chat' && t - (a.gave || a.made) > HOUR) a.late = 1; } /* the list shows it to the minute; written down once in a while is enough */ if (!a.seen || t - (saw.get(a) || 0) > 2 * MIN) { saw.set(a, t); changed(e.d.id); } if (!(a.seen > t)) a.seen = t; } return { id: e.d.id, a };
   }
   function guest(id) { const d = people.get(id) || open(id), key = secret(); add(d, { kind: 'guest', h: sha(key), seen: now() }); return key; }
 
@@ -126,7 +132,7 @@ function create({ now = Date.now, bytes = crypto.randomBytes, url = 'http://loca
   const waits = (key) => (typeof key === 'string' && key ? invites.get(sha(key)) || null : null);
   const STEPS = ['new', 'linked', 'read'];
   // linked: a connector said hello, no talk yet; read: a talk has read the first page
-  function step(key, state, label) { const h = sha(String(key)), v = invites.get(h), up = v && STEPS.indexOf(state) > STEPS.indexOf(v.state), named = v && label && label !== 'chat' && v.label !== label; if (up || named) setInvite(h, Object.assign({}, v, { state: up ? state : v.state, label: named ? label : v.label })); }
+  function step(key, state, label) { const h = sha(String(key)), v = invites.get(h), up = v && STEPS.indexOf(state) > STEPS.indexOf(v.state), named = v && label && label !== 'chat' && v.label !== label; if (up || named) setInvite(h, Object.assign({}, v, { state: up ? state : v.state, on: v.on || (up ? now() : undefined), label: named ? label : v.label })); }
   // what the page shows: new, linked, read, ready (with the player), or '' when it holds no invitation
   function state(claim) {
     const w = who(claim, 'page'); if (w && w.a) return { state: 'ready', id: w.id }; const l = typeof claim === 'string' && claims.get(sha(claim)); if (!l) return { state: '' };
@@ -140,7 +146,7 @@ function create({ now = Date.now, bytes = crypto.randomBytes, url = 'http://loca
   }
   // The unused invitations of a page go to the player whom this page belongs to now: their keys become chats of this player
   function take(d, page, c) {
-    const out = []; for (const h of [...(claims.get(c) || [])]) { const v = invites.get(h); uninvite(h, true); if (!ix.has('k' + h)) out.push(add(d, { kind: 'chat', h, label: v.label || '', from: page.id, seen: v.state === 'new' ? 0 : now(), back: 1 }).id); }
+    const out = []; for (const h of [...(claims.get(c) || [])]) { const v = invites.get(h); uninvite(h, true); if (!ix.has('k' + h)) out.push(add(d, { kind: 'chat', h, label: v.label || '', from: page.id, up: page.rank, seen: v.state === 'new' ? 0 : now(), came: v.state === 'new' ? undefined : v.on || now(), gave: v.at, late: v.state !== 'new' && (v.on || now()) - v.at > HOUR ? 1 : undefined, back: 1 }).id); }
     claims.delete(c); return out;
   }
   // the same for a page that is known already; the claim is the proof, and an invitation that has made a player is not there any more
@@ -149,7 +155,7 @@ function create({ now = Date.now, bytes = crypto.randomBytes, url = 'http://loca
   function returns(id, chatId) { const a = at(people.get(id), chatId); if (!a || !a.back) return false; delete a.back; changed(id); return true; }
 
   // ---------- more chats, and doors for more pages ----------
-  function chat(id, meId, label) { const d = people.get(id), me = at(d, meId); if (!me || me.kind !== 'page') return null; const key = secret(); return { key, a: add(d, { kind: 'chat', h: sha(key), from: me.id, label: label || '' }) }; }
+  function chat(id, meId, label) { const d = people.get(id), me = at(d, meId); if (!me || me.kind !== 'page') return null; const key = secret(); return { key, a: add(d, { kind: 'chat', h: sha(key), from: me.id, up: me.rank, label: label || '' }) }; }
   // o.first: the door of start, for the first page of a world. o.top: the maintainer opens it for a proved owner who has nothing left; then
   // o.h is the sha256 of a code that only the maintainer and the owner know, and o.until its end
   function door(id, meId, o = {}) {
@@ -168,7 +174,8 @@ function create({ now = Date.now, bytes = crypto.randomBytes, url = 'http://loca
   // the page trades the code of a door for a key of its own. Errors: unknown, old, used, other
   function enter(code, o = {}) {
     const e = typeof code === 'string' && code.length <= 64 ? ix.get('d' + sha(code)) : null; if (!e || !e.o) return { error: 'unknown' }; const { d, o: x } = e, t = now();
-    if (x.until <= t) return { error: 'old', id: d.id }; if (x.used && !ghost(d, x.used)) return { error: 'used', id: d.id }; const was = already(d, o); if (was) { if (was.same) { x.used = was.a.id; changed(d.id); } return was; }
+    /* this browser is at home already: the link is not needed, used or not */ if (o.have && o.have.a && o.have.id === d.id && (x.used || x.until <= t)) return Object.assign(already(d, o), { home: true });
+    if (x.until <= t) return { error: 'old', id: d.id }; if (x.used && !ghost(d, x.used)) return { error: 'used', id: d.id }; const was = already(d, o); if (was) { if (was.same) { x.used = was.a.id; was.home = true; changed(d.id); } return was; }
     const first = x.first && firstPage(d), r = arrive(d, x.top ? { rank: d.born - 1, stand: d.born - 1 } : first ? { rank: d.born } : { from: x.from }, o); if (first || x.top) d.first = r.a.id; x.used = r.a.id; return r;
   }
   // a page that comes with a key from before gets one of its own. The first one is the page of the owner, the others came later
@@ -260,13 +267,13 @@ function create({ now = Date.now, bytes = crypto.randomBytes, url = 'http://loca
   // for the panel, pages only. can: now, later or ''; from what time on it can be, when the passkey of this page is still too young
   function list(id, meId) {
     const d = people.get(id); if (d) tidy(d); const me = at(d, meId); if (!me || me.kind !== 'page') return null; const k = proof(d, me), news = new Set(fresh(id, meId).map((a) => a.id));
-    return d.l.map((a) => ({ id: a.id, kind: a.kind, label: a.label, made: a.made, seen: a.seen, from: a.from, me: a === me || undefined, first: a.rank <= d.born || undefined, can: may(d, me, a), when: k && k.from === a.id && !settled(k) ? k.made + SETTLE : undefined, ends: a.ends, fresh: news.has(a.id) || undefined }));
+    return d.l.map((a) => ({ id: a.id, kind: a.kind, no: a.no, label: a.label, made: a.made, seen: a.seen, from: a.from, me: a === me || undefined, first: a.rank <= d.born || undefined, can: may(d, me, a), when: k && k.from === a.id && !settled(k) ? k.made + SETTLE : undefined, ends: a.ends, fresh: news.has(a.id) || undefined }));
   }
   // What came into this world and this page or chat should tell its person. It is read from the accesses themselves: a flood of letters
-  // can not wash it away. A page that came through the own door is told too: the link may have been read by somebody else. It is told until a page that could disconnect it says "that was me", or for a week
+  // can not wash it away. A page that came through the own door is told too: the link may have been read by somebody else. A line for a chat that this page gave out itself is told to it only when it comes to life more than an hour later: then it may have lain somewhere. It is told until a page that could disconnect it says "that was me", or for a week
   function fresh(id, meId) {
     const d = people.get(id), me = at(d, meId), t = now(); if (!me) return [];
-    return d.l.filter((a) => a !== me && !a.ok && (a.seen || isWay(a)) && a.id !== me.from && (a.from !== me.id || a.back || a.kind === 'page') && a.made + T.NEWS > t && (a.made > me.made || me.rank < a.rank || (!!a.back && a.from === me.id))).map((a) => ({ id: a.id, kind: a.kind, label: a.label, at: a.made }));
+    return d.l.filter((a) => a !== me && !a.ok && (a.seen || isWay(a)) && a.id !== me.from && (a.from !== me.id || a.late || a.kind === 'page') && a.made + T.NEWS > t && (a.made > me.made || me.rank < a.rank || (!!a.late && a.from === me.id))).map((a) => ({ id: a.id, kind: a.kind, no: a.no, label: a.label, at: a.came || a.made, from: a.from }));
   }
   // the same for a chat, every one told only once
   function tell(id, meId) { const me = at(people.get(id), meId), told = (me && me.told) || [], l = fresh(id, meId).filter((a) => !told.includes(a.id)); if (l.length) { me.told = told.concat(l.map((a) => a.id)).slice(-20); changed(id); } return l; }
@@ -274,10 +281,16 @@ function create({ now = Date.now, bytes = crypto.randomBytes, url = 'http://loca
   // is there a passkey or a code; and which ways are left for this person without the access x
   function kept(id) { const d = people.get(id); return !!d && d.l.some((a) => isWay(a) && !a.ends); }
   function ways(id, x) { const d = people.get(id), l = d ? d.l.filter((a) => a.id !== x && !a.ends) : []; return { pages: l.filter((a) => a.kind === 'page' && a.seen).length, chats: l.filter((a) => isChat(a) && a.seen).length, kept: l.some(isWay), last: Math.max(0, ...l.filter(isChat).map((a) => a.seen)) }; }
-  // may the page meId decide about what the access x did, also when x is gone already
-  function above(id, meId, x) { const d = people.get(id), me = at(d, meId), a = at(d, x); return !!me && me.kind === 'page' && (a ? !!may(d, me, a) : d.t.some((t) => t.id === x && t.by === me.id)); }
+  // may the page meId take back what the access x did, also when x is gone already (law 6)
+  function above(id, meId, x) {
+    const d = people.get(id), me = at(d, meId); if (!me || me.kind !== 'page') return false; if (x === me.id) return true; const k = proof(d, me), rank = k ? Math.min(k.rank, me.rank) : me.rank, a = at(d, x) || d.t.find((t) => t.id === x);
+    // from the time before there were accesses, or so long ago that nobody knows it any more
+    if (!a || a.rank === undefined) return rank <= d.born; if (!may(d, me, a)) return false; return !(isChat(a) && a.up !== undefined && a.from !== me.id && a.up < rank);
+  }
+  // everybody who is or was here, for the names in the diary: who came when, let in by whom, and who went when
+  function hands(id, meId) { const d = people.get(id); return d ? [...d.l, ...d.t].filter((a) => a.kind !== 'guest').map((a) => ({ id: a.id, kind: a.kind, no: a.no, label: a.label, me: a.id === meId || undefined, from: a.from || undefined, came: isWay(a) ? a.made : a.came || (a.seen ? a.made : undefined), out: a.why ? a.at : undefined, why: a.why, by: a.by })) : []; }
   function label(id, aId, text) { const a = at(people.get(id), aId); if (a && text && text !== 'chat' && a.label !== text) { a.label = text; changed(id); } }
 
-  return { site: S, newKey: () => secret(), open, save, forget, sweep, who, guest, invite, openInvite, waits, step, state, born, hand, returns, chat, door, enter, move, passOptions, passMake, askOptions, passIn, codeMake, codeIn, cut, list, fresh, tell, mine, kept, ways, above, label, people, invites };
+  return { site: S, newKey: () => secret(), open, save, forget, sweep, who, guest, invite, openInvite, waits, step, state, born, hand, returns, chat, door, enter, move, passOptions, passMake, askOptions, passIn, codeMake, codeIn, cut, list, fresh, tell, mine, kept, ways, above, hands, label, people, invites };
 }
 module.exports = { create, site, chatLabel, pageLabel, typed, sha, T, MAX };

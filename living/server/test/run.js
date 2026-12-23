@@ -561,7 +561,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await test('every whole move shown in play.md and rules.md is taken by make, as a chat would send it', async () => { const blocks = ['play.md', 'rules.md'].flatMap((f) => [...fs.readFileSync(path.join(__dirname, '..', f), 'utf8').matchAll(/```js\n([\s\S]*?)```/g)].map((m) => [f, m[1].trim()])).filter(([, c]) => c.startsWith('(')); assert(blocks.length >= 1, 'no example found'); for (const [f, c] of blocks) { const k = (await req('/api/world/join', { name: 'Reader' })).j.key, r = await req(`/w/${k}/make`, c); assert(/^DONE/.test(r.t), f + ': ' + r.t.slice(0, 300)); } });
   await test('moves are exported without keys', async () => { const e = await req('/api/world/export?from=0'); assert(e.j.rows.length >= 1); assert(!e.t.includes(K)); assert(e.j.rows[0].code.includes('Sniffer')); });
   await require('./window.js')(test, req, base); await require('./access.js')(test);
-  const logs = await Promise.all([require('./far.js')(test), require('./entry.js')(test)]); log += logs.join('\n');
+  const logs = await Promise.all([require('./far.js')(test), require('./entry.js')(test), require('./story.js')(test)]); log += logs.join('\n');
   srv.kill(); await sleep(300); fs.rmSync(dir, { recursive: true, force: true }); const errors = log.split('\n').filter((s) => /^(step|route|save|sweep|seed)/.test(s)); if (errors.length) { failed++; console.log('FAIL server log:', errors.slice(0, 5).join('\n')); }
   console.log(failed ? failed + ' FAILED' : 'all checks passed'); process.exit(failed ? 1 : 0);
 })();
