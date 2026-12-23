@@ -40,6 +40,14 @@ const Lands = {
       const n = f < .97 ? Math.max(.02, +f.toFixed(2)) : 0; if (n !== (u.fit || 0)) { u.fit = n; if (!u.T.dyn && !u.born) this.mv++; } u.fitBy = n ? by : '';
     }
   },
+  // who may build in a world may also paint what stands there: a tint over a thing of the owner or over an own thing, never over a person; an empty colour washes the paint off
+  paint(p, g) {
+    g = obj(g); const c = g.color === undefined || g.color === null || g.color === '' || g.color === false ? '' : color(g.color, ''), raw = g.thing !== undefined ? g.thing : g.id !== undefined ? g.id : g.things, ids = raw === undefined ? null : (Array.isArray(raw) ? raw : [raw]).slice(0, 60).map((v) => Number(v && typeof v === 'object' ? v.id : v)), kind = g.kind === undefined ? null : String(g.kind);
+    if (c === '' && g.color) return { error: 'paint: the colour must look like "#22cc44"; an empty colour washes the paint off' }; if (!ids && kind === null) return { error: 'paint: say what: {"paint":{"thing":123,"color":"#22cc44"}} with the number of the thing from look, around or world, or {"kind":"wheel"} for all of a kind in the world where your person stands' };
+    const h = this.units.get(p.hero), here = (h && this.ownerAt(h.x, h.z)) || p.id, hosts = new Set(); let n = 0, no = 0;
+    for (const u of this.units.values()) { if (u.hero) continue; const host = this.ownerAt(u.x, u.z); if (ids ? !ids.includes(u.id) : u.T.kind !== kind || host !== here) continue; if (!(u.p === p.id || (host && u.p === host && this.may(p.id, 'build', host)))) { no++; continue; } u.tint = c; if (!u.T.dyn && !u.born) { this.cv++; this.mv++; } n++; if (host && host !== p.id) hosts.add(host); }
+    for (const id of hosts) this.inbox(this.players.get(id), 'painted', { who: p.name, n, color: c || 'back to the own colours' }); return { n, no, color: c };
+  },
   // a world may keep its own time of day: always night or always day for everything inside it
   dark(u) { const h = u.T.speed > 0 ? u.land : this.ownerAt(u.x, u.z), r = h && this.rule(h); return r && r.feel.time ? r.feel.time === 'night' : !!this.night; },
   // the road in front of a world: where visitors arrive
