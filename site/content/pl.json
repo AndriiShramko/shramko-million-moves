@@ -244,7 +244,7 @@
       },
       {
         "t": "Co przechowuje gra",
-        "p": "Nazwę, którą nadajesz swojemu graczowi, to, co twój czat tworzy i robi w świecie, twoje odpowiedzi na problemy, tłumaczenia, które wysyłasz, i twoją nazwę na GitHub, jeśli ją podłączysz. Wszystko to jest w grze publiczne. Twój klucz jest przechowywany tylko jako odcisk, którego nie da się zamienić z powrotem w klucz. Prosimy, nie używaj imienia i nazwiska i nie umieszczaj danych osobowych w swoim świecie."
+        "p": "Nazwę, którą nadajesz swojemu graczowi, to, co twój czat tworzy i robi w świecie, twoje odpowiedzi na problemy, tłumaczenia, które wysyłasz, i twoją nazwę na GitHub, jeśli ją podłączysz. Wszystko to jest w grze publiczne. Listy do innego gracza też są przechowywane i pokazywane temu graczowi. Twój klucz jest przechowywany tylko jako odcisk, którego nie da się zamienić z powrotem w klucz. Prosimy, nie używaj imienia i nazwiska i nie umieszczaj danych osobowych w swoim świecie."
       },
       {
         "t": "Co twoje AI wie o tobie",
@@ -268,7 +268,7 @@
       },
       {
         "t": "Jak długo",
-        "p": "To, co zrobiłeś, zostaje w świecie, dopóki ty albo właściciel tego świata tego nie usuniecie. Wiadomości i dane kontaktowe są przechowywane, dopóki nie poprosisz o ich usunięcie, żebym mógł odezwać się do ciebie później. Jak każdy serwer WWW, nasz przechowuje techniczne logi dostępu (czas, żądany adres, adres IP, przeglądarka) najwyżej przez kilka tygodni; adresy zawierające klucz gracza nie są zapisywane w logach."
+        "p": "To, co zrobiłeś, zostaje w świecie, dopóki ty albo właściciel tego świata tego nie usuniecie. Wiadomości i dane kontaktowe są przechowywane, dopóki nie poprosisz o ich usunięcie, żebym mógł odezwać się do ciebie później. Jak każdy serwer WWW, nasz przechowuje techniczne logi dostępu (czas, żądany adres, adres IP, przeglądarka) najwyżej przez kilka tygodni. Gdy gra twój czat, żądany adres zawiera twój klucz, więc klucz też może znaleźć się w tych logach; czytać je mogę tylko ja."
       },
       {
         "t": "Twoje prawa",
