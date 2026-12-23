@@ -16,6 +16,21 @@ const browser = await puppeteer.launch({ executablePath: CHROME, headless: true,
 const ctx = browser.defaultBrowserContext();
 await ctx.overridePermissions(BASE, ['clipboard-read', 'clipboard-write', 'clipboard-sanitized-write']);
 const problems = [];
+// Against a real address the forms and events never leave this browser: it gives the same answers as
+// tools/serve.py, so a check never makes a real report, a real lead or a counted visit.
+const LOCAL = /^(127\.0\.0\.1|localhost|\[::1\])$/.test(new URL(BASE).hostname);
+const ANSWERS = { '/api/e': null, '/api/report': { ok: true, id: 'R-20261216-0001', diagnostics: true, delivered: true }, '/api/lead': { ok: true, id: 'L-20261216-abcd1234', delivered: true } };
+async function answerHere(p) {
+    await p.setRequestInterception(true);
+    p.on('request', (r) => {
+        if (r.isInterceptResolutionHandled()) return;
+        const path = new URL(r.url()).pathname;
+        if (r.method() === 'GET' || r.method() === 'HEAD') return r.continue();
+        if (!(path in ANSWERS)) { problems.push(`a ${r.method()} to ${path} was stopped: the check sends nothing to a real address`); return r.abort(); }
+        const body = ANSWERS[path];
+        return body ? r.respond({ status: 200, contentType: 'application/json', body: JSON.stringify(body) }) : r.respond({ status: 204 });
+    });
+}
 async function open(path, width, opts = {}) {
     const p = await browser.newPage();
     await p.setViewport({ width, height: opts.height || (width < 500 ? 844 : 900), deviceScaleFactor: opts.dpr || 1, isMobile: width < 500, hasTouch: width < 500 });
@@ -24,6 +39,7 @@ async function open(path, width, opts = {}) {
     p.on('pageerror', (e) => problems.push(`${path}@${width}: pageerror ${e.message}`));
     p.on('requestfailed', (r) => { if (!r.url().includes('/api/')) problems.push(`${path}@${width}: failed ${r.url()}`); });
     p.on('response', (r) => { if (r.status() >= 400 && !r.url().includes('/api/') && !opts.allow404) problems.push(`${path}@${width}: ${r.status()} ${r.url()}`); });
+    if (!LOCAL) await answerHere(p);
     await p.goto(BASE + path, { waitUntil: 'networkidle0' });
     return p;
 }
@@ -136,6 +152,7 @@ for (const h of internal) {
 
 // weight of the home page without the photo
 const wp = await browser.newPage();
+if (!LOCAL) await answerHere(wp);
 let bytes = 0;
 wp.on('response', async (r) => { if (r.url().includes('/img/') || r.url().includes('/api/')) return; try { bytes += (await r.buffer()).length; } catch { /* redirect */ } });
 await wp.setViewport({ width: 1440, height: 900 });

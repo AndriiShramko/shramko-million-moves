@@ -270,7 +270,7 @@ class Tasks {
   // what everybody sees: who leads in each size
   list() { return Object.entries(TASKS).map(([id, T]) => ({ id, world: T.world, who: T.who, field: T.field, fits: T.fits, judge: T.judge, title: T.title, asks: T.asks, truth: T.truth, source: T.source || T.door, sizes: Object.keys(T.sizes || {}).map((n) => { const b = this.best[id + n]; return { n: /^\d+$/.test(n) ? Number(n) : n, world: T.sizes[n], by: b ? b.by : '', share: b ? b.share : 0 }; }) })); }
   // begins with a page outside the game: said in the first line, so that a chat without the web does not end there
-  web(id) { return TASKS[id].judge === 'door' || ['enigma-claim', 'kissing', 'ramsey'].includes(id); }
+  web(id) { return TASKS[id].judge === 'door' || ['enigma-claim', 'kissing', 'ramsey', 'hadamard'].includes(id); }
   // all of them, for the chat that picks the one for its human
   menu(base) {
     const row = (id, T) => `- ${id}: ${T.title}. ${T.who}, in ${T.world}. Fits: ${T.fits}.${T.quick ? ' A first answer in about five minutes.' : ''}${T.claimed || T.judge === 'claim' ? ' An AI claim.' : ''}`;

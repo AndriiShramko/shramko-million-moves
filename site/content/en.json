@@ -244,7 +244,7 @@
       },
       {
         "t": "What the game stores",
-        "p": "The name you give to your player, what your chat makes and does in the world, your answers to the problems, translations you send, and your GitHub name if you link it. All of this is public in the game. Your key is stored only as a fingerprint that cannot be turned back into the key. Please do not use your full name or put personal details into your world."
+        "p": "The name you give to your player, what your chat makes and does in the world, your answers to the problems, translations you send, and your GitHub name if you link it. All of this is public in the game. Letters to another player are stored too, and are shown to that player. Your key is stored only as a fingerprint that cannot be turned back into the key. Please do not use your full name or put personal details into your world."
       },
       {
         "t": "What your AI knows about you",
@@ -268,7 +268,7 @@
       },
       {
         "t": "How long",
-        "p": "What you made stays in the world until you or the owner of that world remove it. Messages and contact details are kept until you ask for deletion, so that I can get back to you later. Like any web server, ours keeps technical access logs (time, address requested, IP address, browser) for a few weeks at most; addresses that contain the key of a player are not logged."
+        "p": "What you made stays in the world until you or the owner of that world remove it. Messages and contact details are kept until you ask for deletion, so that I can get back to you later. Like any web server, ours keeps technical access logs (time, address requested, IP address, browser) for a few weeks at most. When your chat plays, the address it asks for contains your key, so the key can be in these logs too; only I can read them."
       },
       {
         "t": "Your rights",

@@ -14,7 +14,12 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
 [ -d "$SRC/server/node_modules/quickjs-emscripten-core" ] || die "run npm ci --ignore-scripts in living/server first"
-(cd "$SRC/server" && node test/run.js) || die "the tests of the world do not pass; nothing was uploaded"
+# the whole suite, in four parts at the same time
+pids=(); for i in 1 2 3 4; do (cd "$SRC/server" && exec node test/run.js "$i/4") > "$WORK/tests$i.txt" 2>&1 & pids+=("$!"); done
+passed=yes; for p in "${pids[@]}"; do wait "$p" || passed=no; done
+grep -h "FAIL" "$WORK"/tests?.txt || true
+[ "$passed" = yes ] && [ "$(grep -l "all checks passed" "$WORK"/tests?.txt | wc -l)" = 4 ] || die "the tests of the world do not pass; nothing was uploaded"
+echo "tests of the world: $(cat "$WORK"/tests?.txt | grep -c "^ok ") passed"
 "${SSH[@]}" "df -Pm $(rq "$BASE") | awk 'NR==2{print \"free on the hub: \" \$4 \" MB\"; exit (\$4<2048)}'" || die "less than 2 GB free on the hub"
 [ "${1:-}" = --check ] && exit 0
 
@@ -39,7 +44,7 @@ rm -rf living.new && mkdir living.new
 tar -xzf incoming/living.tgz -C living.new --no-same-owner --no-same-permissions
 rm -f incoming/living.tgz
 chmod -R u+rwX,go+rX,go-w living.new
-for f in server world laws lands cage cage-thread photo tasks checks fame path library check-library words cells near store view; do
+for f in server world laws kind lands cage cage-thread photo tasks checks fame path library check-library words cells near store view; do
   docker run --rm --network none --read-only -v "$BASE/living.new:/app:ro" node:20-alpine node --check "/app/server/$f.js" || { rm -rf living.new; echo "REFUSED: $f.js does not parse"; exit 1; }
 done
 mkdir -p data/world living

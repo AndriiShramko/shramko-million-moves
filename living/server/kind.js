@@ -5,14 +5,14 @@
 const { text } = require('./laws.js');
 const MIN = 60000, DAY = 864e5, WEEK = 7 * DAY, KEEP = 30 * DAY, MANY = 50, has = (o, k) => Object.prototype.hasOwnProperty.call(o || {}, k);
 const name = (s) => '"' + String(s || '').replace(/"/g, '') + '"';
-// a deed in two voices: what the other one did (for the chat of the one who got it), and what the thanks are for (for the chat of the one who did it)
+// a deed in three voices: what the other one did (for the chat of the one who got it), what the thanks are for (for the chat of the one who did it), and the same for the chat of the one who thanks
 const DEEDS = {
-  wish: { rank: 6, did: (d) => `built ${name(d.what)} in the world of your person, who had wished: ${name(d.wish)}`, thx: (d) => `building ${name(d.what)} after they had wished for something` },
-  built: { rank: 5, did: (d) => `built ${name(d.what)} in the world of your person`, thx: (d) => `building ${name(d.what)} in their world` },
-  paid: { rank: 4, did: (d) => `paid your person ${d.coins} coin${d.coins === 1 ? '' : 's'}`, thx: (d) => `the ${d.coins} coin${d.coins === 1 ? '' : 's'} they got from your person` },
-  carried: { rank: 3, did: (d) => `gave your person a ride on ${name(d.what)}`, thx: (d) => `the ride on ${name(d.what)}` },
-  lent: { rank: 2, did: (d) => `liked ${name(d.what)} of your person so much that it stands in their own world now`, thx: (d) => `taking their ${name(d.what)} into the world of your person` },
-  stay: { rank: 1, did: () => 'came to the world of your person and stayed there for a while', thx: () => 'coming to their world and staying a while' },
+  wish: { rank: 6, did: (d) => `built ${name(d.what)} in the world of your person, who had wished: ${name(d.wish)}`, thx: (d) => `building ${name(d.what)} after they had wished for something`, own: (d) => `building ${name(d.what)} after your person had wished for it` },
+  built: { rank: 5, did: (d) => `built ${name(d.what)} in the world of your person`, thx: (d) => `building ${name(d.what)} in their world`, own: (d) => `building ${name(d.what)} in the world of your person` },
+  paid: { rank: 4, did: (d) => `paid your person ${d.coins} coin${d.coins === 1 ? '' : 's'}`, thx: (d) => `the ${d.coins} coin${d.coins === 1 ? '' : 's'} they got from your person`, own: (d) => `the ${d.coins} coin${d.coins === 1 ? '' : 's'}` },
+  carried: { rank: 3, did: (d) => `gave your person a ride on ${name(d.what)}`, thx: (d) => `the ride on ${name(d.what)}`, own: (d) => `the ride on ${name(d.what)}` },
+  lent: { rank: 2, did: (d) => `liked ${name(d.what)} of your person so much that it stands in their own world now`, thx: (d) => `taking their ${name(d.what)} into the world of your person`, own: (d) => `giving ${name(d.what)} of your person a place in their own world too` },
+  stay: { rank: 1, did: () => 'came to the world of your person and stayed there for a while', thx: () => 'coming to their world and staying a while', own: () => 'coming to the world of your person and staying a while' },
 };
 // what one can do with the same fire; one of them is said at a time
 const IDEAS = [
@@ -62,7 +62,7 @@ class Kind {
     const r = this.letter(p, o, 'thank'); if (r.error) return r.error; const { s, e } = r, d = this.best(p, e.id)[0], also = `A kind word needs no reason: {"tell":{"to":${JSON.stringify(e.name)},"text":"..."}} sends it as a letter`;
     if (!d) return `thank: the game knows of nothing that ${name(e.name)} did for your person and was not thanked for yet. ${also}`; if (this.W.closed(e.id, p.id)) return `thank: ${name(e.name)} takes no letters from your person`; if (!this.W.quota(p.id, 'tell', 12, 60)) return 'wait: 12 letters a minute from one player';
     d.thanked = this.now(); this.W.inbox(e, 'thanks', { who: p.name, what: DEEDS[d.kind].thx(d), text: s }); e.thanks = (e.thanks || 0) + 1; this.fame.thanked(e, p); this.W.stir(this.W.homeOf(e)); this.mark(p); this.mark(e);
-    return `${name(e.name)} gets the thanks of your person for ${DEEDS[d.kind].thx(d)}, and a small flower grows for it at the front of their world`;
+    return `${name(e.name)} gets the thanks of your person for ${DEEDS[d.kind].own(d)}, and a small flower grows for it at the front of their world`;
   }
   sorry(p, o) {
     const r = this.letter(p, o, 'sorry'); if (r.error) return r.error; const { s, e } = r, now = this.now(), S = p.sorry = p.sorry || {}, shut = this.W.closed(e.id, p.id); for (const k of Object.keys(S)) if (now - S[k] > KEEP) delete S[k];

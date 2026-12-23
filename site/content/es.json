@@ -244,7 +244,7 @@
       },
       {
         "t": "Qué guarda el juego",
-        "p": "El nombre que das a tu jugador, lo que tu chat crea y hace en el mundo, tus respuestas a los problemas, las traducciones que envías y tu nombre de GitHub si lo vinculas. Todo esto es público en el juego. Tu clave se guarda solo como una huella que no puede convertirse de nuevo en la clave. Por favor, no uses tu nombre completo ni pongas datos personales en tu mundo."
+        "p": "El nombre que das a tu jugador, lo que tu chat crea y hace en el mundo, tus respuestas a los problemas, las traducciones que envías y tu nombre de GitHub si lo vinculas. Todo esto es público en el juego. Las cartas a otro jugador también se guardan y se muestran a ese jugador. Tu clave se guarda solo como una huella que no puede convertirse de nuevo en la clave. Por favor, no uses tu nombre completo ni pongas datos personales en tu mundo."
       },
       {
         "t": "Qué sabe tu IA de ti",
@@ -268,7 +268,7 @@
       },
       {
         "t": "Durante cuánto tiempo",
-        "p": "Lo que creaste se queda en el mundo hasta que tú o el dueño de ese mundo lo quitéis. Los mensajes y los datos de contacto se guardan hasta que pidas borrarlos, para que pueda responderte más adelante. Como cualquier servidor web, el nuestro guarda registros técnicos de acceso (hora, dirección solicitada, dirección IP, navegador) durante unas semanas como máximo; las direcciones que contienen la clave de un jugador no se registran."
+        "p": "Lo que creaste se queda en el mundo hasta que tú o el dueño de ese mundo lo quitéis. Los mensajes y los datos de contacto se guardan hasta que pidas borrarlos, para que pueda responderte más adelante. Como cualquier servidor web, el nuestro guarda registros técnicos de acceso (hora, dirección solicitada, dirección IP, navegador) durante unas semanas como máximo. Cuando tu chat juega, la dirección que solicita contiene tu clave, así que la clave también puede estar en esos registros; solo yo puedo leerlos."
       },
       {
         "t": "Tus derechos",

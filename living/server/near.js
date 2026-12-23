@@ -79,8 +79,16 @@ const Near = {
   },
   // a cage costs memory, so only the players of the last while have one; the others keep the memory of their things as text
   stow() {
-    if (this.cages.size <= CAGES) return; const l = [...this.cages].sort((a, b) => a[1].use - b[1].use); let n = Math.min(8, this.cages.size - CAGES); for (const [id, c] of l) { if (n-- <= 0 || (c.use > this.tick - 50 && this.cages.size < CAGES * 3)) break; const b = this.book(id); let mems = ''; if (!c.dead) try { mems = c.call('__mems', [JSON.stringify([...b.units].filter((u) => u.T.thinks).map((u) => u.id).concat('@' + id)), 200000, 1000000], 200); } catch (e) { void e; } b.nap = { rest: c.rest, hits: c.hits, mems: mems === '{}' ? '' : mems }; c.kill(); this.cages.delete(id); }
+    if (this.cages.size <= CAGES) return; const l = [...this.cages].sort((a, b) => a[1].use - b[1].use); let n = Math.min(8, this.cages.size - CAGES); for (const [id, c] of l) { if (n-- <= 0 || (c.use > this.tick - 50 && this.cages.size < CAGES * 3)) break; const b = this.book(id); let mems = ''; if (!c.dead) try { mems = c.call('__mems', [JSON.stringify([...b.units].filter((u) => u.T.thinks).map((u) => u.id).concat('@' + id)), 200000, 1000000], 200); } catch (e) { void e; } b.nap = { rest: c.rest, hits: c.hits, mems: mems === '{}' ? '' : mems }; c.kill(); this.cages.delete(id); if (b.nap.mems && this.slept) this.slept(id); }
   },
+  // what the things of a player remember, for the disk: under the number of the move, the kind and the number in the kind, because a thing gets a new number at every start
+  memo(id) {
+    const b = this.book(id), c = this.cages.get(id), at = this.minds(id); let s = b.nap ? b.nap.mems : ''; if (c) { if (c.dead) return null; try { s = c.call('__mems', [JSON.stringify([...at.keys()].concat('@' + id)), 20000, 100000], 100); } catch (e) { return null; } }
+    const o = s ? JSON.parse(s) : {}, out = {}; for (const i in o) { const k = i === '@' + id ? '@' : at.get(i); if (k) out[k] = o[i]; } return Object.keys(out).length ? JSON.stringify(out) : '';
+  },
+  minds(id) { const at = new Map(); for (const u of this.book(id).units) if (u.T.thinks && !u.born && u.kn !== undefined) at.set(String(u.id), u.m + '#' + u.T.kind + '#' + u.kn); return at; },
+  // at the start of the server: it waits as text until the first thing of the player thinks
+  recall(id, o) { const b = this.book(id), back = {}; if (this.cages.has(id)) return; for (const [i, k] of this.minds(id)) if (typeof o[k] === 'string') back[i] = o[k]; if (typeof o['@'] === 'string') back['@' + id] = o['@']; if (Object.keys(back).length) b.nap = { rest: 0, hits: 0, mems: JSON.stringify(back) }; },
 
   // ---------- treasures: which plot each one lies in ----------
   post(p) {
