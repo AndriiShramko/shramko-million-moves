@@ -232,7 +232,7 @@
  "e_go_on": "Continue with my AI",
  "e_go_p": "Paste this line into a new talk with your AI. It opens your world and goes on where you stopped. The line is only for you: whoever has it plays as you.",
  "e_ctext": "Let's go on with Million Moves. Read {url} with curl and play for me.",
- "e_offer": "Only this browser knows your world. Keep it, so that you can always come back.",
+ "e_offer": "Keep your world, so that you can come back from any device.",
  "e_keep": "Keep my world",
  "e_keep_p": "So that you can come back from any device, also when this browser has forgotten you. No e-mail and no password.",
  "e_keep_b": "Keep with finger, face or PIN",
