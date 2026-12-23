@@ -80,8 +80,8 @@ class Path {
   // what is new since the last time they played, for a player who has walked the whole path; the last line is always one idea to offer
   fresh(p, c, shown = []) {
     const since = p.back || 0, l = this.news(p, since).filter((t) => !shown.includes(t)), every = this.near(p, true);
-    for (const e of every.filter((q) => !this.test.has(q.id) && (q.since || 0) > since).slice(0, 2)) l.push(`${e.name} came to live near them: world${e.plot + 1}, ${this.who(e)}. A visit: do [{"visit":"world${e.plot + 1}"}].`);
-    const unseen = every.find((q) => !has(p.been, q.id) && !this.test.has(q.id)); if (unseen) l.push(`A world near them that they have not seen yet: world${unseen.plot + 1} of ${name(unseen.name)}, ${this.who(unseen)}.`);
+    for (const e of every.filter((q) => since && !this.test.has(q.id) && !has(p.been, q.id) && (q.since || 0) > since).slice(0, 2)) l.push(`${e.name} came to live near them: world${e.plot + 1}, ${this.who(e)}. A visit: do [{"visit":"world${e.plot + 1}"}].`);
+    const unseen = every.find((q) => !has(p.been, q.id) && !this.test.has(q.id) && !l.some((t) => t.startsWith(q.name + ' came'))); if (unseen) l.push(`A world near them that they have not seen yet: world${unseen.plot + 1} of ${name(unseen.name)}, ${this.who(unseen)}.`);
     if (c.lib && !c.used) l.push(`In the Library (things other players gave to the game): ${name(c.lib.title)} by ${c.lib.by}. POST make?use=${c.lib.id} puts it on their land.`);
     l.push(c.last ? `One idea that grows from what they made last, ${name(c.last.name)}: something it could do by itself, a place around it, or a visitor it could greet.` : 'One small wish of their own.');
     return l;
