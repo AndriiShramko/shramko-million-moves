@@ -16,6 +16,10 @@ Nothing from this repository is needed. If they gave you a sentence with `https:
 6. Never push to `main`. Fork, branch, pull request.
 7. No GitHub account and they do not want one, or they are under 13: stop there. They lose nothing in the game.
 
+## The person came from the game with an idea for the game itself
+
+The game leads you: `GET https://moves.flyreelstudio.eu/w/<key>/wish` lists their ideas, `.../wish/<number>` shows both ways, a suggestion or a pull request with code. The rules above hold here too: a clear yes, their own account, one thing. Then go on with "Working on the engine". The key in these addresses is secret: never in code, commits or pull requests.
+
 ## Working on the engine
 
 - `living/server/`: the world (`server.js`, `world.js`, `laws.js`, `cage.js`, `tasks.js`, `checks.js`, `fame.js`, `library.js`, `play.md`, `rules.md`). `living/client/`: the page. `living/seed/`: the first characters. `site/`: the static site. `api/`: its feedback API. `deploy/`: maintainer only. `library/`: things players gave.

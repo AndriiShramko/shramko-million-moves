@@ -21,7 +21,11 @@ The languages kept in the repository are in [living/client/lang/](living/client/
 
 ## 3. Code of the engine
 
-The world itself is open: the server, the cage that runs moves, the laws, the picture, the real problems and their checks. Ideas a move cannot do (a new law, another sky, boats, music) are pull requests. Start with [living/README.md](living/README.md) and the map in the [README](README.md#for-programmers).
+The world itself is open: the server, the cage that runs moves, the laws, the picture, the real problems and their checks. Ideas a move cannot do (a new law, another sky, boats, music) are pull requests.
+
+**You play and miss something?** Tell your chat: "I wish the game itself could ...". It writes the idea down and asks once whether you want to send it. You can send it as a suggestion (an issue with the text already written) or let your chat build it in your own copy of the code, run the tests and send a pull request. Both go out from your own GitHub account and only after your yes.
+
+Start with [living/README.md](living/README.md) and the map in the [README](README.md#for-programmers).
 
 Run the checks before you send. They are the same ones CI runs:
 
