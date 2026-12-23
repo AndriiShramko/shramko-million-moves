@@ -16,7 +16,7 @@
     {
       "id": "two-equal-news",
       "title": "Two counted answers to one task give two news lines that look the same",
-      "see": "Take the task with the barrels and send an answer for 31 barrels and one for 37. In the news two lines stand under each other that say exactly the same. Expected: one line, the newest.",
+      "see": "Only a new best answer makes a line, so do it in a copy of the game on your own computer, where nobody has solved anything: send an answer for 31 barrels and one for 37 to the task with the barrels. In the news two lines stand under each other that say exactly the same. Expected: one line, the newest.",
       "where": [
         { "file": "living/server/server.js", "what": "solve(): W.news('solve', ...) for every size that is new" },
         { "file": "living/client/quiet.js", "what": "named(): both lines get the name of the task without the number; the list of the news could make one of them" }
