@@ -419,7 +419,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
 
   // ---------- over HTTP, the way agents come ----------
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-')), port = 18000 + Math.floor(Math.random() * 2000), base = 'http://127.0.0.1:' + port; let srv, log = '';
-  const start = async () => { srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env: Object.assign({}, process.env, { PORT: String(port), DATA_DIR: dir, PUBLIC_URL: base, LIBRARY_DIR: path.join(dir, 'library'), MEMO_SEC: '1' }) }); srv.stdout.on('data', (d) => { log += d; }); srv.stderr.on('data', (d) => { log += d; }); for (let i = 0; i < 60; i++) { try { if ((await fetch(base + '/api/world/health')).ok) return; } catch (e) { void e; } await sleep(100); } throw new Error('the server did not start: ' + log); };
+  const start = async () => { srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env: Object.assign({}, process.env, { PORT: String(port), DATA_DIR: dir, PUBLIC_URL: base, LIBRARY_DIR: path.join(dir, 'library'), MEMO_SEC: '1' }, fs.existsSync(path.join(dir, 'known.json')) ? { KNOWN_FILE: path.join(dir, 'known.json') } : {}) }); srv.stdout.on('data', (d) => { log += d; }); srv.stderr.on('data', (d) => { log += d; }); for (let i = 0; i < 60; i++) { try { if ((await fetch(base + '/api/world/health')).ok) return; } catch (e) { void e; } await sleep(100); } throw new Error('the server did not start: ' + log); };
   // what the page asks about its player, a chat asks at /w/KEY/me
   const req = async (u, b, h) => { u = u.replace(/^\/api\/world\/me\?k=(\w+)$/, '/w/$1/me'); const r = await fetch(base + u, b === undefined ? { headers: h } : { method: 'POST', body: typeof b === 'string' ? b : JSON.stringify(b), headers: Object.assign({ origin: base }, h) }); const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) { void e; } return { s: r.status, t, j }; };
   let K = '', P = '';
@@ -567,7 +567,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   // an address may bring 15 new players an hour, and all checks come from one address: a fresh server counts from zero
   const fresh = async () => { srv.kill(); await sleep(500); await start(); };
   await fresh(); await require('./life.js')(test, req, base); await fresh();
-  await require('./tell.js').server(test, req, { dir, base });
+  await require('./tell.js').server(test, req, { dir, base, fresh });
   const logs = await Promise.all([require('./far.js')(test), require('./entry.js')(test), require('./story.js')(test)]); log += logs.join('\n');
   srv.kill(); await sleep(300); fs.rmSync(dir, { recursive: true, force: true }); const errors = log.split('\n').filter((s) => /^(step|route|save|sweep|seed)/.test(s)); if (errors.length) { failed++; console.log('FAIL server log:', errors.slice(0, 5).join('\n')); }
   console.log(failed ? failed + ' FAILED' : 'all checks passed'); process.exit(failed ? 1 : 0);

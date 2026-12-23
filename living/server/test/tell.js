@@ -33,6 +33,14 @@ async function pure(test) {
     assert.equal(browser(UA.chrome), 'Chrome on Windows'); assert.equal(browser(UA.iphone), 'Safari on iPhone'); assert(!/140|18/.test(browser(UA.chrome) + browser(UA.iphone)));
     assert(!/Привет|Anna|secret/.test(tame('Unexpected token \'П\', "Привет, Anna secret" is not valid JSON'))); assert(/'length'/.test(tame("Cannot read properties of undefined (reading 'length')"))); assert(tame('x'.repeat(5000)).length <= 140);
     const s = scrub('my key OwnKey1234567890 and ForeignKey1234567, ghp_abcdefghijklmnop1234, mail anna@example.pl, 10.1.2.3', 'OwnKey1234567890', (w) => w === 'ForeignKey1234567'); assert(!/OwnKey|ForeignKey|ghp_|anna|10\.1/.test(s.s) && s.found, s.s);
+    // the same on the whole way: what a page tells, what is kept of it, what the disk gets
+    const w = small(); try {
+      const A = w.W.join({ name: 'Anna' }); w.T.fault(A, A.id, UA.chrome, { w: 390, h: 844, lang: 'ru', l: [{ k: 'script', m: 'no ForeignKey1234567 of anna@example.pl at 10.1.2.3', at: 'app.js:1:2', first: 1 }] }); w.T.keep(true);
+      const all = JSON.stringify([[...w.T.pages.values()], [...w.T.faults.values()]]) + fs.readFileSync(path.join(w.dir, 'faults.json'), 'utf8'); assert(/app\.js/.test(all) && /Chrome on Windows/.test(all), all); assert(!/ForeignKey|anna|10\.1|140\.0|Mozilla|AppleWebKit/i.test(all), 'something is kept that nobody should have: ' + all);
+      // what comes first is the cause: a page whose program has a mistake shows no picture, and loading it anew does not mend that
+      const lost = { k: 'picture', m: 'the picture was lost', first: 1 }, dead = { k: 'picture', m: 'the page did not start', first: 1 }, bad = { k: 'script', m: 'Unexpected token', at: 'app.js:1:2', first: 1 }, first = (name, l, v) => { const p = w.W.join({ name }); w.T.fault(p, p.id, UA.chrome, { l, v }); return /MOST LIKELY: (.*)/.exec(w.T.broken(p, KEY))[1]; };
+      assert(/does not start, its program has a mistake: 5/.test(first('Dora', [dead, bad]))); assert(/lost the picture: 3/.test(first('Ewa', [lost]))); assert(/lost the picture: 3/.test(first('Fritz', [dead]))); assert(/older than the game: 3/.test(first('Greta', [dead, bad], '2020-01-01-0000000')));
+    } finally { w.end(); }
   });
   await test('tell: a thousand reports of one player and faults of a thousand pages stay small, and the files roll', () => {
     const w = small(); try {
@@ -127,6 +135,13 @@ async function server(test, req, o) {
     const A = await join('Alicja', 4); let t = await mcp(A, 'tell', { kind: 'broken', title: 'The well has no sound', text: 'They went to the well. Silence.', said: 'cisza' }); assert(/number 1/.test(t) && /THEN ASK/.test(t), t); t = await mcp(A, 'tell', { note: 1, terminal: true }); assert(/gh pr create/.test(t), t.slice(0, 500)); t = await mcp(A, 'tell', { note: 1, answer: 'no' }); assert(/Nobody asks/.test(t), t); assert(/- 1, broken: "The well has no sound"/.test(await mcp(A, 'tell'))); assert(/COULD PUT RIGHT/.test(await mcp(A, 'tell', { help: 'any', terminal: true }))); assert(/NOT DONE/.test(await mcp(A, 'tell', { note: 77 })));
     t = (await req(at(A) + '/wish', 'Boats with sails\nThey want to sail on the water.')).t; assert(/idea 2/.test(t), t); assert(/idea 2|Boats with sails/.test((await req(at(A) + '/wish')).t)); assert(!/well has no sound/.test((await req(at(A) + '/wish')).t)); t = (await req(at(A) + '/next')).t; assert(/Boats with sails/.test(t) && /once/.test(t), 'next says nothing about the wish: ' + t); assert(!/Boats with sails/.test((await req(at(A) + '/next')).t));
     t = (await req(at(A) + '/tell/private', 'A way into a foreign world\nOne can open it.')).t; assert(/only the keepers/.test(t) && !/github/i.test(t), t); assert(!/github\.com|gh /.test((await req(at(A) + '/tell/3')).t)); assert.equal((await req(at(A) + '/tell/3?file=1')).s, 404); assert(!/github\.com|gh /.test(await mcp(A, 'tell', { note: 3, terminal: true }))); assert(!/github\.com/.test((await req(at(A) + '/wish/3')).t));
+    await mcp(A, 'do', { orders: [{ visit: 'Nobody the Unknown' }] }); t = await mcp(A, 'broken'); assert(/do: "visit: /.test(t), 'what the tool refused is not remembered: ' + t);
+  });
+  await test('tell: when the keepers have repaired it, next says so once, first of all, and the page gets it into its bell', async () => {
+    const A = await join('Aurelia', 5); assert(/number 1/.test((await req(at(A) + '/tell/broken', BUG)).t)); await new Promise((r) => setTimeout(r, 6500)); // the world goes to the disk every five seconds
+    fs.writeFileSync(path.join(o.dir, 'known.json'), JSON.stringify({ entries: [ENTRY({ state: 'repaired', when: '2026-12-23', by: 'Marta', notes: [`${A.id}/1`] })] })); await o.fresh();
+    let t = (await req(at(A) + '/next')).t; assert(/is REPAIRED: "The button Take on a card does nothing"/.test(t) && /by "Marta"/.test(t), 'next does not say that it is repaired: ' + t.slice(0, 700)); t = (await req(at(A) + '/next')).t; assert(!/REPAIRED/.test(t), 'said twice'); const m = (await req('/api/world/me?k=' + A.key)).j; assert.equal((m.inbox || []).filter((e) => e.type === 'fixed').length, 1, JSON.stringify(m.inbox));
+    fs.unlinkSync(path.join(o.dir, 'known.json')); await o.fresh();
   });
 }
 module.exports = { pure, server };
