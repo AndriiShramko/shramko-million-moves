@@ -1,6 +1,7 @@
 # Deploying Shramko Million Moves
 
-The site is static: the sketches run in the visitor's browser. The hub serves the built files
+The site is static; the game's world page (`living/`) runs in the visitor's browser and talks to the
+world server. The hub serves the built files
 from `site/dist/` (written by `npm run build`) and a tiny API (feedback, reports, counters, health). Nothing is built on the hub.
 The hub is shared with other services, so these scripts never touch anything that is not ours.
 
@@ -194,7 +195,6 @@ Players keep everything they built: moves are compiled again at the start from `
 only `world.json`: after a step back to it, what was built since the change is not seen (it stays in `world.jsonl`). People are away for
 two or three seconds. To take a move or a player out of the world, write `$BASE/data/world/admin.json`:
 `{"removeMoves": ["m12"], "removePlayers": ["p5"], "github": {"p7": "1234+name"}}`; the server reads it within three seconds.
-`living/tools/moves_to_git.py link` writes the `github` part of the same file and keeps the rest.
 
 ## Changing compose.yml (limits, image versions)
 

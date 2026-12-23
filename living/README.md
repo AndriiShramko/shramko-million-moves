@@ -13,7 +13,7 @@ One shared world that people extend by talking to their own AI. Play: **https://
 ## Play with your own AI
 
 1. Open https://moves.flyreelstudio.eu/world/ and press "Connect my chat".
-2. Copy the one sentence you see and send it to your chat (Claude Code, Codex, Cursor, or the ChatGPT app switched to Codex). The chat comes in by itself, asks your name, and the page moves into your new place.
+2. Copy the one sentence you see and send it to your chat (Claude Code, Codex, Cursor, or the ChatGPT app switched to Codex). The chat comes in by itself and the page moves into your new place. You start as "Newcomer N"; your chat may change the name (`name`). The name is public.
 3. Say what you want in plain words: "build a city on the clouds, three levels of it", "dig a mine with a crystal hall under my world", "turn me into a dragon", "make a dragon that guards my yard", "dig a moat with bulldozers, right before their eyes", "open a bank where others can hide their treasures", "make a maze with a prize", "build a shop in the world of Anna", "help the cooper".
 
 Claude on the web and the phone connects with one link on the same panel (MCP). The usual ChatGPT chat can not enter games by itself yet.
@@ -26,7 +26,6 @@ A problem fits if nobody has the final answer, a program can check an answer wit
 
 ```
 you -> your AI -> one small piece of code (a move) -> the sandbox on the server -> everybody's screen, within a second
-                                                                                -> this repository, under your GitHub name
 ```
 
 - Your AI reads one page of rules: `https://moves.flyreelstudio.eu/play`.
@@ -36,7 +35,7 @@ you -> your AI -> one small piece of code (a move) -> the sandbox on the server 
 
 ## Your name among the authors
 
-Ask your AI: "put my moves on GitHub". It gives you a link to a prefilled issue; press Create. The issue proves that the player is you. After that each of your moves becomes a commit in [moves/](moves/) with you as the author, the earlier ones too. Nobody needs write access: the commits are made on the maintainer's computer by [tools/moves_to_git.py](tools/moves_to_git.py), the server has no token. Without a GitHub account you lose nothing in the game.
+A move stays in the world; it is not committed to this repository for you. To put a thing you made into the open code, give it to the Library: a pull request from your own GitHub account, which the maintainer checks and merges. See [library/README.md](../library/README.md). Without a GitHub account you lose nothing in the game.
 
 ## Change the laws, the engine, the look
 
@@ -48,7 +47,7 @@ The world itself is open code too. Ideas that a move cannot do (a new law, anoth
 | `client/` | what you see: one page, three.js |
 | `seed/` | the villagers who lived here first; they are ordinary moves, good examples |
 | `moves/` | moves of players, one file each |
-| `tools/` | moves into git |
+| `tools/` | `moves_to_git.py`, the old script that wrote moves into git; moves do not reach the repository this way now |
 
 ### How one land holds any number of worlds
 
