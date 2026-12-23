@@ -30,7 +30,7 @@ The game server ([`living/server`](living/server)) writes to its own disk, never
 
 - **The page** is known by the cookie `__Host-mm`: random, HttpOnly, Secure, SameSite=Strict, 400 days. No script can read it, it stands in no address and no answer. Every POST that uses it must come from our own address. It does not open the side of the chat.
 - **A chat** has its key in the address (`/w/KEY/`, `/play/KEY`, `/mcp/KEY`). It can play, but it does not see who is connected and can not disconnect anybody. It can make a link that opens the page once, for 15 minutes (24 hours for the first one of a new player). Whoever has the address of a chat plays as that person, so treat it like a password.
-- **Whoever came earlier can disconnect whoever came later**, never the other way round, and everything that the later one had connected goes with it. What it removed or changed can be undone.
+- **Whoever came earlier can disconnect whoever came later**, never the other way round, and everything that the later one had connected goes with it. A page can put the world back to any moment of the last 30 days ("What changed"), but only over the work of accesses that it could disconnect, and of chats that got their line from no earlier page. Such a step is an entry of the same history and can be taken back; nobody can hide an entry, also not by emptying the bin.
 - **Links from before** (`/world/#KEY`) still work: the browser trades the key for a cookie and takes it out of the address. Such a link stays valid until the player disconnects it.
 - **Lost everything?** Without a passkey, a return code, a known browser or a chat nobody can open that world. The keepers do it only for somebody who proves the GitHub account of their Library file.
 
