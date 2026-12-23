@@ -41,7 +41,7 @@
     function world(w, me, more) {
       const v = { world: landName(w), who: w.by, thing: '' }, l = [], buttons = [], links = [], o = { id: w.p, npc: w.npc, name: w.by };
       if (w.own) { l.push(line('c_new', v, { look: 1 }), line('c_named', v, { build: 'home' })); links.push({ id: 'link', t: say('friendLink') }, { id: 'picture', t: say('picture') }); if (more && more.treasure) links.push({ id: 'treasure', t: say('myTreasure') }); } else {
-        if (can(w, 'build')) l.push(line('c_bench', v, { build: w.p })); l.push(line('c_see', v, { visit: w.p })); if (!w.npc) { if (!can(w, 'build')) l.push(line('c_ask', v, { tell: w.p })); l.push(line('c_nice', v, { tell: w.p })); } buttons.push({ id: 'visit', t: say('visit') });
+        if (can(w, 'build')) l.push(line('c_bench', v, { build: w.p })); l.push(line('c_see', v, { visit: w.p })); if (!w.npc) { if (!can(w, 'build')) l.push(line('c_ask', v, { tell: w.p })); l.push(line('c_nice', v, { tell: w.p })); } buttons.push({ id: 'visit', t: say('visit') }); if (more && more.task) buttons.push({ id: 'task', t: say('tHelp', { who: w.by, what: word(more.task, 'title') }), hot: 1 });
       }
       return { kind: 'world', title: landName(w), who: w.own ? say('own') : say('lives', { who: w.by }) + ' ' + what(o, me) + '.', text: [w.about || '', rights(w)].filter(Boolean), lines: l.slice(0, 3), buttons, links };
     }
