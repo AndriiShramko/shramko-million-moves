@@ -103,7 +103,7 @@
     let lost = false; // a chat was disconnected, perhaps the own one: the page offers a new line for it
     function sure(a, l) {
       const up = a.from && l.find((x) => x.id === a.from && !x.me && !isWay(x)), both = up && up.can && !up.ends ? el('input', { type: 'checkbox', id: 'en-both' }) : null, tree = (id) => l.filter((x) => x.from === id && !x.me).flatMap((x) => [x, ...tree(x.id)]), all = () => { const t = both && both.checked ? up : a; return [t, ...tree(t.id)]; }, along = p(' ');
-      const tell = () => { const q = all().filter((x) => x !== a); along.textContent = q.length ? say('e_along', { names: q.map(name).join(', ') }) : ''; }; if (both) { both.checked = true; both.onchange = tell; } tell();
+      const tell = () => { const q = all().filter((x) => x !== a && x !== up); along.textContent = q.length ? say('e_along', { names: q.map(name).join(', ') }) : ''; }; if (both) { both.checked = true; both.onchange = tell; } tell();
       show('sure', say('e_cut_q', { what: title(a) }), p(S.e_cut_p), both ? el('label', {}, both, ' ' + say('e_host', { who: name(up) })) : up ? p(say('e_host_no', { who: name(up) }), 'dim') : null, along, row(btn(S.e_cut, once(async () => {
         const q = all(), r = await go('cut', { id: q[0].id }); if (r.error) return note(r.error === 'earlier' ? (r.when ? say('e_when', { when: when(r.when) }) : S.e_earlier) : S.e_x_net, true); line = ''; lost = lost || q.some(isChat); await h.mine(); out(r);
       }), 'big hot'), btn(S.e_back, who, 'big')));
@@ -120,7 +120,7 @@
     // what will happen (e_w_) or has happened (e_r_), by names
     const will = (q, k) => { const others = q.left.filter((x) => !x.lost && !x.why), no = q.left.filter((x) => x.lost || x.why); return [k === 'e_w_' ? p(q.undo ? S.e_w_undo : q.at ? say('e_w_to', { when: when(q.at) }) : '') : null, q.back.length ? p(say(k + 'back', { names: some(q.back) })) : null, q.same.length ? p(say(k + 'same', { names: some(q.same) })) : null, q.gone.length ? p(say(k + 'gone', { names: some(q.gone) })) : null, q.name ? p(say('e_w_name', { name: q.name })) : null, others.length ? p(say('e_w_left', { names: some(others.map((x) => (hands[x.by] ? `${x.name} (${named(x.by)})` : x.name))) }), 'dim') : null, no.length ? p(say('e_w_lost', { names: some(no.map((x) => x.name)) }), 'dim') : null]; };
     // the day of a change by its name
-    const today = (t) => { const o = (x) => new Date(x).setHours(0, 0, 0, 0), n = Math.round((o(t) - o(Date.now())) / 864e5); let s = ''; try { s = n > -2 ? new Intl.RelativeTimeFormat(lang(), { numeric: 'auto' }).format(n, 'day') : clock(t, { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) { s = clock(t, { day: 'numeric', month: 'long' }); } return s.charAt(0).toUpperCase() + s.slice(1); };
+    const today = (t) => { const o = (x) => new Date(x).setHours(0, 0, 0, 0), n = Math.min(0, Math.round((o(t) - o(Date.now())) / 864e5)); /* the clock of the server may be a little ahead */ let s = ''; try { s = n > -2 ? new Intl.RelativeTimeFormat(lang(), { numeric: 'auto' }).format(n, 'day') : clock(t, { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) { s = clock(t, { day: 'numeric', month: 'long' }); } return s.charAt(0).toUpperCase() + s.slice(1); };
     let seen = [];
     async function story(more) {
       const old = more === true, r = await go('story', { skip: old ? seen.length : 0 }); if (r.error) { if (r.s === 410) return h.mine(); return show('story', S.e_story, p(S.e_x_net, 'err')); } for (const [id, a] of Object.entries(r.hands)) hands[id] = Object.assign({ id }, a); seen = old ? seen.concat(r.groups) : r.groups; const top = box.scrollTop, list = []; let d = '';
@@ -129,7 +129,7 @@
     }
     // One hand in one go. The button goes back to before all of it; with several changes a finer choice opens, one button for each
     function group(g) {
-      const a = hands[g.by] || {}, back = (n) => () => turn({ n }, story), fine = g.can && !g.b && g.lines.length > 1, card = el('div', { cls: 'w en-g' }, face(a), el('div', { cls: 'en-what' }, h3(`${clock(g.at, HM)} · ${title(a)}`), g.came ? p(g.from && hands[g.from] ? say('e_g_in', { who: named(g.from) }) : S.e_g_new) : g.gone ? p(S.e_g_out) : g.bu ? p(S.e_g_undo) : g.b ? p(g.bt ? say('e_g_back', { when: when(g.bt) }) : S.e_g_back0) : null,
+      const a = hands[g.by] || {}, back = (n) => () => turn({ n }, story), fine = g.can && !g.b && g.lines.length > 1, card = el('div', { cls: 'w en-g' }, face(a), el('div', { cls: 'en-what' }, h3(`${clock(g.at, HM)} · ${title(a)}`), g.came && isWay(a) ? p(S.e_g_way) : g.came ? p(g.from && hands[g.from] ? say('e_g_in', { who: named(g.from) }) : S.e_g_new) : g.gone ? p(S.e_g_out) : g.bu ? p(S.e_g_undo) : g.b ? p(g.bt ? say('e_g_back', { when: when(g.bt) }) : S.e_g_back0) : null,
         ...g.lines.map((x, i) => el('p', { cls: 'en-line' }, el('span', {}, deed(x)), fine && i ? btn(S.e_from, back(x.n)) : null)), g.more ? p(say('e_more', { n: g.more }), 'dim') : null, !g.can || !(g.b || g.n) ? null : el('div', { cls: 'en-act' }, btn(g.b ? S.e_undo_it : S.e_turn_to, g.b ? () => turn({ b: g.b }, story) : back(g.n)), fine ? link(S.e_finer, () => card.classList.toggle('fine')) : null))); return card;
     }
     // first the plan, by names; then the deed; and that can be taken back too

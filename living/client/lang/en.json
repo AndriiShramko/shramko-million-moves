@@ -126,6 +126,7 @@
  "e_d_name": "name: {name} → {to}",
  "e_g_in": "newly connected, through: {who}",
  "e_g_new": "newly connected",
+ "e_g_way": "a new way back into this world",
  "e_g_out": "disconnected",
  "e_g_back": "The world was put back to before {when}:",
  "e_g_back0": "The world was put back to its beginning:",

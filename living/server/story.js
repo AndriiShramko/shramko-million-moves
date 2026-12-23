@@ -39,7 +39,7 @@ class Story {
   // for the page: groups and who came and went, the newest first; skip: how many of them it has already
   page(p, me, skip = 0) {
     const { A } = this.E, l = this.all(p), hands = A.hands(p.id, me), H = {}, out = this.groups(l).map((g) => ({ n: g.n, at: g.at, til: g.til, by: g.by, b: g.b, bt: g.bt, bu: g.bu, can: A.above(p.id, me, g.by) || undefined, lines: this.lines(g.l) }));
-    const after = (at) => (l.find((e) => e.at >= at) || {}).n; for (const h of hands) { if (h.came) out.push({ n: after(h.came), at: h.came, by: h.id, came: 1, from: h.from, can: (!!h.from && A.above(p.id, me, h.id)) || undefined, lines: [] }); if (h.out && h.why !== 'used' && h.why !== 'idle') out.push({ at: h.out, by: h.id, gone: h.by || 1, lines: [] }); }
+    const after = (at) => (l.find((e) => e.at >= at) || {}).n; for (const h of hands) { if (h.came) out.push({ n: after(h.came), at: h.came, by: h.id, came: 1, from: h.from, can: (!!h.from && h.kind !== 'pass' && h.kind !== 'code' && A.above(p.id, me, h.id)) || undefined, lines: [] }); if (h.out && h.why !== 'used' && h.why !== 'idle') out.push({ at: h.out, by: h.id, gone: h.by || 1, lines: [] }); }
     const t = Date.now() - 30 * 864e5, list = out.filter((g) => g.at > t).sort((a, b) => b.at - a.at || (b.n || 0) - (a.n || 0)), part = list.slice(skip, skip + PAGE); for (const g of part) { if (g.lines.length > LINES) { g.more = g.lines.length - LINES; g.lines.length = LINES; } for (const id of [g.by, g.from, g.gone]) if (typeof id === 'string' && !H[id]) { const h = hands.find((x) => x.id === id); if (h) H[id] = { kind: h.kind, no: h.no, label: h.label, me: h.me }; } }
     return { groups: part, hands: H, more: list.length > skip + PAGE };
   }
