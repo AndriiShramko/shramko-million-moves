@@ -18,7 +18,7 @@ const CHEST = [[0, 0, 0, .7, .42, .5, '#c98a2b'], [0, .42, 0, .74, .2, .54, '#e0
 class World {
   constructor(opt = {}) {
     this.rand = opt.rand || Math.random; this.now = opt.now || Date.now;
-    this.t = 0; this.tick = 0; this.seq = 0; this.nid = 1; this.mv = 1; this.budget = 7; this.circles = []; this.laws = new Map(); this.calls = new Map(); this.gave = new Map();
+    this.t = 0; this.tick = 0; this.seq = 0; this.nid = 1; this.mv = 1; this.budget = 12; this.asks = []; this.circles = []; this.laws = new Map(); this.calls = new Map(); this.gave = new Map();
     this.players = new Map(); this.moves = new Map(); this.units = new Map(); this.cages = new Map(); this.byCell = new Map();
     this.defs = []; this.events = []; this.log = []; this.shots = []; this.said = [];
     this.wall = new Float32Array(N * NL); this.moat = new Uint8Array(N * NL); this.solid = new Int32Array(N * NL); this.real = new Uint8Array(N * NL); this.pad = new Uint8Array(N * NL); this.floor = new Map(); this.cellOf = new Map(); this.plots = []; this.cv = 1; this.q = new Map(); this.per = new Map(); this.alive = 0;
@@ -96,7 +96,7 @@ class World {
     const slot = old ? [...this.moves.keys()].indexOf(old.id) : -1, sat = []; if (old) for (const h of this.units.values()) { const r = h.hero && h.ride ? this.units.get(h.ride) : null; if (r && r.m === old.id && r.kn !== undefined) sat.push([h, r.T.kind, r.kn]); }
     if (old) { this.hold = (this.hold || 0) + 1; try { this.remove(old.id, true); } finally { this.hold--; } } // the floor of the new move is laid first, then treasures are checked
     const m = { id, p: p.id, in: into, rules: R, name: text(data.name, 60) || 'A move', say: text(data.say, 140), words: text(o.words || data.words, 300), code, cost: made.cost, given: left, at: o.at || this.now(), abs: made.abs ? 1 : 0, types: made.types, builds: made.builds, todo, notes: made.notes, units: count, err: '', rev: old ? (old.rev || 1) + 1 : 1, cut: Array.isArray(o.cut) && o.cut.length ? o.cut.slice(0, 200) : undefined, tints: Array.isArray(o.tints) && o.tints.length ? o.tints.slice(0, 200) : undefined };
-    this.moves.set(id, m); if (slot >= 0) { const later = [...this.moves].slice(slot).filter(([k]) => k !== id); for (const [k] of later) this.moves.delete(k); this.moves.delete(id); this.moves.set(id, m); for (const [k, v] of later) this.moves.set(k, v); } this.cage(p.id).rest = 0; this.build(m); for (const t of T) { t.move = id; this.def(t); } for (const t of T.filter((q) => !q.from)) this.place(m, t, p); for (const t of T.filter((q) => q.from)) this.place(m, t, p);
+    this.moves.set(id, m); if (slot >= 0) { const later = [...this.moves].slice(slot).filter(([k]) => k !== id); for (const [k] of later) this.moves.delete(k); this.moves.delete(id); this.moves.set(id, m); for (const [k, v] of later) this.moves.set(k, v); } this.cage(p.id).rest = 0; this.build(m); if (slot >= 0) { let after = false; for (const o of this.moves.values()) { if (o === m) { after = true; continue; } if (after && (o.in || o.p) === (m.in || m.p)) this.build(o); } } { const gaps = made.builds.reduce((n, b) => n + (b.left || 0), 0); if (gaps) made.notes.push(`${gaps} cell${gaps > 1 ? 's' : ''} of the hedge ${gaps > 1 ? 'were' : 'was'} left open: a free wall never cuts a place off from the stairs in the middle of the world, so there is a way in. For a place that is closed all around use wood, stone or iron walls (they cost force)`); } for (const t of T) { t.move = id; this.def(t); } for (const t of T.filter((q) => !q.from)) this.place(m, t, p); for (const t of T.filter((q) => q.from)) this.place(m, t, p);
     for (const [h, kind, kn] of sat) { const r = [...this.units.values()].find((e) => e.m === id && e.T.kind === kind && e.kn === kn); if (r && !h.out) h.ride = r.id; }
     for (const [q, kind] of kept) { const l = [...this.units.values()].filter((u) => u.m === id && !u.T.item), u = l.find((e) => e.T.kind === kind) || l.find((e) => e.T.keeps); if (u) q.treasure.in = u.id; else this.surface(q, 'the thing that kept it was changed'); }
     this.relaw(); if (into && !o.quiet) { this.event(into, 'build', this.units.get(p.hero), { what: m.name }); this.inbox(host, 'guest_move', { who: p.name, what: m.name, m: id }); }
@@ -113,7 +113,14 @@ class World {
   }
   def(T) { T.def = this.defs.length; this.defs.push({ n: T.def, kind: T.kind, name: T.name, look: T.look, poses: T.poses, flies: T.flies, walks: T.speed > 0 ? 1 : 0, solid: T.solid, item: T.item, ext: T.ext, keeps: T.keeps, crowd: T.crowd || 1, up: T.up || 0, soft: T.soft ? 1 : 0, seat: T.seat || null, field: T.field && T.field.color ? { r: T.field.r, color: T.field.color } : null }); }
   // walls, water and floors; a piece with "by" waits until things of that kind come and build it, cell by cell
-  build(m) { for (const b of m.builds) { if (m.cut && m.cut.some((c) => c.lv === b.lv)) continue; b.cells.forEach((e, i) => { if (!b.by || b.done.has(i)) this.lay(m, b, e[0], e[1]); }); } }
+  // would a wall on this cell cut some open cell of the world off from the stairs in its middle? A free wall is never laid there
+  shuts(x, z, lv, pad) {
+    const R = L.YARD + 1, S = 2 * R + 1, px = Math.floor(pad[0]), pz = Math.floor(pad[1]), B = base(lv), D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], inside = (X, Z) => Math.abs(X - px) <= R && Math.abs(Z - pz) <= R && X >= 0 && Z >= 0 && X < W && Z < H, open = (X, Z) => { const c = B + Z * W + X; return !(this.wall[c] > 0 || this.moat[c] || this.hard(c)); };
+    if (!inside(x, z) || !open(x, z)) return false; const seen = new Uint8Array(S * S), idx = (X, Z) => (Z - pz + R) * S + (X - px + R), stack = [px, pz]; seen[idx(px, pz)] = 1;
+    while (stack.length) { const Z = stack.pop(), X = stack.pop(); for (const [dx, dz] of D4) { const nx = X + dx, nz = Z + dz; if (!inside(nx, nz) || (nx === x && nz === z)) continue; const i = idx(nx, nz); if (seen[i] || !open(nx, nz)) continue; seen[i] = 1; stack.push(nx, nz); } }
+    let any = false, cut = false; for (const [dx, dz] of D4) { const nx = x + dx, nz = z + dz; if (!inside(nx, nz) || !open(nx, nz)) continue; if (seen[idx(nx, nz)]) any = true; else cut = true; } return any && cut;
+  }
+  build(m) { for (const b of m.builds) { b.left = 0; if (m.cut && m.cut.some((c) => c.lv === b.lv)) continue; b.cells.forEach((e, i) => { if (!b.by || b.done.has(i)) this.lay(m, b, e[0], e[1]); }); } }
   // a part of a move is taken away and stays away: all it has on one level, one kind, or one thing; the rest of the move lives on
   trim(id, f) {
     const m = this.moves.get(id); if (!m) return null; const no = (v) => v === undefined || v === null || v === '', lv = no(f.level) ? null : Number(f.level), kind = no(f.kind) ? null : String(f.kind), one = no(f.thing) ? null : this.units.get(Number(String(f.thing).replace('#', '')));
@@ -129,7 +136,7 @@ class World {
     const pad = this.ground(m), c = base(b.lv) + z * W + x; this.cv++; if (m.in) { const g = b.kind === 'floor' ? (this.floor.get(c) || [])[1] : (this.cellOf.get(c) || {}).m, o = this.moves.get(g); if (o && o.p !== m.p && b.kind !== 'bridge') return; } if (b.kind === 'floor') { this.floor.set(c, [b.color, m.id]); this.real[c] = 1; return; }
     if (this.hard(c) || (b.kind !== 'bridge' && Math.abs(x - pad[0]) < 1.6 && Math.abs(z - pad[1]) < 1.6)) return;
     // a bridge lies over water; above and below the ground it is a walkway by itself
-    if (b.kind === 'bridge') { if (!this.moat[c] && !b.lv) return; this.moat[c] = 0; this.cellOf.set(c, { k: 'bridge', m: m.id }); } else if (b.kind === 'moat') { this.wall[c] = 0; this.moat[c] = 1; this.cellOf.set(c, { k: 'moat', m: m.id }); } else { this.moat[c] = 0; this.wall[c] = WALL[b.mat].hp; this.cellOf.set(c, { k: b.mat, m: m.id, h: b.h, c: b.color, hp: WALL[b.mat].hp }); }
+    if (b.kind === 'bridge') { if (!this.moat[c] && !b.lv) return; this.moat[c] = 0; this.cellOf.set(c, { k: 'bridge', m: m.id }); } else if (b.kind === 'moat') { this.wall[c] = 0; this.moat[c] = 1; this.cellOf.set(c, { k: 'moat', m: m.id }); } else { if (WALL[b.mat].open && this.shuts(x, z, b.lv, pad)) { b.left = (b.left || 0) + 1; return; } this.moat[c] = 0; this.wall[c] = WALL[b.mat].hp; this.cellOf.set(c, { k: b.mat, m: m.id, h: b.h, c: b.color, hp: WALL[b.mat].hp }); }
     this.real[c] = 1;
   }
   unreal(c) { if (c >= N && !this.pad[c] && !this.floor.has(c) && !this.cellOf.has(c)) this.real[c] = 0; }
@@ -238,18 +245,24 @@ class World {
     const hh = (c) => { const x = Math.abs(c % W - X), z = Math.abs(((c / W) | 0) - Z); return (x + z) - .586 * Math.min(x, z); };
     const push = (c, f) => { const e = [f, c]; let i = heap.length; heap.push(e); while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= f) break; heap[i] = heap[p]; i = p; } heap[i] = e; };
     const pop = () => { const r = heap[0], l = heap.pop(); if (heap.length) { let i = 0; for (;;) { let k = 2 * i + 1; if (k >= heap.length) break; if (k + 1 < heap.length && heap[k + 1][0] < heap[k][0]) k++; if (heap[k][0] >= l[0]) break; heap[i] = heap[k]; i = k; } heap[i] = l; } return r; };
-    g[s] = 0; mark[s] = run; prev[s] = -1; push(s, hh(s)); let best = s, bh = hh(s), n = 0;
+    g[s] = 0; mark[s] = run; prev[s] = -1; push(s, hh(s)); let best = s, bh = hh(s), n = 0, holes = 0, walls = 0;
     while (heap.length && n++ < 5200) {
       const [f, c] = pop(), h = hh(c); if (f > g[c] + h + .01) continue; if (h < bh) { bh = h; best = c; } if (c === goal) break; const x = c % W, z = (c / W) | 0;
-      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dz) continue; const nx = x + dx, nz = z + dz; if (nx < 1 || nz < 1 || nx >= W - 1 || nz >= H - 1) continue; const m = nz * W + nx; if (!this.pass(B + m, u) || (dx && dz && (!this.pass(B + z * W + nx, u) || !this.pass(B + nz * W + x, u)))) continue; const q = g[c] + (dx && dz ? 1.414 : 1); if (mark[m] === run && g[m] <= q) continue; g[m] = q; mark[m] = run; prev[m] = c; push(m, q + hh(m)); }
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dz) continue; const nx = x + dx, nz = z + dz; if (nx < 1 || nz < 1 || nx >= W - 1 || nz >= H - 1) continue; const m = nz * W + nx; if (!this.real[B + m]) { holes++; continue; } if (!this.pass(B + m, u)) { walls++; continue; } if (dx && dz && (!this.pass(B + z * W + nx, u) || !this.pass(B + nz * W + x, u))) continue; const q = g[c] + (dx && dz ? 1.414 : 1); if (mark[m] === run && g[m] <= q) continue; g[m] = q; mark[m] = run; prev[m] = c; push(m, q + hh(m)); }
     }
-    const path = []; for (let c = best; c !== -1 && c !== s; c = prev[c]) path.push([(c % W) + .5, ((c / W) | 0) + .5]); path.reverse(); u.path = path; u.pathAt = this.t; u.goal = [gx, gz]; u.shut = best !== goal;
+    const path = []; for (let c = best; c !== -1 && c !== s; c = prev[c]) path.push([(c % W) + .5, ((c / W) | 0) + .5]); path.reverse(); u.path = path; u.pathAt = this.t; u.goal = [gx, gz]; u.shut = best !== goal; u.air = u.shut && !walls && holes > 0;
+  }
+  // who found no free search of a way this tick waits in a line; the line is served by who waited longest, so a crowd of old walkers never leaves a newer one standing
+  served() {
+    if (!this.asks.length) return; const q = this.asks, live = (u) => u.ask && this.t - u.ask[2] <= 1 && !u.out && this.units.has(u.id); this.asks = []; q.sort((a, b) => a.pathAt - b.pathAt); let i = 0;
+    for (; i < q.length && this.budget > 4; i++) { const u = q[i], a = u.ask; u.queued = 0; if (!live(u)) { u.ask = null; continue; } u.ask = null; this.budget--; this.seek(u, a[0], a[1]); }
+    for (; i < q.length; i++) { const u = q[i]; if (live(u)) this.asks.push(u); else { u.queued = 0; u.ask = null; } }
   }
   walk(u, gx, gz, sp) {
     let left = sp * DT; u.sp = 0; if (left <= 0) return; const l = d2(u.x, u.z, gx, gz);
     if ((u.T.flies || u.lift) && u.lv >= 0) { if (l < .2) return; u.path = null; u.blocked = null; const s = Math.min(left, l); this.turn(u, gx, gz); u.x += (gx - u.x) / l * s; u.z += (gz - u.z) / l * s; u.sp = sp; return; }
     if (l < .25) { u.blocked = null; return; } let way = null; const bar = l < 40 ? this.clear(u, gx, gz) : true;
-    if (bar) { const age = this.t - u.pathAt; if ((!u.path || !u.goal || d2(u.goal[0], u.goal[1], gx, gz) > 2.5 || age > (u.shut ? 4 : 8)) && this.budget > 0 && age > .7) { this.budget--; this.seek(u, gx, gz); } way = u.path; u.blocked = way && u.shut ? this.ahead(u, gx, gz) : null; } else { u.path = null; u.blocked = null; u.shut = false; }
+    if (bar) { const age = this.t - u.pathAt; if ((!u.path || !u.goal || d2(u.goal[0], u.goal[1], gx, gz) > 2.5 || age > (u.shut ? 4 : 8)) && age > .7) { if (this.budget > 0) { this.budget--; u.ask = null; this.seek(u, gx, gz); } else { u.ask = [gx, gz, this.t]; if (!u.queued) { u.queued = 1; this.asks.push(u); } } } way = u.path; u.blocked = way && u.shut ? this.ahead(u, gx, gz) : null; } else { u.path = null; u.blocked = null; u.shut = false; }
     while (left > .01) {
       let tx = gx, tz = gz; if (way) { while (way.length && d2(u.x, u.z, way[0][0], way[0][1]) < .35) way.shift(); if (way.length) [tx, tz] = way[0]; else if (u.shut) return; }
       const q = d2(u.x, u.z, tx, tz); if (q < .05) return; const s = Math.min(left, q, .5), nx = u.x + (tx - u.x) / q * s, nz = u.z + (tz - u.z) / q * s, here = this.pass(ci(u.x, u.z, u.lv), u); this.turn(u, tx, tz);
@@ -266,7 +279,7 @@ class World {
   route(u, gx, gz, glv, sp) {
     if (glv === undefined) glv = u.lv; const own = this.athome(u), fly = ((u.T.flies || u.lift) && u.lv >= 0 && glv >= 0) || own, here = this.plotAt(u.x, u.z), there = this.plotAt(gx, gz);
     // on its own level a thing just walks; the sky and the underground of two worlds are joined only over the ground
-    if (glv === u.lv && (fly || !u.lv || here === there)) { u.rise = 0; if (own && u.lv && !u.T.flies && (!this.real[ci(u.x, u.z, u.lv)] || !this.real[ci(gx, gz, u.lv)])) return this.glide(u, gx, gz, sp); return this.walk(u, gx, gz, sp); }
+    if (glv === u.lv && (fly || !u.lv || here === there)) { u.rise = 0; if (own && u.lv && !u.T.flies && (!this.real[ci(u.x, u.z, u.lv)] || !this.real[ci(gx, gz, u.lv)] || this.t < (u.adrift || 0))) return this.glide(u, gx, gz, sp); this.walk(u, gx, gz, sp); if (own && u.lv && !u.T.flies && u.shut && u.air) u.adrift = this.t + 3; return; }
     const q = u.lv ? here : there, sx = q.x + .5, sz = q.z + .5;
     // the owner may shut the middle stairs for visitors, but never on the way to the ground: nobody is locked in
     if (!fly) { const t0 = u.lv && here !== there ? 0 : glv, host = this.ownerAt(sx, sz); if (Math.abs(u.lv + Math.sign(t0 - u.lv)) > Math.abs(u.lv) && host && !this.may(u.p, 'stairs', host)) { u.rise = 0; u.sp = 0; u.path = null; u.last = 'the stairs in the middle of the world of ' + (this.players.get(host) || {}).name + ' are shut for visitors (to the ground they are always open): look for a thing of that world that carries people to another floor'; if (u.hero) u.barred = u.last; return; } }
@@ -288,7 +301,7 @@ class World {
 
   // ---------- one tick ----------
   step() {
-    const T0 = performance.now(); this.t += DT; this.tick++; this.budget = 7; const us = [...this.units.values()];
+    const T0 = performance.now(); this.t += DT; this.tick++; this.budget = 12; this.served(); const us = [...this.units.values()];
     if (this.tick % 3 === 0) this.fields(us); if (this.tick % 5 === 0) { this.upkeep(us); this.fits(); } if (this.laws.size) this.cross(us); else if (this.tick % 5 === 0) for (const u of us) if (u.T.speed) u.land = this.ownerAt(u.x, u.z); const every = this.heavy > 160 ? 8 : this.heavy > 80 ? 4 : 2; if (this.tick % 2 === 0) { const t1 = performance.now(); if (this.tick % every === 0) { this.think(us, every); this.heavy = (this.heavy || 0) * .8 + (performance.now() - t1) * .2; } this.answer(); this.cost.think += performance.now() - t1; }
     for (const u of us) {
       if (!this.units.has(u.id)) continue; if (u.out) { if (this.t > u.out) this.mend(u); continue; }

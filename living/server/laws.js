@@ -8,7 +8,7 @@ const L = {
   DIG: { time: 1.2, every: 3, found: 1.7, hot: 4, warm: 8, cool: 15 },
   LEVELS: 8, RISE: .8, // level 0 is the ground, above it the sky, below it the underground; a level on the stairs takes RISE seconds
   // not rules of the game, only what one server carries: all things, the moving ones among them, the same for one player
-  MAX_THINGS: 6000, MAX_LIVE: 1500, MAX_PER_PLAYER: 600, MAX_ALIVE: 150, KINDS: 40, COUNT: 200, BUILDS: 120, BOXES: 300, CODE: 60000,
+  MAX_THINGS: 12000, MAX_LIVE: 1500, MAX_PER_PLAYER: 2000, MAX_ALIVE: 150, KINDS: 40, COUNT: 200, BUILDS: 120, BOXES: 300, CODE: 60000,
 };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), num = (v, d) => { v = typeof v === 'string' ? Number(v) : v; return typeof v === 'number' && Number.isFinite(v) ? v : d; };
 const lev = (v, d) => { v = num(v, NaN); return Number.isFinite(v) ? clamp(Math.round(v), -L.LEVELS, L.LEVELS) : d; };
@@ -48,7 +48,7 @@ function price(t) {
   c += t.work * 1.2 + Math.max(0, t.sight - 16) * .1 + t.hide * 5 + (t.digs ? 4 : 0) + t.nose * 1.5 + (t.carries ? 1 : 0); c += (t.crowd - 1) * .1; return +c.toFixed(2);
 }
 // a light wall is a picture of a wall: free, anybody walks through it; the other walls stop everybody and can be broken
-const WALL = { light: { hp: 0, cost: 0 }, wood: { hp: 50, cost: .1 }, stone: { hp: 130, cost: .2 }, iron: { hp: 260, cost: .4 } }, COST = { moat: .12, bridge: .05, floor: 0 };
+const WALL = { light: { hp: 0, cost: 0 }, hedge: { hp: 50, cost: 0, open: true }, wood: { hp: 50, cost: .1 }, stone: { hp: 130, cost: .2 }, iron: { hp: 260, cost: .4 } }, COST = { moat: .12, bridge: .05, floor: 0 };
 // a point of the world: [x, z] or [x, z, level]; without a level it means the level where the asker is
 const pt = (p) => { if (Array.isArray(p) && p.length >= 2) p = { x: p[0], z: p[1], level: p[2] }; if (!p || typeof p !== 'object') return null; const x = num(p.x, NaN), z = num(p.z, NaN), l = lev(p.level, undefined); if (!Number.isFinite(x) || !Number.isFinite(z)) return null; const o = [clamp(x, 1.5, L.W - 1.5), clamp(z, 1.5, L.H - 1.5)]; if (l !== undefined) o.push(l); return o; };
 // positions of a move are counted from the middle of its world. A chat that writes world coordinates instead is understood too:
