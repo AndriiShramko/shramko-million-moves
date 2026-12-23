@@ -33,13 +33,17 @@ function gather() {
   const l = W.log, fresh = []; for (let i = l.length - 1; i >= 0 && l[i].n > logged && fresh.length < LATELY; i--) fresh.push(l[i]); if (fresh.length) logged = l[l.length - 1].n; for (const e of fresh.reverse()) { const n = ++logN; db.put('l:' + n % LATELY, n, () => JSON.stringify(e)); }
   if (db.todo.size || Date.now() - headAt > 60000) { headAt = Date.now(); db.put('h', 0, () => JSON.stringify({ v: 2, t: W.t, nid: W.nid, ord: W.ord, seq: W.seq, logN })); }
 }
-async function save() { gather(); if (db.busy) return; const at = Date.now(); wrote.length = 0; if (await db.flush()) { for (const m of wrote) m.json = ''; savedAt = at; } }
+// what the things of the players remember (a score, a count of visitors) lives on over a new version of the server: a player whose things were at work is written every two minutes, as many at a time as fit into 25 ms, and all of them at the end
+const MEMO = (Number(process.env.MEMO_SEC) || 120) * 1000, memoAt = new Map(), memoOf = new Map();
+function memo(id) { const p = W.players.get(id); memoAt.set(id, Date.now()); if (!p || p.npc || p.guest) return; const s = W.memo(id); if (s === null || s === (memoOf.get(id) || '')) return; if (s) { memoOf.set(id, s); db.put('q:' + id, p.plot, () => (W.players.has(id) ? s : null)); } else { memoOf.delete(id); db.del('q:' + id); } }
+function memos(all) { const now = Date.now(), due = []; for (const id of [...W.cages.keys()]) { const at = memoAt.get(id); if (all) memo(id); else if (at === undefined) memoAt.set(id, now); else if (now - at > MEMO) due.push([at, id]); } for (const [, id] of due.sort((a, b) => a[0] - b[0])) { memo(id); if (Date.now() - now > 25) break; } }
+async function save() { memos(); gather(); if (db.busy) return; const at = Date.now(); wrote.length = 0; if (await db.flush()) { for (const m of wrote) m.json = ''; savedAt = at; } }
 function invite(h, v) { invites.set(h, v); db.put('i:' + h, v.at, () => (invites.has(h) ? JSON.stringify(v) : null)); }
 function uninvite(h) { invites.delete(h); db.del('i:' + h); }
 // the translations of the page that players sent, and the answers to real problems: one row each, written when they change
 const keepWords = () => db.put('words', 0, () => JSON.stringify(words.data())), keepTasks = () => db.put('tasks', 0, () => JSON.stringify(tasks.data()));
 function bind(key, p) { const h = sha(key); keys.set(h, p.id); own.set(p.id, [...(own.get(p.id) || []), h]); mark(p); }
-function out(id) { W.leave(id); for (const h of own.get(id) || []) keys.delete(h); own.delete(id); db.del('p:' + id); for (const m of broken) if (m.p === id) db.del('m:' + m.id); broken = broken.filter((m) => m.p !== id); }
+function out(id) { W.leave(id); for (const h of own.get(id) || []) keys.delete(h); own.delete(id); db.del('p:' + id); db.del('q:' + id); memoAt.delete(id); memoOf.delete(id); for (const m of broken) if (m.p === id) db.del('m:' + m.id); broken = broken.filter((m) => m.p !== id); }
 // the open list of all moves: where every line begins, so that a part of it is read without the rest
 const rowsAt = []; let logEnd = 0;
 function scan() { if (!fs.existsSync(LOG)) return; const fd = fs.openSync(LOG, 'r'), b = Buffer.alloc(1 << 22); let n, at = 0; while ((n = fs.readSync(fd, b, 0, b.length, logEnd))) { for (let i = b.indexOf(10); i >= 0 && i < n; i = b.indexOf(10, i + 1)) { if (logEnd + i > at) rowsAt.push(at); at = logEnd + i + 1; } logEnd += n; } fs.closeSync(fd); if (logEnd > at) { fs.appendFileSync(LOG, '\n'); logEnd++; } }
@@ -57,12 +61,12 @@ function begin() {
 }
 let broken = []; // moves that did not start this time are kept and tried again at the next start
 function load() {
-  fs.mkdirSync(DATA, { recursive: true }); W = new World(); scan(); db = new Store(FILE).load(); const h = db.get('h'), inside = []; W.keep = (m) => { if (!(W.players.get(m.p) || {}).npc) db.put('m:' + m.id, m.ord, () => (W.moves.get(m.id) === m ? moveRow(m) : null)); }; W.lose = (m) => db.del('m:' + m.id); W.hold = 1;
+  fs.mkdirSync(DATA, { recursive: true }); W = new World(); scan(); db = new Store(FILE).load(); const h = db.get('h'), inside = []; W.keep = (m) => { if (!(W.players.get(m.p) || {}).npc) db.put('m:' + m.id, m.ord, () => (W.moves.get(m.id) === m ? moveRow(m) : null)); }; W.lose = (m) => db.del('m:' + m.id); W.slept = memo; W.hold = 1;
   const back = (q, ks) => { const p = W.restore(Object.assign({}, q, { ks: undefined })); if (!p) return; own.set(p.id, ks); for (const k of ks) keys.set(k, p.id); if (q.inside) inside.push([p, q.inside]); };
   const again = (m) => { const p = W.players.get(m.p); if (!p || (m.in && !W.players.has(m.in))) return db.del('m:' + m.id); const r = W.make(p, m.code, { id: m.id, in: m.in, quiet: true, words: m.words, at: m.at, built: true, given: m.given || 100, cut: m.cut, tints: m.tints, data: m.data || undefined, ord: m.ord }); if (r.error) { broken.push(m); console.log('move', m.id, r.error); return r; } r.move.rev = m.rev || 1; if (m.use) r.move.use = m.use; return r; };
   if (h) {
     W.t = h.t; W.nid = h.nid; W.ord = h.ord; W.seq = logged = h.seq; logN = h.logN; tasks = new Tasks(db.get('tasks') || undefined); words = new Words(path.join(CLIENT, 'lang'), db.get('words') || undefined); W.log = db.keys('l:').map((k) => db.get(k)).filter(Boolean); for (const k of db.keys('i:')) { const v = db.get(k); if (v) invites.set(k.slice(2), v); }
-    for (const k of db.keys('p:')) { const q = db.get(k); if (q) back(q, q.ks || []); } for (const k of db.keys('m:')) { const m = db.get(k); if (m) again(m); }
+    for (const k of db.keys('p:')) { const q = db.get(k); if (q) back(q, q.ks || []); } for (const k of db.keys('m:')) { const m = db.get(k); if (m) again(m); } for (const k of db.keys('q:')) { const id = k.slice(2), o = W.players.has(id) ? db.get(k) : null; if (o) { W.recall(id, o); memoOf.set(id, JSON.stringify(o)); } else db.del(k); }
   } else if (fs.existsSync(V1)) {
     // the world as it was kept before: read once, written anew into the new file, and left as it is for a way back
     let s = null; try { s = JSON.parse(fs.readFileSync(V1, 'utf8')); } catch (e) { fs.copyFileSync(V1, V1 + '.broken-' + Date.now()); } if (s) {
@@ -373,7 +377,7 @@ async function route(req, res) {
 }
 async function main() {
   await ready(); load(); begin(); setInterval(() => { try { fame.beat(10); } catch (e) { console.log('fame', e.message); } }, 10000); setInterval(() => { try { fame.count(); } catch (e) { console.log('fame', e.message); } }, 60000); let next = Date.now(); const tick = () => { let k = 0; while (Date.now() >= next && k++ < 5) { next += L.DT * 1000; try { W.step(); } catch (e) { if (errors++ < 50) console.log('step', e && e.stack); } } if (Date.now() - next > 5000) next = Date.now(); setTimeout(tick, Math.max(5, next - Date.now())); }; tick();
-  setInterval(() => { try { npcs(); sweep(); } catch (e) { console.log('sweep', e.message); } }, 3000); setInterval(() => { save().catch((e) => console.log('save', e.message)); }, 5000); for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { try { gather(); db.close(); } finally { process.exit(0); } });
+  setInterval(() => { try { npcs(); sweep(); } catch (e) { console.log('sweep', e.message); } }, 3000); setInterval(() => { save().catch((e) => console.log('save', e.message)); }, 5000); for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { try { memos(true); gather(); db.close(); } finally { process.exit(0); } });
   http.createServer((req, res) => { route(req, res).catch((e) => { if (!e.code) { errors++; console.log('route', e.stack); } if (!res.headersSent) send(res, e.code === 413 ? 413 : 500, e.code === 413 ? 'The body is too big: 60 KB at most.' : 'Something broke on our side.'); }); }).listen(PORT, () => console.log('living world on', PORT, PUBLIC));
 }
 main();
