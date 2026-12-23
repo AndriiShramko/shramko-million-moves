@@ -28,7 +28,7 @@ window.QUIET = function (app) {
       const my = me && a.id === me.hero; if (!close(a.x, a.z) || !(my ? app.vis(a.lv) : app.seen(a.lv)) || (a.g && !a.g.visible)) continue; const p = P.get(a.p), group = 'a' + a.id; if (a.say && t > a.say.till) a.say = null;
       if (a.say) put('s' + a.say.n, a.say.kind, 'say' + (a.say.voice ? ' voice' : ''), a.say.text, { a, group });
       if (tapped === a.id && card) put('t' + a.id, 'tap', 'lab', card.title, { a, group });
-      if (a.d.kind === 'person') { if (my) put('me', 'me', 'who', me.guest ? S.you : me.name, { a, group }); else if (p && p.guest) { if (!band) put('n' + a.id, 'who', 'who', p.name, { a, group }); } else if (p && !(plates.has(a.p) && lordAt(a.x, a.z) === a.p)) put('n' + a.id, 'player', 'who', p.name, { a, group }); } else if (band < 2 && faceOf(a, p)) { const k = taskOf(a.p); if (k) put('h' + a.id, 'help', 'help', '!', { a, group: 'h' + a.id, task: k }); else if (!band) put('n' + a.id, 'who', 'who', a.d.name, { a, group }); }
+      if (a.d.kind === 'person') { if (my) put('me', 'me', 'who mine', me.guest ? S.you : me.name, { a, group }); else if (p && p.guest) { if (!band) put('n' + a.id, 'who', 'who', p.name, { a, group }); } else if (p && !(plates.has(a.p) && lordAt(a.x, a.z) === a.p)) put('n' + a.id, 'player', 'who', p.name, { a, group }); } else if (band < 2 && faceOf(a, p)) { const k = taskOf(a.p); if (k) put('h' + a.id, 'help', 'help', '!', { a, group: 'h' + a.id, task: k }); else if (!band) put('n' + a.id, 'who', 'who', a.d.name, { a, group }); }
       if (a.text && !band) put('l' + a.id, 'label', 'lab', a.text, { a, group });
     }
     if (!band) for (const w of app.M.worlds) for (const [i, z] of w.zones.entries()) if (close(z.x, z.z) && app.seen(z.level || 0)) put('z' + w.p + i, 'zone', 'zone', z.name, { at: [z.x, (z.level || 0) * LH + .3, z.z], world: w.p });
@@ -138,14 +138,17 @@ window.QUIET = function (app) {
   function built(e) { if (!app.me || e.p !== app.me.id || (e.type !== 'make' && e.type !== 'change') || e.x === undefined || now() - movedAt < 8000) return; setTimeout(() => { const a = [...A.values(), ...app.ST].filter((q) => q.p === e.p && q.d.kind !== 'person').sort((p, q) => q.id - p.id)[0]; app.look(a ? a.x : e.x, a ? a.z : e.z, Math.min(app.dist, 40), a ? a.lv : 0); if (e.type === 'make') hint(words(e).replace(/<[^>]*>/g, ''), 8000); }, 1500); }
 
   // ---------- the first look ----------
-  const PRETTY = ['npc-music', 'npc-meadow', 'npc-harbour', 'npc-observatory'];
+  const PRETTY = ['The Tower of Music', 'The Meadow of Small Things', 'The Harbour of Medicine'];
   async function start() {
-    app.get('tasks').then((l) => { tasks = l; bar(); }).catch(() => {}); const see = /[?&]see=(\d{1,7})/.exec(location.search); let r = null;
-    if (see || !mine()) try { r = await app.get(see ? 'list?find=world' + see[1] : 'list'); } catch (e) { r = null; } const all = r ? r.found || [...r.near, ...r.top] : [], w = see ? all.find((c) => c.n === +see[1]) : PRETTY.map((p) => all.find((c) => c.p === p)).find(Boolean) || all[0];
+    app.get('tasks').then((l) => { tasks = l; bar(); }).catch(() => {}); const see = /[?&]see=(\d{1,7})/.exec(location.search); let w = null;
+    const find = async (q) => { try { return (await app.get('list?find=' + encodeURIComponent(q))).found || []; } catch (e) { return []; } }; if (see) w = (await find('world' + see[1])).find((c) => c.n === +see[1]); if (!w && !mine()) for (const q of PRETTY) if ((w = (await find(q)).find((c) => c.name === q && String(c.p).startsWith('npc-')))) break;
     if (w) { startAt = [w.x + .5, w.z + 1]; app.look(startAt[0], startAt[1], innerWidth < innerHeight ? 58 : 46); } else if (!mine()) startAt = [96, 98]; if (!mine()) hint(S.start, 0);
   }
   function home() { close(); hint('', 0); if (mine()) { const h = hero(); if (!h || lordAt(h.x, h.z) !== app.me.id) app.order({ home: true }); app.follow(); } else if (startAt) app.look(startAt[0], startAt[1], innerWidth < innerHeight ? 58 : 46); }
   const touched = () => { if ($('hint').textContent === S.start) hint('', 0); };
 
-  return { frame, talk, voice, dug, news, inbox, bar, info, tap, ground, ring, spots, hunting, close, hint, home, built, start, touched, worldCard, moved: () => { movedAt = now(); }, own: () => now() < ownTill, get shown() { return shown; }, get card() { return card; } };
+  // where on the screen a thing with this name is, or the nearest one to the middle: for the checks in a browser
+  function at(name) { let best = 1e9, q = null; for (const a of [...A.values(), ...app.ST]) { if (a.d.kind === 'person' || !app.vis(a.lv) || (name && a.d.name !== name)) continue; const c = {}; project(c, a.x, (a.g ? a.g.position.y : a.ly) + (a.tall || 1) * (a.size || 1) * .5, a.z); const d = Math.hypot(c.x - innerWidth / 2, c.y - innerHeight / 2); if (d < best) { best = d; q = [c.x, c.y]; } } return q; }
+
+  return { at, frame, talk, voice, dug, news, inbox, bar, info, tap, ground, ring, spots, hunting, close, hint, home, built, start, touched, worldCard, moved: () => { movedAt = now(); }, own: () => now() < ownTill, get shown() { return shown; }, get card() { return card; } };
 };

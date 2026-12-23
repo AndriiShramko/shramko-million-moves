@@ -7,6 +7,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #8fb7c9; fon
 /* the texts over the world: texts.js says which and where, quiet.js puts them there */
 .tag { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 14px; font-weight: 600; line-height: 1.35; transform-origin: 0 0; transition: opacity .15s linear; will-change: transform, opacity; }
 .tag.who { color: #fff; text-shadow: 0 1px 2px #000c, 0 0 5px #0009; }
+.tag.mine { background: #23262ed9; border-radius: 9px; padding: 1px 9px; text-shadow: none; }
 .tag.yard { font-size: 15px; font-weight: 700; border-radius: 9px; padding: 3px 11px; box-shadow: 0 1px 5px #0004; }
 .tag.say { background: var(--paper); color: var(--ink); border-radius: 12px; padding: 5px 10px; font-weight: 500; width: max-content; max-width: 240px; white-space: normal; box-shadow: 0 2px 8px #0004; } .tag.voice { background: #23262e; color: #ffe9b8; }
 .tag.lab { background: #fffdf7e6; color: var(--ink); border-radius: 8px; padding: 1px 8px; font-size: 13px; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
@@ -57,5 +58,5 @@ input, textarea { font: inherit; width: 100%; padding: 10px 12px; border: 1.5px 
 pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #23262e; color: #fff; border-radius: 12px; padding: 14px; font: 15px/1.45 "Cascadia Mono", Consolas, monospace; margin: 10px 0; user-select: all; }
 .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 12px; } .tabs button { padding: 8px 12px; font-size: 14px; }
 .dim { color: var(--dim); font-size: 14px; } .err { color: #b3261e; } .err:empty { display: none; }
-@media (max-width: 720px) { #lv { top: 42%; } #lv button { width: 42px; height: 42px; } #feed { top: 66px; right: 12px; width: min(62vw, 260px); } #card { left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom)); width: auto; max-height: 62vh; z-index: 3; } #card .links { margin-bottom: 0; } .big { padding: 11px 14px; } #hint { font-size: 15px; } #toast { font-size: 17px; padding: 12px 16px; } #here { max-width: 58vw; } }
+@media (max-width: 720px) { #lv { top: 42%; } #lv button { width: 42px; height: 42px; } #feed { top: 66px; right: 12px; width: min(62vw, 260px); } #card { left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom)); width: auto; max-height: 62vh; z-index: 3; } #card .links { margin-bottom: 0; } .big { padding: 11px 14px; } #hint { font-size: 15px; } #toast { font-size: 17px; padding: 12px 16px; } #here { max-width: 58vw; } #bar { gap: 6px; } #bar .big, #bar #follow { padding: 12px 11px; font-size: 15px; } }
 @media (prefers-reduced-motion: reduce) { #feed li, #busy::before { animation: none; } .tag { transition: none; } }

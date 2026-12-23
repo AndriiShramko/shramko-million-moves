@@ -4,7 +4,8 @@
   const T = window.THREE, S = window.WORDS, $ = (id) => document.getElementById(id), API = '/api/world/', TAU = Math.PI * 2; const esc = (s) => String(s === undefined ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   // the world has levels: 0 is the ground, above it the sky, below it the underground. A level is LH high on the screen
   const LH = 12;
-  const own = (o) => { if (!S.npc) return o; const has = (k) => Object.prototype.hasOwnProperty.call(S.npc, k); if (typeof o === 'string') return has(o) ? S.npc[o] : o; for (const k of ['name', 'who', 'what', 'text', 'owner', 'by', 'to', 'say', 'about']) if (typeof o[k] === 'string' && has(o[k])) o[k] = S.npc[o[k]]; return o; };
+  const begins = Object.keys(S.npc || {}).filter((k) => k.endsWith(' ')); // a word with a space at its end is the beginning of a sentence: a name or a number follows
+  const own = (o) => { if (!S.npc) return o; const has = (k) => Object.prototype.hasOwnProperty.call(S.npc, k); if (typeof o === 'string') { if (has(o)) return S.npc[o]; const k = begins.find((b) => o.startsWith(b)); return k ? S.npc[k] + own(o.slice(k.length)) : o; } for (const k of ['name', 'who', 'what', 'text', 'owner', 'by', 'to', 'say', 'about']) if (typeof o[k] === 'string') o[k] = own(o[k]); return o; };
   for (const [id, k] of [['dig', 'dig'], ['ai', 'ai'], ['follow', 'home'], ['wb', 'worlds'], ['w-h', 'worlds'], ['c-p', 'cp'], ['c-copy', 'copy'], ['o-h', 'oh'], ['m-go', 'mgo'], ['m-d', 'md'], ['g-p', 'gp']]) $(id).textContent = S[k];
   for (const [id, k] of [['lv-up', 'up'], ['lv-dn', 'down'], ['lv-sky', 'sky'], ['snd', 'snd']]) { $(id).title = S[k]; $(id).setAttribute('aria-label', S[k]); }
 
