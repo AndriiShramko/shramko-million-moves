@@ -95,6 +95,16 @@
  "lang_add": "Your language is not here? Say to your chat: translate Million Moves into my language.",
  "lang_by": "Translated by {who}",
  "lang_offer": "This page speaks your language too.",
+ "cellar": "{n} barrels · {share} % of the world record",
+ "barrels": {
+  "one": "{n} barrel",
+  "other": "{n} barrels"
+ },
+ "task_title": "The smallest cellar",
+ "task_asks": "The cooper has round barrels and must dig a square cellar for them, as small as it can be. How should they stand?",
+ "task_truth": "This is a real problem: for these numbers nobody on Earth has proven the best answer.",
+ "task_how": "Say to your chat: help the cooper. It counts on your computer and brings the answer here. 100 % is the best known in the world.",
+ "task_src": "Table of world records",
  "npc:Cooper Bartek": "Cooper Bartek",
  "npc:The smallest cellar": "The smallest cellar",
  "npc:Cellar of Cooper Bartek": "Cellar of Cooper Bartek",

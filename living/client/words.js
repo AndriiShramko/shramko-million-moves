@@ -15,12 +15,13 @@
     // a line of the news: the values come already safe from the page, the sentence of the translator is made safe here
     const news = (k, v) => html(raw(k, v.n)).replace(/\{([a-z]+)\}/g, (m, x) => (x === 'who' ? `<i>${v.who}</i>` : v[x] !== undefined ? v[x] : ''));
     const S = {}, f = {}, mine = {}; for (const k of Object.keys(en)) if (typeof en[k] === 'string' && !k.startsWith('npc:')) S[k] = raw(k);
-    const actor = (e) => (e.hero ? e.who : [e.by, e.who].filter(Boolean).join(', '));
-    for (const k of Object.keys(en)) if (k.startsWith('f_') && k !== 'f_make_in') { const n = k.slice(2); f[n] = (e) => news(n === 'make' && e.to ? 'f_make_in' : k, Object.assign({}, e, n === 'found' || n === 'grab' ? { who: actor(e) } : null)); }
+    const pc = (x) => ((x || 0) * 100).toFixed(2), actor = (e, n) => (e.hero ? e.who : n === 'grab' ? e.by : [e.by, e.who].filter(Boolean).join(', '));
+    for (const k of Object.keys(en)) if (k.startsWith('f_') && k !== 'f_make_in') { const n = k.slice(2); f[n] = (e) => news(n === 'make' && e.to ? 'f_make_in' : k, Object.assign({}, e, n === 'found' || n === 'grab' ? { who: actor(e, n) } : null, e.share === undefined ? null : { share: pc(e.share) })); }
     for (const k of Object.keys(en)) if (k.startsWith('mine_')) mine[k.slice(5)] = (e) => say(k, e);
     const npc = {}; for (const k of Object.keys(en)) if (k.startsWith('npc:') && D[k]) npc[k.slice(4)] = D[k];
     return Object.assign(S, { f, mine, npc, say, let: { all: raw('let_all'), friends: raw('let_friends'), nobody: raw('let_nobody') },
       pop: (p, g) => [say('players', { n: p }), say('guests', { n: g })].join(', '), lvl: (n) => (n > 0 ? say('lvl_sky', { n }) : n < 0 ? say('lvl_under', { n: -n }) : raw('lvl_ground')), worth: (n) => say('worth', { n }),
+      cellar: (t) => say('cellar', { n: t.n, share: pc(t.share) }) + (t.by ? ' · ' + t.by : ''), barrels: (n) => say('barrels', { n }), task: { title: raw('task_title'), asks: raw('task_asks'), truth: raw('task_truth'), how: raw('task_how'), src: raw('task_src') },
       hid: (what, coins) => say('hid', { what, coins }), hand: (what) => say('hand', { what }), ground: (what) => say('ground', { what }), lh: (who) => say('lh', { who }), ctext: (url) => say('ctext', { url }), sready: (who) => say('sready', { who }), inside: (n) => say('inside', { n }), person: (p) => say('person', { coins: p.coins, n: p.found }) });
   }
 
