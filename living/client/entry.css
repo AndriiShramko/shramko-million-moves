@@ -18,6 +18,8 @@ button.as-link { background: none; box-shadow: none; padding: 8px 0; text-decora
 @media (max-width: 720px) { #en-bar { font-size: 15px; padding: 8px 10px; } #panel .w { gap: 8px; } #panel pre.code { font-size: 20px; } }
 /* a window lies over the middle of the page: what would look out from under it, half a sentence, is not shown as long as it is open */
 body:has(#panel:not([hidden]), #worlds:not([hidden]), #give:not([hidden]), #langs:not([hidden])) :is(#hint, #en-bar) { visibility: hidden; }
+/* on a computer a tall window ends above the buttons and does not cut them in half */
+@media (min-width: 721px) { #panel, #worlds, #give { max-height: calc(100vh - 148px); } }
 @media (max-width: 720px) {
   body:has(#card:not([hidden])) :is(#hint, #en-bar), body:has(#news:not([hidden])) :is(#me, #busy, #took, #lv) { visibility: hidden; } #news { top: 82px; }
   /* on a phone a window needs the whole height: buttons cut in half above and below it are only in the way */
