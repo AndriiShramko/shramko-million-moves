@@ -13,7 +13,7 @@ class Pick {
   // their answer, aside(id of a player, task) do not offer it again, easier(p) a light task, home(task) the id of the one who asks, limit(name, who, max, seconds), text(s, n) cleans a text, dir where the files lie, now
   constructor(o) {
     this.W = o.W; this.TASKS = o.TASKS; this.limit = o.limit; this.text = o.text; this.dir = o.dir || ''; this.now = o.now || Date.now; this.gives = o.gives || (() => false); this.did = o.did || (() => null); this.aside = o.aside || (() => {}); this.light = o.easier || (() => null); this.home = o.home || (() => ''); this.at = new Map(); this.busy = new Map(); this.taken = new Map();
-    if (this.dir) try { for (const [k, v] of Object.entries(JSON.parse(fs.readFileSync(this.file(), 'utf8')))) if (v && has(this.TASKS, String(v.task))) this.taken.set(k, v.share && !v.again && !v.done ? Object.assign(v, { done: 1, told: 1 }) : v); } catch (e) { /* the first start: nothing was taken yet */ } // an answer counted by an older version is over too
+    if (this.dir) try { for (const [k, v] of Object.entries(JSON.parse(fs.readFileSync(this.file(), 'utf8')))) if (v && has(this.TASKS, String(v.task)) && !(/^p\d+$/.test(k) && !this.W().players.has(k))) this.taken.set(k, v.share && !v.again && !v.done ? Object.assign(v, { done: 1, told: 1 }) : v); } catch (e) { /* the first start: nothing was taken yet */ } // a player whom a crash has lost: the next newcomer gets that number and must not get the task; an answer counted by an older version is over too
   }
   file() { return path.join(this.dir, 'picks.json'); }
   keep() {
