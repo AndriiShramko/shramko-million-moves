@@ -1,10 +1,12 @@
 // One living world. The server is the only judge: it keeps the secrets (where things are hidden) and moves everything by the same laws.
 // What people wrote runs only in cages (cage.js). This file never evaluates anybody's text.
 'use strict';
-const { L, clamp, num, color, text, looks, plan, pt, WALL } = require('./laws.js');
+const { L, clamp, num, color, lev, text, looks, plan, pt, WALL } = require('./laws.js');
 const { Cage } = require('./cage.js'), { Lands, rules } = require('./lands.js');
-const W = L.W, H = L.H, N = W * H, DT = L.DT, d2 = (a, b, c, d) => Math.hypot(a - c, b - d);
-const ci = (x, z) => clamp(Math.floor(z), 0, H - 1) * W + clamp(Math.floor(x), 0, W - 1);
+const W = L.W, H = L.H, N = W * H, DT = L.DT, LV = L.LEVELS, NL = 2 * LV + 1, COLS = W / L.PLOT, d2 = (a, b, c, d) => Math.hypot(a - c, b - d);
+// a cell is one number: first the level (the ground keeps the plain numbers), then the row, then the column
+const base = (lv) => (lv ? (((lv % NL) + NL) % NL) * N : 0), lvOf = (c) => { const k = (c / N) | 0; return k > LV ? k - NL : k; };
+const ci = (x, z, lv) => base(lv) + clamp(Math.floor(z), 0, H - 1) * W + clamp(Math.floor(x), 0, W - 1);
 const f1 = (v) => +v.toFixed(1);
 const COLORS = ['#e4572e', '#3f88c5', '#f3a712', '#7a5cc9', '#2a9d6f', '#d7408a', '#1fa8a8', '#b5651d'];
 const FX = ['spark', 'smoke', 'rain', 'hearts', 'light', 'snow', 'confetti', 'ring'];
@@ -17,8 +19,10 @@ class World {
     this.t = 0; this.tick = 0; this.seq = 0; this.nid = 1; this.mv = 1; this.budget = 7; this.circles = []; this.laws = new Map(); this.calls = new Map(); this.gave = new Map();
     this.players = new Map(); this.moves = new Map(); this.units = new Map(); this.cages = new Map(); this.byCell = new Map();
     this.defs = []; this.events = []; this.log = []; this.shots = []; this.said = [];
-    this.wall = new Float32Array(N); this.moat = new Uint8Array(N); this.solid = new Int32Array(N); this.floor = new Map(); this.cellOf = new Map(); this.plots = [];
+    this.wall = new Float32Array(N * NL); this.moat = new Uint8Array(N * NL); this.solid = new Int32Array(N * NL); this.real = new Uint8Array(N * NL); this.pad = new Uint8Array(N * NL); this.floor = new Map(); this.cellOf = new Map(); this.plots = []; this.cv = 1; this.q = new Map(); this.per = new Map(); this.alive = 0;
     for (let j = 0; j < H / L.PLOT; j++) for (let i = 0; i < W / L.PLOT; i++) this.plots.push({ i: this.plots.length, x: i * L.PLOT + 16, z: j * L.PLOT + 16, village: i >= 2 && i <= 3 && j >= 2 && j <= 3, owner: '' });
+    // the ground is everywhere. On the other levels one stands only where somebody built a floor, and in the middle of every world: there are the stairs, open to all
+    this.real.fill(1, 0, N); for (const q of this.plots) for (let lv = -LV; lv <= LV; lv++) for (let z = -1; z <= 1; z++) for (let x = -1; x <= 1; x++) { const c = base(lv) + (q.z + z) * W + q.x + x; this.pad[c] = 1; this.real[c] = 1; }
     this.g = new Float32Array(N); this.mark = new Int32Array(N); this.prev = new Int32Array(N); this.run = 0; this.cost = { think: 0, step: 0 };
   }
   get day() { return (this.t % L.DAY) / L.DAY; }
@@ -40,8 +44,14 @@ class World {
   }
   fresh() { const n = COLORS.map((c) => [...this.players.values()].filter((p) => p.color === c && !p.guest).length), m = Math.min(...n), l = COLORS.filter((c, i) => n[i] === m); return l[Math.floor(this.rand() * l.length)]; }
   home(p) { if (p && p.plot >= 0) { const q = this.plots[p.plot]; return [q.x, q.z]; } return [L.WELL[0], L.WELL[1] + 3]; }
+  // the own person of a player may look like anything, as big as a dragon: only the picture changes, the strength stays
+  wear(p, a) {
+    const u = this.units.get(p.hero); if (!u) return { error: 'There is no person to dress.' }; if (this.t - (p.woreAt || -9) < 3) return { error: 'wear: wait 3 seconds between two looks' };
+    const l = a ? looks(a, 120).map((b) => [clamp(b[0], -3, 3), clamp(b[1], -2, 10), clamp(b[2], -3, 3), Math.min(b[3], 6), Math.min(b[4], 10), Math.min(b[5], 6)].concat(b.slice(6))) : []; if (a && !l.length) return { error: 'wear needs a look: a list of boxes [x, y, z, width, height, depth, "#rrggbb", motion], or null for the usual look' };
+    p.woreAt = this.t; if (l.length) p.look = l; else delete p.look; const T = Object.assign({}, u.T, { look: l.length ? l : HERO_LOOK(p.color) }); this.def(T); u.T = T; this.mv++; return { ok: true, boxes: l.length };
+  }
   hero(p) {
-    const h = this.home(p), T = { kind: 'person', name: p.name, look: HERO_LOOK(p.color), poses: {}, hp: L.HERO.hp, speed: L.HERO.speed, sight: L.HERO.sight, hit: null, shot: null, field: null, flies: false, solid: false, gate: false, hide: 0, digs: true, nose: 0, work: 0, carries: true, keeps: false, item: false, tags: ['person'], ext: .5, each: 0, from: '', makes: null };
+    const h = this.home(p), T = { kind: 'person', name: p.name, look: p.look && p.look.length ? p.look : HERO_LOOK(p.color), poses: {}, hp: L.HERO.hp, speed: L.HERO.speed, sight: L.HERO.sight, hit: null, shot: null, field: null, flies: false, solid: false, gate: false, hide: 0, digs: true, nose: 0, work: 0, carries: true, keeps: false, item: false, tags: ['person'], ext: .5, each: 0, from: '', makes: null, soft: false, blocks: false, dyn: true, thinks: false, lv: 0, up: 0 };
     this.def(T); const u = this.put(T, p, h[0] + 1.5 + (p.guest ? this.rand() * 6 - 3 : 0), h[1] + 2 + (p.guest ? this.rand() * 3 : 0), null); u.hero = true; u.queue = []; p.hero = u.id; return u;
   }
   leave(id) {
@@ -61,18 +71,21 @@ class World {
   // reads a move inside the cage: plain data comes out as JSON text, the manners (think) stay in the cage
   read(pid, id, code, slow) { const c = this.cage(pid); c.run(wrap(id, code), slow || 300); const j = c.call('__json', id, 100); if (typeof j !== 'string' || j.length > 200000) throw new Error('the move is too big'); return JSON.parse(j); }
   make(p, code, o = {}) {
-    code = String(code || '').trim(); if (code.length > 24000) return { error: 'The move is longer than 24000 characters. Make it shorter: fewer boxes, small helper functions.' };
+    code = String(code || '').trim(); if (code.length > L.CODE) return { error: `The move is longer than ${L.CODE} characters. Split it into two moves, or draw with small helper functions.` };
     const id = o.id || 'm' + this.nid++; let data;
     if (p.froze > 5) return { error: 'Your moves froze the world too many times. No new moves from this player.' };
     try { data = this.read(p.id, id, code, o.built || o.quiet ? 3000 : 0); } catch (e) { if (e.froze) p.froze = (p.froze || 0) + 1; this.forget(p.id, id); return { error: 'The move did not run: ' + text(e.message, 200) + '. ' + (/is not defined|not a function/.test(e.message) ? 'Only plain JavaScript and the helpers of the rules exist here: no Function, eval, require, timers or network.' : 'The whole body must be ONE JavaScript object in round brackets: ({ name, say, things: {...}, build: [...] })') }; }
     const old = o.replace ? this.moves.get(String(o.replace)) : null; if (o.replace && (!old || old.p !== p.id)) { this.forget(p.id, id); return { error: 'You have no move ' + text(o.replace, 12) + '. Your moves are listed by look.' }; }
     const at = o.in !== undefined && o.in !== '' ? this.players.get(o.in) || this.who(o.in) : old && old.in ? this.players.get(old.in) : p, host = at && at.plot >= 0 ? at : null, into = host && host !== p ? host.id : ''; if (!host) { this.forget(p.id, id); return { error: 'There is no world of ' + text(o.in, 24) + '. The names are listed by look.' }; }
     if (into && !o.built && !o.dry && !this.may(p.id, 'build', into)) { this.forget(p.id, id); return { error: `The rules of the world of ${host.name} do not let you build there. Ask the owner with do {"tell":{"to":"${host.name}","text":"..."}}, or build at home.` }; }
-    const home = this.home(host), left = o.given || p.force - this.used(p) + (old ? old.cost : 0); if (left < 2 && !o.dry && !(data.rules && !data.things && !data.build)) { this.forget(p.id, id); return { error: `All your force is in use (${p.force}). Replace or remove one of your moves, or earn coins and grow.` }; }
+    const home = this.home(host), left = o.given || p.force - this.used(p) + (old ? old.cost : 0);
     const made = plan(data, o.dry ? Math.max(left, p.force) : left, home), T = Object.values(made.types), kids = new Set(T.filter((t) => t.makes).map((t) => t.makes.kind)); for (const t of T) if (kids.has(t.kind) && !(data.things[t.kind] || {}).count) t.count = 0;
-    const count = T.reduce((n, t) => n + t.count, 0); let mine = 0; for (const u of this.units.values()) if (u.p === p.id) mine++;
+    const thinks = new Set(Array.isArray(data.__thinks) ? data.__thinks : []); for (const t of T) { t.thinks = thinks.has(t.kind); t.dyn = t.speed > 0 || t.item || t.thinks; }
+    if (made.asked > 0 && left < 2 && !o.dry) { this.forget(p.id, id); return { error: `All your force is in use (${p.force}), and this move asks for strength. Everything without strength is free and has no limit of force: take hit, shot, digs, carries, keeps, work, gate, blocks, hide, the fields and the strong walls out of the move, or replace or remove one of your moves.` }; }
+    const count = T.reduce((n, t) => n + t.count, 0), alive = T.reduce((n, t) => n + (t.dyn ? t.count : 0), 0); let mine = 0, live = 0, all = 0; for (const u of this.units.values()) { const d = u.T.dyn || u.born; if (d) all++; if (u.p === p.id && !(old && u.m === old.id)) { mine++; if (d) live++; } }
     const R = into ? null : rules(data.rules, data.__on); if (!T.length && !made.builds.length && !R) { this.forget(p.id, id); return { error: 'The move has nothing in it. Add things: { kind: { name, look, ... } }, build: [ ... ] or rules: { ... }.' }; }
-    if (mine + count > L.MAX_PER_PLAYER + (old ? old.units : 0) || this.units.size + count > L.MAX_THINGS) { this.forget(p.id, id); return { error: `Too many things at once. A player can have ${L.MAX_PER_PLAYER} things in the world; ask for fewer or remove an old move.` }; }
+    if (mine + count > L.MAX_PER_PLAYER || this.units.size + count > L.MAX_THINGS) { this.forget(p.id, id); return { error: `The server carries ${L.MAX_PER_PLAYER} things of one player (you have ${mine}, this move adds ${count}). It is the size of the machine, not a rule of the game. Draw many small parts as boxes of one thing (a thing holds ${L.BOXES} boxes), or remove an old move.` }; }
+    if (alive && (live + alive > L.MAX_ALIVE || all + alive > L.MAX_LIVE)) { this.forget(p.id, id); return { error: `The server moves ${L.MAX_ALIVE} things of one player at once: those that walk, fly, think or can be carried (you have ${live}, this move adds ${alive}). Things that stand still and do not think can be ${L.MAX_PER_PLAYER}. For a big herd write crowd: 12 in a kind: one thing is drawn as twelve.` }; }
     if (o.dry) { this.forget(p.id, id); return { dry: true, made, left: Math.max(0, Math.round(left)) }; }
     const had = new Set(); if (old) for (const b of old.builds) b.cells.forEach((e, i) => { if (!b.by || b.done.has(i)) had.add(b.kind + e); }); let todo = 0; for (const b of made.builds) { b.done = new Set(); b.taken = new Map(); if (b.by) b.cells.forEach((e, i) => { if (o.built || had.has(b.kind + e)) b.done.add(i); else todo++; }); }
     // treasures kept inside the things of the old move wait and go into the new things of the same kind
@@ -82,98 +95,111 @@ class World {
     this.moves.set(id, m); this.cage(p.id).rest = 0; this.build(m); for (const t of T) { t.move = id; this.def(t); } for (const t of T.filter((q) => !q.from)) this.place(m, t, p); for (const t of T.filter((q) => q.from)) this.place(m, t, p);
     for (const [q, kind] of kept) { const l = [...this.units.values()].filter((u) => u.m === id && !u.T.item), u = l.find((e) => e.T.kind === kind) || l.find((e) => e.T.keeps); if (u) q.treasure.in = u.id; else this.surface(q, 'the thing that kept it was changed'); }
     this.relaw(); if (into && !o.quiet) { this.event(into, 'build', this.units.get(p.hero), { what: m.name }); this.inbox(host, 'guest_move', { who: p.name, what: m.name, m: id }); }
-    this.mv++; if (!o.quiet) this.news(old ? 'change' : 'make', { p: p.id, who: p.name, what: m.name, say: m.say, m: id, x: home[0], z: home[1], to: into ? host.name : '' });
+    this.vet(); this.cv++; this.mv++; if (!o.quiet) this.news(old ? 'change' : 'make', { p: p.id, who: p.name, what: m.name, say: m.say, m: id, x: home[0], z: home[1], to: into ? host.name : '' });
     return { move: m, notes: made.notes, left: Math.round(p.force - this.used(p)), bad: this.trial(p, m) };
   }
   trial(p, m) { // every kind thinks once right away, so that its author hears about mistakes at once
-    const bad = [], seen = new Set(); for (const u of this.units.values()) { if (u.m !== m.id || seen.has(u.T.kind) || u.T.item) continue; seen.add(u.T.kind); const r = this.ask(p.id, [u], true); if (r && r[0] && r[0].error) bad.push(u.T.kind + ': ' + text(r[0].error, 160)); } return bad.concat(this.rehearse(p, m));
+    const bad = [], seen = new Set(); for (const u of this.units.values()) { if (u.m !== m.id || seen.has(u.T.kind) || u.T.item || !u.T.thinks) continue; seen.add(u.T.kind); const r = this.ask(p.id, [u], true); if (r && r[0] && r[0].error) bad.push(u.T.kind + ': ' + text(r[0].error, 160)); const c = this.cages.get(p.id); if (c && !c.dead) try { c.call('__gone', u.id, 5); } catch (e) { void e; } } return bad.concat(this.rehearse(p, m));
   }
   rehearse(p, m) { // the rules hear one made-up visit right away, for the same reason
     if (!m.rules || !m.rules.on) return []; const c = this.cage(p.id), bad = new Set(), e = { who: 'Visitor', id: 0, thing: 'Visitor', person: true, friend: false, own: false, carrying: false, x: 0, z: 13 }, l = [{ type: 'enter' }, { type: 'say', text: 'hello' }, { type: 'leave' }].concat(m.rules.zones.slice(0, 4).map((z) => ({ type: 'zone', zone: z.name })));
     try { const r = JSON.parse(c.call('__think', JSON.stringify({ world: { t: f1(this.t), night: this.night, coins: p.coins, here: [] }, things: [], calls: l.map((q) => ({ m: m.id, k: '@on', i: '@try', r: 7, w: {}, s: [], me: Object.assign({}, e, q) })) }), 150)); for (const a of r) if (a && a.error) bad.add('rules.on: ' + text(a.error, 160)); c.call('__gone', '@try', 20); } catch (x) { bad.add('rules.on: ' + text(x.message, 160)); this.stumble(c, p, x); } return [...bad];
   }
-  def(T) { T.def = this.defs.length; this.defs.push({ n: T.def, kind: T.kind, name: T.name, look: T.look, poses: T.poses, flies: T.flies, walks: T.speed > 0 ? 1 : 0, solid: T.solid, item: T.item, ext: T.ext, keeps: T.keeps, crowd: T.crowd || 1, field: T.field && T.field.color ? { r: T.field.r, color: T.field.color } : null }); }
+  def(T) { T.def = this.defs.length; this.defs.push({ n: T.def, kind: T.kind, name: T.name, look: T.look, poses: T.poses, flies: T.flies, walks: T.speed > 0 ? 1 : 0, solid: T.solid, item: T.item, ext: T.ext, keeps: T.keeps, crowd: T.crowd || 1, up: T.up || 0, soft: T.soft ? 1 : 0, field: T.field && T.field.color ? { r: T.field.r, color: T.field.color } : null }); }
   // walls, water and floors; a piece with "by" waits until things of that kind come and build it, cell by cell
   build(m) { for (const b of m.builds) b.cells.forEach((e, i) => { if (!b.by || b.done.has(i)) this.lay(m, b, e[0], e[1]); }); }
   lay(m, b, x, z) {
-    const pad = this.ground(m), c = z * W + x; if (m.in) { const g = b.kind === 'floor' ? (this.floor.get(c) || [])[1] : (this.cellOf.get(c) || {}).m, o = this.moves.get(g); if (o && o.p !== m.p && b.kind !== 'bridge') return; } if (b.kind === 'floor') { this.floor.set(c, [b.color, m.id]); return; }
+    const pad = this.ground(m), c = base(b.lv) + z * W + x; this.cv++; if (m.in) { const g = b.kind === 'floor' ? (this.floor.get(c) || [])[1] : (this.cellOf.get(c) || {}).m, o = this.moves.get(g); if (o && o.p !== m.p && b.kind !== 'bridge') return; } if (b.kind === 'floor') { this.floor.set(c, [b.color, m.id]); this.real[c] = 1; return; }
     if (this.solid[c] || (b.kind !== 'bridge' && Math.abs(x - pad[0]) < 1.6 && Math.abs(z - pad[1]) < 1.6)) return;
-    if (b.kind === 'bridge') { if (this.moat[c]) { this.moat[c] = 0; this.cellOf.set(c, { k: 'bridge', m: m.id }); } } else if (b.kind === 'moat') { this.wall[c] = 0; this.moat[c] = 1; this.cellOf.set(c, { k: 'moat', m: m.id }); } else { this.moat[c] = 0; this.wall[c] = WALL[b.mat].hp; this.cellOf.set(c, { k: b.mat, m: m.id, h: b.h, c: b.color, hp: WALL[b.mat].hp }); }
+    // a bridge lies over water; above and below the ground it is a walkway by itself
+    if (b.kind === 'bridge') { if (!this.moat[c] && !b.lv) return; this.moat[c] = 0; this.cellOf.set(c, { k: 'bridge', m: m.id }); } else if (b.kind === 'moat') { this.wall[c] = 0; this.moat[c] = 1; this.cellOf.set(c, { k: 'moat', m: m.id }); } else { this.moat[c] = 0; this.wall[c] = WALL[b.mat].hp; this.cellOf.set(c, { k: b.mat, m: m.id, h: b.h, c: b.color, hp: WALL[b.mat].hp }); }
+    this.real[c] = 1;
   }
+  unreal(c) { if (c >= N && !this.pad[c] && !this.floor.has(c) && !this.cellOf.has(c)) this.real[c] = 0; }
   // the next cell for a builder: its own unfinished one, else the nearest that nobody has taken
   site(u) {
     const m = this.moves.get(u.m); if (!m || !m.todo) return null; let s = u.site; if (s && !s.b.done.has(s.i) && s.m === m.id) return s; let best = 1e9; s = null;
-    for (const b of m.builds) if (b.by === u.T.kind && b.done.size < b.cells.length) b.cells.forEach((e, i) => { if (b.done.has(i)) return; const q = this.units.get(b.taken.get(i)); if (q && q !== u && !q.out && q.site && q.site.b === b && q.site.i === i) return; const d = d2(u.x, u.z, e[0] + .5, e[1] + .5); if (d < best) { best = d; s = { b, i, m: m.id, x: e[0] + .5, z: e[1] + .5, t: this.t }; } });
+    for (const b of m.builds) if (b.by === u.T.kind && b.done.size < b.cells.length) b.cells.forEach((e, i) => { if (b.done.has(i)) return; const q = this.units.get(b.taken.get(i)); if (q && q !== u && !q.out && q.site && q.site.b === b && q.site.i === i) return; const d = d2(u.x, u.z, e[0] + .5, e[1] + .5) + Math.abs(b.lv - u.lv) * 40; if (d < best) { best = d; s = { b, i, m: m.id, x: e[0] + .5, z: e[1] + .5, t: this.t }; } });
     if (s) s.b.taken.set(s.i, u.id); u.site = s; return s;
   }
   labour1(u) { // true while there is something to build
-    const s = this.site(u); if (!s) return false; const d = d2(u.x, u.z, s.x, s.z), m = this.moves.get(u.m); if (d > 1.9) this.walk(u, s.x, s.z, u.T.speed * (1 - u.slow)); else { u.sp = 0; this.turn(u, s.x, s.z); }
-    if (d > 2.6 && this.t - s.t < 9) return true; u.work += u.T.work * DT; if (u.work < 1) return true; u.work = 0; s.b.done.add(s.i); m.todo--; this.lay(m, s.b, s.b.cells[s.i][0], s.b.cells[s.i][1]); this.mv++; this.ev('lay', { id: u.id, x: s.x, z: s.z, k: s.b.kind }); u.last = 'built'; if (!m.todo) this.inbox(this.players.get(u.p), 'built', { what: m.name }); return true;
+    const s = this.site(u); if (!s) return false; const d = u.lv === s.b.lv ? d2(u.x, u.z, s.x, s.z) : 99, m = this.moves.get(u.m); if (d > 1.9) this.route(u, s.x, s.z, s.b.lv, u.T.speed * (1 - u.slow)); else { u.sp = 0; this.turn(u, s.x, s.z); }
+    if (d > 2.6 && this.t - s.t < (u.shut && u.path && !u.path.length && u.goal && d2(u.goal[0], u.goal[1], s.x, s.z) < 1.5 ? 2 : 9)) return true; u.work += u.T.work * DT; if (u.work < 1) return true; u.work = 0; s.b.done.add(s.i); m.todo--; this.lay(m, s.b, s.b.cells[s.i][0], s.b.cells[s.i][1]); this.mv++; this.ev('lay', { id: u.id, x: s.x, z: s.z, k: s.b.kind }); u.last = 'built'; if (!m.todo) this.inbox(this.players.get(u.p), 'built', { what: m.name }); return true;
   }
   remove(id, quiet) {
     const m = this.moves.get(id); if (!m) return false; for (const u of [...this.units.values()]) if (u.m === id) this.drop(u);
-    for (const [c, q] of this.cellOf) if (q.m === id) { this.wall[c] = 0; this.moat[c] = 0; this.cellOf.delete(c); } for (const [c, q] of this.floor) if (q[1] === id) this.floor.delete(c);
-    this.moves.delete(id); this.forget(m.p, id); for (const o of this.moves.values()) if ((o.in || o.p) === (m.in || m.p)) this.build(o); this.relaw(); this.mv++;
+    for (const [c, q] of this.cellOf) if (q.m === id) { this.wall[c] = 0; this.moat[c] = 0; this.cellOf.delete(c); this.unreal(c); } for (const [c, q] of this.floor) if (q[1] === id) { this.floor.delete(c); this.unreal(c); }
+    this.moves.delete(id); this.forget(m.p, id); for (const o of this.moves.values()) if ((o.in || o.p) === (m.in || m.p)) this.build(o); this.relaw(); this.vet(); this.cv++; this.mv++;
     if (!quiet) { const p = this.players.get(m.p); this.news('remove', { p: m.p, who: p ? p.name : '', what: m.name }); } return true;
   }
-  put(T, p, x, z, m) {
-    const u = { id: this.nid++, T, p: p.id, m: m ? m.id : '', x: clamp(x, 1.5, W - 1.5), z: clamp(z, 1.5, H - 1.5), a: T.solid ? 0 : this.rand() * 6.28, hp: T.hp, sp: 0, carry: 0, loot: '', by: 0, act: {}, cd: 0, sd: 0, dd: 0, sayAt: -9, tellAt: -9, slow: 0, fear: null, calm: 0, veil: 0, fog: 0, work: 0, out: 0, last: '', pose: '', path: null, pathAt: -9, mk: this.t + 3, ph: this.nid % 3, base: [f1(x), f1(z)], heard: [], order: '', land: this.ownerAt(x, z), zone: '' };
-    this.units.set(u.id, u); if (T.solid) this.block(u, true); return u;
+  put(T, p, x, z, m, lv) {
+    const u = { id: this.nid++, T, p: p.id, m: m ? m.id : '', x: clamp(x, 1.5, W - 1.5), z: clamp(z, 1.5, H - 1.5), lv: lv || 0, blv: lv || 0, size: 1, tint: '', label: '', a: T.solid ? 0 : this.rand() * 6.28, hp: T.hp, sp: 0, carry: 0, loot: '', by: 0, act: {}, cd: 0, sd: 0, dd: 0, sayAt: -9, tellAt: -9, slow: 0, fear: null, calm: 0, veil: 0, fog: 0, work: 0, out: 0, last: '', pose: '', path: null, pathAt: -9, mk: this.t + 3, ph: this.nid % 3, base: [f1(x), f1(z)], heard: [], order: '', land: this.ownerAt(x, z), zone: '' };
+    this.units.set(u.id, u); if (T.solid) this.block(u, true); if (!T.dyn) { this.cv++; this.mv++; } return u;
   }
-  block(u, on) { const e = Math.max(.5, Math.min(u.T.ext, 10)) * .9; for (let z = Math.floor(u.z - e); z < u.z + e; z++) for (let x = Math.floor(u.x - e); x < u.x + e; x++) { if (x < 0 || z < 0 || x >= W || z >= H) continue; const c = z * W + x; if (on && !this.solid[c]) this.solid[c] = u.id; else if (!on && this.solid[c] === u.id) this.solid[c] = 0; } this.mv++; }
+  // the cells a building stands on; the stairs in the middle of a world are never taken
+  block(u, on) { const e = Math.max(.5, Math.min(u.T.ext, 10)) * .9, B = base(u.lv); for (let z = Math.floor(u.z - e); z < u.z + e; z++) for (let x = Math.floor(u.x - e); x < u.x + e; x++) { if (x < 0 || z < 0 || x >= W || z >= H) continue; const c = B + z * W + x; if (on && !this.solid[c] && !this.pad[c]) this.solid[c] = u.id; else if (!on && this.solid[c] === u.id) this.solid[c] = 0; } }
+  shift(u, lv) { if (u.T.solid) this.block(u, false); u.lv = clamp(lv, -LV, LV); if (u.T.solid) this.block(u, true); u.path = null; u.blocked = null; u.rise = 0; }
   drop(u) { // a thing leaves the world; what it carried or kept stays
     if (u.carry) this.letGo(u); if (u.T.solid) this.block(u, false); for (const p of this.players.values()) if (p.treasure && p.treasure.state === 'hidden' && p.treasure.in === u.id) this.surface(p, 'the thing that kept it is gone');
-    this.units.delete(u.id); const c = this.cages.get(u.p); if (c && !c.dead) try { c.call('__gone', u.id, 5); } catch (e) { void e; }
+    this.units.delete(u.id); if (!u.T.dyn && !u.born) { this.cv++; this.mv++; } const c = this.cages.get(u.p); if (c && !c.dead) try { c.call('__gone', u.id, 5); } catch (e) { void e; }
   }
-  free(x, z) { const c = ci(x, z); return !this.moat[c] && this.wall[c] <= 0 && !this.solid[c]; }
+  free(x, z, lv) { const c = ci(x, z, lv); return !!this.real[c] && !this.moat[c] && this.wall[c] <= 0 && !this.solid[c]; }
   place(m, T, p) {
-    const h = this.ground(m), Y = this.reach(T), one = (q) => (Array.isArray(q) && Number.isFinite(Number(q[0])) && Number.isFinite(Number(q[1])) ? [h[0] + clamp(Number(q[0]), -Y, Y), h[1] + clamp(Number(q[1]), -Y, Y)] : null);
+    const h = this.ground(m), Y = this.reach(T), one = (q) => (Array.isArray(q) && Number.isFinite(Number(q[0])) && Number.isFinite(Number(q[1])) ? [h[0] + clamp(Number(q[0]), -Y, Y), h[1] + clamp(Number(q[1]), -Y, Y), lev(q[2], T.lv)] : null);
     const list = Array.isArray(T.at) && Array.isArray(T.at[0]) ? T.at.map(one).filter(Boolean) : null, at = list && list.length ? null : one(T.at), src = T.from && [...this.units.values()].find((u) => u.m === m.id && u.T.kind === T.from);
     for (let i = 0; i < T.count; i++) {
-      let b = list && list.length ? list[i % list.length] : at; const loose = !b || i >= (list && list.length ? list.length : 1); if (!b) b = src ? [src.x, src.z + src.T.ext + 1.5] : [h[0], h[1] + 5]; let x = b[0], z = b[1];
-      for (let k = 0; k < 60; k++) { if (k || loose) { const s = (loose ? T.spread : 0) + k * .12; x = clamp(b[0] + (this.rand() - .5) * 2 * s, h[0] - Y, h[0] + Y); z = clamp(b[1] + (this.rand() - .5) * 2 * s, h[1] - Y, h[1] + Y); } if (T.solid ? this.roomy(x, z, T.ext, h) : T.flies || (!k && !loose && !T.speed && !T.item) || this.free(x, z)) break; } const u = this.put(T, p, x, z, m); if (u && !loose) { if (!T.speed && !T.item) u.a = 0; if (Math.hypot(u.x - b[0], u.z - b[1]) > 1.5) u.asked = [Math.round(b[0]), Math.round(b[1])]; }
+      let b = list && list.length ? list[i % list.length] : at; const loose = !b || i >= (list && list.length ? list.length : 1); if (!b) b = src ? [src.x, src.z + src.T.ext + 1.5, src.lv] : [h[0], h[1] + 5, T.lv]; let x = b[0], z = b[1]; const lv = b[2];
+      for (let k = 0; k < 60; k++) { if (k || loose) { const s = (loose ? T.spread : 0) + k * .12; x = clamp(b[0] + (this.rand() - .5) * 2 * s, h[0] - Y, h[0] + Y); z = clamp(b[1] + (this.rand() - .5) * 2 * s, h[1] - Y, h[1] + Y); } if (T.flies || (!k && !loose && !T.speed && !T.item && (T.soft || !T.solid)) || (T.solid ? this.roomy(x, z, T.ext, h, lv) && (!lv || k > 44 || !!this.real[ci(x, z, lv)]) : this.free(x, z, lv))) break; } const u = this.put(T, p, x, z, m, lv); if (u && !loose) { if (!T.speed && !T.item) u.a = 0; if (Math.hypot(u.x - b[0], u.z - b[1]) > 1.5) u.asked = [Math.round(b[0]), Math.round(b[1])]; }
     }
   }
   // how far from the middle of the yard a thing may stand so that its walls stay inside the yard
   reach(T) { return T.solid ? Math.max(1, L.YARD + .5 - Math.min(T.ext, 10) * .9) : L.YARD; }
-  roomy(x, z, e, h) { e = Math.min(e, 10) * .9; if (Math.abs(x - h[0]) < e + 1.3 && Math.abs(z - h[1]) < e + 1.3) return false; for (let q = Math.floor(z - e); q < z + e; q++) for (let p = Math.floor(x - e); p < x + e; p++) if (p < 0 || q < 0 || p >= W || q >= H || this.solid[q * W + p]) return false; return true; }
+  roomy(x, z, e, h, lv) { e = Math.min(e, 10) * .9; const B = base(lv); if (Math.abs(x - h[0]) < e + 1.3 && Math.abs(z - h[1]) < e + 1.3) return false; for (let q = Math.floor(z - e); q < z + e; q++) for (let p = Math.floor(x - e); p < x + e; p++) if (p < 0 || q < 0 || p >= W || q >= H || this.solid[B + q * W + p]) return false; return true; }
 
   // ---------- hide and find ----------
   trace(T) { const m = (this.now() - T.since) / 60000; return clamp(L.TRACE.start - (L.TRACE.start - L.TRACE.end) * m / L.TRACE.minutes, L.TRACE.end, L.TRACE.start); }
   worth(T) { return T.state === 'hidden' ? Math.round(Math.min(L.VALUE.max, T.value + L.VALUE.start + (this.now() - T.since) / 60000 * L.VALUE.perMin)) : Math.round(T.value); }
-  where(T) { if (T.state === 'hidden' && T.in) { const u = this.units.get(T.in); if (u) return [u.x, u.z]; } return [T.x, T.z]; }
+  where(T) { if (T.state === 'hidden' && T.in) { const u = this.units.get(T.in); if (u) return [u.x, u.z, u.lv]; } return [T.x, T.z, T.lv || 0]; }
+  // is this floor joined to the stairs in the middle of its world, so that anybody can walk to it
+  joined(x, z, lv) {
+    if (!lv) return true; const B = base(lv), q = this.plotAt(x, z), s = ci(x, z); if (!this.real[B + s]) return false; const seen = new Set([s]), l = [s];
+    while (l.length) { const c = l.pop(), cx = c % W, cz = (c / W) | 0; if (Math.abs(cx - q.x) <= 1 && Math.abs(cz - q.z) <= 1) return true; for (const d of [1, -1, W, -W]) { const m = c + d; if (m < 0 || m >= N || seen.has(m) || !this.real[B + m] || Math.abs((m % W) - cx) > 1) continue; seen.add(m); l.push(m); } } return false;
+  }
+  // a treasure above or below the ground stays where people can walk to it: when its floor is gone, it comes out onto the ground
+  vet() { for (const p of this.players.values()) { const T = p.treasure; if (!T || T.state !== 'hidden') continue; const q = this.where(T), u = T.in && this.units.get(T.in); if (!q[2] || (u && u.T.speed) || this.joined(q[0], q[1], q[2])) continue; T.in = 0; T.x = q[0]; T.z = q[1]; T.lv = 0; this.surface(p, 'the floor that led to it is gone'); } }
   hide(p, o) {
     const T = p.treasure; if (!T) return { error: 'Guests have no treasure. Join first.' }; if (T.state !== 'safe' && T.state !== 'hidden') return { error: 'Your treasure is not at home now, its state is: ' + T.state + '. Bring it back or wait.' };
-    let x, z, into = 0;
+    let x, z, into = 0, lv = lev(o.level, 0);
     if (o.in) {
       const u = this.units.get(Number(o.in)); if (!u || (u.p !== p.id && !u.T.keeps) || u.T.item || u.hero) return { error: 'You can hide it inside your own thing, or inside a thing of somebody else that keeps treasures (keeps: true).' };
-      into = u.id; x = u.x; z = u.z; if (u.p !== p.id) this.inbox(this.players.get(u.p), 'guest_treasure', { who: p.name, thing: u.T.name });
+      into = u.id; x = u.x; z = u.z; lv = u.lv; if (lv && !u.T.speed && !this.joined(x, z, lv)) return { error: 'That thing stands where nobody can walk to it. Lay a floor from it to the stairs in the middle of the world first.' }; if (u.p !== p.id) this.inbox(this.players.get(u.p), 'guest_treasure', { who: p.name, thing: u.T.name });
     } else {
       const q = pt([o.x, o.z]); if (!q) return { error: `Say where: x and z in world coordinates (0 to ${W}), or in: id of a thing.` }; [x, z] = q;
-      if (!this.free(x, z)) return { error: 'That spot is taken by a wall, water or a building. Choose a free cell.' }; if (d2(x, z, L.WELL[0], L.WELL[1]) < 7) return { error: 'Too close to the well: everybody starts there. Choose a spot farther than 7 cells from it.' };
+      if (!this.free(x, z, lv)) return { error: lv ? `There is no free floor at that spot on level ${lv}. Above and below the ground a treasure lies only on a floor: build one first with build: [{ floor: '#8a8f99', from: [0, 0], to: [6, 0], level: ${lv} }].` : 'That spot is taken by a wall, water or a building. Choose a free cell.' };
+      if (lv && !this.joined(x, z, lv)) return { error: `Nobody can walk to that spot: its floor is not joined to the stairs in the middle of the world. Lay the floor all the way from the middle of the yard (0,0) on level ${lv}.` }; if (!lv && d2(x, z, L.WELL[0], L.WELL[1]) < 7) return { error: 'Too close to the well: everybody starts there. Choose a spot farther than 7 cells from it.' };
     }
     if (o.name) T.name = text(o.name, 30) || T.name; const lk = looks(o.look, 60); if (lk.length) T.look = lk;
-    if (T.state === 'hidden') T.value = Math.floor(this.worth(T) / 2); T.state = 'hidden'; T.x = x; T.z = z; T.in = into; T.since = this.now(); const a = this.rand() * 6.28, q = this.rand() * .75; T.off = [Math.cos(a) * q, Math.sin(a) * q];
+    if (T.state === 'hidden') T.value = Math.floor(this.worth(T) / 2); T.state = 'hidden'; T.x = x; T.z = z; T.lv = lv; T.in = into; T.since = this.now(); const a = this.rand() * 6.28, q = this.rand() * .75; T.off = [Math.cos(a) * q, Math.sin(a) * q];
     this.mv++; this.news('hide', { p: p.id, who: p.name, what: T.name }); return { ok: true, circle: this.circle(p) };
   }
-  circle(p) { const T = p.treasure, r = this.trace(T), q = this.where(T); return { p: p.id, what: T.name, who: p.name, x: f1(q[0] + T.off[0] * r), z: f1(q[1] + T.off[1] * r), r: f1(r), worth: this.worth(T) }; }
+  circle(p) { const T = p.treasure, r = this.trace(T), q = this.where(T); return { p: p.id, what: T.name, who: p.name, x: f1(q[0] + T.off[0] * r), z: f1(q[1] + T.off[1] * r), r: f1(r), level: q[2], worth: this.worth(T) }; }
   cash(p) { const T = p.treasure; if (!T || T.state !== 'hidden') return { error: 'Your treasure is not hidden now, there is nothing to dig up.' }; const v = this.worth(T); p.coins += v; p.kept++; this.safe(p); T.value = 0; this.news('cash', { p: p.id, who: p.name, what: T.name, coins: v }); return { ok: true, got: v, coins: p.coins }; }
-  safe(p) { const T = p.treasure; T.state = 'safe'; T.in = 0; T.hand = 0; [T.x, T.z] = this.home(p); this.mv++; }
-  open(p, x, z) { const T = p.treasure; T.value = this.worth(T); T.x = x; T.z = z; T.in = 0; T.hand = 0; T.state = 'ground'; T.loose = this.t + L.LOOSE; this.mv++; }
-  surface(p, why) { const q = this.where(p.treasure); this.open(p, q[0], q[1]); this.news('open', { p: p.id, who: p.name, what: p.treasure.name, x: f1(q[0]), z: f1(q[1]) }); this.inbox(p, 'open', { what: p.treasure.name, why, x: Math.round(q[0]), z: Math.round(q[1]) }); }
+  safe(p) { const T = p.treasure; T.state = 'safe'; T.in = 0; T.hand = 0; T.lv = 0; [T.x, T.z] = this.home(p); this.mv++; }
+  open(p, x, z, lv) { const T = p.treasure; T.value = this.worth(T); T.x = x; T.z = z; T.lv = lv && this.real[ci(x, z, lv)] ? lv : 0; T.in = 0; T.hand = 0; T.state = 'ground'; T.loose = this.t + L.LOOSE; this.mv++; }
+  surface(p, why) { const q = this.where(p.treasure); this.open(p, q[0], q[1], q[2]); this.news('open', { p: p.id, who: p.name, what: p.treasure.name, x: f1(q[0]), z: f1(q[1]) }); this.inbox(p, 'open', { what: p.treasure.name, why, x: Math.round(q[0]), z: Math.round(q[1]) }); }
   dig(u) { // one look under the ground: found, or warmer and colder
-    let best = 1e9, bp = null; for (const p of this.players.values()) { const T = p.treasure; if (!T || T.state !== 'hidden' || p.id === u.p) continue; const q = this.where(T), k = T.in && this.units.get(T.in), d = d2(q[0], q[1], u.x, u.z) - (k ? k.T.ext * .8 : 0); if (d < best) { best = d; bp = p; } }
+    let best = 1e9, bp = null; for (const p of this.players.values()) { const T = p.treasure; if (!T || T.state !== 'hidden' || p.id === u.p) continue; const q = this.where(T), k = T.in && this.units.get(T.in); if (q[2] !== u.lv) continue; const d = d2(q[0], q[1], u.x, u.z) - (k ? k.T.ext * .8 : 0); if (d < best) { best = d; bp = p; } }
     const me = this.players.get(u.p), real = best; if (bp && best < L.DIG.found && !u.carry) {
       const T = bp.treasure; T.value = this.worth(T); T.state = 'hand'; T.hand = u.id; T.in = 0; u.carry = -1; u.loot = bp.id; this.mv++; u.last = 'found';
       this.news('found', { p: u.p, who: me.name, by: u.T.name, hero: !!u.hero, owner: bp.name, what: T.name, x: f1(u.x), z: f1(u.z), coins: Math.round(T.value) }); this.inbox(bp, 'found', { who: me.name, by: u.T.name, what: T.name }); return 'found';
     }
     if (u.fog > this.rand()) best = this.rand() * 20;
-    for (const q of this.units.values()) if (!q.out && q.T.field && q.T.field.fake && q.p !== u.p) { const d = d2(q.x, q.z, u.x, u.z); if (d < q.T.field.r) best = Math.min(best, d * .6 + 1.8); }
+    for (const q of this.units.values()) if (!q.out && q.T.field && q.T.field.fake && q.p !== u.p && q.lv === u.lv) { const d = d2(q.x, q.z, u.x, u.z); if (d < q.T.field.r) best = Math.min(best, d * .6 + 1.8); }
     const a = best < L.DIG.hot ? 'hot' : best < L.DIG.warm ? 'warm' : best < L.DIG.cool ? 'cool' : 'cold'; u.last = a; this.ev('dig', { id: u.id, x: f1(u.x), z: f1(u.z), a });
     if (bp && real < L.DIG.warm) this.inbox(bp, 'near', { who: me.name, by: u.T.name, cells: Math.round(real) }); return a;
   }
   letGo(u) {
-    if (u.carry === -1) { const p = this.players.get(u.loot); if (p && p.treasure && p.treasure.hand === u.id) { this.open(p, u.x, u.z); this.news('fell', { p: u.p, who: (this.players.get(u.p) || {}).name || '', owner: p.name, what: p.treasure.name, x: f1(u.x), z: f1(u.z) }); } } else if (u.carry) { const i = this.units.get(u.carry); if (i) { i.by = 0; i.x = u.x; i.z = u.z; } } u.carry = 0; u.loot = '';
+    if (u.carry === -1) { const p = this.players.get(u.loot); if (p && p.treasure && p.treasure.hand === u.id) { this.open(p, u.x, u.z, u.lv); this.news('fell', { p: u.p, who: (this.players.get(u.p) || {}).name || '', owner: p.name, what: p.treasure.name, x: f1(u.x), z: f1(u.z) }); } } else if (u.carry) { const i = this.units.get(u.carry); if (i) { i.by = 0; i.x = u.x; i.z = u.z; i.lv = u.lv; } } u.carry = 0; u.loot = '';
   }
   arrive(u) {
     const me = this.players.get(u.p), own = this.players.get(u.loot); u.carry = 0; u.loot = ''; if (!own) return; const T = own.treasure, v = Math.max(1, Math.round(T.value)); this.safe(own); T.value = 0;
@@ -182,93 +208,110 @@ class World {
   }
 
   // ---------- moving ----------
-  pass(c, u) { if (this.moat[c] || this.wall[c] > 0) return false; const s = this.solid[c]; if (!s || s === u.id) return true; const q = this.units.get(s); return !q || q.out > 0 || (q.T.gate && this.friendly(u.p, q.p)); }
-  clear(u, x1, z1) { const l = d2(u.x, u.z, x1, z1), n = Math.ceil(l * 2); for (let i = 1; i <= n; i++) { const x = u.x + (x1 - u.x) * i / n, z = u.z + (z1 - u.z) * i / n; if (!this.pass(ci(x, z), u)) return [Math.floor(x) + .5, Math.floor(z) + .5]; } return null; }
+  // a building without strength stops nobody but its owner and the owner's friends, who walk around it: what is free can not shut the way
+  pass(c, u) { if (!this.real[c] || this.moat[c] || this.wall[c] > 0) return false; const s = this.solid[c]; if (!s || s === u.id) return true; const q = this.units.get(s); return !q || q.out > 0 || (q.T.soft ? !this.friendly(u.p, q.p) : q.T.gate && this.friendly(u.p, q.p)); }
+  clear(u, x1, z1) { const l = d2(u.x, u.z, x1, z1), n = Math.ceil(l * 2); for (let i = 1; i <= n; i++) { const x = u.x + (x1 - u.x) * i / n, z = u.z + (z1 - u.z) * i / n; if (!this.pass(ci(x, z, u.lv), u)) return [Math.floor(x) + .5, Math.floor(z) + .5]; } return null; }
   seek(u, gx, gz) { // A* with a budget; ends at the closest reachable cell when the goal is shut off
-    const goal = ci(gx, gz), s = ci(u.x, u.z), run = ++this.run, g = this.g, mark = this.mark, prev = this.prev, heap = [], X = goal % W, Z = (goal / W) | 0;
+    const B = base(u.lv), goal = ci(gx, gz), s = ci(u.x, u.z), run = ++this.run, g = this.g, mark = this.mark, prev = this.prev, heap = [], X = goal % W, Z = (goal / W) | 0;
     const hh = (c) => { const x = Math.abs(c % W - X), z = Math.abs(((c / W) | 0) - Z); return (x + z) - .586 * Math.min(x, z); };
     const push = (c, f) => { const e = [f, c]; let i = heap.length; heap.push(e); while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= f) break; heap[i] = heap[p]; i = p; } heap[i] = e; };
     const pop = () => { const r = heap[0], l = heap.pop(); if (heap.length) { let i = 0; for (;;) { let k = 2 * i + 1; if (k >= heap.length) break; if (k + 1 < heap.length && heap[k + 1][0] < heap[k][0]) k++; if (heap[k][0] >= l[0]) break; heap[i] = heap[k]; i = k; } heap[i] = l; } return r; };
     g[s] = 0; mark[s] = run; prev[s] = -1; push(s, hh(s)); let best = s, bh = hh(s), n = 0;
     while (heap.length && n++ < 5200) {
       const [f, c] = pop(), h = hh(c); if (f > g[c] + h + .01) continue; if (h < bh) { bh = h; best = c; } if (c === goal) break; const x = c % W, z = (c / W) | 0;
-      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dz) continue; const nx = x + dx, nz = z + dz; if (nx < 1 || nz < 1 || nx >= W - 1 || nz >= H - 1) continue; const m = nz * W + nx; if (!this.pass(m, u) || (dx && dz && (!this.pass(z * W + nx, u) || !this.pass(nz * W + x, u)))) continue; const q = g[c] + (dx && dz ? 1.414 : 1); if (mark[m] === run && g[m] <= q) continue; g[m] = q; mark[m] = run; prev[m] = c; push(m, q + hh(m)); }
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dz) continue; const nx = x + dx, nz = z + dz; if (nx < 1 || nz < 1 || nx >= W - 1 || nz >= H - 1) continue; const m = nz * W + nx; if (!this.pass(B + m, u) || (dx && dz && (!this.pass(B + z * W + nx, u) || !this.pass(B + nz * W + x, u)))) continue; const q = g[c] + (dx && dz ? 1.414 : 1); if (mark[m] === run && g[m] <= q) continue; g[m] = q; mark[m] = run; prev[m] = c; push(m, q + hh(m)); }
     }
     const path = []; for (let c = best; c !== -1 && c !== s; c = prev[c]) path.push([(c % W) + .5, ((c / W) | 0) + .5]); path.reverse(); u.path = path; u.pathAt = this.t; u.goal = [gx, gz]; u.shut = best !== goal;
   }
   walk(u, gx, gz, sp) {
     let left = sp * DT; u.sp = 0; if (left <= 0) return; const l = d2(u.x, u.z, gx, gz);
-    if (u.T.flies || u.lift) { if (l < .2) return; u.path = null; u.blocked = null; const s = Math.min(left, l); this.turn(u, gx, gz); u.x += (gx - u.x) / l * s; u.z += (gz - u.z) / l * s; u.sp = sp; return; }
+    if ((u.T.flies || u.lift) && u.lv >= 0) { if (l < .2) return; u.path = null; u.blocked = null; const s = Math.min(left, l); this.turn(u, gx, gz); u.x += (gx - u.x) / l * s; u.z += (gz - u.z) / l * s; u.sp = sp; return; }
     if (l < .25) { u.blocked = null; return; } let way = null; const bar = l < 40 ? this.clear(u, gx, gz) : true;
     if (bar) { const age = this.t - u.pathAt; if ((!u.path || !u.goal || d2(u.goal[0], u.goal[1], gx, gz) > 2.5 || age > (u.shut ? 4 : 8)) && this.budget > 0 && age > .7) { this.budget--; this.seek(u, gx, gz); } way = u.path; u.blocked = way && u.shut ? this.ahead(u, gx, gz) : null; } else { u.path = null; u.blocked = null; u.shut = false; }
     while (left > .01) {
       let tx = gx, tz = gz; if (way) { while (way.length && d2(u.x, u.z, way[0][0], way[0][1]) < .35) way.shift(); if (way.length) [tx, tz] = way[0]; else if (u.shut) return; }
-      const q = d2(u.x, u.z, tx, tz); if (q < .05) return; const s = Math.min(left, q, .5), nx = u.x + (tx - u.x) / q * s, nz = u.z + (tz - u.z) / q * s, here = this.pass(ci(u.x, u.z), u); this.turn(u, tx, tz);
-      if (this.pass(ci(nx, nz), u) || !here) { u.x = clamp(nx, 1.5, W - 1.5); u.z = clamp(nz, 1.5, H - 1.5); } else if (Math.abs(nx - u.x) > .02 && this.pass(ci(nx, u.z), u)) u.x = nx; else if (Math.abs(nz - u.z) > .02 && this.pass(ci(u.x, nz), u)) u.z = nz; else { u.path = null; if (!u.blocked) u.blocked = [Math.floor(nx) + .5, Math.floor(nz) + .5]; return; }
+      const q = d2(u.x, u.z, tx, tz); if (q < .05) return; const s = Math.min(left, q, .5), nx = u.x + (tx - u.x) / q * s, nz = u.z + (tz - u.z) / q * s, here = this.pass(ci(u.x, u.z, u.lv), u); this.turn(u, tx, tz);
+      if (this.pass(ci(nx, nz, u.lv), u) || !here) { u.x = clamp(nx, 1.5, W - 1.5); u.z = clamp(nz, 1.5, H - 1.5); } else if (Math.abs(nx - u.x) > .02 && this.pass(ci(nx, u.z, u.lv), u)) u.x = nx; else if (Math.abs(nz - u.z) > .02 && this.pass(ci(u.x, nz, u.lv), u)) u.z = nz; else { u.path = null; if (!u.blocked) u.blocked = [Math.floor(nx) + .5, Math.floor(nz) + .5]; return; }
       u.sp = sp; left -= s;
     }
   }
-  ahead(u, gx, gz) { const e = u.path.length ? u.path[u.path.length - 1] : [u.x, u.z]; return this.clear({ x: e[0], z: e[1], id: u.id, p: u.p }, gx, gz); }
+  ahead(u, gx, gz) { const e = u.path.length ? u.path[u.path.length - 1] : [u.x, u.z]; return this.clear({ x: e[0], z: e[1], lv: u.lv, id: u.id, p: u.p }, gx, gz); }
+  plotAt(x, z) { return this.plots[clamp(Math.floor(z / L.PLOT), 0, COLS - 1) * COLS + clamp(Math.floor(x / L.PLOT), 0, COLS - 1)]; }
+  // the way to another level: walkers and people climb the stairs in the middle of a world, a level in RISE seconds; flyers rise anywhere above the ground
+  route(u, gx, gz, glv, sp) {
+    if (glv === undefined) glv = u.lv; const fly = u.T.flies && u.lv >= 0 && glv >= 0, here = this.plotAt(u.x, u.z), there = this.plotAt(gx, gz);
+    // on its own level a thing just walks; the sky and the underground of two worlds are joined only over the ground
+    if (glv === u.lv && (fly || !u.lv || here === there)) { u.rise = 0; return this.walk(u, gx, gz, sp); }
+    const q = u.lv ? here : there, sx = q.x + .5, sz = q.z + .5;
+    if (!fly && d2(u.x, u.z, sx, sz) > 1.2) { u.rise = 0; return this.walk(u, sx, sz, sp); } if (fly) this.walk(u, gx, gz, sp); else { u.sp = 0; u.path = null; }
+    if (!u.rise) u.rise = this.t + L.RISE; if (this.t < u.rise) return; const to = !fly && u.lv && here !== there ? 0 : glv; this.shift(u, u.lv + Math.sign(to - u.lv));
+  }
   turn(u, x, z) { const w = Math.atan2(x - u.x, z - u.z), d = Math.atan2(Math.sin(w - u.a), Math.cos(w - u.a)); u.a += clamp(d, -2, 2); }
 
   // ---------- strength ----------
   hurt(u, n, by) {
-    if (u.out || n <= 0 || u.T.item || (by && !this.fight(by, u))) return; if (by && this.t - (by.hitAt || -9) > 2) { by.hitAt = this.t; this.event(u.land, 'hit', by, { what: u.T.name }); } u.hp -= n; u.hurtAt = this.t; if (u.hp > 0) return; u.hp = 0; u.out = this.t + (u.hero ? 12 : u.T.speed ? L.MEND : L.MEND * 2); if (u.carry) this.letGo(u); this.ev('out', { id: u.id, by: by ? by.id : 0, x: f1(u.x), z: f1(u.z) });
+    if (u.out || n <= 0 || u.T.item || u.T.soft || (by && !this.fight(by, u))) return; if (by && this.t - (by.hitAt || -9) > 2) { by.hitAt = this.t; this.event(u.land, 'hit', by, { what: u.T.name }); } u.hp -= n; u.hurtAt = this.t; if (u.hp > 0) return; u.hp = 0; u.out = this.t + (u.hero ? 12 : u.T.speed ? L.MEND : L.MEND * 2); if (u.carry) this.letGo(u); if (!u.T.dyn && !u.born) { this.cv++; this.mv++; } this.ev('out', { id: u.id, by: by ? by.id : 0, x: f1(u.x), z: f1(u.z) });
     for (const p of this.players.values()) if (p.treasure && p.treasure.state === 'hidden' && p.treasure.in === u.id) this.surface(p, u.T.name + ' was knocked out');
     const me = this.players.get(u.p), he = by && this.players.get(by.p); if (me && he && me !== he) this.inbox(me, 'out', { what: u.hero ? 'your person' : u.T.name, who: he.name, by: by.T.name }); if (u.hero) u.queue = [];
   }
-  harm(c, n, by) { const q = this.cellOf.get(c); if (!(this.wall[c] > 0) || !q || n <= 0) return; this.wall[c] -= n; if (this.wall[c] > 0) return; this.wall[c] = 0; q.back = this.t + L.HEAL_WALL; this.mv++; this.ev('crash', { x: (c % W) + .5, z: ((c / W) | 0) + .5 }); const m = this.moves.get(q.m), me = m && this.players.get(m.p); if (me && by && by.p !== me.id) this.inbox(me, 'wall', { who: this.players.get(by.p).name, by: by.T.name }); }
+  harm(c, n, by) { const q = this.cellOf.get(c); if (!(this.wall[c] > 0) || !q || n <= 0) return; this.wall[c] -= n; if (this.wall[c] > 0) return; this.wall[c] = 0; q.back = this.t + L.HEAL_WALL; this.cv++; this.mv++; this.ev('crash', { x: (c % W) + .5, z: (((c % N) / W) | 0) + .5, l: lvOf(c) }); const m = this.moves.get(q.m), me = m && this.players.get(m.p); if (me && by && by.p !== me.id) this.inbox(me, 'wall', { who: this.players.get(by.p).name, by: by.T.name }); }
   peace(x, z) { return d2(x, z, L.WELL[0], L.WELL[1]) < L.PEACE; }
   find(q) { const id = typeof q === 'number' ? q : q && typeof q === 'object' ? Number(q.id) : NaN, u = this.units.get(id); return u && !u.out ? u : null; }
 
   // ---------- one tick ----------
   step() {
     const T0 = performance.now(); this.t += DT; this.tick++; this.budget = 7; const us = [...this.units.values()];
-    if (this.tick % 3 === 0) this.fields(us); if (this.tick % 5 === 0) this.upkeep(us); if (this.laws.size) this.cross(us); else if (this.tick % 5 === 0) for (const u of us) if (u.T.speed) u.land = this.ownerAt(u.x, u.z); if (this.tick % 2 === 0) { const t1 = performance.now(); this.think(us); this.answer(); this.cost.think += performance.now() - t1; }
+    if (this.tick % 3 === 0) this.fields(us); if (this.tick % 5 === 0) this.upkeep(us); if (this.laws.size) this.cross(us); else if (this.tick % 5 === 0) for (const u of us) if (u.T.speed) u.land = this.ownerAt(u.x, u.z); const every = this.heavy > 160 ? 8 : this.heavy > 80 ? 4 : 2; if (this.tick % 2 === 0) { const t1 = performance.now(); if (this.tick % every === 0) { this.think(us, every); this.heavy = (this.heavy || 0) * .8 + (performance.now() - t1) * .2; } this.answer(); this.cost.think += performance.now() - t1; }
     for (const u of us) {
       if (!this.units.has(u.id)) continue; if (u.out) { if (this.t > u.out) this.mend(u); continue; }
-      if (u.T.item) { if (u.by) { const q = this.units.get(u.by); if (q && q.carry === u.id) { u.x = q.x; u.z = q.z; } else u.by = 0; } continue; } if (u.T.speed) this.act(u);
+      if (u.T.item) { if (u.by) { const q = this.units.get(u.by); if (q && q.carry === u.id) { u.x = q.x; u.z = q.z; u.lv = q.lv; } else u.by = 0; } continue; } if (u.T.speed) this.act(u);
     }
     for (let i = this.shots.length; i--;) if (this.t >= this.shots[i].at) this.land(this.shots.splice(i, 1)[0], us); this.cost.step += performance.now() - T0;
   }
   land(s, us) {
     const by = s.by; if (s.cell >= 0) this.harm(s.cell, s.S.power, by);
-    if (s.S.splash) { for (const e of us) if (!e.out && !this.friendly(e.p, by.p) && !e.calm && !this.peace(e.x, e.z)) { const d = Math.max(0, d2(e.x, e.z, s.x, s.z) - e.T.ext * .5); if (d < s.S.splash) this.hurt(e, s.S.power * (1 - d / s.S.splash * .6), by); } const q = Math.ceil(s.S.splash); for (let z = -q; z <= q; z++) for (let x = -q; x <= q; x++) if (Math.hypot(x, z) < s.S.splash) { const c = ci(s.x + x, s.z + z), o = this.cellOf.get(c), m = o && this.moves.get(o.m); if (!m || m.p !== by.p) this.harm(c, s.S.power * .5, by); } this.ev('boom', { x: f1(s.x), z: f1(s.z), r: s.S.splash }); } else if (s.to && s.cell < 0) { const e = this.units.get(s.to); if (e && !e.out && d2(e.x, e.z, s.x, s.z) < 1.6 + e.T.ext && !this.peace(e.x, e.z) && !e.calm) this.hurt(e, s.S.power, by); }
+    if (s.S.splash) { for (const e of us) if (!e.out && e.lv === s.lv && !this.friendly(e.p, by.p) && !e.calm && !this.peace(e.x, e.z)) { const d = Math.max(0, d2(e.x, e.z, s.x, s.z) - e.T.ext * .5); if (d < s.S.splash) this.hurt(e, s.S.power * (1 - d / s.S.splash * .6), by); } const q = Math.ceil(s.S.splash); for (let z = -q; z <= q; z++) for (let x = -q; x <= q; x++) if (Math.hypot(x, z) < s.S.splash) { const c = ci(s.x + x, s.z + z, s.lv), o = this.cellOf.get(c), m = o && this.moves.get(o.m); if (!m || m.p !== by.p) this.harm(c, s.S.power * .5, by); } this.ev('boom', { x: f1(s.x), z: f1(s.z), r: s.S.splash, l: s.lv }); } else if (s.to && s.cell < 0) { const e = this.units.get(s.to); if (e && !e.out && e.lv === s.lv && d2(e.x, e.z, s.x, s.z) < 1.6 + e.T.ext && !this.peace(e.x, e.z) && !e.calm) this.hurt(e, s.S.power, by); }
   }
   mend(u) {
-    const src = u.T.from && [...this.units.values()].find((q) => q.m === u.m && q.T.kind === u.T.from); if (src && src.out) { u.out = this.t + 5; return; } u.out = 0; u.hp = u.T.hp; u.path = null;
-    if (u.hero) { const h = this.home(this.players.get(u.p)); u.x = h[0] + 1.5; u.z = h[1] + 2; } else if (u.T.speed) [u.x, u.z] = src ? [src.x, src.z + src.T.ext + 1.2] : u.base; this.ev('back', { id: u.id });
+    const src = u.T.from && [...this.units.values()].find((q) => q.m === u.m && q.T.kind === u.T.from); if (src && src.out) { u.out = this.t + 5; return; } u.out = 0; u.hp = u.T.hp; u.path = null; if (!u.T.dyn && !u.born) { this.cv++; this.mv++; }
+    if (u.hero) { const h = this.home(this.players.get(u.p)); u.x = h[0] + 1.5; u.z = h[1] + 2; u.lv = 0; } else if (u.T.speed) { [u.x, u.z] = src ? [src.x, src.z + src.T.ext + 1.2] : u.base; u.lv = src ? src.lv : u.blv; } this.ev('back', { id: u.id });
   }
   fields(us) {
-    const dt = DT * 3; for (const e of us) { e.slow = 0; e.fear = null; e.calm = 0; e.veil = 0; e.fog = 0; e.shown = 0; e.lift = 0; } const src = us.filter((u) => u.T.field && !u.out); for (const u of src) if (u.T.field.calm) for (const e of us) if (d2(u.x, u.z, e.x, e.z) < u.T.field.r) e.calm = 1;
+    const dt = DT * 3; for (const e of us) { e.slow = 0; e.fear = null; e.calm = 0; e.veil = 0; e.fog = 0; e.shown = 0; e.lift = 0; } const src = us.filter((u) => u.T.field && !u.out); for (const u of src) if (u.T.field.calm) for (const e of us) if (e.lv === u.lv && d2(u.x, u.z, e.x, e.z) < u.T.field.r) e.calm = 1;
     for (const u of src) { const f = u.T.field; for (const e of us) {
-      if (e === u || e.out || e.T.item) continue; const d = d2(u.x, u.z, e.x, e.z); if (d > f.r + (e.T.speed ? 0 : e.T.ext * .4)) continue;
+      if (e === u || e.out || e.T.item || e.lv !== u.lv) continue; const d = d2(u.x, u.z, e.x, e.z); if (d > f.r + (e.T.speed ? 0 : e.T.ext * .4)) continue;
       if (f.lift && e.T.speed) e.lift = 1; if (this.friendly(e.p, u.p)) { if (f.heal) e.hp = Math.min(e.T.hp, e.hp + f.heal * dt); if (f.hide) e.veil = Math.max(e.veil, f.hide); if (!f.friends) continue; }
       if (f.muddle) e.fog = Math.max(e.fog, f.muddle); if (f.show) e.shown = 1; if (this.peace(e.x, e.z)) continue; if (f.hurt && !e.calm) this.hurt(e, f.hurt * dt, u); if (!e.T.speed) continue; e.slow = Math.max(e.slow, f.slow);
       if ((f.fear || f.push) && !this.fight(u, e)) continue; if (f.fear) e.fear = [clamp(e.x + (e.x - u.x) / (d || 1) * 9, 2, W - 2), clamp(e.z + (e.z - u.z) / (d || 1) * 9, 2, H - 2)];
-      if (f.push && d > .6) { const nx = clamp(e.x + (e.x - u.x) / d * f.push * dt, 1.5, W - 1.5), nz = clamp(e.z + (e.z - u.z) / d * f.push * dt, 1.5, H - 1.5); if (e.T.flies || this.pass(ci(nx, nz), e)) { e.x = nx; e.z = nz; } }
+      if (f.push && d > .6) { const nx = clamp(e.x + (e.x - u.x) / d * f.push * dt, 1.5, W - 1.5), nz = clamp(e.z + (e.z - u.z) / d * f.push * dt, 1.5, H - 1.5); if ((e.T.flies && e.lv >= 0) || this.pass(ci(nx, nz, e.lv), e)) { e.x = nx; e.z = nz; } }
     } }
   }
   upkeep(us) {
-    for (const [c, q] of this.cellOf) if (q.back && this.t > q.back) { q.back = 0; this.wall[c] = q.hp; this.mv++; }
-    for (const p of this.players.values()) { const T = p.treasure; if (!T) continue; if (T.state === 'ground' && this.t > T.loose) { this.safe(p); T.value = Math.floor(T.value / 2); this.news('home', { p: p.id, who: p.name, what: T.name }); } if (T.state === 'hand') { const u = this.units.get(T.hand); if (!u || u.out || u.carry !== -1 || u.loot !== p.id) this.open(p, T.x, T.z); else { T.x = u.x; T.z = u.z; } } if (T.state === 'hidden' && T.in && !this.units.has(T.in)) T.in = 0; }
-    for (const u of us) { if (u.heard.length) u.heard = u.heard.filter((h) => this.t - h.t < 12); const m = u.T.makes; if (!m || u.out || this.t < u.mk) continue; u.mk = this.t + m.every; let n = 0; for (const q of us) if (q.src === u.id) n++; const K = this.moves.get(u.m), T = K && K.types[m.kind]; if (!T || n >= m.max || this.units.size >= L.MAX_THINGS) continue; for (let k = 0; k < 20; k++) { const a = this.rand() * 6.28, r = u.T.ext + .8 + k * .1, x = u.x + Math.cos(a) * r, z = u.z + Math.sin(a) * r, o = this.players.get(u.p), h = T.solid && this.ground(K), Y = h && this.reach(T); if (h ? Math.abs(x - h[0]) <= Y && Math.abs(z - h[1]) <= Y && this.roomy(x, z, T.ext, h) : this.free(x, z)) { this.put(T, o, x, z, K).src = u.id; break; } } }
+    for (const [c, q] of this.cellOf) if (q.back && this.t > q.back) { q.back = 0; this.wall[c] = q.hp; this.cv++; this.mv++; }
+    for (const p of this.players.values()) { const T = p.treasure; if (!T) continue; if (T.state === 'ground' && this.t > T.loose) { this.safe(p); T.value = Math.floor(T.value / 2); this.news('home', { p: p.id, who: p.name, what: T.name }); } if (T.state === 'hand') { const u = this.units.get(T.hand); if (!u || u.out || u.carry !== -1 || u.loot !== p.id) this.open(p, T.x, T.z, T.lv); else { T.x = u.x; T.z = u.z; T.lv = u.lv; } } if (T.state === 'hidden' && T.in && !this.units.has(T.in)) T.in = 0; }
+    // who has no floor under the feet comes down a level, and up a level from inside the rock; the count of what moves is kept for the limits of the server
+    this.per.clear(); this.alive = 0; if (this.q.size > 4000) this.q.clear(); for (const u of us) { if (!this.units.has(u.id)) continue; if (u.T.dyn || u.born) { this.alive++; this.per.set(u.p, (this.per.get(u.p) || 0) + 1); } if (u.lv && (u.T.speed || u.T.item) && !u.by && !u.out && !(u.lv > 0 && (u.T.flies || u.lift)) && !this.real[ci(u.x, u.z, u.lv)]) { u.lv += u.lv > 0 ? -1 : 1; u.path = null; u.last = 'fell: there is no floor here'; } }
+    for (const u of us) { if (u.heard.length) u.heard = u.heard.filter((h) => this.t - h.t < 12); const m = u.T.makes; if (!m || u.out || this.t < u.mk) continue; u.mk = this.t + m.every; let n = 0; for (const q of us) if (q.src === u.id) n++; const K = this.moves.get(u.m), T = K && K.types[m.kind]; if (!T || n >= m.max || !this.room(u.p)) continue; for (let k = 0; k < 20; k++) { const a = this.rand() * 6.28, r = u.T.ext + .8 + k * .1, x = u.x + Math.cos(a) * r, z = u.z + Math.sin(a) * r, o = this.players.get(u.p), h = T.solid && this.ground(K), Y = h && this.reach(T); if (h ? Math.abs(x - h[0]) <= Y && Math.abs(z - h[1]) <= Y && this.roomy(x, z, T.ext, h, u.lv) : this.free(x, z, u.lv)) { this.born(T, o, x, z, K, u.lv, u); break; } } }
   }
+  room(pid) { return this.units.size < L.MAX_THINGS && this.alive < L.MAX_LIVE && (this.per.get(pid) || 0) < L.MAX_ALIVE; }
+  born(T, o, x, z, m, lv, by) { const k = this.put(T, o, x, z, m, lv); k.src = by.id; k.born = 1; this.alive++; this.per.set(o.id, (this.per.get(o.id) || 0) + 1); return k; }
+  // so that a thousand free things of one player can not fill the air with words and sparks
+  quota(pid, k, max, sec) { const key = pid + k, q = this.q.get(key); if (!q || this.t - q[0] > sec) { this.q.set(key, [this.t, 1]); return true; } return ++q[1] <= max; }
   sees(u, e) {
-    if (e.shown) return true; const d = d2(u.x, u.z, e.x, e.z); if (d > u.T.sight * (this.night ? .7 : 1) * (1 - Math.max(e.T.hide, e.veil)) * (e.carry === -1 ? 1.6 : 1) + e.T.ext) return false; if (u.T.flies || e.T.flies || e.T.ext > 2) return true;
-    const n = Math.ceil(d); for (let i = 1; i < n; i++) if (this.wall[ci(u.x + (e.x - u.x) * i / n, u.z + (e.z - u.z) * i / n)] > 0) return false; return true;
+    if (e.lv !== u.lv) return false; if (e.shown) return true; const d = d2(u.x, u.z, e.x, e.z); if (d > u.T.sight * (this.night ? .7 : 1) * (1 - Math.max(e.T.hide, e.veil)) * (e.carry === -1 ? 1.6 : 1) + e.T.ext) return false; if (u.T.flies || e.T.flies || e.T.ext > 2) return true;
+    const n = Math.ceil(d); for (let i = 1; i < n; i++) if (this.wall[ci(u.x + (e.x - u.x) * i / n, u.z + (e.z - u.z) * i / n, u.lv)] > 0) return false; return true;
   }
   // what the manners see: one shared list of things, and for each thinker which of them it sees
   ask(pid, us, quick) {
     const c = this.cage(pid), P = this.players, me0 = P.get(pid), things = [], idx = new Map(), calls = [];
-    const add = (e) => { let i = idx.get(e.id); if (i === undefined) { i = things.length; idx.set(e.id, i); const o = P.get(e.p), l = e.carry === -1 && P.get(e.loot); things.push({ id: e.id, name: e.T.name, kind: e.T.kind, by: o ? o.name : '', mine: e.p === pid, friend: this.friendly(pid, e.p), person: !!e.hero, x: +e.x.toFixed(2), z: +e.z.toFixed(2), hp: Math.ceil(e.hp), size: e.T.ext, speed: e.T.speed, flies: e.T.flies, item: e.T.item, held: !!e.by, treasure: l ? l.treasure.name : '', carries: e.carry ? e.carry : 0, tags: e.T.tags, keeps: e.T.keeps, gate: e.T.gate }); } return i; };
-    const loot = []; for (const p of P.values()) if (p.treasure && p.treasure.state === 'ground') loot.push({ what: p.treasure.name, owner: p.name, mine: p.id === pid, x: f1(p.treasure.x), z: f1(p.treasure.z) }); if (quick) this.index([...this.units.values()]);
+    const add = (e) => { let i = idx.get(e.id); if (i === undefined) { i = things.length; idx.set(e.id, i); const o = P.get(e.p), l = e.carry === -1 && P.get(e.loot); things.push({ id: e.id, name: e.T.name, kind: e.T.kind, by: o ? o.name : '', mine: e.p === pid, friend: this.friendly(pid, e.p), person: !!e.hero, x: +e.x.toFixed(2), z: +e.z.toFixed(2), level: e.lv, hp: Math.ceil(e.hp), size: e.T.ext, speed: e.T.speed, flies: e.T.flies, item: e.T.item, held: !!e.by, treasure: l ? l.treasure.name : '', carries: e.carry ? e.carry : 0, tags: e.T.tags, keeps: e.T.keeps, gate: e.T.gate }); } return i; };
+    const loot = []; for (const p of P.values()) if (p.treasure && p.treasure.state === 'ground') loot.push({ what: p.treasure.name, owner: p.name, mine: p.id === pid, x: f1(p.treasure.x), z: f1(p.treasure.z), level: p.treasure.lv || 0 }); if (quick) this.index([...this.units.values()]);
     for (const u of us) {
-      const near = []; for (const e of this.grid(u.x, u.z, u.T.sight + 6)) if (e !== u && !e.out && e.by !== u.id && (e.p === pid || this.sees(u, e))) near.push([d2(u.x, u.z, e.x, e.z), e]); near.sort((a, b) => a[0] - b[0]);
+      const near = []; for (const e of this.grid(u.x, u.z, u.T.sight + 6, u.lv)) if (e !== u && !e.out && e.by !== u.id && (e.p === pid || this.sees(u, e))) near.push([d2(u.x, u.z, e.x, e.z), e]); near.sort((a, b) => a[0] - b[0]);
       const w = { heard: u.heard.map((h) => ({ from: h.from, by: h.by, text: h.text, id: h.id })) }; if (u.T.nose) w.scent = this.smell(u); u.heard = [];
-      calls.push({ m: u.m, k: u.T.kind, i: u.id, r: Math.floor(this.rand() * 4e9), w, s: near.slice(0, 24).map((q) => add(q[1])), me: { id: u.id, kind: u.T.kind, name: u.T.name, owner: me0.name, x: +u.x.toFixed(2), z: +u.z.toFixed(2), hp: Math.ceil(u.hp), maxHp: u.T.hp, speed: u.T.speed, base: u.base, home: this.ground(this.moves.get(u.m)), mine: this.home(me0), carries: u.carry, treasure: u.carry === -1, blocked: u.blocked || null, last: u.last, order: u.order, left: (this.moves.get(u.m) || {}).todo || 0, hurt: this.t - (u.hurtAt || -99) < 1.5 } });
+      calls.push({ m: u.m, k: u.T.kind, i: u.id, r: Math.floor(this.rand() * 4e9), w, s: near.slice(0, 24).map((q) => add(q[1])), me: { id: u.id, kind: u.T.kind, name: u.T.name, owner: me0.name, x: +u.x.toFixed(2), z: +u.z.toFixed(2), level: u.lv, hp: Math.ceil(u.hp), maxHp: u.T.hp, speed: u.T.speed, base: u.base, home: this.ground(this.moves.get(u.m)), mine: this.home(me0), carries: u.carry, treasure: u.carry === -1, blocked: u.blocked || null, last: u.last, order: u.order, left: (this.moves.get(u.m) || {}).todo || 0, hurt: this.t - (u.hurtAt || -99) < 1.5 } });
     }
-    const world = { t: f1(this.t), night: this.night, size: [W, H], well: L.WELL, circles: this.circles.filter((q) => q.p !== pid), loot }, t0 = performance.now();
+    const world = { t: f1(this.t), night: this.night, size: [W, H], levels: LV, well: L.WELL, circles: this.circles.filter((q) => q.p !== pid), loot }, t0 = performance.now();
     try { const r = JSON.parse(c.call('__think', JSON.stringify({ world, things, calls }), quick ? 120 : 40 + us.length * 3)); c.ms = (c.ms || 0) * .95 + (performance.now() - t0) * .05; return Array.isArray(r) ? r : null; } catch (e) {
       if (quick && !e.froze) c.hits++; else this.stumble(c, me0, e); return quick ? [{ error: e.message }] : null;
     }
@@ -282,85 +325,96 @@ class World {
     const o = [], j = (d) => (this.rand() - .5) * (2.4 + d * .5 + u.fog * 14); for (const p of this.players.values()) { const T = p.treasure; if (!T || T.state !== 'hidden' || p.id === u.p) continue; const q = this.where(T), d = d2(q[0], q[1], u.x, u.z); if (d < u.T.nose) o.push({ x: f1(q[0] + j(d)), z: f1(q[1] + j(d)), strong: +(1 - d / u.T.nose).toFixed(2) }); }
     for (const q of this.units.values()) if (!q.out && q.T.field && q.T.field.fake && q.p !== u.p) { const d = d2(q.x, q.z, u.x, u.z); if (d < u.T.nose + q.T.field.r * .5) o.push({ x: f1(q.x + this.rand() * 2 - 1), z: f1(q.z + this.rand() * 2 - 1), strong: +clamp(1 - d / (u.T.nose + 4), .1, 1).toFixed(2) }); } return o.sort((a, b) => b.strong - a.strong).slice(0, 4);
   }
-  index(us) { this.byCell.clear(); for (const u of us) { if (u.out) continue; const k = Math.floor(u.x / 16) + Math.floor(u.z / 16) * 64, l = this.byCell.get(k); if (l) l.push(u); else this.byCell.set(k, [u]); } }
-  *grid(x, z, r) { const a = Math.floor((x - r) / 16), b = Math.floor((x + r) / 16), c = Math.floor((z - r) / 16), d = Math.floor((z + r) / 16); for (let j = Math.max(0, c); j <= d; j++) for (let i = Math.max(0, a); i <= b; i++) { const l = this.byCell.get(i + j * 64); if (l) yield* l; } }
-  think(us) {
-    this.index(us); this.circles = [...this.players.values()].filter((p) => p.treasure && p.treasure.state === 'hidden').map((p) => this.circle(p)).slice(0, 60); const by = new Map(), k = (this.tick / 2) % 3;
-    for (const u of us) if (!u.out && u.m && !u.T.item && u.ph === k && this.players.has(u.p)) { const l = by.get(u.p); if (l) l.push(u); else by.set(u.p, [u]); }
+  index(us) { this.byCell.clear(); for (const u of us) { if (u.out) continue; const k = Math.floor(u.x / 16) + Math.floor(u.z / 16) * 64 + (u.lv + LV) * 4096, l = this.byCell.get(k); if (l) l.push(u); else this.byCell.set(k, [u]); } }
+  *grid(x, z, r, lv) { const a = Math.floor((x - r) / 16), b = Math.floor((x + r) / 16), c = Math.floor((z - r) / 16), d = Math.floor((z + r) / 16), B = ((lv || 0) + LV) * 4096; for (let j = Math.max(0, c); j <= d; j++) for (let i = Math.max(0, a); i <= b; i++) { const l = this.byCell.get(i + j * 64 + B); if (l) yield* l; } }
+  think(us, every) {
+    this.index(us); this.circles = [...this.players.values()].filter((p) => p.treasure && p.treasure.state === 'hidden').map((p) => this.circle(p)).slice(0, 60); const by = new Map(), k = (this.tick / (every || 2)) % 3;
+    for (const u of us) if (!u.out && u.m && u.T.thinks && !u.T.item && u.ph === k && this.players.has(u.p)) { const l = by.get(u.p); if (l) l.push(u); else by.set(u.p, [u]); }
     for (const [pid, l] of by) { const c = this.cage(pid); if (c.rest && this.t < c.rest) continue; const r = this.ask(pid, l); if (!r) continue; l.forEach((u, i) => {
       const a = r[i]; u.act = a && typeof a === 'object' && !a.error ? a : {}; if (a && a.error) { const m = this.moves.get(u.m), s = text(a.error, 160); if (m && m.err !== s) { m.err = s; this.inbox(this.players.get(pid), 'error', { what: u.T.name, text: s, m: m.id }); } return; } if (this.units.has(u.id)) this.once(u);
     }); }
   }
   // things that happen once per thought: hits, shots, words, hands
   once(u) {
-    const a = u.act, T = u.T, o = this.players.get(u.p); if (!o) return; if (a.pose !== undefined) u.pose = typeof a.pose === 'string' && T.poses[a.pose] ? a.pose : ''; if (a.say) this.say(u, a.say); if (a.tell && typeof a.tell === 'object') this.tell(u, a.tell.to, a.tell.text);
-    if (a.fx && this.t - (u.fxAt || -9) > 1) { const f = typeof a.fx === 'object' ? a.fx : { kind: a.fx }; u.fxAt = this.t; this.ev('fx', { id: u.id, k: FX.includes(f.kind) ? f.kind : 'spark', c: color(f.color, '#ffe08a'), r: clamp(num(f.r, 2), .5, 10) }); }
+    const a = u.act, T = u.T, o = this.players.get(u.p); if (!o) return; if (a.pose !== undefined) u.pose = typeof a.pose === 'string' && T.poses[a.pose] ? a.pose : ''; if (a.label !== undefined) u.label = text(a.label, 40); if (a.tint !== undefined) u.tint = color(a.tint, ''); if (a.size !== undefined) u.size = +clamp(num(a.size, 1), .2, 8).toFixed(1); if (a.say) this.say(u, a.say); if (a.tell && typeof a.tell === 'object') this.tell(u, a.tell.to, a.tell.text);
+    if (a.fx && this.t - (u.fxAt || -9) > 1 && this.quota(u.p, 'fx', 30, 2)) { const f = typeof a.fx === 'object' ? a.fx : { kind: a.fx }; u.fxAt = this.t; this.ev('fx', { id: u.id, k: FX.includes(f.kind) ? f.kind : 'spark', c: color(f.color, '#ffe08a'), r: clamp(num(f.r, 2), .5, 10) }); }
     if (a.hit !== undefined && a.hit !== null && T.hit && this.t >= u.cd) this.strike(u, a.hit); if (a.shoot !== undefined && a.shoot !== null && T.shot && this.t >= u.sd) this.fire(u, a.shoot);
-    if (a.give && typeof a.give === 'object') this.give(u, o, a.give); if (a.drop && u.carry) { this.letGo(u); u.noTake = this.t + 3; } if (a.eat && u.carry > 0) { const i = u.carry; u.carry = 0; this.units.delete(i); this.ev('eat', { id: u.id }); } if (a.take && T.carries && !u.carry && this.t > (u.noTake || 0)) this.take(u, a.take);
+    if (a.give && typeof a.give === 'object') this.give(u, o, a.give); if (a.drop && u.carry) { this.letGo(u); u.noTake = this.t + 3; } if (a.eat && u.carry > 0) { const i = u.carry; u.carry = 0; this.units.delete(i); this.ev('eat', { id: u.id }); } if (a.take && T.carries && !u.carry && this.t > (u.noTake || 0)) this.take(u, a.take); if (T.soft && u.m) this.will(u, a);
+  }
+  // a thing without strength is free in the world where its move stands: it jumps to any spot and level there, makes others of its move, and leaves
+  will(u, a) {
+    const m = this.moves.get(u.m); if (!m) return; const h = this.ground(m), X = (v) => clamp(v, h[0] - L.YARD, h[0] + L.YARD + .99), Z = (v) => clamp(v, h[1] - L.YARD, h[1] + L.YARD + .99);
+    if (a.to !== undefined || a.level !== undefined) { const q = a.to !== undefined && a.to !== null ? pt(a.to) : null, lv = lev(q && q[2] !== undefined ? q[2] : a.level, u.lv); if (q || lv !== u.lv) { if (u.T.solid) this.block(u, false); if (q) { u.x = X(q[0]); u.z = Z(q[1]); } u.lv = lv; if (u.T.solid) this.block(u, true); u.path = null; u.blocked = null; u.rise = 0; } }
+    if (a.make && this.t >= (u.mkAt || 0)) { const g = typeof a.make === 'object' ? a.make : { kind: a.make }, K = m.types[String(g.kind)], o = this.players.get(u.p); if (!K || !(K.soft || K.item)) u.last = 'make: there is no such kind without strength in this move'; else if (!this.room(u.p)) u.last = 'make: the server moves no more things of yours now'; else { const q = pt(g.at) || [u.x + (this.rand() - .5) * 2.4, u.z + (this.rand() - .5) * 2.4]; u.mkAt = this.t + .35; this.born(K, o, X(q[0]), Z(q[1]), m, lev(q[2], u.lv), u); } }
+    if (a.gone) this.drop(u);
   }
   strike(u, q) {
-    const T = u.T, e = this.find(q); if (e) { if (e === u || this.friendly(e.p, u.p) || d2(u.x, u.z, e.x, e.z) > T.hit.reach + e.T.ext * .9 + .3) return; if (this.peace(e.x, e.z) || u.calm || e.calm) { u.last = 'peace here'; return; } if (!this.fight(u, e)) { u.last = 'the rules of this world forbid fights'; return; } u.cd = this.t + T.hit.every; this.turn(u, e.x, e.z); this.ev('hit', { id: u.id, to: e.id }); this.hurt(e, T.hit.power, u); u.last = 'hit'; return; }
-    const p = pt(q); if (!p || d2(u.x, u.z, p[0], p[1]) > T.hit.reach + 1.8) return; const c = ci(p[0], p[1]); if (this.wall[c] > 0) { u.cd = this.t + T.hit.every; this.ev('hit', { id: u.id, x: p[0], z: p[1] }); this.harm(c, T.hit.power, u); u.last = 'hit wall'; return; } const b = this.units.get(this.solid[c]); if (b && !this.fight(u, b)) { u.last = 'the rules of this world forbid fights'; return; } if (b && !b.out && !u.calm && !this.friendly(b.p, u.p)) { u.cd = this.t + T.hit.every; this.ev('hit', { id: u.id, to: b.id }); this.hurt(b, T.hit.power, u); u.last = 'hit'; }
+    const T = u.T, e = this.find(q); if (e) { if (e === u || e.lv !== u.lv || this.friendly(e.p, u.p) || d2(u.x, u.z, e.x, e.z) > T.hit.reach + e.T.ext * .9 + .3) return; if (this.peace(e.x, e.z) || u.calm || e.calm) { u.last = 'peace here'; return; } if (!this.fight(u, e)) { u.last = 'the rules of this world forbid fights'; return; } u.cd = this.t + T.hit.every; this.turn(u, e.x, e.z); this.ev('hit', { id: u.id, to: e.id }); this.hurt(e, T.hit.power, u); u.last = 'hit'; return; }
+    const p = pt(q); if (!p || d2(u.x, u.z, p[0], p[1]) > T.hit.reach + 1.8) return; const c = ci(p[0], p[1], u.lv); if (this.wall[c] > 0) { u.cd = this.t + T.hit.every; this.ev('hit', { id: u.id, x: p[0], z: p[1] }); this.harm(c, T.hit.power, u); u.last = 'hit wall'; return; } const b = this.units.get(this.solid[c]); if (b && !this.fight(u, b)) { u.last = 'the rules of this world forbid fights'; return; } if (b && !b.out && !u.calm && !this.friendly(b.p, u.p)) { u.cd = this.t + T.hit.every; this.ev('hit', { id: u.id, to: b.id }); this.hurt(b, T.hit.power, u); u.last = 'hit'; }
   }
   fire(u, q) {
-    const S = u.T.shot, e = this.find(q), p = e ? [e.x, e.z] : pt(q); if (!p || (e && this.friendly(e.p, u.p)) || d2(u.x, u.z, p[0], p[1]) > S.range + 1) return; if (u.calm || this.peace(u.x, u.z)) { u.last = 'peace here'; return; } if (e && !this.fight(u, e)) { u.last = 'the rules of this world forbid fights'; return; }
-    u.sd = this.t + S.every; let [x, z] = p, cell = -1; if (!S.over && !u.T.flies) { const bar = this.wallOn(u, x, z); if (bar) { [x, z] = bar; cell = ci(x, z); } } this.turn(u, x, z); this.shots.push({ at: this.t + d2(u.x, u.z, x, z) / 22, x, z, cell, to: e ? e.id : 0, S, by: u }); this.ev('shot', { id: u.id, x: f1(x), z: f1(z), c: S.color, over: S.over, s: S.splash }); u.last = 'shot';
+    const S = u.T.shot, e = this.find(q), p = e ? [e.x, e.z] : pt(q); if (!p || (e && (e.lv !== u.lv || this.friendly(e.p, u.p))) || d2(u.x, u.z, p[0], p[1]) > S.range + 1) return; if (u.calm || this.peace(u.x, u.z)) { u.last = 'peace here'; return; } if (e && !this.fight(u, e)) { u.last = 'the rules of this world forbid fights'; return; }
+    u.sd = this.t + S.every; let [x, z] = p, cell = -1; if (!S.over && !u.T.flies) { const bar = this.wallOn(u, x, z); if (bar) { [x, z] = bar; cell = ci(x, z, u.lv); } } this.turn(u, x, z); this.shots.push({ at: this.t + d2(u.x, u.z, x, z) / 22, x, z, lv: u.lv, cell, to: e ? e.id : 0, S, by: u }); this.ev('shot', { id: u.id, x: f1(x), z: f1(z), c: S.color, over: S.over, s: S.splash }); u.last = 'shot';
   }
-  wallOn(u, x, z) { const n = Math.ceil(d2(u.x, u.z, x, z) * 2); for (let i = 1; i < n; i++) { const X = u.x + (x - u.x) * i / n, Z = u.z + (z - u.z) * i / n, c = ci(X, Z), q = this.wall[c] > 0 && this.cellOf.get(c); if (q) { const m = this.moves.get(q.m); if (!m || m.p !== u.p) return [X, Z]; } } return null; }
+  wallOn(u, x, z) { const n = Math.ceil(d2(u.x, u.z, x, z) * 2); for (let i = 1; i < n; i++) { const X = u.x + (x - u.x) * i / n, Z = u.z + (z - u.z) * i / n, c = ci(X, Z, u.lv), q = this.wall[c] > 0 && this.cellOf.get(c); if (q) { const m = this.moves.get(q.m); if (!m || m.p !== u.p) return [X, Z]; } } return null; }
   give(u, o, g) {
     const n = Math.floor(num(g.coins, 0)), to = this.who(g.to); if (n > 0 && to && to.id !== o.id && !to.guest && o.coins >= n && this.t - (u.payAt || -99) > 10) { u.payAt = this.t; this.pay(o, to, n, u.T.name); }
-    if (g.item && u.carry > 0) { const e = this.find(g.to), i = this.units.get(u.carry); if (i && e && e.T.carries && !e.carry && d2(u.x, u.z, e.x, e.z) < 2.5 + e.T.ext) { u.carry = 0; e.carry = i.id; i.by = e.id; this.ev('give', { id: u.id, to: e.id }); } }
+    if (g.item && u.carry > 0) { const e = this.find(g.to), i = this.units.get(u.carry); if (i && e && e.T.carries && !e.carry && e.lv === u.lv && d2(u.x, u.z, e.x, e.z) < 2.5 + e.T.ext) { u.carry = 0; e.carry = i.id; i.by = e.id; this.ev('give', { id: u.id, to: e.id }); } }
   }
   pay(o, to, n, by) { o.coins -= n; to.coins += n; this.news('pay', { p: o.id, who: o.name, to: to.name, coins: n, by }); this.inbox(to, 'coins', { who: o.name, by, coins: n }); if (by !== 'the rules of this world') this.event(to.id, 'pay', this.units.get(o.hero), { coins: n }); }
   who(q) { if (q && typeof q === 'object' && q.id) q = Number(q.id); if (typeof q === 'number') { const u = this.units.get(q); return u ? this.players.get(u.p) : null; } const s = String(q || '').toLowerCase(); for (const p of this.players.values()) if (p.name.toLowerCase() === s || p.id === q) return p; return null; }
-  say(u, s) { s = text(s, 80); if (!s || this.t - u.sayAt < 4) return; u.sayAt = this.t; this.ev('say', { id: u.id, text: s, x: Math.round(u.x), z: Math.round(u.z) }); this.event(u.land, 'say', u, { text: s }); const me = this.players.get(u.p); this.said.push({ t: this.t, x: u.x, z: u.z, p: u.p, who: u.T.name, by: me.name, text: s }); if (this.said.length > 160) this.said.splice(0, 60); for (const e of this.units.values()) if (e !== u && !e.T.item && e.heard.length < 6 && d2(e.x, e.z, u.x, u.z) < 12) e.heard.push({ t: this.t, id: u.id, from: u.T.name, by: me.name, text: s }); }
+  say(u, s) { s = text(s, 80); if (!s || this.t - u.sayAt < 4 || !this.quota(u.p, 'say', 24, 4)) return; u.sayAt = this.t; this.ev('say', { id: u.id, text: s, x: Math.round(u.x), z: Math.round(u.z) }); this.event(u.land, 'say', u, { text: s }); const me = this.players.get(u.p); this.said.push({ t: this.t, x: u.x, z: u.z, p: u.p, who: u.T.name, by: me.name, text: s }); if (this.said.length > 160) this.said.splice(0, 60); for (const e of this.units.values()) if (e !== u && !e.T.item && e.lv === u.lv && e.heard.length < 6 && d2(e.x, e.z, u.x, u.z) < 12) e.heard.push({ t: this.t, id: u.id, from: u.T.name, by: me.name, text: s }); }
   tell(u, to, s) {
-    s = text(s, 160); if (!s || this.t - u.tellAt < 6) return 'wait 6 seconds between messages'; const me = this.players.get(u.p), low = typeof to === 'string' ? to.toLowerCase() : '', e = this.find(to) || (low && [...this.units.values()].find((q) => !q.hero && !q.T.item && q.T.name.toLowerCase() === low));
+    s = text(s, 160); if (!s || this.t - u.tellAt < 6) return 'wait 6 seconds between messages'; if (!this.quota(u.p, 'tell', 12, 60)) return 'wait: 12 letters a minute from one player'; const me = this.players.get(u.p), low = typeof to === 'string' ? to.toLowerCase() : '', e = this.find(to) || (low && [...this.units.values()].find((q) => !q.hero && !q.T.item && q.T.name.toLowerCase() === low));
     if (e && !e.hero) { u.tellAt = this.t; if (e.heard.length < 12) e.heard.push({ t: this.t + 10, id: u.id, from: u.T.name, by: me.name, text: s }); const o = this.players.get(e.p); if (o && o !== me) this.inbox(o, 'told', { who: me.name, thing: e.T.name, text: s }); return 'told ' + e.T.name; }
     const p = e ? this.players.get(e.p) : this.who(to); if (p && p !== me) { u.tellAt = this.t; this.inbox(p, 'letter', { who: me.name, from: u.T.name, text: s }); return 'told ' + p.name; } return 'nobody has that name';
   }
   take(u, q) {
-    for (const p of this.players.values()) { const T = p.treasure; if (T && T.state === 'ground' && d2(T.x, T.z, u.x, u.z) < 2) { T.state = 'hand'; T.hand = u.id; u.carry = -1; u.loot = p.id; this.mv++; this.news('grab', { p: u.p, who: this.players.get(u.p).name, by: u.T.name, hero: !!u.hero, owner: p.name, what: T.name, x: f1(u.x), z: f1(u.z) }); return true; } }
-    const i = this.find(q) || (q === true ? [...this.units.values()].find((e) => e.T.item && !e.by && d2(e.x, e.z, u.x, u.z) < 2) : null); if (!i || !i.T.item || i.by || d2(i.x, i.z, u.x, u.z) > 2.2) return false;
+    for (const p of this.players.values()) { const T = p.treasure; if (T && T.state === 'ground' && (T.lv || 0) === u.lv && d2(T.x, T.z, u.x, u.z) < 2) { T.state = 'hand'; T.hand = u.id; u.carry = -1; u.loot = p.id; this.mv++; this.news('grab', { p: u.p, who: this.players.get(u.p).name, by: u.T.name, hero: !!u.hero, owner: p.name, what: T.name, x: f1(u.x), z: f1(u.z) }); return true; } }
+    const i = this.find(q) || (q === true ? [...this.units.values()].find((e) => e.T.item && !e.by && e.lv === u.lv && d2(e.x, e.z, u.x, u.z) < 2) : null); if (!i || !i.T.item || i.by || i.lv !== u.lv || d2(i.x, i.z, u.x, u.z) > 2.2) return false;
     const at = this.ownerAt(i.x, i.z); if (i.p !== u.p && !this.may(u.p, 'take', at)) { u.last = 'the rules of this world forbid taking things'; return false; } this.event(at, 'take', u, { what: i.T.name });
     i.by = u.id; u.carry = i.id; this.ev('take', { id: u.id }); const o = this.players.get(i.p); if (o && o.id !== u.p) this.inbox(o, 'taken', { who: this.players.get(u.p).name, by: u.T.name, what: i.T.name }); return true;
   }
   act(u) {
-    const a = u.act || {}, T = u.T, tg = a.go !== undefined && a.go !== null ? this.find(a.go) : null; let go = tg ? [tg.x, tg.z] : pt(a.go), sp = clamp(num(a.speed, T.speed), 0, T.speed) * (1 - u.slow) * (u.carry === -1 ? .72 : u.carry ? .9 : 1) * this.tempo(u);
+    const a = u.act || {}, T = u.T, tg = a.go !== undefined && a.go !== null ? this.find(a.go) : null; let go = tg ? [tg.x, tg.z, tg.lv] : pt(a.go), sp = clamp(num(a.speed, T.speed), 0, T.speed) * (1 - u.slow) * (u.carry === -1 ? .72 : u.carry ? .9 : 1) * this.tempo(u);
     if (u.hero) go = this.orders(u); else if (u.fear) { this.walk(u, u.fear[0], u.fear[1], T.speed * (1 - u.slow)); return; } if (u.busy) { u.sp = 0; if (this.t < u.busy) return; u.busy = 0; const a1 = this.dig(u); this.event(u.land, 'dig', u, { found: a1 === 'found' }); if (u.report) u.report.push(`dug at ${Math.round(u.x)},${Math.round(u.z)}: ${a1}`); }
-    if (u.carry === -1) { const h = this.home(this.players.get(u.p)); if (d2(u.x, u.z, h[0], h[1]) < 2.4) { this.arrive(u); return; } if (!go && !u.hero) go = h; }
+    if (u.carry === -1) { const h = this.home(this.players.get(u.p)); if (!u.lv && d2(u.x, u.z, h[0], h[1]) < 2.4) { this.arrive(u); return; } if (!go && !u.hero) go = [h[0], h[1], 0]; }
     if (T.work > 0 && !u.hero && u.carry !== -1 && this.labour1(u)) return;
-    if (go) this.walk(u, go[0], go[1], sp); else { u.sp = 0; u.path = null; }
+    if (go) this.route(u, go[0], go[1], go[2], sp); else { u.sp = 0; u.path = null; }
     if (T.digs && !u.hero && a.dig && !u.carry && this.t > u.dd) { const p = a.dig === true ? [u.x, u.z] : pt(a.dig); if (p) { if (d2(u.x, u.z, p[0], p[1]) < 1.2) { u.dd = this.t + L.DIG.every + 2; u.busy = this.t + L.DIG.time; } else if (!go) this.walk(u, p[0], p[1], sp); } }
     if (T.work > 0) this.labour(u, a);
   }
   labour(u, a) {
     for (const k of ['wall', 'moat', 'clear']) {
-      const p = a[k] && pt(a[k]); if (!p || d2(u.x, u.z, p[0], p[1]) > 4.5) continue; const c = ci(p[0], p[1]), o = this.ownerAt(p[0], p[1]), h = o && this.home(this.players.get(o));
+      const p = a[k] && pt(a[k]); if (!p || d2(u.x, u.z, p[0], p[1]) > 4.5) continue; const c = ci(p[0], p[1], u.lv), o = this.ownerAt(p[0], p[1]), h = o && this.home(this.players.get(o));
       if (!o || !this.may(u.p, 'build', o) || (Math.abs(p[0] - h[0]) < 2 && Math.abs(p[1] - h[1]) < 2)) { u.last = 'only in your own yard or where the rules let you build'; continue; } if (this.solid[c]) { u.last = 'taken'; continue; } const q = this.cellOf.get(c), own = !q || (this.moves.get(q.m) || {}).p === u.p; if ((k === 'moat' && this.moat[c]) || (k === 'wall' && this.wall[c] > 0) || (k === 'clear' && !q) || !own) { u.last = 'already'; continue; }
-      u.work += u.T.work * DT; if (u.work < 1) return; u.work = 0; if (k === 'moat') { this.wall[c] = 0; this.moat[c] = 1; this.cellOf.set(c, { k: 'moat', m: u.m }); u.last = 'dug'; } else if (k === 'wall') { this.moat[c] = 0; this.wall[c] = 90; this.cellOf.set(c, { k: 'stone', m: u.m, h: 2, c: '', hp: 90 }); u.last = 'built'; } else { this.moat[c] = 0; this.wall[c] = 0; this.cellOf.delete(c); u.last = 'cleared'; } this.mv++; return;
+      u.work += u.T.work * DT; if (u.work < 1) return; u.work = 0; if (k === 'moat') { this.wall[c] = 0; this.moat[c] = 1; this.cellOf.set(c, { k: 'moat', m: u.m }); u.last = 'dug'; } else if (k === 'wall') { this.moat[c] = 0; this.wall[c] = 90; this.cellOf.set(c, { k: 'stone', m: u.m, h: 2, c: '', hp: 90 }); u.last = 'built'; } else { this.moat[c] = 0; this.wall[c] = 0; this.cellOf.delete(c); this.unreal(c); u.last = 'cleared'; } if (k !== 'clear') this.real[c] = 1; this.cv++; this.mv++; return;
     }
   }
   // a person obeys the owner: a short list of orders from the chat or from clicks in the browser
   orders(u) {
-    const q = u.queue[0]; if (!q || u.busy) return null; if (q.k === 'say') { if (this.t - u.sayAt < 2) return null; u.sayAt = -9; this.say(u, q.text); if (u.report) u.report.push('said'); u.queue.shift(); return null; } if (!q.t0) q.t0 = this.t; const done = (s) => { if (s) { u.last = s; if (u.report && s !== 'came') u.report.push(s); } u.queue.shift(); return null; }; if (this.t - q.t0 > 80) return done('gave up, too far or shut'); const e = q.id ? this.find(q.id) : null, at = q.id ? e && [e.x, e.z] : q.at; if (!at) return done('it is gone'); const near = d2(u.x, u.z, at[0], at[1]), stuck = u.shut && u.path && !u.path.length && this.t - q.t0 > 2;
-    if (q.k === 'take') { if (near < 1.9) return done(this.take(u, q.id || true) ? 'took' : 'nothing to take'); return stuck ? done('the way is shut: break the wall with a thing that has hit, fly over it, or ask the owner to let you in') : at; } if (q.k === 'dig') { if (near < .6) { if (this.t < u.dd) return null; u.dd = this.t + L.DIG.every; u.busy = this.t + L.DIG.time; return done(''); } return stuck ? done('the way is shut: break the wall with a thing that has hit, fly over it, or ask the owner to let you in') : at; }
-    if (near < (q.id ? 2.2 : .4)) return done('came'); return stuck ? done('the way is shut: break the wall with a thing that has hit, fly over it, or ask the owner to let you in') : at;
+    const q = u.queue[0]; if (!q || u.busy) return null; if (q.k === 'say') { if (this.t - u.sayAt < 2) return null; u.sayAt = -9; this.say(u, q.text); if (u.report) u.report.push('said'); u.queue.shift(); return null; } if (!q.t0) q.t0 = this.t; const done = (s) => { if (s) { u.last = s; if (u.report && s !== 'came') u.report.push(s); } u.queue.shift(); return null; }; if (this.t - q.t0 > 80) return done('gave up, too far or shut'); const e = q.id ? this.find(q.id) : null, at = q.id ? e && [e.x, e.z, e.lv] : q.at; if (!at) return done('it is gone'); const near = (at[2] === undefined ? u.lv : at[2]) === u.lv ? d2(u.x, u.z, at[0], at[1]) : 99, stuck = u.shut && u.path && !u.path.length && this.t - q.t0 > 2, SHUT = u.lv ? 'no floor leads there: above and below the ground one walks only where somebody built a floor; the stairs to every level are in the middle of each world' : 'the way is shut: break the wall with a thing that has hit, fly over it, or ask the owner to let you in';
+    if (q.k === 'take') { if (near < 1.9) return done(this.take(u, q.id || true) ? 'took' : 'nothing to take'); return stuck ? done(SHUT) : at; } if (q.k === 'dig') { if (near < .6) { if (this.t < u.dd) return null; u.dd = this.t + L.DIG.every; u.busy = this.t + L.DIG.time; return done(''); } return stuck ? done(SHUT) : at; }
+    if (near < (q.id ? 2.2 : .4)) return done('came'); return stuck ? done(SHUT) : at;
   }
 
   // ---------- what the browser gets ----------
+  // one thing in one line; the last three (size, colour, words over it) only when a program changed them
+  row(q) { const r = [q.id, Math.round(q.x * 20), Math.round(q.z * 20), Math.round(q.a * 20), Math.round(q.hp / q.T.hp * 100), q.T.def, q.out ? 1 : q.lift ? 4 : q.busy ? 2 : q.sp > 0 ? 3 : 0, q.carry === -1 ? -1 : q.carry && this.units.has(q.carry) ? this.units.get(q.carry).T.def : 0, q.pose || 0, q.p, q.lv]; if (q.size !== 1 || q.tint || q.label) r.push(Math.round(q.size * 10), q.tint || 0, q.label || 0); return r; }
+  // only what can change goes here many times a second; what stands still and never thinks is told once, with the map
   live(since) {
-    const u = []; for (const q of this.units.values()) if (!q.by) u.push([q.id, Math.round(q.x * 20), Math.round(q.z * 20), Math.round(q.a * 20), Math.round(q.hp / q.T.hp * 100), q.T.def, q.out ? 1 : q.lift ? 4 : q.busy ? 2 : q.sp > 0 ? 3 : 0, q.carry === -1 ? -1 : q.carry && this.units.has(q.carry) ? this.units.get(q.carry).T.def : 0, q.pose || 0, q.p]);
+    const u = []; for (const q of this.units.values()) if (!q.by && (q.T.dyn || q.born)) u.push(this.row(q));
     return { t: +this.t.toFixed(2), day: +this.day.toFixed(3), mv: this.mv, defs: this.defs.length, seq: this.seq, u, ev: this.events.filter((e) => e.n > since).slice(-120) };
   }
   map() {
-    const cells = [], ps = [...this.players.values()], used = new Set(); for (const u of this.units.values()) used.add(u.T.def); for (const [c, q] of this.cellOf) if (!q.back && (this.moat[c] || this.wall[c] > 0 || q.k === 'bridge')) cells.push([c, q.k, q.h || 0, q.c || 0]);
-    return { mv: this.mv, worlds: this.worlds(), size: [W, H], plot: L.PLOT, yard: L.YARD, well: L.WELL, peace: L.PEACE, cells, floor: [...this.floor].map(([c, q]) => [c, q[0]]), plots: this.plots.filter((q) => q.owner).map((q) => ({ x: q.x, z: q.z, p: q.owner })), players: ps.map((p) => ({ id: p.id, name: p.name, color: p.color, guest: p.guest, npc: p.npc, hero: p.hero || 0, coins: p.coins, found: p.found, kept: p.kept, force: p.force })),
-      circles: ps.filter((p) => p.treasure && p.treasure.state === 'hidden').map((p) => this.circle(p)), loot: ps.filter((p) => p.treasure && (p.treasure.state === 'ground' || p.treasure.state === 'safe')).map((p) => ({ p: p.id, what: p.treasure.name, state: p.treasure.state, x: f1(p.treasure.x), z: f1(p.treasure.z), look: p.treasure.look })), hands: ps.filter((p) => p.treasure && p.treasure.state === 'hand').map((p) => ({ p: p.id, u: p.treasure.hand, look: p.treasure.look })),
+    const cells = [], ps = [...this.players.values()], used = new Set(); for (const u of this.units.values()) used.add(u.T.def); for (const [c, q] of this.cellOf) if (!q.back && (this.moat[c] || this.wall[c] > 0 || q.k === 'bridge' || q.k === 'light')) cells.push([c, q.k, q.h || 0, q.c || 0]);
+    const still = []; for (const q of this.units.values()) if (!q.T.dyn && !q.born) still.push(this.row(q));
+    return { mv: this.mv, cv: this.cv, worlds: this.worlds(), size: [W, H], levels: LV, plot: L.PLOT, yard: L.YARD, well: L.WELL, peace: L.PEACE, still, cells, floor: [...this.floor].map(([c, q]) => [c, q[0]]), plots: this.plots.filter((q) => q.owner).map((q) => ({ x: q.x, z: q.z, p: q.owner })), players: ps.map((p) => ({ id: p.id, name: p.name, color: p.color, guest: p.guest, npc: p.npc, hero: p.hero || 0, coins: p.coins, found: p.found, kept: p.kept, force: p.force })),
+      circles: ps.filter((p) => p.treasure && p.treasure.state === 'hidden').map((p) => this.circle(p)), loot: ps.filter((p) => p.treasure && (p.treasure.state === 'ground' || p.treasure.state === 'safe')).map((p) => ({ p: p.id, what: p.treasure.name, state: p.treasure.state, x: f1(p.treasure.x), z: f1(p.treasure.z), level: p.treasure.lv || 0, look: p.treasure.look })), hands: ps.filter((p) => p.treasure && p.treasure.state === 'hand').map((p) => ({ p: p.id, u: p.treasure.hand, look: p.treasure.look })),
       moves: [...this.moves.values()].map((m) => ({ id: m.id, p: m.p, name: m.name, say: m.say, words: m.words, cost: Math.round(m.cost), at: m.at, rev: m.rev, in: m.in || undefined })) };
   }
 }
 // the author's text goes into the cage as one value; data comes out as JSON, functions stay inside under the id of the move
-function wrap(id, code) { const k = JSON.stringify(String(id)); return `(()=>{'use strict';const __v=(${String(code).trim().replace(/;+\s*$/, '')}\n);if(!__v||typeof __v!=='object')throw new Error('the move must be an object');const f=Object.create(null);for(const k of Object.keys(__v.things||{}))if(typeof (__v.things[k]||{}).think==='function')f[k]=__v.things[k].think;const on=!!__v.rules&&typeof __v.rules.on==='function';if(on)f['@on']=__v.rules.on;__def(${k},f,JSON.stringify(Object.assign({},__v,{__on:on})));return 1})()`; }
+function wrap(id, code) { const k = JSON.stringify(String(id)); return `(()=>{'use strict';const __v=(${String(code).trim().replace(/;+\s*$/, '')}\n);if(!__v||typeof __v!=='object')throw new Error('the move must be an object');const f=Object.create(null);for(const k of Object.keys(__v.things||{}))if(typeof (__v.things[k]||{}).think==='function')f[k]=__v.things[k].think;const th=Object.keys(f),on=!!__v.rules&&typeof __v.rules.on==='function';if(on)f['@on']=__v.rules.on;__def(${k},f,JSON.stringify(Object.assign({},__v,{__on:on,__thinks:th})));return 1})()`; }
 Object.assign(World.prototype, Lands);
-module.exports = { World, wrap, COLORS };
+module.exports = { World, wrap, COLORS, base, lvOf };

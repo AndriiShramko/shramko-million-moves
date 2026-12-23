@@ -34,6 +34,12 @@ button:disabled { opacity: .55; cursor: default; }
 #other { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 6px; font-size: 15px; } #other h3 { margin: 8px 0 4px; font-size: 16px; } #other a, #card a { color: #1f5fa8; font-weight: 600; }
 .w { display: flex; gap: 14px; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); padding: 12px 0; } .w h3 { margin: 0 0 2px; font-size: 17px; overflow-wrap: anywhere; } #worlds .w p { margin: 2px 0; overflow-wrap: anywhere; } .w button { flex: none; background: var(--hot); color: #fff; font-weight: 700; }
 #card table { border-collapse: collapse; width: 100%; } #card td { padding: 3px 8px 3px 0; border-top: 1px solid var(--line); }
+.tag.lab { background: #fffdf7e6; color: var(--ink); text-shadow: none; border-radius: 8px; padding: 1px 8px; font-size: 13px; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+#lv { position: fixed; right: max(12px, env(safe-area-inset-right)); top: 58%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; }
+#lv button { width: 46px; height: 46px; padding: 0; font-size: 18px; line-height: 1; border-radius: 50%; }
+#lv button.has { box-shadow: 0 0 0 3px #ffd23f, 0 2px 8px #0003; }
+#lv-n { background: var(--paper); border-radius: 10px; padding: 4px 9px; font-size: 13px; font-weight: 700; box-shadow: 0 2px 8px #0003; white-space: nowrap; text-align: center; }
+#lv-sky { margin-top: 6px; } #lv-sky[aria-pressed="false"] { opacity: .6; }
 .tag.zone { background: #ffffffd9; color: var(--ink); text-shadow: none; border-radius: 8px; padding: 1px 8px; } .tag.voice { background: #23262e; color: #ffe9b8; }
 #card { left: 14px; bottom: 120px; max-height: calc(100vh - 270px); overflow: auto; width: min(340px, 92vw); font-size: 15px; } #card h3 { margin: 0 24px 4px 0; font-size: 18px; } #card p { margin: 6px 0; } #card q { font-style: normal; background: #f3ecdc; border-radius: 8px; padding: 8px 10px; display: block; quotes: none; }
 .x { position: absolute; right: 8px; top: 8px; box-shadow: none; background: none; font-size: 24px; line-height: 1; padding: 6px 10px; }
@@ -43,5 +49,5 @@ input, textarea { font: inherit; width: 100%; padding: 10px 12px; border: 1.5px 
 pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #23262e; color: #fff; border-radius: 12px; padding: 14px; font: 15px/1.45 "Cascadia Mono", Consolas, monospace; margin: 10px 0; user-select: all; }
 .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 12px; } .tabs button { padding: 8px 12px; font-size: 14px; }
 .dim { color: var(--dim); font-size: 14px; } .err { color: #b3261e; } .err:empty { display: none; }
-@media (max-width: 720px) { #feed { top: auto; bottom: 150px; right: 8px; width: 62vw; } #feed li:nth-child(n+3) { display: none; } .big { padding: 11px 14px; } #hint { font-size: 15px; } #toast { font-size: 17px; padding: 12px 16px; } #brand span { display: block; } }
+@media (max-width: 720px) { #lv { top: 42%; } #lv button { width: 42px; height: 42px; } #feed { top: auto; bottom: 150px; right: 8px; width: 62vw; } #feed li:nth-child(n+3) { display: none; } .big { padding: 11px 14px; } #hint { font-size: 15px; } #toast { font-size: 17px; padding: 12px 16px; } #brand span { display: block; } }
 @media (prefers-reduced-motion: reduce) { #feed li { animation: none; } }

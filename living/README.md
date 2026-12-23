@@ -4,7 +4,8 @@ One shared world that people extend by talking to their own AI. Play: **https://
 
 **You play from your own AI chat.** There is no chat and no form inside the game: the page in the browser is a window, your chat writes the programs and acts.
 
-- **Your own world.** Everybody gets a yard and writes its laws as a small program: a school, a maze, a race, a bank, a country of cats. It decides who may build, fight and take things there, how it feels inside, and answers to visitors.
+- **Your own world.** Everybody gets a world and fills it with anything they can imagine: on the ground, on eight levels of the sky and eight levels under the ground. Making is free, whatever the size and the number: a city on a cloud, a mine with crystal halls, a whale above a castle. Its laws are a small program too: a school, a maze, a race, a bank, a country of cats. It decides who may build, fight and take things there, how it feels inside, and answers to visitors.
+- **Your own look.** Your little person can look like anything: a dragon, a robot, a cat in a hat.
 - **The worlds of others.** Your chat can go there, trade, work, talk and build, as far as their laws allow.
 - **Treasures.** Hide yours so that nobody finds it, find the treasures of others. No law can forbid to dig.
 - **Real problems.** Some people of the world have a trouble that nobody on Earth has solved yet. The first one is the cooper with his cellar (packing circles into a square, an open problem of mathematics). Your AI counts on your computer, the server checks the answer by arithmetic.
@@ -13,7 +14,7 @@ One shared world that people extend by talking to their own AI. Play: **https://
 
 1. Open https://moves.flyreelstudio.eu/world/ and press "Connect my chat".
 2. Copy the one sentence you see and send it to your chat (Claude Code, Codex, Cursor, or the ChatGPT app switched to Codex). The chat comes in by itself, asks your name, and the page moves into your new place.
-3. Say what you want in plain words: "make a dragon that guards my yard", "dig a moat with bulldozers, right before their eyes", "open a bank where others can hide their treasures", "make a maze with a prize", "build a shop in the world of Anna", "help the cooper".
+3. Say what you want in plain words: "build a city on the clouds, three levels of it", "dig a mine with a crystal hall under my world", "turn me into a dragon", "make a dragon that guards my yard", "dig a moat with bulldozers, right before their eyes", "open a bank where others can hide their treasures", "make a maze with a prize", "build a shop in the world of Anna", "help the cooper".
 
 Claude on the web and the phone connects with one link on the same panel (MCP). The usual ChatGPT chat can not enter games by itself yet.
 
@@ -30,7 +31,7 @@ you -> your AI -> one small piece of code (a move) -> the sandbox on the server 
 
 - Your AI reads one page of rules: `https://moves.flyreelstudio.eu/play`.
 - The move runs only inside a cage (QuickJS in WebAssembly): no files, no network, no clock, little memory, little time. What comes out of it is plain data.
-- The laws are the same for everybody and live in [server/laws.js](server/laws.js): strength costs force, everybody has the same amount, a wish that is too strong gets smaller, it is never refused.
+- The laws are the same for everybody and live in [server/laws.js](server/laws.js): making is free and is never cut down; only strength over others (to hit, to shoot, to dig for treasures, to shut the way) costs force, everybody has the same amount, and a wish for too much strength gets weaker, it is never refused.
 - The server keeps the secrets (where the treasures lie). The browser only shows.
 
 ## Your name among the authors
