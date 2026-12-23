@@ -58,7 +58,7 @@
     // t: a row of /api/world/tasks; s: { chat: a chat is connected, pick: the task taken { task, share, again, done, last, tried, record, open }, did: what
     // I have answered so far { task: { share, top, coins, door, open, lost: { by, share } } }, other: another request of the same character }
     const word = (t, k) => { const s = say(`task:${t.id}:${k}`); return s || (k === 'title' ? t.title : k === 'story' ? t.asks : ''); };
-    const best = (t) => (t.sizes || []).filter((z) => z.by).sort((a, b) => b.share - a.share)[0] || null, pc = (x) => String(Math.floor((x || 0) * 1000) / 10);
+    const best = (t) => (t.sizes || []).filter((z) => z.by).sort((a, b) => b.share - a.share)[0] || null, dec = (x) => String(x).replace('.', say('dec') || '.'), pc = (x) => dec(Math.floor((x || 0) * 1000) / 10);
     const doing = (t, s) => (s.pick && s.pick.task === t.id && !s.pick.done ? s.pick : null), over = (t, s) => (s.pick && s.pick.task === t.id && s.pick.done ? s.pick : null), did = (t, s) => (s.did || {})[t.id] || null;
     // my part of it is over: an answer was counted, nobody took the first place from me since, and I am not trying again
     const answered = (t, s) => !doing(t, s) && ((!!did(t, s) && !did(t, s).lost) || !!over(t, s));
@@ -69,7 +69,7 @@
     // the first line of a card, before any button: how long it takes and what I must be able to do
     const fact = (t) => (t.judge === 'door' ? say(`task:${t.id}:need`) : say(t.judge === 'filter' ? 'tSearch' : 'tCount')), got = (t) => say('got:' + String(t.home || '').replace('npc-', '')) || say('gotIt'), better = (t) => t.judge === 'number' || t.judge === 'filter';
     // two shares that look the same get more digits
-    const pair = (a, b) => (pc(a) === pc(b) && a !== b ? [a, b].map((x) => String(+(x * 100).toFixed(4))) : [pc(a), pc(b)]);
+    const pair = (a, b) => (pc(a) === pc(b) && a !== b ? [a, b].map((x) => dec(+(x * 100).toFixed(4))) : [pc(a), pc(b)]);
     function done(t, s, title) {
       const d = did(t, s) || {}, p = over(t, s) || {}, share = Math.max(d.share || 0, p.share || 0), b = best(t), top = share >= .9999, coins = d.coins || p.coins || 0, text = [], buttons = [], links = []; let who = got(t) + '.';
       if (p.tried) { who = say('triedHead'); text.push(say('triedText')); } else if (t.judge === 'door') { who = say('doorHead'); text.push(say('doneDoor')); } else if (d.open || p.open) text.push(say('doneOpen')); else if (t.judge === 'claim') text.push(say('doneClaim')); else {
@@ -95,7 +95,7 @@
     function chip(t, p) {
       const what = word(t, 'title'), g = got(t), share = pc(p.share), good = { id: 'good', t: say('good') }; if (!p.done) return { text: p.again && p.share ? say('chipAgain', { share, what }) : say('took', { what }), buttons: [] };
       if (t.judge === 'door') return { text: say('chipDoor', { what }), buttons: [good] }; if (p.tried) return { text: say('triedHead'), buttons: better(t) ? [{ id: 'again', t: say('tSearchOn') }, good] : [good] }; if (p.open) return { text: say('chipOpen', { got: g }), buttons: [good] }; if (t.judge === 'claim') return { text: say('chipClaim', { got: g }), buttons: [good] };
-      const more = [{ id: 'again', t: say('tBetter') }, good]; if (p.record) return { text: say('chipRecord', { got: g }), buttons: [good] }; if (p.last !== undefined) return { text: say('chipLess', { last: pc(p.last), share }), buttons: more }; return p.share >= .9999 ? { text: say('chipTop', { got: g }), buttons: [good] } : { text: say('chipDone', { got: g, share }), buttons: more };
+      const more = [{ id: 'again', t: say('tBetter') }, good]; if (p.record) return { text: say('chipRecord', { got: g }), buttons: [good] }; if (p.last !== undefined) return { text: say('chipLess', { last: pc(p.last), share }), buttons: p.share >= .9999 ? [good] : more }; return p.share >= .9999 ? { text: say('chipTop', { got: g }), buttons: [good] } : { text: say('chipDone', { got: g, share }), buttons: more };
     }
     return { thing, person, world, land, letter, treasure, task, taken, chip, rights, can, choose, sign, answered, title: (t) => word(t, 'title') };
   }
