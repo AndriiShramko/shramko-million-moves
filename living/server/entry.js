@@ -4,7 +4,8 @@
 'use strict';
 const { pageLabel } = require('./access.js'), { Bin } = require('./bin.js'), { Story } = require('./story.js'), HOUR = 36e5, DAY = 864e5;
 const FULL = 'the bin is full. Too many finished things were taken away or replaced lately (work of somebody else in 30 days, or hundreds of own things in one day), and nothing of that may be lost. Ask your person whether they know about it: on their page, under "My chat", "What changed", they see who did what and can take it back; under "Who is connected" they can empty the bin';
-const clock = (ms) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ') + ' UTC', WHY = { removed: 'taken away', replaced: 'replaced by a newer version', trimmed: 'a part of it was taken away', painted: 'painted over', undone: 'taken away on the page, to bring back what stood there before', left: 'came home from the world of another player, where your person may not build any more' };
+// the page shows the hour of the person, and a chat does not know it: so it gets no hour, only how long ago
+const long = (ms) => { const m = Math.max(0, Math.round(ms / 6e4)), say = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`; return m < 1 ? 'a moment' : m < 90 ? say(m, 'minute') : m < 2880 ? say(Math.round(m / 60), 'hour') : say(Math.round(m / 1440), 'day'); }, ago = (ms) => long(Date.now() - ms) + ' ago', WHY = { removed: 'taken away', replaced: 'replaced by a newer version', trimmed: 'a part of it was taken away', painted: 'painted over', undone: 'taken away on the page, to bring back what stood there before', left: 'came home from the world of another player, where your person may not build any more' };
 
 class Entry {
   // o: {A, bin, world(), base, limit, rename(p, nick), q, brought(claim, id): the page with this claim is the player id now}
@@ -45,18 +46,18 @@ class Entry {
   // said once to every chat; the page shows it until somebody says "that was me"
   tell(p, by) {
     const l = this.A.tell(p.id, by); if (!l.length) return ''; const what = { page: 'a new browser', chat: 'a new chat', pass: 'a new way to come back (finger, face or PIN)', code: 'a new return code' };
-    return `TELL THEM THIS FIRST, in one sentence: ${l.slice(0, 4).map((a) => `${what[a.kind] || 'something new'} came into their world: ${a.label || 'without a name'}, ${clock(a.at)}`).join('; ')}. If it was them, all is well. If not: on their page they open "Who is connected" and disconnect it, and the page then offers to take back what it did. "What changed" beside it shows every change with its time and puts the world back to how it was before. You can not do it for them.\n\n`;
+    return `TELL THEM THIS FIRST, in one sentence: ${l.slice(0, 4).map((a) => `${what[a.kind] || 'something new'} came into their world: ${a.label || 'without a name'}, ${ago(a.at)}`).join('; ')}. If it was them, all is well. If not: on their page they open "Who is connected" and disconnect it, and the page then offers to take back what it did. "What changed" beside it shows every change with its time and puts the world back to how it was before. You can not do it for them.\n\n`;
   }
-  dead(d) { return `NOT DONE. This chat was disconnected from the world of its person${d.why === 'idle' ? ', because it was not used' : ' on their page'} (${clock(d.at)}). Tell them so. To come back they open their own page, ${this.base}/world/, press "My chat" and give you the new line.`; }
+  dead(d) { return `NOT DONE. This chat was disconnected from the world of its person${d.why === 'idle' ? ', because it was not used' : ' on their page'} (${ago(d.at)}). Tell them so. To come back they open their own page, ${this.base}/world/, press "My chat" and give you the new line.`; }
   // for a chat that has no line of its person: words like "continue" are not a new game
   static again(base) { return `This would make a SECOND player, without anything they have built. Do not do it. Say to them in one sentence: open ${base}/world/ in the browser where you played, press "My chat", copy the line that stands there and give it to me. If that page does not know them any more: press "Connect my chat" there, then "Yes, open mine"; their old chat, their finger or their return code opens the world.`; }
   binPage(p, key) {
     const l = this.bin.list(p.id); if (!l.length) return 'The bin is empty: nothing was taken away or replaced in the last 30 days.';
-    return `THE BIN: what was taken away or changed in the last 30 days, the newest first.\n${l.slice(0, 60).map((e) => `- ${e.n}: ${e.m} ${this.q(e.name)}, ${WHY[e.why]}, ${clock(e.at)}, stays until ${clock(e.until).slice(0, 10)}`).join('\n')}\n\nBring one back: POST ${this.base}/w/${key}/back/NUMBER (the first number of the line, or m12 for the last state of m12; the tool back). If a later version stands there now, it goes into the bin itself.`;
+    return `THE BIN: what was taken away or changed in the last 30 days, the newest first.\n${l.slice(0, 60).map((e) => `- ${e.n}: ${e.m} ${this.q(e.name)}, ${WHY[e.why]}, ${ago(e.at)}, stays for ${long(e.until - Date.now())} more`).join('\n')}\n\nBring one back: POST ${this.base}/w/${key}/back/NUMBER (the first number of the line, or m12 for the last state of m12; the tool back). If a later version stands there now, it goes into the bin itself.`;
   }
   back(p, by, what) {
     what = String(what || '').trim().replace(/^#/, ''); const got = this.bin.get(p.id, what); /* where they may not build any more it can not go: it stands at home then */ const home = got && got.e.why === 'left' && got.row.in && !this.world().may(p.id, 'build', got.row.in); if (home) got.row.in = undefined; if (!got) return `NOT DONE. There is no ${this.q(what)} in the bin. GET bin shows what is there.`; const r = this.restore(p, got, by); if (r.error) return `NOT DONE. ${this.q(got.e.name)} can not come back now: ${r.error}`;
-    return `DONE. ${this.q(r.move.name)} stands ${home ? 'in the own world of your person now' : 'in the world again'} as move ${r.move.id}, as it was on ${clock(got.e.at)}. Look at it before you tell your person.`;
+    return `DONE. ${this.q(r.move.name)} stands ${home ? 'in the own world of your person now' : 'in the world again'} as move ${r.move.id}, as it was ${ago(got.e.at)}. Look at it before you tell your person.`;
   }
 
   // ---------- the page ----------
@@ -81,13 +82,15 @@ class Entry {
     if (what === 'leave') { if (have && have.a) A.cut(have.id, have.a.id, have.a.id); res.setHeader('Set-Cookie', A.site.clear()); return yes(); }
     // from here on only for a page that is somebody's
     const p = have && have.a && W.players.get(have.id), me = p && have.a.id; if (!p) return no(have ? 'dead' : 'unknown', {}, have ? 410 : 404);
-    if (what === 'who') { const l = A.list(p.id, me), n = this.story.latest(p); return yes({ list: l.map((a) => Object.assign(a, { did: n[a.id] })), ways: A.ways(p.id), bin: this.bin.list(p.id).length, passkeys: A.site.passkeys, friends: p.friends.map((id) => W.players.get(id)).filter(Boolean).map((e) => ({ id: e.id, name: e.name })) }); }
+    // what somebody earlier put into the bin stays there for them
+    const mayEmpty = (e) => A.above(p.id, me, e.by) && A.above(p.id, me, e.maker);
+    if (what === 'who') { const l = A.list(p.id, me), n = this.story.latest(p); return yes({ list: l.map((a) => Object.assign(a, { did: n[a.id] })), ways: A.ways(p.id), bin: this.bin.list(p.id).filter(mayEmpty).length, locked: this.bin.list(p.id).filter((e) => !mayEmpty(e)).length, passkeys: A.site.passkeys, friends: p.friends.map((id) => W.players.get(id)).filter(Boolean).map((e) => ({ id: e.id, name: e.name })) }); }
     if (what === 'unfriend') { this.story.acts.set(p, me, String(b.id || ''), { f: 0 }); return yes(); }
     if (what === 'cut') { const r = A.cut(p.id, me, String(b.id || '')); if (r.error) return no(r.error, { when: r.when }); if (r.left) res.setHeader('Set-Cookie', A.site.clear()); return yes({ ok: true, out: r.out.length, later: r.later, left: r.left, did: r.left ? undefined : this.did(p, me, r.out) }); }
     // what changed, and back to a moment: first the plan, by names, then the deed
     if (what === 'story') return yes(this.story.page(p, me, Math.max(0, Math.floor(Number(b.skip)) || 0))); if (what === 'plan') return yes(this.story.plan(p, me, b).show);
     if (what === 'take') { if (!this.limit('take', p.id, 60, 3600)) return no('slow', {}, 429); const r = this.story.take(p, me, b); return r.changed ? no('changed', { plan: r.changed }, 409) : yes(r); }
-    if (what === 'mine') return A.mine(p.id, me, String(b.id || '')) ? yes() : no('earlier'); if (what === 'empty') return yes({ ok: true, n: this.bin.clear(p.id, (e) => A.above(p.id, me, e.by) && A.above(p.id, me, e.maker)) });
+    if (what === 'mine') return A.mine(p.id, me, String(b.id || '')) ? yes() : no('earlier'); if (what === 'empty') return yes({ ok: true, n: this.bin.clear(p.id, mayEmpty) });
     if (what === 'options') { const r = A.passOptions(p.id, me, p.name); return r ? yes(r) : no('nopass'); } if (what === 'keep') { const r = A.passMake(p.id, me, b, label); return r.error ? no(r.error) : yes(); } if (what === 'paper') return yes({ code: A.codeMake(p.id, me).code });
     return no('unknown', {}, 404);
   }

@@ -104,13 +104,13 @@ const TASKS = {
   },
   'enigma-claim': {
     world: 'The Workshop of Claims', who: 'Ina, an inspector with ink on her fingers', field: 'checking AI claims', fits: 'history, cryptography, journalism, programming, WWII', quick: 1, judge: 'claim',
-    title: 'Did an AI really break it?', first: 'Take the public key from the page of the keeper named below and send it here with the message MVUEH.', person: 'Hears what the radio message of 1941 says, and which letters the old copy spoiled.', check: C.enigma, size: (b) => String(b.message || ''), unit: 'share of German words in the text; 0.4 and more confirms the claim',
+    title: 'Did an AI really break it?', first: 'Open the list of keys named below, find the message MVUEH (10 July 1941, number 172) and send its key here.', person: 'Hears what the radio message of 1941 says, and which letters the old copy spoiled.', check: C.enigma, size: (b) => String(b.message || ''), unit: 'share of German words in the text; 0.4 and more confirms the claim',
     asks: 'A crate came in with a stamp: "an AI broke this message". Before I put it on the shelf, somebody must check it.',
     truth: 'In September 2026 the keeper of a collection of German radio messages from 1941 published that an AI found the key of the message MVUEH. The key is public. Does it really give German text? The copy received in 1941 has errors, so a few letters come out wrong.',
     short: 'a claim that an AI broke a real Enigma message, with a public key that anybody can check',
-    source: 'https://cryptocellar.org/bgac/the-mvueh-break.html (Frode Weierud, Crypto Cellar Research, CC BY-NC-SA 4.0)',
+    source: 'the key: https://cryptocellar.org/bgac/e-keys-july-1941.html (10 July 1941, number 172, MVUEH). How it was found, without the key: https://cryptocellar.org/bgac/the-mvueh-break.html (Frode Weierud, Crypto Cellar Research, CC BY-NC-SA 4.0)',
     sizes: { MVUEH: 1 },
-    how: 'Body: {"message":"MVUEH","key":{"reflector":"B","wheels":[...],"rings":"...","start":"...","plugs":[...]}} with the key from that page. The server deciphers its own copy and says how German the text is. Then tell the player what the text says and which letters the errors of the old copy spoiled.',
+    how: 'Body: {"message":"MVUEH","key":{"reflector":"B","wheels":[...],"rings":"...","start":"...","plugs":[...]}} with the key from the list. There UKW is the reflector, W/O the order of the wheels, Stecker the plugs, and start is the word behind Start, not the indicator before it. You can not open web pages? Then your person opens the list and pastes the lines of number 172 to you. The server deciphers its own copy and says how German the text is. Then tell the player what the text says and which letters the errors of the old copy spoiled.',
   },
   kissing: {
     world: 'The Workshop of Claims', who: 'Ina, an inspector with ink on her fingers', field: 'maths', fits: 'maths, geometry, programming, chess, puzzles, 3D', judge: 'number',

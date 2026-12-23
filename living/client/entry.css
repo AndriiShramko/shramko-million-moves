@@ -12,6 +12,8 @@
 #panel .en-lines { border-left: 3px solid var(--line); padding-left: 12px; margin: 8px 0 12px; } #panel .en-lines p { margin: 4px 0; } #panel .en-has { font-weight: 600; }
 #n-in time { color: #5d6672; font-size: 14px; } #n-in li.en-first { cursor: default; }
 .en-do { display: flex; flex-direction: column; gap: 6px; flex: none; } #panel .en-do button:not(.hot) { background: #fff; color: var(--ink); }
+#panel :is(.en-idle, .en-pals .en-line) { align-items: center; margin: 8px 0; } #panel :is(.en-idle, .en-pals .en-line) button { display: inline-block; } .en-pals span { overflow-wrap: anywhere; min-width: 0; }
+#en-mine { pointer-events: auto; font-size: 15px; padding: 7px 14px; } #en-mine[hidden] { display: none; }
 .en-foot { border-top: 1px solid var(--line); padding-top: 14px; }
 #en-c:empty { display: none; } #en-s { font-weight: 600; } #en-s:empty { display: none; }
 button.as-link { background: none; box-shadow: none; padding: 8px 0; text-decoration: underline; color: inherit; text-align: left; margin-top: 8px; }
@@ -22,7 +24,7 @@ button.as-link { background: none; box-shadow: none; padding: 8px 0; text-decora
 #ai.calm { background: var(--paper); color: var(--ink); }
 @media (max-width: 720px) { #en-bar { font-size: 15px; padding: 8px 10px; } #panel .w { gap: 8px; } #panel pre.code { font-size: 20px; } }
 /* a window lies over the middle of the page: what would look out from under it, half a sentence, is not shown as long as it is open */
-body:has(#panel:not([hidden]), #worlds:not([hidden]), #give:not([hidden]), #langs:not([hidden])) :is(#hint, #en-bar) { visibility: hidden; }
+body:has(#panel:not([hidden]), #worlds:not([hidden]), #give:not([hidden]), #langs:not([hidden])) :is(#hint, #en-bar, #en-mine) { visibility: hidden; }
 /* on a computer a tall window ends above the buttons and does not cut them in half */
 @media (min-width: 721px) { #panel, #worlds, #give { max-height: calc(100vh - 148px); } }
 @media (max-width: 720px) {
