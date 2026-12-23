@@ -29,8 +29,10 @@ globalThis.__think=(json)=>{const q=JSON.parse(json),out=[];
 globalThis.__mem=id=>JSON.stringify(MEM[id]||{}).slice(0,2000);
 globalThis.__setmem=(id,j)=>{MEM[id]=JSON.parse(j)};
 globalThis.__gone=id=>{delete MEM[id]};
+globalThis.__mems=j=>{const o={};let n=0;for(const i of JSON.parse(j)){const s=MEM[i]&&JSON.stringify(MEM[i]);if(s&&s!=='{}'&&s.length<20000&&(n+=s.length)<200000)o[i]=s}return JSON.stringify(o)};
+globalThis.__setmems=j=>{const o=JSON.parse(j);for(const i in o)MEM[i]=JSON.parse(o[i])};
 for(const k of Object.getOwnPropertyNames(globalThis)){const v=globalThis[k];if(v&&(typeof v==='function'||typeof v==='object')&&v!==globalThis){if(v.prototype)Object.freeze(v.prototype);Object.freeze(v)}}
-for(const k of ['dist','toward','away','nearest','pick','Math','JSON','Object','Array','__def','__json','__drop','__think','__mem','__setmem','__gone','__seed'])Object.defineProperty(globalThis,k,{writable:false,configurable:false});
+for(const k of ['dist','toward','away','nearest','pick','Math','JSON','Object','Array','__def','__json','__drop','__think','__mem','__setmem','__mems','__setmems','__gone','__seed'])Object.defineProperty(globalThis,k,{writable:false,configurable:false});
 })()`;
 
 class Cage {

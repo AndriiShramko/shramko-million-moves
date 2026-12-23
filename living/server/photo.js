@@ -47,8 +47,9 @@ function shot(W, base, o) {
   };
   for (const u of W.units.values()) {
     if (u.out || u.by || u.lv < lo || u.lv > hi) continue; const T = u.T, e = Math.min(T.ext, 13) * (u.size || 1) + (T.crowd > 1 ? T.ext * 6 : 0); if (!inside(u.x, u.z, e)) continue; used.add(u.lv);
+    const mt = u.ride ? W.units.get(u.ride) : null, sit = mt ? (mt.T.up || 0) + (mt.T.flies && mt.lv >= 0 ? 2.6 : 0) + (mt.T.seat ? mt.T.seat[1] : mt.T.look.reduce((s, b) => Math.max(s, b[1] + b[4]), .5)) * (mt.size || 1) * (mt.fit || 1) : 0;
     const look = u.pose && T.poses && T.poses[u.pose] ? T.poses[u.pose] : T.look, n = T.crowd > 1 ? T.crowd : 1, size = (u.size || 1) * (u.fit || 1); for (const b of look) if (b[8] && said.length < 16) said.push(`"${b[8]}" on ${T.name} #${u.id} at ${Math.round(u.x)},${Math.round(u.z)}${u.lv ? ' level ' + u.lv : ''}`);
-    for (let i = 0; i < n; i++) { const a = i * 2.4 + u.id, r = i ? T.ext * (1.5 + Math.sqrt(i) * 1.1) : 0; thing(u, look, u.x + Math.cos(a) * r, u.z + Math.sin(a) * r, u.lv, size, u.tint, u.face !== undefined ? u.face : T.solid ? 0 : u.a + (i ? Math.sin(u.id + i * 5) * .5 : 0), (T.up || 0) + (u.hi || 0) + (T.flies && u.lv >= 0 ? 2.6 : 0)); }
+    for (let i = 0; i < n; i++) { const a = i * 2.4 + u.id, r = i ? T.ext * (1.5 + Math.sqrt(i) * 1.1) : 0; thing(u, look, u.x + Math.cos(a) * r, u.z + Math.sin(a) * r, u.lv, size, u.tint, u.face !== undefined ? u.face : T.solid ? 0 : u.a + (i ? Math.sin(u.id + i * 5) * .5 : 0), (T.up || 0) + (u.hi || 0) + (T.flies && u.lv >= 0 ? 2.6 : 0) + sit); }
     // the label over a thing: a small white plate that always looks at the camera
     if (u.label && tags.length < 24) { tags.push(`"${u.label}" over ${T.name} #${u.id}`); let top = 1; for (const b of look) top = Math.max(top, b[1] + b[4]); const [qx, qz] = turn(kv, u.x - cx, u.z - cz); add(qx, u.lv * LH + top * size + (T.up || 0) + (u.hi || 0) + (T.flies && u.lv >= 0 ? 2.6 : 0) + .35, qz, Math.max(1, [...u.label].length * .42 + .4), .95, .06, rgb('#ffffff'), 0, u.label); }
   }

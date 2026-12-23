@@ -53,7 +53,7 @@ const Lands = {
   // the road in front of a world: where visitors arrive
   front(p) { const h = this.home(p); return [h[0] + .5 + (this.rand() - .5) * 3, Math.min(L.H - 2, h[1] + 16.5), 0]; },
   tempo(u) { if (!u.land || u.carry === -1) return 1; const r = this.rule(u.land); return r ? r.feel.speed : 1; },
-  jump(u, at) { this.ev('jump', { id: u.id, x: f1(u.x), z: f1(u.z), X: f1(at[0]), Z: f1(at[1]) }); [u.x, u.z] = at; if (at[2] !== undefined) u.lv = at[2]; u.rise = 0; u.ride = 0; u.path = null; u.blocked = null; u.busy = 0; u.last = ''; if (u.queue) u.queue = []; u.zone = ''; },
+  jump(u, at) { this.ev('jump', { id: u.id, x: f1(u.x), z: f1(u.z), X: f1(at[0]), Z: f1(at[1]) }); [u.x, u.z] = at; if (at[2] !== undefined) u.lv = at[2]; u.rise = 0; if (u.ride) { u.ride = 0; u.hi = 0; } u.path = null; u.blocked = null; u.busy = 0; u.last = ''; if (u.queue) u.queue = []; u.zone = ''; },
 
   // who came, who left, who stepped on a marked place
   cross(us) {
