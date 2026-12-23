@@ -210,12 +210,13 @@ function ramsey(b) {
     let sl = 0, sh = 0; [sl, sh] = bit(0, 0, i);
     NL[i] = allL & ~l & ~sl; NH[i] = allH & ~h & ~sh;
   }
-  const t0 = Date.now(); let steps = 0, late = false;
+  // the limit counts steps, not time: on a busy server the same graph gets the same answer. The hardest known one, R(3,13) on 60 points, takes 88 thousand
+  let steps = 0, late = false;
   const tz = (x) => 31 - Math.clz32(x & -x);
   // is there a clique of size k inside the set (pl, ph) of graph (GL, GH)? greedy colouring gives the bound
   function clique(GL, GH, pl, ph, k) {
     if (k === 0) return true;
-    if ((++steps & 4095) === 0 && Date.now() - t0 > 180) late = true;
+    if (++steps > 240000) late = true;
     if (late) return false;
     const ov = [], oc = []; let rl = pl, rh = ph, colour = 0;
     while (rl | rh) {
