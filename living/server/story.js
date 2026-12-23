@@ -6,31 +6,32 @@
 // be taken back in the same way, and emptying the bin leaves the notes. What somebody did whom this page may not decide about stays as it
 // is, and the page names it before anything happens.
 'use strict';
-const crypto = require('crypto'), { Bin, soft, GAP } = require('./bin.js');
-const CHAIN = 6 * GAP, PAGE = 40, LINES = 40, fresh = (e) => e.why === 'made' || e.why === 'back', hurts = (e) => !fresh(e) && e.why !== 'name';
+const crypto = require('crypto'), { Bin, soft, GAP } = require('./bin.js'), { Acts } = require('./acts.js');
+const CHAIN = 6 * GAP, PAGE = 40, LINES = 40, fresh = (e) => e.why === 'made' || e.why === 'back', thing = (e) => e.ord !== undefined, hurts = (e) => thing(e) && !fresh(e);
 
 class Story {
   // E: the entry (entry.js) with A, bin, world(), restore, living, rename
-  constructor(E) { this.E = E; }
+  constructor(E) { this.E = E; this.acts = new Acts(E); }
 
-  // all changes of the things and of the nick, oldest first
-  all(p) { const { bin } = this.E; return [...bin.events(p.id), ...bin.nicks(p.id, p.name)].sort((a, b) => a.n - b.n); }
+  // all changes of the things, of the nick and what else was done (acts.js), oldest first
+  all(p) { const { bin } = this.E; return [...bin.events(p.id), ...bin.nicks(p.id, p.name), ...bin.acted(p.id).filter((a) => a.why !== 'turned')].sort((a, b) => a.n - b.n); }
 
   // What one hand did in one go (never five minutes of silence) is one group. A new one begins when that hand takes away what it has just
-  // brought back, or changes the nick again: then the same line may be in the hands of somebody else. A "take back" is a group by itself
+  // brought back, or changes the nick again: then the same line may be in the hands of somebody else. A "take back" is a group by itself, and
+  // so is what came home from the world of somebody else (host)
   groups(l) {
     const out = []; let g = null;
     for (const e of l) {
-      if (!g || (e.b || g.b ? e.b !== g.b : e.by !== g.by || e.at - g.til >= GAP || (hurts(e) && g.again.has(e.ord)) || (e.why === 'name' && g.nick))) out.push(g = { n: e.n, at: e.at, by: e.by, b: e.b, bt: e.bt, bu: e.bu, l: [], again: new Set(), nick: false });
+      if (!g || e.host !== g.host || (e.b || g.b ? e.b !== g.b : e.by !== g.by || e.at - g.til >= GAP || (hurts(e) && g.again.has(e.ord)) || (e.why === 'name' && g.nick))) out.push(g = { n: e.n, at: e.at, by: e.by, b: e.b, bt: e.bt, bu: e.bu, host: e.host, l: [], again: new Set(), nick: false });
       g.l.push(e); g.til = e.til || e.at; if (e.why === 'back') g.again.add(e.ord); if (e.why === 'name') g.nick = true;
     }
     return out;
   }
   // The changes of a group in short: what became of every thing between its beginning and its end
   lines(l) {
-    const by = new Map(), out = []; let idle = null; for (const e of l) { const k = e.why === 'name' ? 'name' : e.ord; if (by.has(k)) by.get(k).push(e); else by.set(k, [e]); }
+    const by = new Map(), out = []; let idle = null; for (const e of l) { const k = e.why === 'name' ? 'name' : thing(e) ? e.ord : Acts.key(e); if (by.has(k)) by.get(k).push(e); else by.set(k, [e]); }
     for (const q of by.values()) {
-      const a = q[0], z = q[q.length - 1], o = { n: a.n, at: a.at }; if (a.why === 'name') { out.push(Object.assign(o, { what: 'name', name: a.was, to: z.to })); continue; }
+      const a = q[0], z = q[q.length - 1], o = { n: a.n, at: a.at }; if (a.why !== 'name' && !thing(a)) { out.push(Acts.line(q)); continue; } if (a.why === 'name') { out.push(Object.assign(o, { what: 'name', name: a.was, to: z.to })); continue; }
       const was = !fresh(a), is = fresh(z) || soft(z.why) || !!z.to, to = fresh(z) ? z.name : z.to; if (!was && !is) { idle = idle || Object.assign(o, { what: 'tried', name: a.name }); continue; }
       out.push(Object.assign(o, { what: !was ? a.why : !is ? 'removed' : q.every((e) => e.why === 'painted') ? 'painted' : 'changed', name: was ? a.name : to, to: was && is && to !== a.name ? to : undefined }));
     }
@@ -38,8 +39,10 @@ class Story {
   }
   // for the page: groups and who came and went, the newest first; skip: how many of them it has already
   page(p, me, skip = 0) {
-    const { A } = this.E, l = this.all(p), hands = A.hands(p.id, me), H = {}, out = this.groups(l).map((g) => ({ n: g.n, at: g.at, til: g.til, by: g.by, b: g.b, bt: g.bt, bu: g.bu, can: A.above(p.id, me, g.by) || undefined, lines: this.lines(g.l) }));
+    const { A } = this.E, l = this.all(p), hands = A.hands(p.id, me), H = {}, out = this.groups(l).map((g) => ({ n: g.n, at: g.at, til: g.til, by: g.by, b: g.b, bt: g.bt, bu: g.bu, host: g.host, can: (!g.host && A.above(p.id, me, g.by)) || undefined, lines: this.lines(g.l) }));
     const after = (at) => (l.find((e) => e.at >= at) || {}).n; for (const h of hands) { if (h.came) out.push({ n: after(h.came), at: h.came, by: h.id, came: 1, from: h.from, can: (!!h.from && h.kind !== 'pass' && h.kind !== 'code' && A.above(p.id, me, h.id)) || undefined, lines: [] }); if (h.out && h.why !== 'used' && h.why !== 'idle') out.push({ at: h.out, by: h.id, gone: h.by || 1, lines: [] }); }
+    // what was taken back already is not offered again
+    const over = this.acts.covered(p); for (const g of out) if (g.can && over(g)) { g.can = undefined; g.over = 1; }
     const t = Date.now() - 30 * 864e5, list = out.filter((g) => g.at > t).sort((a, b) => b.at - a.at || (b.n || 0) - (a.n || 0)), part = list.slice(skip, skip + PAGE); for (const g of part) { if (g.lines.length > LINES) { g.more = g.lines.length - LINES; g.lines.length = LINES; } for (const id of [g.by, g.from, g.gone]) if (typeof id === 'string' && !H[id]) { const h = hands.find((x) => x.id === id); if (h) H[id] = { kind: h.kind, no: h.no, label: h.label, me: h.me }; } }
     return { groups: part, hands: H, more: list.length > skip + PAGE };
   }
@@ -50,7 +53,7 @@ class Story {
   // repairing, and the same hand then destroyed that, the beginning was the owner with the same line: it is left out
   stretch(p, ids) {
     const D = new Set(ids), l = this.all(p).filter((e) => D.has(e.by)); if (!l.length) return null; let i = l.length - 1; while (i > 0 && l[i].at - (l[i - 1].til || l[i - 1].at) < CHAIN) i--;
-    const g = this.groups(l.slice(i)), good = (q) => { const own = new Set(); let back = false; for (const e of q.l) { if (e.why === 'back') back = true; if (fresh(e)) own.add(e.ord); } return back || q.l.every((e) => fresh(e) || own.has(e.ord) || (e.why === 'name' && /^newcomer \d+$/i.test(e.was))); };
+    const g = this.groups(l.slice(i)), good = (q) => { const own = new Set(); let back = false; for (const e of q.l) { if (e.why === 'back') back = true; if (fresh(e)) own.add(e.ord); } return back || q.l.every((e) => fresh(e) || own.has(e.ord) || (!thing(e) && e.why !== 'name') || (e.why === 'name' && /^newcomer \d+$/i.test(e.was))); };
     let from = 0; for (let k = 0; k < g.length - 1 && good(g[k]); k++) { const own = new Set(g.slice(0, k + 1).flatMap((q) => q.l.filter(fresh).map((e) => e.ord))); if (g.slice(k + 1).some((q) => q.l.some((e) => hurts(e) && own.has(e.ord)))) from = k + 1; }
     return { n: g[from].n, at: g[from].at, who: [...new Set(l.map((e) => e.by))], lines: g.slice(from).flatMap((q) => this.lines(q.l).map((x) => Object.assign(x, { by: q.by }))).slice(-LINES) };
   }
@@ -64,12 +67,12 @@ class Story {
     const living = E.living(p), W = E.world(), name = (id) => (W.moves.get(id) || {}).name, q = bin.plan(p.id, hit, living.map((m) => ({ id: m.id, ord: m.ord, rev: m.rev || 1, by: Bin.maker(p.id, m), at: m.at, name: m.name })), b || only ? 0 : n || 1);
     // a thing that stands there exactly like that needs nothing
     q.back = q.back.filter((e) => { const m = e.instead && living.find((x) => x.id === e.instead), got = m && bin.get(p.id, e.n), key = (r) => JSON.stringify([r.code, r.in || '', r.cut || [], r.tints || []]); return !(got && key(got.row) === key(E.row(m))); });
-    const nick = q.name && q.name !== p.name ? q.name : undefined, show = { back: q.back.filter((e) => !e.instead || name(e.instead) !== e.name).map((e) => e.name), same: q.back.filter((e) => e.instead && name(e.instead) === e.name).map((e) => e.name), gone: [...q.drop.map(name), ...q.back.filter((e) => e.instead && name(e.instead) !== e.name).map((e) => name(e.instead))], name: nick, left: q.left.map((e) => ({ name: e.name, by: e.by, lost: e.lost })) };
-    return { q, hit, nick, show: Object.assign(show, { at: first ? first.at : undefined, undo: b || undefined, mark: crypto.createHash('sha256').update(JSON.stringify([q.back.map((e) => [e.n, e.instead]), q.drop, nick])).digest('hex').slice(0, 16) }) };
+    const nick = q.name && q.name !== p.name ? q.name : undefined, a = this.acts.plan(p, hit, q, living), show = { back: q.back.filter((e) => !e.instead || name(e.instead) !== e.name).map((e) => e.name), same: q.back.filter((e) => e.instead && name(e.instead) === e.name).map((e) => e.name), gone: [...q.drop.map(name), ...q.back.filter((e) => e.instead && name(e.instead) !== e.name).map((e) => name(e.instead))], name: nick, left: q.left.map((e) => ({ name: e.name, by: e.by, lost: e.lost })) };
+    return { q, hit, nick, a, show: Object.assign(show, a.show, { at: first ? first.at : undefined, undo: b || undefined, mark: crypto.createHash('sha256').update(JSON.stringify([q.back.map((e) => [e.n, e.instead]), q.drop, nick, a.mark])).digest('hex').slice(0, 16) }) };
   }
   // Does it, all in one go. With a mark that does not fit any more nothing happens: {changed: the new plan}
   take(p, me, o) {
-    const E = this.E, { bin } = E, W = E.world(), { q, hit, nick, show } = this.plan(p, me, o); if (o.mark !== undefined && o.mark !== show.mark) return { changed: show }; const b = ++bin.n, u = o.b ? { b, bu: Number(o.b) } : { b, bt: show.at || 0 }, out = { b, at: show.at, undo: show.undo, back: [], same: [], gone: [], left: show.left }, ords = new Set();
+    const E = this.E, { bin } = E, W = E.world(), { q, hit, nick, a, show } = this.plan(p, me, o); if (o.mark !== undefined && o.mark !== show.mark) return { changed: show }; const b = ++bin.n, u = o.b ? { b, bu: Number(o.b) } : { b, bt: show.at || 0 }, out = { b, at: show.at, undo: show.undo, back: [], same: [], gone: [], left: show.left }, ords = new Set(); for (const k of Object.keys(a.show)) out[k] = a.show[k]; this.acts.before(p, me, a, u);
     for (const id of q.drop) { const m = W.moves.get(id); if (!m) continue; E.after(p, me, 'undone', E.row(m), u); W.remove(id, true); out.gone.push(m.name); }
     // first what stands there in another version, then what is not there: in the order in which it was built
     for (const e of q.back.sort((x, y) => !x.instead - !y.instead || x.ord - y.ord)) {
@@ -77,6 +80,7 @@ class Story {
       ords.add(e.ord); if (old === e.name) out.same.push(e.name); else { out.back.push(e.name); if (old) out.gone.push(old); }
     }
     if (nick) { if (W.names.taken(nick, p.id)) out.left.push({ name: nick, why: 'taken' }); else { bin.named(p.id, me, p.name, u); E.rename(p, nick); out.name = nick; } }
+    this.acts.after(p, me, a, u, out.left); bin.act(p.id, Object.assign({ by: me, why: 'turned', from: Number(o.n) || 0, only: Array.isArray(o.who) ? o.who.slice(0, 200).map(String) : undefined }, u));
     bin.done(p.id, hit, ords); const at = (x) => { const i = show.back.indexOf(x); return i < 0 ? 1e9 : i; }; out.back.sort((x, y) => at(x) - at(y)); const r = W.homeOf(p); if (r) W.wake(r); W.marked.add(p.id); return out;
   }
 }

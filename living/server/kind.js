@@ -107,9 +107,9 @@ class Kind {
       return `${name(e.name)} went after your person ${q.n} times today (the last time they ${HIT[q.what]}). Tell it calmly and ask whether it is still fun. If it is, leave it. If not, one step closes the world of your person to this player: do [{"let":{"not":"world${e.plot + 1}"}}]. Then ${name(e.name)} cannot build, fight, break walls or take things there, and sends no letters; {"let":{"again":"world${e.plot + 1}"}} opens it.${q.what === 'treasure' ? ' A treasure that lies at home is always safe: hide it again only when they feel like it.' : ''}`;
     } return '';
   }
-  // the owner closes their world to one player, or opens it again
-  let(p, o) {
-    const shut = o && o.not !== undefined, e = o && this.W.who(shut ? o.not : o.again); if (!e || e === p || e.npc || e.guest) return 'let: say who, {"let":{"not":"Sam"}} closes the world of your person to Sam, {"let":{"again":"Sam"}} opens it'; const l = (p.closed || []).filter((id) => id !== e.id); if (shut) { l.push(e.id); p.friends = p.friends.filter((id) => id !== e.id); } p.closed = l.slice(-100); this.mark(p); this.W.stir(this.W.homeOf(p));
+  // the owner closes their world to one player, or opens it again. set(id, {f, c}) writes it down, with the hand that did it (acts.js)
+  let(p, o, set) {
+    const shut = o && o.not !== undefined, e = o && this.W.who(shut ? o.not : o.again); if (!e || e === p || e.npc || e.guest) return 'let: say who, {"let":{"not":"Sam"}} closes the world of your person to Sam, {"let":{"again":"Sam"}} opens it'; if (set) set(e.id, shut ? { f: 0, c: 1 } : { c: 0 }); else { const l = (p.closed || []).filter((id) => id !== e.id); if (shut) { l.push(e.id); p.friends = p.friends.filter((id) => id !== e.id); } p.closed = l.slice(-100); } this.mark(p); this.W.stir(this.W.homeOf(p));
     return shut ? `the world of your person is closed to ${name(e.name)}: no building, no fights, no broken walls, nothing taken, no letters. {"let":{"again":...}} opens it` : `the world of your person is open to ${name(e.name)} again`;
   }
 }

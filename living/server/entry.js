@@ -4,14 +4,14 @@
 'use strict';
 const { pageLabel } = require('./access.js'), { Bin } = require('./bin.js'), { Story } = require('./story.js'), HOUR = 36e5, DAY = 864e5;
 const FULL = 'the bin is full. Too many finished things were taken away or replaced lately (work of somebody else in 30 days, or hundreds of own things in one day), and nothing of that may be lost. Ask your person whether they know about it: on their page, under "My chat", "What changed", they see who did what and can take it back; under "Who is connected" they can empty the bin';
-const clock = (ms) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ') + ' UTC', WHY = { removed: 'taken away', replaced: 'replaced by a newer version', trimmed: 'a part of it was taken away', painted: 'painted over', undone: 'taken away on the page, to bring back what stood there before' };
+const clock = (ms) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ') + ' UTC', WHY = { removed: 'taken away', replaced: 'replaced by a newer version', trimmed: 'a part of it was taken away', painted: 'painted over', undone: 'taken away on the page, to bring back what stood there before', left: 'came home from the world of another player, where your person may not build any more' };
 
 class Entry {
   // o: {A, bin, world(), base, limit, rename(p, nick), q, brought(claim, id): the page with this claim is the player id now}
   constructor(o) { Object.assign(this, o); this.fed = new WeakMap(); this.story = new Story(this); }
 
   // ---------- the bin: what a change takes away is kept first ----------
-  row(m) { return JSON.parse(JSON.stringify({ id: m.id, ord: m.ord, p: m.p, in: m.in || undefined, code: m.code, words: m.words, at: m.at, rev: m.rev || 1, cut: m.cut, tints: m.tints && m.tints.length ? m.tints : undefined, use: m.use, by: m.by, name: m.name })); }
+  row(m) { return JSON.parse(JSON.stringify({ id: m.id, ord: m.ord, p: m.p, in: m.in || undefined, code: m.code, words: m.words, at: m.at, rev: m.rev || 1, cut: m.cut, tints: m.tints && m.tints.length ? m.tints : undefined, use: m.use, by: m.by, name: m.name, law: m.in ? undefined : m.rules ? m.rules.let.build : null })); }
   // the state of a move before the access by changes it, or null when the bin has no room for it: then the change must not happen
   before(p, by, m) { return this.bin.room(p.id, by, m) ? this.row(m) : null; }
   after(p, by, why, row, o) { return this.bin.put(p.id, Object.assign({ why, by, row }, o)); }
@@ -23,11 +23,11 @@ class Entry {
   colours(p) { const l = this.living(p).map((m) => [m, JSON.stringify(m.tints || [])]); return (by) => { for (const [m, was] of l) if (JSON.stringify(m.tints || []) !== was) { const row = this.row(m); row.tints = JSON.parse(was); this.after(p, by, 'painted', row); } }; }
 
   // Builds an entry again. A living later version goes into the bin itself. by: the access that does it; undo {b, bt or bu}: a "take back" of the page
-  // does it (story.js), then the thing goes back to its maker, and quietly
+  // does it (story.js), then the thing goes back to its maker, and quietly; {host}: it is a thing of a guest in the world of that player (acts.js)
   restore(p, got, by, undo) {
     const W = this.world(), { row } = got, owner = W.players.get(row.p); if (!owner) return { error: 'the player who made it is gone' }; const live = [...W.book(owner.id).moves].find((m) => m.ord === row.ord);
     if (live && owner !== p && (live.rev || 1) > row.rev) return { error: 'the guest who built it has changed it since then' }; if (live && !undo && !this.bin.room(p.id, by, live)) return { error: FULL };
-    const was = live && this.row(live), rev = this.bin.rev(p.id, row.ord, live && live.rev), o = { words: row.words, in: row.in, cut: row.cut, tints: row.tints, quiet: !!undo, built: (!!undo && !row.in) || undefined }, same = live && live.id === row.id;
+    const was = live && this.row(live), rev = this.bin.rev(p.id, row.ord, live && live.rev), o = { words: row.words, in: row.in, cut: row.cut, tints: row.tints, quiet: !!undo, built: (!!undo && (!row.in || !!undo.host)) || undefined }, same = live && live.id === row.id;
     // its number comes back too, so that what it draws by chance is what it was. A move can not take the place of itself: it goes first
     if (same) W.remove(live.id, true); let r = W.make(owner, row.code, Object.assign({ id: row.id }, live && !same ? { replace: live.id } : { ord: row.ord }, o));
     if (r.error) { if (same) { const b = W.make(owner, was.code, { id: was.id, ord: was.ord, words: was.words, in: was.in, cut: was.cut, tints: was.tints, built: true }); if (b.move) Object.assign(b.move, { rev: was.rev, by: was.by, use: was.use }); } return { error: r.error }; }
@@ -55,8 +55,8 @@ class Entry {
     return `THE BIN: what was taken away or changed in the last 30 days, the newest first.\n${l.slice(0, 60).map((e) => `- ${e.n}: ${e.m} ${this.q(e.name)}, ${WHY[e.why]}, ${clock(e.at)}, stays until ${clock(e.until).slice(0, 10)}`).join('\n')}\n\nBring one back: POST ${this.base}/w/${key}/back/NUMBER (the first number of the line, or m12 for the last state of m12; the tool back). If a later version stands there now, it goes into the bin itself.`;
   }
   back(p, by, what) {
-    what = String(what || '').trim().replace(/^#/, ''); const got = this.bin.get(p.id, what); if (!got) return `NOT DONE. There is no ${this.q(what)} in the bin. GET bin shows what is there.`; const r = this.restore(p, got, by); if (r.error) return `NOT DONE. ${this.q(got.e.name)} can not come back now: ${r.error}`;
-    return `DONE. ${this.q(r.move.name)} stands in the world again as move ${r.move.id}, as it was on ${clock(got.e.at)}. Look at it before you tell your person.`;
+    what = String(what || '').trim().replace(/^#/, ''); const got = this.bin.get(p.id, what); /* where they may not build any more it can not go: it stands at home then */ const home = got && got.e.why === 'left' && got.row.in && !this.world().may(p.id, 'build', got.row.in); if (home) got.row.in = undefined; if (!got) return `NOT DONE. There is no ${this.q(what)} in the bin. GET bin shows what is there.`; const r = this.restore(p, got, by); if (r.error) return `NOT DONE. ${this.q(got.e.name)} can not come back now: ${r.error}`;
+    return `DONE. ${this.q(r.move.name)} stands ${home ? 'in the own world of your person now' : 'in the world again'} as move ${r.move.id}, as it was on ${clock(got.e.at)}. Look at it before you tell your person.`;
   }
 
   // ---------- the page ----------
@@ -81,7 +81,8 @@ class Entry {
     if (what === 'leave') { if (have && have.a) A.cut(have.id, have.a.id, have.a.id); res.setHeader('Set-Cookie', A.site.clear()); return yes(); }
     // from here on only for a page that is somebody's
     const p = have && have.a && W.players.get(have.id), me = p && have.a.id; if (!p) return no(have ? 'dead' : 'unknown', {}, have ? 410 : 404);
-    if (what === 'who') { const l = A.list(p.id, me), n = this.story.latest(p); return yes({ list: l.map((a) => Object.assign(a, { did: n[a.id] })), ways: A.ways(p.id), bin: this.bin.list(p.id).length, passkeys: A.site.passkeys }); }
+    if (what === 'who') { const l = A.list(p.id, me), n = this.story.latest(p); return yes({ list: l.map((a) => Object.assign(a, { did: n[a.id] })), ways: A.ways(p.id), bin: this.bin.list(p.id).length, passkeys: A.site.passkeys, friends: p.friends.map((id) => W.players.get(id)).filter(Boolean).map((e) => ({ id: e.id, name: e.name })) }); }
+    if (what === 'unfriend') { this.story.acts.set(p, me, String(b.id || ''), { f: 0 }); return yes(); }
     if (what === 'cut') { const r = A.cut(p.id, me, String(b.id || '')); if (r.error) return no(r.error, { when: r.when }); if (r.left) res.setHeader('Set-Cookie', A.site.clear()); return yes({ ok: true, out: r.out.length, later: r.later, left: r.left, did: r.left ? undefined : this.did(p, me, r.out) }); }
     // what changed, and back to a moment: first the plan, by names, then the deed
     if (what === 'story') return yes(this.story.page(p, me, Math.max(0, Math.floor(Number(b.skip)) || 0))); if (what === 'plan') return yes(this.story.plan(p, me, b).show);

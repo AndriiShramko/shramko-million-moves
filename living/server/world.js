@@ -28,7 +28,8 @@ class World {
   // every event knows its place, so that a page hears only of what is near it
   ev(type, o, at) { const e = Object.assign({ n: ++this.seq, t: f1(this.t), type }, o), u = at || (e.id !== undefined && this.units.get(e.id)); e[AT] = e.x !== undefined ? [e.x, e.z] : u ? [u.x, u.z] : null; this.events.push(e); if (this.events.length > 3000) this.events.splice(0, 1000); return e; }
   news(type, o) { const h = o.p && this.players.get(o.p), e = Object.assign({ at: this.now() }, this.ev(type, Object.assign({ news: 1 }, o), h && this.units.get(h.hero))); this.log.push(e); if (this.log.length > 3000) this.log.splice(0, 1000); return e; }
-  inbox(p, type, o) { if (!p || p.guest || p.npc) return; this.marked.add(p.id); p.inbox.push(Object.assign({ at: this.now(), type }, o)); if (p.inbox.length > 80) p.inbox.splice(0, 30); }
+  // slip: these are words of an access (acts.js), and what lands in the box carries their number, so that they can be taken out of it again
+  inbox(p, type, o) { if (!p || p.guest || p.npc) return; this.marked.add(p.id); const s = this.slip; if (s) { s.to = p.id; s.type = type; } p.inbox.push(Object.assign({ at: this.now(), type }, o, s ? { act: s.n } : null)); if (p.inbox.length > 80) p.inbox.splice(0, 30); }
 
   // ---------- people ----------
   join(o) {

@@ -267,5 +267,14 @@ ${[t === '0' ? '' : A, t === '1' ? '' : B, C].filter(Boolean).join('\n\n')}
 
 OR NOTHING MORE. It has arrived anyway, and nobody loses anything.`;
   }
+
+  // ---------- a note that somebody else wrote with a stolen key, and the person took back on their page (acts.js) ----------
+  // The keepers get a new line with the same number and "withdrawn": 1, the player does not see the note any more. a: {no, name, text, kind, old: the
+  // note as it was before, when the stranger only wrote over it: then the old words count again}
+  withdraw(p, a) {
+    const i = Ideas.get(p, a.no), o = a.old, w = o || i || { title: a.name, text: a.text }, K = (i || a).kind || 'wish';
+    shelf.add(path.join(this.dir, FILE[K]), { at: new Date(this.now()).toISOString(), p: p.id, by: p.name, n: a.no, kind: K === 'wish' ? undefined : K, title: w.title, text: w.text, said: w.said || undefined, withdrawn: o ? undefined : 1, v: this.v });
+    if (o && i) { for (const k of Object.keys(i)) delete i[k]; Object.assign(i, o, K === 'private' ? { kind: K } : null); } else p.ideas = (p.ideas || []).filter((x) => x !== i); if (p.wished && p.wished.text === text(i ? (o ? a.name : i.title) : a.name, 160)) delete p.wished; this.mark(p);
+  }
 }
 module.exports = { Tell, readKnown, faultsOf, version, browser, scrub, tame, stems, alike, KINDS, FILE };

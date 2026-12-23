@@ -6,17 +6,19 @@
 // A replaced move gets a new number (m12 becomes m15) but keeps its place in the order, "ord": that is how the bin follows one thing
 // through its versions.
 //
+// Beside the things and the nick the diary keeps ACTS (acts.js): friends, letters, coins. They are notes, d:PLAYER:NUMBER, and count with the same numbers.
+//
 // FOUR SHELVES, because a stranger may throw away good things and then try to flush them out with bad ones, also with the line of a chat
 // that the owner uses too, when both are one access for the server:
 //  other  the work of ANOTHER access. Nothing is pushed out. When it is full, the server says no to the next such removal.
 //  long   the own work that stood five minutes or longer. In the first day nothing is pushed out (only the colours between two colours);
 //         when it is full of things of one day, the server says no. Older ones make room, first what stood the shortest time.
 //  churn  the own work of a few minutes: a chat that tries and tries again. Old ones make room for new ones.
-//  spent  what a "take back" took away, and what it has put back already. The last two of them are never pushed out.
+//  spent  what a "take back" took away, what came home from the world of somebody else (left), and what it has put back already. The last two of them are never pushed out.
 // What is pushed out keeps its note without the code: the diary still tells that it happened.
 'use strict';
 const zlib = require('zlib');
-const MIN = 6e4, HOUR = 36e5, DAY = 864e5, KEEP = 30 * DAY, GAP = 5 * MIN, OWN = { n: 40, size: 1 << 20 }, LONG = { n: 400, size: 3 << 20 }, BIG = { n: 200, size: 2 << 20 }, EACH = { n: 100, size: 1 << 20 }, SPENT = { n: 400, size: 3 << 20 }, NOTES = 1000, NAMES = 160;
+const MIN = 6e4, HOUR = 36e5, DAY = 864e5, KEEP = 30 * DAY, GAP = 5 * MIN, OWN = { n: 40, size: 1 << 20 }, LONG = { n: 400, size: 3 << 20 }, BIG = { n: 200, size: 2 << 20 }, EACH = { n: 100, size: 1 << 20 }, SPENT = { n: 400, size: 3 << 20 }, NOTES = 1000, NAMES = 160, MAIL = 600, TIES = 1500, mail = (e) => e.why === 'letter' || e.why === 'paid' || e.why === 'noted';
 const soft = (w) => w === 'trimmed' || w === 'painted', fresh = (w) => w === 'made' || w === 'back';
 
 // Names that look the same are the same: letters of other alphabets, spaces, signs, case, wide and ornamental letters
@@ -27,12 +29,13 @@ function alike(name) {
 }
 
 class Bin {
-  // db is the store of the world (store.js); its lines here are b:PLAYER:NUMBER and n:PLAYER
-  constructor({ db, now = Date.now }) { this.db = db; this.now = now; this.all = new Map(); this.names = new Map(); this.n = 0; this.looks = null; }
+  // db is the store of the world (store.js); its lines here are b:PLAYER:NUMBER, d:PLAYER:NUMBER and n:PLAYER
+  constructor({ db, now = Date.now }) { this.db = db; this.now = now; this.all = new Map(); this.names = new Map(); this.acts = new Map(); this.n = 0; this.looks = null; }
   load() {
     for (const k of this.db.keys('b:')) { const e = this.db.get(k); if (!e) continue; const pid = k.slice(2, k.lastIndexOf(':')); e.size = (e.z || '').length; delete e.z; this.of(pid).push(e); this.n = Math.max(this.n, e.n); }
     for (const l of this.all.values()) l.sort((a, b) => a.n - b.n);
-    for (const k of this.db.keys('n:')) { const l = this.db.get(k); if (l) { this.names.set(k.slice(2), l); for (const e of l) this.n = Math.max(this.n, e.n || 0); } } return this;
+    for (const k of this.db.keys('n:')) { const l = this.db.get(k); if (l) { this.names.set(k.slice(2), l); for (const e of l) this.n = Math.max(this.n, e.n || 0); } }
+    for (const k of this.db.keys('d:')) { const e = this.db.get(k), pid = k.slice(2, k.lastIndexOf(':')); if (!e) continue; if (!this.acts.has(pid)) this.acts.set(pid, []); this.acts.get(pid).push(e); this.n = Math.max(this.n, e.n); } for (const l of this.acts.values()) l.sort((a, b) => a.n - b.n); return this;
   }
   of(pid) { let l = this.all.get(pid); if (!l) this.all.set(pid, l = []); return l; }
   // the line may still wait for its way to the disk
@@ -42,7 +45,7 @@ class Bin {
   thin(pid, e) { e.size = 0; delete e.free; this.write(pid, e); }
   write(pid, e, z) { const s = JSON.stringify(Object.assign({}, e, { size: undefined, z })); this.db.put(`b:${pid}:${e.n}`, e.n, () => s); }
   // on which shelf an entry lies; '' for a note
-  static shelf(e) { return !e.size ? '' : e.free || e.why === 'undone' ? 'spent' : e.maker !== e.by ? 'other' : e.stood >= GAP ? 'long' : 'churn'; }
+  static shelf(e) { return !e.size ? '' : e.free || e.why === 'undone' || e.why === 'left' ? 'spent' : e.maker !== e.by ? 'other' : e.stood >= GAP ? 'long' : 'churn'; }
   shelf(pid, name) { return this.of(pid).filter((e) => Bin.shelf(e) === name); }
   static fits(l, max, size) { return l.length < max.n && l.reduce((n, e) => n + e.size, 0) + size <= max.size; }
   // who made this version. Accesses are counted anew for every player: what a guest built in this world is never the own work of a1
@@ -59,17 +62,18 @@ class Bin {
   // why: removed, replaced, trimmed, painted, undone (by a "take back"). row: all that make needs to build it again {id, ord, p, in, code, words, at,
   // rev, given, cut, tints, use, by, name}; row.by is the access that made this version. to: the name of what stands there now. b: the number of the
   // "take back", bt: the moment it went back to, bu: or the "take back" that it undid. null: no room
-  put(pid, { why, by, row, to, b, bt, bu }) {
+  // host: it was done in the world of somebody else, whose friendship ended (acts.js). row.law: who might build here while this version stood
+  put(pid, { why, by, row, to, b, bt, bu, host }) {
     const t = this.now(), last = this.last(pid, row.ord);
     // a hundred small cuts by one hand are one: the state before the first of them is what counts
     if (soft(why) && last && last.size && soft(last.why) && last.by === by && last.rev === (row.rev || 1) && t - (last.til || last.at) < GAP) { last.til = t; return last; }
-    const z = zlib.deflateRawSync(JSON.stringify(row)).toString('base64'), e = { n: 0, m: row.id, ord: row.ord, name: String(row.name || '').slice(0, 60), why, at: t, by, maker: Bin.maker(pid, row), rev: row.rev || 1, stood: this.stood(pid, row), size: z.length, to: to === undefined ? (soft(why) ? String(row.name || '').slice(0, 60) : undefined) : String(to).slice(0, 60), b, bt, bu }, kind = Bin.shelf(e);
+    const z = zlib.deflateRawSync(JSON.stringify(row)).toString('base64'), e = { n: 0, m: row.id, ord: row.ord, name: String(row.name || '').slice(0, 60), why, at: t, by, maker: Bin.maker(pid, row), rev: row.rev || 1, stood: this.stood(pid, row), size: z.length, to: to === undefined ? (soft(why) ? String(row.name || '').slice(0, 60) : undefined) : String(to).slice(0, 60), b, bt, bu, host, law: row.law }, kind = Bin.shelf(e);
     if (kind === 'other' ? !this.room(pid, by, row, e.size) : !this.squeeze(pid, kind, by, e.size, b)) return null;
     e.n = ++this.n; this.of(pid).push(e); this.write(pid, e, z); return e;
   }
   // nothing stood there before: "made", or "back" from the bin
-  note(pid, { why, by, m, b, bt, bu }) {
-    const e = { n: ++this.n, m: m.id, ord: m.ord, name: String(m.name || '').slice(0, 60), why, at: this.now(), by, maker: Bin.maker(pid, m), rev: m.rev || 1, stood: 0, size: 0, b, bt, bu }; this.of(pid).push(e); this.write(pid, e);
+  note(pid, { why, by, m, b, bt, bu, host }) {
+    const e = { n: ++this.n, m: m.id, ord: m.ord, name: String(m.name || '').slice(0, 60), why, at: this.now(), by, maker: Bin.maker(pid, m), rev: m.rev || 1, stood: 0, size: 0, b, bt, bu, host }; this.of(pid).push(e); this.write(pid, e);
     const l = this.of(pid).filter((x) => !x.size); if (l.length > NOTES) for (const x of l.slice(0, l.length - NOTES)) this.lose(pid, x); return e;
   }
   // makes room on a shelf. false: it can not
@@ -85,6 +89,14 @@ class Bin {
     for (const e of this.of(pid)) { const f = first.get(e.ord); if (soft(e.why) && f && f.rev === e.rev) { if (e.size && l.includes(e)) mid.push(e); } else if (soft(e.why) && e.size) first.set(e.ord, e); else first.delete(e.ord); }
     return short(mid) || short(l.filter((e) => e.at + DAY < t));
   }
+  // An act of an access. Friends are never pushed out by letters; of too many letters the access with the most of them loses its oldest
+  act(pid, o) {
+    const e = Object.assign({ n: 0, at: this.now() }, o); if (!e.n) e.n = ++this.n; if (!this.acts.has(pid)) this.acts.set(pid, []); const l = this.acts.get(pid); l.push(e); this.keepAct(pid, e); const k = l.filter((x) => mail(x) === mail(e));
+    if (k.length > (mail(e) ? MAIL : TIES)) { const n = {}; if (mail(e)) for (const x of k) n[x.by] = (n[x.by] || 0) + 1; const who = Object.keys(n).sort((a, b) => n[b] - n[a])[0]; this.loseAct(pid, k.find((x) => !who || x.by === who)); } return e;
+  }
+  keepAct(pid, e) { this.db.put(`d:${pid}:${e.n}`, e.n, () => ((this.acts.get(pid) || []).includes(e) ? JSON.stringify(e) : null)); }
+  loseAct(pid, e) { const l = this.acts.get(pid) || [], i = l.indexOf(e); if (i < 0) return; l.splice(i, 1); this.db.del(`d:${pid}:${e.n}`); if (!l.length) this.acts.delete(pid); }
+  acted(pid) { const t = this.now(); return (this.acts.get(pid) || []).filter((e) => e.at + KEEP > t); }
   // everything that happened to the things of this player and is not older than 30 days, oldest first
   events(pid) { const t = this.now(); return (this.all.get(pid) || []).filter((e) => e.at + KEEP > t); }
   // the same for the nick: was, and what it became
@@ -134,8 +146,8 @@ class Bin {
   // whose given-up nick looks like this
   holder(look) { if (!this.looks) { this.looks = new Map(); for (const [pid, l] of this.names) for (const e of Bin.worn(l)) this.looks.set(alike(e.was), [pid, e.at + KEEP]); } const h = this.looks.get(look); return h && h[1] > this.now() ? h[0] : undefined; }
 
-  forget(pid) { for (const e of [...(this.all.get(pid) || [])]) this.lose(pid, e); if (this.names.delete(pid)) { this.looks = null; this.db.del('n:' + pid); } }
-  sweep() { const t = this.now(); for (const [pid, l] of this.all) for (const e of [...l]) if (e.at + KEEP <= t) this.lose(pid, e); for (const [pid, l] of this.names) if (l.every((e) => e.at + KEEP <= t)) { this.names.delete(pid); this.looks = null; this.db.del('n:' + pid); } }
+  forget(pid) { for (const e of [...(this.all.get(pid) || [])]) this.lose(pid, e); for (const e of [...(this.acts.get(pid) || [])]) this.loseAct(pid, e); if (this.names.delete(pid)) { this.looks = null; this.db.del('n:' + pid); } }
+  sweep() { const t = this.now(); for (const [pid, l] of this.all) for (const e of [...l]) if (e.at + KEEP <= t) this.lose(pid, e); for (const [pid, l] of this.acts) for (const e of [...l]) if (e.at + KEEP <= t) this.loseAct(pid, e); for (const [pid, l] of this.names) if (l.every((e) => e.at + KEEP <= t)) { this.names.delete(pid); this.looks = null; this.db.del('n:' + pid); } }
 }
 // The names of the world, small letters -> player. A name that only looks like the name of somebody else is taken too
 class Names extends Map {
