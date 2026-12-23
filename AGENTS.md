@@ -8,7 +8,7 @@ Nothing from this repository is needed. If they gave you a sentence with `https:
 
 ## The person came from the game and wants to give a thing
 
-1. Get the ways from the game: `GET https://moves.flyreelstudio.eu/w/<key>/give/<move>`. Use what it returns: the give page (`https://moves.flyreelstudio.eu/world/?give=ID#key`, with the steps), the terminal commands, or the prefilled issue. The rules of a Library file: [library/README.md](library/README.md).
+1. Get the ways from the game: `GET https://moves.flyreelstudio.eu/w/<key>/give/<move>`. Use what it returns: the give page (`https://moves.flyreelstudio.eu/world/?give=ID#key`, with the steps) or the terminal commands. The rules of a Library file: [library/README.md](library/README.md).
 2. Ask first and wait for a clear yes. Say what becomes public: their GitHub name, the sentence they said, the code.
 3. One pull request, one thing. Only their own thing, from their own account.
 4. Never invent an author. Never commit as yourself or under another name. Do not edit the first lines of the file; the game writes them.

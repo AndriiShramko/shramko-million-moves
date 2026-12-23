@@ -46,7 +46,7 @@
         think(me, w, mem) {
           const h = me.home, walk = [[h[0] + 1.6, h[1] + 1.4], [h[0] - 8.5, h[1] - 6.2], [h[0] - 9, h[1] + 7], [h[0] + 7.8, h[1] - 5.6], [h[0] + 3, h[1] + 7]];
           if (mem.i === undefined) mem.i = 0;
-          if (dist(me, walk[mem.i]) < .8) { if (!mem.wait) mem.wait = w.t + (mem.i === 2 ? 9 : 5); if (w.t > mem.wait) { mem.i = (mem.i + 1) % walk.length; mem.wait = 0; } return { face: mem.i === 0 || mem.i === 3 ? 'north' : null, say: Math.random() < .05 ? pick(['Yawn... is it morning already?', 'The sun hides them. Right at its edge.', 'Thin cloud, or snow? The satellite cannot tell.', 'I sleep when the sun is up. The comets do not.', 'One more picture. Just one more.']) : '' }; }
+          if (dist(me, walk[mem.i]) < .8) { if (!mem.wait) mem.wait = w.t + (mem.i === 2 ? 9 : 5); if (w.t > mem.wait) { mem.i = (mem.i + 1) % walk.length; mem.wait = 0; } return { face: mem.i === 0 || mem.i === 3 ? 'north' : null, say: Math.random() < .05 ? pick(['Yawn... is it morning already?', 'The sun hides them. Right at its edge.', 'That dot moved. Or did I blink?', 'I sleep when the sun is up. The comets do not.', 'One more picture. Just one more.']) : '' }; }
           return { go: walk[mem.i], face: null };
         } },
     },

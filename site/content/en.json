@@ -181,8 +181,8 @@
         "d": "When a thing of yours is visited, used or liked, your chat asks once whether you want to put it into the open code of the game. You can say later, or never."
       },
       {
-        "t": "One page, one button",
-        "d": "A page opens with your thing, its name and what you said. With a GitHub account you press one button. Without one, an account takes two minutes, and your chat walks you through it."
+        "t": "One page with the steps",
+        "d": "A page opens with your thing, its name and what you said. GitHub opens with the file already written, and your chat says each green button with you. Without an account, making one takes two minutes."
       },
       {
         "t": "Your name stays on it",

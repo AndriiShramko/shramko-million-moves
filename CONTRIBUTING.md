@@ -8,9 +8,8 @@ This is how most people become contributors. Play first: https://moves.flyreelst
 
 When something you made is visited, used or liked, your AI asks once whether you want to give it to the Library, the open code of the game. Say yes, later or never; nothing changes in the game if you say no. If you say yes, the thing becomes one file in [library/](library/), sent from **your own GitHub account**:
 
-1. **A page with one button.** It shows your thing, its name and what you said. GitHub opens a pull request with the file already written. Change nothing, press **Create pull request**. No GitHub account yet? Making one takes two minutes; GitHub asks you to be 13 or older.
+1. **A page with the steps.** It shows your thing, its name and what you said, then opens GitHub with the file already written. Change nothing; press **Fork this repository** (only the first time), **Commit changes...**, **Propose changes** and **Create pull request** (twice). No GitHub account yet? Making one takes two minutes; GitHub asks you to be 13 or older.
 2. **Terminal commands** the game gives your AI, if you already use GitHub on your computer. You only sign in; your AI runs the rest.
-3. **A prefilled issue** with one button, if the other two get stuck.
 
 What a file looks like and the rules: [library/README.md](library/README.md). In short: your own thing only, one thing per file, nothing that would be refused in the game.
 
@@ -59,7 +58,7 @@ Signed-off-by: Your Name <your-email@example.com>
 It means: "I wrote this, or I have the right to send it, and I agree it is published under this project's licence." That is the [Developer Certificate of Origin 1.1](https://developercertificate.org/). It is not a contract you sign anywhere else.
 
 - In a terminal: `git commit -s` adds the line for you. The commands the game gives for the Library already use it.
-- Coming from the game through the page with one button: the first lines of your file already say that you give it under the MIT licence. You need to do nothing more.
+- Coming from the game through the page with the steps: the first lines of your file already say that you give it under the MIT licence. You need to do nothing more.
 - You may use the private e-mail GitHub gives you (`...@users.noreply.github.com`) to keep your address private.
 
 ## Licence of contributions

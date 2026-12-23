@@ -34,7 +34,7 @@ const View = {
     // the texts of the plots that somebody looked at lately are kept, the oldest go first
     if (this.picB > PICS) for (const o of this.pics) { if (this.picB < PICS * .8) break; if (o === r) continue; this.picB -= o.pic.s.length; o.pic = null; this.pics.delete(o); } return s;
   },
-  face(p) { return { id: p.id, name: p.name, color: p.color, guest: p.guest, npc: p.npc, hero: p.hero || 0, coins: p.coins, found: p.found, kept: p.kept, force: p.force, visits: p.visits || 0, n: p.plot + 1, x: p.plot >= 0 ? p.mid[0] : 0, z: p.plot >= 0 ? p.mid[1] : 0 }; },
+  face(p) { return { id: p.id, name: p.name, color: p.color, guest: p.guest, npc: p.npc, hero: p.hero || 0, coins: p.coins, found: p.found, kept: p.kept, force: p.force, visits: p.visits || 0, thx: p.thanks || 0, n: p.plot + 1, x: p.plot >= 0 ? p.mid[0] : 0, z: p.plot >= 0 ? p.mid[1] : 0 }; },
   // one plot for the page; had is the number of the heavy part the page has already
   plot(r, had, faces) {
     const o = r.owner && this.players.get(r.owner), T = o && o.treasure, loot = [], law = o && this.laws.get(o.id); if (o) faces.add(o.id); for (const u of r.units) faces.add(u.p); for (const m of r.moves) faces.add(m.p);
