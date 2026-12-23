@@ -23,6 +23,7 @@ const arr = Array.isArray, len = (v) => (arr(v) ? v.length : 0);
 // candidate that a person must read), door (judged outside the game). sizes: the best known answer for every size; better: which way.
 const TASKS = {
   cellar: {
+    more: 'Shall the barrels try to squeeze a little closer?',
     world: 'The Cellar under the Brewery', who: 'Cooper Bartek', field: 'maths', fits: 'maths, puzzles, packing, warehouses, logistics, programming', quick: 1, judge: 'number',
     title: 'The smallest cellar', first: 'Write a short program that places 37 barrels in the smallest square, run it for two or three minutes, and tell your person in one sentence how close it came to the best in the world.', person: 'Chooses how many barrels to try, says whether to send the answer or let it search longer. No maths needed.', check: (b) => cellar(Math.floor(num(b.n, 0)), b.points), size: (b) => Math.floor(num(b.n, 0)), start: rows, show: 37, better: 'more', unit: 'radius of one barrel when the side of the cellar is 1; bigger is better',
     asks: 'I have round barrels and dig a square cellar for them. It must be as small as it can be, digging is hard. How do I place them?',
@@ -53,6 +54,7 @@ const TASKS = {
     how: 'Body: {"points":[[x,y,z], ...]} with one of the numbers of charges below, in any scale: the server puts them onto the ball. Method: random starts, move every charge a little along the push of the others and back onto the ball, polish with smaller steps. 12 is a good first test, its answer is known.',
   },
   argon: {
+    more: 'Shall the atoms try to sit closer together?',
     world: 'The Laboratory on the Bridge', who: 'Oskar, who writes down every mistake', field: 'chemistry', fits: 'chemistry, physics, materials, programming, teaching', judge: 'number',
     title: 'A lump of argon', first: 'Write a short program that shakes and settles a lump of the smallest size in the list, and run it for a few minutes.', person: 'Picks the size and says whether to send the answer.', check: C.lennardJones, size: (b) => len(b.points), better: 'less', unit: 'energy; lower (more negative) is better',
     asks: 'When argon gets very cold, its atoms stick together in a little lump. Which shape has the least energy?',
@@ -63,6 +65,7 @@ const TASKS = {
     how: 'Body: {"points":[[x,y,z], ...]} in units of sigma (two atoms like to be about 1.12 apart), one of the sizes below. Energy = the sum over all pairs of 4(r^-12 - r^-6). Method: basin hopping: shake the atoms, let them settle with a local minimiser, keep the better shape, again and again.',
   },
   fold: {
+    more: 'Shall we try to fold it another way?',
     world: 'The Meadow of Small Things', who: 'the Snail, who has been everywhere', field: 'biology', fits: 'biology, chemistry, medicine students, puzzles, programming', quick: 1, judge: 'number',
     title: 'The folding chain', first: 'Write a short program that folds the first chain, S1-1, and draw the best fold as a small picture in text, so your person sees it.', person: 'Looks at the fold, picks the next chain, and says whether to send it.', check: (b) => C.hpFold(b), size: (b) => String(b.id || ''), better: 'less', unit: 'energy; lower (more negative) is better',
     asks: 'I found a chain of beads in the grass. Some beads hate water and want to hide inside. How does it fold best?',
@@ -73,6 +76,7 @@ const TASKS = {
     how: 'Body: {"id":"S1-1","moves":"DLLURU..."}: one letter U, D, L or R for each step of the chain; it may not cross itself. Energy = minus the number of H beads that touch on the grid without being neighbours in the chain. The chains: ' + Object.entries(C.HP).map(([k, v]) => `${k} ${v[0]}`).join('; ') + '. Method: Monte Carlo or beam search. S1-1, 20 beads, is a quick start.',
   },
   snake: {
+    more: 'Shall the snake look for a longer way?',
     world: 'The Meadow of Small Things', who: 'the Snail, who has been everywhere', field: 'maths', fits: 'puzzles, games, the snake game, programming, error-correcting codes', judge: 'number',
     title: 'The snake that never touches itself', first: 'Write a short program that grows a snake in 9 dimensions and run it for a few minutes.', person: 'Says whether to send the longest snake or to let it search longer.', check: C.snake, size: (b) => Math.floor(num(b.n, 0)), better: 'more', unit: 'number of steps; more is better',
     asks: 'A snake lives on the corners of a cube with many dimensions. It may never come next to its own body. How long can it grow?',
@@ -154,6 +158,7 @@ const TASKS = {
     how: 'Body: {"n":17,"comparators":[[0,1],[2,3], ...]}: each pair [i,j] with i < j swaps when the number at i is bigger. The server pushes all 2^n patterns of 0 and 1 through the network: if all come out sorted, it sorts everything.',
   },
   season: {
+    more: 'Shall the buses try another order of trips?',
     world: 'The Map Room', who: 'Mira, who gets lost at home', field: 'computers', fits: 'football, hockey, basketball, logistics, timetables, trucks, travel', judge: 'number',
     title: 'The shortest season', first: 'Write a short program that first makes any valid season for the 16 teams, then makes the bus trips shorter, and run it for a few minutes.', person: 'Says whether to send the season.', check: C.tournament, size: () => 'NL16', better: 'less', unit: 'miles driven by all teams; fewer is better',
     asks: '16 teams play each other twice, once at home and once away. The buses drive far too much. Who plays where, and when?',
@@ -179,7 +184,7 @@ const TASKS = {
     truth: 'Wikimedia Commons has thousands of old photos without a place. A place that is found, with two sources, helps historians and every reader of Wikipedia.',
     door: 'https://commons.wikimedia.org/wiki/Category:Unidentified_locations',
     how: 'Choose a photo and look for signs, the shapes of hills, old maps. A place counts only with two sources that do not depend on each other; the person writes it on the page of the photo, the way Commons asks.' },
-  comets: { world: 'The Observatory without a Roof', who: 'Vera, who sleeps in the morning', field: 'space', fits: 'astronomy, telescopes, image processing, photography, retired people', judge: 'door', title: 'A comet near the sun', first: 'Read the guide of the Sungrazer project, then tell your person in three short sentences what a small comet looks like in those pictures and where the newest pictures are.', person: 'Looks at the newest pictures; if they see a dot that moves from picture to picture, they report it on the form of the project.', short: 'amateurs find small comets in the public pictures of a sun telescope; more than 4,000 were found this way',
+  comets: { world: 'The Observatory without a Roof', who: 'Vera, who sleeps in the morning', field: 'space', fits: 'astronomy, telescopes, image processing, photography, retired people', judge: 'door', title: 'A comet near the sun', first: 'Tell your person what to look for: (1) a small faint dot, often without a tail; (2) it moves from picture to picture in a straight line at an even speed, nearly always towards the sun, in several pictures in a row; (3) the stars drift too, but slowly and all together, and a speck that is there in one picture only is a hit on the camera, no comet. Then open the guide of the Sungrazer project, which says where the newest pictures are.', person: 'Looks at the newest pictures; if they see a dot that moves from picture to picture, they report it on the form of the project.', short: 'amateurs find small comets in the public pictures of a sun telescope; more than 4,000 were found this way',
     asks: 'The sun hides small comets in its glare. The pictures are public, and nobody has looked at all of them.',
     truth: 'More than 4,000 comets were found by amateurs in the pictures of the SOHO sun telescope. The Sungrazer project checks every report.',
     door: 'https://sungrazer.nrl.navy.mil/index.php/soho_guide',
@@ -230,6 +235,8 @@ const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), STEPS = [[.9, 
 const KIND = { number: 'checked here by arithmetic', claim: 'checks a claim of an AI, here by arithmetic', filter: 'checked here, then read by a person', door: 'judged outside the game' };
 const fmt = (v) => (Number.isInteger(v) ? String(v) : Math.abs(v) < 1e-3 ? v.toExponential(6) : String(+v.toPrecision(12)));
 
+// one problem for each kind of taste, the first that this player has not tried: numbers and sport; sky and nature; history, maps, languages, music; checking and thinking
+const TASTE = [['season', 'cellar', 'snake', 'fold', 'labs', 'thomson', 'argon', 'sorting'], ['comets', 'clouds', 'bees'], ['archive', 'places', 'ciphers', 'music'], ['enigma-claim', 'trials', 'counter', 'erdos', 'lean']];
 class Tasks {
   constructor(saved) { this.best = (saved && saved.best) || {}; this.mine = (saved && saved.mine) || {}; this.tried = (saved && saved.tried) || {}; }
   data() { return { best: this.best, mine: this.mine, tried: this.tried }; }
@@ -262,6 +269,8 @@ class Tasks {
   shown(id) { const T = TASKS[id], l = Object.keys(T.sizes).map((n) => this.best[id + n]).filter(Boolean).sort((a, b) => (a.at < b.at ? 1 : -1))[0]; if (l) return { n: l.n, view: l.view, by: l.by, share: l.share, score: l.score }; const r = T.check({ n: T.show, points: T.start(T.show) }); return { n: T.show, view: r.view, by: '', share: r.score / T.sizes[T.show], score: r.score }; }
   // what everybody sees: who leads in each size
   list() { return Object.entries(TASKS).map(([id, T]) => ({ id, world: T.world, who: T.who, field: T.field, fits: T.fits, judge: T.judge, title: T.title, asks: T.asks, truth: T.truth, source: T.source || T.door, sizes: Object.keys(T.sizes || {}).map((n) => { const b = this.best[id + n]; return { n: /^\d+$/.test(n) ? Number(n) : n, world: T.sizes[n], by: b ? b.by : '', share: b ? b.share : 0 }; }) })); }
+  // begins with a page outside the game: said in the first line, so that a chat without the web does not end there
+  web(id) { return TASKS[id].judge === 'door' || ['enigma-claim', 'kissing', 'ramsey'].includes(id); }
   // all of them, for the chat that picks the one for its human
   menu(base) {
     const row = (id, T) => `- ${id}: ${T.title}. ${T.who}, in ${T.world}. Fits: ${T.fits}.${T.quick ? ' A first answer in about five minutes.' : ''}${T.claimed || T.judge === 'claim' ? ' An AI claim.' : ''}`;
@@ -283,7 +292,7 @@ Read one: GET ${base}/task/ID . Send an answer: POST ${base}/solve/ID`;
     return `YOU, THE CHAT, FIRST (now, yourself): ${T.first} ${door ? 'If you cannot open web pages, your person opens the page and reads or pastes it to you.' : 'If you cannot run code yourself, write the program and tell your person exactly where to paste it and what to press.'}\nYOUR PERSON: ${T.person}\nBACK INTO THE GAME: ${back}.`;
   }
   page(id, base) {
-    const T = has(TASKS, String(id)) ? TASKS[id] : null; if (!T) return null; const head = `# ${T.title}\nIn ${T.world} (a world of the game itself), ${T.who} asks: "${T.asks}"\nThe character is invented. What it is in truth: ${T.truth}\nFits: ${T.fits}.\n\n${this.steps(T, id, base)}`;
+    const T = has(TASKS, String(id)) ? TASKS[id] : null; if (!T) return null; const head = `# ${T.title}\n${this.web(id) ? `NEEDS THE WEB: ${T.judge === 'door' ? 'it is done on a page outside the game' : 'its first step is a file on a page outside the game'}. If neither you nor your person can open web pages now, take one that works wholly inside the game: season, cellar, snake.\n` : ''}In ${T.world} (a world of the game itself), ${T.who} asks: "${T.asks}"\nThe character is invented. What it is in truth: ${T.truth}\nFits: ${T.fits}.\n\n${this.steps(T, id, base)}`;
     if (T.judge === 'door') return `${head}\n\nWhere it is done: ${T.door}\nThe person does it there themselves, with their own account if one is needed. The game sends nothing there and keeps nothing of it.\nHow: ${T.how}${T.care ? `\nCARE: ${T.care}` : ''}\n\nTell the player honestly that the answer is judged by the people of that project, not by this game.`;
     const L = this.list().find((t) => t.id === id).sizes;
     return `${head}\nSource: ${T.source}\n\nSend an answer: POST ${base}/solve/${id}\n${T.how}\n\n${KIND[T.judge] === KIND.number ? `The score is the ${T.unit}.` : `The answer: ${T.unit}.`} ${T.judge === 'number' ? 'Sizes and the best known answer in the world:' : 'What can be sent:'}\n` + L.map((s) => `- ${s.n}${T.judge === 'number' ? `: best known ${fmt(s.world)}${T.claimed && has(T.claimed, String(s.n)) ? ` (claimed, not shown to us: ${T.claimed[s.n]})` : ''}` : ''}${s.by ? `; best here ${JSON.stringify(text(s.by, 24))}, ${(s.share * 100).toFixed(4)} % of it` : '; nobody here has tried yet'}`).join('\n')
@@ -293,8 +302,12 @@ Read one: GET ${base}/task/ID . Send an answer: POST ${base}/solve/ID`;
   // names of those worlds), the first one listed for that world; else the ones that give a first answer in five minutes, a different one every day
   offer(p, worlds = []) {
     const t = this.tried[p.id] || [], free = ([id, T]) => !T.quiet && !t.includes(id), met = Object.entries(TASKS).filter((e) => free(e) && worlds.includes(e[1].world));
-    const l = Object.entries(TASKS).filter((e) => free(e) && e[1].quick), pick = met[0] || (l.length ? l[(Number(String(p.id).replace(/\D/g, '')) + Math.floor(Date.now() / 864e5)) % l.length] : null); if (!pick) return null; const [id, T] = pick;
-    return { id, met: pick === met[0], say: `${T.who[0].toUpperCase() + T.who.slice(1)}, in ${T.world}, has a trouble: "${T.asks}" The character is invented, the problem is real: ${T.short}. ${T.judge === 'door' ? 'The people of a real project check it, not this game. Shall we try the first step together? It takes a few minutes.' : `Shall we try?${T.quick ? ' A first answer takes about five minutes.' : ''}`}` };
+    if (!met[0]) {
+      const l = TASTE.map((k) => k.find((id) => has(TASKS, id) && free([id, TASKS[id]]))).filter(Boolean); if (!l.length) return null; const cap = (s) => s[0].toUpperCase() + s.slice(1);
+      return { id: l[0], met: false, say: 'Some people here have a trouble, and it is real: outside the game nobody has solved it yet, or somebody must check it. What do you enjoy when nobody needs anything from you?', menu: l.map((id) => `  - GET task/${id}: ${cap(TASKS[id].who)}: ${TASKS[id].short}. For people who like: ${TASKS[id].fits}.${this.web(id) ? ' Needs the web.' : ''}`).join('\n') };
+    }
+    const [id, T] = met[0];
+    return { id, met: true, say: `${T.who[0].toUpperCase() + T.who.slice(1)}, in ${T.world}, has a trouble: "${T.asks}" The character is invented, the problem is real: ${T.short}. ${T.judge === 'door' ? 'The people of a real project check it, not this game. Shall we try the first step together? It takes a few minutes.' : `Shall we try?${T.quick ? ' A first answer takes about five minutes.' : ''}`}` };
   }
 }
 module.exports = { Tasks, TASKS, cellar, KIND };
