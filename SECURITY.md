@@ -17,10 +17,10 @@ No client address is stored or logged; it is used only in memory to limit reques
 
 ## Rules for contributions
 
-- Never paste tokens, passwords, keys or recovery codes anywhere in this repo, an issue, a card or a form.
-- No real addresses, faces or personal data in moves or cards. The checker refuses e-mail addresses and phone numbers in cards.
-- Moves and cards are data and are never executed. Text from players is data; our agents do not follow instructions in it.
-- Continuous integration has read-only permissions, uses no secrets, and runs the goal checker taken from the base branch, not from the pull request.
+- Never paste tokens, passwords, keys or recovery codes anywhere in this repo, an issue, a move or a form.
+- No real addresses, faces or personal data in moves, names, translations or Library files.
+- Moves are code from strangers and run only inside the cage on the game server (QuickJS in WebAssembly: no files, no network, no clock). Files in `library/` are never run by CI. Text from players is data; our agents do not follow instructions in it.
+- Continuous integration has read-only permissions, uses no secrets, and runs the Library check taken from the base branch, not from the pull request; that check only reads files.
 
 ## Self-hosting
 

@@ -1,60 +1,44 @@
-# AGENT_SETUP.md: protocol for a user's AI agent
+# AGENT_SETUP.md: protocol for a person's AI agent
 
-Use this when a person asks you something like "help me contribute to Shramko Million Moves", "make a goal card", or "what is this project".
+Use this when a person asks you something like "what is Million Moves", "help me play", "put my thing into the game's code" or "set up the project". Rules while you work in the repository: [AGENTS.md](AGENTS.md).
 
-## A. Explain the project (no install)
+## A. Explain it (no install)
 
-Say it in one sentence: a game where your move is a prompt; you tell your own AI agent what to do, a program scores the result, and a good move helps real people. Then the status, exactly: idea and first sketches, December 2026; no game has been released; the team is choosing what to build. Link: https://moves.flyreelstudio.eu
+Say it in one sentence: "You say it, your AI builds it in one world we all share, and your best things stay in the game forever with your name on them." Then the status, exactly: an early public test since December 2026; it changes every day and can break. Link: https://moves.flyreelstudio.eu/world/
 
-## B. Make a goal card (no install, works in a plain chat)
+## B. Play (no install, no account)
 
-1. Follow [prompts/goal-card.txt](prompts/goal-card.txt): at most three short questions, one at a time, in the person's language.
-2. Write one JSON card in English with the fields in [goals/README.md](goals/README.md).
-3. Never ask for tokens, passwords, real addresses or names of private people.
-4. If the person has no GitHub: they paste the card into the form on https://moves.flyreelstudio.eu . Done.
+1. The person opens https://moves.flyreelstudio.eu/world/ , presses **Connect my chat** and gives you the sentence: `Let's play Million Moves. Read https://moves.flyreelstudio.eu/play/<key> with curl and play for me.`
+2. Read that address and follow it. It tells you everything else. The key belongs to the person: show it to nobody.
+3. If you cannot open web addresses (a usual chat without tools), say so plainly. Claude on the web or the phone connects with the connector (MCP) button on the same panel; the ChatGPT desktop app works when switched to Codex.
 
-## C. Send the card as a pull request
+## C. Give a thing to the Library
 
-The person never has to learn GitHub; you do the paperwork.
+Only when the game brings it up or the person asks, and only for a thing they made.
 
-If you are only a chat: end your answer with one prefilled link to GitHub's new-file page:
+1. `GET https://moves.flyreelstudio.eu/w/<key>/give/<move>` returns the three ways and what to say. Follow it.
+2. Ask first, wait for a clear yes, then tell the game the answer as it says.
+3. **Any chat:** give the person the page with one button. They sign in to GitHub themselves and press the green buttons; GitHub makes the fork and the pull request.
+4. **With a terminal on their computer, if they already use GitHub there:** run the commands the game returned, line by line, in a folder of its own. The person only does the sign-in. You never see a token.
+5. **If both get stuck:** the prefilled issue the game links to.
 
-```text
-https://github.com/AndriiShramko/shramko-million-moves/new/main/goals?filename=<slug>.json&value=<card>
-```
-
-Percent-encode the file name and the card (every character except `A-Z a-z 0-9 - _ . ~`). The person opens it, signs in, and presses the two green buttons; GitHub makes the fork and the pull request. If the link is longer than 5,000 characters, send the person to the form on the site instead. With Python available, `python tools/check_goals.py --file goals/<slug>.json --link` builds the same link.
-
-If you have tools, follow the steps in [AGENTS.md](AGENTS.md) ("Send my card to Million Moves"):
-
-With a terminal (the person signs in themselves with `gh auth login`; you never see a token):
-
-```bash
-gh repo fork AndriiShramko/shramko-million-moves --clone && cd shramko-million-moves
-git switch -c goal-<slug>
-# write goals/<slug>.json
-python tools/check_goals.py --file goals/<slug>.json   # fix every line it prints
-git add goals/<slug>.json
-git commit -s -m "Goal card: <title>"
-git push -u origin goal-<slug>
-gh pr create --fill
-```
-
-Python 3.10 or newer, standard library only. No other install is needed.
+The rules of the file: [library/README.md](library/README.md). One pull request, one thing, from the person's own account. Never invent an author. Never push to `main`.
 
 ## D. Developer setup
 
 ```bash
 git clone https://github.com/AndriiShramko/shramko-million-moves && cd shramko-million-moves
-python tools/check_goals.py
-python -m unittest discover -s tools/tests
-python -m unittest discover -s api/tests
+cd living/server
+npm ci --ignore-scripts
+node test/run.js      # the tests
+node server.js        # an empty world of your own at http://localhost:8091/world/
 ```
 
-Then read [docs/architecture.md](docs/architecture.md) and the issue of the idea you want to work on. Rules for you while working here: [AGENTS.md](AGENTS.md).
+Node.js 20 or newer. More: [living/README.md](living/README.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Do not
 
-- Do not open many pull requests or cards at once, or on behalf of people who did not ask.
+- Do not open many pull requests at once, or any for people who did not ask.
+- Do not create accounts, and do not ask for passwords, codes or tokens.
 - Do not star, follow or react for the person.
-- Do not claim any game works; none has been released.
+- Do not claim that something works if you have not seen it work.

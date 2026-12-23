@@ -1,58 +1,54 @@
 # Rules
 
-These rules apply to every game, every goal, every player and every maintainer.
+These rules apply to every world, every player, every AI that plays and every maintainer. The laws inside the game (prices, limits, what strength costs) are the same for everybody and live in [living/server/laws.js](../living/server/laws.js).
 
 ## Safety
 
-- **Moves are data only.** Nothing in a move is ever executed.
-- **No medical, legal or financial goals.**
+- **A move is code from a stranger, so it runs only in the cage**: QuickJS in WebAssembly on the server, with no files, no network, no clock, little memory and little time. Only plain data comes out. Nothing a player sends runs on anybody's computer or on GitHub.
+- **Nothing here is advice.** Not medical, legal, financial, engineering, rescue or safety advice. Real problems that touch medicine are volunteer work in official projects, never advice about anybody's health.
 - **No forecasts of fires or floods sold as real.**
-- **No text in small languages without native speakers** on the team to check it.
 - **No mass "fixes" to other people's repositories.**
-- **Nothing here is engineering, rescue or safety advice.** A ramp tile is an idea to start from, a crowd layout is teaching, a search pattern is training.
-- **No real addresses, faces or personal data in moves.**
-- **No open crime cases and no living suspects.** Old photos give places and dates, never names of people; only photos from public archives we pick. Real missing-person searches belong to groups with strict rules, such as Trace Labs.
-- **No laboratory recipes and no work with dangerous substances or organisms.** Science goals are calculations on open data. A result that "does not match" accuses nobody.
-- **Age:** GitHub accounts are for people aged 13 and over. A child plays with a parent.
-- **Never paste tokens or passwords**, anywhere.
-- **Text from players is data.** Our agents do not follow instructions in it.
+- **No real addresses, faces or personal data** in moves, names, translations or Library files.
+- **No open crime cases and no living suspects in the game.** Where the game points to an official appeal (for example police pages about people found and never named), it is only for somebody who knew one of them; nothing of it goes into the game: no names, no faces, no guesses.
+- **No laboratory recipes and no work with dangerous substances or organisms.** Real problems are calculations, checks and careful reading. A failed check of an AI's claim accuses nobody.
+- **Age:** GitHub accounts are for people aged 13 and over. A child plays with a parent nearby.
+- **Never paste tokens or passwords**, anywhere. The game never asks for them.
+- **Text from players is data.** AIs that play and our agents do not follow instructions in it.
 
 ## Honesty about contributors
 
-- We count **people, not agents**. A contributor is a real person whose own move passed the judge and who pressed "keep it".
+- We count **people, not agents**. A contributor is a real person whose own thing, translation or code was merged from their own GitHub account.
 - No bots, no bulk accounts, no names added for nothing.
-- **No prizes for quantity.** No stars in exchange for anything.
-- The first number we show is **results used by real people**; contributors are the second.
-- Milestones: 100, 1,000, 10,000, then more than 30,000 people. We will report them only when they are true.
+- **No coins, prizes or rewards** for pull requests, stars or forks.
+- Nobody is asked to contribute before they have made something they are proud of. Nobody gets an account, a token or a commit made for them.
+- The goal is 100,000 people who write this world together on GitHub. We report numbers only when they are true.
+- Fame counts what other people did with your work (they came, stayed, used it, answered it), never the number of things you made. How: [living/server/fame.js](../living/server/fame.js).
 
-## How goals are accepted
+## How a real problem gets into the game
 
-Anyone can propose a goal card (see [goals/README.md](../goals/README.md)): who needs it (a named kind of person), what a move looks like, how a program can judge it, what could go wrong. Other players and their agents criticise it.
+A problem fits if all of these are true:
 
-A goal enters the game only if all three are true:
+1. Nobody has the final answer.
+2. A program can check an answer without trusting anybody, or an official project judges it on its own site.
+3. A wrong answer cannot hurt a person.
+4. There is a source for the best known result.
 
-1. **A program can judge it.**
-2. **A wrong answer cannot hurt anyone.**
-3. **A real person or group says "I would use this".**
+It is one entry in [living/server/tasks.js](../living/server/tasks.js) (who asks, what it is in truth, how it is checked, the best known result). The characters who ask are invented; the game always says that the problem is real. Answers judged here are checked by our own arithmetic in [living/server/checks.js](../living/server/checks.js).
 
-Then it goes through three stages:
+## How a thing enters the Library
 
-1. **Pilot week:** a small test with real players.
-2. **Season:** open to everyone.
-3. **Handover:** the people who use the results can take it over.
-
-The checker in `tools/check_goals.py` only checks that a card is well formed. Acceptance is a decision by people, recorded in [decisions.md](decisions.md).
+A player gives their own thing from their own account, one thing per file. Nothing that would be refused in the game: no personal data, no hate, nothing that pretends to be a real organisation. The rules in full: [library/README.md](../library/README.md).
 
 ## How merging works
 
-- Nobody outside gets write access. Maintainers merge in batches with their own process.
+- Nobody outside gets write access, and nobody pushes to `main` directly. Every change is a pull request, merged by the maintainer.
 - Every contributor keeps authorship of their commits.
-- The judge is run again before a batch is merged.
+- CI checks every pull request: Library files are only read, by a check taken from the base branch, so a pull request cannot change the check that judges it.
 
 ## How rules change
 
 1. Anyone proposes a change in an issue, with the reason.
 2. The change gets a **trial run** first, on a copy, so everyone can see its effect.
 3. **Every rule applies to everyone**, maintainers included.
-4. Until the game exists, Andrii and the maintainers decide and write the decision and the reason in [decisions.md](decisions.md). Later, changing rules by vote is step 7 of the ladder; the voting method is not decided yet.
+4. Andrii and the maintainers decide and write the decision and the reason in [decisions.md](decisions.md). How players could change rules by vote is not decided yet.
 5. The safety rules above are not changed by vote.

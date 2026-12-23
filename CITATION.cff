@@ -1,7 +1,7 @@
 cff-version: 1.2.0
-message: "If you use this project or its goal cards, please cite it as below."
-title: "Shramko Million Moves: a game where your move is a prompt, a program scores it, and a good move helps real people"
-abstract: "An open game at the idea stage (December 2026, nothing released): a player tells their own AI agent what to do, the agent turns it into a small data move, an open deterministic judge replays and scores it, and accepted moves become public commits under the player's name. The repository holds the eight candidate ideas, goal cards with a checker, the planned architecture and the tests planned before building."
+message: "If you use this project, please cite it as below."
+title: "Shramko Million Moves: one shared world that people build by talking to their own AI"
+abstract: "An open-source online game, in early public test since December 2026: one shared 3D world of blocks that people build by talking to their own AI chat. The chat sends small JavaScript programs (moves) that run only in a QuickJS WebAssembly sandbox on the server, and the result appears for every player within a second. Some worlds of the game hold real open problems of science, checked by the game's own arithmetic or by official projects. Players can give the things they made to the open code of the game as pull requests from their own GitHub accounts."
 type: software
 authors:
   - family-names: Shramko
@@ -12,13 +12,12 @@ repository-code: "https://github.com/AndriiShramko/shramko-million-moves"
 url: "https://moves.flyreelstudio.eu"
 license: MIT
 keywords:
-  - citizen science
-  - games with a purpose
+  - shared virtual world
   - AI agents
   - prompts
+  - multiplayer game
+  - sandbox
+  - WebAssembly
+  - citizen science
   - open source
-  - search and rescue
-  - accessibility
-  - crowd simulation
-  - photo archives
-  - reproducibility
+  - first contributions

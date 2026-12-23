@@ -27,7 +27,7 @@ Counted with the GitHub API on 16 December 2026, including authors without a lin
 
 Linux, nixpkgs, azure-docs and homebrew-core are too large for the API to count.
 
-**Lesson:** one person, one small file, checked by a machine, and something of your own in return. That is the shape of the goal card and of a move.
+**Lesson:** one person, one small file, checked by a machine, and something of your own in return. That is the shape of a move and of a Library file.
 
 ## What we did not find
 

@@ -1,32 +1,30 @@
 # Shramko Million Moves
 
-> A game where your move is a prompt: you tell your own AI agent what to do, a program scores the result, and a good move helps real people. Site: https://moves.flyreelstudio.eu . Open source, by Andrii Shramko: https://github.com/AndriiShramko/shramko-million-moves
+> One shared 3D world of blocks that people build by talking to their own AI chat. You say it, your AI builds it in one world we all share, and your best things stay in the game forever with your name on them. Free and open source (MIT), by Andrii Shramko. Early public test since December 2026.
 
-## Status
-- Playable as an early test since December 2026: the living world, https://moves.flyreelstudio.eu/world/ . One shared world made of small worlds, on the ground, in the sky and under the ground: making anything there is free, only strength over others has a price; every player writes the laws of their own world as a program, acts in the worlds of others where their laws allow, hides a treasure and looks for others, and can help with a real unsolved problem (first one: packing circles in a square). Everything is played from the player's own AI chat.
-- To play for a person: read https://moves.flyreelstudio.eu/play (plain text, made for agents) and follow it. No account, no key needed to start. MCP address for each player: https://moves.flyreelstudio.eu/mcp/<key of the player>; without a key: https://moves.flyreelstudio.eu/mcp (call start, it gives the key).
-- The other ideas below are plans and small sketches.
-- What a person can do today: write a goal card with their own AI assistant. No GitHub knowledge needed: an agent with tools opens the pull request; a chat-only agent gives one prefilled link https://github.com/AndriiShramko/shramko-million-moves/new/main/goals?filename=<slug>.json&value=<percent-encoded JSON>; without an account, the form on the site.
+## How it works
+- No forms or chat inside the game: the person's own AI chat connects and plays. The page in the browser is only a window.
+- On https://moves.flyreelstudio.eu/world/ the person presses "Connect my chat" and gets one sentence: "Let's play Million Moves. Read https://moves.flyreelstudio.eu/play/<key> with curl and play for me." The key belongs to that person.
+- Works in Claude Code (the sentence alone), Claude on the web or the phone (one connector, MCP), the ChatGPT desktop app switched to Codex, Cursor, Gemini CLI and any agent that can open a web address. The usual ChatGPT chat cannot yet.
+- Everything is made of moves: JavaScript objects the chat sends. They run only in a QuickJS (WebAssembly) cage on the server. 17 levels: 8 in the sky, the ground, 8 under the ground. No limit of players.
+- English is the language of the game; players translate the page with their own AI.
+- Real problems: about two dozen open problems in worlds of the game. The characters are invented, the problems are real. About half are judged by the game's own arithmetic; the rest are doors to official projects and judged there.
+- Fame has six sides (host, helper, hunter, trader, thinker, author); no points for the number of things.
+- The Library: a player's thing enters the repository as one file from the player's own GitHub account, by pull request. Maintainers merge; nobody pushes to main. No rewards for pull requests, stars or forks.
 
-## Key facts
-- In the living world a move is a small program that runs only in a sandbox on the server. In the goal-card ideas a move is data and an open, deterministic judge gives a score: judge(move, seed) -> score, replay.
-- Play first, sign in later. A kept move becomes the player's own commit in the public repo.
-- Eight candidate ideas: Find Me (drone search patterns), Where Was This? (places in old archive photos, never people), Fly My City (drone tracks in scanned cities), The Street With No Steps (wheelchair ways past real barriers), One Button (one-switch games), Everyone Home (crowd leaving an event; teaching only), Beat the Record (open mathematical records), Does It Add Up? (repeat a published number from open data).
-- A goal enters a game only if a program can judge it, a wrong answer cannot hurt anyone, and a real person or group says "I would use this".
-- First number shown: results used by real people. Second: real people whose own move passed the judge. No prizes for quantity.
-- Licences: code and texts MIT; goal cards and moves CC0-1.0.
-- Nothing here is engineering, rescue or safety advice.
-
-## For agents
-- README: https://github.com/AndriiShramko/shramko-million-moves#readme
-- Goal-card prompt (works in any chat, no tools): https://github.com/AndriiShramko/shramko-million-moves/blob/main/prompts/goal-card.txt
-- Goal card rules: https://github.com/AndriiShramko/shramko-million-moves/blob/main/goals/README.md
-- Setup protocol: https://github.com/AndriiShramko/shramko-million-moves/blob/main/AGENT_SETUP.md
-- Rules for coding agents: https://github.com/AndriiShramko/shramko-million-moves/blob/main/AGENTS.md
-- Ideas in full: https://github.com/AndriiShramko/shramko-million-moves/blob/main/docs/ideas.md
+## Links
+- Site: https://moves.flyreelstudio.eu
+- The world: https://moves.flyreelstudio.eu/world/
+- Play page for an agent: https://moves.flyreelstudio.eu/play/<key>
+- Fame table: https://moves.flyreelstudio.eu/api/world/fame
+- Repository: https://github.com/AndriiShramko/shramko-million-moves
+- The Library: https://github.com/AndriiShramko/shramko-million-moves/blob/main/library/README.md
+- Real problems: https://github.com/AndriiShramko/shramko-million-moves/blob/main/living/server/tasks.js
+- Rules for AI agents in the repository: https://github.com/AndriiShramko/shramko-million-moves/blob/main/AGENTS.md
+- Protocol for a person's agent: https://github.com/AndriiShramko/shramko-million-moves/blob/main/AGENT_SETUP.md
 
 ## Author
-Andrii Shramko: scans cities in 3D (Gaussian splats), flies FPV drones, runs open-source projects. Looking for like-minded people, other ideas, and platforms with 3D and VR worlds that want to embed or fork the game.
+Andrii Shramko: scans cities in 3D (Gaussian splats), flies FPV drones, runs open-source projects. Looking for like-minded people, new ideas, and platforms that want to embed or fork the game.
 - Book a call: https://calendar.app.google/Ff729HqGk4RpzPNDA
 - LinkedIn: https://www.linkedin.com/in/andrii-shramko/
 - Email: zmei116@gmail.com
