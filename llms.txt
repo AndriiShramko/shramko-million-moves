@@ -10,7 +10,7 @@
 - English is the language of the game; players translate the page with their own AI.
 - Real problems: about two dozen open problems in worlds of the game. The characters are invented, the problems are real. About half are judged by the game's own arithmetic; the rest are doors to official projects and judged there.
 - Fame has six sides (host, helper, hunter, trader, thinker, author); no points for the number of things.
-- The Library: a player's thing enters the repository as one file from the player's own GitHub account, by pull request. Maintainers merge; nobody pushes to main. No rewards for pull requests, stars or forks.
+- The Library: a player's thing enters the repository as one file from the player's own GitHub account, by pull request. Only the maintainer and his own agents write to main; a change from anybody else comes as a pull request from their own fork, checked and merged by the maintainer. No rewards for pull requests, stars or forks.
 
 ## Links
 - Site: https://moves.flyreelstudio.eu
