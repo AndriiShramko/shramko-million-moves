@@ -43,6 +43,14 @@ class H(SimpleHTTPRequestHandler):
             return self._redirect("/en/")
         if re.fullmatch(r"/(en|es|pl|ru)", path):
             return self._redirect(path + "/")
+        if path == "/api/world/health":
+            return self._json(200, {"ok": True, "players": 3, "moves": 42, "worlds": 15})
+        if path == "/api/world/fame":
+            side = {"host": 0, "helper": 0, "hunter": 0, "trader": 0, "thinker": 0, "author": 0}
+            return self._json(200, {"season": "2026-12", "players": 3, "top": [
+                {"name": "Ola", "title": "Host", "score": 180, "sides": dict(side, host=150, author=60), "github": ""},
+                {"name": "Tomas", "title": "Hunter", "score": 120, "sides": dict(side, hunter=100, thinker=40), "github": "tomas-example"},
+                {"name": "Mira", "title": "Thinker", "score": 90, "sides": dict(side, thinker=90), "github": ""}], "fresh": [], "sides": list(side)})
         if path.startswith("/api/"):
             return self._json(404, {"ok": False})
         fs = DIST / path.lstrip("/")

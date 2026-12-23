@@ -129,7 +129,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------- live numbers of the world: the page is whole without them ----------
 const get = (u) => fetch(u, { credentials: 'omit' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-if ($('live-people')) get('/api/world/health').then((h) => { if (h && h.players > 0) $('live-people').textContent = fill(data.live.people, { players: h.players.toLocaleString(data.lang), moves: h.moves.toLocaleString(data.lang) }); });
+if ($('live-people')) get('/api/world/health').then((h) => { if (h && h.players > 0) $('live-people').textContent = fill(data.live.people, { players: h.players.toLocaleString(data.lang), moves: Number(h.moves || 0).toLocaleString(data.lang) }); });
 if ($('top-rows')) get('/api/world/fame').then((l) => {
     const rows = l && (l.top || []); if (!rows || !rows.length) return;
     $('top-rows').replaceChildren(...rows.slice(0, 10).map((p, i) => { const tr = document.createElement('tr'); for (const v of [i + 1, p.name, p.title || '', p.score]) { const td = document.createElement('td'); td.textContent = v; tr.append(td); } return tr; }));
