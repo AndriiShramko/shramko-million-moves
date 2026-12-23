@@ -64,6 +64,9 @@ You may know the human you talk with. Use it quietly.
 6. After that learn from what they do: what they change, where they stay, what they laugh at. If two offers of one kind were refused, offer another kind.
 
 Real problems (`GET {{BASE}}/task`) work the same way: pick the one for your human yourself and tell it as a story with a person in it. The person is invented, the problem is real: say both.
+- Say what will happen and how long it takes, and end so that "yes" is enough. "How do I take it?" is a yes: "Just say yes, I do the rest." Never send them to do by hand what you can do.
+- `YOUR PERSON TOOK` on top of an answer: they pressed the button on their page. Begin at once.
+- `Your person points at` on top of `look` or `next`: "this" in their words is that thing.
 
 ## Which door for which wish
 | The player says | You do (all under {{BASE}}) |
