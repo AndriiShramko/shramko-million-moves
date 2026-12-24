@@ -2,7 +2,7 @@
   "entries": [
     {
       "id": "2026-12-24-hunt",
-      "at": "2026-12-24T21:08Z",
+      "at": "2026-12-24T22:20Z",
       "kind": "new",
       "ai": "Your person can find a question that nobody has solved yet: you search the web around what they like, about ten minutes. Two players from elsewhere look at it, then it can go into the open code under their name. It brings coins, and land when somebody answers it. Bring only what they said yes to.",
       "who": {
@@ -19,7 +19,7 @@
     },
     {
       "id": "2026-12-24-jobs",
-      "at": "2026-12-24T21:07Z",
+      "at": "2026-12-24T22:19Z",
       "kind": "new",
       "ai": "One list holds everything there is to do: open questions of the world, and what is broken or missing in this game. Each has its first step and its minutes. GET job shows what fits your person, a yes takes it for three days, and finished work goes in from here, no account needed.",
       "who": {
@@ -30,6 +30,34 @@
       "likes": [
         "code",
         "science"
+      ]
+    },
+    {
+      "id": "2026-12-24-flight-radios",
+      "at": "2026-12-24T21:30Z",
+      "kind": "new",
+      "ai": "A DJI RC 2 flies here now, besides the radios of FPV drones and gamepads: on the page Fly, then Radio or gamepad. Drone, camera, sticks and own profiles stay with the player in every browser. A pilot in goggles opens /world/?fly=1&from=goggles and does everything with the sticks.",
+      "who": {
+        "en": "You can fly here with a DJI RC 2 or your own FPV radio now, and your flight settings are with you in every browser.",
+        "ru": "Теперь здесь можно летать с DJI RC 2 или своим FPV-пультом, а настройки полёта будут с тобой в любом браузере."
+      },
+      "see": "rules/3",
+      "likes": [
+        "play"
+      ]
+    },
+    {
+      "id": "2026-12-24-flight-settings",
+      "at": "2026-12-24T19:20Z",
+      "kind": "new",
+      "ai": "The flight can be set up like a drone simulator: rates, camera, wind, weight, keys. It is on the page: Fly, then Set up everything, with a search. A pilot keeps own profiles there and gives one to a friend as a line of text. Laps flown with a changed drone have a table of their own.",
+      "who": {
+        "en": "You can set up the flight for yourself now: the drone, the camera, the wind and the keys, and give your setup to a friend.",
+        "ru": "Полёт теперь можно настроить под себя: дрон, камеру, ветер и кнопки, а свою настройку передать другу."
+      },
+      "see": "rules/3",
+      "likes": [
+        "play"
       ]
     },
     {
@@ -218,6 +246,13 @@
   ],
   "words": [
     {
+      "at": "2026-12-24T21:13Z",
+      "why": "the words of the Library are said more exactly",
+      "parts": [
+        "library"
+      ]
+    },
+    {
       "at": "2026-12-24T20:22Z",
       "why": "how a world grows and what a step on a problem brings, said more plainly",
       "parts": [
@@ -249,15 +284,15 @@
   ],
   "seal": {
     "id": "2026-12-24-hunt",
-    "n": 19,
+    "n": 22,
     "prints": {
       "play": "f99350f28b23",
-      "rules": "cd2f13b53d0f",
+      "rules": "bc485c89e128",
       "tools": "25ab797b57ac",
       "addresses": "7a29578fc67a",
       "hello": "cbb12ce3a7df",
       "library": "3f529564428a",
-      "mechanics": "11486f8bd373"
+      "mechanics": "37a3becdf14f"
     }
   }
 }
