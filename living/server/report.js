@@ -13,7 +13,7 @@ function numbers({ days, today, from }) {
   const span = (n, back) => {
     const end = N - (n > 1 ? 1 : 0) - n * back, l = []; for (let i = end - n + 1; i <= end; i++) if (rows.has(i)) l.push(rows.get(i)); const last = rows.get(end), hours = []; for (const r of l) for (const h of [r.hp, r.hg]) (h || []).forEach((v, i) => { hours[i] = (hours[i] || 0) + v; });
     const born = sum(l, (r) => r.born), whole = end - n + 1 > first || (n === 1 && end === first); // are guests and minutes known for all of it
-    return { n, whole, since: end >= first && !whole ? dayAt(Math.max(first, end - n + 1)) : null, none: end < first, born, homes: sum(l, (r) => r.bh), fresh: born + sum(l, (r) => r.guests), from: sum(l, (r) => (r.bh || 0) + (r.gh || 0)), played: (n === 1 ? sum(l, (r) => r.act) : last ? last['a' + n] || 0 : 0) + sum(l, (r) => r.stay), back: n === 1 ? sum(l, (r) => r.ret) : last ? last['r' + n] || 0 : 0, middle: middle(Array.from(hours, (v) => v || 0)), page: sum(l, (r) => (r.page || 0) + (r.gsec || 0)), chat: sum(l, (r) => r.chat), l };
+    return { n, whole, since: end >= first && !whole ? dayAt(Math.max(first, end - n + 1)) : null, none: end < first, born, homes: sum(l, (r) => r.bh), blind: sum(l, (r) => r.bq), full: l.some((r) => r.full), fresh: born + sum(l, (r) => r.guests), from: sum(l, (r) => (r.bh || 0) + (r.gh || 0)), played: (n === 1 ? sum(l, (r) => r.act) : last ? last['a' + n] || 0 : 0) + sum(l, (r) => r.stay), back: n === 1 ? sum(l, (r) => r.ret) : last ? last['r' + n] || 0 : 0, middle: middle(Array.from(hours, (v) => v || 0)), page: sum(l, (r) => (r.page || 0) + (r.gsec || 0)), chat: sum(l, (r) => r.chat), l };
   };
   const out = { day: today.d, from: dayOf(from), spans: {} };
   for (const n of SPANS) {
@@ -22,8 +22,10 @@ function numbers({ days, today, from }) {
     way.forEach((s, i) => { const was = i ? way[i - 1].n : 0, lost = was - s.n; if (was >= 5 && lost > 0 && (!worst || lost > worst.lost)) worst = { i, lost }; });
     const flat = (s) => { const { l, ...r } = s; return r; }; out.spans[n] = { now: flat(a), was: flat(b), way, worst: worst ? worst.i : null, waySince: know.length ? know[0].d : null, came: add(know, (r) => r.from), doors: add(a.l, (r) => r.doors), ai: add(a.l, (r) => r.ai) };
   }
-  // the one sentence: people who connected an AI in seven days against the seven before. Too few of them say nothing, and a difference that may be chance is none
-  const a = out.spans[7].now.born, b = out.spans[7].was.born, z = (a - b) / Math.sqrt(a + b || 1); out.word = a + b < 20 ? 'few' : a >= b * 1.2 && z >= 1 ? 'up' : a <= b * .8 && z <= -1 ? 'down' : 'flat'; out.a = a; out.b = b; out.first = N === first;
+  // the one sentence: people who connected an AI in seven days against the seven before. Too few of them say nothing, and a difference that may be chance is none.
+  // An AI can be connected by a program as well, as often as it likes: when nobody ever opened the page of most of the new ones, and the others are not more
+  // than before, that is no growth of people
+  const a = out.spans[7].now.born, b = out.spans[7].was.born, z = (a - b) / Math.sqrt(a + b || 1); out.word = a + b < 20 ? 'few' : a >= b * 1.2 && z >= 1 ? 'up' : a <= b * .8 && z <= -1 ? 'down' : 'flat'; const q = out.spans[7].now.blind; if (out.word === 'up' && q > a / 2 && a - q < b * 1.2) out.word = 'blind'; out.a = a; out.b = b; out.first = N === first;
   out.sent = 0; for (let i = N - 7; i <= N; i++) out.sent += ((rows.get(i) || {}).steps || {}).pull_request || 0; // new senders of code: seven days and today
   out.chart = []; for (let i = N - 29; i <= N; i++) { const r = rows.get(i) || {}; out.chart.push({ d: dayAt(i), born: r.born || 0, ret: r.ret || 0 }); } return out;
 }
@@ -33,16 +35,17 @@ const MONTH = ['января', 'февраля', 'марта', 'апреля', '
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`), big = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
 const many = (n, one, few, lot) => { const a = Math.abs(Math.round(n)) % 100, b = a % 10; return `${big(n)}\u00a0${a > 10 && a < 20 ? lot : b === 1 ? one : b > 1 && b < 5 ? few : lot}`; };
 const people = (n) => many(n, 'человек', 'человека', 'человек'), homes = (n) => `примерно из ${many(n, 'места', 'разных мест', 'разных мест')}`, long = (min) => (min === null ? '\u2013' : min < 1 ? 'меньше минуты' : min < 90 ? `${Math.round(min)}\u00a0мин` : `${(min / 60).toFixed(min < 600 ? 1 : 0).replace('.', ',').replace(',0', '')}\u00a0ч`);
-const WORD = { up: ['\u25b2', 'Проект растёт'], flat: ['\u25a0', 'Проект стоит на месте'], down: ['\u25bc', 'Проект падает'], few: ['\u25cf', 'Пока мало людей, чтобы судить'] };
+const WORD = { up: ['\u25b2', 'Проект растёт'], flat: ['\u25a0', 'Проект стоит на месте'], down: ['\u25bc', 'Проект падает'], few: ['\u25cf', 'Пока мало людей, чтобы судить'], blind: ['\u25cf', 'Подключений больше, но людей за ними не видно'] };
 const STEP = { came: 'Пришли на сайт или прямо в игру', look: 'Открыли игру', born: 'Подключили свой ИИ', first_build: 'Построили первую вещь', first_answer: 'Верно решили задачу в игре', pull_request: 'Прислали код на GitHub' };
 const PLACE = { chatgpt: 'ChatGPT', claude: 'Claude', gemini: 'Gemini', perplexity: 'Perplexity', copilot: 'Copilot', search: 'Поиск (Google и другие)', youtube: 'YouTube', facebook: 'Facebook', instagram: 'Instagram', reddit: 'Reddit', github: 'GitHub', discord: 'Discord', linkedin: 'LinkedIn', x: 'X (Twitter)', telegram: 'Telegram', tiktok: 'TikTok', habr: 'Хабр', devto: 'dev.to', hackernews: 'Hacker News', catalog: 'Каталоги для ИИ', mail: 'Почта', ours: 'Другие наши сайты', other: 'Другие сайты', direct: 'Открыли из сообщения или сами набрали адрес' };
 const DOOR = { link: 'Вставили фразу с нашей страницы в свой ИИ', mcp: 'Добавили игру в настройках своего ИИ', open: 'ИИ сам нашёл нашу игру', api: 'Своей программой' };
+const dark = (s) => (s.blind ? `у ${big(s.blind)} место неизвестно` : '');
 const TILES = [
-  ['fresh', 'Новые люди', (s) => big(s.fresh), (s) => s.fresh, (s) => [`открыли игру${s.from ? ` ${homes(s.from)}` : ''}`], 'считаем'],
+  ['fresh', 'Новые люди', (s) => big(s.fresh), (s) => s.fresh, (s) => [`открыли игру${s.from ? ` ${homes(s.from)}` : ''}`, dark(s), s.full ? 'с одного места пришло больше 50 разных браузеров за день, лишние не посчитаны' : ''], 'считаем'],
   ['played', 'Играли', (s) => big(s.played), (s) => s.played, () => ['были в игре дольше минуты или играли через свой ИИ'], 'считаем'],
   ['back', 'Вернулись в другой день', (s) => big(s.back), (s) => s.back, () => ['разные игроки, каждый посчитан один раз']],
   ['time', 'Сколько времени провели', (s) => long(s.middle), (s) => s.middle, (s) => ['обычный человек за день', s.page ? `все вместе: ${long(s.page / 60)}` : '', s.chat >= 60 ? `и ИИ играли за них: ${long(s.chat / 60)}` : '']],
-  ['born', 'Подключили свой ИИ', (s) => big(s.born), (s) => s.born, (s) => [`и стали игроками${s.homes ? ` ${homes(s.homes)}` : ''}`]],
+  ['born', 'Подключили свой ИИ', (s) => big(s.born), (s) => s.born, (s) => [`и стали игроками${s.homes ? ` ${homes(s.homes)}` : ''}`, dark(s)]],
 ], KNOWN = new Set(['back', 'born']); // these two are known for the days before the count began as well
 
 // ---------- the page ----------
@@ -72,7 +75,7 @@ function page(r, o) {
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="color-scheme" content="light dark"><link rel="icon" href="data:,"><title>Million Moves: как идут дела</title><style>${CSS}</style></head><body>
 <input type="radio" name="n" id="n1"${r.first ? ' checked' : ''}><input type="radio" name="n" id="n7"${r.first ? '' : ' checked'}><input type="radio" name="n" id="n30">
 <main>
-<header class="${r.word}"><h1><i>${W[0]}</i> ${W[1]}</h1><p>За 7 дней, не считая сегодня, свой ИИ подключили ${people(r.a)}. За 7 дней до этого: ${big(r.b)}.</p><details><summary>По какому правилу</summary><p>Сравниваются люди, которые подключили свой ИИ: за 7 дней и за 7 дней до этого. Растёт или падает, если разница не меньше пятой части и она больше, чем бывает случайно. Если за обе недели вместе меньше 20 человек, вывода нет. Ты, проверочные игроки и роботы здесь не считаются.</p></details></header>
+<header class="${r.word}"><h1><i>${W[0]}</i> ${W[1]}</h1><p>За 7 дней, не считая сегодня, свой ИИ подключили ${people(r.a)}. За 7 дней до этого: ${big(r.b)}.</p><details><summary>По какому правилу</summary><p>Сравниваются люди, которые подключили свой ИИ: за 7 дней и за 7 дней до этого. Растёт или падает, если разница не меньше пятой части и она больше, чем бывает случайно. Если за обе недели вместе меньше 20 человек, вывода нет. Если у большинства новых страницу игры никто не открывал, а остальных больше не стало, это не рост: так может подключаться и программа. Ты, проверочные игроки и роботы здесь не считаются.</p></details></header>
 <nav aria-label="За какое время"><label for="n1">Сегодня</label><label for="n7">7 дней</label><label for="n30">30 дней</label></nav>
 <p class="dim against">${SPANS.map((n) => `<span class="p${n}">${n === 1 ? (r.first ? 'Считать всех, кто открыл игру, и их время начали сегодня. Игроков со своим ИИ знаем с первого дня игры.' : 'Сегодня до этой минуты. Рядом весь вчерашний день.') : `Последние ${n} полных дней, без сегодняшнего. «Было»: ${n} дней перед ними.`}</span>`).join('')}</p>
 <section class="tiles" aria-label="Главные числа">${part((S, n) => TILES.map((t) => tile(S, n, t)).join(''))}</section>
@@ -84,7 +87,7 @@ function page(r, o) {
 <section><h2>Что нужно разобрать</h2>${work.length ? `<ul class="work">${work.map(([n, ...w]) => `<li>${many(n, ...w)}</li>`).join('')}</ul><p class="dim">Это разбирают твои агенты. Скажи в чате: «разбери, что прислали игроки».</p>` : '<p>Сейчас ничего.</p>'}${J.much ? '<p class="dim">Сообщений игроков так много, что здесь они не посчитаны.</p>' : ''}<p class="dim">${server(H)}</p></section>
 <section class="ga"><a class="btn" href="${esc(o.ga)}" rel="noreferrer">Подробно в Google Аналитике</a><p class="dim">Числа Google всегда меньше и не совпадут с этими: там только те, кто согласился на статистику. Здесь считает сам сервер, и здесь все, даже те, кто играет только через свой ИИ.</p></section>
 <section class="far"><form method="post" action="/admin/phone"><button class="btn quiet">Открыть эту страницу на телефоне</button></form><p class="dim">Покажет код для камеры телефона. По нему можно войти один раз, в ближайшие 15 минут.</p></section>
-<footer class="dim">${date(r.day)}, ${esc(o.at)}. Людей без своего ИИ и время считаем с ${date(r.from)}, игроков со своим ИИ с начала игры. «Место» это одно подключение к интернету: дом, школа, кафе. Если много новых людей пришло из одного места, это, скорее всего, один человек, одна семья или класс. Имён, адресов и слов игроков здесь нет.</footer>
+<footer class="dim">${date(r.day)}, ${esc(o.at)}. Людей без своего ИИ и время считаем с ${date(r.from)}, игроков со своим ИИ с начала игры. «Место» это одно подключение к интернету: дом, школа, кафе. Если много новых людей пришло из одного места, это, скорее всего, один человек, одна семья или класс. Место неизвестно, если ИИ подключили, а страницу игры ни разу не открыли. Имён, адресов и слов игроков здесь нет.</footer>
 </main><script src="/admin/page.js"></script></body></html>`;
 }
 const small = (title, body) => `<!doctype html>

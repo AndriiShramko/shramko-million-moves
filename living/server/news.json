@@ -1,6 +1,36 @@
 {
   "entries": [
     {
+      "id": "2026-12-24-animals",
+      "at": "2026-12-24T22:15Z",
+      "kind": "new",
+      "ai": "Hares, cats, dogs, birds, cars, planes and paragliders live in the world. do {\"pet\":\"dog\"}, feed, call, shoo, wave and {\"ride\":\"car\"} work with those near your person; look names them. A thing with brings:\"cat\" makes one live beside it. Cars drive into a world only with let:{cars:\"all\"}.",
+      "who": {
+        "en": "Animals, cars and paragliders live in this world now, and you can pet, feed or ride them: tap one on your page.",
+        "ru": "В мире теперь живут звери, ездят машины и летают парапланы: коснись любого на странице, погладь, покорми или прокатись."
+      },
+      "see": "mechanics/animals",
+      "likes": [
+        "build",
+        "play"
+      ],
+      "big": true
+    },
+    {
+      "id": "2026-12-24-flight-radios",
+      "at": "2026-12-24T21:30Z",
+      "kind": "new",
+      "ai": "A DJI RC 2 flies here now, besides the radios of FPV drones and gamepads: on the page Fly, then Radio or gamepad. Drone, camera, sticks and own profiles stay with the player in every browser. A pilot in goggles opens /world/?fly=1&from=goggles and does everything with the sticks.",
+      "who": {
+        "en": "You can fly here with a DJI RC 2 or your own FPV radio now, and your flight settings are with you in every browser.",
+        "ru": "Теперь здесь можно летать с DJI RC 2 или своим FPV-пультом, а настройки полёта будут с тобой в любом браузере."
+      },
+      "see": "rules/3",
+      "likes": [
+        "play"
+      ]
+    },
+    {
       "id": "2026-12-24-flight-settings",
       "at": "2026-12-24T19:20Z",
       "kind": "new",
@@ -207,6 +237,28 @@
       ]
     },
     {
+      "at": "2026-12-24T20:55Z",
+      "why": "the page of the Library says a few things more plainly",
+      "parts": [
+        "library"
+      ]
+    },
+    {
+      "at": "2026-12-24T20:54Z",
+      "why": "whose the road between two fields is, for the cars",
+      "parts": [
+        "mechanics"
+      ]
+    },
+    {
+      "at": "2026-12-24T20:26Z",
+      "why": "keeping animals away lasts ten minutes, where a ramp stands and that the newest laws are the whole law",
+      "parts": [
+        "rules",
+        "mechanics"
+      ]
+    },
+    {
       "at": "2026-12-24T20:22Z",
       "why": "how a world grows and what a step on a problem brings, said more plainly",
       "parts": [
@@ -229,6 +281,27 @@
       ]
     },
     {
+      "at": "2026-12-24T18:34Z",
+      "why": "part 1 of the rules says a few things once instead of twice",
+      "parts": [
+        "rules"
+      ]
+    },
+    {
+      "at": "2026-12-24T18:27Z",
+      "why": "the animals have a section of their own in part 2 of the rules",
+      "parts": [
+        "rules"
+      ]
+    },
+    {
+      "at": "2026-12-24T18:26Z",
+      "why": "the animals are half a row on the first page, the rules say the rest",
+      "parts": [
+        "play"
+      ]
+    },
+    {
       "at": "2026-12-24T17:57Z",
       "why": "the first page was too long, four sentences are shorter now",
       "parts": [
@@ -237,16 +310,16 @@
     }
   ],
   "seal": {
-    "id": "2026-12-24-flight-settings",
-    "n": 19,
+    "id": "2026-12-24-animals",
+    "n": 27,
     "prints": {
-      "play": "9f20a1a147a2",
-      "rules": "0c0b16d8566f",
-      "tools": "68ab2389927e",
+      "play": "d7bdb6f856fe",
+      "rules": "9291b3f43dc5",
+      "tools": "a3222e231b29",
       "addresses": "47221aa4b41d",
       "hello": "cbb12ce3a7df",
       "library": "3f529564428a",
-      "mechanics": "2526efb53f81"
+      "mechanics": "1394ac7b7705"
     }
   }
 }

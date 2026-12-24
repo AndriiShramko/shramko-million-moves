@@ -31,8 +31,8 @@ module.exports.pure = async (test) => {
     // the name of a link is no browser, and the name of a browser is no link
     const k = D.B.doors.link(); assert.equal(await D.ask('/admin', { cookie: `${COOKIE}=${k}` }), null); const c = await D.come(); assert.equal(await D.ask('/admin/in/' + c.split('=')[1]), null); for (const P of ['/admin/x', '/admin/stats.json', '/admin/phone']) assert.equal(await D.ask(P, { cookie: c }), null, P); assert.equal(await D.ask('/admin/phone', { cookie: c, post: true, ours: false }), null, 'from another site');
   });
-  await test('owner: whoever guesses is not heard any more after twenty times, and nobody else notices', async () => {
-    const D = door(), c = await D.come(), k = D.B.doors.link(); for (let i = 0; i < 20; i++) await D.ask('/admin/in/' + String(i).padStart(43, 'a'), { ip: '10.0.0.7' }); assert.equal(await D.ask('/admin/in/' + k, { ip: '10.0.0.7' }), null, 'the twenty-first'); assert.equal((await D.ask('/admin', { cookie: c })).code, 200); assert.equal((await D.ask('/admin/in/' + k)).code, 200); D.c.t += 10 * 6e4 + 1; assert.equal((await D.ask('/admin/in/' + D.B.doors.link(), { ip: '10.0.0.7' })).code, 200);
+  await test('owner: a hundred wrong links from the address of the owner do not lock the owner out', async () => {
+    const D = door(), c = await D.come(), k = D.B.doors.link(); for (let i = 0; i < 100; i++) assert.equal(await D.ask('/admin/in/' + String(i).padStart(43, 'a')), null); for (let i = 0; i < 100; i++) assert.equal(await D.ask('/admin', { cookie: `${COOKIE}=${String(i).padStart(43, 'b')}` }), null); assert.equal((await D.ask('/admin', { cookie: c })).code, 200); assert.equal((await D.ask('/admin/in/' + k)).code, 200);
   });
   await test('owner: the picture for the phone is one more link that works once', async () => {
     const D = door(), c = await D.come(), n = D.files().length, r = await D.ask('/admin/phone', { cookie: c, post: true }); assert.equal(r.code, 200); assert(/<svg/.test(r.body)); assert(!/admin\/in\//.test(r.body), 'the address stands there as text'); assert.equal(D.files().length, n + 1);
@@ -50,6 +50,9 @@ module.exports.pure = async (test) => {
   await test('owner: the one sentence says that the game grows or falls only when it is more than chance', () => {
     const say = (...a) => all(...a).word, all = (now, was, today = 0) => numbers({ days: Array.from({ length: 20 }, (_, i) => row(20 - i, { born: 20 - i <= 7 ? now : 20 - i <= 14 ? was : 0 })), today: row(0, { born: today }), from: T0 - 20 * DAY });
     assert.equal(say(1, 1, 1), 'few'); assert.equal(say(10, 5, 10), 'up'); assert.equal(say(5, 10, 5), 'down'); assert.equal(say(10, 10, 10), 'flat'); assert.equal(say(2, 2), 'flat'); assert.equal(all(10, 5, 9).a, 70, 'today is not in it'); assert.equal(all(10, 5).b, 35); assert.equal(numbers({ days: [], today: row(0), from: T0 }).word, 'few');
+    // a program that connects 75 AIs and never opens a page is no growth; 75 people who opened theirs are, and so are 30 more people beside a few without a page
+    const B = (bq, now = 11, was = 2) => numbers({ days: Array.from({ length: 20 }, (_, i) => row(20 - i, { born: 20 - i <= 7 ? now : was, bq: 20 - i <= 7 ? bq : 0, bh: 1 })), today: row(0), from: T0 - 20 * DAY }); assert.equal(B(10).word, 'blind'); assert.equal(B(0).word, 'up'); assert.equal(B(3).word, 'up'); assert.equal(B(6).word, 'up'); assert.equal(B(0, 2, 2).word, 'flat');
+    const h = page(B(10), { sent: 0, work: waiting('/nothing-here'), health: { up: 5, saved: null, errors: 0, tick: 20 }, ga: 'x', at: '' }); assert(/людей за ними не видно/.test(h)); assert(/у 70 место неизвестно/.test(h)); assert(!/Проект растёт/.test(h));
     // a morning: today has nobody yet, the days before it were all the same
     assert.equal(numbers({ days: Array.from({ length: 20 }, (_, i) => row(20 - i, { born: 3 })), today: row(0), from: T0 - 20 * DAY }).word, 'flat');
   });

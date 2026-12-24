@@ -40,6 +40,10 @@ body.flying > *:not(#c):not(#fly-ui):not(#fly-names):not(#hangar):not(#toast) { 
 #fly-names { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 3; } .fl-tag { position: absolute; left: 0; top: 0; width: 0; height: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; white-space: nowrap; font-size: 14px; color: #fff; text-shadow: 0 1px 3px #000c, 0 0 2px #000; } .fl-tag b { font-weight: 700; } .fl-tag span { font-size: 12px; } .fl-tag.mate b { color: #ffe14d; } .fl-tag.mate.out b::before { content: "▲"; display: inline-block; margin-right: 6px; transform: rotate(var(--turn, 0rad)); }
 @media (max-width: 640px) { #fl-coins { font-size: 17px; gap: 8px; } #fl-coins span { display: none; } #fl-lap { top: 62px; } #fl-lap b { font-size: 26px; } .fl-art { gap: 16px; } .fl-gim { width: 104px; height: 104px; } }
 body:has(#hangar:not([hidden])) :is(#hint, #en-bar, #en-mine, .mm-ask) { visibility: hidden; } @media (max-width: 720px) { body:has(#hangar:not([hidden])) :is(#top, #bell, #feed, #lv, #bar .row) { visibility: hidden; } #hangar { max-height: 94vh; max-height: 94dvh; } }
+/* the one-time setup of a DJI controller with a screen */
+.rc-get { display: inline-block; background: #d8481d; color: #fff; font-weight: 700; font-size: 18px; padding: 14px 24px; border-radius: 12px; text-decoration: none; margin: 8px 0 2px; } .rc-steps { padding-left: 24px; } .rc-steps li { margin: 6px 0; font-size: 17px; }
+.rc-code { display: block; white-space: pre-wrap; overflow-wrap: anywhere; background: #23262f; color: #f3ecdc; border-radius: 10px; padding: 12px; margin: 8px 0; font-size: 13px; } .rc-sum { overflow-wrap: anywhere; } .rc-more { margin: 8px 0; } .rc-more summary { min-height: 24px; cursor: pointer; }
+.rc-say { font-weight: 700; } .rc-say i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #d8481d; margin-right: 10px; animation: rc-wait 1.2s ease-in-out infinite alternate; } @keyframes rc-wait { to { opacity: .25; } } @media (prefers-reduced-motion: reduce) { .rc-say i { animation: none; } }
 /* "Set up everything": the way back and the search stay in sight, the window keeps its height while one searches */
 #hangar:has(#fl-set) { height: 90vh; height: 90dvh; } #hangar .fs-head { position: sticky; top: -20px; z-index: 2; margin: 0 -22px; padding: 10px 22px; background: var(--paper); }
 .fs-often { border: 2px solid var(--line); border-radius: 14px; padding: 6px 14px 10px; margin: 6px 0 12px; } .fs-often .fs-row { padding: 9px 0; } .fs-anew { margin: 10px 0; } #fl-set .fs-every { margin: 14px 0; }
@@ -49,3 +53,5 @@ body:has(#hangar:not([hidden])) :is(#hint, #en-bar, #en-mine, .mm-ask) { visibil
 /* a setting that does nothing with the present way of steering says so; the mark in the middle is seen over snow and over sky */
 #fl-set .fs-idle { display: inline-block; font-size: 13px; font-weight: 600; color: #6b4fb3; background: #efeafa; border-radius: 8px; padding: 1px 8px; } #fl-set .fs-idle[hidden] { display: none; }
 #fl-dot { filter: drop-shadow(0 0 1px #000c) drop-shadow(0 0 2px #0009); }
+/* the numbers of the flight do not lie over the window of the pause */
+body.flying:has(#hangar:not([hidden])) #fly-ui { visibility: hidden; }

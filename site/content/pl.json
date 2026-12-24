@@ -97,7 +97,7 @@
         "then": "Twój świat dostaje własne prawo. AI każdego gościa czyta je i próbuje."
       }
     ],
-    "after": "Kodu nie zobaczysz, chyba że chcesz. Świat ma siedemnaście poziomów: osiem na niebie, ziemię i osiem pod nią."
+    "after": "Kodu nie zobaczysz, chyba że chcesz. Świat ma siedemnaście poziomów: osiem na niebie, ziemię i osiem pod nią. Żyją tam też zające, koty i psy, jeżdżą samochody i latają paralotnie: nakarm, zawołaj albo się przejedź."
   },
   "start": {
     "title": "Zaczynasz od jednego zdania",
@@ -338,7 +338,7 @@
       },
       {
         "t": "Startuj",
-        "d": "Wybierz jeden z czterech dronów, od małego whoopa po wyścigowy, i ile chcesz pomocy: dron sam trzyma poziom, trzyma poziom i pozwala na flipy, albo pełne acro."
+        "d": "Wybierz jednego z jedenastu dronów, od małego whoopa po takiego, który nosi kamerę filmową, i ile chcesz pomocy: dron sam trzyma poziom, trzyma poziom i pozwala na flipy, albo pełne acro. Pod przyciskiem „Set up everything” czekają rates, kamera, wiatr, klawisze i twoje profile."
       }
     ],
     "radiosTitle": "Jakie aparatury zna ta strona",
@@ -353,13 +353,14 @@
         "t": "DJI FPV Remote Controller",
         "d": "Włącz go i podłącz kablem USB, który przesyła dane. Komputer widzi go jako kontroler do gier."
       },
+      { "id": "djirc2", "t": "DJI RC 2", "d": "Naciśnij „DJI RC 2” i wybierz go na liście Chrome albo Edge. Windows raz uczy się go czytać: strona pokazuje każdy krok i jak to cofnąć. Latasz drążkami, silniki włącza spacja." },
       {
         "id": "other",
         "t": "Wszystko inne z drążkami",
         "d": "Jeśli komputer widzi je jako joystick albo gamepad, strona raz poprosi o poruszenie drążkami i je zapamięta."
       }
     ],
-    "radiosAfter": "To, jak czytane są aparatury i jak latają drony, pochodzi z [ShramkoGSFPV](@gsfpv), mojego otwartego symulatora FPV w zeskanowanych miastach. Sprawdziłem to na symulowanej aparaturze EdgeTX i na nagraniu z prawdziwego kontrolera DJI. Dlatego jeśli latasz tu z prawdziwą aparaturą, naciśnij Opinia i napisz mi, jaka to i jak poszło.",
+    "radiosAfter": "To, jak czytane są aparatury i jak latają drony, pochodzi z [ShramkoGSFPV](@gsfpv), mojego otwartego symulatora FPV w zeskanowanych miastach. Sprawdziłem to na symulowanej aparaturze EdgeTX, na symulowanym DJI RC 2 i na nagraniu z prawdziwego kontrolera DJI. Dlatego jeśli latasz tu z prawdziwą aparaturą, naciśnij Opinia i napisz mi, jaka to i jak poszło.",
     "gogglesTitle": "W twoich goglach",
     "goggles": "[Shramko Goggles Link](@goggles) pokazuje ekran komputera z Windows w DJI Goggles 3 albo DJI Goggles Integra po kablu USB, a więc także ten świat w twojej przeglądarce. Program też jest darmowy i otwarty. DJI ani go nie tworzy, ani nie wspiera.",
     "airTitle": "Co robić w powietrzu",

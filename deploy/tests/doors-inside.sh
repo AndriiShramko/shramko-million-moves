@@ -110,7 +110,15 @@ want '/admin/ with its cookie' "$(st "$a") $(h "$a" X-Was)" "200 \[__Secure-mm-o
 want '/admin/ has the rules of the site' "$(h "$a" Content-Security-Policy)" "default-src 'self'; script-src 'self'*form-action 'self'|"
 want 'the world is not told about the owner' "$(h "$(head_of -H "Cookie: __Secure-mm-owner=$G" $U/api/world/health)" X-Was)" '\[\] GET|'
 want '/administrator is no page' "$(same -H "Accept: $WEB" $U/administrator)" "$n"
-i=0; k=0; while [ $i -lt 60 ]; do [ "$(curl -s -o /dev/null -w '%{http_code}' $U/admin/in/$G)" = 429 ] && k=$((k + 1)); i=$((i + 1)); done; want 'a guesser is slowed down' "$k" '[1-9]*'
+# whatever is sent, a stranger and somebody with a cookie that opens nothing hear what any wrong address says
+big=$(head -c 3000 /dev/zero | tr '\0' a)
+for m in PUT DELETE PATCH OPTIONS POST; do want "$m /admin/ for a stranger" "$(same -X $m -H "Accept: $WEB" $U/admin/)" "$n"; done
+want 'a long letter to /admin/' "$(same -H "Accept: $WEB" -H 'Expect:' -H "Cookie: __Secure-mm-owner=$G" --data "$big" $U/admin/phone)" "$n"
+for p in //admin/api/world/health //admin/ /admin//in/$G /admin/in/short /admin/stats.json '/admin/?x=1'; do want "$p is no page" "$(same --path-as-is -H "Accept: $WEB" -H "Cookie: __Secure-mm-owner=$G" $U$p)" "$n"; done
+# too many at once: some do not reach the world any more, and they hear the same words as well
+for i in $(seq 60); do curl -s -o /dev/null -D /tmp/many.$i -H "Cookie: __Secure-mm-owner=$G" $U/admin/ & done; wait
+want 'who asks too often is slowed down' "$(grep -L -i '^x-was' /tmp/many.* | wc -l)" '[1-9]*'; want 'and hears no other number' "$(head -qn 1 /tmp/many.* | tr -d '\r' | cut -d' ' -f2 | sort -u | tr '\n' ' ')" '200 404 '; rm -f /tmp/many.*
+curl -s -o /dev/null -I $U/admin/in/$G; curl -s -o /dev/null -X POST $U/admin/in/$G
 want 'no link of the owner in a log' "$(cat /var/log/nginx/*.log | grep -c "admin/in")" 0
 # the page that measures: the only one that may talk to Google
 a=$(head_of $U/measure.html); want '/measure.html' "$(st "$a") $(h "$a" X-Frame-Options)$(h "$a" X-Robots-Tag)$(h "$a" Referrer-Policy)" '200 SAMEORIGIN|noindex|no-referrer|'

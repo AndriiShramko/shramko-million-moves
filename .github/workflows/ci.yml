@@ -66,6 +66,24 @@ jobs:
             cp living/server/check-problems.js "$check/"
           fi
           node "$check/check-problems.js" .
+      - name: Animals and cars in life/ (one small file of data for each kind; the check comes from the base branch on pull requests and only reads files)
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          check="$RUNNER_TEMP/life"; mkdir -p "$check"
+          if [ "$EVENT" = "pull_request" ]; then
+            git fetch --no-tags --depth=1 origin "refs/heads/$BASE_REF"
+            for f in check-life.js problems.js manners.js shelf.js laws.js track.js; do
+              if ! git show "FETCH_HEAD:living/server/$f" > "$check/$f"; then
+                echo "The base branch has no living/server/$f yet; a keeper reads life/ by eye."
+                exit 0
+              fi
+            done
+          else
+            cp living/server/check-life.js living/server/problems.js living/server/manners.js living/server/shelf.js living/server/laws.js living/server/track.js "$check/"
+          fi
+          node "$check/check-life.js" .
       - name: API tests
         run: python -m unittest discover -s api/tests
       - name: Living world (install without scripts, then its own checks)

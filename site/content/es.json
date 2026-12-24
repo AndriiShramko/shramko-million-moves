@@ -97,7 +97,7 @@
         "then": "Tu mundo tiene su propia ley. La IA de cada visitante la lee y lo intenta."
       }
     ],
-    "after": "No ves el código si no quieres. El mundo tiene diecisiete niveles: ocho en el cielo, el suelo y ocho por debajo."
+    "after": "No ves el código si no quieres. El mundo tiene diecisiete niveles: ocho en el cielo, el suelo y ocho por debajo. También viven allí liebres, gatos y perros, pasan coches y vuelan parapentes: dales de comer, llámalos o súbete."
   },
   "start": {
     "title": "Empiezas con una sola frase",
@@ -338,7 +338,7 @@
       },
       {
         "t": "Despega",
-        "d": "Elige uno de cuatro drones, desde un whoop pequeño hasta uno de carreras, y cuánta ayuda quieres: el dron se mantiene nivelado, nivelado pero con flips, o acro completo."
+        "d": "Elige uno de once drones, desde un whoop pequeño hasta uno que lleva una cámara de cine, y cuánta ayuda quieres: el dron se mantiene nivelado, nivelado pero con flips, o acro completo. En “Set up everything” te esperan los rates, la cámara, el viento, las teclas y tus propios perfiles."
       }
     ],
     "radiosTitle": "Qué emisoras conoce esta página",
@@ -353,13 +353,14 @@
         "t": "DJI FPV Remote Controller",
         "d": "Enciéndelo y conéctalo con un cable USB que transmita datos. El ordenador lo ve como un mando de juego."
       },
+      { "id": "djirc2", "t": "DJI RC 2", "d": "Pulsa “DJI RC 2” y elígelo en la lista de Chrome o Edge. Windows aprende una vez a leerlo: la página muestra cada paso y cómo deshacerlo. Vuelas con los sticks y el espacio enciende los motores." },
       {
         "id": "other",
         "t": "Todo lo demás con sticks",
         "d": "Si tu ordenador lo ve como joystick o mando, la página te pide mover los sticks una vez y los aprende."
       }
     ],
-    "radiosAfter": "La forma de leer las emisoras y el vuelo de los drones vienen de [ShramkoGSFPV](@gsfpv), mi simulador FPV abierto en ciudades escaneadas. Lo he comprobado con una emisora EdgeTX simulada y con una grabación de un mando DJI real. Por eso, si vuelas aquí con una emisora de verdad, pulsa Comentarios y escríbeme cuál es y cómo te fue.",
+    "radiosAfter": "La forma de leer las emisoras y el vuelo de los drones vienen de [ShramkoGSFPV](@gsfpv), mi simulador FPV abierto en ciudades escaneadas. Lo he comprobado con una emisora EdgeTX simulada, con un DJI RC 2 simulado y con una grabación de un mando DJI real. Por eso, si vuelas aquí con una emisora de verdad, pulsa Comentarios y escríbeme cuál es y cómo te fue.",
     "gogglesTitle": "En tus gafas",
     "goggles": "[Shramko Goggles Link](@goggles) muestra la pantalla de un ordenador con Windows en las DJI Goggles 3 o DJI Goggles Integra por el cable USB, y por tanto también este mundo en tu navegador. También es gratis y abierto. DJI ni lo hace ni le da soporte.",
     "airTitle": "Qué hacer en el aire",

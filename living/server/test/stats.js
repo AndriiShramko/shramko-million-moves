@@ -2,7 +2,7 @@
 // node test/run.js "stats:" runs the checks that need no server; node test/stats.js runs all of them.
 'use strict';
 const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path');
-const { Stats, STEPS, middle, dayOf, come } = require('../stats.js');
+const { Stats, STEPS, middle, dayOf, come, net } = require('../stats.js');
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36', PHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.0 Mobile/15E148 Safari/604.1', DAY = 864e5, MIN = 6e4;
 
 // a world of names only, with a clock that the check moves
@@ -55,7 +55,21 @@ module.exports.pure = async (test) => {
   await test('stats: a crowd from one home stands beside its one home', () => {
     const R = room(); const l = [1, 2, 3, 4].map((i) => [R.join({ guest: true }), '10.0.0.' + (i > 3 ? 9 : 1), i % 2 ? UA : PHONE]); R.look(60, ...l); let D = R.s.sum(); assert.equal(D.guests, 4); assert.equal(D.gh, 2, 'homes of the guests');
     R.again(); D = R.s.sum(); assert.equal(D.guests, 4); assert.equal(D.gh, 2, 'after a new start'); R.again(); assert.equal(R.s.sum().gh, 2);
-    R.s.fame.roof = (p) => (p.home || [p.id])[0]; const a = R.join(); for (let i = 0; i < 5; i++) R.s.born(R.join({ home: [a.id] }), 'link', 'Claude'); R.s.born(R.join(), 'link', 'Claude'); D = R.s.sum(); assert.equal(D.born, 6); assert.equal(D.bh, 2, 'homes of the players');
+    R.s.fame.roof = (p) => (p.home || [p.id])[0]; const a = R.join(); for (let i = 0; i < 5; i++) R.s.born(R.join({ home: [a.id] }), 'link', 'Claude'); R.s.born(R.join({ paged: 1 }), 'link', 'Claude'); D = R.s.sum(); assert.equal(D.born, 6); assert.equal(D.bh, 2, 'homes of the players'); assert.equal(D.bq, 0);
+    // whose page was never opened comes from the address of an AI: no home is known, and 60 of them are not 60 homes
+    for (let i = 0; i < 60; i++) R.s.born(R.join(), 'mcp', 'Claude'); D = R.s.sum(); assert.equal(D.born, 66); assert.equal(D.bh, 2, 'homes made out of nothing'); assert.equal(D.bq, 60);
+  });
+  await test('stats: one home cannot make a crowd, and new long addresses of one home are one home', () => {
+    const R = room(); for (let i = 0; i < 3000; i++) { R.s.came('10.0.0.7', UA + ' v' + i, {}, false, { utm: 'reddit' }); R.s.page(R.join({ guest: true }), '10.0.0.7', UA + ' v' + i, {}); } R.c.t += 1e4; R.s.beat(); let D = R.s.sum(); assert.equal(D.came, 50); assert.equal(D.guests, 50); assert.equal(D.gh, 1); assert.deepEqual(D.from, { reddit: 50 }); assert.equal(D.full, 1); assert.equal(R.s.T.G.size, 50); assert(R.s.today().length < 9000);
+    R.s.came('10.0.0.8', UA, {}, false, {}); assert.equal(R.s.sum().came, 51, 'the neighbour is counted as ever'); for (const [a, b] of [['2001:db8:1:2:aaaa::1', '2001:0db8:1:2:bbbb:c:d:e'], ['2001:db8::1', '2001:db8:0:0:9::'], ['::ffff:10.1.2.3', '10.1.2.3']]) assert.equal(net(a), net(b)); assert.notEqual(net('2001:db8:1:2::1'), net('2001:db8:1:3::1')); assert.notEqual(net('10.1.2.3'), net('10.1.2.4'));
+    const Q = room(); for (let i = 0; i < 40; i++) Q.look(10, [Q.join({ guest: true }), '2001:db8:1:2::' + (i + 1).toString(16), UA]); D = Q.s.sum(); assert.equal(D.gh, 1); assert.equal(D.guests, 1);
+  });
+  await test('stats: a broken file stops nothing, is not written over, and the days come back from the second copy', () => {
+    const R = room(), p = R.join(); R.s.born(p, 'link', 'Claude'); R.look(60, [p]); R.idle(3 * DAY); R.look(60, [p]); R.s.keep(); assert.equal(R.s.days.length, 3); const f = (n) => path.join(R.dir, n), bad = () => fs.readdirSync(R.dir).filter((n) => n.includes('.bad-')), log = console.log; console.log = () => {};
+    try {
+      const half = fs.readFileSync(f('stats.json'), 'utf8').slice(0, 60); fs.writeFileSync(f('stats.json'), half); let s = (R.s = null, R.again = null, new Stats({ W: () => ({ players: R.players }), fame: { test: R.test }, dir: R.dir, now: () => R.c.t })); assert.equal(s.days.length, 2, 'the copy is a day older'); assert.equal(bad().length, 1); assert.equal(fs.readFileSync(f(bad()[0]), 'utf8'), half);
+      for (const x of ['', '{', 'null', '[]', '{"d":"2027-03-13","D":{},"P":{"p1":null}}', '{"d":7}', '{"d":"2027-03-13","D":{},"G":[null]}']) { fs.writeFileSync(f('stats-day.json'), x); R.c.t += 1000; s = new Stats({ W: () => ({ players: R.players }), fame: { test: R.test }, dir: R.dir, now: () => R.c.t }); assert.equal(s.sum().born, 0, x); s.born(R.join(), 'link', 'Claude'); assert.equal(s.sum().born, 1); s.keep(); }
+    } finally { console.log = log; }
   });
   await test('stats: players of the keepers, players for tests and robots are not people who came', () => {
     const R = room(), A = R.join(), B = R.join(); R.own.add(A.id); R.test.add(B.id); for (const p of [A, B]) { R.s.born(p, 'link', 'Claude'); R.s.chat(p); } R.look(60, [A], [B], [R.join({ guest: true }), '1.1.1.1', 'Mozilla/5.0 (compatible; Googlebot/2.1)'], [R.join({ guest: true }), '1.1.1.2', 'curl/8.1'], [R.join({ guest: true }), '1.1.1.3', UA.replace('Chrome', 'HeadlessChrome')]);
@@ -71,7 +85,7 @@ module.exports.pure = async (test) => {
     const g = R.join({ guest: true }); R.air.push({ pid: g.id, at: [1, 2, 3], armed: 1 }); R.look(10, [g]); assert.deepEqual(R.s.tell(g).steps, ['first_flight']); assert.deepEqual(R.s.tell(null), { steps: [] }); assert.equal(STEPS.length, 10);
   });
   await test('stats: the days before the counting are read from the memory of the world, and old steps are no news', () => {
-    const t = Date.parse('2027-03-10T09:00:00Z'), d = (n) => dayOf(t - n * DAY), players = new Map(), P = (id, o) => players.set(id, Object.assign({ id, name: id }, o)); P('p1', { since: t - 5 * DAY, days: [d(5), d(4), d(1)], first: { first: t - 5 * DAY, solve: t - DAY } }); P('p2', { since: t - 4 * DAY, days: [d(4)], first: { first: t - 4 * DAY } }); P('p3', { since: t - 1000, days: [] }); P('n', { npc: true, since: t - 5 * DAY });
+    const t = Date.parse('2027-03-10T09:00:00Z'), d = (n) => dayOf(t - n * DAY), players = new Map(), P = (id, o) => players.set(id, Object.assign({ id, name: id }, o)); P('p1', { since: t - 5 * DAY, days: [d(5), d(4), d(1)], first: { first: t - 5 * DAY, solve: t - DAY } }); P('p2', { since: t - 4 * DAY, days: [d(4)], first: { first: t - 4 * DAY } }); P('p3', { since: t - 1000, days: [], paged: 1 }); P('n', { npc: true, since: t - 5 * DAY });
     const R = room({ players, t, nid: 9 }), l = R.s.days; assert.equal(l.length, 5); assert.deepEqual(l.map((e) => e.born), [1, 1, 0, 0, 0]); assert.deepEqual(l.map((e) => e.act), [1, 2, 0, 0, 1]); assert.deepEqual(l.map((e) => e.ret), [0, 1, 0, 0, 1]); assert(l.every((e) => e.est)); assert.equal(l[4].a7, 2); assert.equal(l[4].r7, 1); assert.deepEqual(l[4].steps, { first_answer: 1, ai_connected: 0 });
     // the first day of the count began at midnight, not at the start of this server
     let D = R.s.sum(); assert.equal(D.born, 1, 'who came this morning'); assert.equal(D.act, 1); assert.equal(D.bh, 1); assert.deepEqual(D.steps, { ai_connected: 1 }); R.s.born(players.get('p3'), 'link', 'Claude'); assert.equal(R.s.sum().born, 1); R.again(); D = R.s.sum(); assert.equal(D.born, 1, 'and a new start does not lose them'); assert.equal(D.act, 1);
@@ -97,7 +111,8 @@ module.exports.server = async (test) => {
     const b = new Browser(base), chat = new Browser(base, 'curl/8'), i = (await b.ask('/api/world/invite', {})).j; assert.equal((await chat.ask(`/w/${i.key}/start`, 'Olga')).s, 200); assert.equal((await chat.ask(`/w/${i.key}/make`, "({name:'Lamp',things:{lamp:{look:[[0,0,0,1,1,1,'#ffcc00']]}}})")).s, 200);
     assert.equal((await b.ask('/api/world/came', { ref: 'www.reddit.com' })).j.ok, true); assert.equal((await b.ask('/api/world/came', {}, { origin: 'https://evil.example' })).s, 403); assert.equal((await b.ask('/api/world/step', {}, { origin: 'https://evil.example' })).s, 403);
     let me = {}; for (let k = 0; k < 60 && !me.steps; k++) { await b.ask('/api/world/live?x=96&z=96&r=40'); await sleep(250); me = await b.me(); } assert.equal(me.steps, 2, 'no step is waiting'); const r = (await b.ask('/api/world/step', {})).j; assert.deepEqual(r.steps, ['ai_connected', 'first_build']); assert.equal((await b.me()).steps, undefined); assert.deepEqual((await b.ask('/api/world/step', {})).j, { steps: [] });
-    const day = JSON.parse(fs.readFileSync(path.join(dir, 'stats-day.json'), 'utf8')); assert.equal(day.D.born, 1); assert.deepEqual(day.D.doors, { link: 1 }); assert(!JSON.stringify(day).includes('Olga')); assert(!/^(route|stats)/m.test(log), log);
+    // the day is written once a minute; on a busy computer the first time comes before the player
+    let day = { D: {} }; for (let k = 0; k < 150 && !day.D.born; k++) { if (k) await sleep(500); try { day = JSON.parse(fs.readFileSync(path.join(dir, 'stats-day.json'), 'utf8')); } catch (e) { void e; } } assert.equal(day.D.born, 1); assert.deepEqual(day.D.doors, { link: 1 }); assert(!JSON.stringify(day).includes('Olga')); assert(!/^(route|stats)/m.test(log), log);
   });
   srv.kill(); await sleep(300); fs.rmSync(dir, { recursive: true, force: true });
 };
