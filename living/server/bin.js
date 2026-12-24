@@ -28,6 +28,20 @@ function alike(name) {
   return b || s.toLowerCase().replace(/[\s\p{Cf}]/gu, '');
 }
 
+// Names that sound like the game itself, or like the people who keep it: whoever wears one could tell others what "the game" wants from them. Compared as they look
+// (alike), so that spaces, dots, digits and letters of another alphabet hide nothing. PART: anywhere in the name; WORD: as a word of it; WHOLE: when nothing else is said
+const face = (s) => alike(String(s).replace(/@/g, 'a')).replace(/[3457]/g, (c) => ({ 3: 'e', 4: 'a', 5: 's', 7: 't' }[c])).replace(/(.)\1+/gu, '$1'), faces = (s) => new Set(s.split(' ').map(face));
+const PART = faces('millionmoves shramko administrator moderator миллионмувс миллионходов шрамко администратор модератор адміністратор'), WORD = faces('admin admins sysadmin anthropic админ админы адмін'),
+  WHOLE = faces('claude system game keeper keepers gamekeeper gamemaster support official staff developer developers система игра хранитель хранители поддержка разработчик разработчики клод гра підтримка розробник gra wsparcie sistema juego soporte spiel'),
+  FILL = faces('the a an of this from real official ai bot code team message messages support help and эта от команда бот ии сообщение помощь');
+function official(name) {
+  const s = String(name || '').normalize('NFKC').replace(/\p{Cf}/gu, ''), split = (t) => t.split(/[^\p{L}\p{N}\p{M}@|]+/u).filter(Boolean), bare = (t) => t.replace(/^\d+|\d+$/g, ''), all = [split(s), split(s.replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2'))];
+  for (const l of [...all, ...all.map((e) => e.map(bare).filter(Boolean))]) { const f = l.map(face), one = face(l.join('')); if ([...PART].some((w) => one.includes(w)) || f.some((w) => WORD.has(w)) || WORD.has(one) || WHOLE.has(one) || (f.some((w) => WHOLE.has(w)) && f.every((w) => WHOLE.has(w) || FILL.has(w)))) return true; }
+  return false;
+}
+const OTHER = ['Quiet Otter', 'Bright Fox', 'Curious Wren', 'Brave Comet', 'Little Storm', 'Paper Boat'], A_PLAYER = ' (a player)';
+const notOurs = (name) => `"${name}" sounds like the game itself or the people who keep it, and others would believe that the game speaks to them. Another one is free, for example "${OTHER[String(name).length % OTHER.length]}".`;
+
 class Bin {
   // db is the store of the world (store.js); its lines here are b:PLAYER:NUMBER, d:PLAYER:NUMBER and n:PLAYER
   constructor({ db, now = Date.now }) { this.db = db; this.now = now; this.all = new Map(); this.names = new Map(); this.acts = new Map(); this.n = 0; this.looks = null; this.came = () => 0; /* when the last new access came into this world (entry.js) */ }
@@ -156,4 +170,4 @@ class Names extends Map {
   // for the player id (nobody: a newcomer); holder(look) tells who gave such a name up lately
   taken(name, id) { const n = String(name).toLowerCase(), a = alike(n), s = this.looks && this.looks.get(a), h = this.holder && this.holder(a); return (this.has(n) && this.get(n) !== id) || (!!s && [...s].some((e) => e !== id)) || (h !== undefined && h !== id); }
 }
-module.exports = { Bin, Names, alike, soft, OWN, LONG, BIG, EACH, SPENT, KEEP, GAP };
+module.exports = { Bin, Names, alike, official, notOurs, A_PLAYER, soft, OWN, LONG, BIG, EACH, SPENT, KEEP, GAP };

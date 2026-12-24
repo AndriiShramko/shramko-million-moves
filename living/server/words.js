@@ -14,6 +14,8 @@ const clean = (s, n) => String(s).split(/(\{[a-z]+\})/).map((p) => (/^\{[a-z]+\}
 const OURS = (k) => /^(?:c_.*|ctext|e_ctext|e_play|e_have_line|lang_add|oops|oopsSay|chest|task:[^:]+:title)$/.test(k) || (k.startsWith('npc:') && !/[.!?…]["”]?$/.test(k));
 // an address or something like a key; nasty() (problems.js) sees the rest: commands, markup, words to an AI, words that hurt, asking for passwords
 const PLACE = /https?:|www\.|[\p{L}\d-]{2,}\.[a-z]{2,}(?![\p{L}])|[\p{L}\d]@[\p{L}\d]/iu, KEY = /(?=[a-z_-]*\d)[a-z\d_-]{16,}/i;
+// why a word of a player can not stand on the page, or ''
+const unfit = (v) => { for (const s of all(v)) { const t = s.normalize('NFKC').replace(/\{[a-z]+\}/g, 'x'), why = PLACE.test(t) ? 'holds an address, and a word of the page never does' : KEY.test(t) ? 'holds something that looks like a key' : nasty(t); if (why) return why; } return ''; };
 
 class Words {
   // near: are these two players of one house; old: is this player here for three days. Both have to be answered before a second voice counts
@@ -23,7 +25,7 @@ class Words {
     for (const f of fs.readdirSync(dir)) { const c = f.replace(/\.json$/, ''); if (c !== 'en' && c !== f && CODE.test(c)) { const D = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); this.base[c] = { by: Array.isArray(D._by) ? D._by.map((s) => text(s, 40)) : [], words: D }; } }
     this.keys = Object.keys(this.en); this.dirty = false;
     // what was saved before these rules and does not keep them is left out
-    for (const c of Object.keys(this.live)) { const L = this.live[c]; if (!L || typeof L !== 'object') { delete this.live[c]; continue; } for (const k of Object.keys(L)) if (!this.free(c, k) || (L[k].v !== undefined && this.check(k, L[k].v).error)) delete L[k]; if (!Object.keys(L).length) delete this.live[c]; }
+    for (const c of Object.keys(this.live)) { const L = this.live[c]; if (!L || typeof L !== 'object') { delete this.live[c]; continue; } for (const k of Object.keys(L)) if (!this.free(c, k) || (L[k].v !== undefined && (this.check(k, L[k].v).error || unfit(L[k].v)))) delete L[k]; if (!Object.keys(L).length) delete this.live[c]; }
   }
   data() { return this.live; }
   // may a player say this word of this language: not when it is ours, and not when the repository has it
@@ -39,7 +41,7 @@ class Words {
   check(k, v) {
     const E = this.en[k], forms = typeof E === 'object', max = (Math.max(...all(E).map((s) => s.length)) * 3) + 40; if (forms ? !(v && (typeof v === 'string' || (typeof v === 'object' && !Array.isArray(v)))) : typeof v !== 'string') return { error: forms ? 'needs the forms of the number: {"one":"...","other":"..."}' : 'needs one sentence' };
     if (typeof v === 'object') { const o = {}; for (const f of FORMS) if (typeof v[f] === 'string') o[f] = v[f]; if (!o.other) return { error: 'needs the form "other"' }; v = o; }
-    const want = new Set(all(E).map(holes)); for (const s of all(v)) { if (s.length > max) return { error: `longer than ${max} letters` }; const t = s.normalize('NFKC').replace(/\{[a-z]+\}/g, 'x'), why = PLACE.test(t) ? 'holds an address, and a word of the page never does' : KEY.test(t) ? 'holds something that looks like a key' : nasty(t); if (why) return { error: why }; if (!want.has(holes(s))) return { error: `must keep exactly these marks: ${[...want].map((h) => h.split(',').map((x) => (x ? `{${x}}` : 'none')).join(' ')).join(' or ')}` }; }
+    const want = new Set(all(E).map(holes)); for (const s of all(v)) { if (s.length > max) return { error: `longer than ${max} letters` }; if (!want.has(holes(s))) return { error: `must keep exactly these marks: ${[...want].map((h) => h.split(',').map((x) => (x ? `{${x}}` : 'none')).join(' ')).join(' or ')}` }; }
     const c = typeof v === 'string' ? clean(v, max) : Object.fromEntries(Object.entries(v).map(([f, s]) => [f, clean(s, max)])); return all(c).every(Boolean) ? { v: c } : { error: 'is empty' };
   }
   // A word that nobody has translated yet is taken at once. A word of somebody else changes when a second player sends the same: from another house, and both of them here for three days.
@@ -47,7 +49,7 @@ class Words {
     code = String(code || '').toLowerCase(); if (!CODE.test(code) || code === 'en') return { error: 'The language is a short code like pl, uk, pt-br, or a playful one like en-x-pirate. English is the source and stays as it is.' };
     if (!b || typeof b !== 'object' || Array.isArray(b)) return { error: 'The body is one JSON object: {"dig":"...","copy":"..."}.' }; const L = has(this.live, code) ? this.live[code] : {}, now = this.get(code) || {}, bad = []; let n = 0, wait = 0, same = 0;
     for (const k of Object.keys(b).slice(0, 2000)) {
-      if (k.startsWith('_')) continue; if (!has(this.en, k)) { bad.push(`${text(k, 40)}: no such word`); continue; } if (!this.free(code, k)) { bad.push(`${k}: ${OURS(k) ? 'this is what a person says to their own AI, or a name in it, and that always comes from the game itself' : 'the game has this word already; a better one goes into the open code (GET github), where the keepers read it'}`); continue; } const r = this.check(k, b[k]); if (r.error) { bad.push(`${k}: ${r.error}`); continue; }
+      if (k.startsWith('_')) continue; if (!has(this.en, k)) { bad.push(`${text(k, 40)}: no such word`); continue; } if (!this.free(code, k)) { bad.push(`${k}: ${OURS(k) ? 'this is what a person says to their own AI, or a name in it, and that always comes from the game itself' : 'the game has this word already; a better one goes into the open code (GET github), where the keepers read it'}`); continue; } const r = this.check(k, b[k]), why = r.error ? '' : unfit(b[k]); if (why) { bad.push(`${k}: ${why}`); continue; } if (r.error) { bad.push(`${k}: ${r.error}`); continue; }
       const v = JSON.stringify(r.v), e = has(L, k) ? L[k] : null; if (now[k] !== undefined && JSON.stringify(now[k]) === v) { same++; continue; }
       if (now[k] === undefined || (e && e.p === p.id && e.v !== undefined)) { L[k] = { v: r.v, p: p.id, by: p.name, at: Date.now() }; n++; continue; }
       const alt = (e && e.alt) || {}, other = this.old(p.id) && Object.entries(alt).find(([id, s]) => id !== p.id && s === v && this.old(id) && !this.near(id, p.id)); if (other) { L[k] = { v: r.v, p: p.id, by: p.name, at: Date.now() }; n++; continue; }
