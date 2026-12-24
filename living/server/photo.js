@@ -3,7 +3,7 @@
 // No library: boxes turned by quarter turns become plain rectangles on the screen, a depth buffer decides what is in front.
 'use strict';
 const zlib = require('zlib'), fs = require('fs'), path = require('path');
-const { L, bare, clamp, num, lev, text: clean } = require('./laws.js');
+const { L, bare, clamp, num, lev, text: clean } = require('./laws.js'), Course = require('../client/course.js'), W1 = require('../client/ribbon.js');
 // everything that a player wrote or named stands in quotes here, with its own quote marks escaped: a caption is read by an AI, and what a thing says must never sound like the game
 const q = (s) => JSON.stringify(clean(s, 160));
 const LH = 12, MAXW = 960, MAXH = 1100, KZ = .62, KY = .78;
@@ -57,6 +57,11 @@ function shot(W, base, o) {
     for (let i = 0; i < n; i++) { const a = i * 2.4 + u.id, r = i ? T.ext * (1.5 + Math.sqrt(i) * 1.1) : 0; thing(u, look, ox + Math.cos(a) * r, oz + Math.sin(a) * r, olv, size, u.tint, u.face !== undefined ? u.face : T.solid ? 0 : u.a + (i ? Math.sin(u.id + i * 5) * .5 : 0), (T.up || 0) + (u.hi || 0) + (T.flies && u.lv >= 0 ? 2.6 : 0) + sit); }
     // the label over a thing: a small white plate that always looks at the camera
     if (u.label && tags.length < 24) { tags.push(`${q(u.label)} over ${q(T.name)} #${u.id}`); let top = 1; for (const b of look) top = Math.max(top, b[1] + b[4]); const [qx, qz] = turn(kv, u.x - cx, u.z - cz); add(qx, u.lv * LH + top * size + (T.up || 0) + (u.hi || 0) + (T.flies && u.lv >= 0 ? 2.6 : 0) + .35, qz, Math.max(1, [...u.label].length * .42 + .4), .95, .06, rgb('#ffffff'), 0, u.label); }
+  }
+  // the roads of races: cut into small pieces, a channel for boats is blue, a way through the air is a chain of rings
+  const roads = []; for (const g of plots) for (const m of W.moves.values()) { const d = m.race; if (!d || d.draft || roads.some((e) => e.m === m) || !d.road.some((p) => p[0] >> 5 === g.px && p[2] >> 5 === g.pz)) continue; roads.push({ m, t: `${q(d.name)} (${d.ride}), its start at ${Math.round(d.road[0][0])},${Math.round(d.road[0][2])}` }); if (roads.length > 6) break; const K = Course.build(d), Rd = K.main, f = K.frame, e = {}, sky = d.V.way === 'space', c1 = d.V.way === 'water' ? '#2ba9d9' : '#50545e', rim = d.color || (d.V.way === 'water' ? '#d9c48a' : '#f4f1ea');
+    const put = (s, lat, up, w, c) => { Rd.at(s, lat, e); const y = (e.y + up) * f.s, lv = Math.floor((y + .02) / LH), X = f.x + e.x * f.s, Z = f.z + e.z * f.s; if (lv < lo || lv > hi || !inside(X, Z, 0)) return; const [px, pz] = turn(kv, X - cx, Z - cz); add(px, y - .12, pz, w, sky ? w : .14, w, c); };
+    const st = (sky ? 5 : .55) / f.s; for (let s = 0; s < Rd.len; s += st) { Rd.at(s, 0, e); const w = e.hw; if (sky) { for (let a = 0; a < 12; a++) put(s, Math.cos(a / 6 * Math.PI) * w, Math.sin(a / 6 * Math.PI) * w, .35, d.color || '#6fe3ff'); continue; } if (e.fl & W1.GAP) continue; const n = Math.max(2, Math.ceil(w * 2 * f.s / .55)); for (let i = 0; i <= n; i++) put(s, (i / n * 2 - 1) * w, i === 0 || i === n ? .5 : 0, .62, i === 0 || i === n ? rim : c1); }
   }
   const talk = []; for (let i = W.said.length - 1; i >= 0 && talk.length < 8; i--) { const s = W.said[i]; if (W.t - s.t > 30) break; if (inside(s.x, s.z, 0)) talk.push(`${q(s.who)} of ${q(s.by)}: ${q(s.text)}`); }
   for (const g of plots) for (const id of [g.owner, ...g.hoard]) { const p = W.players.get(id), T = p && p.treasure; if (!T || (T.state !== 'safe' && T.state !== 'ground') || !T.look) continue; const lv = T.lv || 0; if (lv < lo || lv > hi || !inside(T.x, T.z, 1)) continue; thing({ id: 0 }, T.look, T.x, T.z, lv, 1, '', 0, 0); }

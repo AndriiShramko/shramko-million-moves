@@ -2,10 +2,9 @@
 // and writes a small program, rules.on(event), that answers to what visitors do: greets, pays, opens, moves them.
 // These are methods of World (world.js); the program itself runs in the owner's cage like every other text of a player.
 'use strict';
-const { L, clamp, num, color, lev, text, local, tune } = require('./laws.js');
+const { L, clamp, num, color, lev, text, local, tune, who } = require('./laws.js');
 const { SIDE, ci } = require('./cells.js'), HALF = L.YARD + .5, FX = ['spark', 'smoke', 'rain', 'hearts', 'light', 'snow', 'confetti', 'ring'], SKY = ['rain', 'snow', 'hearts', 'confetti', 'light', 'storm'], WAVE = ['sine', 'square', 'triangle', 'sawtooth'];
 const DEF = { build: 'friends', hit: 'all', take: 'all', giants: 'friends', stairs: 'all' }, MOVED = 6, GUEST = 3, DIM = new WeakMap(), f1 = (v) => +v.toFixed(1), obj = (o) => (o && typeof o === 'object' ? o : {});
-const who = (v, d) => (v === true || v === 'all' || v === 'everybody' ? 'all' : v === false || v === 'nobody' || v === 'none' ? 'nobody' : v === 'friends' ? 'friends' : v === 'owner' || v === 'me' ? [] : Array.isArray(v) ? v.slice(0, 20).map((s) => text(s, 24).toLowerCase()).filter(Boolean) : d);
 
 // what a player wrote under "rules", as plain finite data
 function rules(r, on, home) {

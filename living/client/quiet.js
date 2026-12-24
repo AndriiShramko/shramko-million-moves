@@ -185,6 +185,7 @@ window.QUIET = function (app) {
   const PRETTY = ['The Meadow of Small Things', 'The Map Room', 'The Tower of Music'];
   async function start() {
     load(); const from = await PB.came(); if (from) { if (!mine()) { if (from.place) startAt = [from.place.x + .5, from.place.z + 3]; else startAt = [96, 98]; if (['new', 'open', 'sleeping'].includes(from.state)) app.came({ say: say('c_p_came', { what: PB.C.local(from).title, id: from.id }), task: from.id }); } return; }
+    const led = await app.race.led; if (led) { startAt = [led.at[0], led.at[2]]; if (!mine()) hint(S.start, 0); return; } // a link to a race: race.js leads there
     const see = /[?&]see=(\d{1,7})/.exec(location.search); let w = null;
     const find = async (q) => { try { return (await app.get('list?find=' + encodeURIComponent(q))).found || []; } catch (e) { return []; } }; if (see) w = (await find('world' + see[1])).find((c) => c.n === +see[1]); if (!w && !mine()) for (const q of PRETTY) if ((w = (await find(q)).find((c) => c.name === q && String(c.p).startsWith('npc-')))) break;
     if (w) { startAt = [w.x + .5, w.z + 1]; app.look(startAt[0], startAt[1], innerWidth < innerHeight ? 58 : 46); } else if (!mine()) startAt = [96, 98]; if (!mine()) hint(S.start, 0);
