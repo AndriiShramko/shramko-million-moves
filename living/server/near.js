@@ -21,7 +21,7 @@ const Near = {
   regAt(x, z) { return this.regs.get(pk(x, z)); },
   reg1(k) { let r = this.regs.get(k); if (!r) this.regs.set(k, r = new Reg(k, ++this.mv)); return r; },
   // a plot with nothing on it and without an owner is forgotten
-  idle(r) { if (r.owner || r.units.size || r.hoard.size || r.moves.length || r.away.size) return; this.awake.delete(r); r.on = false; this.regs.delete(r.k); if (r.pic) { this.picB -= r.pic.s.length; this.pics.delete(r); r.pic = null; } },
+  idle(r) { if (r.owner || r.units.size || r.hoard.size || r.moves.length || r.away.size || (r.over && r.over.size)) return; this.awake.delete(r); r.on = false; this.regs.delete(r.k); if (r.pic) { this.picB -= r.pic.s.length; this.pics.delete(r); r.pic = null; } },
   // the page asks only for plots whose number has changed; heavy is what stands still: floors, walls, houses
   stir(r, heavy) { if (!r) return; r.mv = ++this.mv; if (heavy) r.cv = r.mv; },
   homeOf(p) { return p && p.plot >= 0 ? this.regs.get(p.rk) : undefined; },

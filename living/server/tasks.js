@@ -258,6 +258,9 @@ class Tasks {
       if (share > 0) { const b = this.best[id + size]; out[id] = { share: +share.toFixed(6), size, proven: proven(T, size) ? 1 : undefined, more: Object.keys(T.sizes).some((n) => !((my[id + n] || 0) >= .9999)) ? 1 : undefined, top: b && b.p === p.id ? 1 : undefined, coins: has(got, id) ? got[id] : sum, lost: lost[id + size] && b && b.p !== p.id ? { by: b.by, share: +b.share.toFixed(6) } : undefined }; } else if ((this.open[p.id] || {})[id]) out[id] = { open: 1 };
     } return out;
   }
+  // how good the best answer of a player is; the rows that a problem shows by itself are not theirs
+  plain(id, size) { const T = TASKS[id], k = id + size; this.rows = this.rows || {}; if (!T.start) return 0; if (this.rows[k] === undefined) { const r = T.check({ n: size, points: T.start(Number(size)) }); this.rows[k] = r.error ? 0 : r.score / T.sizes[size]; } return this.rows[k]; }
+  best1(pid) { const my = this.mine[pid] || {}; let b = 0; for (const [id, T] of Object.entries(TASKS)) for (const n of Object.keys(T.sizes || {})) { const s = my[id + n] || 0; if (s > b && s > this.plain(id, n) + 1e-9) b = s; } return b; }
   // put aside: not offered again by itself
   aside(pid, id) { const t = this.tried[pid] = this.tried[pid] || []; if (!t.includes(id)) t.push(id); }
   // the judge: what the answer is worth; the coins are paid by the server
@@ -270,7 +273,7 @@ class Tasks {
     const share = T.judge === 'claim' ? (r.candidate === false ? 0 : 1) : T.better === 'less' ? (v > 0 ? world / v : world < 0 && v < 0 ? v / world : 0) : world > 0 ? v / world : 0;
     out.rate = r.score; out.plain = r.plain; out.share = Math.max(0, share); let coins = 0; for (const [s, c] of STEPS) if (out.share >= s && before < s) coins += c;
     // the rows that the problem itself shows are no step of the player
-    if (T.start) { const s = T.check({ n: size, points: T.start(Number(size)) }); out.plainly = !s.error && !(T.better === 'less' ? v < s.score : v > s.score + Math.abs(s.score) * 1e-9); }
+    out.plainly = !(out.share > this.plain(id, size) + 1e-9);
     const top = T.claimed && has(T.claimed, String(size)) ? Math.max(world, T.claimed[size]) : world, beats = (a, c) => (T.better === 'less' ? a < c : a > c), eps = (c) => Math.abs(c) * 1e-10;
     const first = T.judge === 'number' ? !was || beats(v, was.score + (T.better === 'less' ? -eps(was.score) : eps(was.score))) : !was && out.share >= 1; if (first && was && was.p !== p.id) coins += 10;
     const record = T.judge === 'number' && beats(v, top + (T.better === 'less' ? -eps(top) : eps(top))) && (!was || beats(v, was.score)); if (record) coins += 300; if (coins) { const g = this.got[p.id] = this.got[p.id] || {}; g[id] = (has(g, id) ? g[id] : (all && all.coins) || 0) + coins; } if (out.share > before) my[k] = out.share;

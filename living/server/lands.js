@@ -16,7 +16,7 @@ function rules(r, on, home) {
 
 const Lands = {
   // whose world is at this point ('' on the roads and on free land)
-  ownerAt(x, z) { const q = this.regAt(x, z); return q && q.owner && Math.abs(x - q.x - .5) <= HALF && Math.abs(z - q.z - .5) <= HALF ? q.owner : ''; },
+  ownerAt(x, z) { const q = this.regAt(x, z); return !q || !q.owner ? '' : Math.abs(x - q.x - .5) <= HALF && Math.abs(z - q.z - .5) <= HALF ? q.owner : this.strip(q, x, z); },
   // the middle of the yard where a move stands: the author's own, or the world that let the author build
   ground(m) { return this.mid(this.players.get((m && m.in) || (m && m.p)), m && m.fd); },
   relaw(pid) { let law = null; for (const m of this.mine(pid)) if (m.rules && !m.in) law = m; if (law) this.laws.set(pid, law); else this.laws.delete(pid); const p = this.players.get(pid); if (p) for (const r of this.lands(p)) { this.stir(r); this.refit(r); } },
