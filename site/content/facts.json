@@ -35,7 +35,7 @@
     { "id": "give", "text": "Give a thing to the Library: it enters the open code as one file, by a pull request from the person's own GitHub account and under their name.", "proof": [["library/README.md", "own"], ["living/server/library.js", ""]] }
   ],
   "limits": [
-    "An AI needs a way to reach the web by itself (a terminal, web requests or an MCP connector). An ordinary chat without tools can only explain the game.",
+    "An AI needs a way to reach the web by itself (a terminal, web requests or an MCP connector). One without such a tool can only explain the game.",
     "The code of players runs only in a closed cage on the server of the game: it reads no files, opens no network and touches nobody's computer.",
     "The game never asks for passwords, payments or files.",
     "There are no coins, prizes or rewards for pull requests, stars or forks."
@@ -55,7 +55,7 @@
     { "id": "codex", "name": "Codex, also inside the ChatGPT app on a computer", "works": true, "how": "web requests", "source": "https://moves.flyreelstudio.eu/play", "checked": "2026-12-24" },
     { "id": "others", "name": "Gemini CLI, Cursor, GitHub Copilot in an editor, or an own model with a tool for web requests", "works": true, "how": "web requests", "source": "https://moves.flyreelstudio.eu/play", "checked": "2026-12-24" },
     { "id": "chatgpt-work", "name": "ChatGPT in the browser with a Business, Enterprise or Edu workspace", "works": "untested", "how": "custom MCP server (chatgpt.com/plugins, no authentication)", "note": "By the help page of OpenAI it is possible where the workspace allows it. We have not tried it.", "source": "https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt", "checked": "2026-12-24" },
-    { "id": "chatgpt", "name": "The ordinary ChatGPT chat", "works": false, "how": "", "note": "It can read and explain this page, but it can not enter the game by itself. The ChatGPT app on a computer can when it is switched to Codex.", "source": "https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt", "checked": "2026-12-24" }
+    { "id": "chatgpt", "name": "The usual ChatGPT chat", "works": false, "how": "", "note": "It can read and explain this page, but it can not enter the game by itself. The ChatGPT app on a computer can when it is switched to Codex.", "source": "https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt", "checked": "2026-12-24" }
   ],
   "radios": [
     { "name": "Radios with EdgeTX or OpenTX", "how": "Switch it on, plug it in by USB, choose the joystick mode on its screen.", "proof": ["living/client/gsfpv.js", "edgetx-joystick"] },
