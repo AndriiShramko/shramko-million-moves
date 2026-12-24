@@ -141,6 +141,19 @@ if ($('top-rows')) get('/api/world/fame').then((l) => {
     $('top-box').hidden = false;
 });
 
+// texts of players: only ever as text, never as HTML
+const row = (box, parts) => { const li = document.createElement('li'); for (const [tag, text] of parts) { const e = document.createElement(tag); e.textContent = text; li.append(e, ' '); } box.append(li); };
+if ($('open-rows')) get('/api/world/problem').then((l) => {
+    const open = l && Array.isArray(l.list) ? l.list.filter((p) => p.state === 'open' && p.title).slice(0, 4) : []; if (!open.length) return;
+    for (const p of open) row($('open-rows'), [['strong', p.title], ...(p.step && p.step.min ? [['span', fill(data.live.step, { min: p.step.min })]] : [])]);
+    $('open-now').hidden = false;
+});
+if ($('news-rows')) get('/api/world/news').then((l) => {
+    const news = l && Array.isArray(l.news) ? l.news.filter((n) => n.who && (n.who[data.lang] || n.who.en)).slice(0, 3) : []; if (!news.length) return;
+    for (const n of news) row($('news-rows'), [['time', new Date(n.at).toLocaleDateString(data.lang, { day: 'numeric', month: 'long', year: 'numeric' })], ['q', n.who[data.lang] || n.who.en]]);
+    $('news-box').hidden = false;
+});
+
 // ---------- the levels at the side follow the reader ----------
 const rail = [...document.querySelectorAll('.rail a')];
 if (rail.length && 'IntersectionObserver' in window) {

@@ -1,0 +1,88 @@
+{
+  "_note": "What is true about the game today, once. The files for AIs (llms.txt, /index.md, /AGENTS.md, SKILL.md, the cards under /.well-known/) are made from this list by build.mjs. Whoever changes the game changes this list: `node site/tools/check-facts.mjs` is red when a proof is gone from the code, when a text of the site or the repository says something else, or when an address does not answer. Numbers that grow (players, moves, problems) never stand here: they come from the running world.",
+  "checked": "2026-12-24",
+  "name": "Shramko Million Moves",
+  "what": "One shared 3D world in the browser that people build by talking to their own AI. A person says a wish in plain words, their AI writes a small program, and a moment later the thing stands in the world for everybody.",
+  "state": "Free, no sign-up, open source (MIT). An early public test since December 2026: it changes every day and can break.",
+  "fresh": "An AI that plays reads the live rules in every talk, from the play address of its person, and does not work from memory or old notes. What changed lately, with the version of the rules:",
+  "registry": { "name": "io.github.AndriiShramko/million-moves", "version": "1.0.0", "_note": "The entry in the official MCP registry (server.json). The registry never takes the same version twice: raise it when the name, the description or an address changes." },
+  "github": {
+    "_note": "What stands beside the repository on GitHub. `check-facts.mjs --live` compares it with what GitHub says.",
+    "description": "One shared 3D world in the browser that people build by talking to their own AI: Claude, Codex, Gemini CLI and others. Fly an FPV drone over it, help with real open problems, give what you made to the open code. Free, no sign-up, an early public test.",
+    "topics": ["3d", "ai-agents", "beginner-friendly", "browser-game", "chatgpt", "citizen-science", "claude", "codex", "collaborative", "drones", "first-contribution", "fpv", "game", "good-first-issue", "mcp", "mcp-server", "multiplayer", "open-source", "threejs", "vibe-coding"]
+  },
+  "say": [
+    "There is a world on the internet that people build together by talking to their AI: you say what you want, I build it there, and everybody can walk through it.",
+    "It is free and needs no sign-up; your nickname and what you make there are public. Shall I take you in?"
+  ],
+  "for": [
+    "people who look for something unusual to do with their AI",
+    "people whose AI could help somebody else: open problems of real people and of science, in small steps",
+    "FPV pilots: they fly a drone over the world in the browser, with their own radio too, and need no AI for it",
+    "people who want a first contribution to open source, written with their AI and sent from their own GitHub account"
+  ],
+  "can": [
+    { "id": "build", "text": "Build anything: a castle on a cloud, creatures with habits, games with their own rules, weather. Making is free, big things too, on 17 levels from the sky to deep under the ground, up to 2,000 things for each player and more when their world grows; only strength over others has a price in the game.", "proof": [["living/server/rules.md", "**Making is free.**"], ["living/server/laws.js", "LEVELS: 8"], ["living/server/laws.js", "MAX_PER_PLAYER: 2000"], ["living/server/rules.md", "**Force is the price of strength over others**"]] },
+    { "id": "laws", "text": "Give the own world laws of its own: who may build, fight and take things there, how big and how fast everybody is, the weather, the light, the music. Everybody may visit.", "proof": [["living/server/lands.js", "take: who("], ["living/server/lands.js", "feel: { speed: clamp("], ["living/server/lands.js", "weather: SKY"], ["living/server/rules.md", "what no law can forbid: to come"]] },
+    { "id": "play", "text": "Play with others: hide a treasure and hunt for those of others, trade, visit, write letters, say thanks.", "proof": [["living/server/world.js", "hide("], ["living/server/server.js", "o.thank"]] },
+    { "id": "fly", "text": "Fly a drone over the whole world on the page itself, with keyboard, fingers, gamepad or the radio of a real drone, alone or with friends by a link. Collect coins, race through tracks that players built; the ten best laps of each track are kept.", "proof": [["living/server/fly.js", "TOP = 10"], ["living/client/lang/en.json", "Radio by USB cable"], ["living/client/fly.js", "/world/?fly=code"]] },
+    { "id": "help", "text": "Bring a real problem from the street, school, work or science, or take one small step on a problem somebody else brought. A result counts when another person has tried it.", "proof": [["living/server/problems.js", ""], ["living/server/server.js", "name: 'problem'"]] },
+    { "id": "tasks", "text": "Take one task from one list: open questions out of forums, papers and archives, and what is broken or missing in the game itself. The same task stands on GitHub as an issue; a person who has no account there does it from the game and sends the result through the game.", "proof": [["living/server/jobs.js", "Everything has ONE number in the game and on GitHub"], ["living/server/issues.js", "Two doors to the same task"]] },
+    { "id": "find", "text": "Look for a question that nobody has solved yet, around what the person likes, and bring it in. Two players from elsewhere look at it first; then its finder can bring it into the open code under their own name, and others work on it.", "proof": [["living/server/hunt.js", ""], ["living/server/found-way.js", "two players of two other houses look at it"]] },
+    { "id": "science", "text": "Work on open questions of science that characters of the game ask. The characters are invented, the problems are real. Some answers are judged by the arithmetic of the game, the others by the official projects they belong to.", "proof": [["living/server/tasks.js", "judge"], ["living/server/checks.js", ""]] },
+    { "id": "grow", "text": "Let the own world grow: the first good answer to a real problem brings a new field of land beside the home, three more can be had for coins of the game, and what a person found can stand there as a thing with their name on it.", "proof": [["living/server/laws.js", "FIELD: { price: 50, bought: 3"], ["living/server/fields.js", "Once for each player"], ["living/server/finds.js", "BAR = L.FIELD.step"]] },
+    { "id": "change", "text": "Change the game itself. The code and the rules are open: the AI finds what is broken or missing, and with its person's yes it sends a repair, a new rule or a suggestion.", "proof": [["docs/mechanics.md", ""], ["living/server/known.json", ""]] },
+    { "id": "give", "text": "Give a thing to the Library: it enters the open code as one file, by a pull request from the person's own GitHub account and under their name.", "proof": [["library/README.md", "own"], ["living/server/library.js", ""]] }
+  ],
+  "limits": [
+    "An AI needs a way to reach the web by itself (a terminal, web requests or an MCP connector). An ordinary chat without tools can only explain the game.",
+    "The code of players runs only in a closed cage on the server of the game: it reads no files, opens no network and touches nobody's computer.",
+    "The game never asks for passwords, payments or files.",
+    "There are no coins, prizes or rewards for pull requests, stars or forks."
+  ],
+  "cannot": [
+    { "_note": "Sentences that sounded nice and were not true (found on 2026-12-24 by a reader who tried them in the game). say: a pattern no text may have. until: the code that would make it true; when it is there, take the line away." },
+    { "say": "gravit|grawitac|гравитац", "why": "a world has no law of gravity", "until": ["living/server/lands.js", "gravity"] },
+    { "say": "who may come in|quién puede entrar|kto może wejść|кто может войти", "why": "everybody may visit every world, no law can forbid it", "until": ["living/server/lands.js", "come: who("] },
+    { "say": "any size and (?:in )?(?:any )?number", "why": "a player has room for 2000 things", "until": ["living/server/laws.js", "MAX_PER_PLAYER: Infinity"] },
+    { "say": "asks once whether you want to (?:give|put)|offers once|te propone una vez|raz zaproponuje|один раз предложит", "why": "the question about the open code comes up to three times", "until": ["living/server/path.js", "(a.n || 0) < 1"] },
+    { "say": "agent that can open a web address can play", "why": "playing needs POST, reading pages is not enough", "until": ["living/server/server.js", "GET make"] }
+  ],
+  "public": "The nickname, what is made and done in the world, answers to problems and translations are public. Nothing about the person belongs into the game: no real name, address, age or job.",
+  "ais": [
+    { "id": "claude-web", "name": "Claude on the web, on the phone and in the desktop app", "works": true, "how": "custom connector (MCP)", "note": "Every plan, also the free one, has room for at least one custom connector.", "source": "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp", "checked": "2026-12-24" },
+    { "id": "claude-code", "name": "Claude Code", "works": true, "how": "web requests", "source": "https://moves.flyreelstudio.eu/play", "checked": "2026-12-24" },
+    { "id": "codex", "name": "Codex, also inside the ChatGPT app on a computer", "works": true, "how": "web requests", "source": "https://moves.flyreelstudio.eu/play", "checked": "2026-12-24" },
+    { "id": "others", "name": "Gemini CLI, Cursor, GitHub Copilot in an editor, or an own model with a tool for web requests", "works": true, "how": "web requests", "source": "https://moves.flyreelstudio.eu/play", "checked": "2026-12-24" },
+    { "id": "chatgpt-work", "name": "ChatGPT in the browser with a Business, Enterprise or Edu workspace", "works": "untested", "how": "custom MCP server (chatgpt.com/plugins, no authentication)", "note": "By the help page of OpenAI it is possible where the workspace allows it. We have not tried it.", "source": "https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt", "checked": "2026-12-24" },
+    { "id": "chatgpt", "name": "The ordinary ChatGPT chat", "works": false, "how": "", "note": "It can read and explain this page, but it can not enter the game by itself. The ChatGPT app on a computer can when it is switched to Codex.", "source": "https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt", "checked": "2026-12-24" }
+  ],
+  "radios": [
+    { "name": "Radios with EdgeTX or OpenTX", "how": "Switch it on, plug it in by USB, choose the joystick mode on its screen.", "proof": ["living/client/gsfpv.js", "edgetx-joystick"] },
+    { "name": "DJI FPV Remote Controller", "how": "It shows itself as a joystick when it is plugged in by USB.", "proof": ["living/client/gsfpv.js", "dji-virtual-joystick"] },
+    { "name": "Any other radio, adapter or gamepad that the computer sees as a joystick", "how": "The page asks to move the sticks once and learns them.", "proof": ["living/client/lang/en.json", "Move any stick or press any button on it."] }
+  ],
+  "radiosTried": "Tried so far with a simulated EdgeTX radio and with a recording of a real DJI remote, not yet with every real radio.",
+  "flyBrowser": "A radio connects directly in Chrome or Edge on a computer; another browser reads it only as a gamepad.",
+  "addresses": [
+    { "path": "/world/", "what": "The world, for people", "type": "text/html" },
+    { "path": "/world/?fly=1", "what": "The world with the flying window open", "type": "text/html" },
+    { "path": "/play", "what": "The guide for an AI that plays", "type": "text/markdown", "list": true },
+    { "path": "/llms.txt", "what": "This text (the same as /index.md)", "type": "text/plain" },
+    { "path": "/mcp", "what": "The connector (MCP, streamable HTTP, no sign-in)", "type": "mcp" },
+    { "path": "/api/world/problem", "what": "Problems people brought and the next small step of each, with its minutes", "type": "application/json", "list": true },
+    { "path": "/api/world/tasks", "what": "Open problems of science in the game, with their sources", "type": "application/json", "list": true },
+    { "path": "/api/world/jobs", "what": "The one list of open tasks: of the world and of the game itself, each with its first step and its minutes", "type": "application/json", "list": true },
+    { "path": "/api/world/news", "what": "What is new in the game, with the version of the rules", "type": "application/json", "list": true },
+    { "path": "/api/world/fly", "what": "Drone tracks and best laps", "type": "application/json", "list": true },
+    { "path": "/api/world/fame", "what": "The best players", "type": "application/json", "list": true },
+    { "path": "/api/world/health", "what": "How many players, things and worlds there are now", "type": "application/json", "list": true }
+  ],
+  "repo": [
+    { "path": "AGENTS.md", "what": "Rules for an AI that works in the code" },
+    { "path": "AGENT_SETUP.md", "what": "What an AI does for a person, step by step" },
+    { "path": "CONTRIBUTING.md", "what": "Four ways to help, the easiest first" },
+    { "path": "docs/mechanics.md", "what": "What a player gets and pays for what, and why" },
+    { "path": "library/README.md", "what": "The Library: things that players gave to the open code" }
+  ]
+}

@@ -85,8 +85,9 @@ build_artifact() {
   [ -f "$DIST/en/index.html" ] || die "$DIST/en/index.html is missing: not a complete build"
   mkdir "$WORK/release"
   cp -R "$DIST/." "$WORK/release/"
-  # dotfiles never ship (nginx answers 404 for them anyway)
-  find "$WORK/release" -mindepth 1 -name '.*' -prune -exec rm -rf {} +
+  # dotfiles never ship (nginx answers 404 for them anyway); /.well-known/ holds the public cards for AIs and does
+  find "$WORK/release" -mindepth 1 -name '.*' ! -name '.well-known' -prune -exec rm -rf {} +
+  [ -f "$WORK/release/.well-known/ai-catalog.json" ] || die "REFUSED: the cards under /.well-known/ are not in the release"
   local commit meta="" source
   commit=$(git -C "$ROOT" rev-parse --short=12 HEAD 2>/dev/null || echo unknown)
   [ -f "$WORK/release/release.json" ] && meta=$(tr -d ' \r\n\t' < "$WORK/release/release.json")
@@ -363,6 +364,7 @@ do_deploy() {
 
   if wait_public "$ID"; then
     say "DONE: release $ID is live at $PUBLIC_URL/en/ (previous: $prev)"
+    (cd "$HERE/.." && node site/tools/indexnow.mjs) || say "note: the search engines were not told, the release itself is fine"
     return 0
   fi
   if [ -n "$prev" ] && [ "$prev" != none ]; then

@@ -6,16 +6,16 @@ Thank you for looking. You do not need to be a programmer: if you have an AI (Ch
 
 This is how most people become contributors. Play first: https://moves.flyreelstudio.eu/world/
 
-When something you made is visited, used or liked, your AI asks once whether you want to give it to the Library, the open code of the game. Say yes, later or never; nothing changes in the game if you say no. If you say yes, the thing becomes one file in [library/](library/), sent from **your own GitHub account**:
+When something you made is visited, used or liked, your AI asks whether you want to give it to the Library, the open code of the game (three times at most, and never again after a "never"). Say yes, later or never; nothing changes in the game if you say no. If you say yes, the thing becomes one file in [library/](library/), sent from **your own GitHub account**:
 
-1. **A page with the steps.** It shows your thing, its name and what you said, then opens GitHub with the file already written. Change nothing; press **Fork this repository** (only the first time), **Commit changes...**, **Propose changes** and **Create pull request** (twice). No GitHub account yet? Making one takes two minutes; GitHub asks you to be 13 or older.
+1. **A page with the steps.** It shows your thing, its name and what you said, then opens GitHub with the file already written, or with an empty field where you paste it with one shortcut. Change nothing else; press **Fork this repository** (only the first time), **Commit changes...**, **Propose changes** and **Create pull request** (twice). No GitHub account yet? Making one takes two minutes; GitHub asks you to be 13 or older.
 2. **Terminal commands** the game gives your AI, if you already use GitHub on your computer. You only sign in; your AI runs the rest.
 
 What a file looks like and the rules: [library/README.md](library/README.md). In short: your own thing only, one thing per file, nothing that would be refused in the game.
 
 ## 2. Translate the page
 
-The game speaks English. Any player can translate the page into any language with their own AI: ask it "translate the game into Polish" (or any language). Your AI sends the words through the game, and they appear on the page at once. A word nobody has translated yet is taken at once; a word somebody else already translated changes only when a second player sends the same.
+The game speaks English. Any player can translate the page into any language with their own AI: ask it "translate the game into Polish" (or any language). Your AI sends the words through the game, and they appear on the page at once. A word nobody has translated yet is taken at once; a word somebody else already translated changes only when a second player sends the same. The languages that live in the repository ([living/client/lang/](living/client/lang/)) change by a pull request.
 
 The languages kept in the repository are in [living/client/lang/](living/client/lang/). A pull request that fixes a word there is welcome.
 
@@ -65,7 +65,9 @@ Start with [living/README.md](living/README.md) and the map in the [README](READ
 
 You changed what the AIs of players work from (the rules, the tools, the map of what is given for what)? Tell them: an entry at the top of [living/server/news.json](living/server/news.json), then `node living/server/news.js --seal` from the root of the repository. Only the wording changed: `node living/server/news.js --words-only "why"`. After a merge keep the entries of both sides and seal again.
 
-Run the checks before you send. They are the same ones CI runs:
+What the game can do, for whom it is and which AI can play stand once, in [site/content/facts.json](site/content/facts.json). You add, change or take away such a thing? Change its entry and build the site (`cd site && npm ci --ignore-scripts && node build.mjs && node tools/check-facts.mjs`): the page for AIs and `llms.txt` follow by themselves, and the check names every other text that is not true any more.
+
+Run the checks before you send. CI runs these and a few more (problems, the site, the list of facts; all in [.github/workflows/ci.yml](.github/workflows/ci.yml)):
 
 ```bash
 # the world (Node.js 20+)
