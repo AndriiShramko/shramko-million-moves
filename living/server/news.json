@@ -1,6 +1,22 @@
 {
   "entries": [
     {
+      "id": "2026-12-24-animals",
+      "at": "2026-12-24T18:22Z",
+      "kind": "new",
+      "ai": "Hares, cats, dogs, birds, cars, planes and paragliders live in the world. do {\"pet\":\"dog\"}, feed, call, shoo, wave and {\"ride\":\"car\"} work with those near your person; look names them. A thing with brings:\"cat\" makes one live beside it. Cars drive into a world only with let:{cars:\"all\"}.",
+      "who": {
+        "en": "Animals, cars and paragliders live in this world now, and you can pet, feed or ride them: tap one on your page.",
+        "ru": "В мире теперь живут звери, ездят машины и летают парапланы: коснись любого на странице, погладь, покорми или прокатись."
+      },
+      "see": "mechanics/animals",
+      "likes": [
+        "build",
+        "play"
+      ],
+      "big": true
+    },
+    {
       "id": "2026-12-24-news",
       "at": "2026-12-24T17:30Z",
       "kind": "new",
@@ -149,16 +165,16 @@
     }
   ],
   "seal": {
-    "id": "2026-12-24-news",
-    "n": 11,
+    "id": "2026-12-24-animals",
+    "n": 12,
     "prints": {
-      "play": "f8efa0ec7cb8",
-      "rules": "74d2b94375eb",
-      "tools": "3706d5fb5bc6",
+      "play": "27e37bfa6a11",
+      "rules": "0ea00d7c2018",
+      "tools": "09a88d6ad64c",
       "addresses": "c399ba1a74b3",
       "hello": "cbb12ce3a7df",
       "library": "f6737f0079c6",
-      "mechanics": "de9ca8196c95"
+      "mechanics": "ecdb69cab78a"
     }
   }
 }
