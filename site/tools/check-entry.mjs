@@ -8,6 +8,7 @@ import os from 'os';
 import path from 'path';
 const require = createRequire(import.meta.url), puppeteer = require('puppeteer-core'), here = path.dirname(fileURLToPath(import.meta.url)), server = path.join(here, '..', '..', 'living', 'server');
 const PORT = Number(process.env.PORT || 8101), base = `http://localhost:${PORT}`, shots = process.argv[2] || '', dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-door-')), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+if (shots) fs.mkdirSync(shots, { recursive: true });
 fs.copyFileSync(path.join(server, 'test', 'old-world.json'), path.join(dir, 'world.json')); const ANNA = 'v1ZBrf1k62AdtHjn', BORIS = 'UOFymzeN5LzT2RqF'; // made-up players of the fixture
 let log = ''; const srv = spawn(process.execPath, ['-r', path.join(server, 'test', 'clock.js'), path.join(server, 'server.js')], { env: { ...process.env, PORT: String(PORT), DATA_DIR: dir, PUBLIC_URL: base }, stdio: ['ignore', 'pipe', 'pipe', 'ipc'] }), later = (min) => new Promise((r) => { srv.once('message', r); srv.send({ clock: min * 6e4 }); }); srv.stdout.on('data', (d) => { log += d; }); srv.stderr.on('data', (d) => { log += d; });
 for (let i = 0; ; i++) { try { if ((await fetch(base + '/api/world/health')).ok) break; } catch { /* not yet */ } if (i > 100) throw new Error('the server did not start: ' + log.slice(-500)); await sleep(100); }
