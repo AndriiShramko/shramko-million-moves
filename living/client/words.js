@@ -23,14 +23,16 @@
     // a line of the news: the values come already safe from the page, the sentence of the translator is made safe here
     const news = (k, v) => html(raw(k, v.n)).replace(/\{([a-z]+)\}/g, (m, x) => (x === 'who' ? `<i>${v.who}</i>` : v[x] !== undefined ? (own(v[x]) === v[x] ? v[x] : html(own(v[x]))) : ''));
     const S = {}, f = {}, mine = {}; for (const k of Object.keys(en)) if (typeof en[k] === 'string' && !k.startsWith('npc:')) S[k] = raw(k);
+    // a stranger did it with a line of that player: the sentence says so, and names nobody else for it. A world that was put back: when, what is gone, what stands there again
+    const other = (e, w) => (e.not ? Object.assign({}, e, { who: raw('f_not').replace('{who}', () => w || e.who) }) : e), turned = (e) => news(e.undo ? 'f_turned_undo' : 'f_turned', e) + (e.gone ? ' ' + news('f_turned_gone', e) : '') + (e.came ? ' ' + news('f_turned_came', e) : '');
     const pc = (x) => ((x || 0) * 100).toFixed(2), actor = (e, n) => (e.hero ? e.who : n === 'grab' ? e.by : [e.by, e.who].filter(Boolean).join(', '));
-    for (const k of Object.keys(en)) if (k.startsWith('f_') && k !== 'f_make_in') { const n = k.slice(2); f[n] = (e) => news(n === 'make' && e.to ? 'f_make_in' : k, Object.assign({}, e, n === 'found' || n === 'grab' ? { who: actor(e, n) } : null, e.share === undefined ? null : { share: pc(e.share) })); }
-    for (const k of Object.keys(en)) if (k.startsWith('mine_')) mine[k.slice(5)] = (e) => say(k, e); for (const t of ['left', 'withdrawn']) mine[t] = (e) => say(e.own ? `mine_${t}_own` : 'mine_' + t, e); mine.coins = (e) => say(e.not ? 'mine_coins_not' : 'mine_coins', e); mine.fixed = (e) => say(e.who ? 'mine_fixed_by' : 'mine_fixed', e);
+    for (const k of Object.keys(en)) if (k.startsWith('f_') && !['f_make_in', 'f_not'].includes(k)) { const n = k.slice(2); f[n] = (e) => news(n === 'make' && e.to ? 'f_make_in' : k, Object.assign({}, other(e), n === 'found' || n === 'grab' ? { who: actor(e, n) } : null, e.share === undefined ? null : { share: pc(e.share) })); }
+    for (const k of Object.keys(en)) if (k.startsWith('mine_')) mine[k.slice(5)] = (e) => say(k, e); f.turned = turned; for (const t of ['left', 'withdrawn']) mine[t] = (e) => say(e.own ? `mine_${t}_own` : 'mine_' + t, e); mine.coins = (e) => say(e.not ? 'mine_coins_not' : 'mine_coins', e); mine.won = (e) => say('mine_won', Object.assign({}, e, { n: e.coins })); mine.fixed = (e) => say(e.who ? 'mine_fixed_by' : 'mine_fixed', e);
     const npc = {}; for (const k of Object.keys(en)) if (k.startsWith('npc:') && D[k]) npc[k.slice(4)] = D[k];
     return Object.assign(S, { f, mine, npc, say, let: { all: raw('let_all'), friends: raw('let_friends'), nobody: raw('let_nobody') },
       pop: (p, g) => [say('players', { n: p }), say('guests', { n: g })].join(', '), lvl: (n) => (n > 0 ? say('lvl_sky', { n }) : n < 0 ? say('lvl_under', { n: -n }) : raw('lvl_ground')), worth: (n) => say('worth', { n }),
       
-      hid: (what, coins) => say('hid', { what, coins }), hand: (what) => say('hand', { what }), ground: (what) => say('ground', { what }), lh: (who) => say('lh', { who }), ctext: (url) => say('ctext', { url }), sready: (who) => say('sready', { who }), inside: (n) => say('inside', { n }), wfound: (n, all) => (all > n ? say('w_found_of', { n, all }) : say('w_found', { n })), wall: (n) => say('w_all', { n }), wvisits: (n) => say('w_visits', { n }) });
+      hid: (what, coins) => say('hid', { what, coins, n: coins }), hand: (what) => say('hand', { what }), ground: (what) => say('ground', { what }), lh: (who) => say('lh', { who }), ctext: (url) => say('ctext', { url }), sready: (who) => say('sready', { who }), inside: (n) => say('inside', { n }), wfound: (n, all) => (all > n ? say('w_found_of', { n, all }) : say('w_found', { n })), wall: (n) => say('w_all', { n }), wvisits: (n) => say('w_visits', { n }) });
   }
 
   // the list of languages behind the button with the short name of the language

@@ -54,10 +54,12 @@ class Story {
   // stranger. An undo is an entry like the others: after it the undo is the newest, and no older one gets a button because of that. The page shows one button;
   // a "take back" that left nothing to see in the history (a letter was withdrawn) hides the button of nobody. The numbers that may be undone
   newest(p) { const top = (l) => l.reduce((n, e) => (e.b && !e.host ? Math.max(n, e.b) : n), 0); return new Set([top(this.all(p)), top(this.E.bin.acted(p.id))].filter(Boolean)); }
-  // does the undo of b bring back what an access did that was thrown out since? A "take back" of a "take back" of ... : every second one brings it back
-  foul(p, b) {
-    const t = new Map(this.E.bin.acted(p.id).filter((a) => a.why === 'turned').map((a) => [a.b, a])), cut = this.acts.cut(p); let a = t.get(b), odd = true; while (a && a.bu) { a = t.get(a.bu); odd = !odd; } if (!a || !odd) return 0;
-    return this.all(p).some((e) => !e.b && e.n >= a.from && e.n < a.n && (!a.only || a.only.includes(e.by)) && cut(e.by)) ? 1 : 0;
+  // What a stranger did (acts.js, strange) and the undo of b brings back, line by line; nothing when another "take back" keeps it away, or somebody changed it since. A "take back" of a "take back" of ... : every second one brings it back
+  root(p, b) { const t = new Map(this.E.bin.acted(p.id).filter((x) => x.why === 'turned').map((x) => [x.b, x])); let r = t.get(b), odd = true; while (r && r.bu) { r = t.get(r.bu); odd = !odd; } return { r, odd }; }
+  foul(p, b, q, a, nick) {
+    const { r, odd } = this.root(p, b); if (!r || !odd) return undefined;
+    const W = this.E.world(), bad = this.acts.strange(p), away = this.acts.held(p).filter((x) => x.b !== r.b && x.n < r.n), ords = new Set([...q.back.map((e) => e.ord), ...q.drop.map((id) => (W.moves.get(id) || {}).ord)]), tie = ['friend', 'unfriend', 'shut', 'open'];
+    const l = this.lines(this.all(p).filter((e) => !e.b && Acts.within(r, e) && bad(e) && !away.some((x) => Acts.within(x, e)) && (thing(e) ? ords.has(e.ord) : e.why === 'name' ? !!nick : tie.includes(e.why) ? a.ties.has(e.who) : e.why === 'hid' || e.why === 'dug' ? !!a.hid : e.why === 'wore' && a.look !== undefined))).filter((x) => x.what !== 'short' && x.what !== 'tried'); return l.length ? l.slice(0, 60) : undefined;
   }
   // may this page bring back the thing of the entry n alone? It was built and taken away in one go, so a "take back" leaves it out: whose hand was which nobody knows
   loose(p, me) { const { A, bin } = this.E, l = new Map(bin.events(p.id).map((e) => [e.n, e])), here = new Set(this.E.living(p).map((m) => m.ord)); return (n) => { const e = l.get(n); return !!e && !!e.size && e.why === 'removed' && !here.has(e.ord) && A.above(p.id, me, e.by); }; }
@@ -85,8 +87,8 @@ class Story {
     q.drop = q.drop.filter((id) => { const m = W.moves.get(id); if (!m || m.p === p.id) return true; q.left.push({ m: id, name: m.name, by: '' }); return false; });
     // a thing that stands there exactly like that needs nothing
     q.back = q.back.filter((e) => { const m = e.instead && living.find((x) => x.id === e.instead), got = m && bin.get(p.id, e.n), key = (r) => JSON.stringify([r.code, r.in || '', r.cut || [], r.tints || []]); return !(got && key(got.row) === key(E.row(m))); });
-    const nick = q.name && q.name !== p.name ? q.name : undefined, a = this.acts.plan(p, hit, q, living, !!b), loose = this.loose(p, me), show = { back: q.back.filter((e) => !e.instead || name(e.instead) !== e.name).map((e) => e.name), same: q.back.filter((e) => e.instead && name(e.instead) === e.name).map((e) => e.name), gone: [...q.drop.map(name), ...q.back.filter((e) => e.instead && name(e.instead) !== e.name).map((e) => name(e.instead))], name: nick, left: q.left.map((e) => ({ name: e.name, by: e.by, lost: e.lost })), short: q.brief.length ? q.brief.filter((e) => loose(e.e)) : undefined };
-    return { q, hit, nick, a, show: Object.assign(show, a.show, { at: first ? first.at : undefined, undo: b || undefined, foul: (b && this.foul(p, b)) || undefined, mark: crypto.createHash('sha256').update(JSON.stringify([q.back.map((e) => [e.n, e.instead]), q.drop, nick, a.mark])).digest('hex').slice(0, 16) }) };
+    const nick = q.name && q.name !== p.name ? q.name : undefined, a = this.acts.plan(p, hit, q, living, !!b, b ? null : { from: n, only: only ? [...only] : undefined, at: Date.now(), bt: at }), loose = this.loose(p, me), show = { back: q.back.filter((e) => !e.instead || name(e.instead) !== e.name).map((e) => e.name), same: q.back.filter((e) => e.instead && name(e.instead) === e.name).map((e) => e.name), gone: [...q.drop.map(name), ...q.back.filter((e) => e.instead && name(e.instead) !== e.name).map((e) => name(e.instead))], name: nick, left: q.left.map((e) => ({ name: e.name, by: e.by, lost: e.lost })), short: q.brief.length ? q.brief.filter((e) => loose(e.e)) : undefined };
+    return { q, hit, nick, a, show: Object.assign(show, a.show, { at: first ? first.at : undefined, undo: b || undefined, foul: b ? this.foul(p, b, q, a, nick) : undefined, mark: crypto.createHash('sha256').update(JSON.stringify([q.back.map((e) => [e.n, e.instead]), q.drop, nick, a.mark])).digest('hex').slice(0, 16) }) };
   }
   // Does it, all in one go. With a mark that does not fit any more nothing happens: {changed: the new plan}
   take(p, me, o) {
@@ -99,7 +101,9 @@ class Story {
     }
     if (nick) { if (W.names.taken(nick, p.id)) out.left.push({ name: nick, why: 'taken' }); else { bin.named(p.id, me, p.name, u); E.rename(p, nick); out.name = nick; } }
     this.acts.after(p, me, a, u, out); bin.act(p.id, Object.assign({ by: me, why: 'turned', from: Number(o.n) || 0, only: Array.isArray(o.who) ? o.who.slice(0, 200).map(String) : undefined }, u));
-    bin.done(p.id, hit, ords); const at = (x) => { const i = show.back.indexOf(x); return i < 0 ? 1e9 : i; }; out.back.sort((x, y) => at(x) - at(y)); const r = W.homeOf(p); if (r) W.wake(r); W.marked.add(p.id); return out;
+    bin.done(p.id, hit, ords); const at = (x) => { const i = show.back.indexOf(x); return i < 0 ? 1e9 : i; }; out.back.sort((x, y) => at(x) - at(y)); const r = W.homeOf(p); if (r) W.wake(r); W.marked.add(p.id);
+    // Everybody who read what happened here reads how it ended: which things are gone, and which stand there again
+    const names = (l) => { const k = [...new Set(l)]; return k.length ? k.slice(0, 6).join(', ') + (k.length > 6 ? ', ...' : '') : undefined; }, lost = new Set(out.left.map((x) => x.name)); this.acts.brand(p); const { r: first, odd } = u.bu ? this.root(p, u.bu) : { r: { bt: show.at }, odd: false }; W.news('turned', { p: p.id, who: p.name, undo: odd ? 1 : undefined, back: odd ? undefined : (first && first.bt) || undefined, gone: names([...out.gone, ...(out.leave || []).map((x) => x.name).filter((x) => !lost.has(x))]), came: names([...out.back, ...out.same, ...(out.come || []).map((x) => x.name).filter((x) => !lost.has(x))]) }); return out;
   }
 }
 module.exports = { Story, CHAIN };

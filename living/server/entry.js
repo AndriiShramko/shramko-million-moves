@@ -52,6 +52,8 @@ class Entry {
   dead(d) { return `NOT DONE. This chat was disconnected from the world of its person${d.why === 'idle' ? ', because it was not used' : ' on their page'} (${ago(d.at)}). Tell them so. To come back they open their own page, ${this.base}/world/, press "My chat" and give you the new line.`; }
   // for a chat that has no line of its person: words like "continue" are not a new game
   static again(base) { return `This would make a SECOND player, without anything they have built. Do not do it. Say to them in one sentence: open ${base}/world/ in the browser where you played, press "My chat", copy the line that stands there and give it to me. If that page does not know them any more: press "Connect my chat" there, then "Yes, open mine"; their old chat, their finger or their return code opens the world.`; }
+  // the names of what lies in the bin and stands nowhere now, the newest first
+  lying(p) { const here = new Set(this.living(p).map((m) => m.ord)), seen = new Set(); return this.bin.list(p.id).filter((e) => !here.has(e.ord) && !seen.has(e.ord) && !String(e.maker).includes(':') && seen.add(e.ord)).map((e) => e.name); }
   binPage(p, key) {
     const l = this.bin.list(p.id); if (!l.length) return 'The bin is empty: nothing was taken away or replaced in the last 30 days.';
     return `THE BIN: what was taken away or changed in the last 30 days, the newest first.\n${l.slice(0, 60).map((e) => `- ${e.n}: ${e.m} ${this.q(e.name)}, ${WHY[e.why]}, ${ago(e.at)}, stays for ${long(e.until - Date.now())} more`).join('\n')}\n\nBring one back: POST ${this.base}/w/${key}/back/NUMBER (the first number of the line, or m12 for the last state of m12; the tool back). If a later version stands there now, it goes into the bin itself.`;
