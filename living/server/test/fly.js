@@ -1,7 +1,7 @@
 // Checks of flying: tracks, coins, laps, friends in the air, and that the page finds in the simulator every name it uses
 'use strict';
 const assert = require('assert'), fs = require('fs'), path = require('path'), vm = require('vm');
-const Track = require('../track.js'), { Fly, BACK } = require('../fly.js'), { World } = require('../world.js'), M = require('../../client/solid.js'), CLIENT = path.join(__dirname, '..', '..', 'client');
+const Track = require('../track.js'), { Fly, BACK } = require('../fly.js'), { World } = require('../world.js'), M = require('../../client/solid.js'), Brake = require('../../client/brake.js'), CLIENT = path.join(__dirname, '..', '..', 'client');
 const text = (s, n) => String(s || '').slice(0, n), local = (p) => p;
 const RING = "({name:'Race',track:{name:'Ring',gates:[[-10,3,8,0],[-10,3,-8,0],[10,3,-8,180],[10,3,8,180]]}})";
 
@@ -38,6 +38,19 @@ async function pure(test) {
   await test('flying: a move with a track stands in the world, and the chat hears about it', () => {
     const { w, fly } = sky(), A = w.join({ name: 'Anna' }), r = w.make(A, RING); assert(!r.error, r.error); assert.equal(r.notes.length, 0, r.notes.join()); assert.equal(r.move.track.gates.length, 4);
     const [x, z] = w.home(A), l = fly.list(x, z, null); assert.equal(l.tracks.length, 1); assert.deepEqual([l.tracks[0].name, l.tracks[0].by, l.tracks[0].gates], ['Ring', 'Anna', 4]); assert.equal(l.tracks[0].x, x - 10);
+  });
+  await test('flying: with keys or fingers nobody breaks a drone on a wall, and the wish of a free way stays as it is', () => {
+    const G = simulator(), box = M.box, places = { wall: [box(0, 3, -14, 30, 6, 1)], corner: [box(0, 3, -14, 30, 6, 1), box(8, 3, 0, 1, 6, 30)], roof: [box(0, 6, 0, 30, .3, 30)], tree: M.plot(0, 0, null, () => null, [[0, 0, -10, 1.2, 0]]) };
+    const run = (drone, name, brake) => {
+      const sp = new M.Space(); sp.put('a', places[name]); const p = G.compileParams(G.drones[drone], {}), sim = new G.Sim(p, sp), g = new G.GameAssist(), arm = new G.AutoArm(), gr = new G.GroundCache(), ch = new Float32Array(8), s = sim.s; g.speed = 'normal'; sim.respawn(0, 1.3, 0, 0, { soc: 1, platform: true, platformR: .8, keepArmed: true }); let t = 0, was = false;
+      for (let i = 0; i < 300; i++) {
+        t += 1000 / 60; let k = { forward: name === 'roof' ? 0 : 1, strafe: name === 'corner' ? 1 : 0, turn: 0, lift: name === 'roof' && i > 90 ? 1 : 0 }; arm.request(); const a = arm.step({ simArmed: sim.armed, crashed: sim.crashed, paused: false, now: t }), go = !a.holdLow && !sim.crashed, sense = { p, s, groundM: gr.ask(t, () => G.groundClearance(sp, s, p)) }; if (go && !was) g.liftoff(sense); was = go;
+        if (brake) k = Brake.careful(sp, [s[0], s[1], s[2]], [s[3], s[4], s[5]], k, g.aimYawDeg || 0, 8, p.boundRadius); const o = g.update(k, sense, 1 / 60, go); ch.set([o.roll, o.pitch, (go ? o.throttle : 0) * 2 - 1, o.yaw, a.arm, 1]); sim.setChannels(ch); for (let q = 0; q < 17; q++) sim.step(); if (sim.crashed) return true;
+      } return false;
+    };
+    for (const drone of ['whoop', 'five', 'taurusx8']) for (const name of Object.keys(places)) assert(!run(drone, name, true), drone + ' breaks at the ' + name);
+    assert(run('five', 'tree', false), 'without the brake the same flight ends at the tree, or this checks nothing');
+    const wish = { forward: 1, strafe: 0, turn: 0, lift: 0 }, sp = new M.Space(); sp.put('a', places.wall); assert.equal(Brake.careful(sp, [0, 1.3, 0], [0, 0, 6], { ...wish, forward: -1 }, 0, 8, .19).forward, -1, 'away from the wall'); assert.equal(Brake.careful(sp, [0, 9, 0], [0, 0, -8], wish, 0, 8, .19), wish, 'above the wall'); assert(Brake.careful(sp, [0, 1.3, -13], [0, 0, 0], wish, 0, 8, .19).forward <= .05, 'into the wall');
   });
   await test('flying: a lap counts only through all gates, in their order and in the right direction', () => {
     const x = sky(), A = x.w.join({ name: 'Anna' }), B = x.w.join({ name: 'Boris' }); assert(!x.w.make(A, RING).error); const [hx, hz] = x.w.home(A), at = (a, z) => [hx + a, 3, hz + z], round = [at(-10, 8), at(-10, -8), at(-10, -13), at(10, -13), at(10, -8), at(10, 8), at(10, 13), at(-10, 13)];
@@ -137,7 +150,7 @@ async function server(test, req) {
     const go = (await req('/api/world/fly', { go: 1, d: 'whoop' })).j; assert(go.k && go.id && /^[a-z0-9]{8}$/.test(go.g), JSON.stringify(go)); const l = (await req('/api/world/fly?x=96&z=96')).j, t = l.tracks.find((e) => e.name === 'Ring'); assert(t && t.gates === 4, JSON.stringify(l).slice(0, 400));
     const r = (await req('/api/world/fly', { k: go.k, p: [[1000, t.x, t.y, t.z + 4, 1]], q: [1, 0, 0, 0], v: [0, 0, 0], d: 'whoop', a: 1 })).j; assert(Array.isArray(r.o) && Array.isArray(r.c) && r.c.length > 0, JSON.stringify(r).slice(0, 300)); const live = (await req(`/api/world/live?x=${t.x}&z=${t.z}&r=40`)).j; assert(live.fly && live.fly.some((e) => e[0] === go.id), 'who looks at the world does not see the drone');
     assert.equal((await req('/api/world/fly', { k: go.k, bye: 1 })).j.ok, true); assert.equal((await req('/api/world/fly', { k: go.k, p: [] })).j.error, 'gone'); assert(!JSON.stringify(l).includes(k), 'the key of a player in a list');
-    for (const f of ['fly.js', 'radio.js', 'radio-dji.js', 'kept.js', 'horizon.js', 'goggles.js', 'goggles.css', 'sticks-menu.js', 'pilot.js', 'settings.js', 'solid.js', 'gsfpv.js', 'fly.css']) assert.equal((await req('/world/' + f)).s, 200, f + ' is not served');
+    for (const f of ['fly.js', 'radio.js', 'radio-dji.js', 'kept.js', 'horizon.js', 'brake.js', 'goggles.js', 'goggles.css', 'sticks-menu.js', 'pilot.js', 'settings.js', 'solid.js', 'gsfpv.js', 'fly.css']) assert.equal((await req('/world/' + f)).s, 200, f + ' is not served');
   });
 }
 module.exports = { pure, server };
