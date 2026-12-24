@@ -96,24 +96,31 @@ What players have today: 25 moves, 157 KB together, the largest player 51 KB, th
 
 ## 7. Flying and driving in a space
 
-Every space can be flown and driven in from its first second, the empty one too, with every radio, keys and thumbs (D9). **The first release of inner worlds is not finished without it.** The cockpit is one and the same everywhere. It does not know what an inner world is: it asks the place it is in, and the place answers. The questions are the subject of `docs/cockpit.md`, which the line of the flight writes; what follows is what a space can answer. The names are a proposal until both papers say the same.
+Every space can be flown and driven in from its first second, the empty one too, with every radio, keys and thumbs (D9). **The first release of inner worlds is not finished without it.** The cockpit is one and the same everywhere. It does not know what an inner world is: it asks the place it is in, and the place answers. The questions are the subject of `docs/cockpit.md`, which the line of the flight writes; what follows is what a space answers. Its draft of 24.12.2026 has the names of this table. This line has agreed to it with the changes that are already written in here; `docs/cockpit.md` is there when the line of the flight has taken them over and the line of the races has answered.
 
 ### The answers
 
 | Question | Answer | Common land | Inner world | Empty inner world |
 |---|---|---|---|---|
 | `id` | which place this is | `''` | `'p12'` | `'p12'`, from the number of the player |
-| `size` | how far one may go. Beyond it one is led back, never stopped in the air | the map, 200 m up | no edge (D6) unless its owner sets one; 4 km from the start one is led back, which a drone at 75 m/s reaches in under a minute | the same 4 km, 200 m up |
-| `start(kind)` | a free spot and the direction to look, for `air`, `ground`, `water` or `space` | as today | beside the way in | beside the way in |
+| `size` | how far one may go, `{ x0, z0, x1, z1, low, high }`, never nothing. Beyond it one is led back, never stopped in the air | the map, 200 m up | no edge (D6) unless its owner sets one; 4 km from the start one is led back, which a drone at 75 m/s reaches in under a minute | the same 4 km, 200 m up |
+| `start(kind)` | a free spot and the direction to look, for `air`, `ground`, `water` or `space`, or nothing: then this kind is not offered | as today | beside the way in | beside the way in |
 | `solid` | the solid things near a point: the same object the flight model asks today (`MMSolid.Space`) | walls of the plots around | walls of that space | nothing but the ground |
 | `ground(x, z)` | height of the firm ground, under water the height of the bottom | 0 | what its owner made | 0 |
+| `floor(x, y, z)` | how far the ground is and which way is out of it, `{ d, x, y, z }`. A place with flat ground does not have this answer | none | where the ground is not flat | none |
 | `water(x, z)` | height of the surface, or nothing | where there is water | `sea` of its nature, or water that was built | nothing, see "Lent water" |
 | `nature` | gravity, air, wind. Nothing means: as the pilot has set it | nothing | what its owner set, inside the limits below | nothing |
 | `light` | day or night, for lamps and screens | as today | its own | day |
 | `may(kind)` | yes, or who may: `friends`, `nobody` | as today | the owner decides, everybody unless said otherwise | everybody |
+| `ready(x, z)` | is everything solid there already? Nobody starts in a wall that has not come yet | the plots around are loaded | the whole space has come, it comes in one piece | yes, with the answer that it is empty |
+| `near(x, z)` | load around this point | the plots around | nothing to do | nothing to do |
+| `play()` | the tracks and the coins of the place | as today | the tracks of its rows; coins never | nothing |
+| `leave(at)` | where one is after the last landing | on foot at that point | on foot at that point, or at the start when there is no room. When the world does not answer: on the common land where one came from | the same |
 | `stamp` | changes when any answer above has changed | | | the same for ever |
 
-The page asks and the page answers, without waiting for the network. The server answers `size`, `may`, `nature` and `water` for itself from the same row, because it judges speed and laps.
+The page asks and the page answers, without waiting for the network. The server answers `size`, `may`, `nature`, `water` and `play` for itself from the same row, because it judges speed and laps. It asks `may` with every message: whoever is no longer allowed is set down.
+
+**No coins hang in an inner world.** Its owner chooses the walls and the gravity and may be alone in it, so a corridor would be enough to stand at the top of the list of coins. Tracks and their tables are there. The same code of the flight judges them in every place.
 
 `fly` is already a law of a world: who may fly there as a person, without a drone, usually nobody. For the cockpit the law has another word, `ride`.
 
@@ -131,6 +138,7 @@ Flying knows only the common land today: positions are cut to its size, walls an
 | 300 in 30 worlds | 3,448 ms, more than there is | 598 ms |
 
   The laptop was busy with another suite meanwhile, so the lines may be compared with each other, not taken as times of the server. There 500 ms of every second are ours, for everything.
+- **The height of a pilot is no longer the height over the ground.** The instruments, the horizon and the help of the first seconds take `y` for it today, because the ground is 0 everywhere.
 - **When it gets tight, pilots write less often, nobody is refused.** The server says in its answer how often: every 100 ms, from 40 pilots in all spaces together every 200 ms, from 80 on every 400 ms. The page fills the time between with the speed it knows.
 - **Walls are no problem.** 1,000 things of 12 boxes are ready in 13 ms on the page, the longest piece 0.9 ms; one question of the flight model costs 21 µs there and 5 µs with 200 things.
 
@@ -141,7 +149,7 @@ It is part of the laws of that world and comes in a move, like every other law. 
 | Word | Usual | Allowed | Why |
 |---|---|---|---|
 | `gravity` | 9.81 | 1.6 to 25 (Moon to Jupiter) | at 1.6 a drone still comes to rest after up to 9 s, at 3.7 after about 3 s, at 9.81 after half a second. At 0.5 it needs 15 s, at 0 it rises for ever and nothing brings it down again |
-| `air` | 1 | 0 to 5 times ours | all four drones take off and hold their height from 0 to 10 |
+| `air` | 1 | 0 to 5 times ours | all four drones take off and hold their height from 0 to 10. The model divides by it, so 0 is given to it as one thousandth. Motors pull as on Earth, also in thin air: wrong in physics, right for a game where one wants to fly on the Moon |
 | `wind`, `from` | 0 | 0 to 8 m/s, less where gravity is weak or the air thick: `8 * sqrt(min(1, gravity / 9.81 / max(air, 1)))` | tried at 13 corners of the table with four drones: with the keys each can still fly against it, the smallest only just. At 10 the smallest is carried away, at 15 every one |
 | `gust` | half of the wind | 0 to half of the wind | tried only so |
 | `sea` | none | 0 to 100 m above the ground | chosen, not measured: no vehicle for water stands in the code yet |
@@ -153,9 +161,18 @@ It is part of the laws of that world and comes in a move, like every other law. 
 - **Laps are compared only under the same nature.** Nature goes into the mark of a track, so a track begins a new table when its owner changes gravity.
 - The limits of speed on the server stay. A fall from 200 m at 25 without air would reach 100 m/s, more than the 75 the server believes, so the page has to slow it down first, under every nature. To be tried when both meet.
 
+### Ground that is not flat
+
+Heights are enough, the flight model needs no slopes from us. So that the model, the wheels, the picture and the server mean the same ground:
+
+- one height for each corner of a square metre; each square is two triangles, always cut from the corner (0, 0) to the corner (1, 1), and the picture draws the same two;
+- two neighbouring corners differ by 0.7 m at most, that is 45 degrees across the square. What is steeper is squeezed when the world is made and said back. A real wall comes as boxes.
+
+Tried on 24.12.2026 with the flight model, eight lands, two drones, flown with keys. The distance to the ground is the height times the cosine of the slope right below. At the foot of a hill that is up to 0.34 m too much, and a drone was still never under the ground; the exact distance costs nine times as much and the flights are the same. **The brake before walls has to know the ground too**: today it leaves it out, and 6 of 32 flights at a slope of 30 or 45 degrees crashed at 4 to 8 m/s. When it asks `floor`, none of 32 does, and on flat ground every decision stays as it is today. Not tried: hills together with walls, a landing with a radio on a slope, wheels.
+
 ### Lent water
 
-A boat in a world without water gets a lake around the start, for as long as somebody there drives something that swims. The server keeps it in memory with the list of pilots, so that everybody in that space sees the same lake. It is never written down. It is lent only where nothing stands inside its circle; otherwise the chat says that this world has no water yet and how to ask for it. On the common land nothing is lent, there the plots belong to people.
+A boat in a world without water gets a lake, for as long as somebody there drives something that swims. The space works out beforehand where it can lie, near the start and where nothing stands inside its circle. `start('water')` is that place at once, or nothing: then the chat says that this world has no water yet and how to ask for it. The server keeps the lake in memory with the list of pilots and tells it to everybody in that space, so all see the same one. It is never written down. Its surface lies at the height of the ground and its bottom below; whoever stands inside the circle when it comes is set down beside it, and that is no crash. On the common land nothing is lent, there the plots belong to people.
 
 ### What a space promises
 
@@ -164,11 +181,10 @@ A boat in a world without water gets a lake around the start, for as long as som
 3. The owner decides who drives, and a decision against somebody holds at once: they are set down, not thrown out.
 4. Free flying and driving gives no coins, in no space.
 
-### Asked of the line of the flight
+### Still open between the lines
 
-1. Does the cockpit ask all of this, and does it need something that is missing here?
-2. The thickness of the air has no way into the model from outside: the number stands inside (`rho`). It works when it is set after `compileParams`. Is that good enough, or does it belong into the simulator?
-3. The ground is `y = 0` inside `Space.dist`. Is a height for each square metre enough, or does the model need slopes?
+1. The size and the depth of a lent lake, and the highest `sea` that makes sense: from the line of the races.
+2. Do wheels need more than `solid` and `ground`? From the line of the races, after trying.
 
 ## What this changes in the decisions
 
