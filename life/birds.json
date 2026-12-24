@@ -1,0 +1,18 @@
+{
+  "home": "grass", "often": { "free": 2, "world": 1.6 }, "way": "flock", "many": 7, "speed": 7, "rest": 15, "round": 11, "high": 7.5,
+  "idle": ["peck"], "coats": ["#7d8794", "#6d5a48", "#e9ebee", "#4f5b6b"],
+  "neck": [0, 0.24, 0.1], "rump": [0, 0.1, 0],
+  "look": [
+    [0, 0.1, 0, 0.22, 0.2, 0.36, "coat"], [0, 0.24, 0.18, 0.17, 0.17, 0.17, "coat-", "head"], [0, 0.3, 0.3, 0.06, 0.05, 0.1, "#e39a3b", "head"],
+    [0.22, 0.24, 0, 0.3, 0.05, 0.24, "coat-", "wing"], [-0.22, 0.24, 0, 0.3, 0.05, 0.24, "coat-", "wing"], [0, 0.2, -0.24, 0.14, 0.05, 0.18, "coat-"]
+  ],
+  "tap": "feed",
+  "can": {
+    "feed": { "does": "come", "act": "peck", "for": 16 },
+    "shoo": { "does": "flee", "for": 14 }
+  },
+  "words": {
+    "en": { "name": "birds", "feed": "The whole flock comes down around you and picks up the crumbs.", "shoo": "The flock flies up all at once and settles farther away." },
+    "ru": { "name": "птицы", "feed": "Вся стая слетелась к тебе и подбирает крошки.", "shoo": "Стая разом вспорхнула и села подальше." }
+  }
+}

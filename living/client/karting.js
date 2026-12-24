@@ -6,6 +6,9 @@
   // the plots of the track: four by four, right beside the old village. Nobody is ever settled there and nobody walks there
   const SPOT = { i0: 6, j0: 1, i1: 9, j1: 4 }, CX = 256, CZ = 96, EDGE = 62, kept = (i, j) => i >= SPOT.i0 && i <= SPOT.i1 && j >= SPOT.j0 && j <= SPOT.j1, inside = (x, z, m = 0) => Math.abs(x - CX) < EDGE + m && Math.abs(z - CZ) < EDGE + m;
 
+  // planes and gliders climb over its bridges, softly, and come down again behind them
+  const hill = (x, z) => { const d = Math.max(Math.abs(x - CX), Math.abs(z - CZ)) - EDGE - 6, u = clamp(1 - d / 70, 0, 1); return 20 * u * u * (3 - 2 * u); };
+
   // ---------- the line of the road, from the middle of the square: x to the east, z to the south ----------
   const ROOF = 5.6, BED = { x: 2, z: 4, a0: 180, a1: 810, r0: 38, r1: 21, y1: -24 }, LAKE = -27.5; // the crater: the road goes round and down in it
   const bedR = (a) => BED.r0 + (BED.r1 - BED.r0) * (a - BED.a0) / (BED.a1 - BED.a0), bedY = (a) => BED.y1 * (a - BED.a0) / (BED.a1 - BED.a0);
@@ -70,6 +73,6 @@
   };
   let air = null; const track = () => { if (air) return air; const K = road(), o = {}, gates = []; for (const s of [0, 78, 150, 215, 262, 330, 382, 440, 520, 600, 680, 760, 830, 890]) { if (s > K.main.len - 25) continue; K.main.at(s, 0, o); if (o.fl & GAP) continue; gates.push({ x: +o.x.toFixed(2), y: +(o.y + 2.6).toFixed(2), z: +o.z.toFixed(2), size: o.fl & TUNNEL ? 5.2 : 7, turn: Math.round(((o.yaw / RAD) % 360 + 360) % 360) }); } return (air = { name: 'Crater Ring', line: false, way: Math.round(K.main.len), gates, sig: 'crater-ring-1' }); };
 
-  const X = { SPOT, CX, CZ, EDGE, ROOF, BED, LAKE, GRID, kept, inside, road, bowl, bedR, bedY, earth, slope, deep, boxes, track };
+  const X = { SPOT, CX, CZ, EDGE, ROOF, BED, LAKE, GRID, kept, inside, hill, road, bowl, bedR, bedY, earth, slope, deep, boxes, track };
   if (typeof module === 'object' && module.exports) module.exports = X; else root.MMKarting = X;
 })(typeof window === 'undefined' ? globalThis : window);
