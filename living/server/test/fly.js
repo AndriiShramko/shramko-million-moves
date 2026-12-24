@@ -83,7 +83,7 @@ async function pure(test) {
     const l = x.fly.list(96, 96, null, a.g).air; assert.deepEqual(l.map((e) => [e.id, e.mate]), [[a.id, 1], [b.id, undefined]], JSON.stringify(l)); x.fly.bye(a.k); assert(!x.fly.list(96, 96, null, a.g).air.some((e) => e.mate)); assert.equal(x.fly.list(96, 96, null).air[0].mate, undefined);
   });
   await test('flying: every name that the page takes from the simulator is there, and each drone takes off and hovers', () => {
-    const G = simulator(); for (const f of ['radio.js', 'fly.js', 'pilot.js', 'settings.js']) { const miss = [...new Set([...fs.readFileSync(path.join(CLIENT, f), 'utf8').matchAll(/(?<![\w.])G\.([A-Za-z_]\w*)/g)].map((m) => m[1]))].filter((n) => !(n in G)); assert.deepEqual(miss, [], f + ' uses names the simulator does not have'); }
+    const G = simulator(); for (const f of ['radio.js', 'radio-dji.js', 'fly.js', 'pilot.js', 'settings.js']) { const miss = [...new Set([...fs.readFileSync(path.join(CLIENT, f), 'utf8').matchAll(/(?<![\w.])G\.([A-Za-z_]\w*)/g)].map((m) => m[1]))].filter((n) => !(n in G)); assert.deepEqual(miss, [], f + ' uses names the simulator does not have'); }
     assert.equal(Object.keys(G.drones).length, 11); for (const [name, D] of Object.entries(G.drones)) hover(G, G.compileParams(D), name);
     const DR = /const DRONES = (\[[^\]]*\])/.exec(fs.readFileSync(path.join(__dirname, '..', 'fly.js'), 'utf8'))[1]; assert.deepEqual(eval(DR).sort(), Object.keys(G.drones).sort(), 'the server knows other drones than the page');
   });
@@ -121,7 +121,7 @@ async function server(test, req) {
     const go = (await req('/api/world/fly', { go: 1, d: 'whoop' })).j; assert(go.k && go.id && /^[a-z0-9]{8}$/.test(go.g), JSON.stringify(go)); const l = (await req('/api/world/fly?x=96&z=96')).j, t = l.tracks.find((e) => e.name === 'Ring'); assert(t && t.gates === 4, JSON.stringify(l).slice(0, 400));
     const r = (await req('/api/world/fly', { k: go.k, p: [[1000, t.x, t.y, t.z + 4, 1]], q: [1, 0, 0, 0], v: [0, 0, 0], d: 'whoop', a: 1 })).j; assert(Array.isArray(r.o) && Array.isArray(r.c) && r.c.length > 0, JSON.stringify(r).slice(0, 300)); const live = (await req(`/api/world/live?x=${t.x}&z=${t.z}&r=40`)).j; assert(live.fly && live.fly.some((e) => e[0] === go.id), 'who looks at the world does not see the drone');
     assert.equal((await req('/api/world/fly', { k: go.k, bye: 1 })).j.ok, true); assert.equal((await req('/api/world/fly', { k: go.k, p: [] })).j.error, 'gone'); assert(!JSON.stringify(l).includes(k), 'the key of a player in a list');
-    for (const f of ['fly.js', 'radio.js', 'pilot.js', 'settings.js', 'solid.js', 'gsfpv.js', 'fly.css']) assert.equal((await req('/world/' + f)).s, 200, f + ' is not served');
+    for (const f of ['fly.js', 'radio.js', 'radio-dji.js', 'pilot.js', 'settings.js', 'solid.js', 'gsfpv.js', 'fly.css']) assert.equal((await req('/world/' + f)).s, 200, f + ' is not served');
   });
 }
 module.exports = { pure, server };

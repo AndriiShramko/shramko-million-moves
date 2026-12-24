@@ -59,47 +59,30 @@
     function toggle() { if (!armKey()) return; latch.toggle(); ch[4] = latch.on ? 1 : -1; push(performance.now(), 0); }
 
     // ---------- finding it ----------
-    function drop() { leave(); if (!dev) return; dev.src.onFrame = null; if (dev.kind === 'hid') dev.src.close(); else dev.src.stop(); dev = null; raw = null; flip(null); watch.reset(); reset(); rest.reset(); flown = false; }
+    function drop() { dji.leave(); if (!dev) return; dev.src.onFrame = null; if (dev.kind === 'hid') dev.src.close(); else dev.src.stop(); dev = null; raw = null; flip(null); watch.reset(); reset(); rest.reset(); flown = false; }
     function use(kind, src, name, prof) { if (dev && dev.src !== src) drop(); dev = { kind, src, name, prof, key: src.key }; src.onFrame = heard; at = performance.now(); raw = null; watch.reset(); reset(); rest.reset(); flown = false; env.changed(); }
     const lookup = (key) => (set.profiles || {})[key] || null; let looking = null;
     // a radio that was set up here before flies again without a question
-    const again = () => looking || (looking = (async () => { try { if (dev && dev.prof) return true; const r = (await G.findSavedHid(lookup, set.last || null, 900)) || (G.namesRc2(Object.keys(set.profiles || {})) && await G.findSavedRc2(lookup)) || (await G.findSavedGamepad(lookup, 1200)); if (!r) { const d = rc ? null : (await G.grantedDji())[0]; if (d) watchDji(d, G.lookAt(d), () => {}); return false; } use(r.kind, r.hid || r.gamepad, r.profile.deviceName, r.profile); return true; } catch (e) { return false; } finally { looking = null; } })());
+    const again = () => looking || (looking = (async () => { try { if (dev && dev.prof) return true; const r = (await G.findSavedHid(lookup, set.last || null, 900)) || (G.namesRc2(Object.keys(set.profiles || {})) && await G.findSavedRc2(lookup)) || (await G.findSavedGamepad(lookup, 1200)); if (!r) { dji.resume(); return false; } use(r.kind, r.hid || r.gamepad, r.profile.deviceName, r.profile); return true; } catch (e) { return false; } finally { looking = null; } })());
     const first = (src, ms) => new Promise((ok) => { const t = ms ? setTimeout(() => { src.onFrame = null; ok(false); }, ms) : 0; src.onFrame = () => { clearTimeout(t); src.onFrame = null; ok(true); }; });
     async function cable(note) { const src = new G.HidSource(); let d; try { d = await src.request(); } catch (e) { note(String(e.message || e)); return; } if (!d) return; note(w('say.connect')); try { await src.open(d); } catch (e) { note(String(e.message || e)); return; } if (!(await first(src, 6000))) note(w('hint.noData')); const m = G.recogniseSource('hid', src); setup('hid', src, m && m.device.mapping ? m.device.name : G.hidDisplayName(d), m); }
     let pad = null; async function gamepad(note) { note(S.flPadWait); if (pad) pad.stop(); const src = pad = new G.GamepadSource(); src.start(); await first(src); if (pad !== src) return; pad = null; const m = G.recogniseSource('gamepad', src); setup('gamepad', src, m && m.device.mapping ? m.device.name : src.id || 'gamepad', m); }
 
-    // ---------- a DJI controller with a screen (RC 2) ----------
-    // It is no joystick: its sticks come over DJI's own USB channel. Opening that channel, waiting for it and asking again by itself is the work of the
-    // simulator (DjiWatch): the person presses once, picks the controller in the list of Chrome, and what is missing is said here until the sticks come.
-    let rc = null; const PICK = 5000, HELP = 120000, leave = () => { if (rc) { rc.watch.stop(); clearInterval(rc.timer); rc = null; } };
-    const kindOf = (s, was) => (s === 'silent' || s === 'differs' ? s : s === 'refused' ? { windows: 'setup', linux: 'rights' }[G.systemOf()] || 'busy' : was);
-    async function dji(note) {
-      const api = G.usbApi(); if (!api) { note(S.rcNoApi); return; } let r; try { r = await G.chooseDji(api); } catch (e) { note(String(e.message || e)); return; }
-      if (!r) { note(S.rcNone); return; } if (r.look.verdict !== 'rc2') { note(S.say(r.look.verdict === 'connect' ? 'rcStick' : 'rcOther', { name: G.shownName(r.look) })); return; } watchDji(r.device, r.look, note);
-    }
-    function watchDji(d, look, note) {
-      leave(); const me = rc = { d, look, steps: new G.DjiSteps(), kind: '', state: 'opening', away: 0, from: 0, watch: null, timer: 0 }; me.steps.add('picked', { id: look.id }); note(S.rcOpening);
-      me.watch = new G.DjiWatch({ device: d, steps: me.steps, say: (s) => { if (rc !== me) return; me.state = s; if (s !== 'absent') me.away = 0; else if (!me.away) me.away = performance.now(); const was = me.kind; me.kind = kindOf(s, was || (s === 'absent' ? 'silent' : '')); if (!was && me.kind) { me.from = performance.now(); me.timer = setInterval(drawRc, 500); env.changed(); } drawRc(); }, ready: (c) => { if (rc === me) { clearInterval(me.timer); rc = null; readDji(c, look); } else c.close(); } }); me.watch.now();
-    }
+    // ---------- a DJI controller with a screen: radio-dji.js ----------
     // its sticks come: from here on it is a radio like any other. One that was set up here before flies without a question
-    async function readDji(c, look) { G.tellWhenLost(c); const src = new G.HidSource(); try { await src.open(c); } catch (e) { env.changed(); return; } const m = G.recogniseSource('hid', src), own = lookup(src.key), name = m && m.device.mapping ? m.device.name : G.shownName(look); if (own) { set.last = src.key; keep(); use('hid', src, own.deviceName || name, own); if (done) { const f = done; done = null; f(false); } } else setup('hid', src, name, m); }
-    const isDji = () => !!dev && dev.kind === 'hid' && dev.src.device instanceof G.DjiRc2Device; G.onRadioLost((why, returns, d) => { if (!dev || dev.src.device !== d) return; if (why === 'back') back0(); if (env.lost) env.lost(why === 'back'); });
-    function drawRc() {
-      if (!rc || !rc.kind || !box) return; const k = rc.kind, name = G.shownName(rc.look), sig = 'rc ' + k, now = performance.now();
-      if (sig !== shown) {
-        shown = sig; const b = (t, f, hot) => { const e = el('button', hot ? 'big hot' : '', t); e.type = 'button'; e.onclick = f; return e; }, list = (...a) => { const o = el('ol', 'rc-steps'); for (const t of a) o.append(el('li', '', t)); return o; }, copy = (t, label) => { const e = b(label, () => { navigator.clipboard.writeText(t()).then(() => { e.textContent = S.rcCopied; }, () => {}); }, true); return e; }, parts = [];
-        if (k === 'setup') { const F = G.RC_SETUP, a = el('a', 'rc-get', S.rcGet); a.href = F.url; a.target = '_blank'; a.rel = 'noopener'; a.onclick = () => { rc.from = -HELP; drawRc(); }; parts.push(a, el('p', 'dim', `${F.file}, ${G.setupFacts()}`), list(S.rcStep1, S.rcStep2, S.rcStep3)); }
-        else if (k === 'rights') { const t = G.udevLine(rc.d.productId); parts.push(el('code', 'rc-code', t), copy(() => t, S.rcCopy), list(S.rcLinux1, S.rcLinux2, S.rcStep3)); }
-        else if (k === 'busy') parts.push(b(S.rcAgain, () => rc && rc.watch.now(), true));
-        else if (k === 'differs') { const t = () => [G.reportText(rc.look, (key, o) => (key === 'usb.report.head' ? o.name : key.replace('usb.part.', '')), rc.steps.lines())].join('\n'); parts.push(el('code', 'rc-code', t()), copy(() => S.rcTell + '\n' + t(), S.rcCopyList)); }
-        const wait = el('p', 'rc-say'), help = el('p', 'rc-help', S.rcHelp); wait.setAttribute('role', 'status'); wait.append(el('i'), el('span')); help.hidden = true;
-        const more = el('details', 'rc-more'); more.append(el('summary', '', S.rcWhat), el('p', 'dim', S.rcHonest), el('p', 'dim rc-sum', 'SHA-256 ' + G.RC_SETUP.sha256)); const src = el('a', '', S.rcSource); src.href = 'https://github.com/AndriiShramko/ShramkoGSFPV/tree/main/tools/rc-setup'; src.target = '_blank'; src.rel = 'noopener'; more.append(src); more.hidden = k !== 'setup';
-        const row = el('div', 'row'), pick = b(S.rcPick, () => { const s = box.querySelector('.rc-say span'); dji((t) => { if (s && rc) s.textContent = t; }); }); pick.dataset.k = 'pick'; pick.hidden = true; row.append(pick, b(S.rcBack, () => finish(false)));
-        box.replaceChildren(el('h3', '', S.say({ setup: 'rcTitle', rights: 'rcTitle', busy: 'rcBusyT', silent: 'rcSilentT', differs: 'rcDiffersT' }[k], { name })), ...(k === 'silent' ? [] : [el('p', '', S[{ setup: 'rcSetup', rights: 'rcRights', busy: 'rcBusy', differs: 'rcDiffers' }[k]])]), ...parts, wait, help, more, row);
-      }
-      const far = rc.state === 'absent' && rc.away && now - rc.away >= PICK, t = far ? S.rcSayPick : S[{ absent: 'rcSayAway', opening: 'rcSayOpen', silent: 'rcSaySilent', differs: 'rcSayDiffers', refused: { setup: 'rcSaySetup', rights: 'rcSayRights', busy: 'rcSayBusy' }[k] }[rc.state]] || '', s = box.querySelector('.rc-say span'); if (s && s.textContent !== t) s.textContent = t;
-      const h = box.querySelector('.rc-help'), p = box.querySelector('[data-k=pick]'); if (h) h.hidden = k !== 'setup' || (rc.from >= 0 && now - rc.from < HELP); if (p) p.hidden = !far;
+    function djiOpened(src, shownAs) {
+      const m = G.recogniseSource('hid', src), own = lookup(src.key), name = m && m.device.mapping ? m.device.name : shownAs;
+      if (!own) { setup('hid', src, name, m); return; }
+      set.last = src.key; keep(); use('hid', src, own.deviceName || name, own);
+      if (done) { const f = done; done = null; f(false); }
     }
+    function djiBack(isBack, device) {
+      if (!dev || dev.src.device !== device) return;
+      if (isBack) back0();
+      if (env.lost) env.lost(isBack);
+    }
+    const dji = window.MMRadioDji({ S, G, el, box: () => box, changed: () => env.changed(), close: () => finish(false), opened: djiOpened, back: djiBack });
+    const isDji = () => !!dev && dev.kind === 'hid' && dji.owns(dev.src.device);
 
     // ---------- the wizard ----------
     let box = null, done = null, foundIn = 2, shown = '', timer = 0, match = null;
@@ -109,7 +92,7 @@
     }
     function check() { if (dev) setup(dev.kind, dev.src, dev.name, match); }
     function anew() { if (dev) setup(dev.kind, dev.src, dev.name, match, true); }
-    function finish(save) { if (rc) { leave(); if (!wiz) { env.changed(); if (done) done(false); return; } } const p = wiz && wiz.state.profile; wiz = null; clearInterval(timer); if (save && p) { const q = G.profileToSave(p, foundIn, set.sticks); set.profiles = Object.assign({}, set.profiles, { [q.deviceKey]: q }); set.last = q.deviceKey; keep(); dev.prof = q; reset(); } else if (dev) { dev.prof = lookup(dev.key); if (!dev.prof) drop(); } env.changed(); if (done) done(!!(save && dev && dev.prof)); }
+    function finish(save) { dji.leave(); const p = wiz && wiz.state.profile; wiz = null; clearInterval(timer); if (save && p) { const q = G.profileToSave(p, foundIn, set.sticks); set.profiles = Object.assign({}, set.profiles, { [q.deviceKey]: q }); set.last = q.deviceKey; keep(); dev.prof = q; reset(); } else if (dev) { dev.prof = lookup(dev.key); if (!dev.prof) drop(); } env.changed(); if (done) done(!!(save && dev && dev.prof)); }
     const FN = ['throttle', 'yaw', 'pitch', 'roll'], pct = (v) => Math.max(0, Math.min(100, (v + 1) * 50));
     function sub(s) {
       const md = foundIn; if (s.id === 'connect') return w('hint.noData'); if (s.id === 'stir' || s.id === 'centre' || s.id === 'check') return w('sub.' + s.id); if (s.id === 'arm') return s.stage === 'ready' ? w('sub.arm.ready') : s.stage === 'active' ? w(s.armFlip && s.armFlip.phase === 'off' ? 'sub.arm.back' : 'sub.arm.on') : w(s.armSource && s.armSource.kind === 'key' ? 'sub.arm.key' : 'sub.arm.off');
@@ -118,7 +101,7 @@
     // two sticks: the white dot is where the stick is, the ring is where it should go
     function sticks() { const o = el('div', 'fl-art'); for (const k of ['L', 'R']) { const b = el('div', 'fl-gim'); b.append(el('i', 'ring'), el('i', 'dot')); b.dataset.side = k; o.append(b); } return o; }
     function draw() {
-      if (rc && !wiz) { drawRc(); return; } if (!wiz || !box) return; const s = wiz.state, sig = [s.id, s.stage, s.result && s.result.kind, JSON.stringify(s.can), s.armSource && JSON.stringify(s.armSource), s.armFlip && s.armFlip.phase, set.sticks, s.channels.length].join();
+      if (dji.busy && !wiz) { dji.draw(); return; } if (!wiz || !box) return; const s = wiz.state, sig = [s.id, s.stage, s.result && s.result.kind, JSON.stringify(s.can), s.armSource && JSON.stringify(s.armSource), s.armFlip && s.armFlip.phase, set.sticks, s.channels.length].join();
       if (sig !== shown) {
         shown = sig; const act = (t, f, hot, off) => { const b = el('button', hot ? 'big hot' : '', t); b.type = 'button'; b.disabled = !!off; b.onclick = () => { f(); draw(); }; return b; }, row = el('div', 'row'), t = () => performance.now();
         if (s.id === 'check') row.append(act(S.flSave, () => finish(true), true, !s.can.fly)); else if (s.can.begin) row.append(act(w('btn.start'), () => wiz.begin(t()), true)); if (s.can.next && s.id !== 'check') row.append(act(w('btn.next'), () => wiz.next(t()), true)); if (s.can.skipArm) row.append(act(w('btn.skipArm'), () => wiz.skipArm(t()))); if (s.can.measureAnyway) row.append(act(w('btn.measureAnyway'), () => wiz.begin(t()))); if (s.id !== 'check' && s.can.back) row.append(act(w('btn.back'), () => wiz.back())); if (s.id === 'check') row.append(act(w('btn.redo'), anew)); row.append(act(w('btn.close'), () => finish(false)));
@@ -138,6 +121,6 @@
       if (s.gauge && s.gauge.held > 0 || s.armFlip) { const q = s.gauge ? s.gauge.held : s.armFlip.held; box.style.setProperty('--held', Math.round(Math.min(1, q) * 100) + '%'); } else box.style.setProperty('--held', '0%');
     }
     const loop = () => { if (wiz && box && box.isConnected) draw(); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
-    return { w, on, act, key: P.key, sticks: sticks4, flip, setProfile, profile: axes, channels: () => (raw ? raw.axes.length : 0), tuned: () => { now0 = null; }, step, reset, toggle, armKey, again, cable, gamepad, dji, isDji, check, anew, drop, finish, mode, centred, flight: () => centre.resetFlight(), show: (b, f) => { box = b; done = f; shown = ''; draw(); }, get dev() { return dev; }, get busy() { return !!wiz || !!(rc && rc.kind); }, get wiz() { return wiz; }, get block() { return gate.block; }, get silent() { return performance.now() - at > 400; }, get ch() { return ch; }, get raw() { return raw; } };
+    return { w, on, act, key: P.key, sticks: sticks4, flip, setProfile, profile: axes, channels: () => (raw ? raw.axes.length : 0), tuned: () => { now0 = null; }, step, reset, toggle, armKey, again, cable, gamepad, dji: dji.connect, isDji, check, anew, drop, finish, mode, centred, flight: () => centre.resetFlight(), show: (b, f) => { box = b; done = f; shown = ''; draw(); }, get dev() { return dev; }, get busy() { return !!wiz || dji.busy; }, get wiz() { return wiz; }, get block() { return gate.block; }, get silent() { return performance.now() - at > 400; }, get ch() { return ch; }, get raw() { return raw; } };
   };
 })();
