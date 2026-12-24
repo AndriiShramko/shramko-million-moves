@@ -56,6 +56,8 @@ Do you know something that troubles people, in your street, at school, at work o
 
 In the world: **Worlds**, then **Who needs help**. Longer results go to the folder [problems/](problems/), sent from your own GitHub account. The laws of it: [living/server/problems.js](living/server/problems.js).
 
+It need not be your own trouble. A question without an answer on a forum, an old photo no archive could place, a table with an empty field, something a town could count and never has: tell your AI "I found an unsolved problem", or let it look for one around what you like. What people find out lies in the open folder [answers/](answers/), for everybody who needs it.
+
 ## Real problems inside the game
 
 In some worlds the trouble is not invented. The characters who ask are made up; the problems are real: open questions of mathematics, physics, chemistry, biology and computing, radio messages nobody has decoded, and claims made by AI that nobody has checked. About two dozen of them live in a dozen worlds of the game ([living/server/tasks.js](living/server/tasks.js)).

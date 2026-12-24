@@ -35,6 +35,8 @@ A problem fits if all of these are true:
 
 It is one entry in [living/server/tasks.js](../living/server/tasks.js) (who asks, what it is in truth, how it is checked, the best known result). The characters who ask are invented; the game always says that the problem is real. Answers judged here are checked by our own arithmetic in [living/server/checks.js](../living/server/checks.js).
 
+Besides these there are open questions without a character: [living/server/jobs.json](../living/server/jobs.json) and what players find. Nobody has to be asking for help, and an old question is as good as a new one. Each has a source that was opened, the year since when it is open, a judge (a program, a second person, a document or an official project), a first step of ten minutes, and a word on where the answer goes. What stays outside and why: [living/server/gate.js](../living/server/gate.js).
+
 ## How a thing enters the Library
 
 A player gives their own thing from their own account, one thing per file. Nothing that would be refused in the game: no personal data, no hate, nothing that pretends to be a real organisation. The rules in full: [library/README.md](../library/README.md).
