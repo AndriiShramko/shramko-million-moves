@@ -147,6 +147,7 @@ Give one back, only when nothing stands on it: POST ${at}/field/2/back, ${F.back
   // whoever took that step before there were fields, or while they were away, gets theirs when they come back
   late(p, asks) { const why = p.owed || (this.best(p) >= L.FIELD.step ? 'they took it some time ago, before a world could grow' : ''), s = p.gifted || !why ? '' : this.step(p, why, asks).trim(); if (p.gifted) delete p.owed; return s; }
   // what the own world gets from a real problem, half a sentence that every offer of one carries. people: a problem that somebody here has brought
-  gain(p, people) { const g = !p.gifted; return people ? (g ? 'And if what you find holds, your own world gets one more field as a gift, and a lantern for it.' : 'And if what you find holds, a lantern for it can stand in your own world.') : g ? 'And your own world grows with it: a good answer brings you one more field as a gift, and can stand there as a thing.' : 'And a good answer can stand in your own world as a thing that everybody sees.'; }
+  // prize: half a sentence about what a better answer than all known ones brings (prizes.js)
+  gain(p, people, prize = 'a whole land, if it is better than all known ones') { const g = !p.gifted; return people ? (g ? 'And if what you find holds, your own world gets one more field as a gift, and a lantern for it.' : 'And if what you find holds, a lantern for it can stand in your own world.') : g ? `And your own world grows with it: one field as a gift for a good answer, ${prize}.` : `And a good answer can stand in your own world as a thing that everybody sees; ${prize}.`; }
 }
 module.exports = { Fields, Ground, Soil, WAYS };

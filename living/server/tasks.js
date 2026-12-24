@@ -35,6 +35,7 @@ const TASKS = {
     truth: 'This is circle packing in a square, an open problem of mathematics: for these numbers of barrels nobody has proven the best way. The numbers to beat are the best ones known in the world, from the table of Eckard Specht.',
     short: 'how to pack equal circles into the smallest square; for these numbers nobody has proven the best way',
     source: 'http://www.packomania.com/csq/ (read on 2026-12-17, last update there 30-Nov-2026)',
+    prize: [[2, ['31', '37', '50', '61', '68', '100'], 'people have sent better packings to this table for years, and it is still kept up'], [1, ['150'], 'so many barrels leave more room for a better way than the small numbers do, by our judgement']],
     sizes: { 31: .089338333351, 37: .082089766429, 50: .071377103865, 61: .064666268906, 68: .062520077998, 100: .051401071774, 150: .042145465901 }, // only sizes that the table does not mark as proven
     how: 'Body: {"n":37,"points":[[x,y], ... 37 middles of barrels]} in any scale. Write a small program and run it on the player\'s computer: many random starts, push the closest pairs apart, then polish the best one with smaller and smaller steps. Two or three minutes are enough for a good first answer; longer runs get closer to the best in the world.',
   },
@@ -45,6 +46,7 @@ const TASKS = {
     truth: 'This is the LABS problem (low autocorrelation binary sequences): radar and radio need strings of +1 and -1 whose shifted copies hardly match. For long strings nobody knows the best one; people search with big computers.',
     short: 'radar needs long strings of plus and minus with weak echoes, and for long strings nobody knows the best one',
     source: 'https://github.com/borkob/git_labs (table results-2018, the numbers below); newer records for lengths 450 and more: https://arxiv.org/abs/2607.09688',
+    prize: [[2, ['101', '121', '141', '201'], 'people have searched for these strings for years, with big computers'], [1, ['241', '303'], 'so long a string has far more forms than anybody could try, a better one is likely, by our judgement']],
     sizes: { 101: 578, 121: 844, 141: 1126, 201: 2220, 241: 3600, 303: 6335 },
     how: 'Body: {"s":"0110..."}: 0 and 1, one of the lengths below (0 stands for -1). Energy E = the sum over every shift k of (the sum of s[i]*s[i+k]) squared. Method: start from a random string, flip one sign at a time and keep the flip when E falls, restart many times; tabu search is better. A few minutes give a fair answer.',
   },
@@ -55,6 +57,7 @@ const TASKS = {
     truth: 'This is the Thomson problem of 1904; it is used to think about electrons and the shells of viruses. For 12 charges the answer is known (an icosahedron); for most other numbers nobody has proven the best layout.',
     short: 'where charges on a ball settle so that they push each other the least; for most numbers it is not proven',
     source: 'https://en.wikipedia.org/wiki/Thomson_problem (table of the best known energies)',
+    prize: [[2, ['32', '100', '200'], 'a standard test for search programs, tried for years'], [1, ['282', '470'], 'so many charges have far more places of rest than anybody could try, by our judgement']],
     proven: ['12'], sizes: { 12: 49.165253058, 32: 412.261274651, 100: 4448.350634331, 200: 18438.842717530, 282: 37147.294418462, 470: 104822.886324279 },
     how: 'Body: {"points":[[x,y,z], ...]} with one of the numbers of charges below, in any scale: the server puts them onto the ball. Method: random starts, move every charge a little along the push of the others and back onto the ball, polish with smaller steps. 12 is a good first test, its answer is known.',
   },
@@ -66,6 +69,7 @@ const TASKS = {
     truth: 'These are Lennard-Jones clusters, the standard test for programs that search for the shapes of molecules. The lowest energies known are kept in the Cambridge Cluster Database; for most sizes they are the best found, not proven.',
     short: 'the shape of a lump of atoms with the least energy, the standard test for chemistry search programs',
     source: 'https://doye.chem.ox.ac.uk/jon/structures/LJ/tables.150.html (Cambridge Cluster Database)',
+    prize: [[2, ['13', '23', '77', '98'], 'the standard test for search programs in chemistry; its table has been kept for years']],
     sizes: { 13: -44.326801, 23: -92.844472, 77: -409.083517, 98: -543.665361 },
     how: 'Body: {"points":[[x,y,z], ...]} in units of sigma (two atoms like to be about 1.12 apart), one of the sizes below. Energy = the sum over all pairs of 4(r^-12 - r^-6). Method: basin hopping: shake the atoms, let them settle with a local minimiser, keep the better shape, again and again.',
   },
@@ -77,6 +81,7 @@ const TASKS = {
     truth: 'This is the HP model of protein folding on a square grid. It is a toy model and says nothing about real proteins, but it is a standard test for folding programs, and for the long chains below the best folds known come from searches, not proofs.',
     short: 'how a toy protein folds best, a standard test for folding programs',
     source: 'BMC Bioinformatics 2005, table 1: https://pmc.ncbi.nlm.nih.gov/articles/PMC555464/table/T1/',
+    prize: [[2, ['S1-7', 'S1-8', 'S1-9', 'S1-10'], 'a standard test for folding programs, tried for years']],
     proven: ['S1-1'], vague: 1, sizes: Object.fromEntries(Object.entries(C.HP).map(([k, v]) => [k, v[1]])), // S1-1: all 125,668,733 ways to lay it were tried on 2026-12-23, none has more than 9 contacts
     how: 'Body: {"id":"S1-1","moves":"DLLURU..."}: one letter U, D, L or R for each step of the chain; it may not cross itself. Energy = minus the number of H beads that touch on the grid without being neighbours in the chain. The chains: ' + Object.entries(C.HP).map(([k, v]) => `${k} ${v[0]}`).join('; ') + '. Method: Monte Carlo or beam search. S1-1, 20 beads, is a quick start.',
   },
@@ -88,6 +93,7 @@ const TASKS = {
     truth: 'Snake-in-the-box, used for codes that find errors. Up to 8 dimensions the longest snakes are proven; from 9 on only the longest ones found so far are known.',
     short: 'the longest snake on a cube with many dimensions; open from 9 dimensions on',
     source: 'https://www.minortriad.com/snake/',
+    prize: [[2, ['9', '10', '11'], 'people have searched for these snakes for years'], [1, ['12', '13'], 'in so many dimensions far fewer paths were tried, by our judgement']],
     sizes: { 9: 191, 10: 379, 11: 746, 12: 1476, 13: 2932 },
     how: 'Body: {"n":9,"path":[0,1,3,7, ...]}: the corners are the numbers 0 to 2^n-1, one step changes one bit. No corner twice, and no corner of the snake may be next to another one of it except its neighbours in the path. Method: beam search, or grow a known snake.',
   },
@@ -98,6 +104,7 @@ const TASKS = {
     truth: 'These are real German Enigma messages that were never broken: EHSTQ, sent by the German Army on 22 June 1941, and P1030680, sent from the submarine U-534 on 1 May 1945 with the four-wheel naval machine. In September 2026 AI agents broke two other messages of the same 1941 collection, so it can be done.',
     short: 'real Enigma radio messages that nobody has read for more than eighty years',
     source: 'EHSTQ: https://cryptocellar.org/bgac/1941-msg-list-unbroken.html (Frode Weierud, Crypto Cellar Research, CC BY-NC-SA 4.0). P1030680: https://enigma.hoerenberg.com/index.php?cat=Unbroken&page=P1030680',
+    prize: [[2, ['EHSTQ', 'P1030680'], 'real messages that nobody has read since they were sent']],
     sizes: { EHSTQ: 1, P1030680: 1 },
     how: 'Body: {"message":"EHSTQ","key":{"reflector":"B","wheels":[2,5,3],"rings":"HMF","start":"RWD","plugs":["AC","BE"]}}. For P1030680 add "greek":"beta" or "gamma"; rings and start then have four letters and the wheels are 1 to 8. The server deciphers its own copy of the message with the key and measures how much of the result is German army words. Method: a small Enigma simulator (about 60 lines), a guess of words such messages hold, a search over wheels, rings and start, then the plugs.',
     care: 'A key whose text looks German is only a candidate. A person of the game reads it and writes to the keeper of the message; never you and never the player. The keeper of P1030680 asks not to be sent dubious AI results.',
@@ -119,6 +126,7 @@ const TASKS = {
     truth: 'The kissing number: how many equal balls can touch one ball at once. In 11 dimensions nobody knows it. AlphaEvolve, an AI of Google DeepMind, published 593 in 2025 with the coordinates. An agent platform later claimed 604; we could not check that one, there were no coordinates to open.',
     short: 'how many balls can touch one ball in 11 dimensions; an AI published 593 with proof, another claim says 604',
     source: 'https://github.com/google-deepmind/alphaevolve_results (593, CC BY 4.0); https://arxiv.org/abs/2606.10402 (the claim of 604); the table: https://cohn.mit.edu/kissing-numbers/',
+    prize: [[3, ['11'], 'a number that mathematicians keep a table of; the last better answer came from an AI of Google DeepMind and was published']],
     sizes: { 11: 593 }, claimed: { 11: 604 },
     how: 'Body: {"points":[[11 whole numbers], ...]}, up to 900 vectors (big numbers as strings). Every two of them must be at least 60 degrees apart; close pairs are checked with exact arithmetic. Method: take the 593 vectors from the notebook and check them here first (that confirms the published claim), then search for room for more.',
   },
@@ -129,6 +137,7 @@ const TASKS = {
     truth: 'Ramsey numbers. R(3,13) was known to be at least 60. AlphaEvolve published a graph that makes it at least 61, together with eight other bounds. The graph is public; checking it means looking for 3 people who all know each other or 13 who all do not.',
     short: 'an AI says it found a graph that raises a famous Ramsey number, and the graph is public',
     source: 'https://github.com/google-research/google-research/tree/master/ramsey_number_bounds ; https://arxiv.org/abs/2603.09172',
+    prize: [[3, ['3,13'], 'a better bound for a Ramsey number is a result that is published']],
     sizes: { '3,13': 61 },
     how: 'Body: {"r":3,"s":13,"rows":["0110...", ... 60 strings]}: row i has 1 where person i knows person j, the table is symmetric with 0 on the diagonal. A graph that passes proves R(r,s) is at least its size plus one. Method: download the file "R(3, 13) >= 61.txt" from the folder improved_bounds, turn it into rows, send it.',
   },
@@ -149,6 +158,7 @@ const TASKS = {
     truth: 'Fast matrix multiplication. Two 3 by 3 tables take 27 multiplications the usual way; a recipe with 23 is known since 1976 and nobody knows whether fewer is possible (for 2 by 2 tables seven is proven to be the least). AlphaTensor and AlphaEvolve, AIs of Google DeepMind, published recipes for bigger tables.',
     short: 'how few multiplications it takes to multiply two tables; AIs published new recipes',
     source: 'https://github.com/google-deepmind/alphaevolve_results ; https://github.com/google-deepmind/alphatensor',
+    prize: [[3, ['3,3,3'], 'a recipe with 23 is known since 1976, and nobody knows a shorter one'], [2, ['2,4,5', '3,4,6'], 'AIs of Google DeepMind searched for these and published the best recipes']],
     proven: ['2,2,2'], sizes: { '2,2,2': 7, '3,3,3': 23, '2,4,5': 32, '3,4,6': 54 },
     how: 'Body: {"n":3,"m":3,"p":3,"U":[...],"V":[...],"W":[...]}: U has n*m rows, V m*p rows and W p*n rows, each with R columns; the numbers may be multiples of 1/16. The server rebuilds every entry of the product and gives the rank R. Method: check a published recipe first, then search with small whole numbers.',
   },
@@ -159,6 +169,7 @@ const TASKS = {
     truth: 'Sorting networks; chips and graphics cards use them. For 17 to 22 inputs nobody knows the smallest network. The public table lists the best known, some of them found by AI search in 2026.',
     short: 'the fewest fixed swaps that sort any list, used in chips; open for 17 to 22 inputs',
     source: 'https://bertdobbelaere.github.io/sorting_networks.html',
+    prize: [[2, ['17', '18', '19', '20', '21', '22'], 'people and AIs have searched for these networks for years']],
     sizes: { 17: 71, 18: 77, 19: 85, 20: 91, 21: 99, 22: 106 },
     how: 'Body: {"n":17,"comparators":[[0,1],[2,3], ...]}: each pair [i,j] with i < j swaps when the number at i is bigger. The server pushes all 2^n patterns of 0 and 1 through the network: if all come out sorted, it sorts everything.',
   },
@@ -170,6 +181,7 @@ const TASKS = {
     truth: 'The travelling tournament problem, instance NL16, made from a real hockey league. The best known plan drives 271,476 miles; nobody has proven that less is impossible, and the best proven lower bound is 249,500.',
     short: 'a season of 16 teams with the least travel; the best plan known is not proven',
     source: 'https://robinxval.ugent.be/RobinX/travelRepo.php (instance NL16)',
+    prize: [[2, ['NL16'], 'a famous test for planning programs; nobody has beaten this plan yet']],
     sizes: { NL16: 271476 },
     how: 'Body: {"games":[[home, away, round], ...]}: all 240 games, teams 0 to 15, rounds 0 to 29. A team plays once in a round, at most 3 home or 3 away games in a row, and never the same team in two rounds one after the other. Every team starts and ends at home. The distances in miles, row by row: ' + JSON.stringify(C.NL16) + '. Method: simulated annealing over schedules.',
   },
@@ -236,6 +248,7 @@ const TASKS = {
     door: 'https://github.com/google-deepmind/formal-conjectures',
     how: 'Read their CONTRIBUTING.md: the person has to sign the Google contributor agreement. Good first issues are marked there.' },
 };
+const { prizeOf, lands } = require('./prizes.js'), { twice } = require('./twice.js');
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), STEPS = [[.9, 5], [.97, 10], [.995, 15], [.9999, 25]]; // share of the world's best -> coins, once for each size and player
 const KIND = { number: 'checked here by arithmetic', claim: 'checks a claim of an AI, here by arithmetic', filter: 'checked here, then read by a person', door: 'judged outside the game' };
 const fmt = (v) => (Number.isInteger(v) ? String(v) : Math.abs(v) < 1e-3 ? v.toExponential(6) : String(+v.toPrecision(12)));
@@ -247,12 +260,15 @@ const FIRST = [['season', 'cellar', 'snake', 'sorting', 'recipe'], ['fold', 'tho
 // an answer as a mark: the same one stays the same when its rows are sent in another order or its numbers a hair away
 const SAME = 60, printed = (v) => (arr(v) ? '[' + (v.length && v.every(arr) ? v.map(printed).sort() : v.map(printed)).join() + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map((k) => k + ':' + printed(v[k])).join() + '}' : v !== '' && Number.isFinite(Number(v)) && String(v).length < 25 ? String(Math.round(Number(v) * 1000) / 1000) : String(v));
 const markOf = (b) => crypto.createHash('sha256').update(printed(b)).digest('base64').slice(0, 16);
+// how far an answer must be ahead of the table: whole numbers by one, others by more than the last printed figure, so that the known answer itself with more figures is no record.
+// Ahead of somebody here whose answer is better than the table already: a real step, not a hair
+const digits = (v) => ((/\.(\d+)$/.exec(String(v)) || [])[1] || '').length, HAIR = 1e-6;
 const paid = (share) => STEPS.reduce((n, [s, c]) => n + (share >= s ? c : 0), 0);
 class Tasks {
   // lost: whose first place somebody took, got: the coins of each task, open: candidates that a person still reads,
-  // sent: the marks of the last answers to each size and who sent them; home(a, b), given by the server: do two players live in one house
-  constructor(saved) { for (const k of ['best', 'mine', 'tried', 'lost', 'got', 'open', 'sent']) this[k] = (saved && saved[k]) || {}; }
-  data() { const o = {}; for (const k of ['best', 'mine', 'tried', 'lost', 'got', 'open', 'sent']) o[k] = this[k]; return o; }
+  // sent: the marks of the last answers to each size and who sent them; led: what a first place has paid already (1 the coins for passing somebody, 2 those for a record); home(a, b), given by the server: do two players live in one house
+  constructor(saved) { for (const k of ['best', 'mine', 'tried', 'lost', 'got', 'open', 'sent', 'led']) this[k] = (saved && saved[k]) || {}; }
+  data() { const o = {}; for (const k of ['best', 'mine', 'tried', 'lost', 'got', 'open', 'sent', 'led']) o[k] = this[k]; return o; }
   // what this player has answered so far, for each task: the best share of all its sizes, a later and worse answer changes nothing.
   // lost: their answer was the best here, and somebody has a better one now
   answered(p) {
@@ -275,18 +291,25 @@ class Tasks {
     const k = id + size, world = T.sizes[size], v = T.value ? T.value(r) : r.score, my = (this.mine[p.id] = this.mine[p.id] || {}), before = my[k] || 0, was = this.best[k] || null, all = this.answered(p)[id], out = { id, title: T.title, judge: T.judge, size, score: v, world, before, was, key: k, best: (all && all.share) || 0, bestSize: all && all.size };
     if (T.judge === 'filter') { out.candidate = !!r.candidate; if (r.candidate) (this.open[p.id] = this.open[p.id] || {})[id] = 1; out.plain = r.plain; out.share = 0; out.coins = 0; out.rate = r.score; return out; }
     const share = T.judge === 'claim' ? (r.candidate === false ? 0 : 1) : T.better === 'less' ? (v > 0 ? world / v : world < 0 && v < 0 ? v / world : 0) : world > 0 ? v / world : 0;
-    out.rate = r.score; out.plain = r.plain; out.share = Math.max(0, share); let coins = 0; for (const [s, c] of STEPS) if (out.share >= s && before < s) coins += c;
+    out.rate = r.score; out.plain = r.plain; out.view = r.view; out.share = Math.max(0, share); let coins = 0; for (const [s, c] of STEPS) if (out.share >= s && before < s) coins += c;
     // the very same answer from a second account of one house counts for that player like any other, but coins for it were paid already
     if (out.share > 0) { const l = this.sent[k] = this.sent[k] || [], h = markOf(b); if (coins && home && l.some((e) => e[0] === h && e[1] !== p.id && home(e[1], p.id))) { out.copied = 1; coins = 0; } if (!l.some((e) => e[0] === h && e[1] === p.id)) { l.push([h, p.id]); if (l.length > SAME) l.shift(); } }
     // the rows that the problem itself shows are no step of the player
     out.plainly = !(out.share > this.plain(id, size) + 1e-9);
     const top = T.claimed && has(T.claimed, String(size)) ? Math.max(world, T.claimed[size]) : world, beats = (a, c) => (T.better === 'less' ? a < c : a > c), eps = (c) => Math.abs(c) * 1e-10;
-    const first = T.judge === 'number' ? !was || beats(v, was.score + (T.better === 'less' ? -eps(was.score) : eps(was.score))) : !was && out.share >= 1; if (first && was && was.p !== p.id) coins += 10;
-    const record = T.judge === 'number' && beats(v, top + (T.better === 'less' ? -eps(top) : eps(top))) && (!was || beats(v, was.score)); if (record) coins += 300; if (coins || out.copied) { const g = this.got[p.id] = this.got[p.id] || {}; g[id] = (has(g, id) ? g[id] : (all && all.coins) || 0) + coins; } if (out.share > before) my[k] = out.share;
+    const first = T.judge === 'number' ? !was || beats(v, was.score + (T.better === 'less' ? -eps(was.score) : eps(was.score))) : !was && out.share >= 1; const whole = !Object.values(T.sizes).some(digits), lead = this.led[p.id] = this.led[p.id] || {}, led = lead[k] || 0, ahead = (a, c, d) => beats(a, T.better === 'less' ? c - d : c + d), step = !was || (whole ? beats(v, was.score) : ahead(v, was.score, Math.abs(was.score) * HAIR));
+    if (first && step && was && was.p !== p.id && !(led & 1) && !(home && home(was.p, p.id))) { coins += 10; lead[k] = led | 1; }
+    // better than the whole table: counted once more with twice as many figures, before anybody hears of it
+    const gap = whole ? eps(top) : 10 ** -Math.max(...Object.values(T.sizes).map(digits)), over = (a) => T.judge === 'number' && ahead(a, top, gap); let above = over(v); if (above) { const w = twice(id, b); if (w !== null && !(over(w) && Math.abs(w - v) <= Math.abs(v) * 1e-11)) above = false; }
+    const record = above && (!was || !over(was.score) || step); if (record && !((lead[k] || 0) & 2)) { coins += 300; lead[k] = (lead[k] || 0) | 2; }
+    // nobody sees such an answer before a keeper of the game has looked at it (prizes.js): neither the drawing nor the numbers
+    const wait = record || (above && !!was && !!was.hide); out.wait = wait || undefined; if (coins || out.copied) { const g = this.got[p.id] = this.got[p.id] || {}; g[id] = (has(g, id) ? g[id] : (all && all.coins) || 0) + coins; } if (out.share > before) my[k] = out.share;
     if (out.share > 0 && this.lost[p.id]) for (const n of Object.keys(T.sizes)) delete this.lost[p.id][id + n]; if (first && was && was.p !== p.id && T.judge === 'number') (this.lost[was.p] = this.lost[was.p] || {})[k] = 1;
-    if (first) this.best[k] = { n: size, score: v, share: out.share, p: p.id, by: p.name, at: new Date().toISOString(), view: r.view, points: id === 'cellar' ? b.points.map((q) => [num(q[0], 0), num(q[1], 0)]) : undefined };
+    if (first) this.best[k] = { n: size, score: v, share: out.share, p: p.id, by: p.name, at: new Date().toISOString(), view: r.view, hide: wait ? 1 : undefined, points: id === 'cellar' && !wait ? b.points.map((q) => [num(q[0], 0), num(q[1], 0)]) : undefined };
     return Object.assign(out, { coins, first, record, confirmed: T.judge === 'claim' && out.share >= 1 });
   }
+  // a keeper has looked: from now on everybody may see it
+  lift(k) { const b = this.best[k]; if (b) delete b.hide; return !!b; }
   // what the answer means, said for the chat
   told(r) {
     const T = TASKS[r.id], pc = (v) => (v * 100).toFixed(4) + ' %', at = `${r.title}${r.id === 'cellar' ? `, ${r.size} barrels` : `, ${r.size}`}`, here = this.best[r.key];
@@ -298,9 +321,9 @@ class Tasks {
       + (r.record ? ' IT IS BETTER THAN THE BEST KNOWN IN THE WORLD by our arithmetic. Tell the player to keep the answer: the builders of the game check it and send it to the keepers of the table with the name of the player.' : '');
   }
   // the layout that is shown in the world: the last one that became the best, or plain rows
-  shown(id) { const T = TASKS[id], l = Object.keys(T.sizes).map((n) => this.best[id + n]).filter(Boolean).sort((a, b) => (a.at < b.at ? 1 : -1))[0]; if (l) return { n: l.n, view: l.view, by: l.by, share: l.share, score: l.score }; const r = T.check({ n: T.show, points: T.start(T.show) }); return { n: T.show, view: r.view, by: '', share: r.score / T.sizes[T.show], score: r.score }; }
+  shown(id) { const T = TASKS[id], l = Object.keys(T.sizes).map((n) => this.best[id + n]).filter((e) => e && !e.hide).sort((a, b) => (a.at < b.at ? 1 : -1))[0]; if (l) return { n: l.n, view: l.view, by: l.by, share: l.share, score: l.score }; const r = T.check({ n: T.show, points: T.start(T.show) }); return { n: T.show, view: r.view, by: '', share: r.score / T.sizes[T.show], score: r.score }; }
   // what everybody sees: who leads in each size
-  list() { return Object.entries(TASKS).map(([id, T]) => ({ id, world: T.world, who: T.who, field: T.field, fits: T.fits, judge: T.judge, title: T.title, asks: T.asks, truth: T.truth, source: T.source || T.door, coins: T.judge === 'door' || T.judge === 'filter' ? 0 : STEPS[0][0], sizes: Object.keys(T.sizes || {}).map((n) => { const b = this.best[id + n]; return { n: /^\d+$/.test(n) ? Number(n) : n, world: T.sizes[n], proven: proven(T, n) ? 1 : undefined, by: b ? b.by : '', share: b ? b.share : 0 }; }) })); }
+  list() { return Object.entries(TASKS).map(([id, T]) => ({ id, world: T.world, who: T.who, field: T.field, fits: T.fits, judge: T.judge, title: T.title, asks: T.asks, truth: T.truth, source: T.source || T.door, coins: T.judge === 'door' || T.judge === 'filter' ? 0 : STEPS[0][0], land: lands(T), sizes: Object.keys(T.sizes || {}).map((n) => { const b = this.best[id + n], z = prizeOf(T, n); return { n: /^\d+$/.test(n) ? Number(n) : n, world: T.sizes[n], land: z ? z.n : undefined, why: z ? z.why : undefined, proven: proven(T, n) ? 1 : undefined, by: b ? b.by : '', share: b ? b.share : 0 }; }) })); }
   // begins with a page outside the game: said in the first line, so that a chat without the web does not end there
   web(id) { return TASKS[id].judge === 'door' || ['enigma-claim', 'kissing', 'ramsey', 'hadamard'].includes(id); }
   // all of them, for the chat that picks the one for its human
@@ -327,7 +350,7 @@ Read one: GET ${base}/task/ID . Your person wants it: POST ${base}/task/ID, thei
     const T = has(TASKS, String(id)) ? TASKS[id] : null; if (!T) return null; const head = `# ${T.title}\n${this.web(id) ? `NEEDS THE WEB: ${T.judge === 'door' ? 'it is done on a page outside the game' : 'its first step is a file on a page outside the game'}. If neither you nor your person can open web pages now, take one that works wholly inside the game: season, cellar, snake.\n` : ''}In ${T.world} (a world of the game itself), ${T.who} asks: "${T.asks}"\nThe character is invented. What it is in truth: ${T.truth}\nFits: ${T.fits}.\n${T.need ? `SAY THIS FIRST, in one sentence, before they say yes: it takes ${T.time}, and they must be able to ${T.need}. That does not fit them? GET ${base}/task/easier.\n` : ''}They want this one: POST ${base}/task/${id} (no body), and their page shows it. They want to stop, or another one: POST ${base}/task/${id}/drop.\n\n${this.steps(T, id, base)}`;
     if (T.judge === 'door') return `${head}\n\nWhere it is done: ${T.door}\nThe person does it there themselves, with their own account if one is needed. The game sends nothing there and keeps nothing of it.\nHow: ${T.how}${T.care ? `\nCARE: ${T.care}` : ''}\n\nTell the player honestly that the answer is judged by the people of that project, not by this game.`;
     const L = this.list().find((t) => t.id === id).sizes;
-    return `${head}\nSource: ${T.source}\n\nSend an answer: POST ${base}/solve/${id}\n${T.how}\n\n${KIND[T.judge] === KIND.number ? `The score is the ${T.unit}.` : `The answer: ${T.unit}.`} ${T.judge === 'number' ? 'Sizes and the best known answer in the world:' : 'What can be sent:'}\n` + L.map((s) => `- ${s.n}${T.judge === 'number' ? `: best known ${fmt(s.world)}${T.claimed && has(T.claimed, String(s.n)) ? ` (claimed, not shown to us: ${T.claimed[s.n]})` : ''}` : ''}${s.by ? `; best here ${JSON.stringify(text(s.by, 24))}, ${(s.share * 100).toFixed(4)} % of it` : '; nobody here has tried yet'}`).join('\n')
+    return `${head}\nSource: ${T.source}\n\nSend an answer: POST ${base}/solve/${id}\n${T.how}\n\n${KIND[T.judge] === KIND.number ? `The score is the ${T.unit}.` : `The answer: ${T.unit}.`} ${T.judge === 'number' ? 'Sizes and the best known answer in the world:' : 'What can be sent:'}\n` + L.map((s) => `- ${s.n}${T.judge === 'number' ? `: best known ${fmt(s.world)}${T.claimed && has(T.claimed, String(s.n)) ? ` (claimed, not shown to us: ${T.claimed[s.n]})` : ''}` : ''}${s.land ? `; ${T.judge === 'filter' ? 'read it' : 'a better one'}: ${s.land} FIELDS for their world, because ${s.why}` : ''}${s.by ? `; best here ${JSON.stringify(text(s.by, 24))}, ${(s.share * 100).toFixed(4)} % of it` : '; nobody here has tried yet'}`).join('\n')
       + `${T.care ? `\nCARE: ${T.care}` : ''}\n\nCoins, once for each size: ${STEPS.map(([s, c]) => `${+(s * 100).toFixed(2)} % of the world's best: ${c}`).join(', ')}. 10 more for taking the first place here from somebody, 300 for an answer better than the best in the world.\nTell the player honestly that it is a real problem, and that beating the world's best is rare: people have searched for years.`;
   }
   // may this one still be offered: neither tried nor answered nor put aside

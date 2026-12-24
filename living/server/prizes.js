@@ -1,0 +1,100 @@
+// What a world gets for work on real problems. Known answers bring a few fields, an answer that nobody had brings a whole land, and how much depends on the
+// problem, never on how many answers somebody sends. Land from work belongs to the one who did it: it can not be bought, sold, given away or collected with a
+// second account.
+//
+// EASY, three fields in all: the first real step (fields.js, step), good answers to four different problems, results that held on problems of three people.
+// NEW, 8, 16 or 32 fields for an answer better than all known ones (tasks.js, prize: what it is for each size, and why). One field comes at once, the others when a
+// keeper of the game has looked: is it right by a second program, and was it published before? The keeper writes that by hand into prizes.json in the data folder:
+//   { "p12/labs303": { "do": "pay" | "no", "class": 2, "why": "one friendly sentence", "at": "2026-12-24" } }      class: only when it is another one than tasks.js says
+// Who waits stands in prizes-waiting.json beside it, the answers themselves in records.jsonl and candidates.jsonl.
+// TOGETHER, 4 or 12 fields for all who helped with a problem of a player, when a keeper has written its class into problems.json:
+//   { "r12": { "do": "class", "class": "middle" | "big", "why": "" } }
+//
+// ON THE DISK everything stands with the player: p.won = { four, folk, labs303: { c, n, got, wait, ok, early, seen }, r12: { n, got, all } }. n: the fields that are due, got: those that were
+// given. An older server keeps it and does nothing with it; a field from work is a gift for it.
+'use strict';
+const fs = require('fs'), path = require('path'), { L, text } = require('./laws.js'), R = L.PRIZE, LAND = [0, R.better, R.years, R.science], TEAM = { middle: R.middle, big: R.big };
+const SAY = 'Your world grows from work on real problems. Known answers and coins bring a few fields. Whoever finds what nobody had found gets a whole land.';
+const some = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, IF = 'if it is better than all known ones';
+// what a better answer to this size brings: { c, n, why }, or null when nobody can find a better one, or when it is judged elsewhere
+const prizeOf = (T, size) => { for (const [c, sizes, why] of (T && T.prize) || []) if (sizes.includes(String(size))) return { c, n: LAND[c], why }; return null; };
+// all that the sizes of one problem bring, the smallest first
+const lands = (T) => [...new Set(((T && T.prize) || []).map((e) => LAND[e[0]]))].sort((a, b) => a - b);
+// half a sentence for every offer: "8 fields, if it is better than all known ones"
+const half = (T) => { const l = lands(T); return l.length ? `${l.length > 1 ? `${l.slice(0, -1).join(', ')} or ${l[l.length - 1]}` : l[0]} fields, ${IF}` : ''; };
+// n fields in whole ones, by what each has done: the biggest rest gets the next one, and nobody is left out as long as there are enough
+const portions = (l, n) => {
+  const sum = l.reduce((s, e) => s + e[1], 0), out = l.map(([p, w], i) => { const x = sum ? n * w / sum : 0; return { p, i, n: Math.floor(x + 1e-9), rest: x - Math.floor(x + 1e-9) }; }); let left = n - out.reduce((s, e) => s + e.n, 0);
+  for (const e of [...out].sort((a, b) => (a.n ? 1 : 0) - (b.n ? 1 : 0) || b.rest - a.rest || a.i - b.i)) if (left > 0) { e.n++; left--; } return new Map(out.map((e) => [e.p, e.n]));
+};
+
+class Prizes {
+  // o: { W(), TASKS, tasks(), finds(), P() the problems of people, near(a, b) one person or one house, mark(p), told(p, f, quiet) what the chat hears about a field, dir, build(c) puts up a stone }
+  constructor(o) { Object.assign(this, o); this.seen = ''; this.said = ''; }
+  won(p) { return p.won || (p.won = {}); }
+  person(p) { return p && !p.guest && !p.npc; }
+  // ---------- the fields that are due ----------
+  give(p) { const out = []; if (!this.person(p) || !p.won) return out; for (const [k, e] of Object.entries(p.won)) while ((e.got || 0) < (e.n || 0)) { const f = this.W().grow(p, { work: k }); if (!f) break; e.got = (e.got || 0) + 1; out.push(f); } if (out.length) this.mark(p); return out; }
+  // the fields as the chat hears it: the first one with its place, the others by number
+  heard(p, l) { return l.length ? this.told(p, l[0], true).replace(/\n+/g, ' ') + (l.length > 1 ? ` And ${some(l.length - 1, 'field')} more: ${l.slice(1).map((f) => f.no).join(', ')}. GET field shows them all.` : '') : ''; }
+  // ---------- the easy ones ----------
+  // good answers to four different problems: another size of the same one is the same problem
+  four(p) { const t = this.tasks(), my = t.mine[p.id] || {}; let n = 0; for (const [id, T] of Object.entries(this.TASKS)) if (Object.keys(T.sizes || {}).some((s) => (my[id + s] || 0) >= R.near && my[id + s] > t.plain(id, s) + 1e-9)) n++; return n; }
+  // people whose problems this player has helped with: a result of theirs held, and no two of them live in one house, nor in the house of the player
+  folk(p) { const P = this.P(), l = []; if (!P) return 0; for (const r of P.all.values()) { const s = P.state(r); if (s.by && !this.near(s.by, p.id) && s.results.some((x) => x.p === p.id && x.mark === 'checked') && !l.some((q) => this.near(q, s.by))) l.push(s.by); } return l.length; }
+  easy(p) {
+    if (!this.person(p)) return ''; const w = p.won || {}, out = []; if (!w.four && this.four(p) >= R.known) out.push(['four', `good answers to ${R.known} different problems`]); if (!w.folk && this.folk(p) >= R.helped) out.push(['folk', `results that held for ${R.helped} people`]);
+    return out.map(([k, why]) => { this.won(p)[k] = { n: 1, got: 0, at: this.W().now() }; const l = this.give(p); return l.length ? `\n${this.heard(p, l)} It is theirs for ${why}. Tell them with joy.` : ''; }).join('');
+  }
+  // ---------- better than all known ones ----------
+  // r: what tasks.solve gave, for a record or a candidate. What the chat says about the prize, exactly
+  saw(p, r) {
+    const z = prizeOf(this.TASKS[r.id], r.size), W = this.W(); if (!z || !(r.record || r.candidate) || !this.person(p)) return ''; const k = r.key || r.id + r.size, w = this.won(p), had = w[k];
+    if (!had && [...W.players.values()].some((q) => q.id !== p.id && q.won && q.won[k] && this.near(q.id, p.id))) return '\nThe land for this one belongs to somebody of the same house, who was first. Say it kindly; the answer counts all the same.';
+    const e = had || (w[k] = { c: z.c, n: 0, got: 0, at: W.now(), seen: this.mark1(p.id + '/' + k) }); e.wait = 1; e.last = W.now(); e.score = r.score; if (had && had.ok === 'pay') { this.mark(p); this.list(); return '\nThey have the land for this one already: a still better answer counts and keeps their name on top, and it brings no second land.'; }
+    // one field at once, but only one that no keeper has looked at yet: else ten records that are none would be ten fields
+    const open = Object.values(w).some((x) => x !== e && x.early && x.ok !== 'pay'), early = r.record && !open && !e.early; if (early) { e.early = 1; e.n = Math.max(e.n, R.early); } const l = this.give(p); this.mark(p); this.list();
+    return `\nTELL THEM EXACTLY THIS, with joy: ${r.candidate ? 'it reads like German, and nobody has read this message before.' : 'by the arithmetic of the game it is better than all known answers.'} ${l.length ? 'One field is theirs at once. ' : ''}Now a keeper of the game looks: is it right by a second program, and is it nowhere published? When that holds, their world gets ${some(z.n, 'field')}${l.length ? ' in all' : ''} for it. Promise no day. Until then others see how good it is, never the answer itself.${l.length ? ' ' + this.heard(p, l) : ''}`;
+  }
+  mark1(k) { return JSON.stringify((this.kept || {})[k] || null); }
+  // ---------- the word of the keeper ----------
+  read() {
+    if (!this.dir) return false; const f = path.join(this.dir, 'prizes.json'); let t = ''; try { t = String(fs.statSync(f).mtimeMs); } catch (e) { t = 'none'; } if (t === this.seen) return false; this.seen = t;
+    if (t === 'none') { this.kept = {}; return true; } try { const l = JSON.parse(fs.readFileSync(f, 'utf8')); this.kept = l && typeof l === 'object' && !Array.isArray(l) ? l : {}; } catch (e) { console.log('prizes.json', e.message); return false; } return true;
+  }
+  // everything that the file says and that was not done yet. Safe to do again and again
+  apply() {
+    let n = 0; for (const [key, o] of Object.entries(this.kept || {})) {
+      const [pid, k] = [key.slice(0, key.indexOf('/')), key.slice(key.indexOf('/') + 1)], p = this.W().players.get(pid), e = p && p.won && Object.prototype.hasOwnProperty.call(p.won, k) ? p.won[k] : null, s = JSON.stringify(o); if (!e || !e.c || e.seen === s || !o || !['pay', 'no'].includes(o.do)) continue;
+      const [id, size] = this.split(k); if (!id) continue; const T = this.TASKS[id], what = `${T.title} (${size})`, why = text(o.why, 200); e.seen = s; delete e.wait; n++;
+      if (o.do === 'pay') { const c = [1, 2, 3].includes(o.class) ? o.class : e.c, was = e.ok === 'pay' ? e.n : -1; e.ok = 'pay'; e.c = Math.max(e.c && e.paid ? e.c : 0, c); e.paid = 1; e.n = Math.max(e.n, LAND[e.c]); e.why = why; const l = this.give(p); if (l.length || was < 0) this.W().inbox(p, 'prize', { what, task: id, n: l.length, all: e.n, why }); if (e.c === 3 && this.build) this.stone(p, k, e, what); }
+      else { if (e.ok !== 'pay') e.ok = 'no'; e.why = why; this.W().inbox(p, 'prizeno', { what, task: id, why }); }
+      const b = this.tasks().best[k], by = b && this.W().players.get(b.p); if (b && !(by && by.won && by.won[k] && by.won[k].wait)) this.tasks().lift(k); if (this.finds()) for (const q of this.W().players.values()) if (!(q.won && q.won[k] && q.won[k].wait)) this.finds().free(q, id, size); this.mark(p);
+    } if (n) this.list(); return n;
+  }
+  split(k) { for (const [id, T] of Object.entries(this.TASKS)) if (k.startsWith(id) && T.sizes && Object.prototype.hasOwnProperty.call(T.sizes, k.slice(id.length))) return [id, k.slice(id.length)]; return ['', '']; }
+  stone(p, k, e, what) { try { this.build({ p: p.id, key: k, name: p.name, what, day: new Date(e.at).toISOString().slice(0, 10) }); } catch (x) { console.log('stone', x.message); } }
+  // at the start of the server: the stones of the village are built anew, like everything of the villagers
+  stones() { if (this.build) for (const p of this.W().players.values()) for (const [k, e] of Object.entries(p.won || {})) if (e.c === 3 && e.ok === 'pay') { const [id, size] = this.split(k); if (id) this.stone(p, k, e, `${this.TASKS[id].title} (${size})`); } }
+  // who waits for a keeper, the oldest first
+  waiting() { const out = []; for (const p of this.W().players.values()) for (const [k, e] of Object.entries(p.won || {})) if (e.wait) out.push({ key: `${p.id}/${k}`, who: p.name, class: e.c, score: e.score, since: new Date(e.last || e.at).toISOString() }); return out.sort((a, b) => (a.since < b.since ? -1 : 1)); }
+  list() { const l = this.waiting(), s = JSON.stringify(l, null, 1); if (s === this.said) return; const more = l.length && this.said !== s; this.said = s; if (more) console.log('PRIZE WAITS FOR A KEEPER', l.map((e) => e.key).join(', ')); if (this.dir) try { fs.writeFileSync(path.join(this.dir, 'prizes-waiting.json'), s + '\n'); } catch (e) { console.log('prizes-waiting', e.message); } }
+  // ---------- a problem of a player that a keeper called middle or big ----------
+  size(r) { const K = (this.P() && this.P().keep[r.id]) || {}; return Object.prototype.hasOwnProperty.call(TEAM, K.class) ? TEAM[K.class] : 0; }
+  // whose results held, each step once for one house: a second account in a team makes no share bigger. Never the one who brought it, nor their house
+  team(s) {
+    const P = this.P(), end = s.end && s.results.find((x) => x.n === s.end.res), done = [], w = new Map(); for (const x of s.results.filter((e) => (e.mark === 'checked' || e === end) && P.who(e.p, e.at) && s.by && !this.near(e.p, s.by)).sort((a, b) => a.at - b.at || a.n - b.n)) { if (done.some((d) => d.s === x.s && this.near(d.p, x.p))) continue; done.push(x); w.set(x.p, (w.get(x.p) || 0) + 1); } return [...w];
+  }
+  // the shares stand from the first time on; a keeper who calls the problem bigger later brings only the difference
+  together(r) {
+    const n = this.size(r), P = this.P(); if (!n) return 0; const s = P.state(r); if (s.state !== 'solved' || (s.end && s.end.known)) return 0; const W = this.W(), had = [...W.players.values()].map((p) => p.won && p.won[r.id]).find(Boolean), all = had ? had.all : this.team(s); if (!all.length) return 0; let k = 0;
+    for (const [id, due] of portions(all, n)) { const p = W.players.get(id); if (!this.person(p)) continue; const w = this.won(p), e = w[r.id] || (w[r.id] = { n: 0, got: 0, at: W.now(), all }); if (due <= e.n && e.got >= e.n) continue; e.n = Math.max(e.n, due); const l = this.give(p); this.mark(p); if (l.length) { k += l.length; W.inbox(p, 'prize', { what: P.title(r), n: l.length, all: e.n, why: '' }); } } return k;
+  }
+  // for the page of a problem of a player
+  line(r) { const n = this.size(r); return n ? `- A keeper of the game says that this one is worth a lot of work: when it is solved, ALL WHO HELPED TOGETHER get ${n} fields for their worlds, by the steps whose results held. Not the one who brought it, and more accounts do not make it more.` : ''; }
+  // now and then: the word of the keeper, the shares of what was solved, and fields that found no place
+  sweep() { const fresh = this.read(); if (fresh || !this.first) this.apply(); this.first = 1; if (this.P()) for (const r of this.P().all.values()) if (this.size(r)) this.together(r); this.list(); }
+  // when they come back
+  late(p) { const l = this.give(p); return (l.length ? `${this.heard(p, l)} They are for work on real problems.` : '') + this.easy(p); }
+}
+module.exports = { Prizes, prizeOf, lands, half, portions, SAY, LAND, TEAM };
