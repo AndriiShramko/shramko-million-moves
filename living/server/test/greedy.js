@@ -42,7 +42,7 @@ const most = () => { const l = OLD.filter(([, f]) => way(f) > 0); return way((g)
 const table = () => ({ old: OLD.map(([n, f]) => [n, way(f)]), most: most(), together: TOGETHER.map(([n, f]) => [n, way(f)]), fresh: NEW.map(([n, f]) => [n, way(f)]) });
 const print = (t) => [['WITHOUT ANYTHING NEW', ''], ...t.old, ['ALL OF THAT IN ONE WORLD', t.most], ['TOGETHER, after a keeper has said how big it is', ''], ...t.together, ['NEW WORK, after a keeper has looked', ''], ...t.fresh].map(([n, v]) => `${String(v).padStart(4)}  ${n}`).join('\n');
 
-module.exports.table = table; module.exports.print = print;
+module.exports.game = game; module.exports.table = table; module.exports.print = print;
 module.exports.pure = async (test) => {
   await test('greedy: all that one person can get without doing anything new is less than the smallest prize for new work', () => {
     const t = table(), least = Math.min(...Object.values(TASKS).flatMap((T) => (T.prize || []).map((e) => LAND[e[0]]))), data = L.FIELD.bought + 3 + L.PRIZE.early; assert(t.most < least, `${t.most} fields without anything new, ${least} for new work\n${print(t)}`); assert.equal(t.most, data, `played ${t.most}, by the numbers of laws.js ${data}\n${print(t)}`); assert(data < least); assert(Math.max(...t.old.map((e) => e[1])) <= t.most); assert.deepEqual(t.fresh.map((e) => e[1]), [L.PRIZE.better, L.PRIZE.years, L.PRIZE.science]); assert.deepEqual(t.together.map((e) => e[1]), [L.PRIZE.middle, L.PRIZE.big]);
