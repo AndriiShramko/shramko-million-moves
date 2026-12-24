@@ -41,15 +41,16 @@
       if (loading === null || !G) { status(S.flWait); } try { await load(); } catch (e) { status(S.lost); return; }
       if (set.by === 'radio' && !(R.dev && R.dev.prof) && !(await R.again())) { how(); status(S.flNone); const h = $('fl-how'); if (h) h.scrollIntoView({ block: 'center' }); return; }
       if (on) { goTo(p); resume(); return; }
-      let r; try { r = await post('fly', { go: 1, d: set.drone, g: group || undefined }); } catch (e) { status(S.lost); return; } if (!r.k) { status(S.lost); return; } me = r; group = r.g; sum = r.sum.slice(); if (!p) { const m = r.air.find((e) => e.mate); p = m ? { x: m.x, z: m.z } : app.place(); }
-      status(''); on = true; undo = app.hold(p.x, p.z); usual = gl.getPixelRatio(); best = 0; quality(looks); document.body.classList.add('flying'); $('fly-ui').hidden = false; $('hangar').hidden = true; compile(); pts.length = 0; startAt = performance.now(); behind = false; goTo(p); resume(); counts(); chosen = p.gate ? p.m : '';
+      let r; try { r = await post('fly', { go: 1, d: set.drone, g: group || undefined }); } catch (e) { status(S.lost); return; } if (!r.k) { status(S.lost); return; } me = r; group = r.g; sum = r.sum.slice(); if (!p) { const m = r.air.find((e) => e.mate); p = m ? { x: m.x, z: m.z } : (mateLink && mateAt) || app.place(); }
+      status(''); on = true; undo = app.hold(p.x, p.z); usual = gl.getPixelRatio(); best = 0; quality(looks); document.body.classList.add('flying'); $('fly-ui').hidden = false; $('hangar').hidden = true; mateLink = false; compile(); pts.length = 0; startAt = performance.now(); behind = false; goTo(p); resume(); counts(); chosen = p.gate ? p.m : '';
     }
     function goTo(p) { from = p; st = 'wait'; waitTill = performance.now() + 9000; target.set(clamp(p.x, 4, EDGE - 4), 0, clamp(p.z, 4, EDGE - 4)); lap = null; chosen = p.gate ? p.m : ''; big(S.flWait); eye.position.set(p.x, 60, p.z + 60); eye.lookAt(p.x, 0, p.z); app.near(); }
     function begin() { big(''); const g = from.gate; if (g) place(gateFront(g)); else if (from.y > 6 && space.clear(from.x + 2, from.y, from.z, 1)) place({ x: from.x + 2, y: from.y, z: from.z, turn: view(from.x + 2, from.y, from.z) }); else place(free(from.x, from.z, from.turn)); st = 'fly'; startAt = performance.now(); }
     function land() { if (!on) return; const k = me && me.k; on = false; st = ''; paused = false; $('hangar').hidden = true; unlock(); document.body.classList.remove('flying'); $('fly-ui').hidden = true; if (R && !R.busy) R.reset(); hum(false); dear(); undo(pos[0] || from.x, pos[2] || from.z); for (const k2 of [...had.keys()]) { space.drop(k2); had.delete(k2); } coins.clear(); for (const m of heap) m.count = 0; glowGate.visible = false; for (const o of others.values()) o.keep = 0; if (k) post('fly', { k, bye: 1 }).catch(() => {}); me = null; }
     addEventListener('pagehide', () => { if (me) try { navigator.sendBeacon(app.API + 'fly', new Blob([JSON.stringify({ k: me.k, bye: 1 })], { type: 'application/json' })); } catch (e) { /* it leaves by itself after some seconds */ } });
-    function pause() { if (!on || paused) return; paused = true; lap = null; hum(false); unlock(); open(); }
-    function resume() { paused = false; ui.classList.toggle('touch', set.by === 'touch'); $('hangar').hidden = true; down.clear(); for (const s of [stickL, stickR]) s.free(); if (set.by === 'keys') lock(); if (R) { R.show(null); if (R.busy) R.finish(false); if (set.by === 'radio') R.reset(); } }
+    function pause() { if (!on || paused) return; paused = true; hum(false); unlock(); open(); }
+    let lapOff = false; // the lap ended while the window of the pause lay over the sky: it is said afterwards
+    function resume() { paused = false; if (lapOff) { lapOff = false; big(S.flLapOff, 2600); } ui.classList.toggle('touch', set.by === 'touch'); $('hangar').hidden = true; down.clear(); for (const s of [stickL, stickR]) s.free(); if (set.by === 'keys') lock(); if (R) { R.show(null); if (R.busy) R.finish(false); if (set.by === 'radio') R.reset(); } }
 
     // ---------- keys, mouse, fingers ----------
     const down = new Set(), has = (...l) => l.some((c) => down.has(c)), ax = (a, b) => (a ? 1 : 0) - (b ? 1 : 0), ui = $('fly-ui'); let locked = false, held = null;
@@ -122,8 +123,8 @@
     // ---------- talking to the server ----------
     const pts = []; let ptAt = 0, sending = false, sentAt = 0, fails = 0, ask = null, silentLap = 0;
     function net(now) {
-      if (!me) return; if (st === 'fly' && !paused && (jump || now - ptAt >= 33)) { ptAt = now; const p = [Math.round(now), +pos[0].toFixed(2), +pos[1].toFixed(2), +pos[2].toFixed(2)]; if (jump) { p.push(1); jump = false; } pts.push(p); if (pts.length > 80) pts.splice(0, pts.length - 80); }
-      if (!sending && now - sentAt >= (paused || st !== 'fly' ? 1500 : 100)) send(now);
+      if (!me) return; /* in a pause the drone stands still; in the middle of a lap it goes on saying so, else the server takes the silence for the end of the lap */ if (st === 'fly' && (!paused || (lap && now - ptAt >= 400)) && (jump || now - ptAt >= 33)) { ptAt = now; const p = [Math.round(now), +pos[0].toFixed(2), +pos[1].toFixed(2), +pos[2].toFixed(2)]; if (jump) { p.push(1); jump = false; } pts.push(p); if (pts.length > 80) pts.splice(0, pts.length - 80); }
+      if (!sending && now - sentAt >= (st !== 'fly' || (paused && !lap) ? 1500 : paused ? 800 : 100)) send(now);
     }
     async function send(now) {
       sending = true; sentAt = now; const s = sim.s, b = { k: me.k, d: set.drone, g: group, a: sim.armed ? 1 : 0, p: pts.splice(0, 40) }, mine0 = me; if (st === 'fly') { b.q = [s[6], s[7], s[8], s[9]].map((n) => +n.toFixed(3)); b.v = [s[3], s[4], s[5]].map((n) => +n.toFixed(2)); } if (ask) { b.ask = ask; ask = null; }
@@ -136,7 +137,7 @@
       if (r.ask) { const [id, name, no, g] = r.ask[r.ask.length - 1]; called = { id, g, who: nameOf(name, no), till: now + 20000 }; app.tune('g5 c6', 300, 'triangle', .08); }
       if (r.done) { const [, ms, best, rank] = r.done; last = { ms, best, rank }; big(S.say(best === ms ? 'flBest' : 'flDone', { time: time(ms) }) + (rank ? ' ' + S.say('flRank', { n: rank }) : ''), 4000); }
       // the server lost the lap (a jump, a long silence): so does the page
-      if (lap && !r.lap && now - lap.t0 > 1500) { if (++silentLap > 5) { lap = null; silentLap = 0; big(S.flLapOff, 2600); } } else silentLap = 0;
+      if (lap && !r.lap && now - lap.t0 > 1500) { if (++silentLap > 5) { lap = null; silentLap = 0; lead(); if (paused) lapOff = true; else big(S.flLapOff, 2600); } } else silentLap = 0;
     }
 
     // ---------- coins ----------
@@ -202,7 +203,7 @@
     let voice = null; function hum(run) { const A = app.AC; if (!A || !run) { if (voice) { voice.g.gain.setTargetAtTime(0, voice.A.currentTime, .05); const v = voice; voice = null; setTimeout(() => { try { v.o.stop(); v.o2.stop(); } catch (e) { /* already silent */ } }, 400); } return; } if (!voice) { const g = A.createGain(), f = A.createBiquadFilter(), o = A.createOscillator(), o2 = A.createOscillator(); o.type = 'sawtooth'; o2.type = 'triangle'; f.type = 'lowpass'; f.frequency.value = 1500; g.gain.value = 0; o.connect(f); o2.connect(f); f.connect(g); g.connect(A.destination); o.start(); o2.start(); voice = { A, g, o, o2 }; } const s = sim.s, r = (s[13] + s[14] + s[15] + s[16]) / 4, base = { whoop: 420, cine: 300, five: 190, race: 220 }[set.drone]; voice.o.frequency.setTargetAtTime(base * (.35 + r * 1.9), A.currentTime, .03); voice.o2.frequency.setTargetAtTime(base * 2.02 * (.35 + r * 1.9), A.currentTime, .03); voice.g.gain.setTargetAtTime(.012 + r * .035, A.currentTime, .05); }
 
     // ---------- the window: before the flight, and as the pause of a flight ----------
-    let list = null; const status = (t) => { const e = $('fl-status'); if (e) e.textContent = t || ''; }, link = () => location.origin + location.pathname + '?fly=' + group; let fromTrack = null;
+    let list = null; const status = (t) => { const e = $('fl-status'); if (e) e.textContent = t || ''; }, link = () => { const p = on ? { x: pos[0], z: pos[2] } : app.place(); return `${location.origin}${location.pathname}?fly=${group}&at=${Math.round(p.x)}-${Math.round(p.z)}`; }; let fromTrack = null;
     const chips = (name, all, cur, f, note) => { const d = el('div', 'fl-pick'); d.append(el('h3', '', name)); const r = el('div', 'fl-chips'); r.setAttribute('role', 'group'); r.setAttribute('aria-label', name); for (const [v, t] of all) { const b = btn(t, () => { f(v); keep(); }); b.setAttribute('aria-pressed', String(v === cur)); r.append(b); } d.append(r); if (note) d.append(el('p', 'dim', note)); return d; };
     function how() {
       const box = $('fl-how'); if (!box) return; box.textContent = ''; const redo = () => { how(); }; if (R && R.busy) { const w = el('div', 'fl-wiz'); box.append(w); R.show(w, (saved) => { if (!saved) how(); else if (on) resume(); else take(null); }); return; }
@@ -214,11 +215,13 @@
     }
     const sound = () => { const b = btn(S.snd, () => { $('snd').click(); b.setAttribute('aria-pressed', $('snd').getAttribute('aria-pressed')); }); b.setAttribute('aria-pressed', $('snd').getAttribute('aria-pressed')); return b; };
     function draw() {
-      const box = $('hangar-in'); box.textContent = ''; const row = el('div', 'row'), H = (t) => el('h3', 'w-head', t); box.append(el('h2', '', on ? S.flPaused : S.flHead)); if (!on) box.append(el('p', '', mateLink ? S.flInvited : S.flLead)); const stat = el('p', 'fl-status'); stat.id = 'fl-status'; stat.setAttribute('role', 'status');
+      const box = $('hangar-in'); box.textContent = ''; const row = el('div', 'row'), H = (t) => el('h3', 'w-head', t); box.append(el('h2', '', on ? S.flPaused : S.flHead)); const first = el('p'); first.id = 'fl-lead'; box.append(first); lead(); const stat = el('p', 'fl-status'); stat.id = 'fl-status'; stat.setAttribute('role', 'status');
       row.append(btn(on ? S.flOn : S.flTake, () => (on ? resume() : take(null)), 'big hot')); if (on) { row.append(btn(S.flBack, () => { back(); resume(); }), sound(), btn(S.flLand, land)); } box.append(row, stat);
       box.append(chips(S.flDrone, DRONES.map((d) => [d, S['fl_' + d]]), set.drone, (v) => { set.drone = v; if (on) { const p = trail[trail.length - 1] || { x: pos[0], y: pos[1], z: pos[2], turn: 0 }; compile(); place(p); } draw(); }, S['fl_' + set.drone + 'P'])); const hw = el('div'); hw.id = 'fl-how'; box.append(hw);
       const inv = el('div', 'fl-inv'); inv.append(H(S.flInvite), el('p', '', S.flInviteP)); const cb = btn(S.flLink, async () => { if (!group) group = [...crypto.getRandomValues(new Uint8Array(4))].map((n) => n.toString(16).padStart(2, '0')).join(''); app.copy(link(), cb, S.flLink); }); inv.append(cb); box.append(inv); const lists = el('div'); lists.id = 'fl-lists'; box.append(lists); how(); tell();
     }
+    // the first sentence says what is true now: whoever sent the link may have landed since then, and a lap waits for nobody
+    function lead() { const e = $('fl-lead'); if (!e) return; const t = on ? (lap ? S.flLapOn : '') : !mateLink || !list ? S.flLead : list.air.some((a) => a.mate) ? S.flInvited : S.flGone + (mateAt ? ' ' + S.flGoneAt : ''); if (e.textContent !== t) e.textContent = t; e.hidden = !t; }
     const line = (h, p, dim, ...b) => { const d = el('div', 'w'), t = el('div'); t.append(el('h3', '', h)); if (p) t.append(el('p', '', p)); if (dim) t.append(el('p', 'dim', dim)); d.append(t); if (b.length) { const r = el('div', 'fl-two'); r.append(...b); d.append(r); } return d; };
     function tell() {
       const box = $('fl-lists'); if (!box) return; box.textContent = ''; const H = (t) => box.append(el('h3', 'w-head', t)); if (!list) return;
@@ -226,10 +229,12 @@
       H(S.flTracks); if (!list.tracks.length) box.append(el('p', 'dim', S.flNoTracks)); for (const t of list.tracks) box.append(line(t.name, S.say('flTrack', { by: t.by, n: t.gates, m: t.way }), t.best.length ? S.say('flBestOf', { name: t.best[0][0], time: time(t.best[0][1]) }) : '', btn(S.flGo, () => take({ x: t.x, z: t.z, m: t.m, gate: { x: t.x, y: t.y, z: t.z, turn: t.turn, size: 3 } }))));
       if (list.top.length) { H(S.flTop); const o = el('ol', 'fl-top'); for (const [n, p] of list.top) o.append(el('li', '', n + ': ' + S.say('flPts', { n: p }))); box.append(o); } box.append(el('p', 'dim', S.flCoins)); if (!app.me || app.me.guest) box.append(el('p', 'dim', S.flGuestNote));
     }
-    async function open() { app.alone('hangar'); draw(); $('hangar').hidden = false; $('hangar').scrollTop = 0; const p = on ? { x: pos[0], z: pos[2] } : app.place(); if (set.by === 'radio' && !on) load().then(() => R.again()).then(() => how(), () => {}); try { list = await get('fly?x=' + Math.round(p.x) + '&z=' + Math.round(p.z)); tell(); } catch (e) { /* the window works without the lists */ } }
-    let mateLink = false; function start() { const b = $('fly'); b.textContent = S.flBtn; b.onclick = () => (on ? pause() : open()); const x = $('hangar').querySelector('.x'); x.onclick = () => { if (on) resume(); else { $('hangar').hidden = true; if (R && R.busy) R.finish(false); } }; }
-    // the link of a friend: /world/?fly=code
-    function invited() { const c = new URLSearchParams(location.search).get('fly'); if (c === null) return false; if (/^[a-z0-9]{6,12}$/.test(c)) { group = c; mateLink = true; } open(); return true; }
+    async function open() { app.alone('hangar'); draw(); $('hangar').hidden = false; $('hangar').scrollTop = 0; const p = on ? { x: pos[0], z: pos[2] } : app.place(); if (set.by === 'radio' && !on) load().then(() => R.again()).then(() => how(), () => {}); try { list = await get('fly?x=' + Math.round(p.x) + '&z=' + Math.round(p.z) + (mateLink ? '&g=' + group : '')); lead(); tell(); } catch (e) { /* the window works without the lists */ } }
+    // while the window of an invitation is open: has the friend taken off or landed?
+    async function mates() { if (!mateLink || on || $('hangar').hidden || document.hidden || !list) return; const p = app.place(); try { const l = await get('fly?x=' + Math.round(p.x) + '&z=' + Math.round(p.z) + '&g=' + group), sig = (q) => q.air.map((e) => e.id + (e.mate ? '+' : '')).join(); if (on || !list) return; const same = sig(l) === sig(list); list = l; lead(); if (!same) tell(); } catch (e) { /* the next time */ } }
+    let mateLink = false, mateAt = null; function start() { setInterval(mates, 4000); const b = $('fly'); b.textContent = S.flBtn; b.onclick = () => (on ? pause() : open()); const x = $('hangar').querySelector('.x'); x.onclick = () => { if (on) resume(); else { $('hangar').hidden = true; if (R && R.busy) R.finish(false); } }; }
+    // the link of a friend: /world/?fly=code&at=x-z, the place where the friend was then
+    function invited() { const c = new URLSearchParams(location.search).get('fly'); if (c === null) return false; if (/^[a-z0-9]{6,12}$/.test(c)) { group = c; mateLink = true; const a = /^(\d{1,5})-(\d{1,5})$/.exec(new URLSearchParams(location.search).get('at') || ''); if (a) mateAt = { x: clamp(+a[1], 4, EDGE - 4), z: clamp(+a[2], 4, EDGE - 4) }; } open(); return true; }
     start(); return { get on() { return on; }, eye, frame, live, open, invited, get state() { return { gl, st, easy, looks, paused, pos, sum, lap, coins, others, sim, space, group, R, G, set, list, locked, near: tracks(), arm, trail }; }, take, land, pause, resume, back: () => back(), down };
   };
 })();

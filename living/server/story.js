@@ -14,7 +14,7 @@ class Story {
   constructor(E) { this.E = E; this.acts = new Acts(E); }
 
   // all changes of the things, of the nick and what else was done (acts.js), oldest first
-  all(p) { const { bin } = this.E; return [...bin.events(p.id), ...bin.nicks(p.id, p.name), ...bin.acted(p.id).filter((a) => a.why !== 'turned')].sort((a, b) => a.n - b.n); }
+  all(p) { const { bin } = this.E; return [...bin.events(p.id), ...bin.nicks(p.id, p.name), ...bin.acted(p.id).filter((a) => a.why !== 'turned' && a.why !== 'probs')].sort((a, b) => a.n - b.n); }
 
   // What one hand did in one go (never five minutes of silence) is one group. A new one begins when that hand takes away what it has just
   // brought back, or changes the nick again: then the same line may be in the hands of somebody else. A "take back" is a group by itself, and

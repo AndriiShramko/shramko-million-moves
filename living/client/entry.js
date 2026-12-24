@@ -3,7 +3,7 @@
 // page (h) and asks: enter() at the start, open() for the button of the chat, tick() after every answer about the own player.
 (function () {
   'use strict';
-  const HOUR = 36e5, BESIDE = ['unfriend', 'friend', 'shut', 'open', 'leave', 'come', 'notes', 'home', 'hide', 'wore', 'land', 'unland', 'acre'], API = '/api/world/entry/', $ = (id) => document.getElementById(id);
+  const HOUR = 36e5, BESIDE = ['unfriend', 'friend', 'shut', 'open', 'leave', 'come', 'notes', 'home', 'hide', 'wore', 'land', 'unland', 'acre', 'probs', 'probsback'], API = '/api/world/entry/', $ = (id) => document.getElementById(id);
   const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* a private window: the page works without it */ } return ''; };
   // every step goes by POST; {s: status, ...answer}
   const go = async (word, b) => { try { const r = await fetch(API + word, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b || {}) }), j = await r.json().catch(() => ({})); return Object.assign({ error: r.ok ? undefined : 'net' }, j, { s: r.status }); } catch (e) { return { error: 'net', s: 0 }; } };
@@ -15,11 +15,15 @@
     // What the person chose on a card before their chat was there, {say, task, at}: for ten minutes every line that they copy carries it,
     // and a task is taken on the server too, so that the chat hears of it even when only the bare line was sent
     const wish = () => (want && Date.now() - want.at < 6e5 ? want : null), carries = (t) => (wish() && want.say ? `${t} ${want.say}` : t);
-    async function carry() { const w = wish(), task = w && w.task; if (!task) return; w.task = ''; try { await h.post('pick', { task }); if (me()) await h.mine(); } catch (e) { w.task = task; } }
-    // said once: either the line over the buttons welcomes them, together with the way on, or the small box does
-    const hi = (m) => { if (m.chat > Date.now() - HOUR || shut.back) h.toast(say('e_hi', { who: m.name }), 4000); };
+    async function carry() { const w = wish(), task = w && w.task; if (!task) return; w.task = ''; try { await h.post('pick', /^r\d+$/.test(task) ? { problem: task } : { task }); if (me()) await h.mine(); } catch (e) { w.task = task; } }
+    // Was this person away? Only when this browser has not shown the game for an hour. Loading the page anew is no absence
+    let last = Number(store('mm-last')) || 0, away = false; const here = () => { const t = Date.now(); if (document.hidden) return; if (Math.abs(t - last) > HOUR) away = true; if (Math.abs(t - last) > 6e4) store('mm-last', String(last = t)); };
+    // said once: either the line over the buttons says it, together with the way on, or the small box does
+    const hi = (m) => { if (m.chat > Date.now() - HOUR) h.toast(say('e_in', { who: m.name }), 4000); else if (shut.back) h.toast(say(away ? 'e_hi' : 'e_in', { who: m.name }), 4000); };
     // who is this page now? key: of a guest, or '' for the cookie
-    const be = async (key) => { const r = await h.be(key); dead = (r && r.dead) || null; return r && r.id ? r : null; };
+    const be = async (key) => { let r = await h.be(key); dead = (r && r.dead) || null; if (dead && dead.back) { const d = dead; dead = null; r = await h.be(''); if (r && r.id) fell(d); } return r && r.id ? r : null; };
+    // put out of the world that was open here, and the one from before is open again: said once, nothing to do
+    const fell = (d) => { state = ''; line = ''; h.toast(d.from ? say('e_fell', { who: d.back, from: d.from }) : say('e_in', { who: d.back }), 12000); };
     // the reminder to keep the world was closed: it comes back after three days, not after every loading of the page. Only this one is remembered
     const later = () => { const t = Date.now() - (Number(store('mm-later')) || 0); return t >= 0 && t < 72 * HOUR; };
     const HM = { hour: '2-digit', minute: '2-digit' }, lang = () => document.documentElement.lang || undefined, clock = (t, o) => { try { return new Date(t).toLocaleString(lang(), o); } catch (e) { return new Date(t).toLocaleString(); } };
@@ -76,27 +80,32 @@
     }
     // what went wrong, in words, always with the next step
     function failed(r, way, body) {
-      if (r.error === 'other') return show('other', say('e_other', { me: r.me, who: r.name }), r.alone ? p(say('e_other_alone', { me: r.me }), 'err') : null, row(btn(say('e_go_in', { who: r.name }), once(async () => { const a = await go(way, Object.assign({}, body, { sure: true })); if (a.error) failed(a, way, body); else { if (way === 'move') store('mm-key', null); await inside(a); } }), 'big'), btn(say('e_stay', { me: r.me }), close, 'big hot'), r.alone && !(me() || {}).kept ? btn(S.e_keep, keep) : null));
+      if (r.error === 'other') {
+        // what becomes of the world that is open here now; one without a way back is kept first, and then the door opens by itself
+        const into = async () => { const a = await go(way, Object.assign({}, body, { sure: true })); if (a.error) failed(a, way, body); else { if (way === 'move') store('mm-key', null); await inside(a); } }; into.who = r.name;
+        return show('other', say('e_other', { me: r.me, who: r.name }), p(say(r.kept ? 'e_other_kept' : r.alone ? 'e_other_alone' : r.chats ? 'e_other_ai' : 'e_other_page', { me: r.me, who: r.name }), r.alone ? 'err' : ''), row(r.kept ? null : btn(S.e_keep_first, () => keep(into), 'big hot'), btn(say('e_go_in', { who: r.name }), once(into), 'big'), btn(say('e_stay', { me: r.me }), close, r.kept ? 'big hot' : 'big')));
+      }
       if (way === 'code') return note(r.error === 'used' ? say('e_x_code_used', { when: when(r.at) }) : r.error === 'slow' ? S.e_x_slow : r.error === 'net' ? S.e_x_net : S.e_x_code, true);
       have(); box.querySelector('h2').after(p(r.error === 'used' ? S.e_x_used : r.error === 'old' ? S.e_x_old : r.error === 'net' ? S.e_x_net : S.e_x_link, 'err'));
     }
 
     // ---------- keep my world ----------
     // It says what is kept already, and gives a new code at any time: also while the device still asks for the finger
-    async function keep() {
-      const m = me() || {}, r = m.kept ? await go('who') : {}, ways = (r.list || []).filter((a) => isWay(a) && !a.ends), pass = ways.some((a) => a.kind === 'pass'), mine = (r.list || []).find((a) => a.me) || {}, code = ways.some((a) => a.kind === 'code' && a.from === mine.id), can = device() && m.passkeys;
+    // then: what comes after it (the door of another world), with the name of that world
+    async function keep(then) {
+      if (typeof then !== 'function') then = null; const m = me() || {}, r = m.kept ? await go('who') : {}, ways = (r.list || []).filter((a) => isWay(a) && !a.ends), pass = ways.some((a) => a.kind === 'pass'), mine = (r.list || []).find((a) => a.me) || {}, code = ways.some((a) => a.kind === 'code' && a.from === mine.id), can = device() && m.passkeys;
       show('keep', S.e_keep, p(ways.length ? S.e_keep_has : S.e_keep_p), ...ways.map((a) => p(`${title(a)}, ${say('e_since', { when: when(a.made) })}`, 'en-has')), pass ? p(S.e_kept_else) : null, can ? btn(pass ? S.e_keep_more : S.e_keep_b, once(async () => {
         const o = await go('options'); if (o.error) return note(S.e_x_net, true); let c = null; ctl = new AbortController(); try { c = await navigator.credentials.create({ signal: ctl.signal, publicKey: { rp: o.rp, user: Object.assign({}, o.user, { id: bytes(o.user.id) }), challenge: bytes(o.challenge), pubKeyCredParams: o.pubKeyCredParams, timeout: o.timeout, attestation: o.attestation, authenticatorSelection: o.authenticatorSelection, excludeCredentials: o.excludeCredentials.map((x) => ({ type: x.type, id: bytes(x.id) })) } }); } catch (e) { if (e && e.name === 'AbortError') return; return note(e && e.name === 'InvalidStateError' ? S.e_kept_here : S.e_x_device, !(e && e.name === 'InvalidStateError')); } finally { ctl = null; }
-        const a = c && c.response, key = a && a.getPublicKey && a.getPublicKey(); if (!key) return note(S.e_x_device, true); const k = await go('keep', { id: text(c.rawId), clientDataJSON: text(a.clientDataJSON), authenticatorData: text(a.getAuthenticatorData()), publicKey: text(key), alg: a.getPublicKeyAlgorithm() }); if (k.error) return note(S.e_x_device, true); await h.mine(); show('kept', S.e_keep, p(S.e_kept_here), p(S.e_kept_else), row(btn(S.e_fine, close, 'big hot'), btn(S.e_paper_b, onPaper, 'big')));
-      }), pass ? 'big' : 'big hot') : null, h3(S.e_paper), p(code ? S.e_paper_new : S.e_paper_p), btn(code ? S.e_paper_more : S.e_paper_b, onPaper, can && !pass ? 'big' : 'big hot'));
+        const a = c && c.response, key = a && a.getPublicKey && a.getPublicKey(); if (!key) return note(S.e_x_device, true); const k = await go('keep', { id: text(c.rawId), clientDataJSON: text(a.clientDataJSON), authenticatorData: text(a.getAuthenticatorData()), publicKey: text(key), alg: a.getPublicKeyAlgorithm() }); if (k.error) return note(S.e_x_device, true); await h.mine(); if (then) return then(); show('kept', S.e_keep, p(S.e_kept_here), p(S.e_kept_else), row(btn(S.e_fine, close, 'big hot'), btn(S.e_paper_b, () => onPaper(), 'big')));
+      }), pass ? 'big' : 'big hot') : null, h3(S.e_paper), p(code ? S.e_paper_new : S.e_paper_p), btn(code ? S.e_paper_more : S.e_paper_b, () => onPaper(then), can && !pass ? 'big' : 'big hot'));
     }
-    const onPaper = async () => { await free(); await once(async () => { const r = await go('paper'); if (r.error) return note(S.e_x_net, true); await h.mine(); paper(r.code); })(); };
-    const paper = (code, first) => show('paper', S.e_paper, p(first), el('pre', { cls: 'code' }, code), copied(code), p(S.e_paper_once), p(S.e_keep_ok), row(btn(S.e_fine, close, 'big')));
+    const onPaper = async (then) => { await free(); await once(async () => { const r = await go('paper'); if (r.error) return note(S.e_x_net, true); await h.mine(); paper(r.code, '', then); })(); };
+    const paper = (code, first, then) => show('paper', S.e_paper, p(first), el('pre', { cls: 'code' }, code), copied(code), p(S.e_paper_once), p(S.e_keep_ok), row(then ? btn(say('e_paper_on', { who: then.who }), once(then), 'big hot') : btn(S.e_fine, close, 'big')));
 
     // ---------- who is connected ----------
     // everybody has a number and a face, so that two chats or two browsers are never one and the same in the eyes of the person
     const hands = {}, isChat = (a) => a.kind === 'chat' || a.kind === 'old', isWay = (a) => a.kind === 'pass' || a.kind === 'code', idle = (a) => a.kind === 'chat' && !a.seen && !a.me && !a.ends, know = (l) => { for (const a of l) hands[a.id] = a; };
-    const kind = (a) => ({ page: S.e_k_page, chat: S.e_k_chat, old: S.e_k_old, pass: S.e_k_pass, code: S.e_k_code })[a.kind] || S.e_k_gone, name = (a) => (a.no ? `${kind(a)} ${a.no}` : kind(a)), title = (a) => [name(a), a.label === 'chat' ? '' : a.label, a.me ? S.e_this : ''].filter(Boolean).join(' · '), named = (id) => name(hands[id] || {});
+    const kind = (a) => ({ page: S.e_k_page, chat: S.e_k_chat, old: S.e_k_old, pass: S.e_k_pass, code: S.e_k_code })[a.kind] || S.e_k_gone, name = (a) => (a.no ? `${kind(a)} ${a.no}` : /* a line for an AI gets its number when it is used */ a.kind === 'chat' ? S.e_k_idle : kind(a)), title = (a) => [name(a), a.label === 'chat' ? '' : a.label, a.me ? S.e_this : ''].filter(Boolean).join(' · '), named = (id) => name(hands[id] || {});
     const face = (a) => { const e = el('span', { cls: 'en-face' + (isChat(a) ? ' chat' : ''), 'aria-hidden': 'true' }, a.no ? String(a.no) : isWay(a) ? '★' : '?'); e.style.background = ['#5b6470', '#1f5fa8', '#b4531f', '#2f7a43', '#7a3f9d', '#a32b4e', '#0f7177'][a.no ? 1 + (a.no + (isChat(a) ? 0 : 3)) % 6 : 0]; return e; };
     // one change in words
     const deed = (x) => { const t = x.what === 'short' ? say('e_d_short', { name: x.name, at: when(x.at), til: when(x.til) }) : say(x.what === 'changed' && x.to ? 'e_d_new' : 'e_d_' + (x.home ? 'home' : x.what), { name: x.name, to: x.to || '', text: x.text || '', n: x.count || x.coins || 1, names: x.things ? some(x.things) : '' }); return x.off ? say('e_d_off', { what: t }) : x.not ? say('e_d_not', { what: t }) : t; };
@@ -108,7 +117,7 @@
         // lines that this page showed and nobody used are no chats: one quiet sentence, and one button for all of them
         spare.length ? el('div', { cls: 'en-line en-idle' }, el('span', { cls: 'dim' }, say('e_idle', { n: spare.length })), dead.length ? btn(S.e_idle_b, once(async () => { for (const a of dead) await go('cut', { id: a.id }); line = ''; await who(); })) : null) : null,
         pals.length ? el('div', { cls: 'en-pals' }, el('h4', {}, S.e_pals), p(S.e_pals_p, 'dim'), ...pals.map((f) => el('div', { cls: 'en-line' }, el('span', {}, f.name), btn(S.e_pals_b, once(async () => { const x = await go('unfriend', { id: f.id }); if (x.error) return note(S.e_x_net, true); await who(); }), '')))) : null,
-        r.locked && !r.bin ? p(say('e_empty_no', { n: r.locked }), 'dim') : null, el('div', { cls: 'row en-foot' }, btn(S.e_story, story), btn(S.e_keep, keep), r.bin ? btn(say('e_empty', { n: r.bin }), () => show('empty', S.e_empty_q, p(S.e_empty_p), row(btn(S.e_empty_do, once(async () => { await go('empty'); await who(); }), 'big'), btn(S.e_back, who, 'big hot')))) : null), link(S.e_leave, () => show('leave', S.e_leave, p(S.e_leave_p), alone ? p(S.e_leave_alone, 'err') : null, row(btn(S.e_cut, once(async () => { const x = await go('leave'); if (x.error) return note(S.e_x_net, true); store('mm-home', null); location.replace(location.pathname); }), 'big'), alone ? btn(S.e_keep, keep, 'big hot') : null, btn(S.e_back, who, 'big')))));
+        r.locked && !r.bin ? p(say('e_empty_no', { n: r.locked }), 'dim') : null, el('div', { cls: 'row en-foot' }, btn(S.e_story, story), btn(S.e_keep, keep), r.bin ? btn(say('e_empty', { n: r.bin }), () => show('empty', S.e_empty_q, p(S.e_empty_p), row(btn(S.e_empty_do, once(async () => { await go('empty'); await who(); }), 'big'), btn(S.e_back, who, 'big hot')))) : null), link(S.e_leave, () => show('leave', S.e_leave, p(S.e_leave_p), alone ? p(S.e_leave_alone, 'err') : null, row(btn(S.e_cut, once(async () => { const x = await go('leave'); if (x.error) return note(S.e_x_net, true); if (x.back) return gone({ back: x.back, from: (me() || {}).name }); store('mm-home', null); location.replace(location.pathname); }), 'big'), alone ? btn(S.e_keep, keep, 'big hot') : null, btn(S.e_back, who, 'big')))));
     }
     // "not me": straight to the question about just that one
     async function stranger(id) { const r = await go('who'), a = r.list && r.list.find((x) => x.id === id); if (!a || !a.can || a.ends) return who(); know(r.list); sure(a, r.list); }
@@ -140,7 +149,7 @@
     function fates(q) {
       const rest = Object.assign({}, q), thing = ['back', 'gone', 'same', 'left'], told = new Set(), nm = (x) => x.name || x, has = (k, n) => { const l = rest[k] || [], i = l.findIndex((x) => nm(x) === n); if (i < 0) return !thing.includes(k) && told.has(k + n); told.add(k + n); rest[k] = l.filter((x, j) => j !== i); if (!rest[k].length && !thing.includes(k)) delete rest[k]; return true; }, one = (k, n, w, o) => (has(k, n) ? say('e_f_' + w, o) : '');
       const old = (x) => (has('back', x.name) ? (has('gone', x.to || x.name), say('e_f_again', { name: x.name })) : one('same', x.name, 'same')), kept = (x) => { const e = rest.left.find((y) => y.name === (x.to || x.name) || y.name === x.name); return e ? one('left', e.name, e.lost || e.why ? 'lost' : 'left') : ''; }, chest = () => { const a = [one('home', (q.home || [])[0], 'home') || one('hide', (q.hide || [])[0], 'hide'), rest.found ? say('e_w_found', { names: rest.found.map((x) => `${x.name}, +${x.coins}`).join('; ') }) : ''].filter(Boolean); delete rest.found; return a.join(' '); };
-      const F = { made: (x) => one('gone', x.name, 'gone') || kept(x), back: (x) => one('gone', x.name, 'gone') || kept(x), removed: (x) => one('back', x.name, 'back') || kept(x), changed: (x) => old(x) || one('gone', x.to || x.name, 'gone') || kept(x), painted: (x) => one('same', x.name, 'same') || kept(x), name: () => { const n = rest.name; rest.name = undefined; return n ? say('e_f_again', { name: n }) : ''; }, friend: (x) => one('unfriend', x.name, 'unfriend'), unfriend: (x) => one('friend', x.name, 'friend'), shut: (x) => one('open', x.name, 'open'), open: (x) => one('shut', x.name, 'shut'), letter: (x) => one('letters', x.name, 'letter'), noted: (x) => one('notes', x.name, 'noted'), paid: (x) => { has('paid', x.name); return S.e_f_paid; }, grown: () => { delete rest.grown; return S.e_f_paid; }, wore: () => { const w = rest.wore; delete rest.wore; return w ? S.e_f_wore : ''; }, hid: chest, dug: () => { const g = (rest.dug || [])[0], t = chest(); delete rest.dug; return [t, g ? dug(g, 'e_w_') : ''].filter(Boolean).join(' '); } };
+      const F = { made: (x) => one('gone', x.name, 'gone') || kept(x), back: (x) => one('gone', x.name, 'gone') || kept(x), removed: (x) => one('back', x.name, 'back') || kept(x), changed: (x) => old(x) || one('gone', x.to || x.name, 'gone') || kept(x), painted: (x) => one('same', x.name, 'same') || kept(x), name: () => { const n = rest.name; rest.name = undefined; return n ? say('e_f_again', { name: n }) : ''; }, friend: (x) => one('unfriend', x.name, 'unfriend'), unfriend: (x) => one('friend', x.name, 'friend'), shut: (x) => one('open', x.name, 'open'), open: (x) => one('shut', x.name, 'shut'), letter: (x) => one('letters', x.name, 'letter'), noted: (x) => one('notes', x.name, 'noted'), paid: (x) => { has('paid', x.name); return S.e_f_paid; }, grown: () => { delete rest.grown; return S.e_f_paid; }, pnew: (x) => one('probs', x.name, 'noted'), pwork: (x) => one('probs', x.name, 'noted'), wore: () => { const w = rest.wore; delete rest.wore; return w ? S.e_f_wore : ''; }, hid: chest, dug: () => { const g = (rest.dug || [])[0], t = chest(); delete rest.dug; return [t, g ? dug(g, 'e_w_') : ''].filter(Boolean).join(' '); } };
       return { rest, of: (x) => (F[x.what] && !x.off ? F[x.what](x) : '') };
     }
     // the coins of a treasure that was dug out go off again, as far as they are there; an undo brings them back
@@ -184,10 +193,10 @@
       if (old && old.dataset.k === n.id && w.contains(old)) return; if (old) old.remove(); const e = el('div', { id: 'en-alarm', role: 'alert' }, el('span', {}, said(n)), el('span', { cls: 'en-two' }, btn(S.e_was_me, async () => { await free(); await once(async () => { await go('mine', { id: n.id }); await h.mine(); strip(); })(); }), btn(S.e_not_me, async () => { await free(); await once(() => stranger(n.id))(); }, 'hot'))); e.dataset.k = n.id; const t = w.querySelector('h2, h3'); if (t && t.parentNode === w) t.before(e); else w.prepend(e);
     }
     function strip() {
-      alarm();
+      alarm(); here();
       const m = me(), news = m && (m.news || [])[0]; let k = '', kids = [], called = ''; mine.hidden = !(h.me() || {}).guest || !!state;
       if (news) { k = 'new ' + news.id; kids = [el('span', {}, said(news)), el('span', { cls: 'en-two' }, btn(S.e_was_me, once(async () => { const r = await go('mine', { id: news.id }); if (r.error) shut[k] = 1; await h.mine(); strip(); })), btn(S.e_not_me, once(() => stranger(news.id)), 'hot'))]; }
-      else if (m && !(m.chat > Date.now() - HOUR)) { k = 'back'; called = m.name; kids = [el('span', {}, say('e_hi', { who: m.name })), btn(S.e_go_on, chat, 'hot')]; }
+      else if (m && !(m.chat > Date.now() - HOUR)) { k = 'back'; called = m.name; kids = [el('span', {}, away ? say('e_hi', { who: m.name }) : S.e_silent), btn(S.e_go_on, chat, 'hot')]; }
       else if (m && !m.kept && m.own > 0 && !later()) { k = 'keep'; kids = [el('span', {}, S.e_offer), btn(S.e_keep, keep, 'hot')]; }
       if (shut[k]) k = ''; if (bar.dataset.k === k && bar.dataset.who === called && k !== '') return; bar.dataset.k = k; bar.dataset.who = called; bar.hidden = !k; if (k && !news) kids.push(el('button', { type: 'button', cls: 'en-x', 'aria-label': 'Close', on: () => { shut[k] = 1; if (k === 'keep') store('mm-later', String(Date.now())); strip(); } }, '×')); bar.replaceChildren(...(k ? kids : []));
     }
@@ -210,9 +219,11 @@
       if (r && r.error) { if (r.error === 'other' || way === 'enter' || r.error === 'net') failed(r, way, body); else if (!m) failed({ error: 'unknown' }, way, body); } else if (r && m && r.home) h.toast(S.e_home, 4000); else if (r && m && !r.same) hi(m); if (m || (r && r.error)) return; if (asked) return have(); try { const was = JSON.parse(store('mm-dead') || 'null'); if (was && !state) farewell(was); } catch (e) { store('mm-dead', null); }
     }
     // this browser was disconnected (dead: {at, why}) or its player is not there any more
-    async function gone(dead) { store('mm-home', null); state = ''; line = ''; hud(); await guest(); if (!dead) return; store('mm-dead', JSON.stringify({ at: dead.at, why: dead.why })); farewell(dead); }
+    async function gone(dead) { if (dead && dead.back) { close(); const m = await be(''); if (m) { fell(dead); return hud(); } dead = null; } store('mm-home', null); state = ''; line = ''; hud(); await guest(); if (!dead) return; store('mm-dead', JSON.stringify({ at: dead.at, why: dead.why })); farewell(dead); }
     // it says so every time the page is opened, until the person has closed this window or is back
     function farewell(dead) { have(); view = 'dead'; const t = box.querySelector('h2'); t.textContent = S.e_dead; t.after(p(say(dead.why === 'idle' ? 'e_dead_idle' : 'e_dead_p', { when: when(dead.at, true) }), 'err'), p(S.e_dead_back)); }
-    return { enter, open, close, lost: gone, tick: hud, story, changed, when };
+    // a visitor who came through the link of a problem: the line for their AI carries it, whenever they take it
+    const came = (o) => { if (!me() && !want) want = Object.assign({ at: Infinity }, o); };
+    return { enter, open, came, close, lost: gone, tick: hud, story, changed, when };
   };
 })();

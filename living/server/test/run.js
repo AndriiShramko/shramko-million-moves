@@ -14,6 +14,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await require('./fields.js').pure(test); await require('./finds.js').pure(test);
   await require('./mechanics.js').pure(test); await require('./mechanics.js').treasure(test);
   await require('./fly.js').pure(test);
+  await require('./problems.js').pure(test);
 
   await test('the check of the library stands alone with the files that GitHub copies for it', () => { // the list in ci.yml once missed a file that laws.js had begun to read, and every pull request would have failed
     const root = path.join(__dirname, '..', '..', '..'), yml = fs.readFileSync(path.join(root, '.github', 'workflows', 'ci.yml'), 'utf8'), lists = [/for f in ([^;]+); do/, /cp (living\/server\/check-library\.js [^"]+)"/].map((r) => { const m = r.exec(yml); assert(m, 'ci.yml has no list ' + r); return m[1].trim().split(/\s+/).map((f) => path.basename(f)); });
@@ -308,7 +309,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     const ru = w.get('ru'), bad = w.keys.filter((k) => ru[k] === undefined || w.check(k, ru[k]).error); assert(!bad.length, 'ru.json: ' + bad.slice(0, 5).map((k) => k + ' ' + (ru[k] === undefined ? 'missing' : w.check(k, ru[k]).error)).join('; '));
   });
   await test('the page has every word it asks for, in every language of the repository', async () => {
-    const dir = path.join(__dirname, '..', '..', 'client'), app = ['app.js', 'quiet.js', 'cards.js'].map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n'), said = [...new Set([...app.matchAll(/\b(?:say|line)\('([a-zA-Z_]+)'/g)].map((m) => m[1]))], src = fs.readFileSync(path.join(dir, 'words.js'), 'utf8'), vm = require('vm');
+    const dir = path.join(__dirname, '..', '..', 'client'), app = ['app.js', 'quiet.js', 'cards.js', 'problems.js'].map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n'), said = [...new Set([...app.matchAll(/\b(?:say|line)\('([a-zA-Z_]+)'/g)].map((m) => m[1]))], src = fs.readFileSync(path.join(dir, 'words.js'), 'utf8'), vm = require('vm');
     const asked = [...new Set([...app.matchAll(/\bS\.([a-zA-Z]+)(?:\.([a-zA-Z]+))?/g)].map((m) => m[1] + (['let'].includes(m[1]) && m[2] ? '.' + m[2] : '')))], calls = new Set([...app.matchAll(/\bS\.([a-zA-Z]+)\(/g)].map((m) => m[1]));
     const types = [...new Set(['world.js', 'server.js', 'lands.js', 'laws.js'].flatMap((f) => [...fs.readFileSync(path.join(__dirname, '..', f), 'utf8').matchAll(/\btype: '([a-z]+)'/g)].map((m) => m[1])))]; assert(asked.length > 30 && types.length > 5, 'the check reads nothing: ' + asked.length + ' ' + types.length);
     for (const code of fs.readdirSync(path.join(dir, 'lang')).map((f) => f.replace('.json', ''))) {
@@ -551,7 +552,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   });
   await test('a chat writes an idea down and gets both ways to GitHub, by address and by tool, for its own person only', async () => {
     const k = (await req('/api/world/join', { name: 'Ida' })).j.key, k2 = (await req('/api/world/join', { name: 'Otto' })).j.key, T = 'Boats between worlds', b = `/w/${k}`; await req(b + '/make', BENCH); assert(/no idea for the game itself yet/.test((await req(b + '/wish')).t)); assert.equal((await req(b + '/wish', 'no')).s, 400); assert.equal((await req(b + '/wish', '???? ????')).s, 400);
-    const d = await req(b + '/wish', T + '\nMy person wants to sail to a friend. Now a boat stops at the edge.'); assert(d.s === 200 && d.t.startsWith('DONE') && d.t.includes('idea 1') && /can not do this yet/.test(d.t), d.t); const n = (await req(b + '/next')).t; assert(n.includes(T) && n.includes(b + '/wish/1'), n);
+    const d = await req(b + '/wish', T + '\nMy person wants to sail to a friend. Now a boat stops at the edge.'); assert(d.s === 200 && d.t.startsWith('DONE') && d.t.includes('idea 1') && /can not do this yet/.test(d.t), d.t); assert(!/GitHub/.test((await req(b + '/next')).t), 'the answer to the wish spoke of GitHub a moment ago'); await req(b + '/make', BENCH); const n = (await req(b + '/next')).t; assert(n.includes(T) && n.includes(b + '/wish/1'), n);
     const g = (await req(b + '/wish/1')).t; assert(/WAY 1/.test(g) && /WAY 2/.test(g) && /Not under 13/.test(g) && /clear yes/.test(g) && g.includes('git switch -c idea-boats-between-worlds') && g.includes('CONTRIBUTING.md'), g.slice(0, 900)); const link = /https:\/\/github\.com\S*issues\/new\S*/.exec(g)[0], f = (await req(b + '/wish/1?file=1')).t; assert(!decodeURIComponent(link).includes(k) && !f.includes(k) && /sail to a friend/.test(f) && /idea 1 of player p\d+/.test(f), f);
     assert((await req(b + '/wish')).t.includes(T)); assert.equal((await req(b + '/wish/7')).s, 404); assert.equal((await req(`/w/${k2}/wish/1`)).s, 404, 'the idea of another player'); const row = fs.readFileSync(path.join(dir, 'wishes.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l)).find((r) => r.title === T); assert(row && row.n === 1 && /stops at the edge/.test(row.text));
     const tool = async (a) => (await req('/mcp/' + k2, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'wish', arguments: a } })).j.result.content[0].text; assert(/DONE/.test(await tool({ title: 'A second moon', text: 'Now there is one.' })) && /A second moon/.test(await tool({})) && /WAY 1/.test(await tool({ idea: 1 })) && /^NOT DONE/.test(await tool({ idea: 5 }))); assert((await req('/mcp/' + k2, { jsonrpc: '2.0', id: 2, method: 'tools/list' })).j.result.tools.some((t) => t.name === 'wish'));
@@ -586,7 +587,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await require('./fly.js').server(test, req);
   await require('./tell.js').server(test, req, { dir, base, fresh });
   await fresh(); await require('./mechanics.js').server(test, req, { dir }); await require('./mechanics.js').tried(test);
-  const logs = await Promise.all([require('./far.js')(test), require('./entry.js')(test), require('./story.js')(test), require('./after.js')(test), require('./fields.js').server(test), require('./finds.js').server(test)]); log += logs.join('\n');
+  const logs = await Promise.all([require('./far.js')(test), require('./entry.js')(test), require('./story.js')(test), require('./after.js')(test), require('./fields.js').server(test), require('./finds.js').server(test), require('./problems.js').server(test)]); log += logs.join('\n');
   srv.kill(); await sleep(300); fs.rmSync(dir, { recursive: true, force: true }); const errors = log.split('\n').filter((s) => /^(step|route|save|sweep|seed)/.test(s)); if (errors.length) { failed++; console.log('FAIL server log:', errors.slice(0, 5).join('\n')); }
   console.log(failed ? failed + ' FAILED' : 'all checks passed'); process.exit(failed ? 1 : 0);
 })();

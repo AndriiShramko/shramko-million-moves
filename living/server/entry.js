@@ -70,6 +70,11 @@ class Entry {
   cookie(req) { return this.A.site.read(req.headers.cookie); }
   // Safari and others forget a cookie by its date: a page that comes every day keeps it for ever
   renew(req, res, a) { const t = Date.now(); if ((this.fed.get(a) || 0) + DAY > t) return; this.fed.set(a, t); res.setHeader('Set-Cookie', this.A.site.set(this.cookie(req))); }
+  // This browser is put out, or leaves: the newest world that was open here before and whose key still lives opens again. Its name, or ''
+  fall(req, res) {
+    const A = this.A, l = A.site.past(req.headers.cookie), i = l.findIndex((k) => { const w = A.who(k, 'page'); return w && w.a && this.world().players.has(w.id); });
+    res.setHeader('Set-Cookie', [i < 0 ? A.site.clear() : A.site.set(l[i]), ...(l.length ? [A.site.keepPast(i < 0 ? [] : l.slice(i + 1))] : [])]); return i < 0 ? '' : this.world().players.get(A.who(l[i], 'page').id).name;
+  }
   // what the page shows about coming back
   about(p, w) { const A = this.A, v = A.ways(p.id), l = this.world().book(p.id).moves; return { own: l.size === undefined ? l.length : l.size, kept: v.kept, chat: v.last, news: A.fresh(p.id, w.a.id), passkeys: A.site.passkeys, old: w.a.kind === 'old' || undefined }; }
 
@@ -78,19 +83,21 @@ class Entry {
     const what = (/^\/api\/world\/entry\/([a-z]+)$/.exec(P) || [])[1]; if (!what) return false; const A = this.A, W = this.world(), no = (error, more, code) => { send(code || 400, Object.assign({ error }, more)); return true; }, yes = (o) => { send(200, o || { ok: true }); return true; };
     if (!post) return no('post', {}, 405); if (!A.site.ours(req.headers)) return no('origin', {}, 403); if (!this.limit('entry', ip, 600, 3600)) return no('slow', {}, 429); const b = await read(); if (!b || typeof b !== 'object') return no('broken');
     const cookie = this.cookie(req), have = A.who(cookie, 'page'), label = pageLabel(req.headers['user-agent']), o = { have, claim: cookie, label, sure: b.sure === true, ip }, nick = (id) => (W.players.get(id) || {}).name;
+    // what is left for the world that is open here now, when another one opens in its place
+    const left = (v) => ({ alone: !v.pages && !v.chats && !v.kept, kept: v.kept, chats: v.chats }), before = (id) => [cookie, ...A.site.past(req.headers.cookie)].filter((k, i, l) => { const w = l.indexOf(k) === i && A.who(k, 'page'); return w && w.a && w.id !== id; }).slice(0, 3);
     const come = (r) => {
-      if (r.error) return no(r.error, { name: r.id && nick(r.id), me: have && have.a ? nick(have.id) : undefined, alone: r.error === 'other' && have && have.a ? !Object.values(Object.assign(A.ways(have.id, have.a.id), { last: 0 })).some(Boolean) : undefined, at: r.at }, r.error === 'slow' ? 429 : 400);
-      this.brought(cookie, r.id); if (r.key) res.setHeader('Set-Cookie', A.site.set(r.key)); return yes({ ok: true, id: r.id, name: nick(r.id), same: r.same, home: r.home, handed: r.handed && r.handed.length ? r.handed.length : undefined, next: r.next, warn: r.warn, saved: r.saved || undefined });
+      if (r.error) return no(r.error, { name: r.id && nick(r.id), me: have && have.a ? nick(have.id) : undefined, ...(r.error === 'other' && have && have.a ? left(A.ways(have.id, have.a.id)) : {}), at: r.at }, r.error === 'slow' ? 429 : 400);
+      this.brought(cookie, r.id); if (r.key) { const l = before(r.id); res.setHeader('Set-Cookie', [A.site.set(r.key), ...(l.length || A.site.past(req.headers.cookie).length ? [A.site.keepPast(l)] : [])]); } return yes({ ok: true, id: r.id, name: nick(r.id), same: r.same, home: r.home, handed: r.handed && r.handed.length ? r.handed.length : undefined, next: r.next, warn: r.warn, saved: r.saved || undefined });
     };
     if (what === 'enter') return come(A.enter(b.code, o)); if (what === 'move') return come(A.move(b.key, o)); if (what === 'code') return come(A.codeIn(b.code, o)); if (what === 'ask') return A.site.passkeys ? yes(A.askOptions()) : no('nopass'); if (what === 'pass') return come(A.passIn(b, o));
-    if (what === 'leave') { if (have && have.a) A.cut(have.id, have.a.id, have.a.id); res.setHeader('Set-Cookie', A.site.clear()); return yes(); }
+    if (what === 'leave') { if (have && have.a) A.cut(have.id, have.a.id, have.a.id); return yes({ ok: true, back: this.fall(req, res) || undefined }); }
     // from here on only for a page that is somebody's
     const p = have && have.a && W.players.get(have.id), me = p && have.a.id; if (!p) return no(have ? 'dead' : 'unknown', {}, have ? 410 : 404);
     // what somebody earlier put into the bin stays there for them
     const mayEmpty = (e) => A.above(p.id, me, e.by) && A.above(p.id, me, e.maker);
     if (what === 'who') { const l = A.list(p.id, me), n = this.story.latest(p); return yes({ list: l.map((a) => Object.assign(a, { did: n[a.id] })), ways: A.ways(p.id), bin: this.bin.list(p.id).filter(mayEmpty).length, locked: this.bin.list(p.id).filter((e) => !mayEmpty(e)).length, passkeys: A.site.passkeys, friends: p.friends.map((id) => W.players.get(id)).filter(Boolean).map((e) => ({ id: e.id, name: e.name })) }); }
     if (what === 'unfriend') { this.story.acts.set(p, me, String(b.id || ''), { f: 0 }); return yes(); }
-    if (what === 'cut') { const news = A.fresh(p.id, me).map((a) => a.id), r = A.cut(p.id, me, String(b.id || '')); if (r.error) return no(r.error, { when: r.when }); if (r.left) res.setHeader('Set-Cookie', A.site.clear()); return yes({ ok: true, out: r.out.length, later: r.later, left: r.left, did: r.left ? undefined : this.did(p, me, r.out, b.not ? r.out.filter((x) => x === String(b.not) || news.includes(x)) : []) }); }
+    if (what === 'cut') { const news = A.fresh(p.id, me).map((a) => a.id), r = A.cut(p.id, me, String(b.id || '')); if (r.error) return no(r.error, { when: r.when }); const home = r.left ? this.fall(req, res) : ''; return yes({ ok: true, back: home || undefined, out: r.out.length, later: r.later, left: r.left, did: r.left ? undefined : this.did(p, me, r.out, b.not ? r.out.filter((x) => x === String(b.not) || news.includes(x)) : []) }); }
     // what changed, and back to a moment: first the plan, by names, then the deed
     if (what === 'story') return yes(this.story.page(p, me, Math.max(0, Math.floor(Number(b.skip)) || 0))); if (what === 'plan') { const r = this.story.plan(p, me, b); return r.passed ? no('passed', {}, 409) : yes(r.show); }
     // one thing that was built and taken away again, beside a "take back"

@@ -272,6 +272,13 @@ module.exports = async (test) => {
     const k = b.find((s) => /"Kucha"/.test(s)); assert(/^DONE/.test((await W(O.k, 'back/' + /^- (\d+)/.exec(k)[1], '')).t)); assert(await stands(O, 'Kucha')); say(/"Kucha"/.test(await next(O)), '1 brought back by the player it is a thing of the player');
     if (bad.length) console.log(bad.map((t) => '     wrong: ' + t).join('\n')); assert(!bad.length, bad.length + ' wrong sentences');
   });
+  await test('the last words: the very first thing that a stranger built is theirs like all the others, in the bin, in look and in next', async () => {
+    const bad = []; for (const [i, name] of ['Yefrosinya', 'Mitrofan', 'Agrafena'].entries()) {
+      const O = await born(name); await make(O.k, 'Svoy dom'); await go(10 * MIN); const page = await breakIn(O), thief = await line(page.b), l = ['Pervaya', 'Vtoraya', 'Tretya'].slice(0, 2 + i % 2); for (const n of l) await make(thief, n, '', ",say:'" + 'x'.repeat(100) + "'"); await go(MIN); const d = (await O.b.go('cut', { id: page.id, not: page.id })).j.did, t = await take(O, { n: d.n, who: d.who, mark: d.plan.mark }), mark = (s) => /made by somebody else in the name of your person/.test(s);
+      const b = (await binOf(O)).split('\n'); for (const n of l) if (!mark(b.find((s) => s.includes(`"${n}"`)) || '')) bad.push(`bin, ${n}: ${b.find((s) => s.includes(`"${n}"`))}`); await take(O, { b: t.b }); const k = (await W(O.k, 'look?all=1')).t.split('\n').filter((s) => /^- m\d+ /.test(s)); for (const n of l) if (!mark(k.find((s) => s.includes(`"${n}"`)) || '')) bad.push(`look, ${n}: ${(k.find((s) => s.includes(`"${n}"`)) || '').slice(0, 160)}`);
+      if (mark(k.find((s) => s.includes('"Svoy dom"')))) bad.push('the own house is not the own any more'); await W(O.k, 'next?again=1'); const n = (await W(O.k, 'next?again=1')).t; if (/Pervaya|Vtoraya|Tretya/.test(n)) bad.push('next: ' + n.split('\n').find((s) => /Pervaya|Vtoraya|Tretya/.test(s)).slice(0, 200));
+    } assert(!bad.length, bad.join('\n'));
+  });
   await test('the people who live here hide their treasures all at once, soon after a start: look tells what players did, not a dozen lines of that', async () => {
     const O = await born('Zinoviya'), theirs = async () => (await O.b.ask('/api/world/log')).j.filter((e) => String(e.p).startsWith('npc-') && e.type === 'hide'); await make(O.k, 'Kolodets'); for (let i = 0; (await theirs()).length < 12; i++) { assert(i < 120, 'nobody hid anything in a minute'); await sleep(500); }
     const l = (await W(O.k, 'look?all=1')).t.split('\n').filter((s) => / ago: /.test(s)); assert(l.some((s) => /"Zinoviya" made "Kolodets"/.test(s)), l.join('\n')); assert(!l.some((s) => / hid "/.test(s) && /Captain Sol|The Snail|Oskar|Mira|Vera/.test(s)), l.join("\n"));

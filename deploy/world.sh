@@ -32,6 +32,8 @@ cp -R "$SRC/../library" "$WORK/living/library"
 mkdir "$WORK/living/docs"
 cp "$SRC/../docs/mechanics.md" "$WORK/living/docs/mechanics.md"
 cp "$SRC/../.claude/skills/change-the-mechanics/SKILL.md" "$WORK/living/docs/change-the-mechanics.md"
+# the open folder of the problems of people: the game reads only the names of the files, to show the links
+cp -R "$SRC/../problems" "$WORK/living/problems"
 for f in enigma nl16; do [ -s "$WORK/living/server/facts/$f.json" ] || die "living/server/facts/$f.json is missing; nothing was uploaded"; done
 rm -rf "$WORK/living/server/data" "$WORK/living/server/test"
 find "$WORK/living" -name '*.log' -delete

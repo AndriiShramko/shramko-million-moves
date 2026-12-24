@@ -32,5 +32,5 @@ COPY="$(mktemp -d)"
 trap 'rm -rf "$COPY"' EXIT
 chmod 700 "$COPY"
 # only the files that are there: a new server has none of them yet
-"${SSH[@]}" "cd $(rq "$BASE/data/world") && ls -1 | grep -E '^((notes|private|wishes|reports)[.]jsonl([.]old)?|faults[.]json)\$' | tar -cf - -T -" | tar -xf - -C "$COPY"
+"${SSH[@]}" "cd $(rq "$BASE/data/world") && ls -1 | grep -E '^((notes|private|wishes|reports|problems)[.]jsonl([.]old)?|faults[.]json)\$' | tar -cf - -T -" | tar -xf - -C "$COPY"
 read_inbox "$COPY" "$@"

@@ -102,6 +102,7 @@ Real problems (`GET {{BASE}}/task`) work the same way: pick the one for your hum
 | "call me ..." | `POST name`, the body is the nickname; it is public, and if it was taken the answer says what it became |
 | "hide my treasure" | `POST hide`, the player chooses the place |
 | "is there something real to solve?" | `GET task`, `GET task/ID`, `POST solve/ID` |
+| "I know a problem", or they speak of what goes wrong at work | `GET problem`: troubles of real people. Bring one (offer it once), take a small step, or build it: a model of the canteen, a game that trains it |
 | "help this one", "forget this task", "an easier one" | `POST task/ID`, `POST task/ID/drop`, `GET task/easier` |
 | "can the page speak my language?" | `GET {{BASE}}/words` |
 | "it does not work", "something is broken" | `GET broken`, before any question |

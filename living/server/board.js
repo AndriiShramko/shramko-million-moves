@@ -1,0 +1,54 @@
+// The board of a problem as it stands in the world of the one who brought it: a notice board with a lamp, and beside it the one who has the trouble.
+// It is an ordinary move, written here instead of by an AI, with the field "problem" that says which card it shows. What is on it follows what
+// happens: nobody has looked yet, how many are at work, what came last, and the tower on top of it, that grows with the work: a floor with a
+// name for every step that is done, bars on the mast for those that are missing, so that one sees from afar how far it is. A solved one has all
+// its floors, with the names of all who took part, and the lamp shines, for good. The words were cleaned in problems.js and go in as
+// strings of JSON, so no word of a player can become a part of the program.
+'use strict';
+const WOOD = '#8a5a34', DARK = '#5d3a20', PAPER = '#fbf3dc', INK = '#2b2d42', COATS = ['#3a6fb0', '#b0563a', '#3a8f6b', '#8a5bb0', '#b08a2e', '#b03a6b'], FLAGS = ['#ff6b6b', '#ffd34d', '#4dc98f', '#5bb8ff', '#c78bff'], SKIN = ['#f0c9a8', '#d9a47a', '#8d5a3b'];
+const HEAD = { back: 'LOOKING FOR THE RIGHT WORDS', sleeping: 'RESTING. WHO WAKES IT UP?', known: 'KNOWN ALREADY', solved: 'SOLVED!', closed: 'CLOSED', hidden: 'THIS BOARD RESTS', open: 'WHO HELPS?' }, LAMP = { new: '#9fb4c8', open: '#ffd34d', solved: '#fff3a0' };
+// a title in at most three lines, cut between words
+function lines(s, n, max) { const out = ['']; for (const w of String(s || '').split(' ')) { const l = out[out.length - 1]; if (!l || l.length + 1 + w.length <= n) out[out.length - 1] = (l ? l + ' ' : '') + w.slice(0, 38); else out.push(w.slice(0, 38)); } if (out.length > max) { out.length = max; out[max - 1] = out[max - 1].slice(0, 34) + ' ...'; } return out; }
+const cut = (s, n) => (String(s).length > n ? String(s).slice(0, n - 4).trimEnd() + ' ...' : String(s));
+function look(v) {
+  const l = [[-3.3, 0, 0, .3, 5.2, .3, DARK], [3.3, 0, 0, .3, 5.2, .3, DARK], [0, 1.1, 0, 6.9, 3.9, .22, WOOD], [0, 5.05, 0, 7.4, .28, .9, DARK], [0, 1.35, .13, 6.4, 2.45, .05, PAPER]];
+  const head = v.state === 'new' ? (v.looks ? 'ONE HAS LOOKED AT IT. WHO ELSE?' : 'NOBODY HAS LOOKED AT IT YET') : HEAD[v.state] || 'WHO HELPS?', green = v.state === 'solved', rest = v.state === 'hidden'; l.push([0, 4, .14, 6.4, .85, .08, green ? '#2e8b57' : v.state === 'open' ? '#1d4fa0' : '#6b5b7a'], [0, 4.12, .2, 6, .6, .04, '#ffffff', 'words', head]);
+  if (v.state !== 'hidden') {
+    const t = lines(v.title, 26, 3), h = .6; t.forEach((s, i) => l.push([0, 3.1 - i * .62 - (3 - t.length) * .05, .18, 6, h - .06, .03, INK, 'words', s]));
+    const who = v.last && v.last.who ? v.last.who : 'Somebody', did = v.last ? { result: ' sent a result', step: ' added a step', solved: ' said: it helps', check: v.last.same ? ' tried it: the same' : ' tried it: not the same' }[v.last.k] : '', foot = v.working ? `${v.working} AT WORK ON IT NOW` : did ? cut(who, 38 - did.length) + did : 'YOUR AI CAN HELP HERE'; if (!green) l.push([0, 1.42, .18, 5.8, .34, .03, v.working ? '#c0392b' : '#7a5634', 'words', cut(foot, 40)]);
+  }
+  // a pinned note at each corner, so that it looks like a board that somebody uses
+  l.push([-2.95, 3.55, .18, .14, .14, .08, '#ff6b6b'], [2.95, 3.55, .18, .14, .14, .08, '#5bb8ff']); const lamp = LAMP[v.state] || '#c8c2b0'; const tall = rest ? 0 : v.tall || 0, F = .82, top = 5.33 + tall * F, on = ['new', 'open', 'solved'].includes(v.state) ? 'glow' : '';
+  if (tall) l.push([0, 5.33, -.1, .16, tall * F, .16, DARK]); for (let i = 0; i < tall; i++) { const y = 5.33 + i * F, w = 3.9 - i * .1, n = (v.floors || [])[i]; if (n === undefined) l.push([0, y + F - .1, -.1, 1.5, .08, .1, DARK]); else { l.push([0, y, -.1, w, F - .06, 1, green && !n ? '#ffd34d' : FLAGS[i % FLAGS.length], green ? 'glow' : '']); if (n) l.push([0, y + .11, .42, w - .3, .54, .04, PAPER, 'words', cut(n, 24)]); } }
+  l.push([0, top, -.1, green ? .8 : .5, green ? .8 : .5, green ? .8 : .5, lamp, on]);
+  // a small flag for everybody who found out what does not work, or half of the way
+  const names = rest ? [] : v.flags || []; names.slice(0, 8).forEach((n, i) => { const k = names.length, x = k > 1 ? -3.1 + 6.2 * i / (k - 1) : 1.6, y = 5.33 + (i % 2) * .55, c = FLAGS[i % FLAGS.length]; l.push([x, 5.3, -.2, .07, y - 4.2, .07, DARK], [x + .02, y + .5, -.2, 1.45, .5, .05, c, 'flap', cut(n, 24)]); });
+  if (green) { for (let i = 0; i < 9; i++) l.push([-3.2 + i * .8, 5.12 - Math.abs(Math.sin(i * 1.3)) * .12, .5, .18, .18, .18, FLAGS[i % 5], i % 2 ? 'blink' : 'glow']); l.push([-3.3, 0, .9, .7, .5, .7, '#4dc98f'], [-3.3, .5, .9, .4, .5, .4, '#ff9ecb'], [3.3, 0, .9, .7, .5, .7, '#4dc98f'], [3.3, .5, .9, .4, .5, .4, '#ffd34d'], [0, 1.4, .2, 5.6, .5, .03, '#2e8b57', 'words', 'THANK YOU, ALL OF YOU']); } return l;
+}
+function person(v) {
+  const n = Number(String(v.id).slice(1)) || 0, coat = COATS[n % COATS.length], skin = SKIN[n % 3], hair = ['#3b2a1c', '#c9973c', '#8a8f98', '#1f1f24'][n % 4], l = [[-.15, 0, 0, .2, .5, .24, '#2b2d42', 'step'], [.15, 0, 0, .2, .5, .24, '#2b2d42', 'step'], [0, .45, 0, .72, .9, .46, coat], [0, 1.35, 0, .44, .44, .42, skin], [0, 1.72, -.03, .5, .2, .48, hair], [0, 1.45, -.22, .48, .4, .1, hair], [-.1, 1.55, .22, .06, .07, .02, '#22242e'], [.1, 1.55, .22, .06, .07, .02, '#22242e'], [-.46, .62, .06, .16, .62, .2, coat]];
+  if (v.state === 'solved') l.push([.46, 1.1, .06, .16, .7, .2, coat], [.46, 1.75, .06, .18, .18, .18, skin], [0, 2.25, 0, .3, .3, .3, '#ff6b8b', 'bob']); else l.push([.46, .62, .16, .16, .3, .5, coat], [.46, .72, .5, .42, .52, .05, PAPER]); if (['new', 'open', 'back'].includes(v.state)) l.push([0, 2.1, 0, .8, .8, .1, '#ffd34d', 'words', '?']); return l;
+}
+// v: what the desk knows about it now; at: where it stands, counted from the middle of the world
+function board(v, at) {
+  const J = JSON.stringify, title = v.state === 'hidden' ? 'A board that rests' : cut(v.title, 52), rests = v.state === 'hidden', say = rests ? '' : v.state === 'solved' ? 'It is solved. Thank you!' : cut(v.own || 'Can somebody help me with this?', 140);
+  return `({
+  // The board of the problem ${v.id}. The game keeps it up to date as long as nobody changes it by hand.
+  name: ${J(rests ? title : 'Problem: ' + cut(v.title, 46))}, problem: ${J(v.id)},
+  things: {
+    board: { name: ${J(title)}, at: ${J([at[0], at[1]])}, look: ${J(look(v))} },${rests ? '' : `
+    asker: { name: ${J(cut(v.who, 38))}, at: ${J([at[0] + (at[0] > 6 ? -4.4 : 4.4), at[1] + 1.2])}, speed: 1, look: ${J(person(v))},
+      think(me, w, mem) {
+        const near = w.things.find((t) => t.person && dist(me, t) < 7);
+        if (near && !(mem.next > w.t)) { mem.next = w.t + 45; return { say: ${J(say)} }; }
+        return dist(me, { x: me.base[0], z: me.base[1] }) > .4 ? { go: me.base } : { face: 'south' };
+      } },`}
+  },
+})`;
+}
+// a free place for it in the world of p: in front if there is room, nothing is pushed aside
+function spot(W, p) {
+  const h = W.home(p), ok = (x, z) => { for (let a = -4; a <= 5; a++) for (let b = -1; b <= 2; b++) { const X = x + (x > 6 ? -a : a), Z = z + b; if (Math.abs(X) > 14 || Math.abs(Z) > 14 || (Math.abs(X) < 3 && Math.abs(Z) < 3) || !W.free(h[0] + X, h[1] + Z, 0)) return false; } return true; };
+  for (const z of [8, 6, 10, 4, 11, -5, -8, -11, 2, 0, -2]) for (const x of [-7, 7, 0, -9, 9, 4, -4]) if (ok(x, z)) return [x, z]; return [-7, 8];
+}
+module.exports = { board, spot, lines };
