@@ -54,6 +54,24 @@
       let m = off && off.has(null) ? REACH : Math.min(REACH, KART.inside(x, z) ? KART.earth(x, y, z) : y), at = null; const f = (l) => { for (const b of l) { if (off && off.has(b)) continue; const d = Space.to(b, x, y, z); if (d < m) { m = d; at = b; } } };
       const X = Math.floor(x / CELL), Y = Math.floor(y / CELL), Z = Math.floor(z / CELL); for (let j = Y - 1; j <= Y + 1; j++) for (let k = Z - 1; k <= Z + 1; k++) for (let i = X - 1; i <= X + 1; i++) { const l = this.cells.get(key(i, j, k)); if (l) f(l); } if (this.wide.size) f(this.wide); this.hit.b = at; return m;
     }
+    // the highest floor under a point that lies not more than `up` above it: { y, b }. b is the box, null is the bare earth
+    floor(x, y, z, up, out) {
+      out.y = 0; out.b = null; if (KART.inside(x, z)) { let h = y + up; for (let n = 0; n < 60; n++) { const d = KART.earth(x, h, z); if (d < .02) break; h -= Math.max(.05, d); if (h < -80) break; } out.y = h; }
+      const see = (b) => { const t = b.y + b.h; if (t > y + up || t <= out.y) return; const X = x - b.x, Z = z - b.z; if (Math.abs(X * b.c - Z * b.s) <= b.w && Math.abs(X * b.s + Z * b.c) <= b.d) { out.y = t; out.b = b; } };
+      const X = Math.floor(x / CELL), Z = Math.floor(z / CELL); for (let j = Math.floor((y + up) / CELL); j >= Math.floor(out.y / CELL) - 1; j--) { const l = this.cells.get(key(X, j, Z)); if (l) for (const b of l) see(b); if (out.b && out.b.y + out.b.h >= j * CELL) break; } for (const b of this.wide) see(b); return out;
+    }
+    // a disc on the ground against everything that stands between the heights y0 and y1: out.x, out.z is the way out of it, out.in: its middle is inside of something
+    wall(x, z, r, y0, y1, out) {
+      let X = x, Z = z, on = false; out.in = false; for (let g = 0; g < 4; g++) {
+        let best = 1e-6, bx = 0, bz = 0; const see = (b) => {
+          if (b.y - b.h >= y1 || b.y + b.h <= y0) return; const px = X - b.x, pz = Z - b.z, lx = px * b.c - pz * b.s, lz = px * b.s + pz * b.c, qx = Math.abs(lx) - b.w, qz = Math.abs(lz) - b.d; if (qx >= r || qz >= r) return; let nx, nz, k;
+          if (qx <= 0 && qz <= 0) { if (!g) out.in = true; if (qx > qz) { nx = lx < 0 ? -1 : 1; nz = 0; k = r - qx; } else { nx = 0; nz = lz < 0 ? -1 : 1; k = r - qz; } } else { const ax = Math.max(qx, 0), az = Math.max(qz, 0), l = Math.hypot(ax, az); if (l >= r) return; nx = ax / l * (lx < 0 ? -1 : 1); nz = az / l * (lz < 0 ? -1 : 1); k = r - l; }
+          if (k > best) { best = k; bx = (nx * b.c + nz * b.s) * k; bz = (-nx * b.s + nz * b.c) * k; }
+        };
+        const f = (v) => Math.floor(v / CELL); for (let j = f(y0); j <= f(y1); j++) for (let k = f(Z - r); k <= f(Z + r); k++) for (let i = f(X - r); i <= f(X + r); i++) { const l = this.cells.get(key(i, j, k)); if (l) for (const b of l) see(b); } for (const b of this.wide) see(b);
+        if (best <= 1e-6) break; on = true; X += bx; Z += bz;
+      } out.x = X - x; out.z = Z - z; return on;
+    }
     // which way is out of the nearest box
     normal(x, y, z) {
       const b = this.hit.b, n = this.hit; if (!b) { if (KART.inside(x, z)) return KART.slope(x, y, z, n); n.x = 0; n.y = 1; n.z = 0; return n; }

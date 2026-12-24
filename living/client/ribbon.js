@@ -67,16 +67,21 @@
   const car = (o) => Object.assign({ x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, vy: 0, w: 0, air: 0, on: null, i: -1, s: 0, lat: 0, fl: 0, hw: 4, sl: 0, k: 0, tx: 0, tz: -1, slide: 0, charge: 0, boost: 0, hit: 0, land: 0, out: false, up: 0, vu: 0 }, o), F0 = {}, F1 = {};
   // One step of dt seconds. u: gas 0..1, brake 0..1, steer -1..1, slide: the hand brake. ways: the main road first, then the branches. deep: how low the land is at a place.
   // One can never leave a road over its walls, so nobody ever gets stuck. Who falls comes to c.out and is put back by the page
+  // what wheels, a hull or an engine do with the speed and the direction in one step; where the ground is does not matter here (also roam.js)
+  function push(c, u, dt, C) {
+    const fx = Math.sin(c.yaw), fz = -Math.cos(c.yaw), rx = -fz, rz = fx; let f = c.vx * fx + c.vz * fz, r = c.vx * rx + c.vz * rz;
+    const top = C.top * (c.boost > 0 ? 1.19 : 1); let a = u.gas * C.acc * (c.boost > 0 ? 1.6 : 1) * (1 - f / (top * 1.04)); if (f > top) a = Math.min(a, (top - f) * 1.2); if (u.brake > 0) a = f > .6 ? a - C.brake * u.brake : -C.back * u.brake * (1 + f / C.back); if (!u.gas && !u.brake) a -= clamp(f, -1, 1) * 2.4;
+    a -= 9.8 * C.climb * c.sl * (fx * c.tx + fz * c.tz); f += a * dt;
+    // the hand brake: the back slides out, the bend gets tighter, and after a good slide the car shoots forward
+    const quick = Math.abs(f), was = c.slide; if (u.slide && quick > 8 && (c.slide || Math.abs(u.steer) > .15)) { c.slide = c.slide || Math.sign(u.steer); c.charge = Math.min(2.2, c.charge + dt * (.5 + Math.min(1, Math.abs(r) / 5))); } else { if (was) { if (c.charge > .7) c.boost = Math.max(c.boost, Math.min(1.5, c.charge * .75)); c.charge = 0; } c.slide = 0; }
+    const hold = c.slide ? C.slide : C.grip, bend = Math.min(C.turn, hold / Math.max(quick, 3)) * Math.min(1, quick / 3.5), steer = c.slide ? clamp(u.steer * .75 + c.slide * .42, -1.1, 1.1) : u.steer; c.w += (steer * bend * (f < -.5 ? -1 : 1) - c.w) * Math.min(1, dt * (c.slide ? 7 : 11)); c.yaw += c.w * dt;
+    // what is lost sideways goes forward for the most part: a bend does not eat the speed
+    const FX = Math.sin(c.yaw), FZ = -Math.cos(c.yaw), RX = -FZ, RZ = FX, vx = fx * f + rx * r, vz = fz * f + rz * r; f = vx * FX + vz * FZ; r = vx * RX + vz * RZ; const r1 = r * Math.exp(-dt * (c.slide ? 2.6 : 9)), back = Math.sign(f || 1) * Math.sqrt(f * f + (r * r - r1 * r1) * (c.slide ? .72 : .9)); c.vx = FX * back + RX * r1; c.vz = FZ * back + RZ * r1;
+  }
   function drive(c, u, dt, ways, C, deep) {
-    const fx = Math.sin(c.yaw), fz = -Math.cos(c.yaw), rx = -fz, rz = fx; let f = c.vx * fx + c.vz * fz, r = c.vx * rx + c.vz * rz; c.hit = 0; c.land = 0; if (c.boost > 0) c.boost = Math.max(0, c.boost - dt);
+    c.hit = 0; c.land = 0; if (c.boost > 0) c.boost = Math.max(0, c.boost - dt);
     if (!c.air) {
-      const top = C.top * (c.boost > 0 ? 1.19 : 1); let a = u.gas * C.acc * (c.boost > 0 ? 1.6 : 1) * (1 - f / (top * 1.04)); if (f > top) a = Math.min(a, (top - f) * 1.2); if (u.brake > 0) a = f > .6 ? a - C.brake * u.brake : -C.back * u.brake * (1 + f / C.back); if (!u.gas && !u.brake) a -= clamp(f, -1, 1) * 2.4;
-      a -= 9.8 * C.climb * c.sl * (fx * c.tx + fz * c.tz); f += a * dt;
-      // the hand brake: the back slides out, the bend gets tighter, and after a good slide the car shoots forward
-      const quick = Math.abs(f), was = c.slide; if (u.slide && quick > 8 && (c.slide || Math.abs(u.steer) > .15)) { c.slide = c.slide || Math.sign(u.steer); c.charge = Math.min(2.2, c.charge + dt * (.5 + Math.min(1, Math.abs(r) / 5))); } else { if (was) { if (c.charge > .7) c.boost = Math.max(c.boost, Math.min(1.5, c.charge * .75)); c.charge = 0; } c.slide = 0; }
-      const hold = c.slide ? C.slide : C.grip, bend = Math.min(C.turn, hold / Math.max(quick, 3)) * Math.min(1, quick / 3.5), steer = c.slide ? clamp(u.steer * .75 + c.slide * .42, -1.1, 1.1) : u.steer; c.w += (steer * bend * (f < -.5 ? -1 : 1) - c.w) * Math.min(1, dt * (c.slide ? 7 : 11)); c.yaw += c.w * dt;
-      // what is lost sideways goes forward for the most part: a bend does not eat the speed
-      const FX = Math.sin(c.yaw), FZ = -Math.cos(c.yaw), RX = -FZ, RZ = FX, vx = fx * f + rx * r, vz = fz * f + rz * r; f = vx * FX + vz * FZ; r = vx * RX + vz * RZ; const r1 = r * Math.exp(-dt * (c.slide ? 2.6 : 9)), back = Math.sign(f || 1) * Math.sqrt(f * f + (r * r - r1 * r1) * (c.slide ? .72 : .9)); c.vx = FX * back + RX * r1; c.vz = FZ * back + RZ * r1;
+      push(c, u, dt, C);
     } else { c.air += dt; c.w *= Math.exp(-dt * 2); c.yaw += (c.w + u.steer * .5) * dt; }
     c.x += c.vx * dt; c.z += c.vz * dt; if (c.air) { c.vy -= G * dt; c.y += c.vy * dt; }
     // which road is under the wheels: the one of the last step, or another one whose floor is here
@@ -144,6 +149,6 @@
     return { gas: brake ? 0 : clamp(Math.max(dead(h.pitch, .08), up > .06 ? up : 0), 0, 1), brake, steer: clamp(dead(h.roll, .08) + dead(h.yaw, .08), -1, 1), slide: Math.abs(h.yaw) > .8 && Math.abs(h.roll) > .5 ? 1 : 0 };
   }
 
-  const X = { Ribbon, pace, drive, car, speed, spot, share, join, gone, follow, passed, round, STEP, stand, back, step, press, keys, sticks, pack, unpack, CAR, robot, arrives, hash, TUNNEL, GAP, LEFT, RIGHT, CUT, CROSS };
+  const X = { Ribbon, pace, push, drive, car, speed, spot, share, join, gone, follow, passed, round, STEP, stand, back, step, press, keys, sticks, pack, unpack, CAR, robot, arrives, hash, TUNNEL, GAP, LEFT, RIGHT, CUT, CROSS };
   if (typeof module === 'object' && module.exports) module.exports = X; else root.MMRibbon = X;
 })(typeof window === 'undefined' ? globalThis : window);
