@@ -14,6 +14,8 @@ function pilot(x, me, o) { const p = x.fly.go(me, o); assert(p.k, JSON.stringify
   p.say = say; return p; }
 const simulator = () => { const w = { console, performance, navigator: {} }; w.window = w.self = w.globalThis = w; vm.createContext(w); vm.runInContext(fs.readFileSync(path.join(CLIENT, 'gsfpv.js'), 'utf8'), w); return w.GSFPV; };
 
+// the tracks that players made; the race track of everybody is always there (race.js)
+const listed = (x, ...a) => { const l = x.fly.list(...a); return { ...l, tracks: l.tracks.filter((e) => e.m !== 'karting') }; };
 async function pure(test) {
   await test('flying: a track is read from lists and from objects, gates face along the way, frames stop nobody', () => {
     const t = Track.read({ name: 'Ring', gates: [[0, 3, 10], [0, 3, 0], { x: 8, height: 4, z: 0, size: 99 }, ['x', 1, 2], null] }, [112, 144], text, local); assert.equal(t.name, 'Ring'); assert.equal(t.gates.length, 3); assert.deepEqual([t.gates[1].x, t.gates[1].y, t.gates[1].z], [112, 3, 144]); assert.equal(t.gates[2].size, 8);
@@ -29,7 +31,7 @@ async function pure(test) {
   });
   await test('flying: a move with a track stands in the world, and the chat hears about it', () => {
     const { w, fly } = sky(), A = w.join({ name: 'Anna' }), r = w.make(A, RING); assert(!r.error, r.error); assert.equal(r.notes.length, 0, r.notes.join()); assert.equal(r.move.track.gates.length, 4);
-    const [x, z] = w.home(A), l = fly.list(x, z, null); assert.equal(l.tracks.length, 1); assert.deepEqual([l.tracks[0].name, l.tracks[0].by, l.tracks[0].gates], ['Ring', 'Anna', 4]); assert.equal(l.tracks[0].x, x - 10);
+    const [x, z] = w.home(A), l = listed({ fly }, x, z, null); assert.equal(l.tracks.length, 1); assert.deepEqual([l.tracks[0].name, l.tracks[0].by, l.tracks[0].gates], ['Ring', 'Anna', 4]); assert.equal(l.tracks[0].x, x - 10);
   });
   await test('flying: a lap counts only through all gates, in their order and in the right direction', () => {
     const x = sky(), A = x.w.join({ name: 'Anna' }), B = x.w.join({ name: 'Boris' }); assert(!x.w.make(A, RING).error); const [hx, hz] = x.w.home(A), at = (a, z) => [hx + a, 3, hz + z], round = [at(-10, 8), at(-10, -8), at(-10, -13), at(10, -13), at(10, -8), at(10, 8), at(10, 13), at(-10, 13)];
@@ -37,14 +39,14 @@ async function pure(test) {
     p.to(at(-10, -8), at(-10, -13), at(10, -13), at(13, -10), at(13, 10), at(10, 13), at(-10, 13), at(-10, 6)); assert.equal(p.done.length, 1, 'gates that were left out count');
     const q = pilot(x, null); q.put(at(-10, 13)); q.to(...round.slice(0, 7)); q.put(at(-10, 40)); q.to(at(-10, 6)); assert.equal(q.done.length, 0, 'a jump far away does not end the lap'); assert.equal(q.r.lap[1], 1);
     const b = pilot(x, null); b.put(at(-10, -13)); b.to(at(-10, 13), at(10, 13), at(10, -13), at(-10, -13), at(-10, 13)); assert.equal(b.done.length, 0, 'a lap flown backwards counts');
-    x.c.t += 5000; const l = x.fly.list(hx, hz, null); assert.deepEqual(l.tracks[0].best, [['Boris', ms]], 'the table of the track: ' + JSON.stringify(l.tracks[0].best));
-    const id = l.tracks[0].m; const again = x.w.make(A, RING.replace("'Race'", "'Race two'"), { replace: id }); assert(!again.error, again.error); x.c.t += 5000; const l2 = x.fly.list(hx, hz, null); assert.equal(l2.tracks.length, 1); assert.deepEqual(l2.tracks[0].best, [['Boris', ms]], 'the same gates in a new move lost their times');
+    x.c.t += 5000; const l = listed(x, hx, hz, null); assert.deepEqual(l.tracks[0].best, [['Boris', ms]], 'the table of the track: ' + JSON.stringify(l.tracks[0].best));
+    const id = l.tracks[0].m; const again = x.w.make(A, RING.replace("'Race'", "'Race two'"), { replace: id }); assert(!again.error, again.error); x.c.t += 5000; const l2 = listed(x, hx, hz, null); assert.equal(l2.tracks.length, 1); assert.deepEqual(l2.tracks[0].best, [['Boris', ms]], 'the same gates in a new move lost their times');
   });
   await test('flying: a drone flies over every world, also a shut one; a track needs the own world or a permission', () => {
     const x = sky(), A = x.w.join({ name: 'Anna' }), B = x.w.join({ name: 'Boris' }); assert(!x.w.make(A, RING).error); const shut = x.w.make(A, "({name:'Shut',rules:{name:'Fort',let:{build:'nobody',hit:'nobody',take:'nobody',fly:'nobody',stairs:'nobody'}}})"); assert(!shut.error, shut.error); A.closed = [B.id]; assert(x.w.closed(A.id, B.id), 'Boris is not shut out');
-    const no = x.w.make(B, RING, { in: A.id }); assert(no.error, 'a track stands in a world where nobody may build'); assert.equal(x.fly.list(0, 0, null).tracks.length, 1);
+    const no = x.w.make(B, RING, { in: A.id }); assert(no.error, 'a track stands in a world where nobody may build'); assert.equal(listed(x, 0, 0, null).tracks.length, 1);
     const [hx, hz] = x.w.home(A), at = (a, z) => [hx + a, 3, hz + z], p = pilot(x, B); p.put([hx - 40, 3, hz + 13]); p.to(at(-10, 13), at(-10, -13), at(10, -13), at(10, 13), at(-10, 13), at(-10, 6)); assert.deepEqual(p.r.error, undefined); assert.equal(p.done.length, 1, 'a lap over a shut world does not count'); assert(Math.abs(p.at[0] - hx) < 16);
-    const C = x.w.join({ name: 'Clara' }), D = x.w.join({ name: 'David' }); assert(!x.w.make(C, "({name:'Open',rules:{name:'Park',let:{build:'all'}}})").error); const yes = x.w.make(D, RING, { in: C.id }); assert(!yes.error, yes.error); x.c.t += 5000; const [cx] = x.w.home(C), t = x.fly.list(0, 0, null).tracks.find((e) => e.by === 'David'); assert(t && t.x === cx - 10, 'the track does not stand in the world of the one who allowed it');
+    const C = x.w.join({ name: 'Clara' }), D = x.w.join({ name: 'David' }); assert(!x.w.make(C, "({name:'Open',rules:{name:'Park',let:{build:'all'}}})").error); const yes = x.w.make(D, RING, { in: C.id }); assert(!yes.error, yes.error); x.c.t += 5000; const [cx] = x.w.home(C), t = listed(x, 0, 0, null).tracks.find((e) => e.by === 'David'); assert(t && t.x === cx - 10, 'the track does not stand in the world of the one who allowed it');
   });
   await test('flying: coins are taken by flying through them, once, and come back later at another place', () => {
     const x = sky(), A = x.w.join({ name: 'Anna' }), k = 300 * 1024 + 300, mid = [300 * 32 + 16, 8, 300 * 32 + 16], p = pilot(x, A); p.put(mid); const list = x.fly.coins(k); assert(list.length >= 2, 'no coins over empty land'); const [s, kind, ...c] = list[0];
@@ -52,7 +54,7 @@ async function pure(test) {
     p.to([c[0], c[1] + .2, c[2] - 6]); assert(!p.got.slice(n).some((g) => g[0] === k && g[1] === s), 'the same coin was taken twice'); assert(!x.fly.coins(k).some((e) => e[0] === s)); x.c.t += BACK + 1000; const back = x.fly.coins(k).find((e) => e[0] === s); assert(back && String(back.slice(2)) !== String(c), 'the coin did not come back elsewhere');
     // who jumps or claims to be faster than any drone gets nothing
     const q = pilot(x, null), d = x.fly.coins(k)[0]; q.put([d[2], d[3], d[4] - 20]); q.say([x.c.t, d[2], d[3], d[4] + 20, 1]); q.say([x.c.t, d[2], d[3], d[4] - 20]); assert.equal(q.got.length, 0, 'a coin for a jump');
-    x.c.t += 5000; assert.deepEqual(x.fly.list(0, 0, A).sum, p.r.sum); assert.equal(x.fly.list(0, 0, null).top[0][0], 'Anna');
+    x.c.t += 5000; assert.deepEqual(listed(x, 0, 0, A).sum, p.r.sum); assert.equal(listed(x, 0, 0, null).top[0][0], 'Anna');
   });
   await test('flying: a coin never hangs inside a wall', () => {
     const x = sky(), A = x.w.join({ name: 'Anna' }), r = x.w.make(A, "({things:{hall:{at:[0,0],solid:true,look:[[0,0,0,20,12,20,'#888888'],[0,12,0,8,8,8,'#777777']]},pole:{count:20,look:[[0,0,0,.4,14,.4,'#555555']]}}})"); assert(!r.error, r.error); const [hx, hz] = x.w.home(A), k = (hz >> 5) * 1024 + (hx >> 5), g = x.fly.land(k);
@@ -72,7 +74,7 @@ async function pure(test) {
   });
   await test('flying: the list before a flight says whether the friend of a link is in the air, and says nothing more when they have landed', () => {
     const x = sky(), a = pilot(x, null), b = pilot(x, null); a.put([112, 5, 144]); b.put([120, 5, 144]);
-    const l = x.fly.list(96, 96, null, a.g).air; assert.deepEqual(l.map((e) => [e.id, e.mate]), [[a.id, 1], [b.id, undefined]], JSON.stringify(l)); x.fly.bye(a.k); assert(!x.fly.list(96, 96, null, a.g).air.some((e) => e.mate)); assert.equal(x.fly.list(96, 96, null).air[0].mate, undefined);
+    const l = listed(x, 96, 96, null, a.g).air; assert.deepEqual(l.map((e) => [e.id, e.mate]), [[a.id, 1], [b.id, undefined]], JSON.stringify(l)); x.fly.bye(a.k); assert(!listed(x, 96, 96, null, a.g).air.some((e) => e.mate)); assert.equal(listed(x, 96, 96, null).air[0].mate, undefined);
   });
   await test('flying: every name that the page takes from the simulator is there, and each drone takes off and hovers', () => {
     const G = simulator(); for (const f of ['radio.js', 'fly.js']) { const miss = [...new Set([...fs.readFileSync(path.join(CLIENT, f), 'utf8').matchAll(/(?<![\w.])G\.([A-Za-z_]\w*)/g)].map((m) => m[1]))].filter((n) => !(n in G)); assert.deepEqual(miss, [], f + ' uses names the simulator does not have'); }

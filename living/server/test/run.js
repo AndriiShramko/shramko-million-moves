@@ -13,6 +13,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await require('./tell.js').pure(test);
   await require('./mechanics.js').pure(test); await require('./mechanics.js').treasure(test);
   await require('./fly.js').pure(test);
+  await require('./race.js').pure(test);
   await require('./problems.js').pure(test);
 
   await test('the check of the library stands alone with the files that GitHub copies for it', () => { // the list in ci.yml once missed a file that laws.js had begun to read, and every pull request would have failed
@@ -635,7 +636,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   // an address may bring 15 new players an hour, and all checks come from one address: a fresh server counts from zero
   const fresh = async () => { srv.kill(); await sleep(500); await start(); };
   await fresh(); await require('./life.js')(test, req, base); await fresh();
-  await require('./fly.js').server(test, req);
+  await require('./fly.js').server(test, req); await require('./race.js').server(test, req);
   await require('./tell.js').server(test, req, { dir, base, fresh });
   await fresh(); await require('./mechanics.js').server(test, req, { dir }); await require('./mechanics.js').tried(test);
   const logs = await Promise.all([require('./far.js')(test), require('./entry.js')(test), require('./story.js')(test), require('./after.js')(test), require('./problems.js').server(test)]); log += logs.join('\n');

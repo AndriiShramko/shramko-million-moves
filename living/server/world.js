@@ -1,7 +1,7 @@
 // One living world. The server is the only judge: it keeps the secrets (where things are hidden) and moves everything by the same laws.
 // What people wrote runs only in cages (cage.js). This file never evaluates anybody's text.
 'use strict';
-const { L, clamp, num, color, lev, text, tune, looks, plan, pt, local, WALL } = require('./laws.js'), { HOW } = require('./track.js');
+const KART = require('../client/karting.js'), { L, clamp, num, color, lev, text, tune, looks, plan, pt, local, WALL } = require('./laws.js'), { HOW } = require('./track.js');
 const FACE = { south: 0, east: +(Math.PI / 2).toFixed(3), north: +Math.PI.toFixed(3), west: +(Math.PI * 1.5).toFixed(3) };
 const { Names, official, notOurs, A_PLAYER } = require('./bin.js'), { Cage } = require('./cage.js'), { Lands, rules } = require('./lands.js'), { Cells, Field, base, lvOf, ci, xOf, zOf, kOf, middle, plotXY, SIDE, W, H, N, LV } = require('./cells.js'), { Near, NOACT, NOTHING } = require('./near.js'), { View } = require('./view.js');
 const DT = L.DT, WIN = 512, LEG = 200, BUDGET = 36, AT = Symbol.for('mm.at'), d2 = (a, b, c, d) => Math.hypot(a - c, b - d), f1 = (v) => +v.toFixed(1);
@@ -202,7 +202,7 @@ class World {
   // a building with strength stands on this cell; what is free takes no ground from anybody
   hard1(s) { const q = s && this.units.get(s); return !!q && !q.T.soft; }
   hard(c) { return this.hard1(this.solidAt(c)); }
-  free(x, z, lv) { const c = ci(x, z, lv); return this.realAt(c) && !this.moatAt(c) && this.wallAt(c) <= 0 && !this.hard(c); }
+  free(x, z, lv) { const c = ci(x, z, lv); return !KART.inside(x, z) && this.realAt(c) && !this.moatAt(c) && this.wallAt(c) <= 0 && !this.hard(c); }
   place(m, T, p) {
     const h = this.ground(m), Y = this.reach(T), one = (q) => { if (!Array.isArray(q) || !Number.isFinite(Number(q[0])) || !Number.isFinite(Number(q[1]))) return null; const [x, z] = local([Number(q[0]), Number(q[1])], h); if (x !== Number(q[0]) || z !== Number(q[1])) m.abs = 1; return [h[0] + clamp(x, -Y[0], Y[0]), h[1] + clamp(z, -Y[1], Y[1]), lev(q[2], T.lv), h[0] + x, h[1] + z]; };
     const list = Array.isArray(T.at) && Array.isArray(T.at[0]) ? T.at.map(one).filter(Boolean) : null, at = list && list.length ? null : one(T.at), src = T.from && [...m.us].find((u) => u.T.kind === T.from);
@@ -275,7 +275,7 @@ class World {
 
   // ---------- moving ----------
   // what is free shuts no way: people and things walk through it, so a train runs through its station and a ball rolls over its table
-  pass(c, u) { const b = this.blk(c), k = kOf(c); if (!b) return c < N || middle(k); if ((c >= N && !b.real[k]) || (b.moat && b.moat[k]) || (b.wall && b.wall[k] > 0)) return false; const s = b.solid ? b.solid[k] : 0; if (!s || s === u.id) return true; const q = this.units.get(s); return !q || q.out > 0 || q.T.soft || (q.T.gate && this.friendly(u.p, q.p)); }
+  pass(c, u) { const b = this.blk(c), k = kOf(c); /* nobody walks over the race track; who stands there may leave */ if (KART.inside(xOf(c), zOf(c)) && !KART.inside(u.x, u.z)) return false; if (!b) return c < N || middle(k); if ((c >= N && !b.real[k]) || (b.moat && b.moat[k]) || (b.wall && b.wall[k] > 0)) return false; const s = b.solid ? b.solid[k] : 0; if (!s || s === u.id) return true; const q = this.units.get(s); return !q || q.out > 0 || q.T.soft || (q.T.gate && this.friendly(u.p, q.p)); }
   clear(u, x1, z1) { const l = d2(u.x, u.z, x1, z1), n = Math.ceil(l * 2); for (let i = 1; i <= n; i++) { const x = u.x + (x1 - u.x) * i / n, z = u.z + (z1 - u.z) * i / n; if (!this.pass(ci(x, z, u.lv), u)) return [Math.floor(x) + .5, Math.floor(z) + .5]; } return null; }
   // A* with a budget; ends at the closest reachable cell when the goal is shut off. It looks at a window of the land around the walker;
   // a way that is longer than a leg is walked leg by leg

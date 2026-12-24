@@ -92,9 +92,13 @@
 
   // ---------- how far somebody is ----------
   // g.far: metres since the line of the start, below zero before it, over all laps; g.top: the farthest so far. A place on a branch counts as its share of the main road.
-  // way: metres really gone since the last call. Whoever is suddenly much farther than that has left the road and come down on another part of it: that does not count
-  const share = (K, on, s) => (on === K.main ? s : on.from + (on.to - on.from) * clamp(s / on.len, 0, 1));
-  function follow(K, g, on, s, way) { const L = K.main.len, m = share(K, on, s); let d = (m - g.far) % L; if (d > L / 2) d -= L; if (d < -L / 2) d += L; if (d > way * 2.3 + 5) return false; g.far += d; if (g.far > g.top) g.top = g.far; return true; }
+  // g.way: metres really gone since the car was last on the road (gone adds them). Whoever is suddenly much farther than that has left the road and come down on another
+  // part of it: that does not count
+  const gone = (g, m) => { g.way = Math.min(40, (g.way || 0) + m); };
+  const share = (K, on, s) => { if (on === K.main) return s; const f = clamp(s / on.step, 0, on.n - 1.0001), i = Math.floor(f); return mix(on.map[i], on.map[i + 1], f - i); };
+  // a branch learns where it lies along the main road: at both ends, where it still runs beside it, exactly there, and in between evenly
+  function join(main, cut) { const o = {}, n = cut.n, m = (cut.map = new Float64Array(n)), see = (i) => { main.find(cut.x[i], cut.y[i], cut.z[i], -1, 0, o); return Math.abs(o.lat) < o.hw + 1 && Math.abs(o.y - cut.y[i]) < 2; }; let a = 0, b = n - 1; while (a < n - 1 && see(a)) m[a++] = o.s; while (b > a && see(b)) m[b--] = o.s; for (let i = a; i <= b; i++) m[i] = mix(m[a - 1], m[b + 1], (i - a + 1) / (b - a + 2)); cut.from = m[0]; cut.to = m[n - 1]; return cut; }
+  function follow(K, g, on, s) { const L = K.main.len, m = share(K, on, s); let d = (m - g.far) % L; if (d > L / 2) d -= L; if (d < -L / 2) d += L; if (d > (g.way || 0) * 3 + 5) return false; g.way = 0; g.far += d; if (g.far > g.top) g.top = g.far; return true; }
   // the last gate somebody has passed: its number counted over all laps, and its place in metres since the line
   const passed = (K, top) => { const L = K.main.len, lap = Math.max(0, Math.floor(top / L)), r = Math.max(0, top) - lap * L; let i = 0; while (i + 1 < K.gates.length && K.gates[i + 1] <= r) i++; return { n: lap * K.gates.length + i, far: lap * L + K.gates[i] }; };
 
@@ -111,6 +115,6 @@
   // when such a driver has come this far (metres since the line), in seconds since the start
   function arrives(R, P, level, seed, no, from, far) { let a = 0, b = 2 * far / Math.max(4, R.len / P.lap * level) + 30; const o = {}; for (let q = 0; q < 40; q++) { const m = (a + b) / 2; if (robot(R, P, level, seed, no, from, m, o).s < far) a = m; else b = m; } return b; }
 
-  const X = { Ribbon, pace, drive, car, speed, share, follow, passed, CAR, robot, arrives, hash, TUNNEL, GAP, LEFT, RIGHT, CUT };
+  const X = { Ribbon, pace, drive, car, speed, share, join, gone, follow, passed, CAR, robot, arrives, hash, TUNNEL, GAP, LEFT, RIGHT, CUT };
   if (typeof module === 'object' && module.exports) module.exports = X; else root.MMRibbon = X;
 })(typeof window === 'undefined' ? globalThis : window);

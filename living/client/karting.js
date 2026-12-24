@@ -21,7 +21,7 @@
     // round and down in the crater
     arc(BED.x, BED.z, bedR, BED.a0, BED.a1, (k, t) => bedY(t), 4.2, 0);
     // out of the crater into the rock, up a dark spiral with lights, to the straight again
-    const bend = 16.2; arc(2, 25 + bend, bend, 270, 225, () => -24, 4.3, (k) => (k > .55 ? TUNNEL : 0)); const x0 = 2 - bend * .7071, z0 = 25 + bend * .2929; line(x0, z0, -32.1, 52.4, 4, (k) => -24 + 4.6 * k, 4.4, TUNNEL);
+    const bend = 16.2; arc(2, 25 + bend, bend, 270, 225, () => -24, 4.3, (k) => (k > .3 ? TUNNEL : 0)); const x0 = 2 - bend * .7071, z0 = 25 + bend * .2929; line(x0, z0, -32.1, 52.4, 4, (k) => -24 + 4.6 * k, 4.4, TUNNEL);
     arc(-42, 42.5, 14, 45, 540, (k) => Math.min(0, -19.4 + 20.6 * k), 4.5, (k) => { const y = -19.4 + 20.6 * k; return y < -ROOF - .4 ? TUNNEL : y < -.15 ? CUT : 0; }); line(-56, 42.5, -56, 18, 3, () => 0, 5); return p;
   }
   // the short cut: a narrow plank without walls, from the bridge over the edge of the crater down to its road. Half the way, but who slips off it falls
@@ -30,9 +30,11 @@
   const move = (l) => l.map(([x, y, z, hw, fl]) => [x + CX, y, z + CZ, hw, fl]);
   let made = null; const road = () => made || (made = build());
   function build() {
-    const main = new Ribbon(move(layout()), true), cut = new Ribbon(move(ledge()), false, { soft: 3 }), o = {}, a = main.find(cut.x[0], cut.y[0], cut.z[0], -1, 0, o).s, b = main.find(cut.x[cut.n - 1], cut.y[cut.n - 1], cut.z[cut.n - 1], -1, 0, o).s; cut.from = a; cut.to = b;
+    const main = new Ribbon(move(layout()), true), cut = new Ribbon(move(ledge()), false, { soft: 3 }); W.join(main, cut);
+    // the dark part lies in one piece: its middle and half its length, so that it is found quickly
+    const dark = [...main.fl.keys()].filter((i) => main.fl[i] & (TUNNEL | CUT)), i0 = dark[0], i1 = dark[dark.length - 1];
     // the gates: places on the way that everybody has to pass in their order. The first is the start line; a car that falls comes back to the last one
-    const gates = [0]; for (let s = 70; s < main.len - 40; s += 70) gates.push(s); const K = { main, cut, ways: [main, cut], gates, slots: grid(), coins: [] }; K.coins = coins(K); K.pace = W.pace(main, W.CAR, { use: .55 }); K.best = W.pace(main, W.CAR, { use: 1, grip: W.CAR.slide, top: W.CAR.top * 1.19 }); return K;
+    const gates = [0]; for (let s = 70; s < main.len - 40; s += 70) gates.push(s); const K = { main, cut, ways: [main, cut], gates, slots: grid(), coins: [], dark: [(i0 + i1) >> 1, (i1 - i0) / 2 + 4] }; K.coins = coins(K); K.pace = W.pace(main, W.CAR, { use: .55 }); K.best = W.pace(main, W.CAR, { use: 1, grip: W.CAR.slide, top: W.CAR.top * 1.19 }); return K;
   }
   // where the cars stand before the start: two and two behind the line
   const GRID = 8, grid = () => Array.from({ length: GRID }, (_, i) => ({ back: 4 + i * 2.6, lat: i % 2 ? 2.1 : -2.1 }));
@@ -50,8 +52,8 @@
   }
   // how far it is from a place to the earth (below zero: inside it). Under the open sky that is the height over the ground, in the crater and in the tunnel their walls
   const F = {}; function earth(x, y, z) {
-    if (!inside(x, z, 2)) return y; const X = x - CX, Z = z - CZ, b = bowl(X, Z); let d = b === null ? y : y - b; if (b !== null && y < .5) { const dx = X - BED.x, dz = Z - BED.z, r = Math.hypot(dx, dz) || 1; for (const s of [.6, 1.4, 2.6, 4]) { const k = (r + s) / r, h = bowl(BED.x + dx * k, BED.z + dz * k); if ((h === null ? 0 : h) > y) { d = Math.min(d, s * .8); break; } } } if (y > 0 || d > .8) return d;
-    const K = road(); K.main.find(x, y, z, -1, 0, F); if (F.i < 0 || !(F.fl & (TUNNEL | CUT))) return d; const side = F.hw + .3 - Math.abs(F.lat), low = y - F.y, top = F.fl & TUNNEL ? F.y + ROOF - y : 9; return Math.max(d, Math.min(side, low, top));
+    if (!inside(x, z, 2)) return y; const X = x - CX, Z = z - CZ, b = bowl(X, Z); let d = b === null ? y : y - b; if (b !== null && y < .5) { const dx = X - BED.x, dz = Z - BED.z, r = Math.hypot(dx, dz) || 1; for (const s of [.6, 1.4, 2.6, 4]) { const k = (r + s) / r, h = bowl(BED.x + dx * k, BED.z + dz * k); if ((h === null ? 0 : h) > y) { d = Math.min(d, s * .8); break; } } } if (d > .8 || X > 6 || Z < 20) return d;
+    const K = road(), T = K.dark; K.main.find(x, y, z, T[0], T[1], F); if (F.i < 0 || !(F.fl & (TUNNEL | CUT))) return d; const side = F.hw + .3 - Math.abs(F.lat), low = y - F.y, top = F.fl & TUNNEL ? F.y + ROOF - y : 9; return Math.max(d, Math.min(side, low, top));
   }
   // the way out of the earth, for whoever hit it
   function slope(x, y, z, n) { const e = .06, d = earth(x, y, z), gx = earth(x + e, y, z) - d, gy = earth(x, y + e, z) - d, gz = earth(x, y, z + e) - d, l = Math.hypot(gx, gy, gz); if (l < 1e-6) { n.x = 0; n.y = 1; n.z = 0; } else { n.x = gx / l; n.y = gy / l; n.z = gz / l; } return n; }

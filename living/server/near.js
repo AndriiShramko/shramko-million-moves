@@ -10,6 +10,7 @@
 //     so nobody is robbed in sleep: the guards there see the thief. It ends there: a plot awake only through a thing wakes nothing more.
 //  4. time does not sleep: the worth of a treasure, day and night, broken walls, the wounded, an open treasure go on by the clock.
 'use strict';
+const KART = require('../client/karting.js');
 const { L, clamp } = require('./laws.js'), { plotXY, plotNo, SIDE, OLD, LV } = require('./cells.js');
 const NAP = 300, HELD = 600, CAGES = 150, DOOR = 4, d2 = (a, b, c, d) => Math.hypot(a - c, b - d), pk = (x, z) => ((z / 32) | 0) * SIDE + ((x / 32) | 0), FIELD = ['slow', 'hurt', 'heal', 'push', 'fear', 'calm', 'hide', 'show', 'muddle', 'fake', 'lift'];
 
@@ -31,8 +32,10 @@ const Near = {
 
   // ---------- plots ----------
   // the first free one, the nearest to the middle first: the old map, then shell after shell around it
+  // land that belongs to everybody and is given to nobody: the race track
+  kept(i, j) { return KART.kept(i, j); },
   freePlot(village) {
-    const take = (l) => { let best = -1, bd = 1e9; for (const n of l) { const [i, j] = plotXY(n), r = this.regs.get(j * SIDE + i); if (r && r.owner) continue; const d = d2(i * 32 + 16, j * 32 + 16, L.WELL[0], L.WELL[1]); if (d < bd) { bd = d; best = n; } } return best; }, V = (n) => { const [i, j] = plotXY(n); return i >= 2 && i <= 3 && j >= 2 && j <= 3; }, old = Array.from({ length: OLD * OLD }, (_, i) => i);
+    const take = (l) => { let best = -1, bd = 1e9; for (const n of l) { const [i, j] = plotXY(n), r = this.regs.get(j * SIDE + i); if ((r && r.owner) || this.kept(i, j)) continue; const d = d2(i * 32 + 16, j * 32 + 16, L.WELL[0], L.WELL[1]); if (d < bd) { bd = d; best = n; } } return best; }, V = (n) => { const [i, j] = plotXY(n); return i >= 2 && i <= 3 && j >= 2 && j <= 3; }, old = Array.from({ length: OLD * OLD }, (_, i) => i);
     if (village) { const n = take(old.filter(V)); if (n >= 0) return n; } if (this.low <= OLD) { const n = take(old.filter((i) => !V(i))); if (n >= 0) return n; }
     for (let s = Math.max(OLD, this.low); s < SIDE; s++) { const n = take(Array.from({ length: 2 * s + 1 }, (_, i) => s * s + i)); if (n >= 0) { this.low = s; return n; } } return -1;
   },

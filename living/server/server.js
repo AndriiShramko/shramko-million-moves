@@ -8,12 +8,12 @@ const access = require('./access.js'), { chatLabel } = access, { Bin, official, 
 const DATA = process.env.DATA_DIR || path.join(__dirname, 'data'), PORT = Number(process.env.PORT || 8091), PUBLIC = (process.env.PUBLIC_URL || 'http://localhost:' + PORT).replace(/\/$/, ''), REPO = 'https://github.com/AndriiShramko/shramko-million-moves';
 const CLIENT = process.env.CLIENT_DIR || path.join(__dirname, '..', 'client'), SEED = path.join(__dirname, '..', 'seed');
 const { Words } = require('./words.js'); const VOICE = { near: (a, b) => a === b || desk.P.home(a, b), old: (id) => { const p = W.players.get(id); return !!p && Date.now() - p.since >= 3 * 864e5; } }; let words = new Words(path.join(CLIENT, 'lang'), undefined, VOICE);
-const { Fame } = require('./fame.js'), { Path } = require('./path.js'), { Library, slug } = require('./library.js'), { Folder } = require('./folder.js'), { Kind } = require('./kind.js'), { Pick, HANDS } = require('./pick.js'), { Ideas } = require('./ideas.js'), { Fly } = require('./fly.js'), { Tell, version } = require('./tell.js'), { Desk, Problems, ACTS } = require('./desk.js'); let desk = null, tell = null, fame = null, way = null, lib = null, kind = null, picks = null; // set in begin(), when the world stands
+const { Fame } = require('./fame.js'), { Path } = require('./path.js'), { Library, slug } = require('./library.js'), { Folder } = require('./folder.js'), { Kind } = require('./kind.js'), { Pick, HANDS } = require('./pick.js'), { Ideas } = require('./ideas.js'), { Fly } = require('./fly.js'), { Race } = require('./race.js'), { Tell, version } = require('./tell.js'), { Desk, Problems, ACTS } = require('./desk.js'); let desk = null, tell = null, fame = null, way = null, lib = null, kind = null, picks = null; // set in begin(), when the world stands
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 // what a chat reads: play.md is short and comes first (the shell of a chat shows only the beginning of a long page), rules.md is how things are built, in two parts
 const Mechanics = require('./mechanics.js'); // what for what: the map of the game and how a change of it is thought through
 const PLAY = fs.readFileSync(path.join(__dirname, 'play.md'), 'utf8'), RULES = fs.readFileSync(path.join(__dirname, 'rules.md'), 'utf8').replace(/\r\n/g, '\n').split(/<<<PART \d>>>\n/);
-let W = null, db = null, bin = null, entry = null, fly = null, errors = 0, tasks = new Tasks(), stale = true;
+let W = null, db = null, bin = null, entry = null, fly = null, race = null, errors = 0, tasks = new Tasks(), stale = true;
 
 // ---------- limits: counters that forget ----------
 const buckets = new Map(); function limit(name, who, max, sec) { const k = name + '|' + who, now = Date.now(), b = buckets.get(k); if (!b || now > b.until) { if (buckets.size > 400000) buckets.clear(); buckets.set(k, { n: 1, until: now + sec * 1000 }); return true; } return ++b.n <= max; }
@@ -72,7 +72,7 @@ function begin() {
   desk.P = new Problems({ db, W: () => W, act: (id, o) => bin.act(id, o), home: (a, b) => { const x = W.players.get(a), y = W.players.get(b); return !!(x && y && fame.home(x, y)); }, hand: () => fame.hand || new Set(), tell: (id, o, e) => desk.letter(id, o, e), changed: (r) => desk.stale.add(r.id), files: (id, n) => folder.url(id, n), full: (id) => (picks.hands(id).length >= HANDS ? picks.full(id) : ''), limit, dir: DATA, base: PUBLIC,
     // told once each (problems.js, tidings): whatever else a checked result or a solved problem brings is called from here
     onChecked: (p, id, step, o) => desk.held(p, id, step, o), onSolved: (p, id, step, o) => desk.ended(p, id, step, o), onRight: (p, id, step, o) => desk.right(p, id, step, o) }); desk.P.load(); entry.problems = desk.P;
-  fly = new Fly({ world: () => W, db, limit }); fly.load(); admin(); fame.count();
+  fly = new Fly({ world: () => W, db, limit }); fly.load(); race = fly.race = new Race({ world: () => W, db, limit, fly }); race.load(); admin(); fame.count();
 }
 let broken = []; // moves that did not start this time are kept and tried again at the next start
 function load() {
@@ -408,12 +408,18 @@ async function route(req, res) {
   if (P.startsWith('/mcp') ? !limit('mcp', ip, 12000, 60) : !limit('all', ip, 12000, 60)) return send(res, 429, 'Too many requests. Wait a minute.');
   if (P === '/api/world/health') return send(res, 200, { ok: true, t: Math.round(W.t), players: [...W.players.values()].filter((p) => !p.npc && !p.guest).length, guests: [...W.players.values()].filter((p) => p.guest).length, things: W.units.size, moving: [...W.awake].reduce((n, r) => n + r.act.size, 0), moves: W.moves.size, worlds: W.laws.size, awake: W.awake.size, errors, msPerTick: +(W.cost.step / Math.max(1, W.tick)).toFixed(3), msMax: Math.round(W.cost.max || 0), msLate: late(), tick: W.tick, stepMs: Math.round(W.cost.step), save: Object.assign({ at: savedAt, file: db.end }, db.last), rss: Math.round(process.memoryUsage().rss / 1048576) });
   // a page tells where it looks (x, z) and how far it sees (r); it hears what moves there, and the numbers of the plots around: a number that has changed is a plot to ask for anew
-  if (P === '/api/world/live') { const v = W.view(par.get('x'), par.get('z'), par.get('r')), me = seen(entry.viewer(req, par.get('k'))); if (me) W.touch(me, 15); if (W.seen({ x: v.x, z: v.z, r: 20 }).every((g) => g.on) || limit('rouse', ip, 240, 60)) W.watch(v); const up = fly.byId.size ? fly.shown(v) : []; return send(res, 200, `{"run":"${W.runId}",${up.length ? `"fly":${JSON.stringify(up)},` : ''}` + W.frame(v, Number(par.get('since')) || 0, me).slice(1), 'application/json'); }
+  if (P === '/api/world/live') { const v = W.view(par.get('x'), par.get('z'), par.get('r')), me = seen(entry.viewer(req, par.get('k'))); if (me) W.touch(me, 15); if (W.seen({ x: v.x, z: v.z, r: 20 }).every((g) => g.on) || limit('rouse', ip, 240, 60)) W.watch(v); const up = fly.byId.size ? fly.shown(v) : [], cars = race.shown(v.x, v.z, v.r); return send(res, 200, `{"run":"${W.runId}",${up.length ? `"fly":${JSON.stringify(up)},` : ''}${cars ? `"race":${JSON.stringify(cars)},` : ''}` + W.frame(v, Number(par.get('since')) || 0, me).slice(1), 'application/json'); }
   // people who fly drones: a GET is the list of tracks and of who is in the air; a POST with go begins a flight, the others say where the drone was
   if (P === '/api/world/fly') {
     if (!post) return limit('flylist', ip, 600, 60) ? send(res, 200, fly.list(num(Number(par.get('x')), 96), num(Number(par.get('z')), 96), seen(entry.viewer(req, par.get('k'))), par.get('g'))) : send(res, 429, { error: 'slow down' });
     const b = json(await body(req, 8000)) || {}; if (b.go) { if (!A.site.ours(req.headers)) return send(res, 403, { error: 'origin' }); if (!limit('flygo', ip, 300, 3600)) return send(res, 429, { error: 'slow down' }); return send(res, 200, fly.go(seen(entry.viewer(req)), b)); }
     if (typeof b.k !== 'string' || !limit('fly', b.k.slice(0, 40), 1500, 60)) return send(res, 429, { error: 'slow down' }); return send(res, 200, b.bye ? fly.bye(b.k) : fly.tick(b));
+  }
+  // people who race cars: a GET is the table and the coins of the track; a POST with go sits down in a car, the others say where the car was
+  if (P === '/api/world/race') {
+    if (!post) { const c = race.course(par.get('c') || 'karting'); return !limit('racelist', ip, 600, 60) ? send(res, 429, { error: 'slow down' }) : c ? send(res, 200, { top: race.table(c), drivers: race.drivers.size }) : send(res, 404, { error: 'nothing' }); }
+    const b = json(await body(req, 12000)) || {}; if (b.go) { if (!A.site.ours(req.headers)) return send(res, 403, { error: 'origin' }); if (!limit('racego', ip, 300, 3600)) return send(res, 429, { error: 'slow down' }); return send(res, 200, race.go(seen(entry.viewer(req)), b)); }
+    if (typeof b.k !== 'string' || !limit('race', b.k.slice(0, 40), 1500, 60)) return send(res, 429, { error: 'slow down' }); return send(res, 200, b.bye ? race.bye(b.k) : race.tick(b));
   }
   // the plots around a point: all of them, or only those of the list l = plot:number of what the page has already,...
   if (P === '/api/world/map') { if (!limit('map', ip, 4000, 60)) return send(res, 429, 'Too many requests. Wait a minute.'); const l = par.get('l'); return send(res, 200, W.chart(W.view(par.get('x'), par.get('z'), par.get('r')), l === null ? null : new Map(l.split(',').slice(0, 80).map((s) => s.split(':').map(Number))), { run: W.runId, seq: W.seq, well: L.WELL, peace: L.PEACE, task: Object.assign({ who: 'npc-cooper' }, tasks.shown('cellar'), { view: undefined }) }), 'application/json'); }

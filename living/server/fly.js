@@ -2,19 +2,30 @@
 // where the drone was, and hears where the others are, which coins hang around and how the lap goes. Coins and laps are judged here,
 // from the way the drone really went. Flying changes nothing in anybody's world.
 'use strict';
-const crypto = require('crypto'), M = require('../client/solid.js'), { L, clamp } = require('./laws.js'), { SIDE } = require('./cells.js');
+const crypto = require('crypto'), M = require('../client/solid.js'), KART = require('../client/karting.js'), { L, clamp } = require('./laws.js'), { SIDE } = require('./cells.js');
 const VALUE = [1, 3, 10], KINDS = [0, 0, 0, 0, 0, 1, 1, 2], SLOTS = KINDS.length, BACK = 90000, GRAB = 1.5; // a coin comes back at another place after a minute and a half
 const FAST = 75, SEE = 260, AREA = 100, NEW = 8, GONE = 7000, MOST = 60, GROUP = 30, TOP = 10, CEIL = 170, LONG = 600000;
+// what coins that hang around can bring one person in a day, in the air and on the race track together: a robot that goes round all night wins nothing
+const CEILING = 1500, dayOf = (t) => Math.floor(t / 86400000);
 const f2 = (v) => +(+v).toFixed(2), id6 = () => crypto.randomBytes(5).toString('hex').slice(0, 8), CODE = /^[a-z0-9]{6,12}$/;
 // the times belong to the gates themselves: a move that is made again with the same track keeps its table
 const way = (sig) => crypto.createHash('sha256').update(sig).digest('hex').slice(0, 20);
 const DRONES = ['whoop', 'cine', 'five', 'race'];
 
+const ROUND = { id: 'karting', track: KART.track() };
+
 class Fly {
-  constructor({ world, db, now, limit }) { this.world = world; this.db = db; this.now = now || (() => Date.now()); this.limit = limit || (() => true); this.pilots = new Map(); this.byId = new Map(); this.turns = new Map(); this.lands = new Map(); this.sums = new Map(); this.laps = new Map(); this.seq = 0; this.guests = 0; this.listed = null; }
+  constructor({ world, db, now, limit }) { this.world = world; this.db = db; this.now = now || (() => Date.now()); this.limit = limit || (() => true); this.pilots = new Map(); this.byId = new Map(); this.turns = new Map(); this.lands = new Map(); this.sums = new Map(); this.days = new Map(); this.laps = new Map(); this.seq = 0; this.guests = 0; this.listed = null; }
   // what was kept on the disk: the coins of the players and the best laps
-  load() { if (!this.db) return; for (const k of this.db.keys('f:')) { const v = this.db.get(k); if (Array.isArray(v)) this.sums.set(k.slice(2), v.slice(0, 3).map((n) => Math.max(0, Math.round(+n || 0)))); } for (const k of this.db.keys('t:')) { const v = this.db.get(k); if (v && Array.isArray(v.top)) this.laps.set(k.slice(2), v); } }
+  load() { if (!this.db) return; for (const k of this.db.keys('f:')) { const v = this.db.get(k); if (Array.isArray(v)) { this.sums.set(k.slice(2), v.slice(0, 3).map((n) => Math.max(0, Math.round(+n || 0)))); if (v[3] === dayOf(this.now())) this.days.set(k.slice(2), [v[3], Math.max(0, +v[4] || 0)]); } } for (const k of this.db.keys('t:')) { const v = this.db.get(k); if (v && Array.isArray(v.top)) this.laps.set(k.slice(2), v); } }
   keep(kind, id, v) { if (this.db) this.db.put(kind + id, 0, () => JSON.stringify(v())); }
+
+  // ---------- the purse: one for the air and the race track ----------
+  purse(who) { let s = this.sums.get(who); if (!s) this.sums.set(who, s = [0, 0, 0]); return s; }
+  // a coin for a pilot or a driver. False: the day is full, the coin does not count
+  gain(P, kind) {
+    const d = dayOf(this.now()), a = P.who ? this.days : null; let e = a ? a.get(P.who) : P.day; if (!e || e[0] !== d) { e = [d, 0]; if (a) a.set(P.who, e); else P.day = e; } if (e[1] + VALUE[kind] > CEILING) return false; e[1] += VALUE[kind]; P.sum[kind]++; if (P.who) this.keep('f:', P.who, () => [...P.sum, ...e]); return true;
+  }
 
   // ---------- where the coins hang ----------
   // the ground of one plot: its boxes, made anew only when something was built there
@@ -22,9 +33,11 @@ class Fly {
     const W = this.world(), r = W.regs.get(k), cv = r ? r.cv : -1, old = this.lands.get(k); if (old && old.cv === cv) { this.lands.delete(k); this.lands.set(k, old); return old; }
     const i = k % SIDE, j = (k / SIDE) | 0, ox = i * L.PLOT, oz = j * L.PLOT, free = !r || (!r.owner && !r.moves.length); let d = null; if (r) try { d = JSON.parse('{' + W.heavy(r) + '}'); } catch (e) { d = null; }
     const boxes = M.plot(ox, oz, d, (n) => W.defs[n], free ? M.woods(i, j, false) : []), sp = new M.Space(); sp.put(k, boxes); let top = 0; for (const b of boxes) top = Math.max(top, b.y + b.h);
-    const g = { k, cv, ox, oz, sp, top, bare: free, coins: new Array(SLOTS).fill(undefined) }; this.lands.set(k, g); if (this.lands.size > 400) this.lands.delete(this.lands.keys().next().value); return g;
+    const g = { k, cv, ox, oz, sp, top, race: KART.kept(i, j), bare: free, coins: new Array(SLOTS).fill(undefined) }; this.lands.set(k, g); if (this.lands.size > 400) this.lands.delete(this.lands.keys().next().value); return g;
   }
   spot(g, s, n) {
+    // over the race track they hang where the coins of the cars are, a little higher
+    if (g.race) { const l = g.on || (g.on = KART.road().coins.filter((c) => c[0] >= g.ox && c[0] < g.ox + 32 && c[2] >= g.oz && c[2] < g.oz + 32)), c = s < 7 ? l[Math.floor(s * l.length / 7)] : null; return c && (l.length >= 7 || s < l.length) ? [c[0], f2(c[1] + .9), c[2]] : null; }
     const kind = KINDS[s], h = (q) => M.hash(g.k * SLOTS + s, n * 131 + q), at = (q, y) => [f2(g.ox + 1.5 + h(q) * 29), f2(y), f2(g.oz + 1.5 + h(q + 1) * 29)];
     // over empty land there are fewer: two low ones, one in the middle, and here and there a golden one high up
     if (g.bare && (s === 2 || s === 3 || s === 4 || s === 6 || (s === 7 && h(99) > .16))) return null;
@@ -35,13 +48,13 @@ class Fly {
   // the coins of a plot that can be taken now: [slot, kind, x, y, z]
   coins(k) { const g = this.land(k), o = []; for (let s = 0; s < SLOTS; s++) { const n = this.turn(k, s); if (n < 0) continue; let c = g.coins[s]; if (!c || c.n !== n) c = g.coins[s] = { n, at: this.spot(g, s, n) }; if (c.at) o.push([s, KINDS[s], ...c.at]); } return o; }
   sign(k) { const r = this.world().regs.get(k); let s = String(r ? r.cv : -1); for (let i = 0; i < SLOTS; i++) s += ',' + this.turn(k, i); return s; }
-  take(P, k, s) { const id = k * SLOTS + s, t = this.turns.get(id), n = (t ? t.n : 0) + 1; this.turns.delete(id); this.turns.set(id, { n, back: this.now() + BACK }); if (this.turns.size > 200000) this.turns.delete(this.turns.keys().next().value); const kind = KINDS[s]; P.sum[kind]++; P.trip[kind]++; if (P.who) this.keep('f:', P.who, () => P.sum); }
+  take(P, k, s) { const id = k * SLOTS + s, t = this.turns.get(id), n = (t ? t.n : 0) + 1; this.turns.delete(id); this.turns.set(id, { n, back: this.now() + BACK }); if (this.turns.size > 200000) this.turns.delete(this.turns.keys().next().value); const kind = KINDS[s]; if (this.gain(P, kind)) P.trip[kind]++; else P.full = 1; }
 
   // ---------- pilots ----------
   // me: the player of the world this page belongs to, or null: then the pilot has only a number
   go(me, o = {}) {
     this.sweep(); if (this.pilots.size >= 2000) return { error: 'full' }; const who = me && !me.guest ? me.id : '', key = crypto.randomBytes(12).toString('hex'), P = { key, id: ++this.seq, who, pid: me ? me.id : '', name: who ? me.name : '', no: who ? 0 : ++this.guests, color: me && me.color ? me.color : '#ffd23f', group: CODE.test(o.g || '') && this.mates(o.g).length < GROUP ? o.g : id6(), drone: DRONES.includes(o.d) ? o.d : 'five', armed: 0, at: null, q: [1, 0, 0, 0], v: [0, 0, 0], last: null, seen: this.now(), credit: 1500, mute: 0, has: new Map(), sum: [0, 0, 0], trip: [0, 0, 0], lap: null, asks: [], done: null, best: new Map() };
-    if (who) { const s = this.sums.get(who); if (s) P.sum = s; else this.sums.set(who, P.sum); } this.pilots.set(key, P); this.byId.set(P.id, P); return { k: key, id: P.id, g: P.group, name: P.name, no: P.no, sum: P.sum, air: this.air(P) };
+    if (who) P.sum = this.purse(who); this.pilots.set(key, P); this.byId.set(P.id, P); return { k: key, id: P.id, g: P.group, name: P.name, no: P.no, sum: P.sum, air: this.air(P) };
   }
   bye(key) { const P = this.pilots.get(key); if (P) { this.pilots.delete(key); this.byId.delete(P.id); } return { ok: true }; }
   sweep() { const t = this.now(); for (const P of this.pilots.values()) if (t - P.seen > GONE) this.bye(P.key); }
@@ -52,7 +65,7 @@ class Fly {
   // who is in the air: for the list from which one flies to somebody
   air(me) { const o = []; for (const P of this.pilots.values()) if (P.at && P !== me && !(me && this.apart(P, me))) { o.push({ id: P.id, name: P.name, no: P.no, color: P.color, x: Math.round(P.at[0]), z: Math.round(P.at[2]), y: Math.round(P.at[1]), mate: me && P.group === me.group ? 1 : undefined }); if (o.length >= 40) break; } return o; }
   // for those who only look at the world: the drones over the land they see
-  shown(v) { const o = [], t = this.now(); for (const P of this.pilots.values()) { if (!P.at || t - P.seen > 3000 || Math.abs(P.at[0] - v.x) > v.r || Math.abs(P.at[2] - v.z) > v.r) continue; o.push([...this.face(P), ...P.at, ...P.q, ...P.v]); if (o.length >= MOST) break; } return o; }
+  shown(v, me) { const o = [], t = this.now(); for (const P of this.pilots.values()) { if (!P.at || (me && this.apart(P, me)) || t - P.seen > 3000 || Math.abs(P.at[0] - v.x) > v.r || Math.abs(P.at[2] - v.z) > v.r) continue; o.push([...this.face(P), ...P.at, ...P.q, ...P.v]); if (o.length >= MOST) break; } return o; }
 
   // one message of a page: b.p are the points [ms of the page, x, y, z, 1 when the drone was put there anew]
   tick(b) {
@@ -61,10 +74,10 @@ class Fly {
     if (typeof b.g === 'string' && CODE.test(b.g) && b.g !== P.group && this.mates(b.g).length < GROUP) P.group = b.g;
     if (Number.isInteger(b.ask)) { const T = this.byId.get(b.ask); if (T && T !== P && !this.apart(P, T) && this.limit('flyask', P.id, 12, 60) && T.asks.length < 4) T.asks.push([P.id, P.name, P.no, P.group]); }
     const got = []; P.done = null; for (const e of Array.isArray(b.p) ? b.p.slice(0, 40) : []) this.point(P, e, t, got);
-    const r = { t, o: this.others(P), sum: P.sum, got, c: this.around(P) }; if (P.asks.length) { r.ask = P.asks; P.asks = []; } if (P.lap) r.lap = [P.lap.m, P.lap.i]; if (P.done) r.done = P.done; return r;
+    const r = { t, o: this.others(P), sum: P.sum, got, c: this.around(P) }; if (P.asks.length) { r.ask = P.asks; P.asks = []; } if (P.lap) r.lap = [P.lap.m, P.lap.i]; if (P.done) r.done = P.done; if (P.full) r.full = 1; if (this.race && P.at) { const s = this.race.shown(P.at[0], P.at[2], 150, P); if (s) r.race = s; } return r;
   }
   point(P, e, t, got) {
-    if (!Array.isArray(e) || e.length < 4 || !e.slice(0, 4).every((n) => Number.isFinite(n))) return; const a = P.last, b = [clamp(e[1], 1, L.W - 1), clamp(e[2], -2, CEIL + 30), clamp(e[3], 1, L.H - 1)], ms = e[0]; P.at = b.map(f2); P.last = { ms, at: b };
+    if (!Array.isArray(e) || e.length < 4 || !e.slice(0, 4).every((n) => Number.isFinite(n))) return; const a = P.last, b = [clamp(e[1], 1, L.W - 1), clamp(e[2], KART.inside(e[1], e[3]) ? -32 : -2, CEIL + 30), clamp(e[3], 1, L.H - 1)], ms = e[0]; P.at = b.map(f2); P.last = { ms, at: b };
     if (e[4] || !a) { P.mute = t + 500; if (!this.limit('flyjump', P.id, 40, 60)) P.mute = t + 5000; if (P.lap && e[4]) { const g = P.lap.gates[P.lap.i - 1]; if (!g || Math.hypot(b[0] - g.x, b[1] - g.y, b[2] - g.z) > 25) P.lap = null; } return; }
     const dt = ms - a.ms; if (!(dt > 0)) return; const far = Math.hypot(b[0] - a.at[0], b[1] - a.at[1], b[2] - a.at[2]);
     // nobody flies faster than a drone can, and the clock of the page does not run ahead of ours
@@ -76,9 +89,11 @@ class Fly {
   }
 
   // ---------- laps ----------
-  tracks(x, z) { const W = this.world(), o = [], i0 = Math.floor(x) >> 5, j0 = Math.floor(z) >> 5; for (let j = Math.max(0, j0 - 1); j <= Math.min(SIDE - 1, j0 + 1); j++) for (let i = Math.max(0, i0 - 1); i <= Math.min(SIDE - 1, i0 + 1); i++) { const r = W.regs.get(j * SIDE + i); if (r) for (const m of r.moves) if (m.track) o.push(m); } return o; }
+  // the race track of everybody is a track for drones as well
+  track(id) { return id === ROUND.id ? ROUND : this.world().moves.get(id); }
+  tracks(x, z) { const W = this.world(), o = KART.inside(x, z, 20) ? [ROUND] : [], i0 = Math.floor(x) >> 5, j0 = Math.floor(z) >> 5; for (let j = Math.max(0, j0 - 1); j <= Math.min(SIDE - 1, j0 + 1); j++) for (let i = Math.max(0, i0 - 1); i <= Math.min(SIDE - 1, i0 + 1); i++) { const r = W.regs.get(j * SIDE + i); if (r) for (const m of r.moves) if (m.track) o.push(m); } return o; }
   gates(P, a, b) {
-    const near = this.tracks(b.at[0], b.at[2]); if (P.lap) { const m = this.world().moves.get(P.lap.m); if (!m || !m.track || m.track.sig !== P.lap.sig || b.ms - P.lap.t0 > LONG) P.lap = null; }
+    const near = this.tracks(b.at[0], b.at[2]); if (P.lap) { const m = this.track(P.lap.m); if (!m || !m.track || m.track.sig !== P.lap.sig || b.ms - P.lap.t0 > LONG) P.lap = null; }
     for (let g = 0, from = -1; g < 6; g++) {
       // the first gate that this piece of the way goes through after the one before
       let k = 2, m = null, i = -1; const look = (mv, n) => { const h = M.through(mv.track.gates[n], a.at, b.at, .15); if (h >= 0 && h > from && h < k) { k = h; m = mv; i = n; } };
@@ -109,7 +124,7 @@ class Fly {
   list(x, z, me, g) {
     const W = this.world(), t = this.now(); this.sweep(); if (!this.listed || t - this.listed.at > 4000) { const tr = []; for (const m of W.moves.values()) if (m.track) { const p = W.players.get(m.p), h = W.players.get(m.in || m.p), g = m.track.gates[0]; if (p && h) tr.push({ m: m.id, name: m.track.name, by: p.name, n: h.plot + 1, x: g.x, y: g.y, z: g.z, turn: g.turn, gates: m.track.gates.length, way: m.track.way, best: this.best(m.track.sig).slice(0, 3).map((e) => [e[1], e[2]]) }); }
       const top = [...this.sums].map(([p, s]) => [p, s[0] * VALUE[0] + s[1] * VALUE[1] + s[2] * VALUE[2]]).filter((e) => e[1] > 0 && W.players.has(e[0])).sort((a, b) => b[1] - a[1]).slice(0, TOP).map(([p, n]) => [W.players.get(p).name, n]); this.listed = { at: t, tr, top }; }
-    const far = (e) => Math.hypot(e.x - x, e.z - z); return { air: this.air(me || g ? { pid: me ? me.id : '', group: CODE.test(g || '') ? g : null } : null), top: this.listed.top, tracks: [...this.listed.tr].sort((a, b) => far(a) - far(b)).slice(0, 30), sum: me && !me.guest ? this.sums.get(me.id) || [0, 0, 0] : undefined };
+    const far = (e) => Math.hypot(e.x - x, e.z - z), g0 = ROUND.track.gates[0], all = [{ m: ROUND.id, name: ROUND.track.name, by: '', n: 0, x: g0.x, y: g0.y, z: g0.z, turn: g0.turn, gates: ROUND.track.gates.length, way: ROUND.track.way, best: this.best(ROUND.track.sig).slice(0, 3).map((e) => [e[1], e[2]]) }, ...this.listed.tr]; return { air: this.air(me || g ? { pid: me ? me.id : '', group: CODE.test(g || '') ? g : null } : null), top: this.listed.top, tracks: all.sort((a, b) => far(a) - far(b)).slice(0, 30), sum: me && !me.guest ? this.sums.get(me.id) || [0, 0, 0] : undefined };
   }
 }
-module.exports = { Fly, VALUE, BACK };
+module.exports = { Fly, VALUE, BACK, CEILING };
