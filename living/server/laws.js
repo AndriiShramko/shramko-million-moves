@@ -21,6 +21,8 @@ const HEX = /^#[0-9a-f]{6}$/i, color = (c, d) => (typeof c === 'string' && HEX.t
 // tag letters and selectors in which a whole hidden sentence fits (0xe0000 and on). 0xfe0f stays: emoji need it
 const ODD = [[0, 31], [127, 159], [0xad, 0xad], [0x34f, 0x34f], [0x61c, 0x61c], [0x115f, 0x1160], [0x17b4, 0x17b5], [0x180b, 0x180f], [0x200b, 0x200f], [0x2028, 0x202e], [0x2060, 0x206f], [0x3164, 0x3164], [0xfe00, 0xfe0e], [0xfeff, 0xfeff], [0xffa0, 0xffa0], [0xfff0, 0xfffb], [0xe0000, 0xe0fff]];
 const SOFT = String.fromCharCode(0xad), odd = (c) => ODD.some((r) => c >= r[0] && c <= r[1]);
+// does a text that has to stay as it is, code or a page, hold such a sign? Tab and line breaks are fine there
+const unseen = (s) => [...String(s)].some((c) => c !== '\n' && c !== '\r' && c !== '\t' && odd(c.codePointAt(0)));
 const BAD = new Set('<>`$' + String.fromCharCode(92) + '{}[]|');
 // keep: signs that may stay in this one text (a note for the makers may hold a line of code)
 const text = (s, n, keep) => [...String(s === undefined || s === null ? '' : s).slice(0, 4000)].map((c) => (odd(c.codePointAt(0)) ? (c === SOFT ? '' : ' ') : BAD.has(c) && !(typeof keep === 'string' && keep.includes(c)) ? '' : c)).join('').replace(/(?:https?:|www[.])[^ ]*/gi, '(link)').replace(/ +/g, ' ').trim().slice(0, n);
@@ -89,4 +91,4 @@ function plan(move, force, home) {
   if ((Array.isArray(move.build) ? move.build : []).some((b) => b && b.far === 1)) notes.push('what you laid past the edge of the world was left out: a world is 29 by 29 steps (-14 to 14 from its middle), and the road of 3 steps between two worlds stays free. Only floors above or below the ground go over it, from -16 to 15: there they meet the floor of a neighbour, who lays the other half');
   return { types, builds, track, cost: +sum().toFixed(1), asked: +asked.toFixed(1), notes, abs: (Array.isArray(move.build) ? move.build : []).some((b) => b && b.abs) };
 }
-module.exports = { L, clamp, num, color, lev, text, tune, looks, norm, price, teeth, weigh, plan, cells, pt, local, WALL, COST };
+module.exports = { L, clamp, num, color, lev, text, unseen, tune, looks, norm, price, teeth, weigh, plan, cells, pt, local, WALL, COST };

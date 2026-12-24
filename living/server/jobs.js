@@ -9,7 +9,7 @@ const { DIR } = require('./check-problems.js'), { readKnown } = require('./tell.
 const HARD = ['easy', 'middle', 'hard'], STATES = ['open', 'repaired', 'stays'], KINDS = ['wish', 'world', 'check'], TIME = { easy: 15, middle: 60, hard: 180 };
 const FIELDS = ['id', 'kind', 'title', 'what', 'first', 'done', 'who', 'judge', 'source', 'licence', 'looked', 'where', 'hard', 'minutes', 'likes', 'said', 'state', 'when', 'by', 'player', 'pr', 'why', 'issue', 'size'];
 const REF = /^(known|job|task)\/([a-z0-9][a-z0-9-]{0,39})$|^(problem)\/(r\d{1,9})$/, MARK = /<!-- smm:((?:known|job|task)\/[a-z0-9][a-z0-9-]{0,39}|problem\/r\d{1,9}) -->/g;
-const HIDDEN = /[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/, ADDRESS = /https?:|www\.|@|\/w\/|\b\d{1,3}(?:\.\d{1,3}){3}\b/, day = (s) => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s) && !Number.isNaN(Date.parse(s));
+const { unseen } = require('./laws.js'), HIDDEN = { test: (s) => unseen(s) || /[\t\r\n]/.test(s) }, ADDRESS = /https?:|www\.|@|\/w\/|\b\d{1,3}(?:\.\d{1,3}){3}\b/, day = (s) => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s) && !Number.isNaN(Date.parse(s));
 const SAID = ['title', 'what', 'first', 'done'], LONG = { title: 100, what: 700, first: 400, done: 300, who: 100, licence: 80, by: 40, why: 400 };
 
 function textFault(o, k, must, at = k) { const v = o[k]; if (v === undefined && !must) return ''; if (typeof v !== 'string' || !v.trim() || v.length > LONG[k]) return `${at}: a text of at most ${LONG[k]} signs`; return HIDDEN.test(v) ? `${at}: one line, no hidden signs` : ADDRESS.test(v) ? `${at}: no addresses in it, they stand in source` : ''; }
