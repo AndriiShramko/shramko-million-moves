@@ -131,8 +131,8 @@ Give one back, only when nothing stands on it: POST ${at}/field/2/back, ${F.back
   }
   told(p, f, quiet) { const m = this.W().mid(p, f.id); if (!quiet) this.mark(p); this.W().news('field', { p: p.id, who: p.name, no: f.no, gift: f.gift, x: m[0], z: m[1] }); const h = this.W().home(p), d = [m[0] - h[0], m[1] - h[1]], by = this.W().joins(p, f); return `THE WORLD OF YOUR PERSON HAS GROWN: field ${f.no}, middle ${m.join(',')} (${d.join(',')} counted from the middle of the home), 29 by 29 steps with all its levels above and below, and it is empty. ${by ? 'It lies side by side with their land: that is one ground, and one move may go over the border and the road between.' : 'No plot beside their land was free, so it is the nearest free one and lies apart.'}`; }
   // the first real step of a player: a checked answer, or a result on a problem of people that somebody else has checked. Once for each player. '' when there is nothing to give
-  step(p, why) {
-    const W = this.W(); if (!p || p.gifted || p.guest || p.npc) return ''; const f = W.grow(p, { gift: 1 }); if (!f) return ''; p.gifted = Date.now(); return `\n${this.told(p, f)} It is a gift for their first real step${why ? ` (${why})` : ''}, and it stays theirs. Tell them this first, with joy, and ask ONE thing: what shall stand there? They can go and look: do [{"field":${f.no}}], and build with make?field=${f.no}.`;
+  step(p, why, asks) {
+    const W = this.W(); if (!p || p.gifted || p.guest || p.npc) return ''; const f = W.grow(p, { gift: 1 }); if (!f) return ''; p.gifted = Date.now(); return `\n${this.told(p, f)} It is a gift for their first real step${why ? ` (${why})` : ''}, and it stays theirs. Tell them this first, with joy${asks ? '.' : ', and ask ONE thing: what shall stand there?'} They can go and look: do [{"field":${f.no}}], and build with make?field=${f.no}.`;
   }
   // whoever took that step before there were fields gets theirs when they come back
   late(p) { return p.gifted || !(this.best(p) >= L.FIELD.step) ? '' : this.step(p, 'they took it some time ago, before a world could grow').trim(); }

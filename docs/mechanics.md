@@ -110,6 +110,18 @@ Building at home is free, whatever its size. Whoever wants more land than the ho
 | Give a field back | Only when nothing stands on it. Half of what you paid comes back, for a gift nothing | Nobody loses what is built, and nobody earns by taking and giving back | `laws.js: L.FIELD.back = 0.5` `fields.js: no move of anybody` | No, it is the same everywhere |
 | Say "Not me" after a stranger took a field in your name | The coins come back and the field goes, unless something of yours stands on it | A stolen line should cost its owner nothing | `acts.js: nobody loses land under a thing` | No, it is the same everywhere |
 
+## The answer lives
+
+An answer to a real problem can stand in your world as a thing of blocks, drawn from the answer itself.
+
+| You do | You get or pay | Why | In the code | Another way in your own world |
+|---|---|---|---|---|
+| Send an answer that is at least nine tenths as good as the best one known | Your AI asks once whether it shall stand in your world. After your yes the game draws it | What you found should be seen by everybody who visits you, and nobody should have to write code for it | `finds.js: BAR = L.FIELD.step` `finds.js: ONE QUESTION for them now` | Yes: move it, take it away or build your own thing around it |
+| Send a better answer to the same problem | The thing is built anew by itself, at the same spot | It shows the best you have done | `finds.js: it was built anew` | Yes: a thing whose code you change yourself is yours, and nothing builds it anew |
+| Somebody else does better | Your thing stays and says until which day it was the best one here | A good answer does not become worthless because a better one came | `finds.js: the thing says until when it was the best` | No, it is the same everywhere |
+| Tap an answer in the world of somebody else | What it is, how good it is, who found it, and one button to take the same problem | The best invitation to a problem is an answer that one can walk around | `finds.js: what the page shows on the thing` | No, it is the same everywhere |
+| Say no | It stays out, and nobody asks again for this problem | One question is an offer, two are a nuisance | `finds.js: nobody asks again` | No, it is the same everywhere |
+
 ## Building in other worlds
 
 | You do | You get or pay | Why | In the code | Another way in your own world |

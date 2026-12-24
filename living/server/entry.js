@@ -12,7 +12,7 @@ class Entry {
   constructor(o) { Object.assign(this, o); this.fed = new WeakMap(); this.story = new Story(this); if (this.bin) this.bin.came = (id) => Math.max(0, ...this.A.hands(id, '').map((h) => h.came || 0)); }
 
   // ---------- the bin: what a change takes away is kept first ----------
-  row(m) { return JSON.parse(JSON.stringify({ id: m.id, ord: m.ord, p: m.p, in: m.in || undefined, fd: m.fd || undefined, on: m.on, code: m.code, words: m.words, at: m.at, rev: m.rev || 1, cut: m.cut, tints: m.tints && m.tints.length ? m.tints : undefined, use: m.use, by: m.by, name: m.name, law: !m.in && m.rules ? m.rules.let.build : null, may: !m.in && m.rules ? { hit: m.rules.let.hit, take: m.rules.let.take } : undefined })); }
+  row(m) { return JSON.parse(JSON.stringify({ id: m.id, ord: m.ord, p: m.p, in: m.in || undefined, fd: m.fd || undefined, on: m.on, code: m.code, words: m.words, at: m.at, rev: m.rev || 1, cut: m.cut, tints: m.tints && m.tints.length ? m.tints : undefined, use: m.use, find: m.find, by: m.by, name: m.name, law: !m.in && m.rules ? m.rules.let.build : null, may: !m.in && m.rules ? { hit: m.rules.let.hit, take: m.rules.let.take } : undefined })); }
   // the state of a move before the access by changes it, or null when the bin has no room for it: then the change must not happen
   before(p, by, m) { return this.bin.room(p.id, by, m) ? this.row(m) : null; }
   after(p, by, why, row, o) { return this.bin.put(p.id, Object.assign({ why, by, row }, o)); }
@@ -31,8 +31,8 @@ class Entry {
     const was = live && this.row(live), rev = this.bin.rev(p.id, row.ord, live && live.rev), o = { words: row.words, in: row.in, fd: row.fd && W.acres.has(row.fd) ? row.fd : '', on: row.on, cut: row.cut, tints: row.tints, quiet: !!undo, built: (!!undo && (!row.in || !!undo.host)) || undefined }, same = live && live.id === row.id;
     // its number comes back too, so that what it draws by chance is what it was. A move can not take the place of itself: it goes first
     if (same) W.remove(live.id, true); let r = W.make(owner, row.code, Object.assign({ id: row.id }, live && !same ? { replace: live.id } : { ord: row.ord }, o));
-    if (r.error) { if (same) { const b = W.make(owner, was.code, { id: was.id, ord: was.ord, words: was.words, in: was.in, fd: was.fd || '', on: was.on, cut: was.cut, tints: was.tints, built: true }); if (b.move) Object.assign(b.move, { rev: was.rev, by: was.by, use: was.use }); } return { error: r.error }; }
-    r = r.move; r.rev = rev; r.at = row.at; r.by = undo || owner !== p ? row.by : by; if (row.use) r.use = row.use; if (was) this.after(p, by, undo ? 'undone' : 'replaced', was, Object.assign({ to: r.name }, undo)); else this.bin.note(p.id, Object.assign({ why: 'back', by, m: r }, undo)); W.marked.add(owner.id); return { move: r };
+    if (r.error) { if (same) { const b = W.make(owner, was.code, { id: was.id, ord: was.ord, words: was.words, in: was.in, fd: was.fd || '', on: was.on, cut: was.cut, tints: was.tints, built: true }); if (b.move) Object.assign(b.move, { rev: was.rev, by: was.by, use: was.use, find: was.find }); } return { error: r.error }; }
+    r = r.move; r.rev = rev; r.at = row.at; r.by = undo || owner !== p ? row.by : by; if (row.use) r.use = row.use; if (row.find) r.find = row.find; if (was) this.after(p, by, undo ? 'undone' : 'replaced', was, Object.assign({ to: r.name }, undo)); else this.bin.note(p.id, Object.assign({ why: 'back', by, m: r }, undo)); W.marked.add(owner.id); return { move: r };
   }
   // What the accesses did that were just disconnected, and what happens when it is taken back. strange: those of them that are new and that the person
   // calls "not me". The first offer begins when the first of them came in; what an older line did before that was not the stranger

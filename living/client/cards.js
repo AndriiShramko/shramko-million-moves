@@ -22,7 +22,7 @@
 
     // t: { name, id, own, item, soft, walks, seat, words, says, keeps, down }; o: its owner; w: { p, name, by, let, own, may, npc } the world it stands in
     function thing(t, o, w, me, more) {
-      const v = { thing: t.name, world: landName(w), who: o ? o.name : '' }, l = [], buttons = [], links = [];
+      if (t.find) return find(t, o, w, me, more); const v = { thing: t.name, world: landName(w), who: o ? o.name : '' }, l = [], buttons = [], links = [];
       if (t.own) {
         if (!w || w.own || can(w, 'build')) l.push(line('c_change', v, { change: t.id })); l.push(line('c_away', v, { remove: t.id })); if (more && more.give) l.push(line('c_give', v, { give: t.id })); buttons.push({ id: 'picture', t: say('picture') });
       } else {
@@ -32,6 +32,13 @@
         l.push(line('c_like', v, { build: 'home' })); if (real(o) && l.length < 3) l.push(line('c_write', v, { tell: o.id })); if (l.length < 3) l.push(line('c_for', v, { look: t.id })); links.push({ id: 'report', t: say('report') });
       }
       return { kind: 'thing', title: t.name, who: t.own ? say('own') : o ? say('madeBy', { who: o.name }) + ' ' + what(o, me) + '.' : '', text: [t.keeps ? say('keeps') : '', t.down ? say('back') : ''].filter(Boolean), quote: t.words ? [say('words'), t.words] : t.says ? [say('says'), t.says] : null, lines: l.slice(0, 3), buttons, links };
+    }
+    // an answer that stands as a thing: what it is, how good and by whom, and one button for whoever wants to do better. f: { task, n, share, day: until
+    // when it was the best one here, sure: nothing better exists } or, for a problem of people, { problem, title, did }; f.row: the problem as the page knows it
+    function find(t, o, w, me, more) {
+      const f = t.find, v = { who: o ? o.name : '', n: f.n, share: dec(f.share), day: f.day, thing: t.name }, own = t.own ? [line('c_away', v, { remove: t.id })] : [], links = t.own ? [{ id: 'picture', t: say('picture') }] : [{ id: 'report', t: say('report') }]; void w; void more;
+      if (f.problem) return { kind: 'thing', title: f.title, who: '', text: [say('fPeople', v), f.did ? '' : say('fChecked')].filter(Boolean), quote: f.did ? [say('fDid'), f.did] : null, lines: own, buttons: [{ id: 'board', t: say('fBoard'), hot: 1 }], links };
+      const T = f.row, claim = T && T.judge === 'claim', best = !claim && f.share >= 100; return { kind: 'thing', title: T ? word(T, 'title') : t.name, who: '', text: [say('find:' + f.task, v), say(claim ? 'fClaim' : best ? 'fBest' : 'fGood', v) + (f.day ? ' ' + say('fUntil', v) : '')].filter(Boolean), quote: null, lines: own, buttons: T ? [{ id: me && !me.guest ? 'take' : 'takeConnect', t: say(f.sure ? 'fToo' : 'fBetter'), hot: 1 }] : [], links };
     }
     function person(o, w, me) {
       const v = { who: o.name, world: landName(w) }, l = []; if (me && o.id === me.id) return { kind: 'me', title: o.name, who: say('isMe') + '.', text: [say('meText')], lines: me.guest ? [] : [line('c_wear', v, { wear: 1 }), line('c_new', v, { look: 1 })], buttons: me.guest ? [{ id: 'connect', t: say('ai'), hot: 1 }] : [], links: [] };
