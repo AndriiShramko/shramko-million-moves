@@ -12,7 +12,7 @@ class Entry {
   constructor(o) { Object.assign(this, o); this.fed = new WeakMap(); this.story = new Story(this); if (this.bin) this.bin.came = (id) => Math.max(0, ...this.A.hands(id, '').map((h) => h.came || 0)); }
 
   // ---------- the bin: what a change takes away is kept first ----------
-  row(m) { return JSON.parse(JSON.stringify({ id: m.id, ord: m.ord, p: m.p, in: m.in || undefined, code: m.code, words: m.words, at: m.at, rev: m.rev || 1, cut: m.cut, tints: m.tints && m.tints.length ? m.tints : undefined, use: m.use, by: m.by, name: m.name, law: m.in ? undefined : m.rules ? m.rules.let.build : null })); }
+  row(m) { return JSON.parse(JSON.stringify({ id: m.id, ord: m.ord, p: m.p, in: m.in || undefined, code: m.code, words: m.words, at: m.at, rev: m.rev || 1, cut: m.cut, tints: m.tints && m.tints.length ? m.tints : undefined, use: m.use, by: m.by, name: m.name, law: !m.in && m.rules ? m.rules.let.build : null, may: !m.in && m.rules ? { hit: m.rules.let.hit, take: m.rules.let.take } : undefined })); }
   // the state of a move before the access by changes it, or null when the bin has no room for it: then the change must not happen
   before(p, by, m) { return this.bin.room(p.id, by, m) ? this.row(m) : null; }
   after(p, by, why, row, o) { return this.bin.put(p.id, Object.assign({ why, by, row }, o)); }
@@ -89,8 +89,10 @@ class Entry {
     if (what === 'unfriend') { this.story.acts.set(p, me, String(b.id || ''), { f: 0 }); return yes(); }
     if (what === 'cut') { const news = A.fresh(p.id, me).map((a) => a.id), r = A.cut(p.id, me, String(b.id || '')); if (r.error) return no(r.error, { when: r.when }); if (r.left) res.setHeader('Set-Cookie', A.site.clear()); return yes({ ok: true, out: r.out.length, later: r.later, left: r.left, did: r.left ? undefined : this.did(p, me, r.out, b.not ? r.out.filter((x) => x === String(b.not) || news.includes(x)) : []) }); }
     // what changed, and back to a moment: first the plan, by names, then the deed
-    if (what === 'story') return yes(this.story.page(p, me, Math.max(0, Math.floor(Number(b.skip)) || 0))); if (what === 'plan') return yes(this.story.plan(p, me, b).show);
-    if (what === 'take') { if (!this.limit('take', p.id, 60, 3600)) return no('slow', {}, 429); const r = this.story.take(p, me, b); return r.changed ? no('changed', { plan: r.changed }, 409) : yes(r); }
+    if (what === 'story') return yes(this.story.page(p, me, Math.max(0, Math.floor(Number(b.skip)) || 0))); if (what === 'plan') { const r = this.story.plan(p, me, b); return r.passed ? no('passed', {}, 409) : yes(r.show); }
+    // one thing that was built and taken away again, beside a "take back"
+    if (what === 'back') { if (!this.limit('take', p.id, 60, 3600)) return no('slow', {}, 429); const n = Math.floor(Number(b.e)) || 0, got = this.story.loose(p, me)(n) && this.bin.get(p.id, n), r = got ? this.restore(p, got, me) : { error: 'gone' }; return r.error ? no('gone') : yes({ ok: true, name: r.move.name }); }
+    if (what === 'take') { if (!this.limit('take', p.id, 60, 3600)) return no('slow', {}, 429); const r = this.story.take(p, me, b); return r.passed ? no('passed', {}, 409) : r.changed ? no('changed', { plan: r.changed }, 409) : yes(r); }
     if (what === 'mine') return A.mine(p.id, me, String(b.id || '')) ? yes() : no('earlier'); if (what === 'empty') return yes({ ok: true, n: this.bin.clear(p.id, mayEmpty) });
     if (what === 'options') { const r = A.passOptions(p.id, me, p.name); return r ? yes(r) : no('nopass'); } if (what === 'keep') { const r = A.passMake(p.id, me, b, label); return r.error ? no(r.error) : yes(); } if (what === 'paper') return yes({ code: A.codeMake(p.id, me).code });
     return no('unknown', {}, 404);

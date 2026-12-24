@@ -18,7 +18,7 @@
 // What is pushed out keeps its note without the code: the diary still tells that it happened.
 'use strict';
 const zlib = require('zlib');
-const MIN = 6e4, HOUR = 36e5, DAY = 864e5, KEEP = 30 * DAY, GAP = 5 * MIN, OWN = { n: 40, size: 1 << 20 }, LONG = { n: 400, size: 3 << 20 }, BIG = { n: 200, size: 2 << 20 }, EACH = { n: 100, size: 1 << 20 }, SPENT = { n: 400, size: 3 << 20 }, NOTES = 1000, NAMES = 160, MAIL = 600, TIES = 1500, mail = (e) => e.why === 'letter' || e.why === 'paid' || e.why === 'noted';
+const MIN = 6e4, HOUR = 36e5, DAY = 864e5, KEEP = 30 * DAY, GAP = 5 * MIN, OWN = { n: 40, size: 1 << 20 }, LONG = { n: 400, size: 3 << 20 }, BIG = { n: 200, size: 2 << 20 }, EACH = { n: 100, size: 1 << 20 }, SPENT = { n: 400, size: 3 << 20 }, NOTES = 1000, NAMES = 160, MAIL = 600, TIES = 1500, mail = (e) => e.why === 'letter' || e.why === 'paid' || e.why === 'noted' || e.why === 'dug';
 const soft = (w) => w === 'trimmed' || w === 'painted', fresh = (w) => w === 'made' || w === 'back';
 
 // Names that look the same are the same: letters of other alphabets, spaces, signs, case, wide and ornamental letters
@@ -62,12 +62,12 @@ class Bin {
   // why: removed, replaced, trimmed, painted, undone (by a "take back"). row: all that make needs to build it again {id, ord, p, in, code, words, at,
   // rev, given, cut, tints, use, by, name}; row.by is the access that made this version. to: the name of what stands there now. b: the number of the
   // "take back", bt: the moment it went back to, bu: or the "take back" that it undid. null: no room
-  // host: it was done in the world of somebody else, whose friendship ended (acts.js). row.law: who might build here while this version stood
+  // host: it was done in the world of somebody else, whose friendship ended (acts.js). row.law: who might build here while this version stood, row.may: who might fight and take
   put(pid, { why, by, row, to, b, bt, bu, host }) {
     const t = this.now(), last = this.last(pid, row.ord);
     // a hundred small cuts by one hand are one: the state before the first of them is what counts
     if (soft(why) && last && last.size && soft(last.why) && last.by === by && last.rev === (row.rev || 1) && t - (last.til || last.at) < GAP && !(this.came(pid) > last.at)) { last.til = t; return last; }
-    const z = zlib.deflateRawSync(JSON.stringify(row)).toString('base64'), e = { n: 0, m: row.id, ord: row.ord, name: String(row.name || '').slice(0, 60), why, at: t, by, maker: Bin.maker(pid, row), rev: row.rev || 1, stood: this.stood(pid, row), size: z.length, to: to === undefined ? (soft(why) ? String(row.name || '').slice(0, 60) : undefined) : String(to).slice(0, 60), b, bt, bu, host, law: row.law }, kind = Bin.shelf(e);
+    const z = zlib.deflateRawSync(JSON.stringify(row)).toString('base64'), e = { n: 0, m: row.id, ord: row.ord, name: String(row.name || '').slice(0, 60), why, at: t, by, maker: Bin.maker(pid, row), rev: row.rev || 1, stood: this.stood(pid, row), size: z.length, to: to === undefined ? (soft(why) ? String(row.name || '').slice(0, 60) : undefined) : String(to).slice(0, 60), b, bt, bu, host, law: row.law, may: row.may }, kind = Bin.shelf(e);
     if (kind === 'other' ? !this.room(pid, by, row, e.size) : !this.squeeze(pid, kind, by, e.size, b)) return null;
     e.n = ++this.n; this.of(pid).push(e); this.write(pid, e, z); return e;
   }
@@ -117,20 +117,20 @@ class Bin {
   // as it is and is named. living: the moves that stand now, {id, ord, rev, by, at, name}, by from Bin.maker. All that stands and has no entry was made
   // at its time by its maker. from: also changes of others from this entry on are named.
   // drop: moves to take away; back: entries to build again, in the place of the living move "instead"; left: what stays, {m, name, by, lost: its code
-  // is not kept any more}; name: the nick to go back to; ords: the things that this is about
+  // is not kept any more}; brief: built and taken away again among these changes, {e: the entry with the code, name, at, til, by}; name: the nick to go back to; ords: the things that this is about
   plan(pid, hit, living, from) {
-    if (typeof hit !== 'function') { const D = new Set(hit); hit = (e) => D.has(e.by); } const by = new Map(), here = new Map(living.map((m) => [m.ord, m])), drop = [], back = [], left = [], ords = new Set();
+    if (typeof hit !== 'function') { const D = new Set(hit); hit = (e) => D.has(e.by); } const by = new Map(), here = new Map(living.map((m) => [m.ord, m])), drop = [], back = [], left = [], brief = [], ords = new Set();
     for (const e of this.events(pid)) { const l = by.get(e.ord); if (l) l.push(e); else by.set(e.ord, e.rev === 1 && !fresh(e.why) ? [{ n: 0, why: 'made', at: e.at - (e.stood || 0), by: e.maker, m: e.m, name: e.name, rev: 1, size: 0 }, e] : [e]); }
     for (const m of living) if (!by.has(m.ord) && (m.rev || 1) === 1) by.set(m.ord, [{ n: 0, why: 'made', at: m.at || 0, by: m.by, m: m.id, name: m.name, rev: 1, size: 0 }]);
     for (const [ord, k] of by) {
       const l = Bin.fold(k, hit); if (!l.length) continue;
       const last = l[l.length - 1], m = here.get(ord), some = l.find(hit); if (!some && !(from && last.n >= from)) continue; ords.add(ord);
       if (!hit(last)) { left.push({ m: (some || last).m, name: (m && m.name) || last.name, by: last.by, gone: !m || undefined }); continue; }
-      let i = l.length - 1; while (i > 0 && hit(l[i - 1])) i--; if (fresh(l[i].why)) { if (m) drop.push(m.id); continue; }
+      let i = l.length - 1; while (i > 0 && hit(l[i - 1])) i--; if (fresh(l[i].why)) { if (m) drop.push(m.id); else if (last.why === 'removed' && last.size) brief.push({ e: last.n, name: last.name, at: l[i].at, til: last.at, by: last.by }); continue; }
       let good = null; for (const e of l.slice(i)) { if (fresh(e.why)) break; if (e.size) { good = e; break; } }
       if (good) back.push({ n: good.n, m: good.m, ord, name: good.name, instead: m ? m.id : undefined }); else left.push({ m: l[i].m, name: l[i].name, by: last.by, lost: true });
     }
-    return { drop, back, left, name: this.nameBefore(pid, hit), ords };
+    return { drop, back, left, brief, name: this.nameBefore(pid, hit), ords };
   }
   // What a "take back" has put back lies on the shelf of the spent ones from now on: it makes room there, and is still kept
   done(pid, hit, ords) { if (typeof hit !== 'function') { const D = new Set(hit); hit = (e) => D.has(e.by); } for (const e of this.of(pid)) if (e.size && !e.free && e.why !== 'undone' && ords.has(e.ord) && hit(e)) { const v = this.line(`b:${pid}:${e.n}`); e.free = 1; this.write(pid, e, v ? v.z : ''); } }

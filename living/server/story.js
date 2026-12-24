@@ -33,22 +33,32 @@ class Story {
     const by = new Map(), out = []; let idle = null; for (const e of l) { const k = e.why === 'name' ? 'name' : thing(e) ? e.ord : Acts.key(e); if (by.has(k)) by.get(k).push(e); else by.set(k, [e]); }
     for (const q of by.values()) {
       const a = q[0], z = q[q.length - 1], o = { n: a.n, at: a.at }; if (a.why !== 'name' && !thing(a)) { out.push(Acts.line(q)); continue; } if (a.why === 'name') { out.push(Object.assign(o, { what: 'name', name: a.was, to: z.to })); continue; }
-      const was = !fresh(a), is = fresh(z) || soft(z.why) || !!z.to, to = fresh(z) ? z.name : z.to; if (!was && !is) { idle = idle || Object.assign(o, { what: 'tried', name: a.name }); continue; }
+      const was = !fresh(a), is = fresh(z) || soft(z.why) || !!z.to, to = fresh(z) ? z.name : z.to; if (!was && !is && z.why === 'removed') { out.push(Object.assign(o, { what: 'short', name: z.name, til: z.at, e: z.n })); continue; } if (!was && !is) { idle = idle || Object.assign(o, { what: 'tried', name: a.name }); continue; }
       out.push(Object.assign(o, { what: !was ? a.why : !is ? 'removed' : q.every((e) => e.why === 'painted') ? 'painted' : 'changed', name: was ? a.name : to, to: was && is && to !== a.name ? to : undefined }));
     }
     return out.length || !idle ? out : [idle];
   }
   // for the page: groups and who came and went, the newest first; skip: how many of them it has already
   page(p, me, skip = 0) {
-    const { A } = this.E, l = this.all(p), hands = A.hands(p.id, me), H = {}, out = this.groups(l, hands.map((h) => h.came || 0)).map((g) => ({ n: g.n, at: g.at, til: g.til, by: g.by, b: g.b, bt: g.bt, bu: g.bu, host: g.host, can: (!g.host && A.above(p.id, me, g.by)) || undefined, lines: this.lines(g.l) }));
+    const { A } = this.E, l = this.all(p), hands = A.hands(p.id, me), H = {}, newest = this.newest(p), loose = this.loose(p, me), out = this.groups(l, hands.map((h) => h.came || 0)).map((g) => ({ n: g.n, at: g.at, til: g.til, by: g.by, b: g.b, bt: g.bt, bu: g.bu, host: g.host, can: (!g.host && (!g.b || newest.has(g.b)) && A.above(p.id, me, g.by)) || undefined, past: (g.b && !g.host && !newest.has(g.b)) || undefined, lines: this.lines(g.l) }));
     const after = (at) => (l.find((e) => e.at >= at) || {}).n; for (const h of hands) { if (h.came) out.push({ n: after(h.came), at: h.came, by: h.id, came: 1, from: h.from, can: (!!h.from && h.kind !== 'pass' && h.kind !== 'code' && A.above(p.id, me, h.id)) || undefined, lines: [] }); if (h.out && h.why !== 'used' && h.why !== 'idle') out.push({ at: h.out, by: h.id, gone: h.by || 1, lines: [] }); }
     // what was taken back already is not offered again
     const over = this.acts.covered(p); for (const g of out) if (g.can && over(g)) { g.can = undefined; g.over = 1; }
-    const t = Date.now() - 30 * 864e5, list = out.filter((g) => g.at > t).sort((a, b) => b.at - a.at || (b.n || 0) - (a.n || 0)), part = list.slice(skip, skip + PAGE); for (const g of part) { if (g.lines.length > LINES) { g.more = g.lines.length - LINES; g.lines.length = LINES; } for (const id of [g.by, g.from, g.gone]) if (typeof id === 'string' && !H[id]) { const h = hands.find((x) => x.id === id); if (h) H[id] = { kind: h.kind, no: h.no, label: h.label, me: h.me }; } }
+    const t = Date.now() - 30 * 864e5, list = out.filter((g) => g.at > t).sort((a, b) => b.at - a.at || (b.n || 0) - (a.n || 0)), part = list.slice(skip, skip + PAGE); for (const g of part) { for (const x of g.lines) if (x.e && !loose(x.e)) x.e = undefined; if (g.lines.length > LINES) { g.more = g.lines.length - LINES; g.lines.length = LINES; } for (const id of [g.by, g.from, g.gone]) if (typeof id === 'string' && !H[id]) { const h = hands.find((x) => x.id === id); if (h) H[id] = { kind: h.kind, no: h.no, label: h.label, me: h.me }; } }
     return { groups: part, hands: H, more: list.length > skip + PAGE };
   }
   // the last thing that each access did
   latest(p) { const o = {}; for (const e of this.all(p)) o[e.by] = e; for (const k of Object.keys(o)) { const e = o[k]; o[k] = this.lines([e])[0]; } return o; }
+
+  // Only the newest "take back" can be undone. An older one would bring back what a newer one took away behind its back: the laws and the friends of a
+  // stranger. One that was undone is nothing, together with the one that undid it: then the one before it is the newest again. The numbers that may be undone
+  newest(p) {
+    const all = new Map(), up = [], off = new Map(); let last; for (const e of [...this.all(p), ...this.E.bin.acted(p.id)]) if (e.b && !e.host) all.set(e.b, e);
+    for (const e of [...all.values()].sort((a, b) => a.b - b.b)) { last = e.b; const top = up[up.length - 1]; if (e.bu && top && top.h === e.bu) off.set(e.b, up.pop()); else if (e.bu && off.has(e.bu)) up.push(Object.assign(off.get(e.bu), { h: e.b })); else up.push({ h: e.b }); }
+    return new Set([last, (up[up.length - 1] || {}).h].filter(Boolean));
+  }
+  // may this page bring back the thing of the entry n alone? It was built and taken away in one go, so a "take back" leaves it out: whose hand was which nobody knows
+  loose(p, me) { const { A, bin } = this.E, l = new Map(bin.events(p.id).map((e) => [e.n, e])), here = new Set(this.E.living(p).map((m) => m.ord)); return (n) => { const e = l.get(n); return !!e && !!e.size && e.why === 'removed' && !here.has(e.ord) && A.above(p.id, me, e.by); }; }
 
   // since: from this moment on, all that they did. It is when the first access came in that the person calls "not me": what the same line did before
   // that is the work of the person (entry.js, did). Without it:
@@ -65,17 +75,20 @@ class Story {
   // o: {n: the first change that is taken back, with all after it, who: only what these accesses did} or {b: the number of a "take back" that is
   // undone}. Answer: what will happen, by names, and "mark": the page sends it back, so that what happens is what it has shown
   plan(p, me, o) {
-    const E = this.E, { A, bin } = E, l = this.all(p), can = new Map(), ok = (id) => { if (!can.has(id)) can.set(id, A.above(p.id, me, id)); return can.get(id); }, only = Array.isArray(o.who) ? new Set(o.who.slice(0, 200).map(String)) : null, b = Number(o.b) || 0, n = b ? 0 : Number(o.n) || 0;
+    const E = this.E, { A, bin } = E, l = this.all(p), can = new Map(), /* what a guest built is never the work of an access of this player */ ok = (id) => { if (!can.has(id)) can.set(id, !String(id).includes(':') && A.above(p.id, me, id)); return can.get(id); }, only = Array.isArray(o.who) ? new Set(o.who.slice(0, 200).map(String)) : null, b = Number(o.b) || 0, n = b ? 0 : Number(o.n) || 0;
+    if (b && !this.newest(p).has(b)) return { passed: 1 };
     const first = l.find((e) => (b ? e.b === b : e.n >= n)), at = n && first ? first.at : 0, hit = b ? (e) => e.b === b && ok(e.by) : (e) => (e.n ? e.n >= n : e.at >= at) && (!only || only.has(e.by)) && ok(e.by);
     const living = E.living(p), W = E.world(), name = (id) => (W.moves.get(id) || {}).name, q = bin.plan(p.id, hit, living.map((m) => ({ id: m.id, ord: m.ord, rev: m.rev || 1, by: Bin.maker(p.id, m), at: m.at, name: m.name })), b || only ? 0 : n || 1);
+    // a thing of a guest goes only together with the friendship or the law that let them build (acts.js): never because of a moment
+    q.drop = q.drop.filter((id) => { const m = W.moves.get(id); if (!m || m.p === p.id) return true; q.left.push({ m: id, name: m.name, by: '' }); return false; });
     // a thing that stands there exactly like that needs nothing
     q.back = q.back.filter((e) => { const m = e.instead && living.find((x) => x.id === e.instead), got = m && bin.get(p.id, e.n), key = (r) => JSON.stringify([r.code, r.in || '', r.cut || [], r.tints || []]); return !(got && key(got.row) === key(E.row(m))); });
-    const nick = q.name && q.name !== p.name ? q.name : undefined, a = this.acts.plan(p, hit, q, living, !!b), show = { back: q.back.filter((e) => !e.instead || name(e.instead) !== e.name).map((e) => e.name), same: q.back.filter((e) => e.instead && name(e.instead) === e.name).map((e) => e.name), gone: [...q.drop.map(name), ...q.back.filter((e) => e.instead && name(e.instead) !== e.name).map((e) => name(e.instead))], name: nick, left: q.left.map((e) => ({ name: e.name, by: e.by, lost: e.lost })) };
+    const nick = q.name && q.name !== p.name ? q.name : undefined, a = this.acts.plan(p, hit, q, living, !!b), loose = this.loose(p, me), show = { back: q.back.filter((e) => !e.instead || name(e.instead) !== e.name).map((e) => e.name), same: q.back.filter((e) => e.instead && name(e.instead) === e.name).map((e) => e.name), gone: [...q.drop.map(name), ...q.back.filter((e) => e.instead && name(e.instead) !== e.name).map((e) => name(e.instead))], name: nick, left: q.left.map((e) => ({ name: e.name, by: e.by, lost: e.lost })), short: q.brief.length ? q.brief.filter((e) => loose(e.e)) : undefined };
     return { q, hit, nick, a, show: Object.assign(show, a.show, { at: first ? first.at : undefined, undo: b || undefined, mark: crypto.createHash('sha256').update(JSON.stringify([q.back.map((e) => [e.n, e.instead]), q.drop, nick, a.mark])).digest('hex').slice(0, 16) }) };
   }
   // Does it, all in one go. With a mark that does not fit any more nothing happens: {changed: the new plan}
   take(p, me, o) {
-    const E = this.E, { bin } = E, W = E.world(), { q, hit, nick, a, show } = this.plan(p, me, o); if (o.mark !== undefined && o.mark !== show.mark) return { changed: show }; const b = ++bin.n, u = o.b ? { b, bu: Number(o.b) } : { b, bt: show.at || 0 }, out = { b, at: show.at, undo: show.undo, back: [], same: [], gone: [], left: show.left }, ords = new Set(); for (const k of Object.keys(a.show)) out[k] = a.show[k]; this.acts.before(p, me, a, u);
+    const E = this.E, { bin } = E, W = E.world(), { q, hit, nick, a, show, passed } = this.plan(p, me, o); if (passed) return { passed }; if (o.mark !== undefined && o.mark !== show.mark) return { changed: show }; const b = ++bin.n, u = o.b ? { b, bu: Number(o.b) } : { b, bt: show.at || 0 }, out = { b, at: show.at, undo: show.undo, back: [], same: [], gone: [], left: show.left, short: show.short }, ords = new Set(); for (const k of Object.keys(a.show)) out[k] = a.show[k]; this.acts.before(p, me, a, u);
     for (const id of q.drop) { const m = W.moves.get(id); if (!m) continue; E.after(p, me, 'undone', E.row(m), u); W.remove(id, true); out.gone.push(m.name); }
     // first what stands there in another version, then what is not there: in the order in which it was built
     for (const e of q.back.sort((x, y) => !x.instead - !y.instead || x.ord - y.ord)) {
