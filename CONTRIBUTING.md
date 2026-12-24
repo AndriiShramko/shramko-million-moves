@@ -62,6 +62,8 @@ Start with [living/README.md](living/README.md) and the map in the [README](READ
 
 You changed what the AIs of players work from (the rules, the tools, the map of what is given for what)? Tell them: an entry at the top of [living/server/news.json](living/server/news.json), then `node living/server/news.js --seal` from the root of the repository. Only the wording changed: `node living/server/news.js --words-only "why"`. After a merge keep the entries of both sides and seal again.
 
+What the game can do, for whom it is and which AI can play stand once, in [site/content/facts.json](site/content/facts.json). You add, change or take away such a thing? Change its entry and build the site (`cd site && npm ci --ignore-scripts && node build.mjs && node tools/check-facts.mjs`): the page for AIs and `llms.txt` follow by themselves, and the check names every other text that is not true any more.
+
 Run the checks before you send. They are the same ones CI runs:
 
 ```bash
