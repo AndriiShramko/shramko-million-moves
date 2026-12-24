@@ -2,7 +2,8 @@
 // problem, never on how many answers somebody sends. Land from work belongs to the one who did it: it can not be bought, sold, given away or collected with a
 // second account.
 //
-// EASY: the first real step (fields.js, step), good answers to four different problems, results that held on problems of three people, and finds that came alive (found-prize.js).
+// EASY: the first real step (fields.js, step), good answers to four different problems, results that held on problems of three people, finds that came alive (found-prize.js),
+// and small problems (SMALL, below).
 // Together with the bought ones never more than PRIZE.plain; what finds no room waits (plain).
 // NEW, 8, 16 or 32 fields for an answer better than all known ones (tasks.js, prize: what it is for each size, and why). One field comes at once, the others when a
 // keeper of the game has looked: is it right by a second program, and was it published before? The keeper writes that by hand into prizes.json in the data folder:
@@ -10,7 +11,8 @@
 // A size that was paid before is paid once more only with "again": 1 beside the "pay", for a really different way. Without it the finder has the field at once and the name on the board.
 // Who waits stands in prizes-waiting.json beside it, the answers themselves in records.jsonl and candidates.jsonl.
 // TOGETHER, 8 or 16 fields for all who helped with a problem of a player. Before it is solved a keeper says in problems.json what it is worth, and everybody reads it:
-//   { "r12": { "do": "class", "class": "middle" | "big", "why": "" } }
+//   { "r12": { "do": "class", "class": "small" | "middle" | "big", "why": "" } }
+// SMALL is not shared: its 2 fields go to the one whose result solved it, so whoever solves never has less than whoever found it. They count among those without anything new.
 // That brings nothing yet. When it is solved it stands in prizes-waiting.json with all that a keeper needs to see whether the work is real, and only a word written AFTER that counts:
 //   { "r12": { "do": "pay", "class": "big", "not": ["p5"], "why": "" } }      not: whom to leave out        { "r12": { "do": "nopay", "why": "one friendly sentence" } }
 // The shares are written down at the moment of "solved" (problems.js). From then on until the word of the keeper nothing changes them: what somebody says is a note for the keeper, who pays,
@@ -19,7 +21,7 @@
 // ON THE DISK everything stands with the player: p.won = { four, folk, labs303: { c, n, got, wait, ok, early, seen }, r12: { n, got, all } }. n: the fields that are due, got: those that were
 // given. An older server keeps it and does nothing with it; a field from work is a gift for it.
 'use strict';
-const fs = require('fs'), path = require('path'), { L, text } = require('./laws.js'), { spoken } = require('./problems.js'), { isFind } = require('./found-file.js'), R = L.PRIZE, LAND = [0, R.better, R.years, R.science], TEAM = { middle: R.middle, big: R.big };
+const fs = require('fs'), path = require('path'), { L, text } = require('./laws.js'), { spoken } = require('./problems.js'), { isFind } = require('./found-file.js'), R = L.PRIZE, LAND = [0, R.better, R.years, R.science], TEAM = { small: R.small, middle: R.middle, big: R.big };
 // what everybody reads about it, the same everywhere: the page of the land, the rules, the card of the own world (w_rule in client/lang)
 const SAY = 'Your world grows from work on real problems. One good answer brings a field as a gift, and coins buy up to three more. Whoever finds what nobody had found gets a whole land.';
 const some = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, IF = 'if it is better than all known ones';
@@ -35,17 +37,22 @@ const portions = (l, n) => {
   for (const e of [...out].sort((a, b) => (a.n ? 1 : 0) - (b.n ? 1 : 0) || b.rest - a.rest || a.i - b.i)) if (left > 0) { e.n++; left--; } return new Map(out.map((e) => [e.p, e.n]));
 };
 
+// a small problem is not shared: all of it goes to the one whose result solved it
+const solo = (n) => n > 0 && n <= R.small;
+const whose = (n) => (solo(n) ? 'for the one whose result solved it' : 'for all who helped, together');
+// land that is due and finds no room (plain)
+const WAITS = 'The land for it waits until there is room: without solving something new a world has a few fields and no more. It is not lost';
 // a problem of a player that many have solved together. l: [[player, different steps, 1 when their result solved it]]: that one gets half, rounded up, and all when nobody else helped
-const shares = (l, n) => { const first = l.find((e) => e[2]), rest = l.filter((e) => !e[2]), half = !first ? 0 : rest.length ? Math.ceil(n / 2) : n, m = portions(rest, n - half); return first ? new Map([[first[0], half], ...m]) : m; };
+const shares = (l, n) => { const first = l.find((e) => e[2]), rest = l.filter((e) => !e[2]), half = !first ? 0 : rest.length && !solo(n) ? Math.ceil(n / 2) : n, m = portions(rest, n - half); return first ? new Map([[first[0], half], ...m]) : m; };
 
 // has this person ever opened the page of the game themself (fame.js, same)? Of whom only an AI was here no house is known, so nobody can say who lives with whom
 const housed = (p) => !!(p && p.paged > 1);
 
-// Is this a field that came without anything new? Bought, a gift, for easy work, or for a record that no keeper has confirmed. f: a field, or what grow() is asked for
+// Is this a field that came without anything new? Bought, a gift, for easy work, for a small problem, or for a record that no keeper has confirmed. f: a field, or what grow() is asked for
 const EASY = ['four', 'folk', 'alive'];
 const plain = (p, f) => {
   const e = f.work && (p.won || {})[f.work];
-  return !f.work || EASY.includes(f.work) || !!(e && e.c && e.ok !== 'pay');
+  return !f.work || EASY.includes(f.work) || !!(e && (e.small || (e.c && e.ok !== 'pay')));
 };
 const found = (s) => !!(s && s.card && s.card.found);
 
@@ -132,9 +139,10 @@ class Prizes {
       .sort((a, b) => { const f = (l) => l.reduce((m, e) => (e.since < m ? e.since : m), '9'); return f(a) < f(b) ? -1 : 1; }).flat();
   }
   list() { const l = [...this.waiting(), ...this.open()], s = JSON.stringify(l, null, 1); if (s === this.said) return; const more = l.some((e) => !this.told1.has(e.key)); this.said = s; this.told1 = new Set(l.map((e) => e.key)); if (more) console.log('PRIZE WAITS FOR A KEEPER', l.map((e) => e.key).join(', ')); if (this.dir) try { fs.writeFileSync(path.join(this.dir, 'prizes-waiting.json'), s + '\n'); } catch (e) { console.log('prizes-waiting', e.message); } }
-  // ---------- a problem of a player that a keeper called middle or big ----------
+  // ---------- a problem of a player that a keeper called small, middle or big ----------
   // The class that stood there when it was solved holds until a keeper writes another one
   size(r) { const P = this.P(), K = (P && P.keep[r.id]) || {}, q = P && P.all && P.all.get(r.id), e = K.class === undefined && q && q.ev ? q.ev.filter((x) => x.k === 'solved' && x.class).pop() : null, c = e ? e.class : K.class; return Object.prototype.hasOwnProperty.call(TEAM, c) ? TEAM[c] : 0; }
+  alone(r) { return solo(this.size(r)) ? 1 : 0; }
   // who helped, as shares() reads it: first the one whose result solved it, then the others by the DIFFERENT steps where a result of theirs held. "It does not work" is
   // welcome and brings no land, nor does a step that a helper added: only the steps of the card and those of the one who brought it count, else two friends write steps for each other. each step once for one house, and so many steps of one house: a second account in a team makes no
   // share bigger, and the house of the one who solved it has its half already. Never the one who brought it, nor their house: only somebody who FOUND it may solve it like everybody else. not: whom the keeper leaves out
@@ -155,7 +163,7 @@ class Prizes {
     const P = this.P(), K = P.keep[r.id]; if (!spoken(K)) return 0; const s = P.state(r), word = this.word(r, s), n = this.size(r), W = this.W(); if (!word || (word === 'pay' && !n)) return 0; const had = [...W.players.values()].map((p) => p.won && p.won[r.id]).find(Boolean), why = text(K.why, 200);
     if (word === 'nopay') { if (had || (r.land && r.land.word === spoken(K))) return 0; this.landed(r, { n: 0, why, word: spoken(K) }); for (const [id] of this.due(s)) { const p = W.players.get(id); if (this.person(p)) { W.inbox(p, 'prizeno', { what: P.title(r), problem: r.id, why }); this.mark(p); } } return 0; }
     const all = had ? had.all : this.due(s, Array.isArray(K.not) ? K.not.map(String) : []); if (!r.land || (all.length && r.land.n < n)) this.landed(r, { n: all.length ? n : 0, why }); if (!all.length) return 0; let k = 0;
-    for (const [id, due] of shares(all, n)) { const p = W.players.get(id); if (!this.person(p)) continue; const w = this.won(p), e = w[r.id] || (w[r.id] = { n: 0, got: 0, at: W.now(), all }); if (due <= e.n && e.got >= e.n) continue; e.n = Math.max(e.n, due); const l = this.give(p); this.mark(p); if (l.length) { k += l.length; W.inbox(p, 'prize', { what: P.title(r), problem: r.id, n: l.length, all: e.n, nos: l.map((f) => f.no), why }); } } return k;
+    for (const [id, due] of shares(all, n)) { const p = W.players.get(id); if (!this.person(p)) continue; const w = this.won(p), e = w[r.id] || (w[r.id] = { n: 0, got: 0, at: W.now(), all }); if (due <= e.n && e.got >= e.n) continue; const more = due > e.n; e.small = solo(n) ? 1 : undefined; e.n = Math.max(e.n, due); const l = this.give(p); this.mark(p); if (l.length || more) { k += l.length; W.inbox(p, 'prize', { what: P.title(r), problem: r.id, n: l.length, all: e.n, wait: e.n - e.got || undefined, nos: l.map((f) => f.no), why }); } } return k;
   }
   // what became of it stands with the problem, for its page
   landed(r, o) { r.land = o; if (this.P().save) this.P().save(r); }
@@ -165,7 +173,7 @@ class Prizes {
   open() {
     const P = this.P(), W = this.W(), out = []; if (!P) return out; const days = (t) => Math.max(0, Math.floor((W.now() - (t || 0)) / 864e5));
     for (const r of P.all.values()) {
-      const K = P.keep[r.id] || {}, n = this.size(r), find = isFind(r); if (!n && K.do !== 'pay' && !find) continue; const s = P.state(r), word = s.state === 'solved' && this.word(r, s), hid = s.state === 'hidden' && K.do !== 'hide'; if (!(s.state === 'solved' || hid) || !s.end || s.end.known || word === 'nopay' || (word === 'pay' && (n || K.class === 'small')) || (r.land && r.land.n)) continue;
+      const K = P.keep[r.id] || {}, n = this.size(r), find = isFind(r); if (!n && K.do !== 'pay' && !find) continue; const s = P.state(r), word = s.state === 'solved' && this.word(r, s), hid = s.state === 'hidden' && K.do !== 'hide'; if (!(s.state === 'solved' || hid) || !s.end || s.end.known || word === 'nopay' || (word === 'pay' && n) || (r.land && r.land.n)) continue;
       const who = (id) => { const p = W.players.get(id); if (!p) return { p: id, who: 'a player who left' }; const m = W.mine ? [...W.mine(id)].filter((e) => !e.problem) : []; return { p: id, who: p.name, con: housed(p) ? undefined : 1, old: days(p.since), days: (p.days || []).length, built: m.length, things: [...new Set(m.map((e) => e.name))].slice(0, 5) }; }, all = this.due(s), sum = (l) => { const m = new Map(); for (const p of l) m.set(p, (m.get(p) || 0) + 1); return [...m].map(([p, n]) => ({ p, n })); }, from = (e) => { const t = (s.steps || []).find((x) => x.n === e.s); return this.side(s, t) ? t.from : ''; }, part = shares(all, n), ids = [...new Set(s.results.map((x) => x.p))], notes = P.notes ? P.notes(r, s.end.n) : [], took = (id) => (id === s.by || s.helpers.some((h) => h.p === id) ? 1 : 0), mates = (id) => { const house = [s.by, ...ids].filter((q) => q && q !== id && this.near(q, id)); return house.length ? { house, con: undefined } : { house }; }, x = s.results.find((e) => e.n === s.end.res) || {};
       out.push({ key: r.id, title: P.title(r), land: n, since: new Date(s.end.at || W.now()).toISOString(), early: spoken(K) && !word ? 1 : undefined, bare: word === 'pay' && !n ? 1 : undefined, find: find ? 1 : undefined, hidden: hid ? 1 : undefined, by: who(s.by), said: { p: s.end.p, text: s.end.text, link: s.end.link },
         team: ids.map((id) => { const l = s.results.filter((e) => e.p === id); return Object.assign(who(id), { fields: part.get(id) || 0, results: l.length, held: l.filter((e) => e.mark === 'checked').length, failed: l.filter((e) => e.kind === 'failed').length, steps: new Set(l.map((e) => e.s)).size, added: sum(l.map(from)), tried: sum(l.flatMap((e) => [...new Set((e.checks || []).map((c) => c.p))])), own: (s.steps || []).filter((e) => e.from === id).length }, mates(id)); }),
@@ -175,8 +183,15 @@ class Prizes {
     } return out;
   }
   // for the page of a problem of a player
+  small(r, n, at) {
+    const when = at ? 'It is solved. Now a keeper of the game looks at what was done (whoever finds out more sends it as before, the keeper reads it), and after their yes'
+      : 'A keeper of the game calls this one small: when it is solved, a keeper looks at what was done, and after their yes';
+    const who = found(this.P().state(r)) ? 'Whoever found it can take part like everybody else.' : 'Not the one who brought it.';
+    return `- ${when} THE ONE WHOSE RESULT SOLVED IT gets ${n} fields for their world. Promise no day and no land before that. ${who}`;
+  }
   line(r) {
     const n = this.size(r), at = this.stage(r, this.P().state(r)), why = r.land && r.land.why ? ` The keeper says: ${JSON.stringify(r.land.why)}.` : ''; if (at === 'paid') return `- A keeper of the game has looked at the work: ${r.land.n} fields went to those who helped.${why}`; if (at === 'no') return `- A keeper of the game has looked at the work, and no land comes for this one.${why} What everybody found out stays here and counts. Say it kindly.`;
+    if (solo(n)) return this.small(r, n, at);
     return n ? `- ${at ? 'It is solved, and it is worth a lot of work. Now a keeper of the game looks at what was done (whoever finds out more now sends it as before: it is a note that the keeper reads), and only after their yes' : 'A keeper of the game says that this one is worth a lot of work: when it is solved, a keeper looks at what was done, and after their yes'} ALL WHO HELPED TOGETHER get ${n} fields for their worlds. Promise no day and no land before that. At least half goes to the one whose result solved it, the rest to the others by the different steps where a result of theirs held, ${R.steps} at most. ${found(this.P().state(r)) ? 'The one who found it can take part like everybody else. No land' : 'Not to the one who brought it, not'} for "it does not work" and not for a step that a helper added (that one brings the name and coins as always), and more accounts do not make it more.` : '';
   }
   // now and then: the word of the keeper, the shares of what was solved, and fields that found no place
@@ -186,4 +201,4 @@ class Prizes {
   // when they come back
   late(p) { const l = this.give(p); return (l.length ? `${this.heard(p, l)} They are for work on real problems.` : '') + this.easy(p); }
 }
-module.exports = { Prizes, housed, plain, prizeOf, lands, half, portions, shares, SAY, LAND, TEAM };
+module.exports = { Prizes, housed, plain, prizeOf, lands, half, portions, shares, solo, whose, SAY, WAITS, LAND, TEAM };

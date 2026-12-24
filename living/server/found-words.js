@@ -4,6 +4,7 @@
 const { TO } = require('./gate.js');
 const FIND = require('./laws.js').L.PRIZE.find;
 const { JUDGE } = require('./problems.js');
+const { WAITS } = require('./prizes.js');
 
 const lines = (l) => l.filter(Boolean).join('\n');
 // what becomes public, said before every yes. p: the player whose find it is
@@ -105,7 +106,7 @@ const unknown = (base) => ` It is kept, but it does not count yet: whoever looks
 const some = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const land = (e) => (e.n
   ? `${some(e.n, 'field')} more for their world: ${(e.nos || []).join(', ')}, empty and theirs, GET field shows where`
-  : 'The land for it waits until there is room: without solving something new a world has a few fields and no more. It is not lost');
+  : WAITS);
 const LETTERS = {
   ready: (e, it) => (e.coins
     ? `${some(e.coins, 'coin')} for ${it}, because both who looked say yes. In the open collection of the game it brings more: GET problem/${e.id}/give`

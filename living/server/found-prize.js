@@ -2,7 +2,8 @@
 //   ready   two of other houses say yes: a few coins, also for somebody who never brings it to GitHub
 //   main    a keeper took it in: the rest of the coins
 //   alive   somebody of another house found out the first thing, and a third one got the same: one field
-//   solved  and a keeper has looked at the work: two fields, or four. Not for whoever solved it alone: they have the prize for solving
+//   solved  and a keeper has looked at the work: two fields, or four. A small one is two, also with a new answer: whoever solved it has no more (prizes.js, SMALL).
+//           Not for whoever solved it alone: they have the prize for solving
 // A look at the find of somebody else brings three coins once it turns out that it was right: a yes when it was taken in or came alive, a no
 // when the finder mended the words or took it back, a link to the answer when it is known by it. Only looks that were needed: a yes to
 // something that was ready already is kind, and brings nothing.
@@ -134,9 +135,11 @@ class FoundPrize {
     const out = (Array.isArray(K.not) ? K.not : []).map(String);
     const team = this.Z.due(s, out).map(([id]) => id), others = team.some((id) => !P.near(id, s.by));
     if (!others || out.includes(p.id)) return;
-    const w = this.row(p, 'find/' + r.id, { coins: 0 }), due = K.class === 'big' || K.new ? F.big : F.field;
+    const w = this.row(p, 'find/' + r.id, { coins: 0 }), small = K.class === 'small', due = !small && (K.class === 'big' || K.new) ? F.big : F.field;
+    if (w.small && !small) delete w.small; // bigger than the keeper thought: it takes no room from the easy ones any more
     if (due <= w.n) return;
     w.n = due;
+    if (small) w.small = 1; // among those without anything new, like the land of the one who solved it (prizes.js, plain)
     this.told(r, p, 'paid', K.why);
   }
   // the fields that are due now, and one letter about it

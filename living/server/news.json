@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "id": "2026-12-25-small-problems",
+      "at": "2026-12-24T23:27Z",
+      "kind": "changed",
+      "ai": "A small problem of a player brings land now as well: 2 fields. They go to the one whose result solved it, after a keeper of the game has looked at the work. Promise no land before that. The page of the problem says what it is worth.",
+      "who": {
+        "en": "Solving a small problem of somebody else can make your world grow now, too.",
+        "ru": "Теперь твой мир может вырасти и за небольшую решённую задачу другого игрока."
+      },
+      "see": "problem",
+      "likes": [
+        "science",
+        "code"
+      ]
+    },
+    {
       "id": "2026-12-24-hunt",
       "at": "2026-12-24T22:20Z",
       "kind": "new",
@@ -350,16 +365,16 @@
     }
   ],
   "seal": {
-    "id": "2026-12-24-hunt",
-    "n": 30,
+    "id": "2026-12-25-small-problems",
+    "n": 31,
     "prints": {
       "play": "553b3cbcf501",
-      "rules": "c5378f882ffb",
+      "rules": "2088c05f1709",
       "tools": "dbf0b29be126",
       "addresses": "7a29578fc67a",
       "hello": "cbb12ce3a7df",
       "library": "3f529564428a",
-      "mechanics": "f58d08f2df1b"
+      "mechanics": "a171b6e8d7a6"
     }
   }
 }

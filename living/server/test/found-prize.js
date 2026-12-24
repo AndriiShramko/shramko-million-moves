@@ -204,7 +204,7 @@ async function pure(test) {
   const done = (t, o) => Object.assign({ do: 'pay', why: 'Good work.', at: new Date(t.now).toISOString() }, o);
 
   await test('finder: solved and seen by a keeper is two fields, four for a big one or an answer that nobody had, on top of what the solvers get', () => {
-    for (const [o, finder, solver] of [[{ class: 'small' }, F.field, 0], [{ class: 'middle' }, F.field, L.PRIZE.middle], [{ class: 'big' }, F.big, L.PRIZE.big], [{ class: 'middle', new: 1 }, F.big, L.PRIZE.middle]]) {
+    for (const [o, finder, solver] of [[{ class: 'small' }, F.field, L.PRIZE.small], [{ class: 'small', new: 1 }, F.field, L.PRIZE.small], [{ class: 'middle' }, F.field, L.PRIZE.middle], [{ class: 'big' }, F.big, L.PRIZE.big], [{ class: 'middle', new: 1 }, F.big, L.PRIZE.middle]]) {
       const t = village(['Vera', 'Emil', 'Sato']), id = t.bring(t.Vera, 0);
       t.look(t.Emil, id); t.look(t.Sato, id); t.merge(id); solved(t, id);
       const was = t.fields(t.Vera);
