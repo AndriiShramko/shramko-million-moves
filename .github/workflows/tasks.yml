@@ -15,6 +15,7 @@ on:
       - living/server/jobs.json
       - living/server/tasks.js
       - living/server/jobs.js
+      - living/server/standing.js
       - living/server/issues.js
       - 'problems/**'
       - .github/workflows/tasks.yml
