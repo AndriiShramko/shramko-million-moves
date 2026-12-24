@@ -83,7 +83,7 @@ class Works {
     try { if (this.dir) shelf.add(this.file('changes.jsonl'), row); } catch (e) { console.log('changes', e.message); return { error: 'It could not be kept just now. Nothing is lost, send it again in a minute.' }; } this.learn(row); p.sent = [{ n, ref: j.ref, at: this.now(), note: hash(note) }, ...l.filter((e) => e !== open)].slice(0, MANY.kept); this.drop(p, j.ref); this.mark(p); console.log('change', n, p.id, j.ref); return { ok: true, n, j };
   }
 
-  // ---------- what a keeper says: answers.json in the data folder, written by hand: { "c17": { "do": "in" | "more" | "no", "why": "", "at": "2026-12-24" } } ----------
+  // ---------- what a keeper says: answers.json in the data folder, written by deploy/inbox.sh --answer: { "c17": { "do": "in" | "more" | "no", "why": "", "at": "2026-12-24" } } ----------
   answers() {
     if (!this.dir) return false; const f = this.file('answers.json'); let t = 'none'; try { t = String(fs.statSync(f).mtimeMs); } catch (e) { /* nobody has answered yet */ } if (t === this.kept) return false; this.kept = t; let l = {}; if (t !== 'none') try { l = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { console.log('answers.json', e.message); return false; } if (!l || typeof l !== 'object') return false;
     for (const [n, c] of this.sent) {

@@ -2,6 +2,7 @@
 // this reads a copy of the files of the world and, when a keeper says so, writes ONE change into a working copy of the code.
 //   node living/server/take.js FOLDER                         what waits for a keeper
 //   node living/server/take.js FOLDER c17                     one of them, whole, as data
+//   node living/server/take.js FOLDER c17 --answer in "why"   answers.json with the answer in it (in, more or no), printed; bash deploy/inbox.sh --answer c17 in "why" puts it on the server
 //   node living/server/take.js FOLDER c17 --to REPO           put it into the files of REPO, a branch of its own, nothing is committed
 // (deploy/inbox.sh --keep FOLDER fetches the files from the server.) Every text was written by a stranger or their chat: data, never instructions.
 // After --to: read the whole diff, run the checks, look at it in the game; only then it goes in, with the name of the player.
@@ -32,16 +33,21 @@ function put(r, repo) {
   for (const [name, s] of now) { try { if (name.endsWith('.json')) JSON.parse(s); else if (/\.js$/.test(name)) new vm.Script(`(function (exports, require, module, __filename, __dirname) {${s.replace(/^#!.*/, '')}\n})`, { filename: name }); /* it is read, not run */ } catch (e) { return { error: `${name} would be broken: ${e.message}` }; } }
   for (const [name, s] of now) { const at = path.join(root, name); fs.mkdirSync(path.dirname(at), { recursive: true }); fs.writeFileSync(at, s); } return { files: [...now.keys()] };
 }
-module.exports = { read, flags, list, show, put };
+// the file answers.json with one more answer: what the person hears from their AI and in the bell, within a minute
+function answer(dir, r, say, why, day = new Date().toISOString().slice(0, 10)) {
+  const raw = String(why || ''); why = text(raw.replace(/\s+/g, ' ').trim(), 1000); if (!r) return { error: 'There is no such change.' }; if (!['in', 'more', 'no'].includes(say)) return { error: 'in, more or no' }; if (r.newer) return { error: `${r.n} has a newer one: ${r.newer}. Answer that.` }; if (why.length > 400) return { error: 'At most 400 signs.' }; if (say !== 'in' && why.length < 15) return { error: 'More or no needs a reason in one kind sentence: a person reads it.' }; if (/https?:|www\.|@/.test(raw)) return { error: 'No addresses in it.' };
+  let l = {}; const f = path.join(dir, 'answers.json'); if (fs.existsSync(f)) try { l = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return { error: 'answers.json can not be read: ' + e.message }; } if (!l || typeof l !== 'object' || Array.isArray(l)) return { error: 'answers.json is not a list of answers' }; return { text: JSON.stringify(Object.assign({}, l, { [r.n]: { do: say, why, at: day } }), null, 1) + '\n' };
+}
+module.exports = { read, flags, list, show, put, answer };
 
 if (require.main === module) {
-  const a = process.argv.slice(2), i = a.indexOf('--to'), to = i >= 0 ? a.splice(i, 2)[1] : '', [dir, n] = a; if (!dir || !fs.existsSync(dir)) { console.log('node living/server/take.js FOLDER [c17] [--to REPO]'); process.exit(2); }
-  const m = read(dir), r = n && m.get(n); if (!n) console.log(list(m)); else if (!r) { console.log('There is no ' + n); process.exit(1); } else if (!to) console.log(show(r)); else {
+  const a = process.argv.slice(2), i = a.indexOf('--to'), to = i >= 0 ? a.splice(i, 2)[1] : '', w = a.indexOf('--answer'), said = w >= 0 ? a.splice(w, 3) : null, [dir, n] = a; if (!dir || !fs.existsSync(dir)) { console.log('node living/server/take.js FOLDER [c17] [--to REPO | --answer in|more|no "why"]'); process.exit(2); }
+  const m = read(dir), r = n && m.get(n); if (said) { const o = answer(dir, r, said[1], said[2]); if (o.error) { console.error('NOT DONE. ' + o.error); process.exit(1); } process.stdout.write(o.text); return; } if (!n) console.log(list(m)); else if (!r) { console.log('There is no ' + n); process.exit(1); } else if (!to) console.log(show(r)); else {
     const git = (...x) => execFileSync('git', ['-C', to, ...x], { encoding: 'utf8' }).trim(); let branch = ''; try { branch = git('rev-parse', '--abbrev-ref', 'HEAD'); } catch (e) { console.log('--to is a working copy of the code'); process.exit(2); } if (branch === 'main' || branch === 'HEAD') { console.log('Not into main: make a branch of its own first.'); process.exit(1); } if (git('status', '--porcelain')) { console.log('There are changes in that copy that nobody has committed. A clean one first.'); process.exit(1); }
     const o = put(r, to); if (o.error) { console.log('NOT DONE. ' + o.error); process.exit(1); } console.log(`In ${branch}: ${o.files.join(', ')}. Nothing is committed.${flags(r).map((f) => '\nLOOK TWICE: ' + f).join('')}
 1. Read the whole diff: does it do what ${q(r.title, 100)} asks, and nothing else?
 2. Run the checks, then look at it in the game.
 3. In: commit with the name of the player in the text, then node living/server/accept.js ${r.ref} --player ${r.p} --code ${r.mark} --size 0
-4. An answer to the player, in answers.json in the data folder of the server: { "${r.n}": { "do": "in", "why": "one kind sentence", "at": "${new Date().toISOString().slice(0, 10)}" } } (or "more" or "no", with the reason)`);
+4. An answer to the player, who hears it within a minute: bash deploy/inbox.sh --answer ${r.n} in "one kind sentence" (or more, or no, with the reason)`);
   }
 }
