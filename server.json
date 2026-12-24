@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.AndriiShramko/million-moves",
+  "title": "Million Moves",
+  "description": "One shared 3D world that people build by talking to their own AI. Free, no sign-up.",
+  "version": "1.0.0",
+  "websiteUrl": "https://moves.flyreelstudio.eu/",
+  "repository": {
+    "url": "https://github.com/AndriiShramko/shramko-million-moves",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://moves.flyreelstudio.eu/mcp"
+    }
+  ]
+}
