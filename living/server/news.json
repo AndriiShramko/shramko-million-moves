@@ -157,6 +157,13 @@
   ],
   "words": [
     {
+      "at": "2026-12-24T18:27Z",
+      "why": "the animals have a section of their own in part 2 of the rules",
+      "parts": [
+        "rules"
+      ]
+    },
+    {
       "at": "2026-12-24T18:26Z",
       "why": "the animals are half a row on the first page, the rules say the rest",
       "parts": [
@@ -173,10 +180,10 @@
   ],
   "seal": {
     "id": "2026-12-24-animals",
-    "n": 13,
+    "n": 14,
     "prints": {
       "play": "2467f2021a96",
-      "rules": "0ea00d7c2018",
+      "rules": "3a261c694852",
       "tools": "09a88d6ad64c",
       "addresses": "c399ba1a74b3",
       "hello": "cbb12ce3a7df",
