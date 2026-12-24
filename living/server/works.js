@@ -37,6 +37,8 @@ class Works {
   over(j) { return j.state === 'repaired' ? `This one is done already${j.by ? ', by ' + q(j.by) : ''}. GET job shows what is open.` : j.state === 'stays' ? `It stays as it is: ${j.why}. GET job shows what is open.` : ''; }
   holds(pid) { const p = this.W().players.get(pid), now = this.now(); return ((p && Array.isArray(p.jobs) && p.jobs) || []).filter((h) => h && h.at + HOLD > now).map((h) => ({ h, ref: h.ref, at: h.at, j: this.find(p, h.ref) })).filter((e) => e.j.title && e.j.state === 'open'); }
   held(pid, ref) { return this.holds(pid).find((e) => e.ref === ref) || null; }
+  // did this player take a task of the game after that step of somebody's problem? Then the task is what they are at now
+  newer(pid, h) { const e = this.holds(pid)[0]; return !!e && !!h && e.at > h.x.taken.at; }
   hands(ref) { const now = this.now(); return [...(this.of.get(ref) || [])].filter(([, at]) => at + HOLD > now).map(([id]) => id); }
   // for next: what is in hand and not handed in yet; always when nothing else stands there, otherwise once in a day, so that nobody forgets it
   inhand(p, at, bare) {
