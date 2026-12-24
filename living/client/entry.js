@@ -201,7 +201,7 @@
       if (shut[k]) k = ''; if (bar.dataset.k === k && bar.dataset.who === called && k !== '') return; bar.dataset.k = k; bar.dataset.who = called; bar.hidden = !k; if (k && !news) kids.push(el('button', { type: 'button', cls: 'en-x', 'aria-label': 'Close', on: () => { shut[k] = 1; if (k === 'keep') store('mm-later', String(Date.now())); strip(); } }, '×')); bar.replaceChildren(...(k ? kids : []));
     }
     // the chat has made the player: whoever hears it first, this question or the regular look at the own player, opens the world once
-    function ready(m) { state = ''; line = ''; want = null; store('mm-home', '1'); store('mm-dead', null); if (view === 'chat' || view === 'ask') close(); h.hint(S.first); h.toast(/^newcomer \d+$/i.test(m.name) ? S.sready_new : say('sready', { who: m.name }), 5000); }
+    function ready(m) { state = ''; line = ''; want = null; store('mm-home', '1'); store('mm-dead', null); if (view === 'chat' || view === 'ask') close(); h.hint(m.pick && m.pick.problem ? S.pHere : S.first); h.toast(/^newcomer \d+$/i.test(m.name) ? S.sready_new : say('sready', { who: m.name }), 5000); }
     function hud() { const m = me(); if (m && state) ready(m); $('ai').textContent = m ? S.aiOn : state === 'linked' ? S.e_linked : state === 'read' ? S.e_reading : state ? S.e_wait : S.ai; $('ai').classList.toggle('calm', !m && (state === 'new' || state === 'read')); strip(); }
 
     // ---------- the page begins, waits, and hears that it is not welcome any more ----------

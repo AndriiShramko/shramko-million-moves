@@ -10,6 +10,7 @@ const WHAT = { host: 'people came to your world and stayed', helper: 'you built 
 const side = (x) => Math.round(100 * Math.log2(1 + Math.max(0, x))), total = (s) => Object.values(s).sort((a, b) => b - a).reduce((t, v, i) => t + v / 2 ** i, 0);
 const season = (now) => new Date(now).toISOString().slice(0, 7), min1 = (v) => Math.min(1, v);
 const title = (s) => { const [k, v] = Object.entries(s).sort((a, b) => b[1] - a[1])[0]; return v >= 700 ? 'Great ' + TITLE[k] : v >= 500 ? 'Good ' + TITLE[k] : v >= 150 ? TITLE[k] : ''; };
+const q = (s) => JSON.stringify(String(s || ''));
 const FIRSTS = 20; // so many first deeds count, 10 each, for life
 
 class Fame {
@@ -20,6 +21,8 @@ class Fame {
   facts(p) { this.mark(p); const s = season(this.now()); if (p.season !== s || !p.facts) { if (p.facts && p.season) { const f = this.of(p); if (!p.best || f.fame > p.best.fame) p.best = { fame: f.fame, season: p.season, title: f.title }; } p.season = s; p.facts = {}; } return p.facts; }
   first(p, id) { p.first = p.first || {}; if (p.first[id] || p.guest || p.npc) return false; p.first[id] = this.now(); this.mark(p); return true; }
   home(a, b) { return !!((a.home || []).includes(b.id) || (b.home || []).includes(a.id)); }
+  // one name for all players of one home: the oldest of them that the links lead to
+  roof(p) { const no = (id) => Number(String(id).replace(/\D/g, '')) || 0; let id = p.id; for (let i = 0; i < 20; i++) { const q = this.W.players.get(id), n = [id, ...((q && q.home) || [])].sort((a, b) => no(a) - no(b))[0]; if (n === id) break; id = n; } return id; }
   weight(v, p) { return !this.real(v) || v.id === p.id || this.home(v, p) ? 0 : this.trusted.has(v.id) ? 1 : .3; }
 
   // ---------- facts come in ----------
@@ -38,7 +41,7 @@ class Fame {
       this.mark(p); p.days = p.days || []; if (!p.days.includes(day)) { p.days.push(day); if (p.days.length > 40) p.days.shift(); }
       const o = u.land && u.land !== p.id ? this.W.players.get(u.land) : null; if (!o || o.guest) continue; p.out = (p.out || 0) + sec; const been = p.been = p.been || {}, stay = p.stay && p.stay.id === o.id ? p.stay : (p.stay = { id: o.id, s: 0 }); stay.s += sec; if (stay.s >= 120 && (been[o.id] || Object.keys(been).length < 300)) been[o.id] = 1; if (o.npc) continue;
       const f = this.facts(o), V = f.visits = f.visits || {}, v = V[p.id] = V[p.id] || { at: now, min: 0, u: 0 }; if (now - v.at > WEEK) { v.u = +(v.u + min1(v.min / 3)).toFixed(2); v.min = 0; v.at = now; }
-      const g = p.gave && now - p.gave.at < WEEK ? p.gave : (p.gave = { at: now, to: [] }); if (!g.to.includes(o.id)) { if (g.to.length >= 10) continue; g.to.push(o.id); } const was = v.min, gone = v.last || 0; v.min = +(v.min + sec / 60).toFixed(2); v.last = now; if (was < 2 && v.min >= 2 && this.kind) this.kind.deed(o, p, 'stay'); if (this.real(p) && !this.home(p, o)) { if (was < 2 && v.min >= 2 && !v.told) { v.told = 1; this.proud(o, 'stay', `${p.name} came to your world and stayed there for a while.`); } else if (gone && now - gone > DAY / 2) this.proud(o, 'stay', `${p.name} came back to your world another day.`); }
+      const g = p.gave && now - p.gave.at < WEEK ? p.gave : (p.gave = { at: now, to: [] }); if (!g.to.includes(o.id)) { if (g.to.length >= 10) continue; g.to.push(o.id); } const was = v.min, gone = v.last || 0; v.min = +(v.min + sec / 60).toFixed(2); v.last = now; if (was < 2 && v.min >= 2 && this.kind) this.kind.deed(o, p, 'stay'); if (this.real(p) && !this.home(p, o)) { if (was < 2 && v.min >= 2 && !v.told) { v.told = 1; this.proud(o, 'stay', `${q(p.name)} came to your world and stayed there for a while.`); } else if (gone && now - gone > DAY / 2) this.proud(o, 'stay', `${q(p.name)} came back to your world another day.`); }
       const ids = Object.keys(V); if (ids.length > 500) { const old = ids.sort((a, b) => (V[a].last || 0) - (V[b].last || 0))[0]; f.more = (f.more || 0) + this.weight(this.W.players.get(old), o) * (V[old].u + min1(V[old].min / 3)); delete V[old]; }
     }
     // who searches inside the circle of a hidden treasure: the circles near each person (near.js keeps them by plots), not every player of the land
@@ -49,7 +52,7 @@ class Fame {
   // what the world tells: finds and payments
   event(type, e) {
     const p = this.W.players.get(e.p); if (!p || p.guest || p.npc) return; if (type === 'won') { const o = this.W.who(e.owner); this.first(p, 'hunt'); if (!o || o === p) return; const f = this.facts(p), l = f.found = f.found || [], now = this.now(); if (!l.some((x) => x.of === o.id && now - x.at < WEEK)) l.push({ of: o.id, at: now, worth: e.coins }); if (!o.npc) this.facts(o).seek = null; }
-    if (type === 'pay') { const to = this.W.who(e.to), u = this.W.units.get(p.hero); if (!to || to.npc || to === p || e.by === 'the rules of this world' || !u || u.land !== to.id) return; const f = this.facts(to), P = f.paid = f.paid || {}, now = this.now(), v = P[p.id] = P[p.id] || { at: now, coins: 0, u: 0 }; if (now - v.at > WEEK) { v.u += min1(v.coins / 5); v.coins = 0; v.at = now; } v.coins += e.coins; this.first(to, 'price'); if (this.real(p) && !this.home(p, to)) this.proud(to, 'used', `${p.name} paid you for something in your world.`); }
+    if (type === 'pay') { const to = this.W.who(e.to), u = this.W.units.get(p.hero); if (!to || to.npc || to === p || e.by === 'the rules of this world' || !u || u.land !== to.id) return; const f = this.facts(to), P = f.paid = f.paid || {}, now = this.now(), v = P[p.id] = P[p.id] || { at: now, coins: 0, u: 0 }; if (now - v.at > WEEK) { v.u += min1(v.coins / 5); v.coins = 0; v.at = now; } v.coins += e.coins; this.first(to, 'price'); if (this.real(p) && !this.home(p, to)) this.proud(to, 'used', `${q(p.name)} paid you for something in your world.`); }
     if (type === 'make') this.first(p, 'first'); if (type === 'change') this.first(p, 'fix'); if (type === 'hide') this.first(p, 'secret');
   }
   solved(p, id, share, record, title) { const f = this.facts(p), T = f.tasks = f.tasks || {}; if (share >= .97 && (T[id] || 0) < .97) this.proud(p, 'solved', record ? `Your answer to ${title || 'a real problem'} is better than the best one we know of.` : `Your answer to ${title || 'a real problem'} was checked: it is ${(Math.min(1, share) * 100).toFixed(1)} percent as good as the best one known.`); T[id] = Math.max(T[id] || 0, +share.toFixed(6)); if (record) f.records = (f.records || 0) + 1; if (share >= .97) p.proven = 1; if (share >= .9) this.first(p, 'solve'); }
@@ -60,7 +63,7 @@ class Fame {
   agreed(p, n = 1) { const f = this.facts(p); const was = f.agreed || 0; f.agreed = was + n; if (f.agreed >= 10) this.first(p, 'agree'); if (was < 10 && f.agreed >= 10) this.proud(p, 'solved', 'Ten of your answers agree with what other people found without seeing yours.'); }
   // thanks for a real deed (kind.js) count for the one who gets them, once a week from the same person; who says thanks gets nothing for it
   thanked(p, by) { const now = this.now(), T = p.thx = p.thx || {}; for (const k of Object.keys(T)) if (now - T[k] > WEEK) delete T[k]; if (T[by.id]) return false; T[by.id] = now; const f = this.facts(p), H = f.thanks = f.thanks || {}; H[by.id] = (H[by.id] || 0) + 1; return true; }
-  used(author, file, by) { const f = this.facts(author), U = f.used = f.used || {}, l = U[file] = U[file] || []; if (by.id !== author.id && !l.includes(by.id)) { l.push(by.id); if (this.real(by)) this.proud(author, 'used', `${by.name} put a thing of yours into their own world.`); } }
+  used(author, file, by) { const f = this.facts(author), U = f.used = f.used || {}, l = U[file] = U[file] || []; if (by.id !== author.id && !l.includes(by.id)) { l.push(by.id); if (this.real(by)) this.proud(author, 'used', `${q(by.name)} put a thing of yours into their own world.`); } }
 
   // ---------- the number comes out ----------
   units(p) {
