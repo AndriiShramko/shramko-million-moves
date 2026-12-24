@@ -34,7 +34,7 @@ class Works {
   }
   // how its address is written: job/old-cipher, not job/job/old-cipher, as long as no other one has the same last word
   way(ref) { const s = String(ref).replace(/^job\//, ''); return s !== ref && (this.jobs.find(s) || {}).ref === ref ? s : ref; }
-  over(j) { return j.state === 'repaired' ? `This one is done already${j.by ? ', by ' + q(j.by) : ''}. GET job shows what is open.` : j.state === 'stays' ? `It stays as it is: ${j.why}. GET job shows what is open.` : ''; }
+  over(j) { return j.state === 'repaired' ? `This one is done already${j.by ? ', by ' + q(j.by) : ''}. GET job shows what is open.` : j.state === 'stays' ? `It stays as it is: ${j.why}. GET job shows what is open.` : j.state === 'over' ? `It is over since ${j.when}. GET ${j.ref} shows how it ended.` : ''; }
   holds(pid) { const p = this.W().players.get(pid), now = this.now(); return ((p && Array.isArray(p.jobs) && p.jobs) || []).filter((h) => h && h.at + HOLD > now).map((h) => ({ h, ref: h.ref, at: h.at, j: this.find(p, h.ref) })).filter((e) => e.j.title && e.j.state === 'open'); }
   held(pid, ref) { return this.holds(pid).find((e) => e.ref === ref) || null; }
   // did this player take a task of the game after that step of somebody's problem? Then the task is what they are at now
@@ -145,7 +145,7 @@ class Works {
   }
 
   // ---------- for the robot that writes on GitHub (issues.js): numbers of the list, one word and a day, nobody's name ----------
-  state() { const out = {}, now = this.now(), open = (r) => { const j = this.jobs.get(r); return !!j && j.state === 'open'; }; for (const [ref, m] of this.of) { const l = [...m.values()].filter((at) => at + HOLD > now); if (l.length && open(ref)) out[ref] = { s: 'hands', day: day(Math.max(...l) + HOLD) }; } for (const c of this.sent.values()) if (!c.over && (c.do === 'in' || (!c.do && c.at + WAIT > now)) && open(c.ref)) out[c.ref] = { s: 'sent', day: day(c.at) }; return { jobs: out }; }
+  state() { const out = {}, now = this.now(); for (const j of this.jobs.all()) if (j.state === 'over') out[j.ref] = { s: 'over', day: j.when }; const open = (r) => { const j = this.jobs.get(r); return !!j && j.state === 'open'; }; for (const [ref, m] of this.of) { const l = [...m.values()].filter((at) => at + HOLD > now); if (l.length && open(ref)) out[ref] = { s: 'hands', day: day(Math.max(...l) + HOLD) }; } for (const c of this.sent.values()) if (!c.over && (c.do === 'in' || (!c.do && c.at + WAIT > now)) && open(c.ref)) out[c.ref] = { s: 'sent', day: day(c.at) }; return { jobs: out }; }
   // is this mark the one of this player: asked by the program of the keeper (accept.js). It says yes or no, never whose it is
   proof(id, code) { const p = typeof id === 'string' && this.W().players.get(id); return !!p && !p.guest && /^[0-9a-f]{10}$/.test(String(code)) && this.sign(p) === code; }
   mark_(p, ref) { return `smm:${ref} player ${p.id} code ${this.sign(p)}`; }

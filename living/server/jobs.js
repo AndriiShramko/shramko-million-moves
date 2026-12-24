@@ -5,7 +5,7 @@
 // Nothing in here was written by a stranger just now: every file comes through a keeper. It is still cleaned like the words of anybody.
 'use strict';
 const fs = require('fs'), path = require('path');
-const { DIR } = require('./check-problems.js'), { readKnown } = require('./tell.js'), { nasty } = require('./problems.js'), { topic, twin, since, TO } = require('./gate.js');
+const { DIR } = require('./check-problems.js'), { readKnown } = require('./tell.js'), { nasty } = require('./problems.js'), { topic, twin, since, TO } = require('./gate.js'), { found } = require('./found-jobs.js');
 const HARD = ['easy', 'middle', 'hard'], STATES = ['open', 'repaired', 'stays'], KINDS = ['wish', 'world', 'check'], TIME = { easy: 15, middle: 60, hard: 180 };
 const FIELDS = ['id', 'kind', 'title', 'what', 'first', 'done', 'who', 'judge', 'source', 'since', 'to', 'field', 'licence', 'looked', 'where', 'hard', 'minutes', 'likes', 'said', 'state', 'when', 'by', 'player', 'pr', 'why', 'issue', 'size'];
 const REF = /^(known|job|task)\/([a-z0-9][a-z0-9-]{0,39})$|^(problem)\/(r\d{1,9})$/, MARK = /<!-- smm:((?:known|job|task)\/[a-z0-9][a-z0-9-]{0,39}|problem\/r\d{1,9}) -->/g;
@@ -69,13 +69,19 @@ function ofCard(dir, name) {
 }
 
 class Jobs {
-  // o: known the file known.json or () => its entries, jobs the file jobs.json, TASKS, doors the entries of standing.js, problems the folder problems/, alive(id) false: this problem of a person is over or hidden in the game
+  // o: known the file known.json or () => its entries, jobs the file jobs.json, TASKS, doors the entries of standing.js, problems the folder problems/, ended(id) since when this problem
+  // is over in the game (ms), 0 while it is open: the file of a card does not know it
   constructor(o = {}) { this.o = o; this.read(); }
   read() {
     const o = this.o; this.own = o.jobs ? readJobs(o.jobs) : []; this.tasks = Object.entries(o.TASKS || {}).filter(([, T]) => !T.quiet).map(([id, T]) => ofTask(id, T)); this.cards = [];
-    if (o.problems) try { this.cards = fs.readdirSync(o.problems, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => ofCard(o.problems, d.name)).filter(Boolean); } catch (e) { /* no folder yet */ } if (typeof o.known === 'string') { const l = readKnown(o.known); this.faults = () => l; } else this.faults = o.known || (() => []);
+    if (o.problems) try { this.cards = fs.readdirSync(o.problems, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => ofCard(o.problems, d.name)).filter(Boolean); } catch (e) { /* no folder yet */ } if (o.problems) this.cards.push(...found(o.problems)); if (typeof o.known === 'string') { const l = readKnown(o.known); this.faults = () => l; } else this.faults = o.known || (() => []);
   }
-  all() { return [...this.faults().map(ofKnown), ...this.own.map(ofJob), ...(this.o.doors || []), ...this.cards, ...this.tasks]; }
+  // a card of a problem, as it stands now
+  now(j) {
+    const at = this.o.ended ? this.o.ended(j.ref.slice(8)) : 0;
+    return at ? Object.assign({}, j, { state: 'over', when: new Date(at).toISOString().slice(0, 10) }) : j;
+  }
+  all() { return [...this.faults().map(ofKnown), ...this.own.map(ofJob), ...(this.o.doors || []), ...this.cards.map((j) => this.now(j)), ...this.tasks]; }
   get(ref) { ref = String(ref || ''); return REF.test(ref) ? this.all().find((j) => j.ref === ref) || null : null; }
   // what somebody means who names only the second half of the number, or forgot the stroke
   find(s) { s = String(s || '').trim().toLowerCase().replace(/^\/+|\/+$/g, ''); const l = this.all(); return l.find((j) => j.ref === s) || (l.filter((j) => j.ref.split('/')[1] === s).length === 1 ? l.find((j) => j.ref.split('/')[1] === s) : null); }

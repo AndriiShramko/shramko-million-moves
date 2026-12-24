@@ -232,6 +232,13 @@ class Problems {
     if (done) { s.state = 'closed'; s.why = done.why || ''; } const fresh = [...reports.values()].filter((e) => !this.read(r, e)); s.reports = fresh.length; const two = fresh.some((a) => fresh.some((b) => !this.near(a.p, b.p)));
     if (two || K.do === 'hide') { s.state = 'hidden'; s.why = K.why || ''; } if (K.do === 'open' && s.state === 'new') s.state = 'open'; if (K.do === 'back' && !(s.fresh > moment(K.at)) && ['new', 'open'].includes(s.state)) { s.state = 'back'; s.why = K.why || s.why; } if (K.do === 'close') { s.state = 'closed'; s.why = K.why || ''; } return s;
   }
+  // since when it is over (ms), 0 while it is open or when there is no such problem here
+  ended(id) {
+    const r = this.get(id), s = r && this.state(r);
+    if (!r || !['solved', 'known', 'closed', 'hidden', 'gone'].includes(s.state)) return 0;
+    const last = r.ev[r.ev.length - 1];
+    return (s.end || last || r).at;
+  }
   // a keeper has looked at this card, on the day of this report or later: the report does not hide it
   read(r, e) { const K = this.keep[r.id] || {}; return ['show', 'open', 'class', 'pay', 'nopay'].includes(K.do) && Date.parse(K.at) + DAY > e.at; }
   // what is still missing before a result may count as the solution, in words, or ''. How a problem is judged stands on its card
