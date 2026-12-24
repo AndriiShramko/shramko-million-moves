@@ -1,0 +1,338 @@
+[
+ {
+  "title": "Birds fly into the glass of bus stops",
+  "wrong": "Birds do not see clear glass. At bus stops and big windows they fly into it, and nobody notices, because the birds lie in the grass or are carried away. What helps is known, but almost no stop has it, and people who would do it themselves do not know which pattern to stick on, how far apart, and what it costs for one stop.",
+  "who": "birds, and everybody who has a bus stop, a school or a window with big glass nearby",
+  "known": "In one town in the USA markers on half of the glass bus stops were estimated to cut the yearly collisions by 64 percent: https://pmc.ncbi.nlm.nih.gov/articles/PMC9789516. Canada advises marks closer than 5 cm to each other: https://www.canada.ca/en/services/environment/weather/climatechange/get-involved/resources-educators/make-windows-safe-birds.html",
+  "solved": "one page that anybody can print shows the pattern, a list of what to buy and the cost for one bus stop, and two people who measured a real stop got the same list from it",
+  "by": "repeat",
+  "own": "",
+  "steps": [
+   {
+    "what": "Read the study of the bus stops and write in ten lines what exactly was stuck on the glass, how far apart, and on which side",
+    "by": "the machine",
+    "min": 15,
+    "out": "ten lines, each with the place in the study"
+   },
+   {
+    "what": "Measure one real stop or window near you: how wide, how high, how many panes. No address, only the sizes",
+    "by": "a person",
+    "min": 10,
+    "out": "the sizes and how many panes"
+   },
+   {
+    "what": "Work out for those sizes how many marks and how much tape are needed, and what it costs in your country",
+    "by": "the machine",
+    "min": 20,
+    "out": "a small table with the sum"
+   },
+   {
+    "what": "Build a bus stop in the world with the pattern on its glass, in the right distance",
+    "by": "the machine",
+    "min": 15,
+    "out": "a thing in your world that shows how it looks"
+   }
+  ],
+  "words": {
+   "ru": {
+    "title": "Птицы разбиваются о стёкла остановок",
+    "wrong": "Птицы не видят прозрачного стекла. На остановках и у больших окон они влетают в него на лету, и этого никто не замечает: птицы лежат в траве или их уносят. Что помогает, известно, но почти ни на одной остановке этого нет. А люди, готовые сделать это сами, не знают, какой рисунок клеить, как часто и сколько это стоит на одну остановку.",
+    "who": "птицам и всем, у кого рядом остановка, школа или дом с большими стёклами",
+    "known": "В одном городе США подсчитали: метки на половине стеклянных остановок уменьшили бы число ударов за год на 64 процента: https://pmc.ncbi.nlm.nih.gov/articles/PMC9789516. В Канаде советуют клеить метки ближе 5 см друг к другу: https://www.canada.ca/en/services/environment/weather/climatechange/get-involved/resources-educators/make-windows-safe-birds.html",
+    "solved": "есть одна страница, которую каждый может напечатать: на ней рисунок, список покупок и цена для одной остановки, и два человека, измерившие настоящую остановку, получили по ней один и тот же список",
+    "steps": [
+     {
+      "what": "Прочитать исследование об остановках и записать в десяти строках, что именно клеили на стекло, на каком расстоянии и с какой стороны",
+      "out": "десять строк, у каждой указано место в исследовании"
+     },
+     {
+      "what": "Измерить одну настоящую остановку или окно рядом с тобой: ширина, высота, сколько стёкол. Адрес не нужен, только размеры",
+      "out": "размеры и число стёкол"
+     },
+     {
+      "what": "Посчитать для этих размеров, сколько нужно меток и ленты и сколько это стоит в твоей стране",
+      "out": "маленькая таблица с итогом"
+     },
+     {
+      "what": "Построить в мире остановку с этим рисунком на стекле, с правильным расстоянием",
+      "out": "вещь в твоём мире, по которой видно, как это выглядит"
+     }
+    ]
+   },
+   "pl": {
+    "title": "Ptaki rozbijają się o szyby przystanków",
+    "wrong": "Ptaki nie widzą przezroczystego szkła. Na przystankach i przy dużych oknach wpadają w nie w locie i nikt tego nie zauważa, bo leżą w trawie albo coś je zabiera. Wiadomo, co pomaga, ale prawie żaden przystanek tego nie ma. A ludzie, którzy zrobiliby to sami, nie wiedzą, jaki wzór nakleić, jak gęsto i ile to kosztuje na jeden przystanek.",
+    "who": "ptakom i każdemu, kto ma w pobliżu przystanek, szkołę albo dom z dużymi szybami",
+    "known": "W jednym mieście w USA obliczono, że znaki na połowie szklanych przystanków zmniejszyłyby liczbę zderzeń w roku o 64 procent: https://pmc.ncbi.nlm.nih.gov/articles/PMC9789516. Kanada radzi naklejać znaki bliżej niż 5 cm od siebie: https://www.canada.ca/en/services/environment/weather/climatechange/get-involved/resources-educators/make-windows-safe-birds.html",
+    "solved": "jest jedna strona do wydrukowania z wzorem, listą zakupów i kosztem dla jednego przystanku, a dwie osoby, które zmierzyły prawdziwy przystanek, dostały z niej tę samą listę",
+    "steps": [
+     {
+      "what": "Przeczytać badanie o przystankach i zapisać w dziesięciu linijkach, co dokładnie naklejono na szkło, w jakich odstępach i z której strony",
+      "out": "dziesięć linijek, przy każdej miejsce w badaniu"
+     },
+     {
+      "what": "Zmierzyć jeden prawdziwy przystanek albo okno w pobliżu: szerokość, wysokość, ile szyb. Bez adresu, tylko wymiary",
+      "out": "wymiary i liczba szyb"
+     },
+     {
+      "what": "Obliczyć dla tych wymiarów, ile potrzeba znaków i taśmy i ile to kosztuje w twoim kraju",
+      "out": "mała tabela z sumą"
+     },
+     {
+      "what": "Zbudować w świecie przystanek z tym wzorem na szkle, w dobrych odstępach",
+      "out": "rzecz w twoim świecie, po której widać, jak to wygląda"
+     }
+    ]
+   },
+   "es": {
+    "title": "Los pájaros chocan contra los cristales de las paradas de autobús",
+    "wrong": "Los pájaros no ven el cristal transparente. En las paradas de autobús y en las ventanas grandes chocan en pleno vuelo, y nadie se da cuenta, porque quedan en la hierba o algo se los lleva. Se sabe qué ayuda, pero casi ninguna parada lo tiene. Y quienes lo harían por su cuenta no saben qué dibujo pegar, a qué distancia y cuánto cuesta para una parada.",
+    "who": "a los pájaros y a quien tenga cerca una parada, una escuela o una casa con cristales grandes",
+    "known": "En una ciudad de Estados Unidos se calculó que poner marcas en la mitad de las paradas de cristal reduciría los choques de un año en un 64 por ciento: https://pmc.ncbi.nlm.nih.gov/articles/PMC9789516. Canadá aconseja marcas a menos de 5 cm entre sí: https://www.canada.ca/en/services/environment/weather/climatechange/get-involved/resources-educators/make-windows-safe-birds.html",
+    "solved": "hay una sola página para imprimir con el dibujo, la lista de la compra y el coste para una parada, y dos personas que midieron una parada real sacaron de ella la misma lista",
+    "steps": [
+     {
+      "what": "Leer el estudio de las paradas y escribir en diez líneas qué se pegó exactamente en el cristal, a qué distancia y por qué lado",
+      "out": "diez líneas, cada una con su lugar en el estudio"
+     },
+     {
+      "what": "Medir una parada o una ventana real cerca de ti: ancho, alto, cuántos cristales. Sin dirección, solo las medidas",
+      "out": "las medidas y cuántos cristales"
+     },
+     {
+      "what": "Calcular para esas medidas cuántas marcas y cuánta cinta hacen falta y cuánto cuesta en tu país",
+      "out": "una tabla pequeña con el total"
+     },
+     {
+      "what": "Construir en el mundo una parada con ese dibujo en el cristal, a la distancia correcta",
+      "out": "una cosa en tu mundo que muestra cómo queda"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "title": "Line maps that colour-blind people cannot read",
+  "wrong": "On many maps of buses, trams and metros the lines differ only by their colour. For somebody who does not see red and green apart, two lines look the same, and they get into the wrong one. Most cities do not know which of their lines are the trouble.",
+  "who": "about one man in twelve, and some women, who do not see all colours apart",
+  "known": "Big maps with many similar colours are the hard ones, maps with few lines are mostly fine: https://transitmap.net/tag/vischeck. London has a map without colours: https://brilliantmaps.com/colour-blind-tube-map/",
+  "solved": "for ten cities there is a list of the pairs of lines that look the same, with a small change that helps, and two other people who tried it anew got the same pairs",
+  "by": "repeat",
+  "own": "",
+  "steps": [
+   {
+    "what": "Write a small program that takes the colours of the lines and says which two look the same to somebody with red-green colour blindness",
+    "by": "the machine",
+    "min": 20,
+    "out": "the program and what it says for one city"
+   },
+   {
+    "what": "Take the official map of your own city, write down the colours of its lines and let the program run over them",
+    "by": "the machine",
+    "min": 15,
+    "out": "the pairs of lines that look the same, or that there are none"
+   },
+   {
+    "what": "If you or somebody you know does not see all colours: look at one map and say which two lines you mix up",
+    "by": "a person",
+    "min": 10,
+    "out": "the city and the pairs, no names of people"
+   },
+   {
+    "what": "Build a map in the world whose lines differ by their pattern too, and let somebody find a way on it",
+    "by": "the machine",
+    "min": 25,
+    "out": "a thing in your world that others can try"
+   }
+  ],
+  "words": {
+   "ru": {
+    "title": "Схемы транспорта, которые не прочитать дальтонику",
+    "wrong": "На многих схемах автобусов, трамваев и метро линии отличаются только цветом. Кто не различает красный и зелёный, видит две одинаковые линии и садится не туда. Большинство городов не знает, какие именно их линии путают.",
+    "who": "примерно каждому двенадцатому мужчине и некоторым женщинам: они различают не все цвета",
+    "known": "Трудны большие схемы со многими похожими цветами, схемы с небольшим числом линий обычно читаются: https://transitmap.net/tag/vischeck. У Лондона есть схема без цвета: https://brilliantmaps.com/colour-blind-tube-map/",
+    "solved": "для десяти городов есть список пар линий, которые выглядят одинаково, с небольшой правкой, которая помогает, и два других человека, проверив заново, получили те же пары",
+    "steps": [
+     {
+      "what": "Написать маленькую программу: она берёт цвета линий и говорит, какие две одинаковы для того, кто не различает красный и зелёный",
+      "out": "программа и её ответ для одного города"
+     },
+     {
+      "what": "Взять официальную схему своего города, выписать цвета линий и проверить их этой программой",
+      "out": "пары линий, которые выглядят одинаково, или слова, что таких нет"
+     },
+     {
+      "what": "Если ты или твой знакомый различает не все цвета: посмотреть на одну схему и сказать, какие две линии путаются",
+      "out": "город и пары, без имён людей"
+     },
+     {
+      "what": "Построить в мире схему, где линии отличаются ещё и рисунком, и дать кому-нибудь найти по ней дорогу",
+      "out": "вещь в твоём мире, которую могут попробовать другие"
+     }
+    ]
+   },
+   "pl": {
+    "title": "Mapy linii, których nie odczyta daltonista",
+    "wrong": "Na wielu mapach autobusów, tramwajów i metra linie różnią się tylko kolorem. Kto nie odróżnia czerwonego od zielonego, widzi dwie takie same linie i wsiada do złej. Większość miast nie wie, które z ich linii się mylą.",
+    "who": "mniej więcej co dwunastemu mężczyźnie i niektórym kobietom, które nie odróżniają wszystkich kolorów",
+    "known": "Trudne są duże mapy z wieloma podobnymi kolorami, mapy z kilkoma liniami są zwykle czytelne: https://transitmap.net/tag/vischeck. Londyn ma mapę bez kolorów: https://brilliantmaps.com/colour-blind-tube-map/",
+    "solved": "dla dziesięciu miast jest lista par linii, które wyglądają tak samo, z małą zmianą, która pomaga, a dwie inne osoby sprawdziły to od nowa i dostały te same pary",
+    "steps": [
+     {
+      "what": "Napisać mały program, który bierze kolory linii i mówi, które dwie są takie same dla kogoś, kto nie odróżnia czerwonego od zielonego",
+      "out": "program i jego odpowiedź dla jednego miasta"
+     },
+     {
+      "what": "Wziąć oficjalną mapę swojego miasta, spisać kolory linii i sprawdzić je tym programem",
+      "out": "pary linii, które wyglądają tak samo, albo informacja, że ich nie ma"
+     },
+     {
+      "what": "Jeśli ty albo ktoś znajomy nie odróżnia wszystkich kolorów: spojrzeć na jedną mapę i powiedzieć, które dwie linie się mylą",
+      "out": "miasto i pary, bez imion"
+     },
+     {
+      "what": "Zbudować w świecie mapę, na której linie różnią się też wzorem, i dać komuś znaleźć na niej drogę",
+      "out": "rzecz w twoim świecie, którą mogą wypróbować inni"
+     }
+    ]
+   },
+   "es": {
+    "title": "Planos de transporte que una persona daltónica no puede leer",
+    "wrong": "En muchos planos de autobuses, tranvías y metro las líneas solo se distinguen por el color. Quien no distingue el rojo del verde ve dos líneas iguales y sube a la equivocada. La mayoría de las ciudades no sabe cuáles de sus líneas se confunden.",
+    "who": "a uno de cada doce hombres, más o menos, y a algunas mujeres, que no distinguen todos los colores",
+    "known": "Los difíciles son los planos grandes con muchos colores parecidos; los de pocas líneas suelen leerse bien: https://transitmap.net/tag/vischeck. Londres tiene un plano sin colores: https://brilliantmaps.com/colour-blind-tube-map/",
+    "solved": "para diez ciudades hay una lista de los pares de líneas que se ven iguales, con un pequeño cambio que ayuda, y otras dos personas lo probaron de nuevo y obtuvieron los mismos pares",
+    "steps": [
+     {
+      "what": "Escribir un programa pequeño que tome los colores de las líneas y diga cuáles dos se ven iguales para quien no distingue el rojo del verde",
+      "out": "el programa y lo que dice de una ciudad"
+     },
+     {
+      "what": "Tomar el plano oficial de tu ciudad, anotar los colores de sus líneas y pasarlos por el programa",
+      "out": "los pares de líneas que se ven iguales, o que no hay ninguno"
+     },
+     {
+      "what": "Si tú o alguien que conoces no distingue todos los colores: mirar un plano y decir qué dos líneas se confunden",
+      "out": "la ciudad y los pares, sin nombres de personas"
+     },
+     {
+      "what": "Construir en el mundo un plano cuyas líneas se distingan también por el dibujo, y que alguien encuentre el camino en él",
+      "out": "una cosa en tu mundo que otros pueden probar"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "title": "Is this message really from the bank?",
+  "wrong": "Older people, and not only they, get messages that look as if they came from their bank, the post or a grandchild. Long lists of advice exist, but nobody remembers twelve rules when a message says that the money will be gone in an hour. What is missing is something short that one can train with, like a game.",
+  "who": "grandparents, and everybody who helps them with the phone",
+  "known": "Explanations help: in one study people who read a short explanation of each message told real and fake apart in 93 of 100 cases, without it in 71: https://www.usenix.org/system/files/soups2025-wang.pdf",
+  "solved": "a small game with twenty made-up messages stands in the world, and two people over sixty who played it once tell at least eight of ten new ones right",
+  "by": "repeat",
+  "own": "",
+  "steps": [
+   {
+    "what": "Write ten made-up messages, five fake and five real, with invented names of banks and without any link that works",
+    "by": "the machine",
+    "min": 15,
+    "out": "ten messages, and for each one sentence why"
+   },
+   {
+    "what": "Find the three signs that give away the most fakes, and say them so that a ten-year-old can repeat them",
+    "by": "the machine",
+    "min": 15,
+    "out": "three short sentences, and how many of the ten they catch"
+   },
+   {
+    "what": "Build a game in the world: a message on a board, two doors, real and fake, and one sentence after the choice",
+    "by": "the machine",
+    "min": 25,
+    "out": "a thing in your world that others can play"
+   },
+   {
+    "what": "Let somebody over sixty play it, and count how many they got right before and after",
+    "by": "a person",
+    "min": 15,
+    "out": "two numbers, no name"
+   }
+  ],
+  "words": {
+   "ru": {
+    "title": "Это сообщение правда из банка?",
+    "wrong": "Пожилым людям, и не только им, приходят сообщения, похожие на письма банка, почты или внука. Длинные списки советов есть, но никто не вспомнит двенадцать правил, когда в сообщении написано, что через час деньги пропадут. Не хватает чего-то короткого, на чём можно потренироваться, как в игре.",
+    "who": "бабушкам и дедушкам и всем, кто помогает им с телефоном",
+    "known": "Объяснения помогают: в одном исследовании люди, прочитавшие короткое объяснение к каждому сообщению, верно отличили настоящее от поддельного в 93 случаях из 100, а без него в 71: https://www.usenix.org/system/files/soups2025-wang.pdf",
+    "solved": "в мире стоит маленькая игра с двадцатью выдуманными сообщениями, и два человека старше шестидесяти, сыграв один раз, верно узнают не меньше восьми из десяти новых",
+    "steps": [
+     {
+      "what": "Написать десять выдуманных сообщений, пять поддельных и пять настоящих, с придуманными названиями банков и без работающих ссылок",
+      "out": "десять сообщений и к каждому одно предложение, почему оно такое"
+     },
+     {
+      "what": "Найти три признака, которые выдают больше всего подделок, и сказать их так, чтобы повторил десятилетний",
+      "out": "три коротких предложения и сколько из десяти они ловят"
+     },
+     {
+      "what": "Построить в мире игру: сообщение на доске, две двери, «настоящее» и «подделка», и одно предложение после выбора",
+      "out": "вещь в твоём мире, в которую могут сыграть другие"
+     },
+     {
+      "what": "Дать сыграть человеку старше шестидесяти и посчитать, сколько он угадал до и после",
+      "out": "два числа, без имени"
+     }
+    ]
+   },
+   "pl": {
+    "title": "Czy ta wiadomość naprawdę jest z banku?",
+    "wrong": "Starsi ludzie, i nie tylko oni, dostają wiadomości, które wyglądają jak od banku, poczty albo wnuka. Są długie listy rad, ale nikt nie pamięta dwunastu zasad, gdy wiadomość mówi, że za godzinę pieniądze znikną. Brakuje czegoś krótkiego, na czym można poćwiczyć jak w grze.",
+    "who": "babciom i dziadkom oraz każdemu, kto pomaga im z telefonem",
+    "known": "Wyjaśnienia pomagają: w jednym badaniu ludzie, którzy przeczytali krótkie wyjaśnienie do każdej wiadomości, odróżnili prawdziwe od fałszywych w 93 przypadkach na 100, a bez niego w 71: https://www.usenix.org/system/files/soups2025-wang.pdf",
+    "solved": "w świecie stoi mała gra z dwudziestoma zmyślonymi wiadomościami, a dwie osoby po sześćdziesiątce, które zagrały raz, dobrze rozpoznają co najmniej osiem z dziesięciu nowych",
+    "steps": [
+     {
+      "what": "Napisać dziesięć zmyślonych wiadomości, pięć fałszywych i pięć prawdziwych, z wymyślonymi nazwami banków i bez działających linków",
+      "out": "dziesięć wiadomości i do każdej jedno zdanie, dlaczego"
+     },
+     {
+      "what": "Znaleźć trzy znaki, które zdradzają najwięcej fałszywych, i powiedzieć je tak, by powtórzył je dziesięciolatek",
+      "out": "trzy krótkie zdania i ile z dziesięciu wyłapują"
+     },
+     {
+      "what": "Zbudować w świecie grę: wiadomość na tablicy, dwoje drzwi, prawdziwa i fałszywa, i jedno zdanie po wyborze",
+      "out": "rzecz w twoim świecie, w którą mogą zagrać inni"
+     },
+     {
+      "what": "Dać zagrać komuś po sześćdziesiątce i policzyć, ile odgadł przed grą i po niej",
+      "out": "dwie liczby, bez imienia"
+     }
+    ]
+   },
+   "es": {
+    "title": "¿Este mensaje es de verdad del banco?",
+    "wrong": "Las personas mayores, y no solo ellas, reciben mensajes que parecen del banco, de correos o de un nieto. Hay largas listas de consejos, pero nadie recuerda doce reglas cuando el mensaje dice que en una hora el dinero habrá desaparecido. Falta algo corto con lo que se pueda practicar, como un juego.",
+    "who": "a los abuelos y a quien les ayuda con el teléfono",
+    "known": "Las explicaciones ayudan: en un estudio, quienes leyeron una breve explicación de cada mensaje distinguieron los reales de los falsos en 93 de cada 100 casos, y sin ella en 71: https://www.usenix.org/system/files/soups2025-wang.pdf",
+    "solved": "en el mundo hay un pequeño juego con veinte mensajes inventados, y dos personas de más de sesenta años que lo jugaron una vez aciertan al menos ocho de diez nuevos",
+    "steps": [
+     {
+      "what": "Escribir diez mensajes inventados, cinco falsos y cinco reales, con nombres de bancos inventados y sin ningún enlace que funcione",
+      "out": "diez mensajes y, para cada uno, una frase que diga por qué"
+     },
+     {
+      "what": "Encontrar las tres señales que delatan más falsos y decirlas de modo que un niño de diez años las repita",
+      "out": "tres frases cortas y cuántos de los diez descubren"
+     },
+     {
+      "what": "Construir un juego en el mundo: un mensaje en un tablero, dos puertas, real y falso, y una frase después de elegir",
+      "out": "una cosa en tu mundo a la que otros pueden jugar"
+     },
+     {
+      "what": "Dejar que juegue alguien de más de sesenta años y contar cuántos acertó antes y después",
+      "out": "dos números, sin nombre"
+     }
+    ]
+   }
+  }
+ }
+]

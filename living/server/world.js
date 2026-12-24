@@ -140,7 +140,7 @@ class World {
   }
   // a look that nobody wears any more is forgotten, its number is never given again
   undef(T) { if (T && T.def !== undefined) this.defs[T.def] = GONE; }
-  def(T) { T.def = this.defs.length; this.defs.push({ n: T.def, kind: T.kind, name: T.name, look: T.look, poses: T.poses, flies: T.flies, walks: T.speed > 0 ? 1 : 0, solid: T.solid, item: T.item, ext: T.ext, keeps: T.keeps, crowd: T.crowd || 1, up: T.up || 0, soft: T.soft ? 1 : 0, seat: T.seat || null, field: T.field && T.field.color ? { r: T.field.r, color: T.field.color } : null }); }
+  def(T) { T.def = this.defs.length; this.defs.push({ n: T.def, kind: T.kind, name: T.name, tr: T.tr, look: T.look, poses: T.poses, flies: T.flies, walks: T.speed > 0 ? 1 : 0, solid: T.solid, item: T.item, ext: T.ext, keeps: T.keeps, crowd: T.crowd || 1, up: T.up || 0, soft: T.soft ? 1 : 0, seat: T.seat || null, field: T.field && T.field.color ? { r: T.field.r, color: T.field.color } : null }); }
   // walls, water and floors; a piece with "by" waits until things of that kind come and build it, cell by cell
   // would a wall on this cell cut some open cell of the world off from the stairs in its middle? A free wall is never laid there
   // k is the place inside the plot; the yard is the cells 1 to 31 of it, and the middle lies at 16,16
