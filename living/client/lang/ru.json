@@ -357,6 +357,7 @@
  "f_join": "{who} теперь живёт здесь",
  "f_make": "{who} строит: {what}",
  "f_make_in": "{who} строит: {what} (в мире игрока {to})",
+ "f_prob": "Новая проблема от игрока {who}: {what}",
  "f_change": "{who} меняет: {what}",
  "f_remove": "{who} убирает: {what}",
  "f_hide": "{who} прячет клад: {what}",
