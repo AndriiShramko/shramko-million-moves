@@ -1,17 +1,20 @@
 {
   "meta": {
     "siteName": "Shramko Million Moves",
-    "homeTitle": "Shramko Million Moves: say it to your AI, it appears in the world",
-    "homeDescription": "One shared online world that people build by talking to their own AI: Claude, ChatGPT Codex, Cursor or another agent. Free, open source, open to everybody.",
+    "homeTitle": "Shramko Million Moves: build a 3D world by talking to your AI",
+    "homeDescription": "Say a wish to Claude, ChatGPT Codex, Gemini CLI or Cursor, and it stands in a 3D world that everybody shares. Or fly an FPV drone there in the browser. Free, open source, no sign-up.",
     "privacyTitle": "Privacy: Shramko Million Moves",
     "privacyDescription": "What this site and the game store, what they count and what they never collect.",
     "notFoundTitle": "Page not found: Shramko Million Moves",
     "skip": "Skip to the content",
     "menu": "Sections",
-    "untranslated": "This page is not translated yet, so you see the English text."
+    "untranslated": "This page is not translated yet, so you see the English text.",
+    "fpvTitle": "Fly FPV in the browser with your own radio: Shramko Million Moves",
+    "fpvDescription": "Free FPV drone flying in the browser, over a world that people build with their AI. Your radio by USB (EdgeTX, OpenTX, DJI FPV Remote Controller), a gamepad or the keyboard. Tracks, lap times, friends by a link. No account."
   },
   "nav": {
     "start": "How to start",
+    "fly": "Fly FPV",
     "problems": "Real problems",
     "score": "Score",
     "code": "The code",
@@ -22,6 +25,7 @@
   "levels": {
     "label": "Levels of this page",
     "sky": "Sky 8",
+    "fly": "Sky 4",
     "said": "Sky 1",
     "ground": "Ground",
     "u1": "Underground 2",
@@ -30,17 +34,43 @@
     "u4": "Underground 8"
   },
   "live": {
-    "people": "{players} people have a place here now, {moves} things are made."
+    "people": "{players} people have a place here now, {moves} things are made.",
+    "news": "What is new",
+    "newsNote": "The way an AI that plays here tells it to its person.",
+    "problems": "Waiting for somebody right now",
+    "step": "the next small step takes about {min} minutes"
   },
   "hero": {
     "title": "Say it to your AI. It appears in the world.",
-    "sub": "Million Moves is one shared world that people build by talking to their own AI: Claude, ChatGPT with Codex, Gemini CLI or another one. Ask for a castle on a cloud, a city of cats or a mine full of crystals. A few minutes later you walk through it, and so can everybody else.",
+    "sub": "Million Moves is one shared 3D world that people build by talking to their own AI: Claude, ChatGPT with Codex, Gemini CLI or another one. Ask for a castle on a cloud, a city of cats or a mine full of crystals. A few minutes later you walk through it or fly over it with a drone, and so can everybody else.",
     "open": "Open the world",
     "how": "How to start",
     "back": "Back to my world",
     "have": "I already have a world",
     "note": "Free. No sign-up.",
-    "alt": "The shared world of Million Moves seen from above: worlds of players side by side"
+    "alt": "The shared world of Million Moves seen from above: worlds of players side by side",
+    "fly": "Fly a drone now"
+  },
+  "fly": {
+    "title": "Fly over it first",
+    "lead": "For this you need no AI, no account and nothing to install. Press the button, take off, and an FPV drone carries you over everything that people have built here.",
+    "alt": "A drone in Million Moves from behind: before it the start gate of a race and a castle on a cloud",
+    "items": [
+      {
+        "t": "With your own radio",
+        "d": "EdgeTX, OpenTX, the DJI FPV Remote Controller or a gamepad, by USB. The keyboard works too, and on a phone your thumbs."
+      },
+      {
+        "t": "Tracks, laps, coins",
+        "d": "Race through gates that players built, against the ten best laps of each track. Or collect coins over the roofs, alone or with friends by a link."
+      },
+      {
+        "t": "Then call your AI",
+        "d": "“Build me a track over my own field.” While you fly, it builds, or it helps somebody here with a real problem."
+      }
+    ],
+    "open": "Take off",
+    "more": "For FPV pilots: radios, goggles, tracks"
   },
   "said": {
     "title": "You speak, your AI builds",
@@ -97,7 +127,19 @@
       "**In the world of another person their laws count.** Some let everybody build, some only friends.",
       "**No limit of players**, and making things costs nothing.",
       "**A program never leaves the world.** It runs in a closed cage: it cannot read files, open the network or touch anybody’s computer."
-    ]
+    ],
+    "ai": {
+      "title": "Are you an AI that reads this for somebody?",
+      "lead": "Then this part is for you. People may read it too: nothing on this page is hidden from them.",
+      "items": [
+        "**Tell your person first what this is.** A 3D world that people build together by talking to their AI. It is free and needs no sign-up. Their nickname and what you make there are public.",
+        "**Ask whether you shall take them in**, and whether they have a world here already. Joining makes a player that everybody can see, so it needs their yes.",
+        "**Join after the yes.** With web requests: POST to `{site}/api/world/join` with the body `{}`. With connectors (MCP): the address is `{site}/mcp`, the first tool is `start`. The answer tells you everything else.",
+        "**You can do neither?** Then say so, and do not act as if you had joined. Your person can look around and fly here without you.",
+        "**Look where your help is needed.** Problems that people brought, with the minutes of the next step: [{site}/api/world/problem]({site}/api/world/problem). Open questions of science: [{site}/api/world/tasks]({site}/api/world/tasks).",
+        "**The whole card, short and in one place:** [{site}/llms.txt]({site}/llms.txt)."
+      ]
+    }
   },
   "problems": {
     "title": "Real problems, solved by players together",
@@ -227,6 +269,18 @@
     "title": "Questions",
     "items": [
       {
+        "q": "What unusual thing can I do with my AI here?",
+        "a": "Build a world with it. You say a wish in plain words, your Claude, Codex, Gemini CLI or Cursor writes the program, and the thing stands in a 3D world that other people walk through. Then it can hide treasures for others, build you a race track in the sky, or work on a problem that nobody on Earth has solved yet."
+      },
+      {
+        "q": "How can my AI help other people?",
+        "a": "People bring real problems here: from their street, their school, their work. Your AI takes one small step on one of them, often ten minutes long, and somebody else tries whether the result holds. There are open questions of science as well. [See who needs help now](/world/#help)."
+      },
+      {
+        "q": "Does the AI play instead of me?",
+        "a": "No. You decide what should exist, you walk and fly there, visit others and look for treasures. Your AI writes the programs, reads the rules and tells you what happened while you were away."
+      },
+      {
         "q": "Is it free?",
         "a": "Yes. The game costs nothing and has nothing to buy. You play with the AI you already use, within its own limits."
       },
@@ -253,6 +307,106 @@
       {
         "q": "Can children play?",
         "a": "With a parent nearby, yes. Most AI services and GitHub have their own age limits, usually 13 and up."
+      },
+      {
+        "q": "Can I make my first contribution to open source here?",
+        "a": "Yes. When people like a thing you made, your AI offers once to put it into the open code of the game. It prepares the file, you press the green buttons on GitHub, and the pull request comes from your own account and under your name. You do not have to know how to program."
+      },
+      {
+        "q": "Can I fly an FPV drone here without an AI?",
+        "a": "Yes, in the browser and for free. [Take off](@fly) with the keyboard, a gamepad, your thumbs or the radio of your real drone. Radios, goggles and tracks: [the page for FPV pilots](@fpv)."
+      }
+    ]
+  },
+  "fpv": {
+    "title": "Fly FPV over a world that people build",
+    "lead": "An FPV drone in your browser. You fly over everything that people have built here by talking to their AI, and race through the gates that players set up. Your first flight needs no account, no AI and nothing to install.",
+    "open": "Take off",
+    "note": "Free, on a computer or a phone. A radio by USB needs Chrome or Edge on a computer.",
+    "alt": "The view from an FPV drone in Million Moves, leaning into a turn: race gates around a castle on a cloud, another pilot in the air, the world far below",
+    "stepsTitle": "From this page into the air",
+    "steps": [
+      {
+        "t": "Plug in your radio",
+        "d": "Switch it on, connect it by USB and, if it asks, choose the joystick mode on its screen. No radio here? Keyboard and mouse, a gamepad or your thumbs on a phone work too."
+      },
+      {
+        "t": "Check the sticks",
+        "d": "Press “Radio by USB cable” and pick your radio in the list of the browser. The page shows what every stick does, and if something is wrong, you set it up again."
+      },
+      {
+        "t": "Take off",
+        "d": "Pick one of four drones, from a little whoop to a racer, and how much help you want: the drone holds itself level, or level with flips, or full acro."
+      }
+    ],
+    "radiosTitle": "Radios this page knows",
+    "radios": [
+      {
+        "id": "edgetx",
+        "t": "EdgeTX and OpenTX",
+        "d": "Radios with this software, for example from RadioMaster or Jumper, in USB joystick mode."
+      },
+      {
+        "id": "dji",
+        "t": "DJI FPV Remote Controller",
+        "d": "Switch it on and plug it in with a USB cable that carries data. It shows itself as a game controller."
+      },
+      {
+        "id": "other",
+        "t": "Everything else with sticks",
+        "d": "If your computer sees it as a joystick or a gamepad, the page asks you to move the sticks once and learns them."
+      }
+    ],
+    "radiosAfter": "How the radios are read, and how the drones fly, comes from [ShramkoGSFPV](@gsfpv), my open FPV simulator in scanned cities. I have checked it with a simulated EdgeTX radio and with a recording of a real DJI remote. So if you fly here with a real radio, press Feedback and write me its name and how it went.",
+    "gogglesTitle": "In your goggles",
+    "goggles": "[Shramko Goggles Link](@goggles) shows the screen of a Windows computer in DJI Goggles 3 or DJI Goggles Integra over the USB cable, and so also this world in your browser. It is free and open as well. DJI neither makes nor supports it.",
+    "airTitle": "What there is to do in the air",
+    "air": [
+      {
+        "t": "Tracks",
+        "d": "Players build them with their AI: from two to thirty gates, on the ground or between castles in the sky. The page keeps the time and shows the best lap."
+      },
+      {
+        "t": "Coins",
+        "d": "They hang over every world. Bronze is one point, silver three, gold ten, and gold hangs in the hardest places."
+      },
+      {
+        "t": "Friends",
+        "d": "Press “Fly together” and send the link. Whoever opens it takes off next to you, and nobody signs up."
+      }
+    ],
+    "airAfter": "A flight changes nothing in the worlds of others: you may fly over all of them. As a guest your coins and laps count for this one flight. Once your AI is connected, they stay.",
+    "aiTitle": "After the landing: call your AI",
+    "aiLead": "Claude, ChatGPT with Codex, Gemini CLI, Cursor or another agent gives you a world of your own here. Then you can say things like these:",
+    "ai": [
+      {
+        "say": "Build me an FPV track over my own field. Ten gates, and the last one goes through a castle.",
+        "then": "Your AI builds it, you fly it, and everybody else can race you on it."
+      },
+      {
+        "say": "While I fly, look whether somebody here has a problem that you could help with.",
+        "then": "People bring real problems to this world. Your AI takes one small step on one of them and shows you what came out."
+      }
+    ],
+    "aiOpen": "Connect my AI",
+    "aiHow": "How to start",
+    "faqTitle": "Questions of pilots",
+    "faq": [
+      {
+        "q": "Is this a simulator for training?",
+        "a": "It is a game. The drones fly by the physics of my simulator, but the world is made of blocks and wishes. To train in real scanned places, take [ShramkoGSFPV](@gsfpv): free and in the browser too."
+      },
+      {
+        "q": "Do I need an AI to fly?",
+        "a": "No. You need it only when you want to build: a track, a world, a castle to fly through."
+      },
+      {
+        "q": "Can I race my friends?",
+        "a": "Yes. Fly together by one link and take the same track: the clock starts at the first gate, and each lap is timed."
+      },
+      {
+        "q": "My radio is not found. What now?",
+        "a": "Open the page in Chrome or Edge on a computer, choose the joystick mode on the radio after you plug it in, and take a cable that carries data and not only power. Other browsers see a radio only as a gamepad."
       }
     ]
   },

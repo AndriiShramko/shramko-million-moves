@@ -66,6 +66,7 @@ fi
 if [ "$1" = 4 ]; then
 # 4. the usual guesses, and an address that is not there
 for p in AGENTS.md agents.md llms-full.txt llm.txt .well-known/llms.txt; do a=$(head_of $U/$p); want "/$p" "$(st "$a") $(h "$a" Location)" '301 /llms.txt|'; done
+a=$(head_of -H 'Accept-Language: ru' $U/fpv); want /fpv "$(st "$a") $(h "$a" Location)" '302 /ru/fpv/|'
 a=$(head_of $U/skill.md); want /skill.md "$(st "$a") $(h "$a" Location)" '301 /.well-known/agent-skills/million-moves/SKILL.md|'
 for p in .well-known/mcp.json .well-known/mcp/server-card.json; do a=$(head_of $U/$p); want "/$p" "$(st "$a") $(h "$a" Location)" '301 /mcp/server-card|'; done
 want '404 for a browser' "$(type_of -H "Accept: $WEB" $U/nothing-here)" '404 text/html*'

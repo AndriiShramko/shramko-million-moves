@@ -11,8 +11,10 @@ const results = [];
 const ok = (name, cond, info = '') => { results.push({ name, pass: !!cond, info }); if (!cond) console.log(`FAIL ${name} ${info}`); };
 const tap = async (pg, sel) => { await pg.$eval(sel, (e) => e.scrollIntoView({ block: 'center', behavior: 'instant' })); await sleep(60); await pg.click(sel); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// pages that do not depend on each other are looked at side by side, four at a time
+const each = async (list, f, n = 4) => { const rest = [...list]; await Promise.all(Array.from({ length: n }, async () => { while (rest.length) await f(rest.shift()); })); };
 
-const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-first-run'] });
+const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, protocolTimeout: 40000, args: ['--no-first-run'] });
 const ctx = browser.defaultBrowserContext();
 await ctx.overridePermissions(BASE, ['clipboard-read', 'clipboard-write', 'clipboard-sanitized-write']);
 const problems = [];
@@ -44,34 +46,43 @@ async function open(path, width, opts = {}) {
     return p;
 }
 
-// ---------- screenshots ----------
-for (const w of [1440, 390]) {
+// ---------- screenshots (one page at a time: Chrome does not draw a page that stands behind another) ----------
+await each([1440, 390], async (w) => {
     const p = await open('/en/', w, { dpr: w < 500 ? 2 : 1 });
     await sleep(800);
     await p.screenshot({ path: `${SHOTS}/home-${w}-first.png` });
     await p.screenshot({ path: `${SHOTS}/home-${w}-full.png`, fullPage: true });
+    await p.goto(BASE + '/en/fpv/', { waitUntil: 'networkidle0' });
+    await sleep(800);
+    await p.screenshot({ path: `${SHOTS}/fpv-${w}-full.png`, fullPage: true });
     await p.close();
-}
+}, 1);
 
 // ---------- no horizontal scroll at 360 ----------
-for (const path of ['/en/', '/en/privacy/', '/es/', '/pl/', '/ru/', '/nothing-here']) {
+await each(['/en/', '/en/privacy/', '/es/', '/pl/', '/ru/', '/en/fpv/', '/es/fpv/', '/pl/fpv/', '/ru/fpv/', '/nothing-here'], async (path) => {
     const p = await open(path, 360, { allow404: path === '/nothing-here' });
     await sleep(300);
     const [sw, cw] = await p.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
     ok(`no horizontal scroll at 360: ${path}`, sw <= cw, `${sw} > ${cw}`);
     await p.close();
-}
+});
 
 // ---------- every language says the same things ----------
-for (const lang of ['en', 'es', 'pl', 'ru']) {
+await each(['en', 'es', 'pl', 'ru'], async (lang) => {
     const q = await open(`/${lang}/`, 1200);
     const [hl, sections, pics, worldLinks] = await q.evaluate(() => [document.documentElement.lang, [...document.querySelectorAll('main section[id]')].map((e) => e.id).join(','), document.querySelectorAll('main picture').length, [...document.querySelectorAll('a[href]')].filter((a) => a.getAttribute('href').startsWith('/world/')).length]);
     ok(`/${lang}/ has its language`, hl === lang, hl);
-    ok(`/${lang}/ has all sections`, sections === 'top,said,start,problems,score,code,people', sections);
+    ok(`/${lang}/ has all sections`, sections === 'top,fly,said,start,problems,score,code,people', sections);
     ok(`/${lang}/ has the pictures of the world`, pics >= 3, String(pics));
     ok(`/${lang}/ opens the world`, worldLinks >= 2, String(worldLinks));
+    if (LOCAL) ok(`/${lang}/ shows who waits for help and the news, as text`, await q.evaluate(() => { const [a, b] = ['open', 'news'].map((n) => document.querySelectorAll(`#${n}-rows li`)); return a.length === 2 && b.length === 1 && a[1].textContent.includes('<img src=x') && !document.querySelector('main ul img[src="x"]'); }));
+    ok(`/${lang}/ speaks to an AI that reads it for somebody`, await q.$eval('#ai', (e) => getComputedStyle(e).display !== 'none' && e.innerText.length > 600 && !/\{site\}|`/.test(e.innerText)));
+    await q.goto(`${BASE}/${lang}/fpv/`, { waitUntil: 'networkidle0' });
+    const f = await q.evaluate(() => ({ lang: document.documentElement.lang, sections: [...document.querySelectorAll('main section[id]')].map((e) => e.id).join(','), fly: [...document.querySelectorAll('a[href^="/world/?fly=1"]')].map((a) => a.getAttribute('href')) }));
+    ok(`/${lang}/fpv/ is whole`, f.lang === lang && f.sections === 'top,steps,radios,ai,faq', JSON.stringify(f));
+    ok(`/${lang}/fpv/ takes off in its language`, f.fly.length >= 2 && f.fly.every((h) => h === (lang === 'en' ? '/world/?fly=1' : `/world/?fly=1&lang=${lang}`)), f.fly.join(' '));
     await q.close();
-}
+});
 
 // ---------- home: the page itself ----------
 const p = await open('/en/', 1440);
@@ -132,7 +143,7 @@ for (const h of anchors) ok(`anchor ${h}`, h === '#' ? false : await p.$(h) !== 
 await p.close();
 
 const internal = new Set();
-for (const path of ['/en/', '/en/privacy/', '/es/', '/pl/', '/ru/', '/404.html']) {
+await each(['/en/', '/en/privacy/', '/es/', '/pl/', '/ru/', '/en/fpv/', '/es/fpv/', '/pl/fpv/', '/ru/fpv/', '/404.html'], async (path) => {
     const q = await open(path, 1200, { allow404: true });
     for (const h of await q.$$eval('a[href], link[href], script[src], img[src], source[srcset]', (els) => els.map((e) => e.getAttribute('href') || e.getAttribute('src') || e.getAttribute('srcset').split(' ')[0]))) {
         if (h.startsWith('/')) internal.add(h.split('#')[0]);
@@ -142,8 +153,8 @@ for (const path of ['/en/', '/en/privacy/', '/es/', '/pl/', '/ru/', '/404.html']
         }
     }
     await q.close();
-}
-for (const extra of ['/robots.txt', '/sitemap.xml', '/llms.txt', '/og.png', '/favicon.svg', '/release.json', '/en/index.md']) internal.add(extra);
+});
+for (const extra of ['/robots.txt', '/sitemap.xml', '/llms.txt', '/og.png', '/favicon.svg', '/release.json', '/en/index.md', '/en/fpv/index.md', '/en/privacy/index.md', '/mcp/server-card', '/.well-known/ai-catalog.json', '/.well-known/api-catalog', '/.well-known/agent-skills/index.json']) internal.add(extra);
 for (const h of internal) {
     if (h.startsWith('/world/')) continue; // the living world is its own server (living/), deploy/world.sh checks it
     const r = await fetch(BASE + h);

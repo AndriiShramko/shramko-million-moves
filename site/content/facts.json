@@ -44,6 +44,7 @@
     { "name": "DJI FPV Remote Controller", "how": "It shows itself as a joystick when it is plugged in by USB.", "proof": ["living/client/gsfpv.js", "dji-virtual-joystick"] },
     { "name": "Any other radio, adapter or gamepad that the computer sees as a joystick", "how": "The page asks to move the sticks once and learns them.", "proof": ["living/client/lang/en.json", "Move any stick or press any button on it."] }
   ],
+  "radiosTried": "Tried so far with a simulated EdgeTX radio and with a recording of a real DJI remote, not yet with every real radio.",
   "flyBrowser": "A radio connects directly in Chrome or Edge on a computer; another browser reads it only as a gamepad.",
   "addresses": [
     { "path": "/world/", "what": "The world, for people", "type": "text/html" },

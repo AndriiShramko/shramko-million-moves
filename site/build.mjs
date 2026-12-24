@@ -1,16 +1,17 @@
 // Build of the static site: content/<lang>.json + templates -> dist/.
 // node build.mjs          writes dist/ (og.png is copied from og/og.png)
 // node build.mjs --og     also renders og/og.png with headless Chrome first
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { homePage, privacyPage, notFoundPage, homeMd, makeFmt } from './templates/pages.mjs';
+import { homePage, fpvPage, privacyPage, notFoundPage, homeMd, fpvMd, privacyMd, makeFmt } from './templates/pages.mjs';
 import { card, author, skill, machine, SKILL } from './templates/card.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const REPO = join(ROOT, '..');
-const DIST = join(ROOT, 'dist');
+const DIST = process.env.MM_DIST || join(ROOT, 'dist');
 const LANGS = ['en', 'es', 'pl', 'ru'];
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const read = (p) => readFileSync(p, 'utf8');
@@ -18,6 +19,9 @@ const hash = (buf, n = 10) => createHash('sha256').update(buf).digest('hex').sli
 
 // ---------- content ----------
 const links = JSON.parse(read(join(ROOT, 'content/links.json')));
+// MM_SITE=http://127.0.0.1:8787: a copy that names its own address everywhere, for a trial with an AI that must not reach the live game
+const TRIAL = !!process.env.MM_SITE;
+if (TRIAL) links.site = process.env.MM_SITE;
 const facts = JSON.parse(read(join(ROOT, 'content/facts.json')));
 const en = JSON.parse(read(join(ROOT, 'content/en.json')));
 const merge = (base, over) => {
@@ -26,10 +30,11 @@ const merge = (base, over) => {
     for (const k of Object.keys(over ?? {})) out[k] = k in base ? merge(base[k], over[k]) : over[k];
     return out;
 };
+const filled = (o) => (typeof o === 'string' ? o.replaceAll('{site}', links.site) : Array.isArray(o) ? o.map(filled) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, filled(v)])) : o);
 const langs = LANGS.map((code) => {
     const f = join(ROOT, `content/${code}.json`);
     const translated = existsSync(f);
-    return { code, translated, content: translated ? merge(en, JSON.parse(read(f))) : en };
+    return { code, translated, content: filled(translated ? merge(en, JSON.parse(read(f))) : en) };
 });
 for (const l of langs) if (!l.translated) console.log(`note: content/${l.code}.json is missing, /${l.code}/ gets the English text (noindex)`);
 
@@ -82,10 +87,15 @@ const assets = { css, js: jsUrl['js/main.js'], preload };
 const site = links.site;
 const langList = langs.map((l) => ({ code: l.code, translated: l.translated }));
 for (const l of langs) {
-    const ctx = { c: l.content, lang: l.code, langs: langList, links, site, assets, translated: l.translated, F: makeFmt(links) };
+    // @fly and @fpv in the texts lead to the flying window and to the page for pilots in the language of the page
+    const own = { ...links, fly: `/world/?fly=1${l.code === 'en' ? '' : `&lang=${l.code}`}`, fpv: `/${l.code}/fpv/` };
+    const ctx = { c: l.content, lang: l.code, langs: langList, links: own, site, assets, translated: l.translated, F: makeFmt(own) };
     put(`${l.code}/index.html`, homePage(ctx));
     put(`${l.code}/privacy/index.html`, privacyPage(ctx));
+    put(`${l.code}/fpv/index.html`, fpvPage(ctx));
     put(`${l.code}/index.md`, homeMd(ctx));
+    put(`${l.code}/fpv/index.md`, fpvMd(ctx));
+    put(`${l.code}/privacy/index.md`, privacyMd(ctx));
 }
 const enCtx = { c: en, lang: 'en', langs: langList, links, site, assets, translated: true, F: makeFmt(links) };
 put('404.html', notFoundPage(enCtx));
@@ -98,10 +108,13 @@ cpSync(join(ROOT, 'og/og.png'), join(DIST, 'og.png'));
 const open = facts.addresses.filter((a) => a.path.startsWith('/api/world/') && a.list).map((a) => `Allow: ${a.path}\n`).join('');
 put('robots.txt', `User-agent: *\nAllow: /\n${open}Allow: /api/world/join\nDisallow: /api/\n\nSitemap: ${site}/sitemap.xml\n`);
 const tr = langs.filter((l) => l.translated);
+// the day a page changed is the day of the last commit to its texts or its template; without git the line is left out, never guessed
+const day = (code) => { try { return execFileSync('git', ['log', '-1', '--format=%cs', '--', `content/${code}.json`, 'templates/pages.mjs'], { cwd: ROOT, encoding: 'utf8' }).trim(); } catch { return ''; } };
+const days = Object.fromEntries(tr.map((l) => [l.code, day(l.code)]));
 const urls = [];
-for (const page of ['', 'privacy/']) {
+for (const page of ['', 'fpv/', 'privacy/']) {
     for (const l of tr) {
-        urls.push(`  <url>\n    <loc>${site}/${l.code}/${page}</loc>\n${tr.map((x) => `    <xhtml:link rel="alternate" hreflang="${x.code}" href="${site}/${x.code}/${page}"/>`).join('\n')}\n    <xhtml:link rel="alternate" hreflang="x-default" href="${page ? site + '/en/' + page : site + '/'}"/>\n  </url>`);
+        urls.push(`  <url>\n    <loc>${site}/${l.code}/${page}</loc>\n${days[l.code] ? `    <lastmod>${days[l.code]}</lastmod>\n` : ''}${tr.map((x) => `    <xhtml:link rel="alternate" hreflang="${x.code}" href="${site}/${x.code}/${page}"/>`).join('\n')}\n    <xhtml:link rel="alternate" hreflang="x-default" href="${page ? site + '/en/' + page : site + '/'}"/>\n  </url>`);
     }
 }
 put('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join('\n')}\n</urlset>\n`);
@@ -112,7 +125,7 @@ put('404.md', `# There is no such page\n\nWhat this is and how to join, for an A
 put(`.well-known/agent-skills/${SKILL.name}/SKILL.md`, skillText);
 for (const [f, text] of Object.entries(machine(facts, site, links.repo, skillText))) put(f, text);
 // the same card at the root of the repository, where an AI that reads the code finds it
-if (!existsSync(join(REPO, 'llms.txt')) || read(join(REPO, 'llms.txt')) !== forAIs) { writeFileSync(join(REPO, 'llms.txt'), forAIs); console.log('note: llms.txt of the repository was written anew, commit it'); }
+if (!TRIAL && (!existsSync(join(REPO, 'llms.txt')) || read(join(REPO, 'llms.txt')) !== forAIs)) { writeFileSync(join(REPO, 'llms.txt'), forAIs); console.log('note: llms.txt of the repository was written anew, commit it'); }
 put('favicon.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path fill="#d8481f" d="M1 1h8v8H1z"/><path fill="#79b84a" d="M11 11h8v8h-8z"/><path fill="#ffd23f" d="M11 1h8v8h-8z"/><path fill="#6b4a2f" d="M1 11h8v8H1z"/></svg>\n');
 
 // ---------- og.png ----------
