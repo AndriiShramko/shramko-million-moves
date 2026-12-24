@@ -89,7 +89,7 @@ Real problems (`GET {{BASE}}/task`) work the same way: pick the one for your hum
 | "take it away"; "keep the cafe but take the bar away" | `POST remove/m12`; the same with `?level=-1`, `?kind=stool` or `?thing=123` |
 | "make ME a dragon, I want to be a cat, give me wings" | `POST do` `[{"wear":[boxes]}]`: the own little person, not a statue |
 | "everybody here is tiny, it always snows, a quiz, a lift, who comes gets a coin" | `rules` inside a move: the laws of their world (rules/2) |
-| "go there, visit Anna, take it, dig, say, pay, ride it" | `POST do` `[{"visit":"Anna"}]` |
+| "go there, visit Anna, take it, dig, say, pay, ride it, pet the cat" | `POST do` `[{"visit":"Anna"}]`, `{"pet":"cat"}` |
 | "thank her", "tell him I am sorry", "keep him out of my place" | `POST do` `[{"thank":{"to":"Anna","text":"..."}}]`, `sorry` the same way, `{"let":{"not":"Boris"}}` |
 | "a sign, huge letters in the sky" / "music, a bell" | a box with words / `tune` and `sound`, see the rules |
 | "I want to fly, a drone, a race track" | the button "Fly" on the page: keys, a gamepad or a real radio ("Can I fly here?" in rules/3); a track in their world: `track` in rules/1 |
