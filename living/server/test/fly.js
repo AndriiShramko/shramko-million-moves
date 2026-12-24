@@ -66,6 +66,10 @@ async function pure(test) {
     x.c.t += 8000; c.say([x.c.t, 120, 5, 144]); assert.equal(x.fly.tick({ k: a.k }).error === 'gone' || x.fly.pilots.size <= 2, true); x.fly.sweep(); assert.deepEqual([...x.fly.pilots.values()].map((p) => p.id), [c.id], 'who is gone still flies'); assert.equal(x.fly.tick({ k: 'nobody' }).error, 'gone');
     for (const bad of [{ p: 'x' }, { p: [[1]] }, { p: [[NaN, 1, 2, 3]] }, { p: [[x.c.t, 1e9, -1e9, 5]] }, { q: [1], v: 'fast', d: 'rocket', g: '../..', ask: 1.5 }]) assert(Array.isArray(x.fly.tick({ k: c.k, ...bad }).o));
   });
+  await test('flying: the list before a flight says whether the friend of a link is in the air, and says nothing more when they have landed', () => {
+    const x = sky(), a = pilot(x, null), b = pilot(x, null); a.put([112, 5, 144]); b.put([120, 5, 144]);
+    const l = x.fly.list(96, 96, null, a.g).air; assert.deepEqual(l.map((e) => [e.id, e.mate]), [[a.id, 1], [b.id, undefined]], JSON.stringify(l)); x.fly.bye(a.k); assert(!x.fly.list(96, 96, null, a.g).air.some((e) => e.mate)); assert.equal(x.fly.list(96, 96, null).air[0].mate, undefined);
+  });
   await test('flying: every name that the page takes from the simulator is there, and each drone takes off and hovers', () => {
     const G = simulator(); for (const f of ['radio.js', 'fly.js']) { const miss = [...new Set([...fs.readFileSync(path.join(CLIENT, f), 'utf8').matchAll(/(?<![\w.])G\.([A-Za-z_]\w*)/g)].map((m) => m[1]))].filter((n) => !(n in G)); assert.deepEqual(miss, [], f + ' uses names the simulator does not have'); }
     for (const [name, D] of Object.entries(G.drones)) {

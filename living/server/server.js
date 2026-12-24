@@ -385,7 +385,7 @@ async function route(req, res) {
   if (P === '/api/world/live') { const v = W.view(par.get('x'), par.get('z'), par.get('r')), me = seen(entry.viewer(req, par.get('k'))); if (me) W.touch(me, 15); if (W.seen({ x: v.x, z: v.z, r: 20 }).every((g) => g.on) || limit('rouse', ip, 240, 60)) W.watch(v); const up = fly.byId.size ? fly.shown(v) : []; return send(res, 200, `{"run":"${W.runId}",${up.length ? `"fly":${JSON.stringify(up)},` : ''}` + W.frame(v, Number(par.get('since')) || 0, me).slice(1), 'application/json'); }
   // people who fly drones: a GET is the list of tracks and of who is in the air; a POST with go begins a flight, the others say where the drone was
   if (P === '/api/world/fly') {
-    if (!post) return limit('flylist', ip, 600, 60) ? send(res, 200, fly.list(num(Number(par.get('x')), 96), num(Number(par.get('z')), 96), seen(entry.viewer(req, par.get('k'))))) : send(res, 429, { error: 'slow down' });
+    if (!post) return limit('flylist', ip, 600, 60) ? send(res, 200, fly.list(num(Number(par.get('x')), 96), num(Number(par.get('z')), 96), seen(entry.viewer(req, par.get('k'))), par.get('g'))) : send(res, 429, { error: 'slow down' });
     const b = json(await body(req, 8000)) || {}; if (b.go) { if (!A.site.ours(req.headers)) return send(res, 403, { error: 'origin' }); if (!limit('flygo', ip, 300, 3600)) return send(res, 429, { error: 'slow down' }); return send(res, 200, fly.go(seen(entry.viewer(req)), b)); }
     if (typeof b.k !== 'string' || !limit('fly', b.k.slice(0, 40), 1500, 60)) return send(res, 429, { error: 'slow down' }); return send(res, 200, b.bye ? fly.bye(b.k) : fly.tick(b));
   }
