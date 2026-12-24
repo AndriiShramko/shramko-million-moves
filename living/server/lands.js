@@ -4,14 +4,14 @@
 'use strict';
 const { L, clamp, num, color, lev, text, local, tune } = require('./laws.js');
 const { SIDE, ci } = require('./cells.js'), HALF = L.YARD + .5, FX = ['spark', 'smoke', 'rain', 'hearts', 'light', 'snow', 'confetti', 'ring'], SKY = ['rain', 'snow', 'hearts', 'confetti', 'light', 'storm'], WAVE = ['sine', 'square', 'triangle', 'sawtooth'];
-const DEF = { build: 'friends', hit: 'all', take: 'all', giants: 'friends', stairs: 'all' }, MOVED = 6, GUEST = 3, DIM = new WeakMap(), f1 = (v) => +v.toFixed(1), obj = (o) => (o && typeof o === 'object' ? o : {});
+const DEF = { build: 'friends', hit: 'all', take: 'all', giants: 'friends', stairs: 'all', animals: 'all', cars: 'nobody' }, MOVED = 6, GUEST = 3, DIM = new WeakMap(), f1 = (v) => +v.toFixed(1), obj = (o) => (o && typeof o === 'object' ? o : {});
 const who = (v, d) => (v === true || v === 'all' || v === 'everybody' ? 'all' : v === false || v === 'nobody' || v === 'none' ? 'nobody' : v === 'friends' ? 'friends' : v === 'owner' || v === 'me' ? [] : Array.isArray(v) ? v.slice(0, 20).map((s) => text(s, 24).toLowerCase()).filter(Boolean) : d);
 
 // what a player wrote under "rules", as plain finite data
 function rules(r, on, home) {
   if (!r || typeof r !== 'object') return null; const a = obj(r.let), f = obj(r.feel), zones = [];
   for (const k of Object.keys(obj(r.zones)).slice(0, 24)) { const z = r.zones[k], n = (v) => clamp(num(v, 0), -L.YARD, L.YARD), l = Array.isArray(z) ? z : [obj(z).x, obj(z).z, obj(z).r, obj(z).level]; if (Number.isFinite(num(l[0], NaN)) && Number.isFinite(num(l[1], NaN))) { const q = local([num(l[0], 0), num(l[1], 0)], home); zones.push({ name: text(k, 24), x: n(q[0]), z: n(q[1]), r: clamp(num(l[2], 1.5), .8, 6), lv: lev(l[3], 0) }); } }
-  return { name: text(r.name, 40), about: text(r.about, 240), let: { build: who(a.build, DEF.build), hit: who(a.hit, DEF.hit), take: who(a.take, DEF.take), fly: who(a.fly, 'nobody'), giants: who(a.giants, DEF.giants), stairs: who(a.stairs, DEF.stairs) }, feel: { speed: clamp(num(f.speed, 1), .4, 1.8), size: clamp(num(f.size, 1), .4, 2.2), ground: color(f.ground, ''), light: color(f.light, ''), weather: SKY.includes(f.weather) ? f.weather : '', time: f.time === 'night' || f.time === 'day' ? f.time : '', tune: tune(f.tune, 96), tempo: clamp(Math.round(num(f.tempo, 110)), 40, 300), wave: WAVE.includes(f.wave) ? f.wave : 'triangle' }, zones, on: !!on };
+  return { name: text(r.name, 40), about: text(r.about, 240), let: { build: who(a.build, DEF.build), hit: who(a.hit, DEF.hit), take: who(a.take, DEF.take), fly: who(a.fly, 'nobody'), giants: who(a.giants, DEF.giants), stairs: who(a.stairs, DEF.stairs), animals: who(a.animals, DEF.animals), cars: who(a.cars, DEF.cars) }, feel: { speed: clamp(num(f.speed, 1), .4, 1.8), size: clamp(num(f.size, 1), .4, 2.2), ground: color(f.ground, ''), light: color(f.light, ''), weather: SKY.includes(f.weather) ? f.weather : '', time: f.time === 'night' || f.time === 'day' ? f.time : '', tune: tune(f.tune, 96), tempo: clamp(Math.round(num(f.tempo, 110)), 40, 300), wave: WAVE.includes(f.wave) ? f.wave : 'triangle' }, zones, on: !!on };
 }
 
 const Lands = {
@@ -66,12 +66,12 @@ const Lands = {
   },
   front(p) { const h = this.home(p); return [h[0] + .5 + (this.rand() - .5) * 3, Math.min(L.H - 2, h[1] + 16.5), 0]; },
   tempo(u) { if (!u.land || u.carry === -1) return 1; const r = this.rule(u.land); return r ? r.feel.speed : 1; },
-  jump(u, at) { this.ev('jump', { id: u.id, x: f1(u.x), z: f1(u.z), X: f1(at[0]), Z: f1(at[1]) }); [u.x, u.z] = at; if (at[2] !== undefined) u.lv = at[2]; u.rise = 0; if (u.ride) { u.ride = 0; u.hi = 0; } u.path = null; u.blocked = null; u.busy = 0; u.last = ''; if (u.queue) u.queue = []; u.zone = ''; this.settle(u); },
+  jump(u, at) { if (u.aboard && this.beings) this.beings.off(u); this.ev('jump', { id: u.id, x: f1(u.x), z: f1(u.z), X: f1(at[0]), Z: f1(at[1]) }); [u.x, u.z] = at; if (at[2] !== undefined) u.lv = at[2]; u.rise = 0; u.aboard = null; if (u.ride) { u.ride = 0; u.hi = 0; } u.path = null; u.blocked = null; u.busy = 0; u.last = ''; if (u.queue) u.queue = []; u.zone = ''; this.settle(u); },
 
   // who came, who left, who stepped on a marked place
   cross(us) {
     for (const u of us) {
-      if (u.out || u.T.item || !(u.T.speed > 0)) continue; const h = this.ownerAt(u.x, u.z); if (h !== u.land) { if (u.land) this.event(u.land, 'leave', u); u.land = h; u.zone = ''; if (h) { this.event(h, 'enter', u); if (u.hero && u.p !== h) this.visited(h, u); } } if (!h) continue;
+      if (u.out || u.aboard || u.T.item || !(u.T.speed > 0)) continue; const h = this.ownerAt(u.x, u.z); if (h !== u.land) { if (u.land) this.event(u.land, 'leave', u); u.land = h; u.zone = ''; if (h) { this.event(h, 'enter', u); if (u.hero && u.p !== h) this.visited(h, u); } } if (!h) continue;
       const r = this.rule(h); if (!r || !r.zones.length) continue; const o = this.home(this.players.get(h)), z = r.zones.find((q) => q.lv === u.lv && Math.hypot(u.x - o[0] - .5 - q.x, u.z - o[1] - .5 - q.z) < q.r), n = z ? z.name : ''; if (n !== u.zone) { u.zone = n; if (n) this.event(h, 'zone', u, { zone: n }); }
     }
   },

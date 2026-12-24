@@ -14,6 +14,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await require('./mechanics.js').pure(test); await require('./mechanics.js').treasure(test);
   await require('./fly.js').pure(test);
   await require('./problems.js').pure(test);
+  await require('./creatures.js').pure(test);
 
   await test('the check of the library stands alone with the files that GitHub copies for it', () => { // the list in ci.yml once missed a file that laws.js had begun to read, and every pull request would have failed
     const root = path.join(__dirname, '..', '..', '..'), yml = fs.readFileSync(path.join(root, '.github', 'workflows', 'ci.yml'), 'utf8'), lists = [/for f in ([^;]+); do/, /cp (living\/server\/check-library\.js [^"]+)"/].map((r) => { const m = r.exec(yml); assert(m, 'ci.yml has no list ' + r); return m[1].trim().split(/\s+/).map((f) => path.basename(f)); });
@@ -636,6 +637,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   const fresh = async () => { srv.kill(); await sleep(500); await start(); };
   await fresh(); await require('./life.js')(test, req, base); await fresh();
   await require('./fly.js').server(test, req);
+  await fresh(); await require('./creatures.js').server(test, req, { dir }); await fresh();
   await require('./tell.js').server(test, req, { dir, base, fresh });
   await fresh(); await require('./mechanics.js').server(test, req, { dir }); await require('./mechanics.js').tried(test);
   const logs = await Promise.all([require('./far.js')(test), require('./entry.js')(test), require('./story.js')(test), require('./after.js')(test), require('./problems.js').server(test)]); log += logs.join('\n');

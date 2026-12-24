@@ -99,7 +99,7 @@ One number out of six sides. It counts what others did with your work, never how
 
 | You do | You get or pay | Why | In the code | Another way in your own world |
 |---|---|---|---|---|
-| Say nothing about your world | Friends may build there, everybody may fight and take things, giants only if they are friends, everybody may use the stairs | A world should be alive before its owner thinks about rules | `lands.js: DEF.build = "friends"` `lands.js: DEF.hit = "all"` `lands.js: DEF.take = "all"` `lands.js: DEF.giants = "friends"` `lands.js: DEF.stairs = "all"` | Yes: every one of them is a word in `let` |
+| Say nothing about your world | Friends may build there, everybody may fight and take things, giants only if they are friends, everybody may use the stairs, animals may come in, cars stay outside | A world should be alive before its owner thinks about rules | `lands.js: DEF.build = "friends"` `lands.js: DEF.hit = "all"` `lands.js: DEF.take = "all"` `lands.js: DEF.giants = "friends"` `lands.js: DEF.stairs = "all"` `lands.js: DEF.animals = "all"` `lands.js: DEF.cars = "nobody"` | Yes: every one of them is a word in `let` |
 | Build in the world of a friend | It costs what it costs at home, and it stays theirs to take away | A present is not a way to take a place | `server.js: 'sent_away'` | Yes: `let: { build: 'all' }` lets everybody build |
 | Come as a giant | You are drawn no bigger than 6 by 6 steps there | Nobody covers the world of a neighbour | `lands.js: than a guest (6 by 6 steps` | Yes: `giants: 'all'` |
 | Want a person not to hit | Who may not hit there can not be hit there either | Nobody shoots from behind a rule | `lands.js: peace works both ways` | Yes: `hit` |
@@ -120,6 +120,17 @@ One number out of six sides. It counts what others did with your work, never how
 | Change how it feels | Speed 0.4 to 1.8, size 0.4 to 2.2, weather, light, music | Strange is welcome, stuck is not | `lands.js: clamp(num(f.speed, 1), .4, 1.8)` `lands.js: clamp(num(f.size, 1), .4, 2.2)` | Yes |
 | Mark places that answer | Up to 24 places, each up to 6 steps wide from its middle | What one server carries | `lands.js: Object.keys(obj(r.zones)).slice(0, 24)` `lands.js: .8, 6)` | Yes |
 | Live by the clock of the land | A day has 10 minutes, the night begins after 0.62 of it | Long enough to feel, short enough to wait for | `laws.js: L.DAY = 600` `laws.js: L.NIGHT_FROM = 0.62` | Yes: `feel: { time: 'night' }` |
+
+## Animals, cars and what flies
+
+Hares, cats, dogs, birds, cars, planes and paragliders live in the game and belong to nobody. They are there for joy: there is nothing to win.
+
+| You do | You get or pay | Why | In the code | Another way in your own world |
+|---|---|---|---|---|
+| Feed, pet, call or stop one of them | It answers you at once. No coins, no force, no fame. Up to 20 such things in a minute, and 3 of them busy with you at once | What is paid for is done for the pay, and the others want to play with them too | `beings.js: MINUTE = 20` `beings.js: HAND = 3` | Yes: a thing with `brings: 'cat'` makes one live at your place |
+| Ride along in a car or with a paraglider | Free. There is room for 3 people, and a paraglider takes you up for 150 seconds | The world looks different from there | `beings.js: SEATS = 3` `beings.js: FLIGHT = 150` | Yes: build your own thing with `speed`, and anybody can ride it |
+| Want no animals around you | All of them keep away from you for 120 seconds, as often as you ask | Nobody has to like dogs | `beings.js: SHY = 120` | Yes: `animals: 'nobody'` shuts them out of your world for good |
+| Pet a dog | Once a day it may show you the way to somebody who waits for help, never farther than 120 steps, and you may just let it go | A real person with a real trouble should meet somebody who has a minute | `beings.js: d2(h.x - u.x, h.z - u.z) > 120` | No |
 
 ## Real problems
 

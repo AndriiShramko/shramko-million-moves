@@ -1,0 +1,24 @@
+{
+  "home": "grass", "often": { "free": 1.2, "world": 4 }, "way": "walk", "speed": 3.2, "rest": 8,
+  "idle": ["wag", "sit", "look", "eat", "lie"], "liked": "lie", "coats": ["#b97a3f", "#5a4636", "#e8dcc4", "#3a3838", "#c9a36a"],
+  "neck": [0, 0.82, 0.44], "rump": [0, 0.42, -0.42],
+  "look": [
+    [0, 0.44, 0, 0.46, 0.44, 1.12, "coat"], [0, 0.42, 0.42, 0.36, 0.3, 0.3, "#f4ead8"], [0, 0.76, 0.46, 0.34, 0.1, 0.16, "#c8443a"],
+    [0, 0.8, 0.68, 0.46, 0.42, 0.42, "coat", "head"], [0, 0.82, 0.98, 0.26, 0.22, 0.28, "#f4ead8", "head"], [0, 0.98, 1.11, 0.12, 0.09, 0.05, "#1c1917", "head"], [0, 0.77, 1.02, 0.1, 0.05, 0.16, "#e0777a", "head"],
+    [0.13, 1.04, 0.895, 0.08, 0.09, 0.03, "#1c1917", "head"], [-0.13, 1.04, 0.895, 0.08, 0.09, 0.03, "#1c1917", "head"],
+    [0.27, 0.86, 0.64, 0.08, 0.36, 0.2, "coat-", "head"], [-0.27, 0.86, 0.64, 0.08, 0.36, 0.2, "coat-", "head"],
+    [0, 0.76, -0.72, 0.13, 0.13, 0.48, "coat-", "tail"],
+    [0.16, 0, 0.42, 0.14, 0.48, 0.16, "coat", "leg"], [-0.16, 0, 0.42, 0.14, 0.48, 0.16, "coat", "leg"], [0.16, 0, -0.42, 0.15, 0.48, 0.18, "coat", "leg"], [-0.16, 0, -0.42, 0.15, 0.48, 0.18, "coat", "leg"]
+  ],
+  "tap": "pet",
+  "can": {
+    "pet": { "does": "come", "act": "wag", "for": 14, "hearts": 1 },
+    "call": { "does": "follow", "act": "wag", "for": 75 },
+    "feed": { "does": "come", "act": "eat", "for": 14 },
+    "shoo": { "does": "flee", "for": 20 }
+  },
+  "words": {
+    "en": { "name": "dog", "pet": "The dog comes running, wags its tail and leans against you.", "call": "The dog is happy to come along: it runs beside you for a while.", "feed": "The dog eats everything at once and looks at you: is there more?", "shoo": "The dog understands and trots off." },
+    "ru": { "name": "собака", "pet": "Собака прибежала, виляет хвостом и прижимается к вам.", "call": "Собака рада пойти с вами: какое-то время она бежит рядом.", "feed": "Собака съела всё разом и смотрит на вас: а ещё?", "shoo": "Собака поняла и потрусила прочь." }
+  }
+}

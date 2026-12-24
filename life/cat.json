@@ -1,0 +1,24 @@
+{
+  "home": "grass", "often": { "free": 1.2, "world": 4 }, "way": "walk", "speed": 1.9, "rest": 11,
+  "idle": ["sit", "wash", "lie", "wash", "look"], "liked": "lie", "coats": ["#d08a45", "#4b4a50", "#e9e2d4", "#8d8478", "#2f2c30"],
+  "neck": [0, 0.62, 0.36], "rump": [0, 0.3, -0.34],
+  "look": [
+    [0, 0.32, 0, 0.36, 0.34, 0.92, "coat"], [0, 0.3, 0.32, 0.26, 0.2, 0.3, "#f2ece0"], [0, 0.665, -0.12, 0.2, 0.02, 0.5, "coat-"],
+    [0, 0.58, 0.54, 0.42, 0.36, 0.36, "coat", "head"], [0, 0.6, 0.73, 0.22, 0.14, 0.06, "#f2ece0", "head"], [0, 0.7, 0.765, 0.07, 0.05, 0.03, "#d98a86", "head"],
+    [0.12, 0.76, 0.725, 0.08, 0.09, 0.02, "#7fbf4a", "head"], [-0.12, 0.76, 0.725, 0.08, 0.09, 0.02, "#7fbf4a", "head"], [0.12, 0.76, 0.735, 0.03, 0.09, 0.02, "#17140f", "head"], [-0.12, 0.76, 0.735, 0.03, 0.09, 0.02, "#17140f", "head"],
+    [0.15, 0.92, 0.52, 0.12, 0.16, 0.08, "coat-", "head"], [-0.15, 0.92, 0.52, 0.12, 0.16, 0.08, "coat-", "head"],
+    [0, 0.5, -0.72, 0.1, 0.1, 0.56, "coat-", "tail"], [0, 0.5, -1.02, 0.11, 0.11, 0.14, "#f2ece0", "tail"],
+    [0.13, 0, 0.32, 0.11, 0.36, 0.13, "coat", "leg"], [-0.13, 0, 0.32, 0.11, 0.36, 0.13, "coat", "leg"], [0.13, 0, -0.34, 0.12, 0.36, 0.15, "coat", "leg"], [-0.13, 0, -0.34, 0.12, 0.36, 0.15, "coat", "leg"]
+  ],
+  "tap": "pet",
+  "can": {
+    "pet": { "does": "come", "act": "purr", "for": 16, "hearts": 1 },
+    "feed": { "does": "come", "act": "eat", "for": 16 },
+    "call": { "does": "come", "act": "purr", "for": 14 },
+    "shoo": { "does": "flee", "for": 20 }
+  },
+  "words": {
+    "en": { "name": "cat", "pet": "The cat comes, rubs against your legs and purrs.", "feed": "The cat trots up and empties the bowl to the last drop.", "call": "The cat thinks about it for a moment, then comes to you after all.", "shoo": "The cat gives you a long look and walks off with its tail up." },
+    "ru": { "name": "кот", "pet": "Кот подошёл, трётся о ноги и мурлычет.", "feed": "Кот прибежал и вылизал миску до дна.", "call": "Кот немного подумал и всё-таки пришёл.", "shoo": "Кот посмотрел на вас долгим взглядом и ушёл, задрав хвост." }
+  }
+}
