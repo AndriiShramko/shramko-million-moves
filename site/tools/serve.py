@@ -171,4 +171,5 @@ if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8787
     print(f"http://127.0.0.1:{port}/  (CSP from deploy/nginx.conf){' API FAIL mode' if FAIL else ''}", flush=True)
     ThreadingHTTPServer.allow_reuse_address = os.name != "nt"  # on Windows it would let two servers share the port, and a check would read the old build
+    ThreadingHTTPServer.request_queue_size = 128  # five by default: a page opened in several windows at once was refused
     ThreadingHTTPServer(("127.0.0.1", port), H).serve_forever()
