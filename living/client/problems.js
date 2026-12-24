@@ -28,13 +28,14 @@
     const mark = (x) => (x.mark === 'checked' ? say('pChecked') : x.mark === 'wrong' ? say('pWrong') : x.mark === 'known' ? say('pKnownYes') : x.kind === 'failed' ? say('pFailed') : x.kind === 'half' ? say('pHalf') : say('pUnchecked'));
     const live = (o) => ['new', 'open', 'sleeping'].includes(o.state), what = (o) => ({ what: o.title, id: o.id });
 
-    const waits = (o, s) => (o.results || []).some((r) => r.s === s.n && ['whole', 'known'].includes(r.kind) && !r.mark && !r.checks.length), num = (k, x, v) => say(x.n === 0 ? k + '0' : k, Object.assign({ n: x.n, what: step(x) }, v));
+    const num = (k, x, v) => say(x.n === 0 ? k + '0' : k, Object.assign({ n: x.n, what: step(x) }, v));
     // the one thing that a person can do here now, with its minutes: { do, t the words, x what it is about }. held: the step they have taken.
     // The one who brought it hears what waits for their word and who is at it; a result that waits goes before a step
+    // What it is, the server says (problems.js, next), so that the page and the AI name the same thing
     function now(o, held) {
-      if (!live(o)) return { do: '', t: '' }; if (held) return { do: 'held', t: held.step === undefined ? say('pCame', { what: o.title }) : say('pYours', { what: held.step === 0 ? say('pFirst') : held.what }) };
+      const N = o.next || {}; if (!live(o)) return { do: '', t: '' }; if (held) return { do: 'held', t: held.step === undefined ? say('pCame', { what: o.title }) : say('pYours', { what: held.step === 0 ? say('pFirst') : held.what }) };
       if (o.mine) { const l = (o.results || []).filter((r) => r.kind !== 'failed' && r.mark !== 'wrong' && !(r.who && o.finder && r.who.id === o.finder.id)); return { do: 'mine', x: l[l.length - 1], t: l.length ? say('pMineWait', { n: l.length }) : o.working ? say('pMineOn', { n: o.working }) : say('pMine') }; }
-      if (o.trial) return { do: 'try', x: o.trial, t: o.trial.who ? say('pTryNow', { name: o.trial.who.name }) : say('pNowCheck') }; const f = (o.steps || []).find((s) => !s.done && !s.taken && !waits(o, s)); return f ? { do: 'take', x: f, t: say('pNow', { n: f.min || 10, what: step(f) }) } : { do: 'busy', t: say('pBusy') };
+      if (N.do === 'try' && o.trial) return { do: 'try', x: o.trial, t: o.trial.who ? say('pTryNow', { name: o.trial.who.name }) : say('pNowCheck') }; const f = N.do === 'take' && ((o.steps || []).find((s) => s.n === N.n) || o.step); return f ? { do: 'take', x: f, t: say('pNow', { n: f.min || 10, what: step(f) }) } : { do: N.do === 'end' ? 'end' : 'busy', t: say(N.do === 'end' ? 'pAllDone' : 'pBusy') };
     }
     const res = (x) => say(x.who ? 'pRes' : 'pResGone', { name: x.who ? x.who.name : '', text: x.text, mark: mark(x) }), look = (o) => (o.looks ? say('pOneLooked') : o.house ? say('pHouse') : say('pNoLookYet'));
     // o: what /api/world/problem?id=r12 says; s: { chat: an AI is connected, me: the id of the player, pick: what they have taken }
@@ -60,7 +61,7 @@
     function row(o) {
       o = local(o);
       const dim = [brought(o), o.helpers && o.helpers.length ? say(o.state === 'solved' ? 'pDid' : 'pHelpers', { names: some(o.helpers, o.helped) }) : '', o.working ? say('pOn', { n: o.working }) : ''].filter(Boolean).join(' ');
-      const p = o.state === 'solved' ? '' : o.trial && !o.mine ? (o.trial.who ? say('pTryNow', { name: o.trial.who.name }) : say('pNowCheck')) : o.state === 'new' && !o.mine ? (o.looks ? say('pOneLooked') : o.house ? say('pHouse') : say('pNoLook')) : o.step ? say('pNow', { n: o.step.min || 10, what: step(o.step) }) : live(o) ? say('pBusy') : ''; return { id: o.id, title: o.title, who: say(WHOSE[o.state] || 'pWhose', { who: o.who }) + en(o), text: p, dim, b: say(live(o) && !o.mine ? 'pOpen' : 'pSee') };
+      const p = o.state === 'solved' ? '' : o.trial && !o.mine ? (o.trial.who ? say('pTryNow', { name: o.trial.who.name }) : say('pNowCheck')) : o.state === 'new' && !o.mine ? (o.looks ? say('pOneLooked') : o.house ? say('pHouse') : say('pNoLook')) : live(o) && !o.mine ? now(o).t : o.step ? say('pNow', { n: o.step.min || 10, what: step(o.step) }) : live(o) ? say('pBusy') : ''; return { id: o.id, title: o.title, who: say(WHOSE[o.state] || 'pWhose', { who: o.who }) + en(o), text: p, dim, b: say(live(o) && !o.mine ? 'pOpen' : 'pSee') };
     }
     // the card after "I take it", and the line at the top as long as the step is mine
     const taken = (o) => ({ kind: 'taken', title: say('tookHead'), who: '', text: [say('tookText') + ' ' + say('pTill')], lines: [line('c_go', {}, { problem: o.id })], buttons: [], links: [{ id: 'leave', t: say('tLeave') }] }), chip = (q, p = mine_(q)) => (p.step === undefined ? say('pCame', { what: p.title }) : say('pTook', { what: p.step === 0 ? say('pFirst') : p.what }));
