@@ -219,7 +219,8 @@ Laws of one server or of the drawing, not of the play; they need no row: `L.W` `
 
 Real questions, seen in the code or in [decisions.md](decisions.md). An answer that was tried is welcome.
 
-- **Coins buy strength.** Everybody starts with the same force, but who has played long can have several times as much. Is that a reward, or is it unfair to a newcomer? Since a world can grow they buy land as well. Is that the better use, and is 50 for the first field the right price?
+- **Coins buy strength.** Everybody starts with the same force, but who has played long can have several times as much. Is that a reward, or is it unfair to a newcomer? They buy land as well, 3 fields at most. Is that the better use, and is 50 for the first field the right price?
+- **How hard is a problem?** Every size has a prize with one line why ([tasks.js](../living/server/tasks.js), `prize`). Where nobody can know it, it is our judgement. Somebody who works in that field may know better.
 - **A problem judged outside of the game gives nothing.** It can be the most useful one and take the longest. How can a deed be honoured that the game can not check?
 - **Friends who visit each other count half.** It stops two people from lifting each other, and it also takes something away from two real friends.
 - **Who decides about rules?** How players could change rules by a vote is not decided yet ([rules.md](rules.md)).

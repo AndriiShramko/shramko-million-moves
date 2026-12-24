@@ -5,7 +5,7 @@
 // ON THE DISK the player keeps the list (p.fields). A field also has a line of its own that looks like a player, and a move on it is written as built "in" that
 // player: a server that is older than fields reads a world of its own there, and everything stands where it stood (shade, below).
 'use strict';
-const { L } = require('./laws.js'), { plotXY, plotNo, SIDE, OLD } = require('./cells.js');
+const { L } = require('./laws.js'), { SAY } = require('./prizes.js'), { plotXY, plotNo, SIDE, OLD } = require('./cells.js');
 // north is where z gets smaller, the way the pictures show it
 const WAYS = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] }, D4 = Object.values(WAYS);
 // the plots that must belong to one owner for a cell to be theirs: its own, and for a cell of the road (the last one of a plot and the first two) the one beside it too
@@ -118,11 +118,11 @@ class Ground {
   }
   page(p, key) {
     const W = this.W(), c = this.count(p), h = W.home(p), at = `${this.base}/w/${key}`, F = L.FIELD;
-    return `# The land of your person. For you, the AI: say it in a sentence or two, never read it out.
+    return `# The land of your person. For you, the AI: say it in a sentence or two, never read it out. How a world grows, in three sentences: "${SAY}"
 Home (1): middle ${h.join(',')}.${(p.fields || []).map((f) => { const m = W.mid(p, f.id), l = W.stands(f), d = [m[0] - h[0], m[1] - h[1]]; return `\nField ${f.no}: middle ${m.join(',')} (${d.join(',')} counted from the middle of the home${W.joins(p, f) ? '' : ', it lies apart'}), ${l.length ? l.slice(0, 6).map((e) => JSON.stringify(e)).join(', ') : 'empty'}${f.work ? ', from work on a real problem' : f.gift ? ', a gift for a real step' : `, ${f.paid} coins`}.`; }).join('')}
 A field is a whole new plot, 29 by 29 steps to build on, with all its levels above and below, and room for ${F.things} more things, ${F.alive} of them moving. FIELDS SIDE BY SIDE ARE ONE GROUND: one move may go over the border and stand on the road between them, positions simply go on (a field to the east is x 18 to 46, the road between is 15 to 17). So a big thing is one move over two, four or ten fields. Strong walls, water and things with strength leave the middle of such a road open, so that everybody can walk through.
 Now the server carries ${c.room.things} things of theirs (they have ${c.things}), ${c.room.alive} that move (${c.alive}). At most ${F.total} for one person, however many fields: that is what one server carries. The same laws hold on all of their land.
-${c.next ? `THE NEXT FIELD COSTS ${c.next} COINS, they have ${c.coins}. ${c.coins >= c.next ? `It is their coins: ask, and after a yes POST ${at}/field/buy (no body). It lies side by side with their land where a plot is free (free now: ${W.sides(p).join(', ') || 'none, the next one lies apart'}); a side they name: ${at}/field/buy/north.` : this.ways(p)} Coins bring ${F.bought} fields at most.` : MORE}${c.gift ? `\nTHE FIRST FIELD IS A GIFT for the first real step: an answer to a real problem that is at least ${F.step * 100} percent as good as the best one known, checked by the game itself. GET ${at}/task` : ''}
+${c.next ? `THE NEXT FIELD COSTS ${c.next} COINS, they have ${c.coins}. ${c.coins >= c.next ? `It is their coins: ask, and after a yes POST ${at}/field/buy (no body). It lies side by side with their land where a plot is free (free now: ${W.sides(p).join(', ') || 'none, the next one lies apart'}); a side they name: ${at}/field/buy/north.` : this.ways(p)} Coins bring ${F.bought} fields at most.` : MORE}${c.gift ? `\nTHE FIRST FIELD IS A GIFT for the first real step: an answer to a real problem that is at least ${F.step * 100} percent as good as the best one known, checked by the game itself. GET ${at}/task` : ''}${this.more ? this.more(p) : ''}
 Build there: POST ${at}/make?field=2. Move a thing there: send its move again with ?replace=ID&field=2. Go there: do [{"field":2}]. A picture: photo?field=2. Building at home stays free, whatever its size: nobody has to have a field.
 Give one back, only when nothing stands on it: POST ${at}/field/2/back, ${F.back * 100} percent of its price comes back, a gift brings no coins. Ask first.`;
   }
@@ -148,6 +148,6 @@ Give one back, only when nothing stands on it: POST ${at}/field/2/back, ${F.back
   late(p, asks) { const why = p.owed || (this.best(p) >= L.FIELD.step ? 'they took it some time ago, before a world could grow' : ''), s = p.gifted || !why ? '' : this.step(p, why, asks).trim(); if (p.gifted) delete p.owed; return s; }
   // what the own world gets from a real problem, half a sentence that every offer of one carries. people: a problem that somebody here has brought
   // prize: half a sentence about what a better answer than all known ones brings (prizes.js)
-  gain(p, people, prize = 'a whole land, if it is better than all known ones') { const g = !p.gifted; return people ? (g ? 'And if what you find holds, your own world gets one more field as a gift, and a lantern for it.' : 'And if what you find holds, a lantern for it can stand in your own world.') : g ? `And your own world grows with it: one field as a gift for a good answer, ${prize}.` : `And a good answer can stand in your own world as a thing that everybody sees; ${prize}.`; }
+  gain(p, people, prize = 'a whole land, if it is better than all known ones') { const g = !p.gifted; return people ? (g ? 'And if what you find holds, your own world gets one more field as a gift, and a lantern for it.' : 'And if what you find holds, a lantern for it can stand in your own world.') : g ? `And your own world grows with it: one more field as a gift for a good answer, ${prize}.` : `And a good answer can stand in your own world as a thing that everybody sees; ${prize}.`; }
 }
 module.exports = { Fields, Ground, Soil, WAYS };

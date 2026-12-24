@@ -155,8 +155,34 @@ module.exports.pure = async (test) => {
   });
 };
 
+module.exports.server = async (test) => {
+  const { Browser } = require('./entry.js'), F = require('./answers.json'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-fair-')), port = 30000 + Math.floor(Math.random() * 300), base = 'http://localhost:' + port; let log = '', nr = 1, srv = null;
+  const up = async () => { srv = spawn(process.execPath, ['-r', path.join(__dirname, 'table.js'), path.join(__dirname, '..', 'server.js')], { stdio: ['ignore', 'pipe', 'pipe', 'ipc'], env: Object.assign({}, process.env, { PORT: String(port), DATA_DIR: dir, PUBLIC_URL: base, TABLE: '{"labs":{"101":700}}' }) }); srv.stdout.on('data', (d) => { log += d; }); srv.stderr.on('data', (d) => { log += d; }); for (let i = 0; i < 150; i++) { await sleep(100); try { if ((await new Browser(base).ask('/api/world/health')).s === 200) return; } catch (e) { void e; } } throw new Error('the server did not start: ' + log.slice(-600)); };
+  const down = async () => { const end = new Promise((r) => srv.once('exit', r)); srv.kill('SIGTERM'); const k = setTimeout(() => srv.kill('SIGKILL'), 4000); await end; clearTimeout(k); }, W = async (x, u, b) => { const c = new Browser(base, 'curl/8'); c.from = x.ip; return c.ask(`/w/${x.k}/${u}`, b === undefined || typeof b === 'string' ? b : JSON.stringify(b)); };
+  const born = async (name, ip) => { const b = new Browser(base); b.from = ip = ip || '127.0.5.' + ++nr; const k = (await b.ask('/api/world/invite', {})).j.key; await W({ k, ip }, 'start', name); return { b, k, ip, name }; }, me = (x) => x.b.me(), keeper = (o) => fs.writeFileSync(path.join(dir, 'prizes.json'), JSON.stringify(o));
+  try {
+    await up();
+    await test('fair, over HTTP: a record brings one field at once, nobody sees the answer, a keeper brings the land and the stone, a restart brings nothing twice', async () => {
+      const A = await born('Finder F'), B = await born('Boris F'), good = F.labs['101'], id = (await me(A)).id, task = (await W(A, 'task/labs')).t; assert(/- 101: [^\n]*16 FIELDS for their world, because /.test(task), task.slice(-900));
+      const r = (await W(A, 'solve/labs', { s: good })).t; assert(/TELL THEM EXACTLY THIS/.test(r) && /their world gets 16 fields in all/.test(r) && /Promise no day/.test(r), r); assert(!/Shall it stand in your world/.test(r), 'the answer would be shown: ' + r); assert.equal((await me(A)).land.fields, 2, 'the first step and one field at once');
+      // everything that others can read: not one long piece of the answer
+      const leak = [], see = (what, t) => { for (let i = 0; i + 24 <= good.length; i += 8) if (t.includes(good.slice(i, i + 24))) { leak.push(what); break; } }; for (const u of ['tasks', 'log', 'list', 'live?x=96&z=96&r=60', 'map?x=96&z=96&r=60', 'fame', 'health', 'problem', 'words?l=en']) see(u, (await B.b.ask('/api/world/' + u)).t); for (const u of ['task', 'task/labs', 'look', 'next', 'fame', 'find', 'library', 'help']) see(u, (await W(B, u)).t); assert.deepEqual(leak, []);
+      assert(/better than all known ones, so it waits/.test((await W(A, 'find/labs', '')).t)); assert(/Waiting for a keeper of the game: [^\n]*16 fields/.test((await W(A, 'field')).t)); const wait = () => JSON.parse(fs.readFileSync(path.join(dir, 'prizes-waiting.json'), 'utf8')).map((e) => e.key); assert.deepEqual(wait(), [id + '/labs101']); assert(fs.readFileSync(path.join(dir, 'records.jsonl'), 'utf8').includes(good)); assert(/PRIZE WAITS FOR A KEEPER/.test(log));
+      // the same answer from a friend: no record, no land of its own but the first step
+      const c = (await W(B, 'solve/labs', { s: good })).t; assert(!/TELL THEM EXACTLY/.test(c), c); assert.equal((await me(B)).land.fields, 1);
+      keeper({ [id + '/labs101']: { do: 'pay', class: 3, why: 'Checked with a second program.', at: '2026-12-24' } }); await sleep(3500); const m = await me(A); assert(m.land, JSON.stringify(m).slice(0, 300) + log.slice(-600)); assert.equal(m.land.fields, 33); assert.deepEqual(m.inbox.filter((e) => e.type === 'prize').map((e) => [e.n, e.all]), [[31, 32]]); assert.deepEqual(wait(), []); assert(/A KEEPER OF THE GAME HAS LOOKED[^\n]*31 fields/.test((await W(A, 'look')).t));
+      const stone = async () => { const n = (await B.b.ask('/api/world/map?x=96&z=96&r=90')).t; return (n.match(/A stone for Finder F/g) || []).length; }, had = await stone(); assert(had >= 1, 'no stone in the village'); const up1 = (await W(A, 'find/labs', '')).t; assert(/^DONE/.test(up1), up1);
+      await sleep(5500); /* the world is written every five seconds */ await down(); await up(); await sleep(3500); const n = await me(A); assert.equal(n.land.fields, 33, 'the restart changed the land'); assert.equal(n.inbox.filter((e) => e.type === 'prize').length, 1); assert.equal(await stone(), had, 'the stone is gone or doubled');
+    });
+    await test('fair, over HTTP: eight orders for a field in one moment take three fields and the coins of three', async () => {
+      const C = await born('Clara F'), k = (await W(C, 'solve/labs', { s: [...F.labs['101']].reverse().join('') })).t; void k; const n = (await me(C)).coins; const D = await born('Dora F'); for (const x of [D]) void x; const had = (await me(C)).land, give = 300 - n > 0 ? 300 - n : 0; void give; const all = await Promise.all(Array.from({ length: 8 }, () => W(C, 'field/buy', ''))), ok = all.filter((e) => /^DONE/.test(e.t)).length, after = await me(C), price = [0, 50, 150, 300]; assert(ok >= 1 && ok <= 3, ok + ' fields'); assert.equal(after.land.fields - had.fields, ok); assert.equal(n - after.coins, price[ok]);
+    });
+  } finally { await down().catch(() => 0); await sleep(200); try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) { /* a temporary folder may stay */ } }
+  return log;
+};
+
 if (require.main === module) (async () => {
   await require('../cage.js').ready(); let bad = 0; const only = process.argv[2] || '', test = async (name, f) => { if (only && !name.includes(only)) return; const t = Date.now(); try { await f(); console.log('ok  ', name, Date.now() - t, 'ms'); } catch (e) { bad++; console.log('FAIL', name, '\n    ', e.stack.split('\n').slice(0, 5).join('\n    ').slice(0, 900)); } };
   if (process.env.PURE !== '0') await module.exports.pure(test); if (module.exports.server) await module.exports.server(test); console.log(bad ? `${bad} FAILED` : 'all checks passed'); process.exit(bad ? 1 : 0);
 })();
-void DAY; void sleep; void fs; void os; void path; void spawn;
+void DAY;

@@ -14,6 +14,7 @@
 // given. An older server keeps it and does nothing with it; a field from work is a gift for it.
 'use strict';
 const fs = require('fs'), path = require('path'), { L, text } = require('./laws.js'), R = L.PRIZE, LAND = [0, R.better, R.years, R.science], TEAM = { middle: R.middle, big: R.big };
+// what everybody reads about it, the same everywhere: the page of the land, the rules, the card of the own world (w_rule in client/lang)
 const SAY = 'Your world grows from work on real problems. Known answers and coins bring a few fields. Whoever finds what nobody had found gets a whole land.';
 const some = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, IF = 'if it is better than all known ones';
 // what a better answer to this size brings: { c, n, why }, or null when nobody can find a better one, or when it is judged elsewhere
@@ -94,6 +95,8 @@ class Prizes {
   line(r) { const n = this.size(r); return n ? `- A keeper of the game says that this one is worth a lot of work: when it is solved, ALL WHO HELPED TOGETHER get ${n} fields for their worlds, by the steps whose results held. Not the one who brought it, and more accounts do not make it more.` : ''; }
   // now and then: the word of the keeper, the shares of what was solved, and fields that found no place
   sweep() { const fresh = this.read(); if (fresh || !this.first) this.apply(); this.first = 1; if (this.P()) for (const r of this.P().all.values()) if (this.size(r)) this.together(r); this.list(); }
+  // on the page of the land: what waits for a keeper
+  note(p) { const l = Object.entries(p.won || {}).filter(([, e]) => e.wait && e.ok !== 'pay').map(([k, e]) => { const [id, size] = this.split(k); return id ? `${this.TASKS[id].title} (${size}): ${some(LAND[e.c], 'field')} when it holds` : ''; }).filter(Boolean); return l.length ? `\nWaiting for a keeper of the game: ${l.join('; ')}. Promise no day.` : ''; }
   // when they come back
   late(p) { const l = this.give(p); return (l.length ? `${this.heard(p, l)} They are for work on real problems.` : '') + this.easy(p); }
 }

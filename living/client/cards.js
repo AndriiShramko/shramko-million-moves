@@ -45,7 +45,7 @@
       if (real(o)) l.push(line('c_hello', v, { tell: o.id }), line('c_friend', v, { friend: o.id }), line('c_see', { who: o.name, world: o.name }, { visit: o.id })); return { kind: 'person', title: o.name, who: what(o, me) + '.', text: o.guest ? [say('guestText')] : [], lines: l, buttons: [], links: [] };
     }
     // how big the own world is and what comes next; l: { fields: besides the home, which is field 1 and is counted here too, things, coins, next: price of the next field or 0, gift: the first one is still to come }
-    const mine = (l) => { const n = [l.fields ? say('w_fields', { n: l.fields + 1 }) : '', say('w_things', { n: l.things }), say('w_coins', { n: l.coins })].filter(Boolean).join(', '); return n + '. ' + (l.gift && l.next ? say('w_gift') : l.next ? say('w_next', { price: say('w_coins', { n: l.next }) }) : ''); };
+    const mine = (l) => { const n = [l.fields ? say('w_fields', { n: l.fields + 1 }) : '', say('w_things', { n: l.things }), say('w_coins', { n: l.coins })].filter(Boolean).join(', '); return n + '. ' + (l.gift ? say('w_gift') : l.next ? say('w_next', { price: say('w_coins', { n: l.next }) }) : say('w_more')); };
     // w: { p, n, name, by, about, let, own, may, npc }; more: { treasure, task: what is asked for there, s: what I have to do with it }. Somebody
     // asks for help: that is the one thing to do on this card, beside going there
     function world(w, me, more) {
@@ -53,7 +53,7 @@
       if (w.own) { l.push(line('c_new', v, { look: 1 }), line('c_named', v, { build: 'home' })); links.push({ id: 'link', t: say('friendLink') }, { id: 'picture', t: say('picture') }); if (more && more.treasure) links.push({ id: 'treasure', t: say('myTreasure') }); } else if (t && !over) buttons.push({ id: 'task', t: say('tHelp', { what: word(t, 'title') }), hot: 1 }, { id: 'visit', t: say('visit') }); else {
         if (can(w, 'build')) l.push(line('c_bench', v, { build: w.p })); l.push(line('c_see', v, { visit: w.p })); if (!w.npc) { if (!can(w, 'build')) l.push(line('c_ask', v, { tell: w.p })); l.push(line('c_nice', v, { tell: w.p })); } buttons.push({ id: 'visit', t: say('visit') }); if (over) links.push({ id: 'task', t: say('tAnswer', { what: word(t, 'title') }) });
       }
-      return { kind: 'world', fact: t && !over && !w.own ? fact(t) : '', title: landName(w), who: w.own ? say('own') : say('lives', { who: w.by }) + ' ' + what(o, me) + '.', text: [w.own && more && more.land ? mine(more.land) : '', w.about || '', rights(w), w.own ? say('safeHere') : ''].filter(Boolean), lines: l.slice(0, 3), buttons, links };
+      return { kind: 'world', fact: t && !over && !w.own ? fact(t) : '', title: landName(w), who: w.own ? say('own') : say('lives', { who: w.by }) + ' ' + what(o, me) + '.', text: [w.own && more && more.land ? mine(more.land) : '', w.own && more && more.land ? say('w_rule') : '', w.about || '', rights(w), w.own ? say('safeHere') : ''].filter(Boolean), lines: l.slice(0, 3), buttons, links };
     }
     function land(me) { const m = me && !me.guest; return { kind: 'land', title: say('landHead'), who: '', text: [say(m ? 'landMine' : 'landText')], lines: m ? [line('c_new', {}, { look: 1 })] : [], buttons: m ? [] : [{ id: 'connect', t: say('ai'), hot: 1 }], links: [] }; }
     // e: a letter from the inbox { type: letter | thanks | sorry, who, text }
@@ -95,6 +95,8 @@
       // first how long it takes and what one must be able to do, then what is asked and what one gets; where it comes from and who is best waits under "More about it"
       const text = [word(t, 'story')], again = !!mine && mine.again && mine.share, my = (did(t, s) || {}).share; if (lost) { const [x, y] = pair(lost.share, my); text.splice(0, 1, say('lostText', { who: lost.by, share: x, mine: y })); } else if (again) text.splice(0, 1, full(mine) ? say('againTop') : say('againText', { share: pc(mine.share) }));
       if (door) text.push(say('tDoor', { you: word(t, 'you') }), say('tGainDoor')); else text.push(t.judge === 'filter' ? say('tNoCoins') : say('tGain') + ' ' + (t.judge === 'claim' ? say('tCoinsClaim') : say('tCoins', { n: pc(t.coins) }))); if (['number', 'claim'].includes(t.judge)) text.push(say(s.gift ? 'tWorldGift' : 'tWorld'));
+      // what a better answer than all known ones brings, before anybody begins
+      const g = t.land || []; if (g.length) text.push(say(t.judge === 'filter' ? 'tPrizeRead' : g.length > 1 ? 'tPrizes' : 'tPrize', { n: g[g.length - 1] }));
       more.push({ t: say('tTruth'), href: link ? link[0] : '', a: say('tSource') }); if (t.judge === 'number') more.push(b ? say('tBest', { share: pc(b.share), who: b.by }) : say('tNobody'), say('tGainMore'));
       if (mine) { l.push(again ? line(full(mine) ? 'c_go_harder' : 'c_go_better', { what: title, share: pc(mine.share) }, { task: t.id }) : line(better(t) ? 'c_go_on' : 'c_go_on_door', v, { task: t.id })); links.push({ id: 'leave', t: say('tLeave') }); } else if (lost) buttons.push({ id: 'again', t: say('tAgain'), hot: 1 }); else if (s.chat) { buttons.push({ id: 'take', t: say('tTake'), hot: 1 }); l.push(line('c_help', v, { task: t.id })); } else buttons.push({ id: 'takeConnect', t: say('tTakeConnect'), hot: 1 });
       if (s.other && !mine) links.push({ id: 'other', t: say('tOther', { what: word(s.other, 'title') }) });
