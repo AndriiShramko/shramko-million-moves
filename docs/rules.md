@@ -19,7 +19,7 @@ These rules apply to every world, every player, every AI that plays and every ma
 
 - We count **people, not agents**. A contributor is a real person whose own thing, translation or code was merged from their own GitHub account.
 - No bots, no bulk accounts, no names added for nothing.
-- **No coins, prizes or rewards** for pull requests, stars or forks.
+- **Nobody is paid**, and there are no coins, prizes or giveaways, for pull requests, stars or forks. Work on a task that a keeper has taken in counts in the game like everything else that helped others: a sign with your name in your world, and Fame. The same with and without a GitHub account.
 - Nobody is asked to contribute before they have made something they are proud of. Nobody gets an account, a token or a commit made for them.
 - The goal is 100,000 people who write this world together on GitHub. We report numbers only when they are true.
 - Fame counts what other people did with your work (they came, stayed, used it, answered it), never the number of things you made. How: [living/server/fame.js](../living/server/fame.js).

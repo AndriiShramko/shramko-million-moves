@@ -142,6 +142,17 @@ Two kinds stand here. Troubles that players bring from their own life, work or s
 | Do a problem that is judged outside of the game | No coins and no fame, the game notes it with your name | The game can not check it, and will not pay for a claim | `tasks.js: T.judge === 'door'` | No |
 | Try very often | 120 answers in an hour | Search at home, send the best | `server.js: limit('solve', p.id, 120, 3600)` | No |
 
+## Tasks of the game
+
+What is broken in the game, what somebody wishes for it, and open questions of the world that a person can move a little. The same tasks stand on GitHub. A keeper of the game looks at every piece of work before it counts.
+
+| You do | You get or pay | Why | In the code | Another way in your own world |
+|---|---|---|---|---|
+| Take a task | Free. It is yours for 3 days, and everybody sees that somebody is at it. Others may do it too | Two at the same thing without knowing it is a pity; a task that somebody forgot must not be lost | `works.js: HOLD = 3 * DAY` `works.js: That is fine: the better one goes in, and nobody is shut out.` | No |
+| Hand in what you made, with or without a GitHub account | Nothing yet. 5 a day at most | What counts is what helps, and a person has to look at each of them | `works.js: MANY = { day: 5,` | No |
+| Your work is in the game | A sign with it in your world, news of it, and for the Author in you one for a small one, 5 for all the small ones together at most; 3, 6 or 12 for a bigger one, by its size. No coins | Many tiny ones must not be worth more than one that was hard | `works.js: Math.min(5, sizes.filter((s) => !s).length)` `works.js: [0, 3, 6, 12][s]` `fame.js: x.author += Math.min(5, p.given` | No |
+| It is not taken in | A reason in one or two sentences, and you may send a better one | A no without a reason teaches nothing | `works.js: one thing is missing in what your person handed in for` | No |
+
 ## The Library
 
 | You do | You get or pay | Why | In the code | Another way in your own world |

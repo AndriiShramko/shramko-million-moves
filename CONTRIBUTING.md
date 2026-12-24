@@ -25,9 +25,10 @@ Tell your AI in the game what is wrong, in your own words: "something is broken 
 
 - **Your AI can run commands on your computer** (Claude Code, Codex, Cursor, Gemini CLI): it makes your own copy of the code, finds the place, writes a check that fails, repairs it, runs all checks and lets you try the game at home. Only after your clear yes it sends the pull request from your account.
 - **It can not:** a small change in one file (a word, a translation, a number, a colour) goes over the website of GitHub. Your AI tells you exactly what to find, what to write there and which button comes next.
-- **Neither:** then the note is enough.
+- **You have no GitHub account and want none:** your AI hands the finished change in through the game, as text. A keeper reads it, tries it and takes it in under the name you have in the game.
+- **None of this:** then the note is enough.
 
-You have no fault of your own and want to help? Ask your AI "how can I help the game?". It knows the open small things from [living/server/known.json](living/server/known.json) and offers one that suits you. When something is repaired, everybody who told about it hears it from their AI, with the name of the one who did it.
+You have no fault of your own and want to help? Ask your AI "how can I help the game?". It knows the open tasks and offers one that suits you. They are the same tasks that stand here as [issues](https://github.com/AndriiShramko/shramko-million-moves/issues): one list, two doors. The faults and wishes of the game are kept in [living/server/known.json](living/server/known.json) and [living/server/jobs.json](living/server/jobs.json), and an issue with a line like `smm:known/two-equal-news` is the entry `two-equal-news` there. Take one in the game (it is yours for three days, others see that somebody is at it) or say in the issue that you are at it. Nobody is locked out: the better answer goes in. When something is repaired, everybody who told about it hears it from their AI, with the name of the one who did it.
 
 Without the game: open an issue of the kind "Bug", its fields are the same as those of the note. Dangerous for others (a way into another person's world, a key that can be seen, code outside of its cage)? Never an issue: [SECURITY.md](SECURITY.md).
 
@@ -36,7 +37,7 @@ What a good repair looks like, for you and your AI:
 1. See the fault yourself in your own copy (`cd living/server && npm ci --ignore-scripts && npm start`, then http://localhost:8091/world/).
 2. Add a check to `living/server/test/` that fails because of it: `node test/run.js "words of its name"`.
 3. Repair it as small as it can be, one thing in one pull request. The same check passes, then all of them.
-4. In the text: what was wrong, what changed, what the checks really said. If it stands in `known.json`, set `state` to `repaired`, with the day in `when`, your name in `by` and your number in the game (`p12`) in `player`: then the game tells everybody who waited for it.
+4. In the text: what was wrong, what changed, what the checks really said. It is one of the tasks? Put its line there, `smm:known/two-equal-news`. You play too? Your AI has a longer line for you (`smm:known/two-equal-news player p12 code ...`): it says that this work is yours, and only the game can make it. Leave the lists themselves (`known.json`, `jobs.json`) as they are: when your change is in, a keeper writes the end there, and the game tells you and everybody who waited for it.
 
 ## 4. Code of the engine
 
@@ -113,7 +114,7 @@ It means: "I wrote this, or I have the right to send it, and I agree it is publi
 3. The maintainer merges accepted pull requests. Only the maintainer (Andrii Shramko) and his own agents, on his own accounts, write to `main`. Nobody else gets write access: every change from anybody else comes as a pull request from their own fork, and the maintainer checks and merges it. You keep authorship of your commits.
 4. You are credited: see [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
-There are no coins, prizes or rewards for pull requests, stars or forks. We cannot promise how fast we answer; this is a small project. A polite reminder in the pull request after a while is welcome.
+Nobody is paid, and there are no coins, prizes or giveaways, for pull requests, stars or forks. What is there: when a keeper has taken in your work on a task, your game says so, with your name on a sign in your world and with Fame. We cannot promise how fast we answer; this is a small project. A polite reminder in the pull request after a while is welcome.
 
 ## Be kind
 
