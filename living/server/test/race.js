@@ -25,6 +25,11 @@ function page(x, me, o = {}) {
 }
 
 async function pure(test) {
+  await test('racing: no animal lives on the track, no car of the world drives through it, and planes climb over its bridges', () => {
+    const { Beings } = require('../beings.js'), W1 = new World({}), B = new Beings(W1), seen = { a: 0, c: 0, air: 0 }, top = Math.max(...KART.road().main.y); for (let t = 0; t < 900; t += .5) for (const [c, s] of B.ways.near(KART.CX, KART.CZ, 110, t)) {
+      const air = c.id[0] === 'p' || c.id[0] === 'y', on = KART.inside(s.x, s.z); if (!on) { if (!air) seen[c.id[0]]++; continue; } assert(air || (c.kind && s.air), `${c.id} is on the track at ${t}`); if (air) { seen.air++; assert(s.y > top + 1, `${c.id} flies ${s.y.toFixed(1)} high, a bridge is ${top.toFixed(1)}`); }
+    } assert(seen.a > 500 && seen.c > 100 && seen.air > 20, 'nobody is near at all: ' + JSON.stringify(seen));
+  });
   await test('racing: the track has two floors up and two down, no two floors come too near, nothing is too steep', () => {
     const y0 = Math.min(...R.y), y1 = Math.max(...R.y); assert(y1 > 20 && y0 < -20, y0 + ' ' + y1); assert(L > 850 && L < 1200, 'length ' + L); let near = 99, steep = 0; for (let i = 0; i < R.n; i++) if (!(R.fl[i] & W.GAP)) steep = Math.max(steep, Math.abs(R.sl[i])); assert(steep < .3, 'slope ' + steep);
     for (let i = 0; i < R.n; i += 2) for (let j = i + 25; j < R.n; j += 2) { if (R.n - j + i < 25) continue; if (Math.hypot(R.x[i] - R.x[j], R.z[i] - R.z[j]) < R.hw[i] + R.hw[j] - .2) near = Math.min(near, Math.abs(R.y[i] - R.y[j])); } assert(near > 5, 'two floors are ' + near + ' apart');
