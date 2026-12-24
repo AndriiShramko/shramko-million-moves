@@ -11,7 +11,8 @@ The whole suite ran on a formatted copy on 24.12.2026: 336 checks green, 7 red, 
 1. The fingerprint of the news (`news.js:texts`, 4 red checks) takes the tools, the words of an address and the first instructions from data, not out of the text of `server.js`. The first seal with the new way is made in the same commit.
 2. `docs/mechanics.md` names 199 places in the code (2 red checks): 54 are values such as `L.FORCE = 100` and stay right, 145 are pieces of a line, and 14 of those are not found after formatting. When the comparison leaves out spaces and line ends, 7 remain; when it also reads `.3` as `0.3`, 2 remain (the force of a thing that hits, the steps of a task). `test/mechanics.js` learns both, and the 2 get a name in `laws.js`.
 3. `test/life.js` (1 red check) takes three functions of `app.js` by the look of their first line; they move into a file that a test can load. `test/run.js` and `test/tell.js` stay green, but search in named files, so they are looked at again with every cut.
-4. The loop behind `//` in `server.js:begin` runs again and names broken files of the library.
+4. `site/content/facts.json` proves what we say about the game with 21 pieces of code (`site/tools/check-facts.mjs`, a check of its own in CI, not in the suite). One of them is not found after formatting, only because of spaces: the same comparison as in 2. The name of the connector comes from data, as in 1.
+5. The loop behind `//` in `server.js:begin` runs again and names broken files of the library.
 
 ## 2. One commit that only formats
 
@@ -67,9 +68,9 @@ Order: what most people touch comes first. Sizes are of today, in KB.
 | 16 | `test/run.js` | one file for one subject | with the subject that was cut |
 | 17 | `client/three.min.js` and all files of the page | version in the address | kept by the browser for a year; the only commit here that a visitor can feel |
 
-**A cut** is moving, nothing else. In one commit: the functions move, `require` lines change, the map changes. No better name, no repair, no new sentence. What comes to mind goes into `crutches.md`.
+**A cut** is moving, nothing else. In one commit: the functions move, `require` lines change, the map changes, and the names of files in `docs/mechanics.md` and `site/content/facts.json` change with them. In the facts the five lines of `cannot` with `until` are looked at by hand: they do not turn red when the code goes to another file. No better name, no repair, no new sentence. What comes to mind goes into `crutches.md`.
 
-**It is done when** the whole suite is green, `check-map` and `check-shape` are green, the server starts on a copy of the live world, and `/look`, `/next` and `/rules` of three players on the copy give the same text as before the cut, sign for sign. After cuts 2, 9 and 12 also: a fresh player from the first sentence to a finished wish.
+**It is done when** the whole suite is green, `check-map`, `check-shape` and `check-facts` are green, the server starts on a copy of the live world, and `/look`, `/next` and `/rules` of three players on the copy give the same text as before the cut, sign for sign. After cuts 2, 9 and 12 also: a fresh player from the first sentence to a finished wish.
 
 **Release** after 6, after 9, after 12 and after 17, not after every cut.
 

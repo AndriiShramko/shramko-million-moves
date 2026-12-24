@@ -61,6 +61,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | something new about a player | Put it on the player and call `mark(p)` (`server.js`; inside the world `this.marked.add(p.id)`). It is then saved and comes back by itself; `server.js:playerRow` lists only what is left out. **Who hears it:** nobody, until you add it: other people's pages get what `view.js:face` and `view.js:card` list, the own page `server.js:mine`, the own AI `server.js:look` | an old save must still load; `acts.js` when a stranger's change must be taken back |
 | something that keeps its own rows | its own prefix in the store, see "Where things are kept" | |
 | what happens at the start | `server.js:load`, then `server.js:begin` | |
+| what the game can do, as told outside of it (site, `llms.txt`, cards for AIs) | the list `site/content/facts.json`, once; the texts are made from it by `node site/build.mjs` | the place in the code that proves it; `node site/tools/check-facts.mjs` |
 
 ## The server, file by file
 
@@ -154,6 +155,16 @@ Plain scripts, loaded in this order by `client/index.html`. No build, no modules
 
 Styles: `client/app.css`, `client/entry.css`, `client/fly.css`. The page decides nothing. It draws what the server says and sends where somebody clicked.
 
+## Around the game
+
+| Folder | What it is |
+|---|---|
+| `site/` | the page with the first words, in four languages (`site/content/`), and the texts for AIs. `site/content/facts.json` says what is true about the game, each fact with its day and its proof in the code |
+| `api/` | a small Python server for the site; the world does not need it |
+| `library/`, `problems/` | files of players and people, sent as pull requests, checked by `check-library.js` and `check-problems.js` |
+| `living/seed/` | the first characters and the people with real problems: ordinary moves |
+| `deploy/` | only for the maintainer: `deploy/world.sh` brings out the world, `deploy/deploy.sh` the site |
+
 ## The way of a request
 
 1. nginx (`deploy/nginx.conf`) lets `/play /w /mcp /world /api/world` through, passes one cookie, writes no log because addresses carry keys.
@@ -215,6 +226,7 @@ These are the places where a change in one file breaks another without a word:
 
 - `World` calls out through fields that somebody sets later: `keep`, `lose`, `newer`, `reline`, `luck`, `slept`, `slip`, `kind`, `owner`. Set in `server.js:load`, `server.js:begin`, `kind.js`, `acts.js`. `W.news` is replaced in `begin` so that fame and kindness hear it.
 - `news.js:texts` reads `TOOLS`, the list of words and the greeting of `/mcp` out of the text of `server.js` with patterns.
+- `docs/mechanics.md` and `site/content/facts.json` quote pieces of the code with the name of the file. Move or rewrite such a line and `test/mechanics.js` or `site/tools/check-facts.mjs` turns red. **One part stays silent:** the list `cannot` in the facts holds until certain words appear in a certain file. Move that code to another file and nobody notices when the sentence stops being true.
 - Tests read the text of files too: `test/run.js`, `test/life.js`, `test/news.js`, `test/tell.js`, `test/fly.js` look for words and patterns in `client/*.js` and `server.js`.
 - `.github/workflows/ci.yml` copies `check-library.js library.js laws.js track.js` and `check-problems.js` from the main branch into an empty folder and runs them there. If one of them needs another file, the check of every pull request turns red.
 - `client/solid.js` runs in the browser and on the server.
