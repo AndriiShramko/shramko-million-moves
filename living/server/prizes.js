@@ -71,15 +71,31 @@ class Prizes {
     if (t === 'none') { this.kept = {}; return true; } try { const l = JSON.parse(fs.readFileSync(f, 'utf8')); this.kept = l && typeof l === 'object' && !Array.isArray(l) ? l : {}; } catch (e) { console.log('prizes.json', e.message); return false; } return true;
   }
   // everything that the file says and that was not done yet. Safe to do again and again
+  // One size, one land: of all that wait for the same problem and size only the best one is paid, however many hold the parts of one search. So every "no" comes first, then the best
+  // answer of each size; the others hear kindly that a still better one was found, and keep what they have. A later "pay" for that size needs a better answer than the paid one
   apply() {
-    let n = 0; for (const [key, o] of Object.entries(this.kept || {})) {
+    const l = [], done = new Map(); let n = 0; for (const [key, o] of Object.entries(this.kept || {})) {
       const [pid, k] = [key.slice(0, key.indexOf('/')), key.slice(key.indexOf('/') + 1)], p = this.W().players.get(pid), e = p && p.won && Object.prototype.hasOwnProperty.call(p.won, k) ? p.won[k] : null, s = JSON.stringify(o); if (!e || !e.c || e.seen === s || !o || !['pay', 'no'].includes(o.do)) continue;
-      const [id, size] = this.split(k); if (!id) continue; const T = this.TASKS[id], what = `${T.title} (${size})`, why = text(o.why, 200); e.seen = s; delete e.wait; n++;
-      if (o.do === 'pay') { const c = [1, 2, 3].includes(o.class) ? o.class : e.c, was = e.ok === 'pay' ? e.n : -1; e.ok = 'pay'; e.c = Math.max(e.c && e.paid ? e.c : 0, c); e.paid = 1; e.n = Math.max(e.n, LAND[e.c]); e.why = why; const l = this.give(p); if (l.length || was < 0) this.W().inbox(p, 'prize', { what, task: id, n: l.length, all: e.n, why }); if (e.c === 3 && this.build) this.stone(p, k, e, what); }
+      const [id, size] = this.split(k); if (id) l.push({ key, k, p, e, o, s, id, size, no: o.do === 'no' ? 1 : 0 });
+    }
+    for (const { key, k, p, e, o, s, id, size } of l.sort((a, b) => b.no - a.no || (a.k === b.k ? this.order(a.id, a.e, b.e) : 0))) {
+      const T = this.TASKS[id], what = `${T.title} (${size})`, why = text(o.why, 200), rest = this.rivals(p, k);
+      if (o.do === 'pay' && e.ok !== 'pay') { const x = rest.find(([, q]) => q.ok !== 'pay' && q.wait && this.order(id, q, e) < 0), y = rest.find(([, q]) => q.ok === 'pay' && this.order(id, { score: q.paidfor === undefined ? q.score : q.paidfor, at: 0 }, e) < 0);
+        if (y) { console.log('PRIZE NOT PAID', key, 'one that is at least as good was paid before:', `${y[0].id}/${k}`); e.seen = s; n++; done.set(k, [id, size]); this.beaten(p, k, e, what, id); continue; } if (x) { console.log('PRIZE NOT PAID', key, 'a better one waits, it needs a word first:', `${x[0].id}/${k}`); continue; } }
+      e.seen = s; delete e.wait; n++; done.set(k, [id, size]);
+      if (o.do === 'pay') { const c = [1, 2, 3].includes(o.class) ? o.class : e.c, was = e.ok === 'pay' ? e.n : -1; e.ok = 'pay'; e.c = Math.max(e.c && e.paid ? e.c : 0, c); e.paid = 1; e.paidfor = e.score; e.n = Math.max(e.n, LAND[e.c]); e.why = why; const l = this.give(p); if (l.length || was < 0) this.W().inbox(p, 'prize', { what, task: id, n: l.length, all: e.n, why }); if (e.c === 3 && this.build) this.stone(p, k, e, what); for (const [q, x] of rest) if (x.wait && x.ok !== 'pay' && this.order(id, e, x) < 0) this.beaten(q, k, x, what, id); }
       else { if (e.ok !== 'pay') { e.ok = 'no'; if (this.tasks().refuse) this.tasks().refuse(k, p.id, e.score); if (this.keep) this.keep(); } e.why = why; this.W().inbox(p, 'prizeno', { what, task: id, why }); }
-      const b = this.tasks().best[k], by = b && this.W().players.get(b.p); if (b && !(by && by.won && by.won[k] && by.won[k].wait)) this.tasks().lift(k); if (this.finds()) for (const q of this.W().players.values()) if (!(q.won && q.won[k] && q.won[k].wait)) this.finds().free(q, id, size); this.mark(p);
-    } if (n) this.list(); return n;
+      this.mark(p);
+    }
+    for (const [k, [id, size]] of done) { const b = this.tasks().best[k], by = b && this.W().players.get(b.p); if (b && !(by && by.won && by.won[k] && by.won[k].wait)) this.tasks().lift(k); if (this.finds()) for (const q of this.W().players.values()) if (!(q.won && q.won[k] && q.won[k].wait)) this.finds().free(q, id, size); }
+    if (n) this.list(); return n;
   }
+  // which of two answers to one size comes first: the better one, of two that are equally good the one that was here before
+  order(id, a, b) { const less = this.TASKS[id].better === 'less', d = less ? a.score - b.score : b.score - a.score; return d || (a.last || a.at || 0) - (b.last || b.at || 0); }
+  // the others who have, or had, an answer to this size that is better than all known ones
+  rivals(p, k) { return [...this.W().players.values()].filter((q) => q !== p && q.won && Object.hasOwn(q.won, k) && q.won[k].c).map((q) => [q, q.won[k]]); }
+  // somebody else found a still better one, and the land went there. The field that came at once stays
+  beaten(p, k, e, what, id) { if (e.ok === 'late' && !e.wait) return; delete e.wait; e.ok = 'late'; this.W().inbox(p, 'prizelate', { what, task: id, has: e.early }); this.mark(p); }
   split(k) { for (const [id, T] of Object.entries(this.TASKS)) if (k.startsWith(id) && T.sizes && Object.prototype.hasOwnProperty.call(T.sizes, k.slice(id.length))) return [id, k.slice(id.length)]; return ['', '']; }
   stone(p, k, e, what) { try { const id = this.build({ p: p.id, key: k, name: p.name, what, day: new Date(e.at).toISOString().slice(0, 10) }); if (id) this.built.set(id, [p.id, p.name]); } catch (x) { console.log('stone', x.message); } }
   // whoever goes for good, or has another name now: the old stone goes with them
@@ -87,7 +103,12 @@ class Prizes {
   // at the start of the server: the stones of the village are built anew, like everything of the villagers
   stones() { if (this.build) for (const p of this.W().players.values()) for (const [k, e] of Object.entries(p.won || {})) if (e.c === 3 && e.ok === 'pay') { const [id, size] = this.split(k); if (id) this.stone(p, k, e, `${this.TASKS[id].title} (${size})`); } }
   // who waits for a keeper, the oldest first
-  waiting() { const out = []; for (const p of this.W().players.values()) for (const [k, e] of Object.entries(p.won || {})) if (e.wait) out.push({ key: `${p.id}/${k}`, who: p.name, class: e.c, score: e.score, hair: e.hair, since: new Date(e.last || e.at).toISOString() }); return out.sort((a, b) => (a.since < b.since ? -1 : 1)); }
+  // Those for the same problem and size stand together, the best one first, and with them what was paid for that size before
+  waiting() {
+    const out = new Map(); for (const p of this.W().players.values()) for (const [k, e] of Object.entries(p.won || {})) if (e.wait) { if (!out.has(k)) out.set(k, []); out.get(k).push([p, e]); } const day = (t) => new Date(t).toISOString();
+    return [...out].map(([k, l]) => { const [id] = this.split(k), had = this.rivals(null, k).filter(([, e]) => e.ok === 'pay').map(([p, e]) => ({ p: p.id, score: e.paidfor === undefined ? e.score : e.paidfor, fields: e.n })); if (id) l.sort((a, b) => this.order(id, a[1], b[1])); return l.map(([p, e], i) => ({ key: `${p.id}/${k}`, who: p.name, class: e.c, score: e.score, hair: e.hair, since: day(e.last || e.at), of: l.length > 1 ? l.length : undefined, best: l.length > 1 && !i ? 1 : undefined, had: had.length ? had : undefined })); })
+      .sort((a, b) => { const f = (l) => l.reduce((m, e) => (e.since < m ? e.since : m), '9'); return f(a) < f(b) ? -1 : 1; }).flat();
+  }
   list() { const l = [...this.waiting(), ...this.open()], s = JSON.stringify(l, null, 1); if (s === this.said) return; const more = l.some((e) => !this.told1.has(e.key)); this.said = s; this.told1 = new Set(l.map((e) => e.key)); if (more) console.log('PRIZE WAITS FOR A KEEPER', l.map((e) => e.key).join(', ')); if (this.dir) try { fs.writeFileSync(path.join(this.dir, 'prizes-waiting.json'), s + '\n'); } catch (e) { console.log('prizes-waiting', e.message); } }
   // ---------- a problem of a player that a keeper called middle or big ----------
   size(r) { const K = (this.P() && this.P().keep[r.id]) || {}; return Object.prototype.hasOwnProperty.call(TEAM, K.class) ? TEAM[K.class] : 0; }

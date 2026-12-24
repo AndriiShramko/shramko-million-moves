@@ -566,6 +566,7 @@
  "mine_fixed": "Repaired, thanks to your note: {what}. Have a look: is it good now?",
  "mine_fixed_by": "Repaired, thanks to your note: {what}. {who} did it. Have a look: is it good now?",
  "mine_prize": {"one": "A keeper of the game has looked at {what}: it holds. Your world got {n} more field. {why}", "other": "A keeper of the game has looked at {what}: it holds. Your world got {n} more fields. {why}"},
+ "mine_prizelate": "Somebody found a still better answer to {what}, and the land for it went there. Your answer holds and counts, and what you have got stays yours.",
  "mine_prizenot": "A keeper of the game has looked at the work for {what}: no land comes for this one. What you found out stays there and counts. {why}",
  "mine_prizeno": "A keeper of the game has looked at {what}: your answer counts here like any other, but it brings no more land. {why}",
  "mine_beaten": "{who} has a better answer than yours now: {what}",
