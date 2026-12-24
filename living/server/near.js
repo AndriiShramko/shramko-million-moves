@@ -15,14 +15,14 @@ const { L, clamp } = require('./laws.js'), { plotXY, plotNo, SIDE, OLD, LV } = r
 const NAP = 300, HELD = 600, CAGES = 150, DOOR = 4, d2 = (a, b, c, d) => Math.hypot(a - c, b - d), pk = (x, z) => ((z / 32) | 0) * SIDE + ((x / 32) | 0), FIELD = ['slow', 'hurt', 'heal', 'push', 'fear', 'calm', 'hide', 'show', 'muddle', 'fake', 'lift'];
 
 class Reg {
-  constructor(k, v) { this.k = k; this.px = k % SIDE; this.pz = (k / SIDE) | 0; this.n = plotNo(this.px, this.pz); this.x = this.px * 32 + 16; this.z = this.pz * 32 + 16; this.owner = ''; this.units = new Set(); this.act = new Set(); this.src = new Set(); this.away = new Set(); this.hoard = new Set(); this.moves = []; this.until = this.via = -1; this.on = false; this.mv = this.cv = v; }
+  constructor(k, v) { this.k = k; this.px = k % SIDE; this.pz = (k / SIDE) | 0; this.n = plotNo(this.px, this.pz); this.x = this.px * 32 + 16; this.z = this.pz * 32 + 16; this.owner = ''; this.fd = ''; this.units = new Set(); this.act = new Set(); this.src = new Set(); this.away = new Set(); this.hoard = new Set(); this.moves = []; this.until = this.via = -1; this.on = false; this.mv = this.cv = v; }
 }
 
 const Near = {
   regAt(x, z) { return this.regs.get(pk(x, z)); },
   reg1(k) { let r = this.regs.get(k); if (!r) this.regs.set(k, r = new Reg(k, ++this.mv)); return r; },
   // a plot with nothing on it and without an owner is forgotten
-  idle(r) { if (r.owner || r.units.size || r.hoard.size || r.moves.length || r.away.size) return; this.awake.delete(r); r.on = false; this.regs.delete(r.k); if (r.pic) { this.picB -= r.pic.s.length; this.pics.delete(r); r.pic = null; } },
+  idle(r) { if (r.owner || r.units.size || r.hoard.size || r.moves.length || r.away.size || (r.over && r.over.size)) return; this.awake.delete(r); r.on = false; this.regs.delete(r.k); if (r.pic) { this.picB -= r.pic.s.length; this.pics.delete(r); r.pic = null; } },
   // the page asks only for plots whose number has changed; heavy is what stands still: floors, walls, houses
   stir(r, heavy) { if (!r) return; r.mv = ++this.mv; if (heavy) r.cv = r.mv; },
   homeOf(p) { return p && p.plot >= 0 ? this.regs.get(p.rk) : undefined; },
@@ -40,7 +40,7 @@ const Near = {
     for (let s = Math.max(OLD, this.low); s < SIDE; s++) { const n = take(Array.from({ length: 2 * s + 1 }, (_, i) => s * s + i)); if (n >= 0) { this.low = s; return n; } } return -1;
   },
   seat(p, n) { const [i, j] = plotXY(n), r = this.reg1(j * SIDE + i); r.owner = p.id; p.plot = n; p.rk = r.k; p.mid = [r.x, r.z]; this.far = Math.max(this.far, i, j); this.stir(r); this.refit(r); return r; },
-  vacate(p) { const r = this.homeOf(p); if (!r) return; r.owner = ''; this.low = Math.min(this.low, r.n < OLD * OLD ? 0 : Math.max(r.px, r.pz)); this.stir(r, true); this.refit(r); this.idle(r); },
+  vacate(p) { for (const f of [...(p.fields || [])]) this.shed(p, f); const r = this.homeOf(p); if (!r) return; r.owner = ''; this.low = Math.min(this.low, r.n < OLD * OLD ? 0 : Math.max(r.px, r.pz)); this.stir(r, true); this.refit(r); this.idle(r); },
   // how far people live: the side of the square that holds all worlds, for programs that wander over the whole land
   span() { return (Math.max(OLD - 1, this.far) + 1) * L.PLOT; },
 
@@ -70,11 +70,11 @@ const Near = {
   // a person is with the plot where they stand and with every plot whose border is a few cells away
   greet(u, sec) { const a = (u.x - DOOR) >> 5, b = (u.x + DOOR) >> 5, c = (u.z - DOOR) >> 5, d = (u.z + DOOR) >> 5; for (let j = Math.max(0, c); j <= d; j++) for (let i = Math.max(0, a); i <= b; i++) this.wake(this.regs.get(j * SIDE + i), sec); },
   // the chat of a player spoke: the home and the plot where the person stands are awake now and for some minutes
-  touch(p, sec) { if (!p) return; const t = this.t + (sec || NAP); if (!(this.here.get(p.id) > t)) this.here.set(p.id, t); this.wake(this.homeOf(p), 5); const u = this.units.get(p.hero); if (u) this.greet(u, 5); },
+  touch(p, sec) { if (!p) return; const t = this.t + (sec || NAP); if (!(this.here.get(p.id) > t)) this.here.set(p.id, t); for (const r of this.lands(p)) this.wake(r, 5); const u = this.units.get(p.hero); if (u) this.greet(u, 5); },
   led(u, h) { return u.carry === -1 || (!!h && h.until >= this.t); },
   // once a second: who is here keeps the plots awake, the others fall asleep
   drowse() {
-    for (const [id, t] of this.here) { const p = this.players.get(id), u = p && this.units.get(p.hero); if (!p || (t < this.t && !(u && u.queue.length))) { this.here.delete(id); continue; } if (t >= this.t) this.wake(this.homeOf(p), 3); if (u) this.greet(u, 3); }
+    for (const [id, t] of this.here) { const p = this.players.get(id), u = p && this.units.get(p.hero); if (!p || (t < this.t && !(u && u.queue.length))) { this.here.delete(id); continue; } if (t >= this.t) for (const r of this.lands(p)) this.wake(r, 3); if (u) this.greet(u, 3); }
     for (const id of this.loose) { const p = this.players.get(id), T = p && p.treasure, u = T && T.state === 'hand' && this.units.get(T.hand); if (u && u.reg && this.t - (T.took || 0) < HELD) { u.reg.via = this.t + 3; if (!u.reg.on) this.rouse(u.reg); } }
     for (const r of [...this.awake]) if (r.until >= this.t) for (const u of r.away) if (u.reg !== r) { u.reg.via = this.t + 3; if (!u.reg.on) this.rouse(u.reg); }
     for (const r of [...this.awake]) if (r.until < this.t && r.via < this.t) { r.on = false; this.awake.delete(r); for (const u of r.act) { u.sp = 0; u.act = NOACT; u.path = null; } }
@@ -111,7 +111,7 @@ const Near = {
   keepers(x, z, n, f) { const o = []; for (const r of this.around(x, z, n, (q) => { for (const u of q.units) if (u.T.keeps && !u.out && f(u)) return true; return false; }, 8)) for (const u of r.units) if (u.T.keeps && !u.out && f(u)) o.push(u); return o.slice(0, n); },
   visited(host, u) { const k = host + '>' + u.p, p = this.players.get(host); if (!p || this.now() - (this.came.get(k) || 0) < 3600000) return; if (this.came.size > 20000) for (const [q, t] of this.came) if (this.now() - t > 3600000 || this.came.size > 20000) this.came.delete(q); this.came.set(k, this.now()); p.visits = (p.visits || 0) + 1; this.marked.add(p.id); this.stir(this.homeOf(p)); },
   popular(n) { if (!this.top || this.t - this.topAt > 20) { this.topAt = this.t; this.top = [...this.players.values()].filter((p) => p.plot >= 0 && p.visits).sort((a, b) => b.visits - a.visits).slice(0, 60).map((p) => p.id); } return this.top.map((id) => this.players.get(id)).filter(Boolean).slice(0, n); },
-  neighbours(p, x, z, n) { return this.around(x, z, n + 1, (r) => !!r.owner && r.owner !== p.id).slice(0, n).map((r) => this.players.get(r.owner)).filter(Boolean); },
+  neighbours(p, x, z, n) { return this.around(x, z, n + 1, (r) => !!r.owner && !r.fd && r.owner !== p.id).slice(0, n).map((r) => this.players.get(r.owner)).filter(Boolean); },
   // worlds by a part of the name of the player or of the world, or by the number
   search(s, n, x, z) {
     const q = String(s || '').toLowerCase().trim().slice(0, 60), hit = []; if (!q) return []; const one = this.who(q); for (const p of this.players.values()) { if (p.plot < 0) continue; const a = p.name.toLowerCase(), r = this.rule(p.id), b = r && r.name ? r.name.toLowerCase() : ''; const k = p === one ? 0 : a === q || b === q ? 1 : a.startsWith(q) || b.startsWith(q) ? 2 : a.includes(q) || b.includes(q) ? 3 : 9; if (k < 9) hit.push([k, d2(p.mid[0], p.mid[1], x, z), p]); }

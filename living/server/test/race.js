@@ -1,6 +1,6 @@
 // Checks of the race track: the road, the car, the virtual drivers, heats, laps, coins and everything one could cheat with
 'use strict';
-const assert = require('assert'), { Fly, CEILING, VALUE } = require('../fly.js'), { Race, LEAD, FIELD, LAPS } = require('../race.js'), { World } = require('../world.js'), { SIDE, plotXY, ci } = require('../cells.js'), W = require('../../client/ribbon.js'), KART = require('../../client/karting.js'), M = require('../../client/solid.js');
+const assert = require('assert'), { Fly, CEILING, VALUE } = require('../fly.js'), { Race, LEAD, FIELD, LAPS } = require('../race.js'), { World } = require('../world.js'), { SIDE, plotXY, plotNo, ci } = require('../cells.js'), W = require('../../client/ribbon.js'), KART = require('../../client/karting.js'), M = require('../../client/solid.js');
 const K = KART.road(), R = K.main, L = R.len, DT = 1 / 120;
 
 // a race with a clock of its own
@@ -32,6 +32,8 @@ async function pure(test) {
   });
   await test('racing: nobody is settled on the track, nobody walks or builds there, and whoever stands there may leave', () => {
     const w = new World({ now: () => 1e12 }); w.low = 6; for (let n = 0; n < 130; n++) { const k = w.freePlot(false); assert(k >= 0); const [i, j] = plotXY(k); assert(!KART.kept(i, j), 'a newcomer would live on the track: ' + i + ',' + j); w.reg1(j * SIDE + i).owner = 'x' + n; }
+    // a world that grows beside the track grows to the other sides
+    { const y = new World({ now: () => 1e12 }), p = y.join({ name: 'Nina' }), at = KART.kept(6, 2) && !KART.kept(5, 2) ? [5, 2] : null; assert(at, 'the track lies elsewhere now'); p.plot = plotNo(...at); y.homeOf = () => y.reg1(at[1] * SIDE + at[0]); y.reg1(at[1] * SIDE + at[0]).owner = p.id; assert.equal(y.beside(p, [1, 0]), -1, 'a field on the track'); assert(y.beside(p) >= 0 && !KART.kept(...plotXY(y.beside(p)))); }
     const u = { x: 180, z: 96, lv: 0, id: 'u', p: 'p' }; for (const lv of [0, 1, -1]) assert(!w.pass(ci(KART.CX, KART.CZ, lv), u), 'one walks over the track on level ' + lv); assert(w.pass(ci(192.5, 96, 0), u), 'the road beside the track is shut'); assert(w.pass(ci(KART.CX, KART.CZ, 0), { ...u, x: KART.CX + 3, z: KART.CZ }), 'who stands there is locked in'); assert(!w.free(KART.CX + 5, KART.CZ, 0));
   });
   await test('racing: good, usual and very clumsy hands all come round, nobody gets stuck', () => {

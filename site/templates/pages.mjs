@@ -1,6 +1,7 @@
 // HTML templates. Text comes only from content/<lang>.json; this file holds structure.
 // The page goes down through the levels of the game's world: sky, ground, underground.
-// Inline markup allowed in content strings: **bold** and [text](@linkKey or https://...).
+// Inline markup allowed in content strings: **bold**, `an address or a word for a machine` and [text](@linkKey or https://...).
+// {site} is filled in by build.mjs.
 
 // the name of every language in that language itself: a person finds their language by its own name
 const OWN = { en: 'English', es: 'Español', pl: 'Polski', ru: 'Русский' };
@@ -11,12 +12,13 @@ export function makeFmt(links) {
     const ext = (u) => /^https?:/.test(u);
     const fmt = (s) => esc(s)
         .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/`([^`]+)`/g, '<code>$1</code>')
         .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, t, u) => {
             const h = url(u);
             return `<a href="${esc(h)}"${ext(h) ? ' target="_blank" rel="noopener"' : ''}>${t}</a>`;
         });
-    const plain = (s) => String(s ?? '').replace(/\*\*(.+?)\*\*/g, '$1').replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '$1');
-    const md = (s) => String(s ?? '').replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, t, u) => `[${t}](${url(u)})`);
+    const plain = (s) => String(s ?? '').replace(/\*\*(.+?)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1').replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '$1');
+    const md = (s) => String(s ?? '').replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, t, u) => `[${t}](${url(u).startsWith('/') ? links.site : ''}${url(u)})`);
     return { fmt, plain, md, url };
 }
 
@@ -39,7 +41,7 @@ function head(ctx, page) {
 ${translated ? '' : '<meta name="robots" content="noindex">\n'}<link rel="canonical" href="${site}/${lang}/${path}">
 ${alt}
 <link rel="alternate" hreflang="x-default" href="${path ? site + '/en/' + path : site + '/'}">
-${page === 'home' ? `<link rel="alternate" type="text/markdown" href="${site}/${lang}/index.md">\n` : ''}<meta name="theme-color" content="#8fb7c9">
+${page === 'notFound' ? '' : `<link rel="alternate" type="text/markdown" href="${site}/${lang}/${path}index.md" title="${esc(c.meta.forAI)}">\n`}<meta name="theme-color" content="#8fb7c9">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="${esc(c.meta.siteName)}">
 <meta property="og:title" content="${esc(title)}">
@@ -58,19 +60,22 @@ ${preload}
 
 const world = (ctx, where, cls, text, more = '') => `<a class="${cls}" href="/world/${ctx.lang === 'en' ? '' : `?lang=${ctx.lang}`}${more}"${more ? '' : ` data-back="${esc(ctx.c.hero.back)}"`} data-track="world_open" data-where="${where}">${esc(text)}</a>`;
 
+// straight into the flying window, with nothing to choose before it
+const fly = (ctx, where, cls, text) => `<a class="${cls}" href="${ctx.links.fly}" data-track="world_open" data-where="${where}">${esc(text)}</a>`;
+
 function langSwitch(ctx, page, cls) {
     const { c, lang, langs } = ctx;
-    const path = page === 'privacy' ? 'privacy/' : '';
+    const path = page === 'privacy' || page === 'fpv' ? `${page}/` : '';
     return `<nav class="${cls}" aria-label="${esc(c.nav.language)}"><ul>${langs.map((l) => `<li><a href="/${l.code}/${path}" hreflang="${l.code}" lang="${l.code}" data-lang="${l.code}" title="${OWN[l.code] || l.code}" aria-label="${OWN[l.code] || l.code}"${l.code === lang ? ' aria-current="true"' : ''}>${l.code.toUpperCase()}</a></li>`).join('')}</ul></nav>`;
 }
 
 function header(ctx, page) {
     const { c, lang } = ctx;
-    const nav = [['start', c.nav.start], ['problems', c.nav.problems], ['score', c.nav.score], ['code', c.nav.code]];
+    const nav = [['#start', c.nav.start], ['fpv/', c.nav.fly], ['#problems', c.nav.problems], ['#score', c.nav.score], ['#code', c.nav.code]];
     return `<a class="skip" href="#main">${esc(c.meta.skip)}</a>
 <header class="top">
   <a class="mark" href="/${lang}/" aria-label="${esc(c.meta.siteName)}"><svg viewBox="0 0 20 20" width="22" height="22" aria-hidden="true"><path fill="#d8481f" d="M2 2h7v7H2z"/><path fill="#79b84a" d="M11 11h7v7h-7z"/><path fill="#ffd23f" d="M11 2h7v7h-7z"/><path fill="#6b4a2f" d="M2 11h7v7H2z"/></svg><span>Million&nbsp;Moves</span></a>
-  <nav class="nav" aria-label="${esc(c.meta.menu)}">${nav.map(([h, t]) => `<a href="/${lang}/#${h}">${esc(t)}</a>`).join('')}</nav>
+  <nav class="nav" aria-label="${esc(c.meta.menu)}">${nav.map(([h, t]) => `<a href="/${lang}/${h}">${esc(t)}</a>`).join('')}<a href="/llms.txt">${esc(c.nav.ai)}</a></nav>
   ${langSwitch(ctx, page, 'top-lang')}
   ${world(ctx, 'header', 'btn btn-hot top-door', c.nav.open)}
 </header>`;
@@ -156,18 +161,32 @@ const level = (c, k) => `<p class="lv"><span>${esc(c.levels[k])}</span></p>`;
 
 export function homePage(ctx) {
     const { c, links, F, lang } = ctx;
-    const rail = [['sky', 'top'], ['said', 'said'], ['ground', 'start'], ['u1', 'problems'], ['u2', 'score'], ['u3', 'code'], ['u4', 'people']];
+    const rail = [['sky', 'top'], ['fly', 'fly'], ['said', 'said'], ['ground', 'start'], ['u1', 'problems'], ['u2', 'score'], ['u3', 'code'], ['u4', 'people']];
     const main = `<nav class="rail" aria-label="${esc(c.levels.label)}"><ol>${rail.map(([k, id]) => `<li><a href="#${id}">${esc(c.levels[k])}</a></li>`).join('')}</ol></nav>
 <section class="hero" id="top" aria-labelledby="hero-title">
   <div class="wrap hero-in">
     ${level(c, 'sky')}
     <h1 id="hero-title">${esc(c.hero.title)}</h1>
     <p class="hero-sub">${esc(c.hero.sub)}</p>
-    <p class="doors">${world(ctx, 'hero', 'btn btn-hot btn-big', c.hero.open)} <a class="btn btn-big btn-clear" href="#start">${esc(c.hero.how)}</a></p>
+    <p class="doors">${world(ctx, 'hero', 'btn btn-hot btn-big', c.hero.open)} ${fly(ctx, 'hero-fly', 'btn btn-big btn-clear', c.hero.fly)}</p>
     <p class="hero-note">${esc(c.hero.note)} <span id="live-people"></span></p>
-    <p class="hero-note have-world">${world(ctx, 'have', '', c.hero.have, '#have')}</p>
+    <p class="hero-note"><a href="#start">${esc(c.hero.how)}</a><span class="have-world"> · ${world(ctx, 'have', '', c.hero.have, '#have')}</span></p>
   </div>
   <div class="hero-pic">${pic('hero', c.hero.alt, 1920, 900, true)}</div>
+</section>
+
+<section class="fly" id="fly" aria-labelledby="fly-title">
+  ${edge('to-fly', 7, { high: 3 })}
+  <div class="wrap fly-grid">
+    <div>
+      ${level(c, 'fly')}
+      <h2 id="fly-title">${esc(c.fly.title)}</h2>
+      <p class="lead">${esc(c.fly.lead)}</p>
+      <p class="doors">${fly(ctx, 'fly', 'btn btn-hot btn-big', c.fly.open)} <a class="btn btn-big btn-clear" href="/${lang}/fpv/">${esc(c.fly.more)}</a></p>
+    </div>
+    <div class="fly-pic">${pic('drone', c.fly.alt, 1280, 800)}</div>
+    <ul class="steps no-count">${c.fly.items.map((s) => `<li><h3>${esc(s.t)}</h3><p>${F.fmt(s.d)}</p></li>`).join('')}</ul>
+  </div>
 </section>
 
 <section class="said" id="said" aria-labelledby="said-title">
@@ -178,6 +197,7 @@ export function homePage(ctx) {
     <p class="lead">${esc(c.said.lead)}</p>
     <ul class="pairs">${c.said.items.map((s) => `<li><figure>${pic(s.pic, s.alt, 960, 600)}<figcaption><q>${esc(s.say)}</q><span>${esc(s.then)}</span></figcaption></figure></li>`).join('')}</ul>
     <p class="after">${F.fmt(c.said.after)}</p>
+    <div class="news" id="news-box" hidden><h3>${esc(c.live.news)}</h3><p class="small">${esc(c.live.newsNote)}</p><ul class="plain" id="news-rows"></ul></div>
   </div>
 </section>
 
@@ -192,6 +212,7 @@ export function homePage(ctx) {
       <div><h3>${esc(c.start.chatsTitle)}</h3><ul class="plain">${c.start.chats.map((s) => `<li>${F.fmt(s)}</li>`).join('')}</ul></div>
       <div><h3>${esc(c.start.limitsTitle)}</h3><ul class="plain">${c.start.limits.map((s) => `<li>${F.fmt(s)}</li>`).join('')}</ul></div>
     </div>
+    <div class="for-ai" id="ai"><h3>${esc(c.start.ai.title)}</h3><p>${esc(c.start.ai.lead)}</p><ul class="plain">${c.start.ai.items.map((s) => `<li>${F.fmt(s)}</li>`).join('')}</ul></div>
   </div>
 </section>
 
@@ -202,6 +223,7 @@ export function homePage(ctx) {
     <h2 id="problems-title">${esc(c.problems.title)}</h2>
     <p class="lead">${F.fmt(c.problems.lead)}</p>
     <ol class="steps">${c.problems.people.steps.map((s) => `<li><h3>${esc(s.t)}</h3><p>${F.fmt(s.d)}</p></li>`).join('')}</ol>
+    <div class="open-now" id="open-now" hidden><h3>${esc(c.live.problems)}</h3><ul class="plain" id="open-rows"></ul></div>
     <p class="doors">${world(ctx, 'problems', 'btn btn-big btn-clear', c.problems.people.open, '#help')}</p>
     <p class="after">${F.fmt(c.problems.people.after)}</p>
     <h3 class="sub" id="science">${esc(c.problems.science)}</h3>
@@ -251,20 +273,79 @@ export function homePage(ctx) {
     ${c.faq.items.map((q) => `<details><summary>${esc(q.q)}</summary><p>${F.fmt(q.a)}</p></details>`).join('')}
   </div>
 </section>`;
-    return shell(ctx, 'home', main, jsonLd(ctx));
+    return shell(ctx, 'home', main, jsonLd(ctx, c.faq.items));
 }
 
-function jsonLd(ctx) {
+function jsonLd(ctx, questions, page) {
     const { c, lang, links, site, F } = ctx;
     const me = { '@id': `${site}/#andrii` };
     const graph = [
         { '@type': 'WebSite', '@id': `${site}/#site`, name: c.meta.siteName, url: `${site}/${lang}/`, inLanguage: lang, description: c.meta.homeDescription, author: me },
         { '@type': 'Person', '@id': `${site}/#andrii`, name: 'Andrii Shramko', url: links.linkedin, image: `${site}/img/andrii-shramko-320.jpg`, sameAs: [links.linkedin, links.github], email: `mailto:${links.email}` },
-        { '@type': ['VideoGame', 'WebApplication'], name: c.meta.siteName, url: `${site}/world/`, description: c.hero.sub, applicationCategory: 'GameApplication', operatingSystem: 'Any (web browser)', playMode: 'MultiPlayer', isAccessibleForFree: true, image: `${site}/og.png`, author: me },
+        { '@type': ['VideoGame', 'WebApplication'], '@id': `${site}/#game`, name: c.meta.siteName, url: `${site}/world/`, description: c.hero.sub, applicationCategory: 'GameApplication', operatingSystem: 'Any (web browser)', playMode: 'MultiPlayer', gamePlatform: 'Web browser', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' }, image: `${site}/og.png`, author: me },
+        ...(page ? [{ '@type': 'WebPage', '@id': `${site}/${lang}/${page}/`, url: `${site}/${lang}/${page}/`, name: c.meta[`${page}Title`], description: c.meta[`${page}Description`], inLanguage: lang, isPartOf: { '@id': `${site}/#site` }, about: { '@id': `${site}/#game` } }] : []),
         { '@type': 'SoftwareSourceCode', name: c.meta.siteName, codeRepository: links.repo, license: 'https://opensource.org/licenses/MIT', programmingLanguage: 'JavaScript', author: me },
-        { '@type': 'FAQPage', inLanguage: lang, mainEntity: c.faq.items.map((q) => ({ '@type': 'Question', name: F.plain(q.q), acceptedAnswer: { '@type': 'Answer', text: F.plain(q.a) } })) }
+        { '@type': 'FAQPage', inLanguage: lang, mainEntity: questions.map((q) => ({ '@type': 'Question', name: F.plain(q.q), acceptedAnswer: { '@type': 'Answer', text: F.plain(q.a) } })) }
     ];
     return `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')}</script>`;
+}
+
+// ---------------------------------------------------------------- the page for FPV pilots: first the air, then the AI
+
+export function fpvPage(ctx) {
+    const { c, F, lang, links } = ctx, P = c.fpv, steps = (l) => l.map((s) => `<li><h3>${esc(s.t)}</h3><p>${F.fmt(s.d)}</p></li>`).join('');
+    const main = `<section class="hero hero-fpv" id="top" aria-labelledby="hero-title">
+  <div class="wrap hero-in">
+    ${level(c, 'fly')}
+    <h1 id="hero-title">${esc(P.title)}</h1>
+    <p class="hero-sub">${esc(P.lead)}</p>
+    <p class="doors">${fly(ctx, 'fpv', 'btn btn-hot btn-big', P.open)}</p>
+    <p class="hero-note">${esc(P.note)}</p>
+  </div>
+  <div class="hero-pic"><picture><source type="image/webp" srcset="/img/world/fly-640.webp 640w, /img/world/fly.webp 1280w, /img/world/fly-1600.webp 1600w" sizes="100vw"><img src="/img/world/fly.jpg" width="1280" height="800" alt="${esc(P.alt)}" fetchpriority="high"></picture></div>
+</section>
+
+<section class="said" id="steps" aria-labelledby="steps-title">
+  ${edge('to-said', 13, { high: 4 })}
+  <div class="wrap">
+    <h2 id="steps-title">${esc(P.stepsTitle)}</h2>
+    <ol class="steps">${steps(P.steps)}</ol>
+    <h2 class="next-h" id="air">${esc(P.airTitle)}</h2>
+    <ul class="steps no-count">${steps(P.air)}</ul>
+    <p class="after">${F.fmt(P.airAfter)}</p>
+  </div>
+</section>
+
+<section class="ground" id="radios" aria-labelledby="radios-title">
+  ${edge('to-ground', 29, { high: 3 })}
+  <div class="wrap">
+    <h2 id="radios-title">${esc(P.radiosTitle)}</h2>
+    <ul class="steps no-count">${steps(P.radios)}</ul>
+    <p class="after">${F.fmt(P.radiosAfter)}</p>
+    <h3 class="sub" id="goggles">${esc(P.gogglesTitle)}</h3>
+    <p class="lead">${F.fmt(P.goggles)}</p>
+  </div>
+</section>
+
+<section class="problems" id="ai" aria-labelledby="ai-title">
+  ${edge('to-u1', 41, { high: 5, gems: 4 })}
+  <div class="wrap">
+    <h2 id="ai-title">${esc(P.aiTitle)}</h2>
+    <p class="lead">${F.fmt(P.aiLead)}</p>
+    <ul class="says">${P.ai.map((s) => `<li><q>${esc(s.say)}</q><span>${esc(s.then)}</span></li>`).join('')}</ul>
+    <p class="doors">${world(ctx, 'fpv-ai', 'btn btn-hot btn-big', P.aiOpen)} <a class="btn btn-big btn-clear" href="/${lang}/#start">${esc(P.aiHow)}</a></p>
+  </div>
+</section>
+
+<section class="people" id="faq" aria-labelledby="faq-title">
+  ${edge('to-u4', 97, { high: 4, gems: 3 })}
+  <div class="wrap faq">
+    <h2 id="faq-title">${esc(P.faqTitle)}</h2>
+    ${P.faq.map((q) => `<details><summary>${esc(q.q)}</summary><p>${F.fmt(q.a)}</p></details>`).join('')}
+    <p class="doors">${fly(ctx, 'fpv-end', 'btn btn-hot btn-big', P.open)}</p>
+  </div>
+</section>`;
+    return shell(ctx, 'fpv', main, jsonLd(ctx, P.faq, 'fpv'));
 }
 
 // ---------------------------------------------------------------- the two small pages
@@ -285,9 +366,24 @@ export function notFoundPage(ctx) {
 export function homeMd(ctx) {
     const { c, F, links, site } = ctx;
     const list = (l) => l.map((x) => `- ${F.md(x)}`), pairs = (l) => l.map((x) => `- **${x.t}**: ${F.md(x.d)}${x.judge ? ` ${x.judge}` : ''}`);
-    return [`# ${c.meta.siteName}`, '', `**${c.hero.title}**`, '', c.hero.sub, '', `${c.hero.open}: ${site}/world/`, '', `## ${c.said.title}`, '', c.said.lead, '', ...c.said.items.map((s) => `- “${s.say}” ${s.then}`), '', F.md(c.said.after), '',
+    return [`# ${c.meta.siteName}`, '', `**${c.hero.title}**`, '', c.hero.sub, '', `${c.hero.open}: ${site}/world/`, '',
+        `## ${c.start.ai.title}`, '', ...list(c.start.ai.items), '',
+        `## ${c.fly.title}`, '', c.fly.lead, '', ...pairs(c.fly.items), '', `${c.fly.open}: ${site}${links.fly}`, '', `${c.fly.more}: ${site}${links.fpv}`, '',
+        `## ${c.said.title}`, '', c.said.lead, '', ...c.said.items.map((s) => `- “${s.say}” ${s.then}`), '', F.md(c.said.after), '',
         `## ${c.start.title}`, '', ...c.start.steps.map((s, i) => `${i + 1}. **${s.t}** ${F.md(s.d)}`), '', `### ${c.start.chatsTitle}`, '', ...list(c.start.chats), '', `### ${c.start.limitsTitle}`, '', ...list(c.start.limits), '',
         `## ${c.problems.title}`, '', F.md(c.problems.lead), '', ...c.problems.people.steps.map((s, i) => `${i + 1}. **${s.t}** ${F.md(s.d)}`), '', F.md(c.problems.people.after), '', `### ${c.problems.science}`, '', F.md(c.problems.scienceLead), '', ...pairs(c.problems.items), '', F.md(c.problems.after), '', `## ${c.score.title}`, '', F.md(c.score.lead), '', ...pairs(c.score.sides), '', F.md(c.score.after), '',
         `## ${c.code.title}`, '', F.md(c.code.lead), '', ...c.code.steps.map((s, i) => `${i + 1}. **${s.t}** ${F.md(s.d)}`), '', F.md(c.code.after), '', `${c.code.repo}: ${links.repo}`, '',
         `## ${c.people.title}`, '', ...c.people.body.flatMap((p) => [F.md(p), '']), `${c.people.call}: ${links.calendar} · LinkedIn: ${links.linkedin} · ${links.email}`, '', `## ${c.faq.title}`, '', ...c.faq.items.flatMap((q) => [`### ${q.q}`, '', F.md(q.a), ''])].join('\n');
+}
+
+export function fpvMd(ctx) {
+    const { c, F, links, site } = ctx, P = c.fpv, pairs = (l) => l.map((x) => `- **${x.t}**: ${F.md(x.d)}`);
+    return [`# ${P.title}`, '', P.lead, '', `${P.open}: ${site}${links.fly}`, '', P.note, '', `## ${P.stepsTitle}`, '', ...P.steps.map((s, i) => `${i + 1}. **${s.t}** ${F.md(s.d)}`), '', `## ${P.airTitle}`, '', ...pairs(P.air), '', F.md(P.airAfter), '',
+        `## ${P.radiosTitle}`, '', ...pairs(P.radios), '', F.md(P.radiosAfter), '', `## ${P.gogglesTitle}`, '', F.md(P.goggles), '', `## ${P.aiTitle}`, '', F.md(P.aiLead), '', ...P.ai.map((s) => `- “${s.say}” ${s.then}`), '', `${P.aiOpen}: ${site}/world/`, '',
+        `## ${P.faqTitle}`, '', ...P.faq.flatMap((q) => [`### ${q.q}`, '', F.md(q.a), ''])].join('\n');
+}
+
+export function privacyMd(ctx) {
+    const P = ctx.c.privacy;
+    return [`# ${P.title}`, '', P.lead, '', ...P.sections.flatMap((s) => [`## ${s.t}`, '', s.p, '']), P.updated, ''].join('\n');
 }
