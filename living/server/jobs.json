@@ -1,3 +1,98 @@
 {
-  "entries": []
+  "entries": [
+    {
+      "id": "covering-array-missing-grid",
+      "kind": "world",
+      "title": "Build a test grid that a public table still lacks",
+      "what": "A covering array is a grid of symbols. Take any few of its columns, and their rows show every possible mix of values. Such grids help to test programs and machines in few tries. A public table has 19,592 entries, and 5,423 of them are fully checked. Entries marked CITED have a published size, but the table holds no grid for them yet. Anyone may send a grid of that size or a smaller one. This is hard and may take many tries. To send one you must give your real name and the place where you study or work, and say if AI was used. Your name is then shown in public.",
+      "who": "People who test programs and machines",
+      "first": "Go from the project page to its table site. Look up t = 2, v = 6, k = 10. That means ten columns, six symbols, and any two columns must show every pair. The published size is 48 rows, marked cited, with no grid on file. Ask your AI to explain it and to write a small program that tries to build such a grid on your computer.",
+      "done": "The free checking program of the project says the grid covers every mix, and the grid has no more rows than the published size. The same check runs by itself on what you send.",
+      "judge": "count",
+      "source": [
+        "https://github.com/chrispbsmolen/ca-tools",
+        "https://raw.githubusercontent.com/chrispbsmolen/ca-tools/main/submissions/README.md"
+      ],
+      "licence": "CC BY 4.0 for table data and sent grids",
+      "looked": "2026-12-24",
+      "hard": "hard",
+      "minutes": 180,
+      "likes": [
+        "code",
+        "science",
+        "build"
+      ],
+      "said": {
+        "ru": {
+          "title": "Построить таблицу для тестов, которой нет в открытом списке",
+          "what": "Покрывающий массив: это таблица знаков. Возьми любые несколько её столбцов, и в строках встретятся все сочетания значений. Такие таблицы помогают проверять программы и машины за малое число попыток. В открытом списке 19 592 записи, полностью проверено 5 423. У записей с пометкой CITED размер опубликован, а самой таблицы там пока нет. Прислать таблицу такого же размера или меньше может любой. Это трудно, и попыток может понадобиться много. Нужно назвать настоящее имя и место учёбы или работы и сказать, помогал ли ИИ. Имя будет видно всем.",
+          "first": "Перейди со страницы проекта на сайт со списком. Найди t = 2, v = 6, k = 10. Это десять столбцов, шесть знаков, и в любых двух столбцах должны встретиться все пары. Опубликованный размер: 48 строк, пометка cited, самой таблицы нет. Попроси ИИ объяснить это и написать маленькую программу, которая попробует построить такую таблицу на твоём компьютере.",
+          "done": "Бесплатная программа проекта говорит, что все сочетания есть, а строк не больше, чем в опубликованном размере. Та же проверка сама запускается на том, что ты прислал."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "wikisource-second-reading",
+      "kind": "world",
+      "title": "Be the second reader of one page of an old book",
+      "what": "Wikisource is a free library where people turn scanned books into clean text. One person corrects a page against the picture of the scan, and the page is marked yellow. It is finished, and marked green, only after a second person has checked it too. The December 2026 challenge lists books that wait for this second check, such as the first volume of History of Greece by George Grote from 1880. A new challenge comes every month. To mark a page as checked you need an account there. People there expect a human to do the check, not an AI.",
+      "who": "Anyone who wants to read old books for free",
+      "first": "Open the challenge page and pick one book from the lists of books to validate, which means to check a second time. Open one yellow page. Compare the picture and the text line by line. Ask your AI about old letters or odd words, but decide with your own eyes. You can read and compare before you make an account.",
+      "done": "You are the second person who read it. You mark it as validated, and others can see it in the page history.",
+      "judge": "second",
+      "source": [
+        "https://en.wikisource.org/wiki/Wikisource:Community_collaboration/Monthly_Challenge/December_2026",
+        "https://en.wikisource.org/wiki/Help:Beginner%27s_guide_to_proofreading",
+        "https://en.wikisource.org/wiki/Wikisource:Community_collaboration/Monthly_Challenge"
+      ],
+      "licence": "CC BY-SA 4.0; the books are public domain or freely licensed",
+      "looked": "2026-12-24",
+      "hard": "easy",
+      "minutes": 20,
+      "likes": [
+        "read"
+      ],
+      "said": {
+        "ru": {
+          "title": "Стать вторым читателем одной страницы старой книги",
+          "what": "Wikisource: свободная библиотека, где люди превращают сканы книг в чистый текст. Один человек исправляет страницу по картинке, и она отмечается жёлтым. Готовой, зелёной, она становится только после того, как её проверил второй человек. В задании на декабрь 2026 года есть книги, которые ждут этой второй проверки, например первый том «Истории Греции» Джорджа Грота 1880 года. Новое задание выходит каждый месяц. Чтобы отметить страницу проверенной, нужна учётная запись на сайте. Там ждут, что проверяет человек, а не ИИ.",
+          "first": "Открой страницу задания и выбери книгу из списков to validate, то есть «проверить второй раз». Открой одну жёлтую страницу. Сравни картинку и текст построчно. Спрашивай ИИ о старых буквах и странных словах, но решай своими глазами. Читать и сравнивать можно ещё до регистрации.",
+          "done": "Ты второй, кто прочитал страницу. Ты отмечаешь её проверенной, и это видно в истории страницы."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "product-from-your-shelf",
+      "kind": "world",
+      "title": "Add a thing from your shelf that the open list does not know",
+      "what": "Open Products Facts is a free list of everyday things. Food, pet food and cosmetics do not belong in it. Volunteers build it, and anyone who registers on the site may add to it. In December 2026 it listed 52,438 products, so many things in a home may still be missing. The facts must come straight from the label and the package, and you must have taken the photos yourself. What you add is public, and you cannot take it back later.",
+      "who": "People who want open facts about the things they buy",
+      "first": "Take one packed thing, for example a pack of batteries or pens. Leave out food, pet food, cosmetics and medicines. Type the number under its bar code into the site. If the thing is not there, photograph the package and read the label with your AI. Check every word yourself. Keep faces and your home address out of the photo.",
+      "done": "Another person can compare your entry with your photo of the package and get the same words and numbers.",
+      "judge": "second",
+      "source": [
+        "https://world.openproductsfacts.org/",
+        "https://world.openproductsfacts.org/terms-of-use"
+      ],
+      "licence": "ODbL for the data, CC BY-SA for the photos",
+      "looked": "2026-12-24",
+      "hard": "easy",
+      "minutes": 20,
+      "likes": [
+        "read",
+        "build"
+      ],
+      "said": {
+        "ru": {
+          "title": "Добавить вещь со своей полки, которой нет в открытом списке",
+          "what": "Open Products Facts: свободный список обычных вещей. Еда, корм для животных и косметика в него не входят. Его ведут добровольцы, и добавлять может каждый, кто зарегистрируется на сайте. В декабре 2026 года в нём было 52 438 товаров, так что многих вещей из дома там может не быть. Сведения берут только с этикетки и упаковки, а фото ты должен сделать сам. Всё, что ты добавишь, видно всем, и забрать это назад нельзя.",
+          "first": "Возьми одну вещь в упаковке, например батарейки или ручки. Еду, корм, косметику и лекарства не бери. Введи на сайте число под штрихкодом. Если вещи там нет, сфотографируй упаковку и прочитай этикетку вместе с ИИ. Проверь каждое слово сам. Лица и свой домашний адрес в кадр не бери.",
+          "done": "Другой человек сравнивает запись с твоим фото упаковки и получает те же слова и числа."
+        }
+      },
+      "state": "open"
+    }
+  ]
 }

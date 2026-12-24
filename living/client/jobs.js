@@ -18,7 +18,7 @@
     // o: what /api/world/job?id= says; s: { chat: an AI is connected }
     function card(o, s) {
       s = s || {}; o = local(o); const text = [{ clip: o.what }], more = [], l = [], buttons = [], links = [], game = o.kind === 'game', free = !over(o) && !o.mine && !o.sent;
-      if (!over(o)) more.push(say('jFree')); if (o.done) more.push(say('jDone', { what: o.done })); if (JUDGE[o.judge]) more.push(say(JUDGE[o.judge])); if (!over(o)) more.push(say(game ? 'jGain' : 'jGainWorld'));
+      if (!over(o) && game) more.push(say('jFree')); if (o.done) more.push(say('jDone', { what: o.done })); if (JUDGE[o.judge]) more.push(say(JUDGE[o.judge])); if (!over(o)) more.push(say(game ? 'jGain' : 'jGainWorld'));
       if (o.who) more.push(say('pWhose', { who: String(o.who).replace(/\.$/, '') })); if (!over(o) && o.hands - (o.mine ? 1 : 0) > 0) more.push(say('jHands', { n: o.hands - (o.mine ? 1 : 0) })); if (!over(o) && o.there) more.push(say('jThere', { n: o.there })); if (over(o) && o.why) more.push(o.why);
       for (const u of (o.source || []).slice(0, 3)) if (host(u)) more.push({ t: say('tSource') + ':', href: u, a: host(u) });
       if (!over(o)) { if (s.chat) { if (free) buttons.push({ id: 'take', t: say('tTake'), hot: 1 }); l.push(line(o.mine || o.sent ? 'c_j_go' : 'c_j_help', o)); } else buttons.push({ id: 'takeConnect', t: say('tTakeConnect'), hot: 1 }); if (o.mine && !o.sent) links.push({ id: 'leave', t: say('tLeave') }); }
