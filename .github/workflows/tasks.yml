@@ -16,6 +16,7 @@ on:
       - living/server/tasks.js
       - living/server/jobs.js
       - living/server/standing.js
+      - living/server/found-jobs.js
       - living/server/issues.js
       - 'problems/**'
       - .github/workflows/tasks.yml
