@@ -269,6 +269,8 @@ class Tasks {
     if (T.judge === 'filter') { out.candidate = !!r.candidate; if (r.candidate) (this.open[p.id] = this.open[p.id] || {})[id] = 1; out.plain = r.plain; out.share = 0; out.coins = 0; out.rate = r.score; return out; }
     const share = T.judge === 'claim' ? (r.candidate === false ? 0 : 1) : T.better === 'less' ? (v > 0 ? world / v : world < 0 && v < 0 ? v / world : 0) : world > 0 ? v / world : 0;
     out.rate = r.score; out.plain = r.plain; out.share = Math.max(0, share); let coins = 0; for (const [s, c] of STEPS) if (out.share >= s && before < s) coins += c;
+    // the rows that the problem itself shows are no step of the player
+    if (T.start) { const s = T.check({ n: size, points: T.start(Number(size)) }); out.plainly = !s.error && !(T.better === 'less' ? v < s.score : v > s.score + Math.abs(s.score) * 1e-9); }
     const top = T.claimed && has(T.claimed, String(size)) ? Math.max(world, T.claimed[size]) : world, beats = (a, c) => (T.better === 'less' ? a < c : a > c), eps = (c) => Math.abs(c) * 1e-10;
     const first = T.judge === 'number' ? !was || beats(v, was.score + (T.better === 'less' ? -eps(was.score) : eps(was.score))) : !was && out.share >= 1; if (first && was && was.p !== p.id) coins += 10;
     const record = T.judge === 'number' && beats(v, top + (T.better === 'less' ? -eps(top) : eps(top))) && (!was || beats(v, was.score)); if (record) coins += 300; if (coins) { const g = this.got[p.id] = this.got[p.id] || {}; g[id] = (has(g, id) ? g[id] : (all && all.coins) || 0) + coins; } if (out.share > before) my[k] = out.share;

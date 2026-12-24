@@ -8,6 +8,8 @@
 //  dug                the own treasure was dug out for its coins: where it lay, and how many
 //  wore               the person looks different: what they wore before
 //  grown              coins that became strength. They are gone like the paid ones
+//  field              one field more (now: 1), or one given back (now: 0), and the coins of it. A field that a stranger took goes again and the coins come back,
+//                     unless something stands on it
 //  sent, came         things that others had built here went into THEIR bin together with the friendship (or the law) that let them build,
 //                     or came back, because the "take back" was undone
 //  turned             one for every "take back": from which moment on, and whose work, so that the page does not offer the same thing twice
@@ -86,6 +88,7 @@ class Acts {
   }
   // f digs it out
   dug(p, by, f) { if (!p.treasure) return f(); const was = this.place(p), r = f(); if (!r.error) this.E.bin.act(p.id, { by, why: 'dug', name: p.treasure.name, coins: r.got, was }); return r; }
+  land(p, by, f, now, coins, u) { this.E.bin.act(p.id, Object.assign({ by, why: 'field', name: String(f.no), f: { id: f.id, no: f.no, plot: f.plot, paid: f.paid, gift: f.gift, at: f.at }, now, coins }, u)); }
   // somebody has the treasure of p in the hands, or brought it home (home: the coins are theirs); nobody: it is home again
   luck(p, who, coins, home) { const a = this.last(p, 'hid'); if (!a) return; if (who && who.id !== p.id) a.found = { who: who.id, name: who.name, coins, home: home ? 1 : undefined }; else if (a.found && !a.found.home) delete a.found; else return; this.E.bin.keepAct(p.id, a); }
   // f gives the person another look. Only the last looks are kept: a hand that changes it again and again loses its own middle ones first
@@ -145,10 +148,12 @@ class Acts {
     const T = p.treasure, hids = l.filter((a) => a.why === 'hid' || a.why === 'dug'), held = hids.length ? hids[hids.length - 1] : null, home = T && T.state === 'safe' && held && !(held.found && held.found.home) && (held.why === 'dug' || held.b), h = T && (T.state === 'hidden' || T.state === 'ground' || home) ? Acts.run(hids, hit, again) : null, due = h ? h.reduce((n, a) => n + (a.coins || 0), 0) : 0, coins = Math.min(due, p.coins), was = h ? Object.assign({}, h[0].was, { look: (h.find((a) => a.was.look !== undefined) || h[0]).was.look }) : null, hid = was && home && !due && was.s !== 'hidden' && was.name === T.name && was.look === undefined ? null : was, found = hids.filter((a) => hit(a) && a.found && (a.found.home || (a === held && T && T.state === 'hand'))).map((a) => ({ name: nick(a.found), coins: a.found.coins }));
     // the look, when the diary knows it
     const w = Acts.run(l.filter((a) => a.why === 'wore'), hit, again), look = w && w[0].was !== undefined && JSON.stringify(w[0].was) !== JSON.stringify(p.look || null) ? w[0].was : undefined, grown = l.filter((a) => a.why === 'grown' && hit(a)).reduce((n, a) => n + a.coins, 0);
+    // fields: what was there before the changes that are meant, and the coins of them
+    const plots = [], land = new Map(); for (const a of l) if (a.why === 'field') { if (!land.has(a.f.id)) land.set(a.f.id, []); land.get(a.f.id).push(a); } for (const [id, k] of land) { const r = Acts.run(k, hit, again); if (!r) continue; const had = W.acres.has(id) ? 1 : 0, to = r[0].now ? 0 : 1, coins = -r.reduce((n, a) => n + (a.coins || 0), 0); if (to !== had || coins) plots.push({ f: r[r.length - 1].f, to, had, coins }); }
     const pick = (f, v) => [...ties].filter(([, t]) => t[f] === v).map(([id]) => (W.players.get(id) || {}).name), many = new Map(); for (const a of letters) many.set(nick(a), (many.get(nick(a)) || 0) + 1);
-    const show = { unfriend: pick('f', 0), friend: pick('f', 1), shut: pick('c', 1), open: pick('c', 0), leave: [...leave.values()].map((m) => ({ name: m.name, who: (W.players.get(m.p) || {}).name })), come: come.map((x) => ({ name: x.name, who: (W.players.get(x.who) || {}).name })), letters: [...many].map(([name, n]) => ({ name, n })), notes: uniq(notes.map((a) => a.no)).map((n) => notes.find((a) => a.no === n).name), paid: [...paid.values()], home: hid && hid.s !== 'hidden' && T.state !== 'safe' ? [hid.name] : [], dug: due ? [{ coins, of: due }] : [], hide: hid && hid.s === 'hidden' ? [hid.name] : [], found, wore: look !== undefined ? [''] : [], grown: grown ? [{ coins: grown }] : [], rights: this.rights(p, q, living, ties) };
+    const show = { unfriend: pick('f', 0), friend: pick('f', 1), shut: pick('c', 1), open: pick('c', 0), leave: [...leave.values()].map((m) => ({ name: m.name, who: (W.players.get(m.p) || {}).name })), come: come.map((x) => ({ name: x.name, who: (W.players.get(x.who) || {}).name })), letters: [...many].map(([name, n]) => ({ name, n })), notes: uniq(notes.map((a) => a.no)).map((n) => notes.find((a) => a.no === n).name), paid: [...paid.values()], home: hid && hid.s !== 'hidden' && T.state !== 'safe' ? [hid.name] : [], dug: due ? [{ coins, of: due }] : [], hide: hid && hid.s === 'hidden' ? [hid.name] : [], found, wore: look !== undefined ? [''] : [], grown: grown ? [{ coins: grown }] : [], land: plots.filter((x) => x.to && !x.had).map((x) => ({ name: String(x.f.no) })), unland: plots.filter((x) => !x.to && x.had).map((x) => ({ name: String(x.f.no) })), rights: this.rights(p, q, living, ties) };
     for (const k of Object.keys(show)) if (!show[k].length) delete show[k];
-    return { ties, own, strange, pays: l.filter((a) => a.why === 'paid' && hit(a) && strange(a)), leave: [...leave.values()], come, letters, notes, hid, due, look, show, mark: [[...ties].map(([id, t]) => [id, t.f, t.c]), [...leave.keys()], come.map((x) => x.n), letters.map((a) => a.n), notes.map((a) => a.n), hid ? [hid.s, hid.x, hid.z, T.x, T.z].concat(due ? coins : []) : 0, found, look === undefined ? 0 : look, grown] };
+    return { ties, own, strange, pays: l.filter((a) => a.why === 'paid' && hit(a) && strange(a)), leave: [...leave.values()], come, letters, notes, hid, due, look, plots, show, mark: [[...ties].map(([id, t]) => [id, t.f, t.c]), [...leave.keys()], come.map((x) => x.n), letters.map((a) => a.n), notes.map((a) => a.n), hid ? [hid.s, hid.x, hid.z, T.x, T.z].concat(due ? coins : []) : 0, found, look === undefined ? 0 : look, grown, plots] };
   }
   // the first half goes before the things of the world are built again, the second after them
   before(p, me, a, u) {
@@ -156,12 +161,15 @@ class Acts {
     // the treasure is home first: the thing that hides it now may go away in a moment
     if (a.hid) { const T = p.treasure, was = this.place(p), o = a.hid; if (o.look !== undefined) { was.look = T.look || null; if (o.look) T.look = o.look; else delete T.look; } const had = p.coins; p.coins = Math.max(0, had - a.due); bin.act(p.id, Object.assign({ by: me, why: 'hid', name: o.name, was, coins: p.coins - had || undefined, home: o.s === 'hidden' ? undefined : 1 }, u)); W.safe(p); T.name = o.name; T.value = o.s === 'hidden' ? Math.max(0, o.worth - (o.nu ? L.VALUE.start : 0)) : o.value; W.marked.add(p.id); }
     if (a.look !== undefined) this.wore(p, me, () => W.dress(p, a.look), u);
+    // a field that comes back is there before the things are built on it again; one that goes, goes after them
+    for (const x of a.plots) if (x.to || !x.had) { const f = x.to && !x.had ? W.grow(p, Object.assign({}, x.f)) : null; if (x.to && !x.had && !f) continue; const was = p.coins; p.coins = Math.max(0, was + x.coins); this.land(p, me, f || x.f, x.to, p.coins - was, u); W.marked.add(p.id); }
     for (const x of a.letters) { const e = W.players.get(x.who), i = e.inbox.findIndex((y) => y.act === x.n); if (i < 0) continue; if ((e.read || 0) > i) e.read--; e.inbox.splice(i, 1); W.marked.add(e.id); if (x.type === 'sorry' && p.sorry) delete p.sorry[e.id]; x.off = u.b; bin.keepAct(p.id, x); }
     for (const x of a.notes) { this.E.withdraw(p, x); x.off = u.b; bin.keepAct(p.id, x); }
   }
   // out: what the page hears; out.left: what could not be done. The nick is the right one again by now, so that is how the others read it
   after(p, me, a, u, out) {
     const { left } = out, E = this.E, W = E.world(), { bin } = E, sent = new Map(), came = new Map(), add = (m, id, x) => { if (!m.has(id)) m.set(id, []); m.get(id).push(x); };
+    for (const x of a.plots) if (!x.to && x.had) { const f = W.acres.get(x.f.id), no = String(x.f.no); if (!f) continue; if (!W.empty(f)) { /* something stands there: nobody loses land under a thing */ out.unland = (out.unland || []).filter((e) => e.name !== no); if (!out.unland.length) delete out.unland; (out.acre = out.acre || []).push({ name: no }); continue; } W.shed(p, f); p.coins += x.coins; this.land(p, me, f, 0, x.coins, u); W.marked.add(p.id); }
     if (a.hid && a.hid.s === 'hidden') { const o = a.hid.in, m = o && [...W.book(o.p).moves].find((x) => x.ord === o.ord), k = m && [...m.us].find((x) => x.T.kind === o.kind); if ((o && !k) || !W.rehide(p, a.hid, k)) { /* that place is no more: it stays at home */ delete out.hide; out.home = [a.hid.name]; const z = this.last(p, 'hid'); z.home = 1; bin.keepAct(p.id, z); } }
     // coins that somebody else paid in the name of the player: no reason for thanks, and an undo changes nothing about that. Who has heard already that it was the player hears it again, right (fix)
     for (const x of a.pays) for (const y of this.coins(p, x)) if (!y.not) { y.not = u.b; const e = W.players.get(x.who); if (e.inbox.indexOf(y) < (e.read || 0) || y.at <= (e.left || 0)) y.fix = 1; W.marked.add(e.id); if (W.kind) W.kind.unpaid(e, p.id, y.coins); }
@@ -179,8 +187,8 @@ class Acts {
 
   // ---------- what the page shows ----------
   // one act, or several of the same kind, in the words of story.js
-  static line(k) { const a = k[k.length - 1], o = { n: k[0].n, at: k[0].at, what: a.why, name: a.name }; if (a.why === 'letter') Object.assign(o, { count: k.length, text: a.text }); if (a.why === 'paid' || a.why === 'grown' || a.why === 'dug') o.coins = k.reduce((n, x) => n + x.coins, 0); if (a.why === 'sent' || a.why === 'came') o.things = k.flatMap((x) => x.things.map((t) => t.name)).slice(0, 20); if (k.every((x) => x.off)) o.off = 1; if (a.home) o.home = 1; return o; }
-  static key(a) { return a.why === 'letter' || a.why === 'paid' ? `${a.why} ${a.who} ${a.off ? 1 : 0}` : a.why === 'noted' ? 'noted ' + a.no : a.why === 'hid' || a.why === 'wore' || a.why === 'grown' || a.why === 'dug' ? a.why : 'act ' + a.n; }
+  static line(k) { const a = k[k.length - 1], o = { n: k[0].n, at: k[0].at, what: a.why, name: a.name }; if (a.why === 'letter') Object.assign(o, { count: k.length, text: a.text }); if (a.why === 'field') { o.what = a.now ? 'field' : 'unfield'; o.name = a.name; } if (a.why === 'paid' || a.why === 'grown' || a.why === 'dug') o.coins = k.reduce((n, x) => n + x.coins, 0); if (a.why === 'sent' || a.why === 'came') o.things = k.flatMap((x) => x.things.map((t) => t.name)).slice(0, 20); if (k.every((x) => x.off)) o.off = 1; if (a.home) o.home = 1; return o; }
+  static key(a) { return a.why === 'letter' || a.why === 'paid' ? `${a.why} ${a.who} ${a.off ? 1 : 0}` : a.why === 'noted' ? 'noted ' + a.no : a.why === 'field' ? 'field ' + a.f.id : a.why === 'hid' || a.why === 'wore' || a.why === 'grown' || a.why === 'dug' ? a.why : 'act ' + a.n; }
   // Which groups of the diary were taken back already: a "take back" that still holds covers what its accesses did from its moment on
   covered(p) { const k = this.held(p); return (g) => !g.b && k.some((t) => Acts.within(t, g)); }
 }

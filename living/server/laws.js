@@ -11,6 +11,7 @@ const L = {
   DIG: { time: 1.2, every: 3, found: 1.7, hot: 4, warm: 8, cool: 15 },
   LEVELS: 8, RISE: .8, // level 0 is the ground, above it the sky, below it the underground; a level on the stairs takes RISE seconds
   // not rules of the game, only what one server carries: all things (a guard of the memory, far off), the things of one player, the moving ones among them
+  FIELD: { price: 50, most: 8, things: 300, alive: 50, back: .5, step: .9 }, // a world that grows (fields.js): the first field that is bought costs 50 coins, every next one 50 more
   MAX_THINGS: 600000, MAX_PER_PLAYER: 2000, MAX_ALIVE: 150, KINDS: 40, COUNT: 200, BUILDS: 120, BOXES: 300, CODE: 60000,
 };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), num = (v, d) => { v = typeof v === 'string' ? Number(v) : v; return typeof v === 'number' && Number.isFinite(v) ? v : d; };

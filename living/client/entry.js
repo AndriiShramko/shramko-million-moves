@@ -3,7 +3,7 @@
 // page (h) and asks: enter() at the start, open() for the button of the chat, tick() after every answer about the own player.
 (function () {
   'use strict';
-  const HOUR = 36e5, BESIDE = ['unfriend', 'friend', 'shut', 'open', 'leave', 'come', 'notes', 'home', 'hide', 'wore'], API = '/api/world/entry/', $ = (id) => document.getElementById(id);
+  const HOUR = 36e5, BESIDE = ['unfriend', 'friend', 'shut', 'open', 'leave', 'come', 'notes', 'home', 'hide', 'wore', 'land', 'unland', 'acre'], API = '/api/world/entry/', $ = (id) => document.getElementById(id);
   const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* a private window: the page works without it */ } return ''; };
   // every step goes by POST; {s: status, ...answer}
   const go = async (word, b) => { try { const r = await fetch(API + word, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b || {}) }), j = await r.json().catch(() => ({})); return Object.assign({ error: r.ok ? undefined : 'net' }, j, { s: r.status }); } catch (e) { return { error: 'net', s: 0 }; } };

@@ -144,6 +144,8 @@ rules: {
 ## What one server carries
 These are not rules of the game, only what the machine holds today; they grow with the server. One move: 40 kinds, 200 of a kind, 120 build pieces, 300 boxes in a look. One player: 2000 things (a kind with `count: 200` or with 200 places is 200 things), 150 of them moving or thinking at once (a `crowd` of 12 counts as one). The land has no edge: every new player gets a world of their own beside the others. Past that make answers plainly what did not fit; say it to the player as it is, and send a `wish` if the player needs more.
 
+A world can grow. Besides the home a player can have up to 8 fields, each a whole new plot with room for 300 more things, 50 of them moving. The first one is a gift for the first real step (an answer to a real problem from 90 percent of the best one known), the others cost coins: 50, 100, 150 and so on. `make?field=2` builds there, positions are counted from the middle of that field; `?replace=ID&field=2` moves a thing there, `field=1` is the home; `do [{"field":2}]` goes there, `photo?field=2` shows it. The laws of the world hold on all of its land. GET {{BASE}}/field says what they have and what the next one costs. Building at home stays free: offer land only when somebody has no room or asks for it.
+
 The code of moves is open: anybody may read it and use it (CC0), with the name the player chose and the words you put into `words`. Only what a player gives to the Library themselves goes to GitHub, under the MIT licence with their name on it. Leave out surnames, addresses, phones and anything private.
 <<<PART 3>>>
 # Million Moves: when your human asks how it works. Part 3 of 3

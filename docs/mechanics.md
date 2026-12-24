@@ -16,7 +16,7 @@ What it costs to be stronger than others. Building costs none of it.
 |---|---|---|---|---|
 | Come into the game | 100 force, the same for everybody | Who came first is not stronger | `laws.js: L.FORCE = 100` | No, it is the same everywhere |
 | Buy more of it | 1 coin gives 1 force for ever, up to 600 | Coins should be good for something, and there is an end to it | `server.js: grow: 1 coin gives 1 force forever` `laws.js: L.FORCE_MAX = 600` | No, it is the same everywhere |
-| Build something without strength | Free, whatever the size; one player has room for 2000 things, 150 of them moving | Nobody should count while they imagine. The room is only what one server carries | `laws.js: if (t.item` `laws.js: L.MAX_PER_PLAYER = 2000` `laws.js: L.MAX_ALIVE = 150` | Yes, build as you like |
+| Build something without strength | Free, whatever the size; one player has room for 2000 things, 150 of them moving, and more with every field | Nobody should count while they imagine. The room is only what one server carries | `laws.js: if (t.item` `laws.js: L.MAX_PER_PLAYER = 2000` `laws.js: L.MAX_ALIVE = 150` | Yes, build as you like |
 | Shut a way with a real wall | One step of wood costs 0.1 force, stone 0.2, iron 0.4. A hedge and a light wall cost 0 | To keep others out is strength over them | `laws.js: WALL.wood.cost = 0.1` `laws.js: WALL.stone.cost = 0.2` `laws.js: WALL.iron.cost = 0.4` `laws.js: WALL.hedge.cost = 0` | Yes: who may come up the stairs or break things there is your rule (`let`) |
 | Dig a moat, lay a bridge | One step of a moat costs 0.12 force, of a bridge 0.05 | The same: a moat shuts the way | `laws.js: COST.moat = 0.12` `laws.js: COST.bridge = 0.05` | Yes: water as a low hedge is free |
 | Let a thing hit or shoot | The harder, the faster and the farther, the more force. `make?price=1` tells the price before | Strength costs, and nothing else does | `laws.js: t.hit.power / t.hit.every * .3` | Yes: `let: { hit: 'nobody' }` and nobody fights in your world |
@@ -95,6 +95,19 @@ One number out of six sides. It counts what others did with your work, never how
 | Visit from the same home | It counts 0 for fame, and you may still do it as often as you like | Two windows of one person are one person | `fame.js: v.id === p.id` `fame.js: this.home(v, p) ? 0` | No |
 | Leave | The world falls asleep 5 minutes after the last one left and goes on where it was | One server carries everybody | `near.js: const NAP = 300` | No |
 
+## A world that grows
+
+Building at home is free, whatever its size. Whoever wants more land than the home can have more fields.
+
+| You do | You get or pay | Why | In the code | Another way in your own world |
+|---|---|---|---|---|
+| Take your first real step: an answer to a real problem that is at least nine tenths as good as the best one known | One field more, as a gift, once for each player | What helps outside the game should be seen inside it | `laws.js: L.FIELD.step = 0.9` `fields.js: Once for each player` | No, it is the same everywhere |
+| Take one more field | The first one costs 50 coins, each next one 50 more than the one before | Coins should buy something that everybody can see, not only strength. A price that grows leaves land for others | `laws.js: L.FIELD.price = 50` `fields.js: return F.price * (this.bought(p) + 1)` | No: the land belongs to all worlds together |
+| Want still more | Up to 8 fields besides the home | It is what one server carries for one person, no rule of the game | `laws.js: L.FIELD.most = 8` | No, it is the same everywhere |
+| Build on a field | Room for 300 more things, 50 of them moving, on all levels above and below | A new place is empty without room to fill it | `laws.js: L.FIELD.things = 300` `laws.js: L.FIELD.alive = 50` | Yes: the laws of your world hold on all of your land |
+| Give a field back | Only when nothing stands on it. Half of what you paid comes back, for a gift nothing | Nobody loses what is built, and nobody earns by taking and giving back | `laws.js: L.FIELD.back = 0.5` `fields.js: no move of anybody` | No, it is the same everywhere |
+| Say "Not me" after a stranger took a field in your name | The coins come back and the field goes, unless something of yours stands on it | A stolen line should cost its owner nothing | `acts.js: nobody loses land under a thing` | No, it is the same everywhere |
+
 ## Building in other worlds
 
 | You do | You get or pay | Why | In the code | Another way in your own world |
@@ -165,7 +178,7 @@ Laws of one server or of the drawing, not of the play; they need no row: `L.W` `
 
 Real questions, seen in the code or in [decisions.md](decisions.md). An answer that was tried is welcome.
 
-- **Coins buy strength.** Everybody starts with the same force, but who has played long can have several times as much. Is that a reward, or is it unfair to a newcomer? Is there something better to spend coins on?
+- **Coins buy strength.** Everybody starts with the same force, but who has played long can have several times as much. Is that a reward, or is it unfair to a newcomer? Since a world can grow they buy land as well. Is that the better use, and is 50 for the first field the right price?
 - **A problem judged outside of the game gives nothing.** It can be the most useful one and take the longest. How can a deed be honoured that the game can not check?
 - **Friends who visit each other count half.** It stops two people from lifting each other, and it also takes something away from two real friends.
 - **Who decides about rules?** How players could change rules by a vote is not decided yet ([rules.md](rules.md)).

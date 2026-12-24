@@ -37,6 +37,8 @@
       const v = { who: o.name, world: landName(w) }, l = []; if (me && o.id === me.id) return { kind: 'me', title: o.name, who: say('isMe') + '.', text: [say('meText')], lines: me.guest ? [] : [line('c_wear', v, { wear: 1 }), line('c_new', v, { look: 1 })], buttons: me.guest ? [{ id: 'connect', t: say('ai'), hot: 1 }] : [], links: [] };
       if (real(o)) l.push(line('c_hello', v, { tell: o.id }), line('c_friend', v, { friend: o.id }), line('c_see', { who: o.name, world: o.name }, { visit: o.id })); return { kind: 'person', title: o.name, who: what(o, me) + '.', text: o.guest ? [say('guestText')] : [], lines: l, buttons: [], links: [] };
     }
+    // how big the own world is and what comes next; l: { fields, things, coins, next: price of the next field or 0, gift: the first one is still to come }
+    const mine = (l) => { const n = [l.fields ? say('w_fields', { n: l.fields }) : '', say('w_things', { n: l.things }), say('w_coins', { n: l.coins })].filter(Boolean).join(', '); return n + '. ' + (l.gift && l.next ? say('w_gift') : l.next ? say('w_next', { price: say('w_coins', { n: l.next }) }) : ''); };
     // w: { p, n, name, by, about, let, own, may, npc }; more: { treasure, task: what is asked for there, s: what I have to do with it }. Somebody
     // asks for help: that is the one thing to do on this card, beside going there
     function world(w, me, more) {
@@ -44,7 +46,7 @@
       if (w.own) { l.push(line('c_new', v, { look: 1 }), line('c_named', v, { build: 'home' })); links.push({ id: 'link', t: say('friendLink') }, { id: 'picture', t: say('picture') }); if (more && more.treasure) links.push({ id: 'treasure', t: say('myTreasure') }); } else if (t && !over) buttons.push({ id: 'task', t: say('tHelp', { what: word(t, 'title') }), hot: 1 }, { id: 'visit', t: say('visit') }); else {
         if (can(w, 'build')) l.push(line('c_bench', v, { build: w.p })); l.push(line('c_see', v, { visit: w.p })); if (!w.npc) { if (!can(w, 'build')) l.push(line('c_ask', v, { tell: w.p })); l.push(line('c_nice', v, { tell: w.p })); } buttons.push({ id: 'visit', t: say('visit') }); if (over) links.push({ id: 'task', t: say('tAnswer', { what: word(t, 'title') }) });
       }
-      return { kind: 'world', fact: t && !over && !w.own ? fact(t) : '', title: landName(w), who: w.own ? say('own') : say('lives', { who: w.by }) + ' ' + what(o, me) + '.', text: [w.about || '', rights(w), w.own ? say('safeHere') : ''].filter(Boolean), lines: l.slice(0, 3), buttons, links };
+      return { kind: 'world', fact: t && !over && !w.own ? fact(t) : '', title: landName(w), who: w.own ? say('own') : say('lives', { who: w.by }) + ' ' + what(o, me) + '.', text: [w.own && more && more.land ? mine(more.land) : '', w.about || '', rights(w), w.own ? say('safeHere') : ''].filter(Boolean), lines: l.slice(0, 3), buttons, links };
     }
     function land(me) { const m = me && !me.guest; return { kind: 'land', title: say('landHead'), who: '', text: [say(m ? 'landMine' : 'landText')], lines: m ? [line('c_new', {}, { look: 1 })] : [], buttons: m ? [] : [{ id: 'connect', t: say('ai'), hot: 1 }], links: [] }; }
     // e: a letter from the inbox { type: letter | thanks | sorry, who, text }
