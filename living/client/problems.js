@@ -79,10 +79,11 @@
     const get = (id) => app.get('problem?id=' + encodeURIComponent(id)), life = () => ({ chat: o.here(), me: (me() || {}).id, pick: (app.me && app.me.pick) || null });
     let turnN = 0; async function open(id, a) { const n = ++turnN; let c; try { c = await get(id); } catch (e) { return null; } if (n !== turnN) return c; o.open(C.card(c, life()), { prob: c, a }); return c; }
     // the board with its tower: the taller it is, the further away the eye stands
-    const show = (c) => { const k = Math.min(12, (c.steps || []).length), tall = innerWidth < innerHeight; if (c.place) app.look(c.place.x + .5, c.place.z + (tall ? 3 : 2) - k * .55, (tall ? 28 : 23) + k * 1.4, c.place.lv); };
+    // free: how much of the picture, from the top, the open card leaves; the board stands in the middle of that
+    const show = (c, free = 1) => { const k = Math.min(12, (c.steps || []).length), tall = innerWidth < innerHeight, d = (tall ? 30 : 23) + k * 1.4; if (c.place) app.look(c.place.x, c.place.z + (tall ? 3 : 2) - k * .55 + (tall ? Math.max(0, .62 - free) * d * .5 : 0), d, c.place.lv); }, over = () => innerWidth < 721 || innerWidth < innerHeight;
     // the buttons of the card; true: it was one of ours
     async function act(id, e, x) {
-      const c = x.prob, url = `${location.origin}/world/?problem=${c.id}`; if (id === 'board') { const at = c.place; if (innerWidth < 721) o.close(); if (at) show(c); } else if (id.startsWith('thing:')) { const r = c.results.find((q) => 'thing:' + q.n === id), t = r && r.thing; if (innerWidth < 721) o.close(); if (t) app.look(t.x + .5, t.z + 3, innerWidth < innerHeight ? 30 : 24, t.lv); } else if (id === 'link') app.copy(url, e, S.pShare); else if (id === 'report') window.TELL.report(e, c.id); else if (id === 'try' || id === 'tryConnect') { const t = C.card(c, life()).buttons.find((b) => b.say); if (id === 'try') app.copy(t.say, e); else o.wish(t.say, c.id); } else if (id === 'takeConnect') o.wish(S.say('c_p_came', { what: C.local(c).title, id: c.id }), c.id); else if (id === 'take' || id === 'leave') await choose(id, c, e);
+      const c = x.prob, url = `${location.origin}/world/?problem=${c.id}`; if (id === 'board') { const at = c.place; if (over()) o.close(); if (at) show(c); } else if (id.startsWith('thing:')) { const r = c.results.find((q) => 'thing:' + q.n === id), t = r && r.thing; if (over()) o.close(); if (t) app.look(t.x + .5, t.z + 3, innerWidth < innerHeight ? 32 : 24, t.lv); } else if (id === 'link') app.copy(url, e, S.pShare); else if (id === 'report') window.TELL.report(e, c.id); else if (id === 'try' || id === 'tryConnect') { const t = C.card(c, life()).buttons.find((b) => b.say); if (id === 'try') app.copy(t.say, e); else o.wish(t.say, c.id); } else if (id === 'takeConnect') o.wish(S.say('c_p_came', { what: C.local(c).title, id: c.id }), c.id); else if (id === 'take' || id === 'leave') await choose(id, c, e);
     }
     async function choose(id, c, e) { if (e) e.disabled = true; let r; try { r = await app.post('pick', id === 'take' ? { problem: c.id } : { leave: 1 }); } catch (err) { if (e && err.status < 500) e.textContent = err.message; else if (e) e.disabled = false; return; } if (id === 'leave') { o.close(); return app.mine(); } await app.mine(); o.open(r && r.pick && r.pick.step === undefined && r.note ? Object.assign(C.taken(c), { text: [r.note] }) : C.taken(c), { prob: c }); return 0; }
     // the line at the top: my step. It went away: a result was sent, or it was put aside, and the board says which
@@ -105,7 +106,7 @@
     let drawn = 0; async function list(box, find) { const n = ++drawn; if (!find) all = false; if (kept) draw(box, find); await load(); if (n === drawn && box.isConnected) draw(box, find); }
 
     // /world/?problem=r12 : the board and the card for anybody, also without an AI. A visitor who connects one afterwards came for this
-    async function came() { const m = /[?&]problem=(r\d{1,9})(?:&|$)/.exec(location.search); if (!m) return null; let c; try { c = await get(m[1]); } catch (e) { return null; } show(c); o.open(C.card(c, life()), { prob: c }); return c; }
+    async function came() { const m = /[?&]problem=(r\d{1,9})(?:&|$)/.exec(location.search); if (!m) return null; let c; try { c = await get(m[1]); } catch (e) { return null; } o.open(C.card(c, life()), { prob: c }); const e = document.getElementById('card').getBoundingClientRect(); show(c, e.width > innerWidth * .8 ? e.top / innerHeight : 1); return c; }
     return { open, act, turn, ended, list, came, C };
   }
   return { cards, page, near, sign };
