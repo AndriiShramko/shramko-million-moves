@@ -72,7 +72,7 @@ const SHAPE = '{ "title": "", "wrong": "what is wrong, in their words", "who": "
 
 class Problems {
   // o: db the store, W() the world, act(id of a player, deed) the diary of the player (bin.js), home(a, b) two players who come from one
-  // address, hand() the numbers of the keepers, tell(id, letter), changed(r, e) something new stands in a problem, limit, dir where the
+  // address, hand() the numbers of the keepers, tell(id, letter, deed), changed(r, e) something new stands in a problem, limit, dir where the
   // files lie, base the address of the game, now
   constructor(o) { Object.assign(this, { now: Date.now, limit: () => true, act: () => ({ n: 0 }), home: () => false, hand: () => new Set(), tell: () => {}, changed: () => {}, dir: '', base: '' }, o); this.all = new Map(); this.of = new Map(); this.nid = 1; this.wants = new Map(); this.keep = {}; this.kept = ''; }
 
@@ -85,7 +85,8 @@ class Problems {
   index(r, e) { if (e.p) { if (!this.of.has(e.p)) this.of.set(e.p, new Set()); this.of.get(e.p).add(r.id); } }
   head() { this.db.put('problems', 0, () => JSON.stringify({ nid: this.nid, wants: [...this.wants] })); }
   save(r, e) { const n = Number(r.id.slice(1)); if (!e) this.db.put('r:' + n, n, () => { const o = Object.assign({}, r); delete o.ev; return JSON.stringify(o); }); else this.db.put(`r:${n}:${e.n}`, n, () => (r.ev.includes(e) ? JSON.stringify(e) : null)); }
-  add(r, k, pid, by, o) { const e = Object.assign({ n: r.ev.reduce((m, x) => Math.max(m, x.n), 0) + 1, k, p: pid, by: by || '', at: this.now() }, o); r.ev.push(e); this.save(r, e); this.index(r, e); if (pid) { const a = this.act(pid, { k: 'prob', by: e.by, r: r.id, e: e.n, w: k === 'result' ? e.kind : k }); e.d = a && a.n; } this.changed(r, e); return e; }
+  add(r, k, pid, by, o) { const e = Object.assign({ n: r.ev.reduce((m, x) => Math.max(m, x.n), 0) + 1, k, p: pid, by: by || '', at: this.now() }, o); r.ev.push(e); this.save(r, e); this.index(r, e); if (pid) { const a = this.act(pid, { by: e.by, why: 'problem', r: r.id, e: e.n, did: k, name: this.title(r) }); e.d = a && a.n; } this.changed(r, e); return e; }
+  title(r) { const e = [...r.ev].reverse().find((x) => !x.off && x.card && x.card.title) || r.ev.find((x) => x.card); return e ? e.card.title : r.id; }
   get(id) { return this.all.get(/^\d+$/.test(id) ? 'r' + id : String(id || '')); }
   who(pid, at) { const p = this.W().players.get(pid); return p && !(p.since > at) ? p : null; }
   name(pid, at) { const p = this.who(pid, at); return p ? q(p.name) : 'a player who left'; }
@@ -145,7 +146,7 @@ class Problems {
     o = o || {}; const { r, s, error } = this.room(id, 1); if (error) return { error }; if (s.by === p.id) return { error: 'They brought it themselves: somebody else has to look at it. It can be worked on meanwhile.' }; if (s.by && this.near(s.by, p.id)) return { error: 'It was brought from the same house: somebody from somewhere else has to look at it.' };
     if ([...s.looks.keys()].some((k) => k !== p.id && this.near(k, p.id))) return { error: 'Somebody from the same house has looked at it already. Working on it together is fine.' };
     const bad = nasty(o.why, true); if (bad) return { error: bad }; const why = plain(o.why).slice(0, SIZE.why); let l = null; if (o.known) { l = link(o.known); if (l.error) return l; } if (o.ok !== true && o.ok !== false && !l) return { error: 'Say it with {"ok":true}, with {"ok":false,"why":"what is missing, in one friendly sentence"} or, if it is solved already, with {"known":"https://..."}. Four questions: is it clear, is it real, is it allowed, is it new?' };
-    if (o.ok === false && !l && !why) return { error: 'What is missing? One friendly sentence in "why": the one who brought it reads it and can put it right.' }; const e = this.add(r, 'look', p.id, by, l ? { ok: false, link: l, why } : { ok: o.ok, why }), t = this.state(r); if (s.finder) this.tell(s.finder, { what: l ? 'known' : t.state === 'open' && s.state !== 'open' ? 'open' : o.ok ? 'looked' : 'back', id: r.id, title: t.card.title, k: p.id, who: p.name, text: l ? l.url : why }, by); return { r, e, was: s.state, s: t };
+    if (o.ok === false && !l && !why) return { error: 'What is missing? One friendly sentence in "why": the one who brought it reads it and can put it right.' }; const e = this.add(r, 'look', p.id, by, l ? { ok: false, link: l, why } : { ok: o.ok, why }), t = this.state(r); if (s.finder) this.tell(s.finder, { what: l ? 'known' : t.state === 'open' && s.state !== 'open' ? 'open' : o.ok ? 'looked' : 'back', id: r.id, title: t.card.title, k: p.id, who: p.name, text: l ? l.host : why }, e); return { r, e, was: s.state, s: t };
   }
   step(p, id, o, by) {
     const { r, s, error } = this.room(id, 1); if (error) return { error }; if (s.finder !== p.id && !s.helpers.some((h) => h.p === p.id)) return { error: 'New steps come from the one who brought it and from those who help already. Take a step first, or look at the card.' }; const raw = [], c = readStep(o, raw); if (c.error) return c; if (raw.length) return { error: 'A step says it in words, without a link. Links belong to the card or to a result.' };
@@ -158,7 +159,7 @@ class Problems {
     const { r, s, error } = this.room(id, 1); if (error) return { error }; if (['solved', 'known'].includes(s.state)) return { error: `This one is ${s.state === 'solved' ? 'solved' : 'known already'}. GET problem lists what is open.` }; const h = this.held(p.id); if (h && h.s.id === r.id && (n === undefined || h.x.n === Number(n))) return { r, s, x: h.x, again: 1 };
     const x = n === undefined ? this.free(s, p) : s.steps.find((e) => e.n === Number(n)); if (n !== undefined && !x) return { error: `There is no step ${text(n, 6)}. GET problem/${r.id} shows the steps.` }; if (!x) return { error: `Every step has somebody or is done. A result needs somebody who tries it (GET problem/${r.id}), or add a new small step.` };
     if (x.taken) { const f = this.free(s, p); return { error: `${this.name(x.taken.p, x.taken.at)} works on step ${x.n} until ${day(x.taken.at + HOLD)}.${f ? ` Step ${f.n} is free: ${q(f.what)}.` : ' Nothing else is free there now.'} A result to any step is welcome all the same.` }; }
-    if (h && h.s.id !== r.id) this.add(this.all.get(h.s.id), 'drop', p.id, by); const first = !s.helpers.some((e) => e.p === p.id); const e = this.add(r, 'take', p.id, by, { s: x.n }); if (first && s.finder && s.finder !== p.id) this.tell(s.finder, { what: 'taken', id: r.id, title: s.card.title, k: p.id, who: p.name }, by); return { r, e, x, s: this.state(r), left: h && h.s.id !== r.id ? h.s : null };
+    if (h && h.s.id !== r.id) this.add(this.all.get(h.s.id), 'drop', p.id, by); const first = !s.helpers.some((e) => e.p === p.id); const e = this.add(r, 'take', p.id, by, { s: x.n }); if (first && s.finder && s.finder !== p.id) this.tell(s.finder, { what: 'taken', id: r.id, title: s.card.title, k: p.id, who: p.name }, e); return { r, e, x, s: this.state(r), left: h && h.s.id !== r.id ? h.s : null };
   }
   drop(p, by) { const h = this.held(p.id); if (!h) return { error: 'Nothing was taken.' }; const r = this.all.get(h.s.id); return { r, e: this.add(r, 'drop', p.id, by), s: h.s, x: h.x }; }
   result(p, id, o, by) {
@@ -169,19 +170,19 @@ class Problems {
     if (all.filter(([, x]) => x.at + DAY > now).length >= RESULTS) return { error: `${RESULTS} results a day are the most one person can send: others have to keep up with trying them. Tomorrow it goes on.` };
     const wait = all.filter(([, x]) => !x.checks.length && x.kind !== 'failed' && x.at + 7 * DAY > now); if (kind !== 'failed' && wait.length >= UNCHECKED) return { error: `Three of their results wait for somebody who tries them (${wait.map(([i, x]) => `${i}/${x.n}`).join(', ')}). Trying a result of somebody else helps more now: GET problem shows which ones wait.` };
     const h = this.held(p.id), n = o.step !== undefined ? Number(o.step) : h && h.s.id === r.id ? h.x.n : 0; if (!s.steps.some((x) => x.n === n)) return { error: `There is no step ${text(o.step, 6)}. GET problem/${r.id} shows the steps.` };
-    const e = this.add(r, 'result', p.id, by, { s: n, kind, text: t, links: l.links }); if (s.finder && s.finder !== p.id) this.tell(s.finder, { what: 'result', id: r.id, n: e.n, title: s.card.title, k: p.id, who: p.name, kind, text: t.slice(0, 200) }, by); return { r, e, s: this.state(r) };
+    const e = this.add(r, 'result', p.id, by, { s: n, kind, text: t, links: l.links }); if (s.finder && s.finder !== p.id) this.tell(s.finder, { what: 'result', id: r.id, n: e.n, title: s.card.title, k: p.id, who: p.name, kind, text: t.slice(0, 200) }, e); return { r, e, s: this.state(r) };
   }
   check(p, id, n, o, by) {
     o = o || {}; const { r, s, error } = this.room(id, 1); if (error) return { error }; const x = s.results.find((e) => e.n === Number(n)); if (!x) return { error: `There is no result ${text(n, 6)}. GET problem/${r.id} shows them.` }; if (x.p === p.id) return { error: 'This is their own result: somebody else has to try it.' }; if (this.near(x.p, p.id)) return { error: 'This result comes from the same house: somebody from somewhere else has to try it.' };
     if (x.checks.some((c) => c.p !== p.id && this.near(c.p, p.id))) return { error: 'Somebody from the same house has tried it already.' }; const same = o.same === true || o.same === 'yes' ? true : o.same === false || o.same === 'no' ? false : null, how = plain(o.how).slice(0, SIZE.how); if (same === null) return { error: 'Say {"same":true} or {"same":false}, and in "how" one or two sentences: how it was tried.' }; if (how.length < 10) return { error: 'How was it tried? One or two sentences in "how": a yes without a way to it helps nobody.' };
-    const bad = nasty(o.how); if (bad) return { error: bad }; const e = this.add(r, 'check', p.id, by, { res: x.n, same, how }), t = this.state(r), y = t.results.find((a) => a.n === x.n); this.tell(x.p, { what: same ? 'checked' : 'again', id: r.id, n: x.n, title: s.card.title, k: p.id, who: p.name, text: how }, by); return { r, e, s: t, x: y, was: x.mark };
+    const bad = nasty(o.how); if (bad) return { error: bad }; const e = this.add(r, 'check', p.id, by, { res: x.n, same, how }), t = this.state(r), y = t.results.find((a) => a.n === x.n); this.tell(x.p, { what: same ? 'checked' : 'again', id: r.id, n: x.n, title: s.card.title, k: p.id, who: p.name, text: how }, e); return { r, e, s: t, x: y, was: x.mark };
   }
   solved(p, id, o, by) {
     o = o || {}; const { r, s, error } = this.room(id, 1); if (error) return { error }; if (s.state === 'solved') return { error: 'It is solved already, everybody who took part has heard it.' }; const part = s.finder === p.id || s.helpers.some((h) => h.p === p.id); let l = null; if (o.link) { l = link(o.link); if (l.error) return l; } const bad = nasty(o.text, true); if (bad) return { error: bad };
     if (o.known) { if (s.finder !== p.id) return { error: 'Known already? Say it as a look: POST problem/' + r.id + '/look {"known":"https://..."}. The one who brought it hears it at once.' }; const k = [...s.looks.values()].reverse().find((e) => e.link); if (!l && k) l = k.link; if (!l) return { error: 'Where does the answer stand? Give its link.' }; const e = this.add(r, 'solved', p.id, by, { known: 1, link: l }); this.shelf(r, 'known', p.id, s.card.title); return { r, e, s: this.state(r) }; }
     if (!part) return { error: 'Whoever took part can say that it is solved. Try a result first, or take a step.' }; const res = o.result !== undefined ? Number(o.result) : (s.results.filter((x) => x.kind === 'whole' && x.mark !== 'wrong').sort((a, b) => b.yes - a.yes || b.n - a.n)[0] || {}).n, x = s.results.find((e) => e.n === res), need = this.lacks(s, x, { p: p.id, link: l }); if (need) return { error: 'Not yet. ' + need };
     const e = this.add(r, 'solved', p.id, by, { res, text: plain(o.text).slice(0, SIZE.why), link: l || undefined }), t = this.state(r); this.shelf(r, 'solved', p.id, s.card.title);
-    for (const h of this.part(t)) if (h.p !== p.id) this.tell(h.p, { what: 'solved', id: r.id, title: s.card.title, k: p.id, who: p.name, did: h.did, text: e.text }, by); return { r, e, s: t };
+    for (const h of this.part(t)) if (h.p !== p.id) this.tell(h.p, { what: 'solved', id: r.id, title: s.card.title, k: p.id, who: p.name, did: h.did, text: e.text }, e); return { r, e, s: t };
   }
   // everybody who took part, with what they did, in the order of time
   part(s) { const m = new Map(), l = [[s.at, s.finder, 'found']], add = (p, d) => { if (!p) return; if (!m.has(p)) m.set(p, new Set()); m.get(p).add(d); }; for (const e of s.looks.values()) l.push([e.at, e.p, 'looked']); for (const x of s.results) { l.push([x.at, x.p, x.kind === 'failed' ? 'tried' : 'sent']); for (const c of x.checks) l.push([c.at, c.p, 'checked']); } for (const [, p, d] of l.sort((a, b) => a[0] - b[0])) add(p, d); for (const h of s.helpers) if (!m.has(h.p)) add(h.p, 'worked'); return [...m].map(([p, d]) => ({ p, did: [...d] })); }
@@ -189,13 +190,17 @@ class Problems {
   asked(r) { r.asked = this.now(); this.save(r); }
   report(p, id, o, by, ip) {
     const { r, s, error } = this.room(id); if (error) return { error }; if (s.by === p.id) return { error: 'It is their own card. To take it away: POST problem/' + r.id + '/still {"answer":"close"}.' }; if (!this.limit('report', ip || p.id, 6, 3600)) return { error: 'Thank you, that is enough for now.' }; const why = plain((o || {}).why).slice(0, 60); if (r.ev.some((e) => e.k === 'report' && !e.off && e.p === p.id)) return { r, s, again: 1 };
-    const e = this.add(r, 'report', p.id, by, { why }), t = this.state(r); this.shelf(r, t.state === 'hidden' ? 'hidden' : 'reported', p.id, s.card.title, why); if (t.state === 'hidden' && s.state !== 'hidden' && s.finder) this.tell(s.finder, { what: 'hidden', id: r.id, title: s.card.title }, by); return { r, e, s: t };
+    const e = this.add(r, 'report', p.id, by, { why }), t = this.state(r); this.shelf(r, t.state === 'hidden' ? 'hidden' : 'reported', p.id, s.card.title, why); if (t.state === 'hidden' && s.state !== 'hidden' && s.finder) this.tell(s.finder, { what: 'hidden', id: r.id, title: s.card.title }, e); return { r, e, s: t };
   }
   shelf(r, what, pid, title, why) { if (this.dir) shelf.add(path.join(this.dir, 'problems.jsonl'), { at: new Date(this.now()).toISOString(), id: r.id, what, by: pid, title: text(title, 80), why: why || undefined }); }
 
   // ---------- a stranger played with somebody's key: what they did here is taken back, and back again (acts.js) ----------
   off(pid, id, n, b) { const r = this.all.get(id), e = r && r.ev.find((x) => x.n === n && x.p === pid); if (!e || e.off) return false; e.off = b; this.save(r, e); this.changed(r, null); return true; }
+  stands(pid, id, n) { const r = this.all.get(id), e = r && r.ev.find((x) => x.n === n && x.p === pid); return !!e && !e.off; }
   on(pid, id, n, b) { const r = this.all.get(id), e = r && r.ev.find((x) => x.n === n && x.p === pid); if (!e || e.off !== b) return false; delete e.off; this.save(r, e); this.changed(r, null); return true; }
+
+  // everybody in whose box a letter about this deed may lie
+  heard(id) { const r = this.all.get(id); return r ? [...new Set(r.ev.map((e) => e.p).filter(Boolean))] : []; }
 
   // ---------- lists ----------
   mine(pid) { return [...(this.of.get(pid) || [])].map((id) => this.all.get(id)).filter((r) => r.ev.some((e) => e.k === 'brought' && !e.off && e.p === pid)).map((r) => this.state(r)).filter((s) => s.finder === pid && s.state !== 'gone'); }

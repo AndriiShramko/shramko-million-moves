@@ -10,9 +10,9 @@ const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), pc = (x) => (M
 
 class Pick {
   // o: W() the world, gives(p, move) this thing may be offered to the game now, TASKS, did(id of a player, task) what tasks.js knows of
-  // their answer, aside(id of a player, task) do not offer it again, easier(p) a light task, home(task) the id of the one who asks, limit(name, who, max, seconds), text(s, n) cleans a text, dir where the files lie, now
+  // their answer, aside(id of a player, task) do not offer it again, other(who) a step of a problem is put down when a task is taken, easier(p) a light task, home(task) the id of the one who asks, limit(name, who, max, seconds), text(s, n) cleans a text, dir where the files lie, now
   constructor(o) {
-    this.W = o.W; this.TASKS = o.TASKS; this.limit = o.limit; this.text = o.text; this.dir = o.dir || ''; this.now = o.now || Date.now; this.gives = o.gives || (() => false); this.did = o.did || (() => null); this.aside = o.aside || (() => {}); this.light = o.easier || (() => null); this.home = o.home || (() => ''); this.at = new Map(); this.busy = new Map(); this.taken = new Map();
+    this.W = o.W; this.TASKS = o.TASKS; this.limit = o.limit; this.text = o.text; this.dir = o.dir || ''; this.now = o.now || Date.now; this.gives = o.gives || (() => false); this.did = o.did || (() => null); this.aside = o.aside || (() => {}); this.light = o.easier || (() => null); this.home = o.home || (() => ''); this.other = o.other || (() => {}); this.at = new Map(); this.busy = new Map(); this.taken = new Map();
     if (this.dir) try { for (const [k, v] of Object.entries(JSON.parse(fs.readFileSync(this.file(), 'utf8')))) if (v && has(this.TASKS, String(v.task)) && !(/^p\d+$/.test(k) && !this.W().players.has(k))) this.taken.set(k, v.share && !v.again && !v.done ? Object.assign(v, { done: 1, told: 1 }) : v); } catch (e) { /* the first start: nothing was taken yet */ } // a player whom a crash has lost: the next newcomer gets that number and must not get the task; an answer counted by an older version is over too
   }
   file() { return path.join(this.dir, 'picks.json'); }
@@ -52,7 +52,8 @@ class Pick {
   // ---------- a task taken with one button, or in words ----------
   // who: the id of a player, or 'i:' and the hash of an invitation whose chat has not come yet. again: it was answered before, they want
   // to do better; share is always the best they ever had
-  take(who, id) { id = String(id || ''); if (!has(this.TASKS, id) || this.TASKS[id].quiet) return { error: 'There is no such task.', code: 404 }; if (!this.limit('pick', who, 20, 60)) return { error: 'slow down', code: 429 }; const v = this.taken.get(who), same = v && v.task === id ? v : null; if (!same || v.done) { const d = this.did(who, id), best = Math.max((same && same.share) || 0, (d && d.share) || 0); if (v && !v.done && !same) this.aside(who, v.task); this.taken.set(who, { task: id, at: this.now(), share: best || undefined, size: d && d.size, more: d && d.more, again: d || same ? 1 : undefined }); } this.keep(); return { ok: true, pick: this.of(who) }; }
+  take(who, id) { id = String(id || ''); if (!has(this.TASKS, id) || this.TASKS[id].quiet) return { error: 'There is no such task.', code: 404 }; if (!this.limit('pick', who, 20, 60)) return { error: 'slow down', code: 429 }; const v = this.taken.get(who), same = v && v.task === id ? v : null; if (!same || v.done) { const d = this.did(who, id), best = Math.max((same && same.share) || 0, (d && d.share) || 0); if (v && !v.done && !same) this.aside(who, v.task); this.taken.set(who, { task: id, at: this.now(), share: best || undefined, size: d && d.size, more: d && d.more, again: d || same ? 1 : undefined }); } this.other(who); this.keep(); return { ok: true, pick: this.of(who) }; }
+  // one thing at a time, also when it is a step of a problem of somebody (desk.js, other)
   leave(who) { const v = this.taken.get(who); if (v) { this.taken.delete(who); if (!v.done) this.aside(who, v.task); this.keep(); } return { ok: true, pick: null }; }
   // the chat has come: what the page took before belongs to the new player
   move(from, to) { const v = this.taken.get(from); if (!v) return; this.taken.delete(from); if (!this.taken.has(to)) this.taken.set(to, v); this.keep(); }
