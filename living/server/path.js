@@ -71,6 +71,16 @@ const MECH = { say: () => 'You know this game well by now: shall we think togeth
 const NAME = STEPS.find((s) => s.id === 'name');
 // which offers of next speak of the same thing as an address: news of the game are silent about it for a day
 const PEOPLE = ['trouble', 'folk', 'bring', 'report', 'solve', 'fin', 'problem', 'round', 'busy'], SUBJECT = { problem: PEOPLE, task: PEOPLE, solve: PEOPLE, mechanics: ['mech'], wish: ['idea'], tell: ['idea'], give: ['give', 'borrow'], library: ['give', 'borrow'], words: ['words'], fame: ['fame'], hide: ['secret', 'hunt'], worlds: ['people', 'present'], world: ['people', 'present'], name: ['name'] };
+// the middle of the first message. They came for one thing: then that comes first, and what else there is only in passing
+const ANYTHING = `You can ask for anything: a house, a dragon, a city under the sea, rain that sings. Building is free and your fantasy has no limit. Nobody else can delete or take away what you make, unless you allow it. Two things stay out: hate, and private facts about real people.
+
+The goal: make something that others come back to. The best things stay in the game forever, with their author's name.
+
+Tell me one thing you would like to see. In a minute it stands there.`;
+const CAME = `Whenever you like you can also build here, free: a house, a dragon, rain that sings. Only hate and private facts about real people stay out.
+
+(two sentences: what it is about, and the one thing you do there now)`;
+
 class Path {
   // o.tasks(p, worlds): one real problem to offer, a problem of a world in worlds first (the person met its character there); o.info(id): { title, judge } of a task
   constructor(W, fame, o = {}) { this.W = W; this.fame = fame; this.now = o.now || Date.now; this.test = fame.test; this.base = o.base || ''; this.tasks = o.tasks || (() => null); this.info = o.info || (() => null); this.lib = o.lib || (() => null); this.lead = o.lead || (() => null); this.kind = o.kind || null; this.binned = o.binned || (() => ''); this.theirs = o.theirs || (() => () => false); this.ways = o.ways || (() => null); this.job = o.job || (() => null); this.inhand = o.inhand || (() => ''); this.probs = o.probs || { ask: () => null, folk: () => null, brought: () => false, line: () => '' }; this.fin = o.fin || (() => null); this.anew = o.anew || (() => null); this.back = o.back || (() => []); this.feast = o.feast || (() => false); this.askOn = o.ask !== false; }
@@ -224,7 +234,7 @@ class Path {
   // link: opens their world once in the browser where they open it
   // came: they came because of a problem of somebody (desk.js, came), then its last line belongs to that and to nothing else
   hello(p, key, link, came) {
-    return `SEND THE MESSAGE BELOW TO YOUR HUMAN NOW, in the language they speak with you. ${came ? 'In place of its last line, the one in round brackets, you speak of the problem they came for.' : `Only its last line depends on what you know:
+    return `SEND THE MESSAGE BELOW TO YOUR HUMAN NOW, in the language they speak with you. ${came ? 'In place of its last line, the one in round brackets, you speak of what they came for.' : `Only its last line depends on what you know:
 - you know nothing about them yet: keep it as it is;
 - you already know them (see "Knowing the human" in the rules): instead of it write "Shall I start with (1), (2) or (3)? Or say something else." with three small things of your own, made from what you know of this person; never copy the examples of the rules;
 - they already told you a wish: leave the last line out and build the wish at once. A task: say there what it is about and ask whether you begin.`}
@@ -234,11 +244,7 @@ Else send it as it is: nothing before it, nothing after it, no rules, no questio
 This is one big world that many people build together. You say what you want, I build it, and everybody can see it and walk around in it. Your place: ${link || this.base + '/world/'}
 (Open it within a day. It works once, then your browser knows you. Send it to nobody: whoever opens it first plays as you.)
 
-You can ask for anything: a house, a dragon, a city under the sea, rain that sings. Building is free and your fantasy has no limit. Nobody else can delete or take away what you make, unless you allow it. Two things stay out: hate, and private facts about real people.
-
-The goal: make something that others come back to. The best things stay in the game forever, with their author's name.
-
-${came ? '(two sentences: whose trouble it is, and the one thing you do there now)' : 'Tell me one thing you would like to see. In a minute it stands there.'}
+${came ? CAME : ANYTHING}
 ---
 
 They are "${p.name}" in the game for now. A name comes later, when something of theirs stands there.`;

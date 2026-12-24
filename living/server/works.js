@@ -135,7 +135,7 @@ class Works {
   // a problem that they found somewhere, and others have looked at it: said once, and their name for it stands on the sign. What else it brings: found-prize.js
   found(p) {
     const l = this.finds(p), had = p.finds || {}, fresh = l.filter((s) => !own(had, s.id)); if (!fresh.length) return []; p.finds = Object.assign({}, ...l.map((s) => ({ [s.id]: 1 }))); const at = this.plaque(p); this.mark(p);
-    return [`Others have looked at what your person brought, and it is a good one: ${fresh.map((s) => `${q(s.title)} (${s.id})`).join(', ')}. It stands with the open problems of everybody now. Tell them so in one warm sentence.${at ? ` A sign in their world says that they brought it, at ${at[0]},${at[1]} (its words are English, say what they mean).` : ''}`];
+    return [`Two players from elsewhere have looked at what your person found, and both say that it is a good one: ${fresh.map((s) => `${q(s.title)} (${s.id})`).join(', ')}. It stands with the open problems of everybody now. Tell them so in one warm sentence.${at ? ` A sign in their world says that they brought it: offer to go and look at it on their page. For you: it stands at ${at[0]},${at[1]}, and its words are English, say what they mean.` : ''}`];
   }
   // the sign in their world: an ordinary thing of theirs that the game made. One for all of it; what they changed or took away stays as they want it
   plaque(p) {

@@ -67,7 +67,7 @@ function known(f, { status, body }) {
   if (status !== 200 || !body || body.id !== f.id) return 'The game does not answer just now. Nothing is wrong with the file: start this check again in an hour (Re-run jobs).';
   if (body.code !== f.finder.mark) return 'Another player found this one. Only who found it brings it in.';
   if (body.sum !== f.sum) return 'The words were changed after the file was made. Take it anew from the game: GET problem/ID/give?file=1.';
-  if (!body.ready) return 'Two players of two other houses have not said yes to it yet. The game tells you when they have; then start this check again (Re-run jobs).';
+  if (!body.ready) return 'Two players who live elsewhere have not said yes to it yet. The game tells you when they have; then start this check again (Re-run jobs).';
   return '';
 }
 
@@ -115,7 +115,7 @@ if (require.main === module) {
     pull(repo, 'HEAD^1', 'HEAD').then((r) => {
       if (!r) return end('finds: this pull request brings none');
       if (r.error) return end(`finds: not yet. ${r.error}`, 1);
-      return end(`finds: ${r.id} is good. One new file, two houses said yes to these very words, and it is not here yet. A keeper takes it in.`);
+      return end(`finds: ${r.id} is good. One new file, two players from elsewhere said yes to these very words, and it is not here yet. A keeper takes it in.`);
     });
   } else end('node check-found.js pull|folder REPO', 1);
 }

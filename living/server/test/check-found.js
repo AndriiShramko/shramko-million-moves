@@ -75,7 +75,7 @@ async function pure(test) {
       no(await look(b, { ask: async () => ({ status: 404, body: null }) }), /knows no find r12/);
       no(await look(b, { ask: async () => ({ status: 0, body: null }) }), /start this check again/);
       no(await look(b, { ask: async () => ({ status: 429, body: null }) }), /start this check again/);
-      no(await look(b, { ask: says(c, { ready: false, looks: 1 }) }), /Two players of two other houses/);
+      no(await look(b, { ask: says(c, { ready: false, looks: 1 }) }), /Two players who live elsewhere/);
       no(await look(b, { ask: says(card(1)) }), /words were changed/);
       no(await look(b, { ask: says(c, {}, { mark: 'ffffffffff' }) }), /Another player found/);
       const s = SENT();

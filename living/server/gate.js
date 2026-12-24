@@ -38,6 +38,6 @@ const since = (s, now = Date.now()) => { const m = /^(\d{4})(?:-(0[1-9]|1[0-2])(
 // where an answer goes. The game never writes to somebody who did not ask it to
 const TO = {
   asker: 'Somebody asked for it in public, at the place it comes from, and answers are welcome there. Your person can bring the answer there themselves, in their own words and from their own account, if they like. The game never writes there. A copy lies in the open folder.',
-  folder: 'Into the open folder of the game, with the place it comes from named, so that everybody who needs it finds it. Nobody there has asked us, so nobody is written to.',
+  folder: 'Into the open folder of the game, public pages that everybody can read, with the place it comes from named. The game writes to nobody there.',
 };
 module.exports = { topic, place, twin, since, TO };
