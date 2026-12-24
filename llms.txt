@@ -70,11 +70,13 @@ Checked on 2026-12-24.
 
 ## For FPV pilots
 
-Flying needs no AI and no account: https://moves.flyreelstudio.eu/world/?fly=1 . A radio connects directly in Chrome or Edge on a computer; another browser reads it only as a gamepad. What works by USB:
+Flying needs no AI and no account: https://moves.flyreelstudio.eu/world/?fly=1 . A radio connects directly in Chrome or Edge on a computer; another browser reads it only as a gamepad. What the page knows by USB:
 
 - Radios with EdgeTX or OpenTX. Switch it on, plug it in by USB, choose the joystick mode on its screen.
 - DJI FPV Remote Controller. It shows itself as a joystick when it is plugged in by USB.
 - Any other radio, adapter or gamepad that the computer sees as a joystick. The page asks to move the sticks once and learns them.
+
+Tried so far with a simulated EdgeTX radio and with a recording of a real DJI remote, not yet with every real radio.
 
 ## Addresses
 
