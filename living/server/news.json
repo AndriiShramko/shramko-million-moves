@@ -1,6 +1,23 @@
 {
   "entries": [
     {
+      "id": "2026-12-24-own-races",
+      "at": "2026-12-24T22:05Z",
+      "kind": "new",
+      "ai": "One wish makes a race of your person now: race: { ride: 'boat', road: [...] } in make. Cars, boats, space ships, submarines or drones, a common start, who may come, a link for friends. GET library/boat-race, star-race, tower-climb: ready races to take and change. rules/3, RACES.",
+      "who": {
+        "en": "You can have a race of your own now, on water, on a road or between the stars: tell me how it should be, and send your friends the link.",
+        "ru": "Теперь у тебя может быть своя гонка: по воде, по дороге или между звёзд: скажи, какой ей быть, и отправь друзьям ссылку."
+      },
+      "see": "rules/3",
+      "likes": [
+        "build",
+        "play",
+        "dream"
+      ],
+      "big": true
+    },
+    {
       "id": "2026-12-24-races",
       "at": "2026-12-24T21:05Z",
       "kind": "new",
@@ -254,11 +271,11 @@
     }
   ],
   "seal": {
-    "id": "2026-12-24-races",
-    "n": 20,
+    "id": "2026-12-24-own-races",
+    "n": 21,
     "prints": {
-      "play": "8bbcf2d86f03",
-      "rules": "dd7962892060",
+      "play": "3f29d8f026fa",
+      "rules": "331864a312e0",
       "tools": "68ab2389927e",
       "addresses": "47221aa4b41d",
       "hello": "cbb12ce3a7df",

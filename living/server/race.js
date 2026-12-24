@@ -98,9 +98,9 @@ class Race {
     const T = Math.max(Number.isFinite(b.t) ? b.t : 0, D.T + N * MS, t - h.start - SAVED), late = t - h.start - T; if (late < -300) { D.early = Math.ceil(-late); return false; } let at = T - N * MS, n = 0, a = null; const here = () => W.spot(D.r.c);
     a = here(); for (const e of l) {
       if (!e[0]) { if (e[1] === 1) { if (!D.i && e === l[0] && l[1] && l[1][1] > 50) D.r.c.boost = .8; } else W.back(K, D.r); a = here(); continue; } const u = W.keys(e.slice(1));
-      for (let j = 0; j < e[0]; j++) { const was = D.r.g.top; at += MS; if (W.step(K, D.r, u, c.C, c.deep)) { a = here(); continue; } const top = D.r.g.top; if (top > was) { D.odo += top - was; const lap = Math.floor(top / L); if (lap > 0 && lap > Math.floor(was / L)) this.lap(D, c, at - (top - lap * L) / (top - was) * MS, lap, t, late); } if (++n % 5 === 0) { const q = here(); this.coins(D, K, a, q, t, got); a = q; if (c.limit && !D.fin && at >= c.limit) this.over(D, c); } }
+      for (let j = 0; j < e[0]; j++) { const was = D.r.g.top; at += MS; if (W.step(K, D.r, u, c.C, c.deep)) { a = here(); continue; } const top = D.r.g.top; if (top > was) { D.odo += top - was; const lap = Math.floor(top / L); if (lap > 0 && lap > Math.floor(was / L)) this.lap(D, c, at - (top - lap * L) / (top - was) * MS, lap, t, late); } const end = c.limit && !D.fin && at >= c.limit; if (++n % 5 === 0 || end) { const q = here(); this.coins(D, K, a, q, t, got); a = q; if (end) this.over(D, c); } }
     }
-    const q = here(); this.coins(D, K, a, q, t, got); if (c.limit && !D.fin && at >= c.limit) this.over(D, c); D.i += l.length; D.T = T; D.at = q.map(f2); D.yaw = f2(D.r.c.yaw); D.v = [f2(D.r.c.vx), D.r.c.air ? f2(D.r.c.vy) : 0, f2(D.r.c.vz)]; if (Math.hypot(q[0] - D.stay[0], q[1] - D.stay[1], q[2] - D.stay[2]) > 1) { D.stay = q; D.moved = t; }
+    const q = here(); this.coins(D, K, a, q, t, got); D.i += l.length; D.T = T; D.at = q.map(f2); D.yaw = f2(D.r.c.yaw); D.v = [f2(D.r.c.vx), D.r.c.air ? f2(D.r.c.vy) : 0, f2(D.r.c.vz)]; if (Math.hypot(q[0] - D.stay[0], q[1] - D.stay[1], q[2] - D.stay[2]) > 1) { D.stay = q; D.moved = t; }
     const w = b.e; return Array.isArray(w) && !(Math.hypot(w[0] - q[0], w[1] - q[1], w[2] - q[2]) < .1);
   }
   // the coins on a short piece of the way. A coin comes back after a while, but only for a car that has driven on since then.
