@@ -46,7 +46,7 @@ module.exports = async (test) => {
 
   // ---------- through the door: a world that the server before this one has saved, and a wave of newcomers ----------
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-far-')), port = 20000 + Math.floor(Math.random() * 2000); let srv = null, log = ''; const old = fs.readFileSync(path.join(__dirname, 'old-world.json')), MINE = new Set(JSON.parse(old).players.map((p) => p.id)); /* only the worlds of the players of the file: the characters of living/seed may be more or other ones now */ fs.writeFileSync(path.join(dir, 'world.json'), old);
-  const req = (u, b, from) => new Promise((ok, no) => { const r = http.request({ host: '127.0.0.1', port, path: u, method: b === undefined ? 'GET' : 'POST', localAddress: from }, (res) => { const l = []; res.on('data', (d) => l.push(d)); res.on('end', () => { const t = Buffer.concat(l).toString('utf8'); let j = null; try { j = JSON.parse(t); } catch (e) { void e; } ok({ s: res.statusCode, t, j }); }); }); r.on('error', no); r.end(b === undefined ? undefined : typeof b === 'string' ? b : JSON.stringify(b)); });
+  const req = (u, b, from, headers = {}) => new Promise((ok, no) => { const r = http.request({ host: '127.0.0.1', port, path: u, method: b === undefined ? 'GET' : 'POST', localAddress: from, headers }, (res) => { const l = []; res.on('data', (d) => l.push(d)); res.on('end', () => { const t = Buffer.concat(l).toString('utf8'); let j = null; try { j = JSON.parse(t); } catch (e) { void e; } ok({ s: res.statusCode, t, j }); }); }); r.on('error', no); r.end(b === undefined ? undefined : typeof b === 'string' ? b : JSON.stringify(b)); });
   const start = async () => { srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env: Object.assign({}, process.env, { PORT: String(port), DATA_DIR: dir, PUBLIC_URL: 'http://127.0.0.1:' + port }) }); srv.stdout.on('data', (d) => { log += d; }); srv.stderr.on('data', (d) => { log += d; }); for (let i = 0; i < 100; i++) { await sleep(100); try { if ((await req('/api/world/health')).s === 200) return; } catch (e) { void e; } } throw new Error('the server did not start: ' + log.slice(-600)); };
   // made-up players of the fixture: their keys open nothing but this test
   const ANNA = 'v1ZBrf1k62AdtHjn', BORIS = 'UOFymzeN5LzT2RqF', CLARA = 'n8mfI6ohdFwIplPM', saved = async () => { const t = Date.now(); while ((await req('/api/world/health')).j.save.at <= t) await sleep(200); };
@@ -64,6 +64,10 @@ module.exports = async (test) => {
   await test('a whole school behind one internet address comes in within an hour, and the first page says who may carry things off', async () => {
     const r = []; for (let i = 0; i < 60; i++) r.push(await req('/api/world/join', { name: 'Pupil ' + i }, '127.0.9.9')); assert.equal(r.filter((x) => x.s !== 200).length, 0, 'pupils were refused');
     assert.equal(require('../lands.js').DEF.take, 'all'); const t = fs.readFileSync(path.join(__dirname, '..', 'path.js'), 'utf8'); assert(/may be carried off by a visitor, unless you tell me to forbid it/.test(t) && !/Nobody else can delete or take away/.test(t));
+  });
+  await test('more than 200 new players an hour from one address are refused, a made-up address in a header does not help, and the next address is let in', async () => {
+    const from = '127.0.9.8', join = async (i, h) => (await req('/api/world/join', { name: 'Bot ' + i }, from, h)).s, l = []; for (let i = 0; i < 200; i += 20) l.push(...await Promise.all([...Array(20)].map((_, j) => join(i + j, { 'X-Real-IP': '9.9.' + i + '.' + j }))));
+    assert.equal(l.filter((s) => s !== 200).length, 0, 'refused too early'); assert.equal(await join(200, { 'X-Real-IP': '9.9.9.9' }), 429); assert.equal(await join(201), 429); assert.equal((await req('/api/world/join', { name: 'Neighbour' }, '127.0.9.7')).s, 200);
   });
   if (srv) srv.kill(); await sleep(300); fs.rmSync(dir, { recursive: true, force: true }); return log;
 };
