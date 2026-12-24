@@ -32,7 +32,7 @@ git clone https://github.com/AndriiShramko/shramko-million-moves && cd shramko-m
 cd living/server
 npm ci --ignore-scripts
 node test/run.js      # the tests
-node server.js        # an empty world of your own at http://localhost:8091/world/
+node server.js        # a world of your own, only with the characters of the game, at http://localhost:8091/world/
 ```
 
 Node.js 20 or newer. More: [living/README.md](living/README.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
