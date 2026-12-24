@@ -320,5 +320,95 @@ function snake(b) {
   return { score: p.length - 1, n, best: SNAKE_BEST[n] || null };
 }
 
-const CHECKS = { labs, thomson, lennardJones, hpFold, enigma, kissing, hadamard, ramsey, tensor, sortNet, tournament, snake };
-module.exports = Object.assign({ CHECKS, machine, germanness, MESSAGES, HP, NL16 }, CHECKS);
+// ---------- 14 to 20: whole numbers only, exact. Large numbers come as strings and are counted with BigInt ----------
+const big = (v, d = 60) => (typeof v === 'number' && Number.isSafeInteger(v) ? BigInt(v) : typeof v === 'string' && v.length <= d + 1 && /^-?\d+$/.test(v) && v.replace('-', '').length <= d ? BigInt(v) : null);
+// the whole part of a square root: Newton from above, so it ends after a few dozen steps for numbers of a hundred digits
+function isqrt(n) { if (n < 2n) return n; let x = 1n << BigInt(Math.ceil(n.toString(2).length / 2)); for (;;) { const y = (x + n / x) >> 1n; if (y >= x) return x; x = y; } }
+const square = (n) => n >= 0n && isqrt(n) ** 2n === n, said = (n) => (n.toString().length > 40 ? `a number of ${n.toString().length} digits` : n.toString());
+
+// 14. Golomb ruler: marks on a ruler, every distance between two marks different. Shorter is better. Best known lengths from the table
+// of James B. Shearer (constructions of 1984); proven shortest only up to 28 marks.
+const GOLOMB_BEST = { 29: 623, 30: 680, 31: 747, 32: 784 };
+function golomb(b) {
+  const m = b && b.marks;
+  if (!isArr(m) || m.length < 3 || m.length > 200 || !m.every((v) => int(v, 0, 1e6))) return { error: 'marks: 3 to 200 whole numbers from 0 to 1000000.' };
+  const s = [...m].sort((x, y) => x - y), seen = new Set();
+  for (let i = 0; i < s.length; i++) for (let j = 0; j < i; j++) { const d = s[i] - s[j]; if (!d) return { error: `The mark ${s[i]} stands twice.` }; if (seen.has(d)) return { error: `The distance ${d} is measured twice, ${s[j]} to ${s[i]} is one of them.` }; seen.add(d); }
+  return { score: s[s.length - 1] - s[0], marks: s.length, best: GOLOMB_BEST[s.length] || null };
+}
+
+// 15. No three in line: points on an n by n grid, no three of them on one straight line in any direction. More is better, 2n is the most
+// there can be. Up to 80 every size reaches 2n but 75, 77 and 79, where the best known is 2n - 2 (catalogue of Thomas Prellberg, December 2026).
+const NOTHREE_BEST = { 75: 148, 77: 152, 79: 156 };
+function nothree(b) {
+  const n = b && b.n, p = b && b.points;
+  if (!int(n, 2, 100)) return { error: 'n is 2 to 100.' };
+  if (!isArr(p) || p.length < 1 || p.length > 2 * n || !p.every((q) => isArr(q) && q.length === 2 && int(q[0], 0, n - 1) && int(q[1], 0, n - 1))) return { error: `points: 1 to ${2 * n} pairs [x, y] of whole numbers from 0 to ${n - 1}.` };
+  const g = (a, c) => { a = Math.abs(a); c = Math.abs(c); while (c) [a, c] = [c, a % c]; return a; };
+  for (let i = 0; i < p.length; i++) {
+    const seen = new Map();
+    for (let j = 0; j < p.length; j++) {
+      if (i === j) continue; let dx = p[j][0] - p[i][0], dy = p[j][1] - p[i][1]; if (!dx && !dy) return { error: `The point [${p[i]}] stands twice.` };
+      const k = g(dx, dy); dx /= k; dy /= k; if (dx < 0 || (!dx && dy < 0)) { dx = -dx; dy = -dy; } const key = dx * 1000 + dy;
+      if (seen.has(key)) return { error: `[${p[i]}], [${p[seen.get(key)]}] and [${p[j]}] lie on one line.` }; seen.set(key, j);
+    }
+  }
+  return { score: p.length, n, best: NOTHREE_BEST[n] || null };
+}
+
+// 16. Magic square of squares: 3 by 3 different whole numbers, every row, column and both diagonals with the same sum. The score is how
+// many of the nine are squares: 7 is the best known (Andrew Bremner, 1999), 9 would answer a question that is open since 1984.
+function squares(b) {
+  const s = b && b.square;
+  if (!isArr(s) || s.length !== 3 || !s.every((r) => isArr(r) && r.length === 3)) return { error: 'square: three rows of three whole numbers.' };
+  const v = s.flat().map((x) => big(x, 40)); if (v.some((x) => x === null || x < 1n)) return { error: 'Only whole numbers above 0, at most 40 digits, large ones as strings.' };
+  if (new Set(v.map(String)).size !== 9) return { error: 'All nine numbers must be different.' };
+  const L = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]], NAME = ['row 1', 'row 2', 'row 3', 'column 1', 'column 2', 'column 3', 'the diagonal from the top left', 'the diagonal from the top right'], sum = (l) => l.reduce((t, i) => t + v[i], 0n), m = sum(L[0]);
+  for (let i = 1; i < L.length; i++) if (sum(L[i]) !== m) return { error: `Not magic: ${NAME[i]} sums to ${said(sum(L[i]))}, row 1 to ${said(m)}.` };
+  return { score: v.filter(square).length, sum: m.toString() };
+}
+
+// 17. Sums of three cubes: x^3 + y^3 + z^3 = n. Below 1000 nobody on Earth has found x, y, z for 114, 390, 627, 633, 732, 921 and 975.
+function cubes(b) {
+  const n = big(b && b.n, 4), x = big(b && b.x), y = big(b && b.y), z = big(b && b.z);
+  if (n === null || n < 1n || n > 1000n) return { error: 'n is 1 to 1000.' };
+  if (x === null || y === null || z === null) return { error: 'x, y and z: whole numbers of at most 60 digits, negative allowed, large ones as strings.' };
+  const s = x ** 3n + y ** 3n + z ** 3n; if (s !== n) return { error: `x^3 + y^3 + z^3 is ${said(s)}, not ${n}.` };
+  return { score: 1, n: Number(n) };
+}
+
+// 18. Equal sums of two like powers: a^k + b^k = c^k + d^k with two different pairs. For k = 4 Euler found 59, 158, 133, 134; for k = 5 nobody
+// on Earth has found one. powers(4) is there for the tests.
+function powers(k) {
+  const K = BigInt(k);
+  return (b) => {
+    const a = ['a', 'b', 'c', 'd'].map((x) => big(b && b[x], 40)); if (a.some((x) => x === null || x < 1n)) return { error: 'a, b, c, d: whole numbers above 0, at most 40 digits, large ones as strings.' };
+    const [p, q, r, s] = a; if ((p === r && q === s) || (p === s && q === r)) return { error: 'The pair c, d must be another pair than a, b.' };
+    const L = p ** K + q ** K, R = r ** K + s ** K; if (L !== R) return { error: `a^${k} + b^${k} is ${said(L)}, c^${k} + d^${k} is ${said(R)}: they differ by ${said(L > R ? L - R : R - L)}.` };
+    return { score: 1, k };
+  };
+}
+const fifth = powers(5);
+
+// 19. The perfect cuboid: a box with whole edges a, b, c whose three face diagonals and the long diagonal through it are whole too. Nobody has
+// found one; computer searches say that its smallest edge would be longer than 5 * 10^11.
+function cuboid(b) {
+  const e = ['a', 'b', 'c'].map((x) => big(b && b[x], 40)); if (e.some((x) => x === null || x < 1n)) return { error: 'a, b, c: whole numbers above 0, at most 40 digits, large ones as strings.' };
+  const [a, c, d] = e.map((x) => x * x);
+  for (const [w, v] of [['the face diagonal of a and b', a + c], ['the face diagonal of b and c', c + d], ['the face diagonal of a and c', a + d], ['the long diagonal', a + c + d]]) if (!square(v)) return { error: `${w[0].toUpperCase() + w.slice(1)} is not whole: its square, ${said(v)}, is not a square number.` };
+  return { score: 1 };
+}
+
+// 20. Costas array: n dots, one in each row and each column, and no two pairs of dots with the same step between them. Known for every n
+// below 32; for 32 and 33 nobody knows whether one exists.
+function costas(b) {
+  const n = b && b.n, p = b && b.rows;
+  if (!int(n, 3, 40)) return { error: 'n is 3 to 40.' };
+  if (!isArr(p) || p.length !== n || !p.every((v) => int(v, 1, n)) || new Set(p).size !== n) return { error: `rows: the numbers 1 to ${n}, each once; rows[i] is the row of the dot in column i + 1.` };
+  const seen = new Map();
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const key = (j - i) * 100 + (p[j] - p[i]); if (seen.has(key)) { const [a, c] = seen.get(key); return { error: `The dots of columns ${a + 1} and ${c + 1} make the same step as those of columns ${i + 1} and ${j + 1}.` }; } seen.set(key, [i, j]); }
+  return { score: 1, n };
+}
+
+const CHECKS = { labs, thomson, lennardJones, hpFold, enigma, kissing, hadamard, ramsey, tensor, sortNet, tournament, snake, golomb, nothree, squares, cubes, fifth, cuboid, costas };
+module.exports = Object.assign({ CHECKS, machine, germanness, MESSAGES, HP, NL16, powers }, CHECKS);
