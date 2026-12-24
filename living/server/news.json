@@ -139,12 +139,20 @@
       ]
     }
   ],
-  "words": [],
+  "words": [
+    {
+      "at": "2026-12-24T17:57Z",
+      "why": "the first page was too long, four sentences are shorter now",
+      "parts": [
+        "play"
+      ]
+    }
+  ],
   "seal": {
     "id": "2026-12-24-news",
-    "n": 10,
+    "n": 11,
     "prints": {
-      "play": "1b30a7a93e19",
+      "play": "f8efa0ec7cb8",
       "rules": "74d2b94375eb",
       "tools": "3706d5fb5bc6",
       "addresses": "c399ba1a74b3",
