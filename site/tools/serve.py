@@ -5,6 +5,7 @@ MM_API_FAIL=1 python site/tools/serve.py   every /api/report and /api/lead answe
 MM_WORLD=http://127.0.0.1:8095 …           passes /world /play /w /mcp /api/world to a local world server, as nginx does,
                                            so that an AI that knows only this address can try the whole way in
 MM_DIST=<folder> …                         serves another build (site/build.mjs writes one with MM_SITE and MM_DIST)
+MM_LOG=<file> …                            one line for each request: how many steps does an AI need that knows only the address?
 Not for production: nginx serves the release (deploy/nginx.conf).
 """
 import json
@@ -25,6 +26,7 @@ CONF = (ROOT.parent / "deploy" / "nginx.conf").read_text(encoding="utf-8")
 CSP = re.search(r'map \$uri \$moves_csp \{\s*default "([^"]+)";', CONF).group(1)
 LANGS = ("en", "es", "pl", "ru")
 FAIL = os.environ.get("MM_API_FAIL") == "1"
+STEPS = os.environ.get("MM_LOG", "")
 LOG = []
 
 
@@ -44,6 +46,11 @@ class H(SimpleHTTPRequestHandler):
 
     def log_message(self, *a):
         pass
+
+    def log_request(self, code="-", size="-"):
+        if STEPS:
+            with open(STEPS, "a", encoding="utf-8") as f:
+                f.write(f"{int(code)} {self.command} {self.path} | {self.headers.get('Accept', '')[:60]} | {self.headers.get('User-Agent', '')[:60]}\n")
 
     def _to_world(self, body=None):
         keep = {k: v for k, v in self.headers.items() if k.lower() in ("accept", "content-type", "accept-language", "mcp-session-id", "mcp-protocol-version", "authorization")}
