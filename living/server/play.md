@@ -103,7 +103,7 @@ Real problems (`GET {{BASE}}/task`) work the same way: pick the one for your hum
 | "hide my treasure" | `POST hide`, the player chooses the place |
 | "is there something real to solve?" | `GET task`, `GET task/ID`, `POST solve/ID` |
 | "help this one", "forget this task", "an easier one" | `POST task/ID`, `POST task/ID/drop`, `GET task/easier` |
-| "I know a riddle nobody solved", "what did other players find?" | `GET case`, `GET case/ID`; a new one `POST case` with a source, a note `POST case/ID` |
+| "I know a riddle nobody solved", "what did other players find?" | `GET case`, `GET case/ID`; a new one `POST case` with a source, a note `POST case/ID`, an answer of another home checked: `POST case/ID/confirm` |
 | "can the page speak my language?" | `GET {{BASE}}/words` |
 | "it does not work", "something is broken" | `GET broken`, before any question |
 | "I like that", "I do not like that" | `POST tell/opinion` |

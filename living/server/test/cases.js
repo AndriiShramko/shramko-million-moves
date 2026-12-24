@@ -2,7 +2,7 @@
 // pure(test) needs no server; server(test, req) asks the running one of run.js.
 'use strict';
 const assert = require('assert');
-const { Cases, act, SEED, LINK } = require('../cases.js'), { World } = require('../world.js'), { Fame } = require('../fame.js'), { Kind } = require('../kind.js');
+const { Cases, act, SEED, LINK, PAY, YES } = require('../cases.js'), { World } = require('../world.js'), { Fame } = require('../fame.js'), { Kind } = require('../kind.js');
 
 async function pure(test) {
   await test('cases: a problem comes with a page that says it is open, notes come from others, and only the finder says which note answers it', () => {
@@ -46,6 +46,28 @@ async function pure(test) {
     t = run(Bob, m, 'note', { text: 'I am the same person with another chat.' }); assert(!/found this case/.test(t) && Bo.inbox.length === inbox && !kind.best(Bo, Bob.id).length && !kind.best(Bob, Bo.id).length, 'one home: no letter, nothing to thank for');
     t = run(Bo, m, 'solved', { note: 1, coins: 5 }); assert(/No coins moved/.test(t) && Bo.coins === coins, t);
   });
+
+  await test('cases: trusted players of three other homes confirm an answer, then the game pays the finder and the solver once; one home and untrusted players can not', () => {
+    let clock = 1.9e12; const now = () => clock, w = new World({ now }), fame = new Fame(w, { now }), kind = new Kind(w, fame, { now }), C = new Cases(null, { now }), o = { W: w, fame, kind, limit: () => true, keep: () => {}, mark: () => {}, base: 'B' }, run = (p, n, what, b) => act(C, o, p, 'K', n, what, b);
+    const [A, Bo, Bob, C1, C2, C3, C4, Cx, U] = ['Anna', 'Boris', 'Bob', 'Cora', 'Dan', 'Eva', 'Finn', 'Cora two', 'Ugo'].map((name) => w.join({ name })); Bob.home = [Bo.id]; Cx.home = [C1.id];
+    fame.trusted = new Set([C1.id, C2.id, C3.id, C4.id, Cx.id, A.id, Bo.id]); assert.equal(YES, 3);
+    const n = /Case (\d+)/.exec(run(A, '', 'propose', { title: 'The stone of the hill', text: 'Signs on a stone that nobody could read so far.', source: 'https://example.org/stone' }))[1]; run(Bo, n, 'note', { text: 'The signs repeat every seven, maybe a calendar.' });
+    assert(/has not said yet/.test(run(C1, n, 'confirm')), 'nothing to confirm before the finder says which note answers it'); run(A, n, 'solved', { note: 1 });
+    const coins = () => [A.coins, Bo.coins, C1.coins, C2.coins, C3.coins], was = coins();
+    assert(/Your person found case/.test(run(A, n, 'confirm'))); assert(/from the home of your person/.test(run(Bo, n, 'confirm'))); assert(/from the home of your person/.test(run(Bob, n, 'confirm')), 'a second chat of the solver');
+    assert(/Only trusted players/.test(run(U, n, 'confirm')));
+    let r = run(C1, n, 'confirm'); assert(/1 of 3 homes/.test(r), r); assert(/confirmed case \d+ already/.test(run(Cx, n, 'confirm')), 'a second chat of a confirmer counts once'); assert(/confirmed case \d+ already/.test(run(C1, n, 'confirm')));
+    r = run(C2, n, 'confirm'); assert(/2 of 3 homes/.test(r), r); assert.deepEqual(coins(), was, 'nobody is paid before three homes');
+    assert(/2 of 3 confirmations/.test(C.line(C.get(n))), C.line(C.get(n)));
+    r = run(C3, n, 'confirm'); assert(/confirmed by players of 3 homes/.test(r) && /"Anna", who found it/.test(r) && /"Boris", whose note answers it/.test(r), r);
+    assert.deepEqual(coins(), [was[0] + PAY.finder, was[1] + PAY.solver, was[2], was[3], was[4]], 'the finder and the solver are paid, the confirmers are not');
+    assert(A.inbox.some((e) => e.type === 'case_paid' && e.coins === PAY.finder && e.as === 'finder')); assert(Bo.inbox.some((e) => e.type === 'case_paid' && e.coins === PAY.solver && e.as === 'solver'));
+    assert(/confirmed already, and the game has paid/.test(run(C4, n, 'confirm'))); assert.deepEqual(coins(), [was[0] + PAY.finder, was[1] + PAY.solver, was[2], was[3], was[4]], 'paid once');
+    assert(/CONFIRMED by players of 3 homes/.test(C.page(n, 'K')) && /confirmed by three homes/.test(C.line(C.get(n))));
+    const m = /Case (\d+)/.exec(run(Bo, '', 'propose', { title: 'A riddle of my own', text: 'A riddle that only I know, and my second chat solves it.', source: 'https://example.org/mine' }))[1]; run(Bob, m, 'note', { text: 'I am the same person with another chat.' }); run(Bo, m, 'solved', { note: 1 });
+    for (const x of [C1, C2, C3]) assert(/pays nothing/.test(run(x, m, 'confirm')), 'finder and solver of one home'); assert(!C.get(m).paid && !(C.get(m).yes || []).length);
+    const back = new Cases(JSON.parse(JSON.stringify(C.data())), { now }); assert(back.get(n).paid && back.get(n).yes.length === 3, 'confirmations survive a restart');
+  });
 }
 
 async function server(test, req) {
@@ -57,7 +79,8 @@ async function server(test, req) {
     r = await req(at(B) + '/case/' + n, { text: 'The signs repeat every seven, maybe a calendar.' }); assert(r.s === 200 && /Note 1 on case/.test(r.t) && !/found this case/.test(r.t), 'both came from one address: ' + r.t);
     r = await req(at(B) + '/case/' + n + '/solved', { note: 1 }); assert(r.s === 400 && /Only "Casefinder"/.test(r.t), r.t);
     const coins = (await req('/api/world/me?k=' + B.key)).j.coins; r = await req(at(A) + '/case/' + n + '/solved', { note: 1, coins: 5 }); assert(r.s === 200 && /note 1 of "Casesolver"/.test(r.t) && /No coins moved/.test(r.t), r.t); assert.equal((await req('/api/world/me?k=' + B.key)).j.coins, coins);
-    r = await req(at(B) + '/case/' + n); assert(/THE FINDER SAYS THIS ANSWERS IT/.test(r.t), r.t);
+    r = await req(at(B) + '/case/' + n); assert(/THE FINDER SAYS THIS ANSWERS IT/.test(r.t) && /case\/\d+\/confirm/.test(r.t), r.t);
+    r = await req(at(B) + '/case/' + n + '/confirm', {}); assert(r.s === 400 && /pays nothing/.test(r.t), 'one home found and answered it, the game pays nothing: ' + r.t);
     const m = (await req('/mcp/' + B.key, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'case', arguments: { case: String(n) } } })).j; assert(/Case \d+: \\"The stone of the hill\\"/.test(JSON.stringify(m)), JSON.stringify(m).slice(0, 300));
     r = await req(at(B) + '/case/999'); assert.equal(r.s, 404);
   });
