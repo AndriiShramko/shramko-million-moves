@@ -54,7 +54,7 @@ function link(s) {
   let u = null; try { u = new URL(String(s || '').trim()); } catch (e) { return { error: `${q(text(s, 60))} is no address. A link begins with https://.` }; }
   if (u.protocol !== 'https:') return { error: 'Only links that begin with https:// can stand here.' };
   if (u.username || u.password || u.port || !/\.[a-z][a-z0-9-]*$/i.test(u.hostname) || u.href.length > 300) return { error: 'This link hides something (a name, a number instead of a name, a port, or it is very long). Give the plain address of the page.' };
-  if (/\/(w|mcp)\/[A-Za-z0-9]{8,40}\b|#in=/.test(u.href)) return { error: 'This link holds the key of a player. Never give it to anybody.' };
+  if (/\/(w|mcp|play)\/[A-Za-z0-9]{8,40}\b|#in=/.test(u.href)) return { error: 'This link holds the key of a player. Never give it to anybody.' };
   return { host: u.hostname, url: u.href.replace(/['"`<>\\]/g, encodeURIComponent) };
 }
 // plain words of a player: links go out into the list, signs of mathematics that look like markup become words

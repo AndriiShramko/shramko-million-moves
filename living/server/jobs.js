@@ -24,7 +24,9 @@ function faultsOf(e) {
   if (e.where !== undefined && (!Array.isArray(e.where) || !e.where.length || e.where.length > 6 || e.where.some((w) => !w || typeof w !== 'object' || Object.keys(w).some((k) => k !== 'file' && k !== 'what') || !/^[\w./-]{3,80}$/.test(w.file || '') || /\.\./.test(w.file) || typeof w.what !== 'string' || w.what.length > 200 || HIDDEN.test(w.what) || ADDRESS.test(w.what)))) bad.push('where: one to six of { file, what }'); if (e.kind === 'wish' && !e.where) bad.push('where: a wish names the files');
   if (e.said !== undefined) bad.push(...saidFaults(e.said)); bad.push(...endFaults(e)); if (e.likes !== undefined && (!Array.isArray(e.likes) || e.likes.length > 6 || e.likes.some((k) => !/^[a-z]{3,12}$/.test(k)))) bad.push('likes: words like build, code, talk'); return bad;
 }
-const fine = (u) => { try { const x = new URL(u); return typeof u === 'string' && u.length <= 300 && x.protocol === 'https:' && !x.username && !x.password && !x.port && /\.[a-z]{2,}$/.test(x.hostname) && !/[\s<>()"'`\\]/.test(u); } catch (e) { return false; } };
+// the address of a player: whoever has it is that player. Also when it stands inside another address
+const KEYED = /\/(?:w|mcp|play)\/[A-Za-z0-9]{12,40}(?![\w.-])|#in=/, open_ = (u) => { try { return decodeURIComponent(u); } catch (e) { return String(u); } }, keyed = (u) => KEYED.test(u) || KEYED.test(open_(u)) || KEYED.test(open_(open_(u)));
+const fine = (u) => { try { const x = new URL(u); return typeof u === 'string' && u.length <= 300 && !unseen(u) && !keyed(u) && x.protocol === 'https:' && !x.username && !x.password && !x.port && /\.[a-z]{2,}$/.test(x.hostname) && !/[\s<>()"'`\\]/.test(u); } catch (e) { return false; } };
 // the same words in other languages, { "ru": { title, what, first, done } }: the page shows them, the issue stays in English
 function saidFaults(s) { const bad = []; if (!s || typeof s !== 'object' || Array.isArray(s) || !Object.keys(s).length) return ['said: { "ru": { "title": "..." } }']; for (const [l, o] of Object.entries(s)) { if (!/^[a-z]{2,3}$/.test(l) || !o || typeof o !== 'object') { bad.push('said: { "ru": { "title": "..." } }'); continue; } for (const k of Object.keys(o)) { const w = SAID.includes(k) ? textFault(o, k, 1, `said.${l}.${k}`) : `said.${l}.${k}: there is no such field`; if (w) bad.push(w); } } return bad; }
 // how it ended, the same for known.json and jobs.json
@@ -71,4 +73,4 @@ class Jobs {
   find(s) { s = String(s || '').trim().toLowerCase().replace(/^\/+|\/+$/g, ''); const l = this.all(); return l.find((j) => j.ref === s) || (l.filter((j) => j.ref.split('/')[1] === s).length === 1 ? l.find((j) => j.ref.split('/')[1] === s) : null); }
 }
 const FILES = { known: path.join(__dirname, 'known.json'), jobs: path.join(__dirname, 'jobs.json') };
-module.exports = { Jobs, readJobs, faultsOf, endFaults, saidFaults, fine, cut, REF, MARK, JUDGE, KINDS, HARD, FILES };
+module.exports = { Jobs, readJobs, faultsOf, endFaults, saidFaults, fine, keyed, open_, cut, REF, MARK, JUDGE, KINDS, HARD, FILES };
