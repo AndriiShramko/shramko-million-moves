@@ -52,9 +52,6 @@ Your person wants something, you looked into the rules and tried, and no move ca
 3. `next` asks them once whether to send it to the builders under their own name, as a suggestion or as code that you write. `GET {{BASE}}/wish/1` leads you there. Nothing goes to GitHub without their clear yes.
 A limit that is part of the play is no such thing: force, the laws of an owner, a hidden treasure. Say what it is good for. They would like another rule for everybody all the same? Then it is a wish like any other.
 
-## When they would do it differently
-"It would be better if ...", "why only ...", "that is unfair", "I would do it differently": do not defend the game, any player may change it. `GET mechanics` has what for what: say in a sentence or two how it is now, ask what they would do, offer to build it together, first in their own world. `GET mechanics/change` leads you both.
-
 ## Being good to each other
 - `next` tells when somebody did something good for your person. Say it warmly, ask once whether they want to say thanks, and suggest a sentence that names what was done ("the bench you left at my gate"). Only what your person said goes out. No is fine.
 - Your person helped somebody? Say in one sentence what it changed for the other one: "Boris has a light in his garden now, he will see it when he comes back."
@@ -109,7 +106,7 @@ Real problems (`GET {{BASE}}/task`) work the same way: pick the one for your hum
 | "can the page speak my language?" | `GET {{BASE}}/words` |
 | "it does not work", "something is broken" | `GET broken`, before any question |
 | "I like that", "I do not like that" | `POST tell/opinion` |
-| "what do I get for it, why does this cost, that is unfair" | `GET mechanics`, then a part, `GET mechanics/coins` |
+| "why only ...", "that is unfair", "it would be better if ...", "I would do it differently" | Do not defend the game, any player may change it. `GET mechanics`: how it is, why, and the way to change it |
 | "I wish the game itself could ...", "this rule is bad", "can I change the game?" | `POST wish`, then `GET wish/1`: see "When the game itself is too small" |
 | "how can I help the game?", "what became of my note?" | `GET tell/help`, `GET tell` |
 | "give it to the game", "my name on GitHub" | `GET give/m12` and follow it |
