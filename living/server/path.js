@@ -74,7 +74,10 @@ class Path {
   // kind in the same session, unless it is fresh news. Seen three times among the others, it rests too. The person did not hear it? next?again=1
   heard(p, s, c) { const o = (p.offer || {})[s.id], now = this.now(); if (!o) return false; if (o.n >= 3) { if (now - o.at < 7 * DAY) return true; o.n = 0; } if (!o.k) return false; return o.k === String(s.key ? s.key(c) : s.id) ? !!s.once || now - o.said < 7 * DAY : o.s === (p.sess || 1) && !s.fresh; }
   // may the question about the open code be asked now
-  gives(p, c) { const a = p.ask || {}, now = this.now(); return this.askOn && !!c.give && !Ideas.lately(p, now) && !p.guest && !c.gave && !a.never && !a.yes && (a.n || 0) < 3 && !(a.n && now - a.at < (a.n === 1 ? 7 : 30) * DAY); }
+  // the answer to their first wish told them that the game is open (tell.js, openAt 1). That is enough for now: next is silent about it until
+  // it was read once and another wish of theirs is finished after that, a day at most
+  hush(p) { const t = p.openAt, now = this.now(); return !!t && (t === 1 || (now - t < DAY && !this.moves(p).some((m) => m.at > t))); }
+  gives(p, c) { const a = p.ask || {}, now = this.now(); return this.askOn && !this.hush(p) && !!c.give && !Ideas.lately(p, now) && !p.guest && !c.gave && !a.never && !a.yes && (a.n || 0) < 3 && !(a.n && now - a.at < (a.n === 1 ? 7 : 30) * DAY); }
   // how much of the game look shows: 0 own land, 1 own things, 2 people, 3 treasures and force, 4 real tasks
   stage(p) { const n = this.moves(p).length, T = p.treasure || {}; if (n >= 5 || (n >= 3 && (p.sess || 1) >= 2)) return 4; if (n >= 3 || T.state === 'hidden' || (p.sought || 0) > 0) return 3; return n >= 2 || (p.out || 0) > 0 ? 2 : n ? 1 : 0; }
   // the leading like comes first, but only after some deeds; before that the usual order
@@ -111,13 +114,14 @@ class Path {
     const bad = this.theirs(p), mine = this.moves(p).filter((m) => !m.in && !m.err && !bad(m)), dear = mine.filter((m) => (m.rev || 1) >= 4).sort((a, b) => b.rev - a.rev)[0]; if (dear) out.push({ kind: 'crafted', m: dear.id, text: `You came back to ${name(dear.name)} ${dear.rev - 1} times until it was right.` }); out.sort((a, b) => (rank[b.kind] || 0) - (rank[a.kind] || 0)); const e = out[0]; if (!e) return null; const m = mine.find((k) => k.id === e.m) || dear || mine[mine.length - 1]; return m ? Object.assign({}, e, { m: m.id, name: m.name }) : null;
   }
   asks(p) {
-    const a = p.ask || {}, now = this.now(); if (!this.askOn || p.guest || p.npc || p.given || p.github || Ideas.lately(p, now) || a.never || (a.n || 0) >= 3 || (p.calls || 0) < 3) return null; if (a.yes) return !a.stuck && now - a.yes > DAY ? { stuck: 1 } : null; if (a.n && now - a.at < (a.n === 1 ? 7 : 30) * DAY) return null; if (this.moves(p).length < 3 || (p.mins || 0) < 20) return null; return this.proud(p);
+    const a = p.ask || {}, now = this.now(); if (!this.askOn || p.guest || p.npc || p.given || p.github || this.hush(p) || Ideas.lately(p, now) || a.never || (a.n || 0) >= 3 || (p.calls || 0) < 3) return null; if (a.yes) return !a.stuck && now - a.yes > DAY ? { stuck: 1 } : null; if (a.n && now - a.at < (a.n === 1 ? 7 : 30) * DAY) return null; if (this.moves(p).length < 3 || (p.mins || 0) < 20) return null; return this.proud(p);
   }
   asked(p, answer) { const a = p.ask = p.ask || {}, now = this.now(); if (answer === 'yes') a.yes = now; else if (answer === 'never') a.never = 1; else if (answer === 'later') { a.at = now; a.n = Math.max(a.n || 0, 1); delete a.yes; } return a; }
 
   // the page the chat reads: news, then one thing to offer
   page(p, key, again) {
     if (again && p.said === 'give' && p.ask && p.ask.n) { p.ask.n--; p.ask.at = 0; } const base = `${this.base}/w/${key}`, { c, l } = this.due(p), news = this.news(p), out = ['# What to say next. This page is for you, the chat: never read it out, take one thing from it and say it in your own words, in the language of your human.']; if (news.length) out.push('', 'WHILE THEY WERE AWAY (start with the first line):', ...news.map((s) => '- ' + s)); p.left = this.now();
+    if (p.openAt === 1) p.openAt = this.now();
     const K = this.kind, hard = K && K.pressed(p); if (hard) { out.push('', 'TELL THEM THIS, before anything else:', '- ' + hard); return out.join('\n'); }
     const good = K && K.offer(p); if (good) { out.push('', 'ASK THIS NOW, once, and nothing else in this message:', `- ${name(good.who)} ${good.did}. Tell your person, ask whether they want to say thanks, and suggest one sentence that names what was done.`, `  how (for you): yes: do [{"thank":{"to":"${good.to}","text":"their words"}}]. No, or no answer: leave it, it is not asked again. Never send thanks that your person did not say.`); return out.join('\n'); }
     // an answer of theirs was counted: what they achieved, and one offer. Nothing else in this message
@@ -126,7 +130,7 @@ class Path {
     if (!c.n && !c.last && NAME.due(c) && !this.heard(p, NAME, c)) { const o = (p.offer = p.offer || {}).name = (p.offer || {}).name || { n: 0 }; o.n++; o.k = 'name'; o.at = o.said = this.now(); o.s = p.sess || 1; p.said = 'name'; out.push('', 'NEXT STEP, ask this now, once:', `- "${NAME.say(c)}"`, `  how (for you): ${NAME.help(c, base)}`); return out.join('\n'); }
     // something they wanted and the game can not do yet: asked once, and then a day without the other question about GitHub
     if (again && p.said === 'idea') { const l = (p.ideas || []).filter((i) => i.asked).sort((x, y) => y.asked - x.asked)[0]; if (l) l.asked = 0; }
-    const idea = this.askOn && !p.guest ? Ideas.waiting(p, this.now()) : null; if (idea) {
+    const idea = this.askOn && !p.guest && !this.hush(p) ? Ideas.waiting(p, this.now()) : null; if (idea) {
       idea.asked = this.now(); p.said = 'idea'; out.push('', `${c.n || c.last ? 'FIRST say what stands there now instead. THEN ASK' : 'ASK'} THIS, once, and offer nothing else in this message:`, `- "There was one thing the game cannot do yet: ${name(idea.title)}. The code of this game is open, and the people who play it make it better. I wrote your idea down. Would you like to send it to the builders under your own name? It goes through GitHub, a free site where such code lives, and takes a few minutes; if you have no account there yet, you make one, it is free."`,
         `  how (for you): say the title in their own words and language. A clear yes: GET ${base}/wish/${idea.n} and follow it. "Ok, you decide" is not a yes to publishing. No, later or no answer: say that it stays written down, and do not ask about it again. "Stop asking": POST ${base}/give with the body never. If you know or feel that your person is under 13, do not ask: send never, without a reason.`); return out.join('\n');
     }
