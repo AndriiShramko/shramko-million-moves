@@ -32,10 +32,10 @@ const TASKS = {
     world: 'The Cellar under the Brewery', who: 'Cooper Bartek', field: 'maths', fits: 'maths, puzzles, packing, warehouses, logistics, programming', quick: 1, judge: 'number',
     title: 'The smallest cellar', first: 'Write a short program that places 37 barrels in the smallest square, run it for two or three minutes, and tell your person in one sentence how close it came to the best in the world.', person: 'Chooses how many barrels to try, says whether to send the answer or let it search longer. No maths needed.', check: (b) => cellar(Math.floor(num(b.n, 0)), b.points), size: (b) => Math.floor(num(b.n, 0)), start: rows, show: 37, better: 'more', unit: 'radius of one barrel when the side of the cellar is 1; bigger is better',
     asks: 'I have round barrels and dig a square cellar for them. It must be as small as it can be, digging is hard. How do I place them?',
-    truth: 'This is circle packing in a square, an open problem of mathematics: for these numbers of barrels nobody has proven the best way. The numbers to beat are the best ones known in the world, from the table of Eckard Specht.',
-    short: 'how to pack equal circles into the smallest square; for these numbers nobody has proven the best way',
-    source: 'http://www.packomania.com/csq/ (read on 2026-12-17, last update there 30-Nov-2026)',
-    sizes: { 31: .089338333351, 37: .082089766429, 50: .071377103865, 61: .064666268906, 68: .062520077998, 100: .051401071774, 150: .042145465901 }, // only sizes that the table does not mark as proven
+    truth: 'This is circle packing in a square, an open problem of mathematics: for 31 barrels a computer has proven in 2021 that no better way exists (M. C. Markot), for the other numbers here nobody has proven the best way. The numbers to beat are the best ones known in the world, from the table of Eckard Specht.',
+    short: 'how to pack equal circles into the smallest square; proven for 31, and from 37 on nobody has proven the best way',
+    source: 'http://www.packomania.com/csq/ (read on 2026-12-17, last update there 30-Nov-2026) ; 31 is proven: M. C. Markot, Journal of Global Optimization 81 (2021), https://doi.org/10.1007/s10898-021-01086-z',
+    proven: ['31'], sizes: { 31: .089338333351, 37: .082089766429, 50: .071377103865, 61: .064666268906, 68: .062520077998, 100: .051401071774, 150: .042145465901 },
     how: 'Body: {"n":37,"points":[[x,y], ... 37 middles of barrels]} in any scale. Write a small program and run it on the player\'s computer: many random starts, push the closest pairs apart, then polish the best one with smaller and smaller steps. Two or three minutes are enough for a good first answer; longer runs get closer to the best in the world.',
   },
   labs: {
