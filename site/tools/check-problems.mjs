@@ -1,14 +1,16 @@
 // Problems of people on the page, the way a person meets them: the board, the card, the list "Who needs help", the link for a friend, on a phone
-// and on a wide screen. node site/tools/check-problems.mjs [folder for pictures]   It starts a world of its own on port 8103 (PORT may name
+// and on a wide screen. node site/tools/check-problems.mjs [folder for pictures]   It starts a world of its own on a free port (PORT may name
 // another one) and stops it. The problems and the players in here are made up.
 import { createRequire } from 'module';
 import { spawn } from 'child_process';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
+import net from 'net';
 import os from 'os';
 import path from 'path';
 const require = createRequire(import.meta.url), puppeteer = require('puppeteer-core'), here = path.dirname(fileURLToPath(import.meta.url)), server = path.join(here, '..', '..', 'living', 'server'), { Browser } = require(path.join(server, 'test', 'entry.js'));
-const PORT = Number(process.env.PORT || 8103), base = `http://localhost:${PORT}`, shots = process.argv[2] || '', dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-boards-')), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const free = () => new Promise((r) => { const s = net.createServer().listen(0, () => { const { port } = s.address(); s.close(() => r(port)); }); }); // two runs at the same time must never meet in one world
+const PORT = Number(process.env.PORT) || await free(), base = `http://localhost:${PORT}`, shots = process.argv[2] || '', dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-boards-')), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 if (shots) fs.mkdirSync(shots, { recursive: true });
 let log = ''; const srv = spawn(process.execPath, [path.join(server, 'server.js')], { env: { ...process.env, PORT: String(PORT), DATA_DIR: dir, PUBLIC_URL: base }, stdio: ['ignore', 'pipe', 'pipe'] }); srv.stdout.on('data', (d) => { log += d; }); srv.stderr.on('data', (d) => { log += d; });
 for (let i = 0; ; i++) { try { if ((await fetch(base + '/api/world/health')).ok) break; } catch { /* not yet */ } if (i > 100) throw new Error('the server did not start: ' + log.slice(-500)); await sleep(100); }

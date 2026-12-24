@@ -1,13 +1,15 @@
 // Coming back into the own world, the way a person does it, in real browsers with a made-up finger (the virtual authenticator of Chrome).
-// node site/tools/check-entry.mjs [folder for pictures]   It starts a world of its own on port 8101 (PORT may name another one) and stops it.
+// node site/tools/check-entry.mjs [folder for pictures]   It starts a world of its own on a free port (PORT may name another one) and stops it.
 import { createRequire } from 'module';
 import { spawn } from 'child_process';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
+import net from 'net';
 import os from 'os';
 import path from 'path';
 const require = createRequire(import.meta.url), puppeteer = require('puppeteer-core'), here = path.dirname(fileURLToPath(import.meta.url)), server = path.join(here, '..', '..', 'living', 'server');
-const PORT = Number(process.env.PORT || 8101), base = `http://localhost:${PORT}`, shots = process.argv[2] || '', dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-door-')), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const free = () => new Promise((r) => { const s = net.createServer().listen(0, () => { const { port } = s.address(); s.close(() => r(port)); }); }); // two runs at the same time must never meet in one world
+const PORT = Number(process.env.PORT) || await free(), base = `http://localhost:${PORT}`, shots = process.argv[2] || '', dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-door-')), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 if (shots) fs.mkdirSync(shots, { recursive: true });
 fs.copyFileSync(path.join(server, 'test', 'old-world.json'), path.join(dir, 'world.json')); const ANNA = 'v1ZBrf1k62AdtHjn', BORIS = 'UOFymzeN5LzT2RqF'; // made-up players of the fixture
 let log = ''; const srv = spawn(process.execPath, ['-r', path.join(server, 'test', 'clock.js'), path.join(server, 'server.js')], { env: { ...process.env, PORT: String(PORT), DATA_DIR: dir, PUBLIC_URL: base }, stdio: ['ignore', 'pipe', 'pipe', 'ipc'] }), later = (min) => new Promise((r) => { srv.once('message', r); srv.send({ clock: min * 6e4 }); }); srv.stdout.on('data', (d) => { log += d; }); srv.stderr.on('data', (d) => { log += d; });
