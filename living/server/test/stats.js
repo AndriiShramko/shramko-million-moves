@@ -52,6 +52,11 @@ module.exports.pure = async (test) => {
     const R = room(), p = R.join(), g = R.join({ guest: true }); R.s.born(p, 'link', 'Claude'); R.s.came('198.51.100.7', UA, {}, false, { ref: 'secret-site.example', utm: 'anna_smith' }); R.look(60, [p, '198.51.100.7'], [g, '203.0.113.9', PHONE]); R.s.keep(); const read = () => ['stats.json', 'stats-day.json'].map((f) => fs.readFileSync(path.join(R.dir, f), 'utf8')).join('\n');
     const bad = (t, more) => { for (const w of ['198.51', '203.0.113', 'Mozilla', 'Chrome', 'iPhone', 'Secret', 'secret', 'anna', R.s.salt, R.s.tag(g, '203.0.113.9', PHONE), g.id + '"', ...more]) assert(!t.includes(w), `"${w}" is on the disk`); }; bad(read(), []); R.idle(DAY); bad(read(), ['"' + p.id + '"']); assert.deepEqual(R.s.days.at(-1).from, { other: 1 });
   });
+  await test('stats: a crowd from one home stands beside its one home', () => {
+    const R = room(); const l = [1, 2, 3, 4].map((i) => [R.join({ guest: true }), '10.0.0.' + (i > 3 ? 9 : 1), i % 2 ? UA : PHONE]); R.look(60, ...l); let D = R.s.sum(); assert.equal(D.guests, 4); assert.equal(D.gh, 2, 'homes of the guests');
+    R.again(); D = R.s.sum(); assert.equal(D.guests, 4); assert.equal(D.gh, 2, 'after a new start'); R.again(); assert.equal(R.s.sum().gh, 2);
+    R.s.fame.roof = (p) => (p.home || [p.id])[0]; const a = R.join(); for (let i = 0; i < 5; i++) R.s.born(R.join({ home: [a.id] }), 'link', 'Claude'); R.s.born(R.join(), 'link', 'Claude'); D = R.s.sum(); assert.equal(D.born, 6); assert.equal(D.bh, 2, 'homes of the players');
+  });
   await test('stats: players of the keepers, players for tests and robots are not people who came', () => {
     const R = room(), A = R.join(), B = R.join(); R.own.add(A.id); R.test.add(B.id); for (const p of [A, B]) { R.s.born(p, 'link', 'Claude'); R.s.chat(p); } R.look(60, [A], [B], [R.join({ guest: true }), '1.1.1.1', 'Mozilla/5.0 (compatible; Googlebot/2.1)'], [R.join({ guest: true }), '1.1.1.2', 'curl/8.1'], [R.join({ guest: true }), '1.1.1.3', UA.replace('Chrome', 'HeadlessChrome')]);
     R.s.came('1.1.1.4', 'GPTBot/1.0', {}, false, {}); R.s.came('1.1.1.5', UA, { 'x-mm-test': '1' }, false, {}); R.s.came('1.1.1.6', UA, {}, true, {}); const D = R.s.sum(); for (const k of ['born', 'act', 'guests', 'came', 'look', 'a7', 'page', 'chat']) assert.equal(D[k], 0, k);
