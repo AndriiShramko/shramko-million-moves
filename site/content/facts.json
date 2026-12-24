@@ -22,8 +22,8 @@
     "people who want a first contribution to open source, written with their AI and sent from their own GitHub account"
   ],
   "can": [
-    { "id": "build", "text": "Build anything: a castle on a cloud, creatures with habits, games with their own rules, weather. Making is free, of any size and number, on 17 levels from the sky to deep under the ground.", "proof": [["living/server/play.md", "Everything here is free, any size and any number"], ["living/server/laws.js", "LEVELS: 8"]] },
-    { "id": "laws", "text": "Give the own world laws of its own: gravity, size, who may come in and what they may do.", "proof": [["living/server/rules.md", "laws"]] },
+    { "id": "build", "text": "Build anything: a castle on a cloud, creatures with habits, games with their own rules, weather. Making is free, big things too, on 17 levels from the sky to deep under the ground, up to 2,000 things for each player; only strength over others has a price in the game.", "proof": [["living/server/rules.md", "**Making is free.**"], ["living/server/laws.js", "LEVELS: 8"], ["living/server/laws.js", "MAX_PER_PLAYER: 2000"], ["living/server/rules.md", "**Force is the price of strength over others**"]] },
+    { "id": "laws", "text": "Give the own world laws of its own: who may build, fight and take things there, how big and how fast everybody is, the weather, the light, the music. Everybody may visit.", "proof": [["living/server/lands.js", "take: who("], ["living/server/lands.js", "feel: { speed: clamp("], ["living/server/lands.js", "weather: SKY"], ["living/server/rules.md", "what no law can forbid: to come"]] },
     { "id": "play", "text": "Play with others: hide a treasure and hunt for those of others, trade, visit, write letters, say thanks.", "proof": [["living/server/world.js", "hide("], ["living/server/server.js", "o.thank"]] },
     { "id": "fly", "text": "Fly a drone over the whole world on the page itself, with keyboard, fingers, gamepad or the radio of a real drone, alone or with friends by a link. Collect coins, race through tracks that players built; the ten best laps of each track are kept.", "proof": [["living/server/fly.js", "TOP = 10"], ["living/client/lang/en.json", "Radio by USB cable"], ["living/client/fly.js", "/world/?fly=code"]] },
     { "id": "help", "text": "Bring a real problem from the street, school, work or science, or take one small step on a problem somebody else brought. A result counts when another person has tried it.", "proof": [["living/server/problems.js", ""], ["living/server/server.js", "name: 'problem'"]] },
@@ -36,6 +36,14 @@
     "The code of players runs only in a closed cage on the server of the game: it reads no files, opens no network and touches nobody's computer.",
     "The game never asks for passwords, payments or files.",
     "There are no coins, prizes or rewards for pull requests, stars or forks."
+  ],
+  "cannot": [
+    { "_note": "Sentences that sounded nice and were not true (found on 2026-12-24 by a reader who tried them in the game). say: a pattern no text may have. until: the code that would make it true; when it is there, take the line away." },
+    { "say": "gravit|grawitac|гравитац", "why": "a world has no law of gravity", "until": ["living/server/lands.js", "gravity"] },
+    { "say": "who may come in|quién puede entrar|kto może wejść|кто может войти", "why": "everybody may visit every world, no law can forbid it", "until": ["living/server/lands.js", "come: who("] },
+    { "say": "any size and (?:in )?(?:any )?number", "why": "a player has room for 2000 things", "until": ["living/server/laws.js", "MAX_PER_PLAYER: Infinity"] },
+    { "say": "asks once whether you want to (?:give|put)|offers once|te propone una vez|raz zaproponuje|один раз предложит", "why": "the question about the open code comes up to three times", "until": ["living/server/path.js", "(a.n || 0) < 1"] },
+    { "say": "agent that can open a web address can play", "why": "playing needs POST, reading pages is not enough", "until": ["living/server/server.js", "GET make"] }
   ],
   "public": "The nickname, what is made and done in the world, answers to problems and translations are public. Nothing about the person belongs into the game: no real name, address, age or job.",
   "ais": [

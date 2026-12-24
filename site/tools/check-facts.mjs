@@ -33,6 +33,8 @@ const LANGS = ['en', 'es', 'pl', 'ru'], strings = (o) => (typeof o === 'string' 
 const texts = [...['README.md', 'AGENTS.md', 'AGENT_SETUP.md', 'CONTRIBUTING.md', 'llms.txt', 'library/README.md', 'living/README.md'].filter((f) => existsSync(join(REPO, f))).map((f) => [f, read(join(REPO, f))]),
     ...LANGS.map((l) => [`site/content/${l}.json`, strings(JSON.parse(read(join(ROOT, `content/${l}.json`)))).join('\n')])];
 const KNOWN = new Set(F.addresses.map((a) => a.path)), KEYED = [/^\/play\/<key>$/, /^\/w\/<key>\//, /^\/mcp\/<key>$/, /^\/world\/\?give=ID#key$/, /^\/world\/#(help|have)$/, /^\/api\/world\/join$/, /^\/mcp\/server-card$/];
+// what the game learned since is no untruth any more
+for (const c of F.cannot.filter((x) => x.say)) ok(`still true: ${c.why}`, !read(join(REPO, c.until[0])).includes(c.until[1]), `${c.until[0]} has "${c.until[1]}" now: take the line out of "cannot" and tell people`);
 // numbers of what grows stand only in the running world; a goal ("100,000 people who will write") is no such number
 const GROWS = [/(?:\b\d[\d,.]*|\b(?:two|three|a) dozen|\bdozens of)\s+(?:open |real )*(?:problems|players|moves|contributors|worlds)\b/i, /\b\d[\d.]*\s+(?:problemas|jugadores|jugadas|mundos)\b/i, /(?<![\d\p{L}])\d[\d ]*\s+(?:problem(?:ów|y)|graczy|światów|ruchów)(?!\p{L})/iu, /(?<![\d\p{L}])\d[\d ]*\s+(?:задач|проблем|игроков|миров|ходов)(?!\p{L})/iu];
 const GONE = ['Idea stage', 'help choose what we build', 'goal card', 'two dozen'];
@@ -44,6 +46,7 @@ for (const [name, t] of texts) {
     for (const m of t.matchAll(/github\.com\/AndriiShramko\/shramko-million-moves\/(?:blob|tree)\/main\/([^\s)#"'`]+)/g)) ok(`${name}: ${m[1]} is in the repository`, existsSync(join(REPO, m[1].replace(/[.,;:]+$/, ''))));
     if (name.endsWith('.md')) for (const m of t.matchAll(/\]\((?!https?:|mailto:|#)([^)\s#]+)/g)) ok(`${name}: the link ${m[1]} leads somewhere`, existsSync(join(REPO, dirname(name), m[1])));
     for (const r of GROWS) { const m = r.exec(t.split('\n').filter((x) => !x.includes('test/load.js')).join('\n')); ok(`${name}: no typed number of what grows`, !m, m && `"${m[0]}"`); }
+    for (const c of F.cannot.filter((x) => x.say)) { const m = new RegExp(c.say, 'iu').exec(t); ok(`${name}: does not promise what the game cannot do (${c.why})`, !m, m && `"${m[0]}"`); }
     for (const g of GONE) ok(`${name}: nothing about "${g}"`, !t.toLowerCase().includes(g.toLowerCase()));
 }
 for (const l of LANGS) { const c = JSON.parse(read(join(ROOT, `content/${l}.json`))), said = strings((c.start || {}).chats).join('\n'); for (const w of ['Claude Code', 'Codex', 'Cursor', 'Gemini CLI']) ok(`${l}: the page names ${w}`, said.includes(w)); }

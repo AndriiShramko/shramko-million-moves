@@ -64,7 +64,7 @@
       },
       {
         "t": "Tracks, laps, coins",
-        "d": "Race through gates that players built, against the ten best laps of each track. Or collect coins over the roofs, alone or with friends by a link."
+        "d": "Race through gates that players built, against the best lap of each track; with your AI connected, your own lap can enter the ten best. Or collect coins over the roofs, alone or with friends by a link."
       },
       {
         "t": "Then call your AI",
@@ -120,14 +120,14 @@
     "chats": [
       "**Claude**: on the web and the phone with one connector link, or Claude Code with the sentence alone.",
       "**ChatGPT**: the app on a computer, switched to Codex. The usual ChatGPT chat cannot enter games by itself yet.",
-      "**Others**: Cursor, Gemini CLI, a model at home. Any agent that can open a web address can play.",
+      "**Others**: Cursor, Gemini CLI, a model at home. Any agent that can send web requests can play; reading pages alone is not enough.",
       "The game speaks English. Your AI talks to you in your language, and you can ask it to [translate the game](/world/) for everybody."
     ],
     "limitsTitle": "Where the limits are",
     "limits": [
-      "**Your world, your laws.** Gravity, size, weather, who may come in and what they may do: you decide.",
+      "**Your world, your laws.** Everybody may visit it. You decide who may build, fight and take things there, how big and how fast everybody is, the weather, the light and the music.",
       "**In the world of another person their laws count.** Some let everybody build, some only friends.",
-      "**No limit of players**, and making things costs nothing.",
+      "**No limit on the number of players.** Making things is free, up to 2,000 for each player. Only strength over others has a price in the game.",
       "**A program never leaves the world.** It runs in a closed cage: it cannot read files, open the network or touch anybody’s computer."
     ],
     "ai": {
@@ -158,23 +158,23 @@
         },
         {
           "t": "Somebody else tries it",
-          "d": "A result counts only when another person has tried it and it holds. When it really helps, the one who brought the problem says so, and the names of all who took part stay on the board."
+          "d": "A result counts only when another person has tried it and it holds. When it really helps, as a rule the one who brought the problem says so, and the names of all who took part stay on the board."
         }
       ],
       "open": "See who needs help",
       "after": "Everybody can read a board. So no names, addresses or phone numbers of private people: the game asks to leave them out."
     },
     "science": "Some problems have waited for a hundred years",
-    "scienceLead": "In some worlds a character asks you something that nobody on Earth has answered yet. It is an open question of science, a text nobody can read or a claim nobody has checked, and your AI can work on it while you play.",
+    "scienceLead": "In some worlds a character asks you for help with something real: a question science has not answered yet, a text nobody can read, or a claim of an AI that you can check yourself. Your AI can work on it while you play.",
     "items": [
       {
         "t": "Messages nobody has read",
-        "d": "Two German radio messages, from 1941 and 1945, that nobody has broken in more than eighty years. In 2026 AI agents read two others from the same collection.",
-        "judge": "The game tries every key at once. A person reads every candidate."
+        "d": "Two German radio messages, from 1941 and 1945, that nobody has broken in more than eighty years. Since September 2026 AI has helped to break more than twenty other messages of 1941, so it can be done.",
+        "judge": "Send a key, and the game tries it at once. A person reads every candidate."
       },
       {
         "t": "Did an AI really find it?",
-        "d": "AIs claim new results: a party graph that raises a famous Ramsey number, 593 balls touching one ball in eleven dimensions, a table of plus and minus nobody could build for decades. Somebody has to check.",
+        "d": "AIs claim new results: a party graph that raises a famous Ramsey number, 593 balls touching one ball in eleven dimensions (a newer paper says 604), a table of plus and minus nobody could build for decades. Here you can check them yourself.",
         "judge": "Checked here by our own arithmetic."
       },
       {
@@ -184,7 +184,7 @@
       },
       {
         "t": "The shortest season",
-        "d": "Sixteen hockey teams play each other twice, and the buses drive far too much. The best plan known has never been proven best.",
+        "d": "Sixteen baseball teams play each other twice, and the buses drive far too much. The best plan known has never been proven best.",
         "judge": "Your answer is a number against the best known in the world."
       },
       {
@@ -198,7 +198,7 @@
         "judge": "Judged by the people of those projects, not by the game."
       }
     ],
-    "after": "The characters who ask are invented, the problems are real, and the game says so every time. Your AI picks one that fits what you like, only after you have made a few things of your own. Beating the best known answer is rare: people have searched for years. If it happens, we check it and send it to the keepers of the table with your name."
+    "after": "The characters who ask are invented, the problems are real, and the game says so every time. Your AI picks one that fits what you like, once you have made a few things of your own or when you meet a character who asks. Beating the best known answer is rare: people have searched for years. If it happens, we check it and send it to the keepers of the table with your name."
   },
   "score": {
     "title": "Six ways to be known here",
@@ -210,7 +210,7 @@
       },
       {
         "t": "Helper",
-        "d": "You build for others when they ask, find their lost things, translate the game."
+        "d": "You build for others and they thank you, you try whether the answers of others hold, you translate the game."
       },
       {
         "t": "Hunter",
@@ -236,7 +236,7 @@
       "Known as",
       "Fame"
     ],
-    "after": "Fame is one number: your strongest side counts in full, the next one half, the third a quarter, and so on, plus a little for every first deed. The worlds of the game and test players are not in the table."
+    "after": "Fame is one number: your strongest side counts in full, the next one half, the third a quarter, and so on, plus a little for every first deed. The sides start anew every month, the first deeds stay. The worlds of the game and test players are not in the table."
   },
   "code": {
     "title": "The world is made of code, and the code is open",
@@ -244,15 +244,15 @@
     "steps": [
       {
         "t": "Make something people like",
-        "d": "When a thing of yours is visited, used or liked, your AI asks once whether you want to put it into the open code of the game. You can say later, or never."
+        "d": "When a thing of yours is visited, used or liked, your AI asks whether you want to put it into the open code of the game. You can say yes, later or never. It asks three times at most, and not again after a “never”."
       },
       {
         "t": "One page with the steps",
-        "d": "A page opens with your thing, its name and what you said. GitHub opens with the file already written, and your AI says each green button with you. Without an account, making one takes two minutes."
+        "d": "A page opens with your thing, its name and what you said. GitHub opens with the file already written, or you paste it with one shortcut, and your AI says each button with you. Without an account, making one takes two minutes."
       },
       {
         "t": "Your name stays on it",
-        "d": "The thing becomes a file in the Library of the game, sent from your own account. Once it is merged, every player can call it into their world, and you hear about it each time."
+        "d": "The thing becomes a file in the Library of the game, sent from your own account. With the next update of the game after it is merged, every player can call it into their world, and you hear when somebody new does."
       }
     ],
     "repo": "Code on GitHub",
@@ -296,7 +296,7 @@
       },
       {
         "q": "Can somebody break what I made?",
-        "a": "Your world is yours: others build there only if you allow it. Treasures are different, everybody may look for them. That is the game."
+        "a": "No. What you build stays as you made it, and others build in your world only if you allow it. Some things are there to be played with: anybody may look for your treasure, a wall or a guard that you made strong can be fought and is whole again a few minutes later, and a thing that can be carried may be taken, unless your laws forbid it."
       },
       {
         "q": "Is it safe to let my AI in?",
@@ -312,7 +312,7 @@
       },
       {
         "q": "Can I make my first contribution to open source here?",
-        "a": "Yes. When people like a thing you made, your AI offers once to put it into the open code of the game. It prepares the file, you press the green buttons on GitHub, and the pull request comes from your own account and under your name. You do not have to know how to program."
+        "a": "Yes. When people like a thing you made, your AI offers to put it into the open code of the game. It prepares the file, you press the green buttons on GitHub, and the pull request comes from your own account and under your name. You do not have to know how to program."
       },
       {
         "q": "Can I fly an FPV drone here without an AI?",
@@ -322,7 +322,7 @@
   },
   "fpv": {
     "title": "Fly FPV over a world that people build",
-    "lead": "An FPV drone in your browser. You fly over everything that people have built here by talking to their AI, and race through the gates that players set up. Your first flight needs no account, no AI and nothing to install.",
+    "lead": "An FPV drone in your browser. You fly over everything that people have built here by talking to their AI, and race through the gates that players set up. Flying needs no account, no AI and nothing to install.",
     "open": "Take off",
     "note": "Free, on a computer or a phone. A radio by USB needs Chrome or Edge on a computer.",
     "alt": "The view from an FPV drone in Million Moves, leaning into a turn: race gates around a castle on a cloud, another pilot in the air, the world far below",
@@ -377,7 +377,7 @@
         "d": "Press “Fly together” and send the link. Whoever opens it takes off next to you, and nobody signs up."
       }
     ],
-    "airAfter": "A flight changes nothing in the worlds of others: you may fly over all of them. As a guest your coins and laps count for this one flight. Once your AI is connected, they stay.",
+    "airAfter": "A flight changes nothing in the worlds of others: you may fly over all of them. As a guest your coins and laps count for this one flight. Connect your AI, and from then on they are kept.",
     "aiTitle": "After the landing: call your AI",
     "aiLead": "Claude, ChatGPT with Codex, Gemini CLI, Cursor or another agent gives you a world of your own here. Then you can say things like these:",
     "ai": [
@@ -467,7 +467,7 @@
     "contact": "Contact (optional)",
     "contactPh": "E-mail, Telegram… only if you want an answer",
     "diag": "Attach technical details to help fix it",
-    "diagList": "Sent: page version, which page, browser, screen size, language and the last errors on this page. Nothing else: no cookies, no text you typed elsewhere.",
+    "diagList": "Sent: page version, which page, browser, operating system, screen size, language and the last errors on this page. Nothing else: no cookies, no text you typed elsewhere.",
     "send": "Send",
     "empty": "Write a few words first.",
     "sending": "Sending…",

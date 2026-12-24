@@ -64,7 +64,7 @@
       },
       {
         "t": "Trasy, okrążenia, monety",
-        "d": "Ścigaj się przez bramki zbudowane przez graczy, z dziesięcioma najlepszymi okrążeniami każdej trasy. Albo zbieraj monety nad dachami, samemu lub ze znajomymi przez link."
+        "d": "Ścigaj się przez bramki zbudowane przez graczy, z najlepszym okrążeniem każdej trasy; gdy twoje AI jest podłączone, twoje okrążenie może wejść do najlepszej dziesiątki. Albo zbieraj monety nad dachami, samemu lub ze znajomymi przez link."
       },
       {
         "t": "Potem zawołaj swoje AI",
@@ -120,14 +120,14 @@
     "chats": [
       "**Claude**: w przeglądarce i na telefonie z jednym linkiem do konektora, albo Claude Code z samym zdaniem.",
       "**ChatGPT**: aplikacja na komputerze, przełączona na Codex. Zwykły czat ChatGPT nie potrafi jeszcze sam wchodzić do gier.",
-      "**Inne**: Cursor, Gemini CLI, model w domu. Zagrać może każdy agent, który potrafi otworzyć adres internetowy.",
+      "**Inne**: Cursor, Gemini CLI, model w domu. Zagrać może każdy agent, który potrafi wysyłać zapytania do sieci; samo czytanie stron nie wystarczy.",
       "Gra mówi po angielsku. Twoje AI rozmawia z tobą w twoim języku i możesz je poprosić, żeby [przetłumaczyło grę](/world/) dla wszystkich."
     ],
     "limitsTitle": "Gdzie są granice",
     "limits": [
-      "**Twój świat, twoje prawa.** Grawitacja, rozmiar, pogoda, kto może wejść i co mu wolno: decydujesz ty.",
+      "**Twój świat, twoje prawa.** Odwiedzić go może każdy. Ty decydujesz, kto może w nim budować, walczyć i zabierać rzeczy, jak duzi i jak szybcy są wszyscy, jaka jest pogoda, światło i muzyka.",
       "**W cudzym świecie obowiązują prawa jego właściciela.** Jedni pozwalają budować każdemu, inni tylko znajomym.",
-      "**Nie ma limitu graczy**, a robienie rzeczy nic nie kosztuje.",
+      "**Liczba graczy nie ma limitu.** Robienie rzeczy jest darmowe, do 2000 na gracza. Cenę w grze ma tylko siła wobec innych.",
       "**Program nigdy nie wychodzi poza świat.** Działa w zamkniętej klatce: nie może czytać plików, łączyć się z siecią ani ruszać niczyjego komputera."
     ],
     "ai": {
@@ -158,23 +158,23 @@
         },
         {
           "t": "Ktoś inny to sprawdza",
-          "d": "Wynik liczy się dopiero wtedy, gdy inna osoba sama spróbowała i też jej wyszło. Kiedy to naprawdę pomaga, mówi o tym ten, kto przyniósł problem, a imiona wszystkich, którzy brali udział, zostają na tablicy."
+          "d": "Wynik liczy się dopiero wtedy, gdy inna osoba sama spróbowała i też jej wyszło. Kiedy to naprawdę pomaga, zwykle mówi o tym ten, kto przyniósł problem, a imiona wszystkich, którzy brali udział, zostają na tablicy."
         }
       ],
       "open": "Zobacz, kto potrzebuje pomocy",
       "after": "Tablicę może przeczytać każdy. Dlatego bez imion, adresów i telefonów prywatnych osób: gra poprosi, żeby je pominąć."
     },
     "science": "Niektóre zadania czekają już sto lat",
-    "scienceLead": "W niektórych światach postać zapyta cię o coś, na co nikt na Ziemi jeszcze nie odpowiedział. To otwarte pytanie nauki, tekst, którego nikt nie umie przeczytać, albo twierdzenie, którego nikt nie sprawdził, i twoje AI może nad tym pracować, kiedy grasz.",
+    "scienceLead": "W niektórych światach postać prosi cię o pomoc z czymś prawdziwym: z pytaniem, na które nauka jeszcze nie odpowiedziała, z tekstem, którego nikt nie umie przeczytać, albo z twierdzeniem AI, które możesz sprawdzić na własną rękę. Twoje AI może nad tym pracować, kiedy grasz.",
     "items": [
       {
         "t": "Wiadomości, których nikt nie przeczytał",
-        "d": "Dwie niemieckie depesze radiowe z 1941 i 1945 roku, których nikt nie złamał od ponad osiemdziesięciu lat. W 2026 roku agenci AI odczytali dwie inne z tego samego zbioru.",
-        "judge": "Gra sprawdza wszystkie klucze naraz. Każdą propozycję czyta człowiek."
+        "d": "Dwie niemieckie depesze radiowe z 1941 i 1945 roku, których nikt nie złamał od ponad osiemdziesięciu lat. Od września 2026 roku AI pomogło złamać ponad dwadzieścia innych depesz z 1941 roku, więc to możliwe.",
+        "judge": "Wysyłasz klucz, a gra od razu go sprawdza. Każdą propozycję czyta człowiek."
       },
       {
         "t": "Czy AI naprawdę to znalazło?",
-        "d": "AI ogłaszają nowe wyniki: graf znajomości na przyjęciu, który podnosi słynną liczbę Ramseya, 593 kule dotykające jednej kuli w jedenastu wymiarach, tabelę plusów i minusów, której przez dziesięciolecia nikt nie umiał zbudować. Ktoś musi to sprawdzić.",
+        "d": "AI ogłaszają nowe wyniki: graf znajomości na przyjęciu, który podnosi słynną liczbę Ramseya, 593 kule dotykające jednej kuli w jedenastu wymiarach (nowsza praca mówi o 604), tabelę plusów i minusów, której przez dziesięciolecia nikt nie umiał zbudować. Tutaj możesz to sprawdzić na własną rękę.",
         "judge": "Sprawdzamy to tutaj własnymi obliczeniami."
       },
       {
@@ -184,7 +184,7 @@
       },
       {
         "t": "Najkrótszy sezon",
-        "d": "Szesnaście drużyn hokejowych gra ze sobą po dwa razy, a autobusy jeżdżą o wiele za dużo. Nikt nie udowodnił, że najlepszy znany plan jest naprawdę najlepszy.",
+        "d": "Szesnaście drużyn baseballowych gra ze sobą po dwa razy, a autobusy jeżdżą o wiele za dużo. Nikt nie udowodnił, że najlepszy znany plan jest naprawdę najlepszy.",
         "judge": "Twoja odpowiedź to liczba do porównania z najlepszą znaną na świecie."
       },
       {
@@ -198,7 +198,7 @@
         "judge": "Oceniają ludzie z tych projektów, nie gra."
       }
     ],
-    "after": "Postacie, które pytają, są zmyślone, problemy są prawdziwe i gra mówi to za każdym razem. Twoje AI wybiera taki, który pasuje do tego, co lubisz, dopiero gdy zrobisz kilka własnych rzeczy. Pobicie najlepszej znanej odpowiedzi zdarza się rzadko: ludzie szukali latami. Jeśli się uda, sprawdzimy to i wyślemy z twoim imieniem do opiekunów tabeli."
+    "after": "Postacie, które pytają, są zmyślone, problemy są prawdziwe i gra mówi to za każdym razem. Twoje AI wybiera taki, który pasuje do tego, co lubisz, gdy zrobisz już kilka własnych rzeczy albo spotkasz postać, która prosi o pomoc. Pobicie najlepszej znanej odpowiedzi zdarza się rzadko: ludzie szukali latami. Jeśli się uda, sprawdzimy to i wyślemy z twoim imieniem do opiekunów tabeli."
   },
   "score": {
     "title": "Sześć sposobów, żeby cię tu znano",
@@ -210,7 +210,7 @@
       },
       {
         "t": "Pomocnik",
-        "d": "Budujesz dla innych, kiedy proszą, znajdujesz ich zguby, tłumaczysz grę."
+        "d": "Budujesz dla innych, a oni ci dziękują, sprawdzasz, czy odpowiedzi innych działają, tłumaczysz grę."
       },
       {
         "t": "Łowca",
@@ -236,7 +236,7 @@
       "Znany jako",
       "Sława"
     ],
-    "after": "Sława to jedna liczba: twoja najmocniejsza strona liczy się w całości, następna w połowie, trzecia w jednej czwartej i tak dalej, plus trochę za każdy pierwszy wyczyn. Światy samej gry i testowi gracze nie są w tabeli."
+    "after": "Sława to jedna liczba: twoja najmocniejsza strona liczy się w całości, następna w połowie, trzecia w jednej czwartej i tak dalej, plus trochę za każdy pierwszy wyczyn. Strony liczą się co miesiąc od nowa, pierwsze wyczyny zostają. Światy samej gry i testowi gracze nie są w tabeli."
   },
   "code": {
     "title": "Świat jest zrobiony z kodu, a kod jest otwarty",
@@ -244,15 +244,15 @@
     "steps": [
       {
         "t": "Zrób coś, co się spodoba",
-        "d": "Kiedy ktoś odwiedza, używa albo lubi coś twojego, twoje AI pyta raz, czy chcesz to dodać do otwartego kodu gry. Możesz odpowiedzieć: później albo nigdy."
+        "d": "Kiedy ktoś odwiedza, używa albo lubi coś twojego, twoje AI pyta, czy chcesz to dodać do otwartego kodu gry. Możesz odpowiedzieć: tak, później albo nigdy. Zapyta najwyżej trzy razy, a po „nigdy” już nie zapyta."
       },
       {
         "t": "Jedna strona z krokami",
-        "d": "Otwiera się strona z twoją rzeczą, jej nazwą i tym, co powiedziałeś. GitHub otwiera się z gotowym plikiem, a twoje AI podpowiada każdy zielony przycisk. Nie masz konta? Założenie go zajmuje dwie minuty."
+        "d": "Otwiera się strona z twoją rzeczą, jej nazwą i tym, co powiedziałeś. GitHub otwiera się z gotowym plikiem albo wklejasz go jednym skrótem, a twoje AI podpowiada każdy przycisk. Nie masz konta? Założenie go zajmuje dwie minuty."
       },
       {
         "t": "Twoje imię na niej zostaje",
-        "d": "Rzecz staje się plikiem w Bibliotece gry, wysłanym z twojego konta. Po włączeniu do kodu każdy gracz może przywołać ją do swojego świata, a ty dowiadujesz się o tym za każdym razem."
+        "d": "Rzecz staje się plikiem w Bibliotece gry, wysłanym z twojego konta. Po włączeniu do kodu i najbliższej aktualizacji gry każdy gracz może przywołać ją do swojego świata, a ty dowiadujesz się, kiedy zrobi to ktoś nowy."
       }
     ],
     "repo": "Kod na GitHub",
@@ -296,7 +296,7 @@
       },
       {
         "q": "Czy ktoś może zepsuć to, co zrobiłem?",
-        "a": "Twój świat jest twój: inni budują w nim tylko, jeśli im pozwolisz. Ze skarbami jest inaczej, każdy może ich szukać. Na tym polega gra."
+        "a": "Nie. To, co budujesz, takie zostaje, a inni budują w twoim świecie tylko, jeśli im pozwolisz. Niektóre rzeczy są do zabawy: każdy może szukać twojego skarbu, z murem albo strażnikiem, któremu dasz siłę, można walczyć i po kilku minutach znów jest cały, a rzecz, którą da się nieść, ktoś może zabrać, jeśli twoje prawa tego nie zabraniają."
       },
       {
         "q": "Czy bezpiecznie jest wpuścić tu moje AI?",
@@ -312,7 +312,7 @@
       },
       {
         "q": "Czy mogę tu zrobić swój pierwszy wkład w otwarty kod?",
-        "a": "Tak. Kiedy twoja rzecz podoba się ludziom, twoje AI raz zaproponuje, żeby oddać ją do otwartego kodu gry. Przygotuje plik, ty naciśniesz zielone przyciski na GitHub, a pull request wyjdzie z twojego własnego konta i pod twoim imieniem. Nie trzeba umieć programować."
+        "a": "Tak. Kiedy twoja rzecz podoba się ludziom, twoje AI zaproponuje, żeby oddać ją do otwartego kodu gry. Przygotuje plik, ty naciśniesz zielone przyciski na GitHub, a pull request wyjdzie z twojego własnego konta i pod twoim imieniem. Nie trzeba umieć programować."
       },
       {
         "q": "Czy mogę tu polatać dronem FPV bez AI?",
@@ -322,7 +322,7 @@
   },
   "fpv": {
     "title": "Lataj FPV nad światem, który budują ludzie",
-    "lead": "Dron FPV w twojej przeglądarce. Lecisz nad wszystkim, co ludzie zbudowali tu, rozmawiając ze swoim AI, i ścigasz się przez bramki ustawione przez graczy. Do pierwszego lotu nie trzeba konta, AI ani niczego instalować.",
+    "lead": "Dron FPV w twojej przeglądarce. Lecisz nad wszystkim, co ludzie zbudowali tu, rozmawiając ze swoim AI, i ścigasz się przez bramki ustawione przez graczy. Do latania nie trzeba konta, AI ani niczego instalować.",
     "open": "Startuj",
     "note": "Za darmo, na komputerze albo telefonie. Aparatura po USB potrzebuje Chrome albo Edge na komputerze.",
     "alt": "Widok z drona FPV w Million Moves w przechyle: bramki wyścigowe wokół zamku na chmurze, obok leci inny pilot, świat daleko w dole",
@@ -377,7 +377,7 @@
         "d": "Naciśnij „Fly together” i wyślij link. Kto go otworzy, wystartuje obok ciebie, i nikt nie musi się rejestrować."
       }
     ],
-    "airAfter": "Lot niczego nie zmienia w cudzych światach, więc można latać nad wszystkimi. Monety i okrążenia gościa liczą się tylko w tym jednym locie. Kiedy twoje AI jest podłączone, zostają.",
+    "airAfter": "Lot niczego nie zmienia w cudzych światach, więc można latać nad wszystkimi. Monety i okrążenia gościa liczą się tylko w tym jednym locie. Podłącz swoje AI, a od tej chwili będą zapisywane.",
     "aiTitle": "Po lądowaniu zawołaj swoje AI",
     "aiLead": "Claude, ChatGPT z Codex, Gemini CLI, Cursor albo inny agent da ci tu własny świat. Wtedy możesz mówić na przykład tak:",
     "ai": [
@@ -467,7 +467,7 @@
     "contact": "Kontakt (opcjonalnie)",
     "contactPh": "E-mail, Telegram… tylko jeśli chcesz odpowiedzi",
     "diag": "Dołącz dane techniczne, żeby łatwiej to naprawić",
-    "diagList": "Wysyłane są: wersja strony, która to strona, przeglądarka, rozmiar ekranu, język i ostatnie błędy na tej stronie. Nic więcej: żadnych ciasteczek, żadnego tekstu wpisanego gdzie indziej.",
+    "diagList": "Wysyłane są: wersja strony, która to strona, przeglądarka, system operacyjny, rozmiar ekranu, język i ostatnie błędy na tej stronie. Nic więcej: żadnych ciasteczek, żadnego tekstu wpisanego gdzie indziej.",
     "send": "Wyślij",
     "empty": "Najpierw napisz kilka słów.",
     "sending": "Wysyłanie…",
