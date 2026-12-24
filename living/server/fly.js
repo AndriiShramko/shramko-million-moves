@@ -10,10 +10,11 @@ const f2 = (v) => +(+v).toFixed(2), id6 = () => crypto.randomBytes(5).toString('
 const way = (sig) => crypto.createHash('sha256').update(sig).digest('hex').slice(0, 20);
 const DRONES = ['whoop', 'cine', 'five', 'race', 'air65', 'air65champ', 'air65iichamp', 'pavopico', 'pavo20pro2', 'pavo20pro24s', 'taurusx8'];
 
+const FROM = ['goggles']; // the programs with a button that opens the flight
 class Fly {
-  constructor({ world, db, now, limit }) { this.world = world; this.db = db; this.now = now || (() => Date.now()); this.limit = limit || (() => true); this.pilots = new Map(); this.byId = new Map(); this.turns = new Map(); this.lands = new Map(); this.sums = new Map(); this.laps = new Map(); this.seq = 0; this.guests = 0; this.listed = null; }
+  constructor({ world, db, now, limit }) { this.world = world; this.db = db; this.now = now || (() => Date.now()); this.limit = limit || (() => true); this.pilots = new Map(); this.byId = new Map(); this.turns = new Map(); this.lands = new Map(); this.sums = new Map(); this.laps = new Map(); this.seq = 0; this.guests = 0; this.listed = null; this.froms = {}; }
   // what was kept on the disk: the coins of the players and the best laps
-  load() { if (!this.db) return; for (const k of this.db.keys('f:')) { const v = this.db.get(k); if (Array.isArray(v)) this.sums.set(k.slice(2), v.slice(0, 3).map((n) => Math.max(0, Math.round(+n || 0)))); } for (const k of this.db.keys('t:')) { const v = this.db.get(k); if (v && Array.isArray(v.top)) this.laps.set(k.slice(2), v); } }
+  load() { if (!this.db) return; for (const f of FROM) { const n = this.db.get('w:' + f); if (n > 0) this.froms[f] = Math.round(n); } for (const k of this.db.keys('f:')) { const v = this.db.get(k); if (Array.isArray(v)) this.sums.set(k.slice(2), v.slice(0, 3).map((n) => Math.max(0, Math.round(+n || 0)))); } for (const k of this.db.keys('t:')) { const v = this.db.get(k); if (v && Array.isArray(v.top)) this.laps.set(k.slice(2), v); } }
   keep(kind, id, v) { if (this.db) this.db.put(kind + id, 0, () => JSON.stringify(v())); }
 
   // ---------- where the coins hang ----------
@@ -40,8 +41,14 @@ class Fly {
   // ---------- pilots ----------
   // me: the player of the world this page belongs to, or null: then the pilot has only a number
   go(me, o = {}) {
-    this.sweep(); if (this.pilots.size >= 2000) return { error: 'full' }; const who = me && !me.guest ? me.id : '', key = crypto.randomBytes(12).toString('hex'), P = { key, id: ++this.seq, who, pid: me ? me.id : '', name: who ? me.name : '', no: who ? 0 : ++this.guests, color: me && me.color ? me.color : '#ffd23f', group: CODE.test(o.g || '') && this.mates(o.g).length < GROUP ? o.g : id6(), drone: DRONES.includes(o.d) ? o.d : 'five', own: o.u ? 1 : 0, armed: 0, at: null, q: [1, 0, 0, 0], v: [0, 0, 0], last: null, seen: this.now(), credit: 1500, mute: 0, has: new Map(), sum: [0, 0, 0], trip: [0, 0, 0], lap: null, asks: [], done: null, best: new Map() };
+    this.sweep(); if (this.pilots.size >= 2000) return { error: 'full' }; this.came(o.from); const who = me && !me.guest ? me.id : '', key = crypto.randomBytes(12).toString('hex'), P = { key, id: ++this.seq, who, pid: me ? me.id : '', name: who ? me.name : '', no: who ? 0 : ++this.guests, color: me && me.color ? me.color : '#ffd23f', group: CODE.test(o.g || '') && this.mates(o.g).length < GROUP ? o.g : id6(), drone: DRONES.includes(o.d) ? o.d : 'five', own: o.u ? 1 : 0, armed: 0, at: null, q: [1, 0, 0, 0], v: [0, 0, 0], last: null, seen: this.now(), credit: 1500, mute: 0, has: new Map(), sum: [0, 0, 0], trip: [0, 0, 0], lap: null, asks: [], done: null, best: new Map() };
     if (who) { const s = this.sums.get(who); if (s) P.sum = s; else this.sums.set(who, P.sum); } this.pilots.set(key, P); this.byId.set(P.id, P); return { k: key, id: P.id, g: P.group, name: P.name, no: P.no, sum: P.sum, air: this.air(P) };
+  }
+  // where pilots come from, by the word in the address of the page: a number, nothing about the person
+  came(from) {
+    if (!FROM.includes(from)) return;
+    this.froms[from] = (this.froms[from] || 0) + 1;
+    this.keep('w:', from, () => this.froms[from]);
   }
   bye(key) { const P = this.pilots.get(key); if (P) { this.pilots.delete(key); this.byId.delete(P.id); } return { ok: true }; }
   sweep() { const t = this.now(); for (const P of this.pilots.values()) if (t - P.seen > GONE) this.bye(P.key); }

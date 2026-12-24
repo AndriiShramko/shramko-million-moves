@@ -338,7 +338,7 @@
       },
       {
         "t": "Take off",
-        "d": "Pick one of four drones, from a little whoop to a racer, and how much help you want: the drone holds itself level, or level with flips, or full acro."
+        "d": "Pick one of eleven drones, from a little whoop to one that carries a cinema camera, and how much help you want: the drone holds itself level, or level with flips, or full acro. Under “Set up everything” wait rates, camera, wind, keys and your own profiles."
       }
     ],
     "radiosTitle": "Radios this page knows",
@@ -353,13 +353,14 @@
         "t": "DJI FPV Remote Controller",
         "d": "Switch it on and plug it in with a USB cable that carries data. It shows itself as a game controller."
       },
+      { "id": "djirc2", "t": "DJI RC 2", "d": "Press “DJI RC 2” and pick it in the list of Chrome or Edge. Windows learns once how to read it; the page shows each step, and how to undo it. The sticks fly, Space starts the motors." },
       {
         "id": "other",
         "t": "Everything else with sticks",
         "d": "If your computer sees it as a joystick or a gamepad, the page asks you to move the sticks once and learns them."
       }
     ],
-    "radiosAfter": "How the radios are read, and how the drones fly, comes from [ShramkoGSFPV](@gsfpv), my open FPV simulator in scanned cities. I have checked it with a simulated EdgeTX radio and with a recording of a real DJI remote. So if you fly here with a real radio, press Feedback and write me its name and how it went.",
+    "radiosAfter": "How the radios are read, and how the drones fly, comes from [ShramkoGSFPV](@gsfpv), my open FPV simulator in scanned cities. I have checked it with a simulated EdgeTX radio, a simulated DJI RC 2 and a recording of a real DJI remote. So if you fly here with a real radio, press Feedback and write me its name and how it went.",
     "gogglesTitle": "In your goggles",
     "goggles": "[Shramko Goggles Link](@goggles) shows the screen of a Windows computer in DJI Goggles 3 or DJI Goggles Integra over the USB cable, and so also this world in your browser. It is free and open as well. DJI neither makes nor supports it.",
     "airTitle": "What there is to do in the air",

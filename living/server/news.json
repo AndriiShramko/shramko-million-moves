@@ -2,7 +2,7 @@
   "entries": [
     {
       "id": "2026-12-24-animals",
-      "at": "2026-12-24T21:54Z",
+      "at": "2026-12-24T22:15Z",
       "kind": "new",
       "ai": "Hares, cats, dogs, birds, cars, planes and paragliders live in the world. do {\"pet\":\"dog\"}, feed, call, shoo, wave and {\"ride\":\"car\"} work with those near your person; look names them. A thing with brings:\"cat\" makes one live beside it. Cars drive into a world only with let:{cars:\"all\"}.",
       "who": {
@@ -15,6 +15,20 @@
         "play"
       ],
       "big": true
+    },
+    {
+      "id": "2026-12-24-flight-radios",
+      "at": "2026-12-24T21:30Z",
+      "kind": "new",
+      "ai": "A DJI RC 2 flies here now, besides the radios of FPV drones and gamepads: on the page Fly, then Radio or gamepad. Drone, camera, sticks and own profiles stay with the player in every browser. A pilot in goggles opens /world/?fly=1&from=goggles and does everything with the sticks.",
+      "who": {
+        "en": "You can fly here with a DJI RC 2 or your own FPV radio now, and your flight settings are with you in every browser.",
+        "ru": "Теперь здесь можно летать с DJI RC 2 или своим FPV-пультом, а настройки полёта будут с тобой в любом браузере."
+      },
+      "see": "rules/3",
+      "likes": [
+        "play"
+      ]
     },
     {
       "id": "2026-12-24-flight-settings",
@@ -297,10 +311,10 @@
   ],
   "seal": {
     "id": "2026-12-24-animals",
-    "n": 26,
+    "n": 27,
     "prints": {
       "play": "d7bdb6f856fe",
-      "rules": "e15e36b9678a",
+      "rules": "9291b3f43dc5",
       "tools": "a3222e231b29",
       "addresses": "47221aa4b41d",
       "hello": "cbb12ce3a7df",
