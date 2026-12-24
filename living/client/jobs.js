@@ -13,7 +13,9 @@
     const say = (k, v) => S.say(k, v), local = (o) => { const t = near(o.said, S.tongue), abroad = !/^en\b/i.test(S.tongue || 'en'); const own = /^known\//.test(o.ref || '') && o.first ? { first: say(o.game ? 'jStartWords' : 'jStart'), done: o.done && /^Do what stands above/.test(o.done) ? say('jAgain') : o.done } : null; /* the same two sentences for every fault: the page has them in its own language */ return Object.assign({}, o, own, t, { foreign: abroad && !(t && t.title && (t.what || !o.what)) }); };
     const en = (o) => (o.foreign ? ' ' + say('pEn') : ''), what = (o) => ({ what: o.title, id: o.ref }), line = (k, o) => ({ t: say(k, what(o)), act: { job: o.ref } }), over = (o) => o.state !== 'open';
     const area = (o) => (AREAS.includes(o.field) ? say('a_' + o.field) : ''), year = (o) => (/^\d{4}/.exec(String(o.since || '')) || [''])[0];
-    const short = (o) => (area(o) ? area(o) + '. ' : '') + (o.kind === 'game' ? say('jGame', { n: o.minutes }) : o.kind === 'check' ? say('jCheck', { n: o.minutes }) : say('jWorld', { n: o.minutes }));
+    // the minutes are those to a first result that counts; its first ten minutes stand on the card. In a list the field and the time are enough, the head above it says the rest
+    const time = (n) => (n < 90 ? say('jMins', { n }) : say('jHours', { n: Math.round(n / 60) }));
+    const short = (o, list) => (area(o) ? area(o) + '. ' : '') + (o.kind === 'game' ? say('jGame', { n: o.minutes }) : o.kind === 'check' ? say('jCheck', { time: time(o.minutes) }) : say(list ? 'jTime' : 'jWorld', { time: time(o.minutes) }));
     // where it stands for me: in the game already, with the keepers, in my hands, or free for anybody
     const mark = (o) => (o.state === 'repaired' ? say(o.by ? 'jInBy' : 'jIn', { who: o.by }) : o.state === 'stays' ? say('jStays') : o.sent === 'in' ? say('jYes') : o.sent === 'more' ? say('jMore') : o.sent ? say('jSent') : o.mine ? say('jMine') : '');
     // o: what /api/world/job?id= says; s: { chat: an AI is connected }
@@ -28,16 +30,18 @@
     }
     // the board where everybody can say what is missing
     const idea = (s) => ({ kind: 'job', title: say('jIdea'), who: '', fact: '', text: [say('jKnow')], quote: null, more: [], lines: s.chat ? [{ t: say('c_j_new') }] : [], buttons: s.chat ? [] : [{ id: 'tellConnect', t: say('tTakeConnect'), hot: 1 }], links: [] });
-    const row = (o) => { o = local(o); return { ref: o.ref, title: o.title, who: short(o) + en(o), text: mark(o), dim: !o.mine && o.hands ? say('jHands', { n: o.hands }) : '', b: say(over(o) || o.sent ? 'pSee' : 'pOpen') }; };
+    const row = (o) => { o = local(o); return { ref: o.ref, title: o.title, who: short(o, 1) + en(o), text: mark(o), dim: !o.mine && o.hands ? say('jHands', { n: o.hands }) : '', b: say(over(o) || o.sent ? 'pSee' : 'pOpen') }; };
     const taken = (o) => { o = local(o); return { kind: 'taken', title: say('tookHead'), who: '', text: [say('tookText') + ' ' + say('jTill')], lines: [line('c_j_go', o)], buttons: [], links: [{ id: 'leave', t: say('tLeave') }] }; };
     const chip = (o) => say('took', { what: local(o).title }), fits = (o, find) => { const t = near(o.said, S.tongue) || {}; return !find || find.toLowerCase().split(/\s+/).every((w) => [o.title, o.what, t.title, t.what, area(o), o.ref].filter(Boolean).join(' ').toLowerCase().includes(w)); };
-    return { card, row, taken, chip, fits, local, idea };
+    // the fields that stand in a list, when there are enough of them to choose from
+    const fields = (l) => { const a = AREAS.filter((k) => l.some((o) => o.field === k)); return a.length > 2 && l.length > 2 * SHOW ? a : []; };
+    return { card, row, taken, chip, fits, fields, local, idea };
   }
 
   // o: { S, app, open(card, ctx), close(), wish(text, task), here(): is an AI connected }
   function page(o) {
     const { S, app } = o, C = cards(S), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }, life = () => ({ chat: o.here() });
-    const get = (ref) => app.get('job?id=' + encodeURIComponent(ref)); let turnN = 0, kept = null, all = false, drawn = 0;
+    const get = (ref) => app.get('job?id=' + encodeURIComponent(ref)); let turnN = 0, kept = null, all = false, drawn = 0, field = '';
     async function open(ref) { const n = ++turnN; let j; try { j = await get(ref); } catch (e) { return null; } if (n === turnN) o.open(C.card(j, life()), { job: j }); return j; }
     // the buttons of the card (quiet.js, act)
     async function act(id, e, x) { const j = x.job; if (id === 'tellConnect') o.wish(S.say('c_j_new')); else if (id === 'link') app.copy(`${location.origin}/world/?job=${j.ref}`, e, S.jShare); else if (id === 'takeConnect') o.wish(S.say('c_j_came', { what: C.local(j).title, id: j.ref }), j.ref); else if (id === 'take' || id === 'leave') await choose(id, j, e); }
@@ -56,9 +60,11 @@
     function put(box, j) { const r = C.row(j), d = el('div', 'w'), t = el('div'); t.append(el('h3', '', r.title), el('p', '', r.who)); if (r.text) t.append(el('p', 'now', r.text)); if (r.dim) t.append(el('p', 'dim', r.dim)); const b = el('button', '', r.b); b.type = 'button'; b.onclick = () => open(j.ref); d.append(t, b); box.append(d); }
     // the workshop itself, where the first of them stand as boards
     function place(box, at) { const d = el('div', 'w'), t = el('div'), b = el('button', '', S.visit); t.append(el('h3', '', S.jShop), el('p', '', S.jShopText)); b.type = 'button'; b.onclick = () => { app.visit(at); if (!o.here() && innerWidth < innerHeight) app.look(at.x, at.z + 4, 85); }; /* on an upright phone the boards stand left and right of the picture */ d.append(t, b); box.append(d); }
+    // many at once are no choice: a row of fields, one tap leaves only what somebody likes, the same tap again brings back the others
+    function pick(areas, one, then) { const d = el('div', 'w-areas'); d.setAttribute('role', 'group'); d.setAttribute('aria-label', S.jLike); for (const a of areas) { const b = el('button', '', S['a_' + a]); b.type = 'button'; b.setAttribute('aria-pressed', String(a === one)); b.onclick = () => then(a === one ? '' : a); d.append(b); } return d; }
     function draw(box, find) {
-      box.textContent = ''; const L = kept || { list: [], done: [] }, whole = all || !!find, l = L.list.filter((j) => C.fits(j, find)).sort((a, b) => (b.mine || 0) - (a.mine || 0)), done = L.done.filter((j) => C.fits(j, find)), game = l.filter((j) => j.kind === 'game'), world = l.filter((j) => j.kind !== 'game'), head = (t) => box.append(el('h3', 'w-head', t)); if (!l.length && !(find && done.length)) return; let rest = 0;
-      for (const [k, part] of [['jWorldHead', world], ['jHead', game]]) { const few = whole ? part : part.slice(0, SHOW); rest += part.length - few.length; if (few.length) head(S[k]); if (part === game && few.length && L.shop && !find) place(box, L.shop); for (const j of few) put(box, j); }
+      box.textContent = ''; const L = kept || { list: [], done: [] }, whole = all || !!find, l = L.list.filter((j) => C.fits(j, find)).sort((a, b) => (b.mine || 0) - (a.mine || 0)), done = L.done.filter((j) => C.fits(j, find)), game = l.filter((j) => j.kind === 'game'), wide = l.filter((j) => j.kind !== 'game'), areas = find ? [] : C.fields(wide), one = areas.includes(field) ? field : '', world = one ? wide.filter((j) => j.field === one) : wide, head = (t) => box.append(el('h3', 'w-head', t)); if (!l.length && !(find && done.length)) return; let rest = 0;
+      for (const [k, part] of [['jWorldHead', world], ['jHead', game]]) { const few = whole || (one && part === world) ? part : part.slice(0, SHOW); rest += part.length - few.length; if (few.length) head(S[k]); if (part === world && areas.length) box.append(pick(areas, one, (a) => { field = a; draw(box, find); })); if (part === game && few.length && L.shop && !find) place(box, L.shop); for (const j of few) put(box, j); }
       if (whole && done.length) { head(S.jDoneHead); for (const j of done) put(box, j); } if (rest > 0) { const m = el('button', 'link', S.say('pAll', { n: rest + (whole ? 0 : done.length) })); m.type = 'button'; m.onclick = () => { all = true; draw(box, find); }; box.append(m); }
       if (!find) { const p = el('p', 'know', S.jKnow), d = el('div', 'line'), t = el('span', '', S.say('c_j_new')), b = el('button', '', o.here() ? S.copy : S.ask); b.type = 'button'; b.onclick = () => (o.here() ? app.copy(S.say('c_j_new'), b) : o.wish(S.say('c_j_new'))); d.append(t, b); box.append(p, d); }
     }
