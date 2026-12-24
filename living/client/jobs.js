@@ -10,7 +10,7 @@
 
   // S: the words of the page (S.say(key, values))
   function cards(S) {
-    const say = (k, v) => S.say(k, v), local = (o) => { const t = near(o.said, S.tongue), abroad = !/^en\b/i.test(S.tongue || 'en'); return Object.assign({}, o, t, { foreign: abroad && !(t && t.title && (t.what || !o.what)) }); };
+    const say = (k, v) => S.say(k, v), local = (o) => { const t = near(o.said, S.tongue), abroad = !/^en\b/i.test(S.tongue || 'en'); const own = /^known\//.test(o.ref || '') && o.first ? { first: say(o.game ? 'jStartWords' : 'jStart'), done: o.done && /^Do what stands above/.test(o.done) ? say('jAgain') : o.done } : null; /* the same two sentences for every fault: the page has them in its own language */ return Object.assign({}, o, own, t, { foreign: abroad && !(t && t.title && (t.what || !o.what)) }); };
     const en = (o) => (o.foreign ? ' ' + say('pEn') : ''), what = (o) => ({ what: o.title, id: o.ref }), line = (k, o) => ({ t: say(k, what(o)), act: { job: o.ref } }), over = (o) => o.state !== 'open';
     const short = (o) => (o.kind === 'game' ? say('jGame', { n: o.minutes }) : o.kind === 'check' ? say('jCheck', { n: o.minutes }) : say('jWorld', { n: o.minutes }));
     // where it stands for me: in the game already, with the keepers, in my hands, or free for anybody

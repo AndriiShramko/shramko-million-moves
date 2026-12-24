@@ -122,7 +122,7 @@ class Works {
   // ---------- for the page: plain data, drawn as text ----------
   issue(j) { return j.issue || (this.hub && this.hub.issue(j.ref)) || 0; }
   row(j, p) { const c = p && (p.sent || []).find((e) => e.ref === j.ref && e.do !== 'no'); return { ref: j.ref, kind: j.kind, title: j.title, what: cut(j.what, 300), minutes: j.minutes, hard: j.hard, hands: this.hands(j.ref).length, mine: p && this.held(p.id, j.ref) ? 1 : undefined, sent: c ? c.do || 'wait' : undefined, state: j.state, by: j.by, when: j.when, said: j.said, issue: this.issue(j) || undefined, there: (this.hub && this.hub.sent(j.ref)) || undefined }; }
-  card(id, p) { const j = this.jobs.find(id); if (!j) return null; const h = p && this.held(p.id, j.ref); return Object.assign(this.row(j, p), { what: j.what, first: j.first, done: j.done, who: j.who, judge: j.judge, source: j.source, licence: j.licence, looked: j.looked, why: j.why, till: h ? h.at + HOLD : undefined }); }
+  card(id, p) { const j = this.jobs.find(id); if (!j) return null; const h = p && this.held(p.id, j.ref); return Object.assign(this.row(j, p), { what: j.what, game: j.game ? 1 : undefined, first: j.first, done: j.done, who: j.who, judge: j.judge, source: j.source, licence: j.licence, looked: j.looked, why: j.why, till: h ? h.at + HOLD : undefined }); }
   sorted() { const H = { easy: 0, middle: 1, hard: 2 }; return this.jobs.all().filter((j) => j.state === 'open').sort((a, b) => H[a.hard] - H[b.hard] || a.minutes - b.minutes); }
   finished() { return this.jobs.all().filter((j) => j.state === 'repaired').sort((a, b) => String(b.when).localeCompare(String(a.when))); }
   // boards: what the boards of the workshop show, the first one first (workshop.js)
