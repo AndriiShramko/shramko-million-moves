@@ -15,7 +15,7 @@
     let on = false, st = '', paused = false, sim = null, par = null, easy = null, arm = null, gc = null, was = false, acc = 0, me = null, group = '', undo = null, from = null, waitTill = 0, crashAt = 0, jump = true, behind = false, startAt = 0, stuckAt = 0, wedgeAt = 0, home = null, bare = false, stamp = '', view1 = null;
     // what the settings of the pilot say, made ready for every picture; dress() reads them anew after a change
     let cfg = { lag: { video: 0, control: 0 }, fov: 0, tilt: null, noise: 0, drain: false, own: false, feet: false, tips: true, mouse: 1, flip: false, auto: true, wait: 1500, back: 2, start: false, unstuck: true, hum: 1 };
-    const horizon = window.MMHorizon(T, scene); // the line between the ground and the sky (horizon.js)
+    const horizon = window.MMHorizon(T, scene, app.EDGE); // the line between the ground and the sky (horizon.js)
     const eye = new T.PerspectiveCamera(75, 1, .05, 520), pos = [0, 0, 0], prev = [0, 0, 0], trail = [], ch8 = new Float32Array(8); let trailAt = 0, sum = [0, 0, 0];
     const low = () => (sim && gc ? gc.ask(performance.now(), () => G.groundClearance(space, sim.s, par)) : null);
 
@@ -53,7 +53,7 @@
     }
     function goTo(p) { from = p; st = 'wait'; waitTill = performance.now() + 9000; target.set(clamp(p.x, 4, EDGE - 4), 0, clamp(p.z, 4, EDGE - 4)); lap = null; chosen = p.gate ? p.m : ''; big(S.flWait); eye.position.set(p.x, 60, p.z + 60); eye.lookAt(p.x, 0, p.z); app.near(); }
     function begin() { big(''); home = null; const g = from.gate; if (g) place(gateFront(g)); else if (from.y > 6 && space.clear(from.x + 2, from.y, from.z, 1)) place({ x: from.x + 2, y: from.y, z: from.z, turn: view(from.x + 2, from.y, from.z) }); else place(free(from.x, from.z, from.turn)); home = trail[0]; st = 'fly'; startAt = performance.now(); }
-    function land() { if (!on) return; const k = me && me.k; on = false; st = ''; paused = false; $('hangar').hidden = true; unlock(); document.body.classList.remove('flying'); $('fly-ui').hidden = true; if (R && !R.busy) R.reset(); hum(false); dear(); horizon.step(eye, false); undo(pos[0] || from.x, pos[2] || from.z); for (const k2 of [...had.keys()]) { space.drop(k2); had.delete(k2); } coins.clear(); for (const m of heap) m.count = 0; glowGate.visible = false; for (const o of others.values()) o.keep = 0; if (k) post('fly', { k, bye: 1 }).catch(() => {}); me = null; }
+    function land() { if (!on) return; const k = me && me.k; on = false; st = ''; paused = false; $('hangar').hidden = true; unlock(); document.body.classList.remove('flying'); $('fly-ui').hidden = true; if (R && !R.busy) R.reset(); hum(false); dear(); horizon.step(eye, 0); undo(pos[0] || from.x, pos[2] || from.z); for (const k2 of [...had.keys()]) { space.drop(k2); had.delete(k2); } coins.clear(); for (const m of heap) m.count = 0; glowGate.visible = false; for (const o of others.values()) o.keep = 0; if (k) post('fly', { k, bye: 1 }).catch(() => {}); me = null; }
     addEventListener('pagehide', () => { if (me) try { navigator.sendBeacon(app.API + 'fly', new Blob([JSON.stringify({ k: me.k, bye: 1 })], { type: 'application/json' })); } catch (e) { /* it leaves by itself after some seconds */ } });
     function pause() { if (!on || paused) return; paused = true; hum(false); unlock(); open(); }
     let lapOff = false; // the lap ended while the window of the pause lay over the sky: it is said afterwards
@@ -130,7 +130,7 @@
     function frame(now, dt) {
       if (on) {
         solid(now, st === 'wait' ? 12 : 3); if (st === 'wait' && now - waitTill > -8300 && ((app.settled() && ready(from.x, from.z)) || now > waitTill)) begin(); if (st === 'fly') { if (!paused) fly(now, dt); target.set(clamp(pos[0], 4, EDGE - 4), 0, clamp(pos[2], 4, EDGE - 4)); }
-        camera(dt); quick(now); const h = Math.max(0, pos[1]), far = Math.hypot(LOOKS[looks][3], h) + 6; scene.fog.near = far * .42; scene.fog.far = far; eye.far = far + 4; horizon.step(eye, true); net(now); paint(now); hud(now); hum(!paused && st === 'fly' && sim.armed);
+        camera(dt); quick(now); const h = Math.max(0, pos[1]), far = Math.hypot(LOOKS[looks][3], h) + 6; horizon.step(eye, far, h); net(now); paint(now); hud(now); hum(!paused && st === 'fly' && sim.armed);
       }
       fleet(now, dt);
     }
@@ -233,7 +233,7 @@
     const chips = (name, all, cur, f, note) => { const d = el('div', 'fl-pick'); d.append(el('h3', '', name)); const r = el('div', 'fl-chips'); r.setAttribute('role', 'group'); r.setAttribute('aria-label', name); for (const [v, t] of all) { const b = btn(t, () => { f(v); keep(); }); b.setAttribute('aria-pressed', String(v === cur)); r.append(b); } d.append(r); if (note) d.append(el('p', 'dim', note)); return d; };
     function how() {
       const box = $('fl-how'); if (!box) return; box.textContent = ''; const redo = () => { how(); }; if (R && R.busy) { const w = el('div', 'fl-wiz'); box.append(w); R.show(w, (saved) => { if (!saved) how(); else if (on) resume(); else take(null); }); return; }
-      box.append(chips(S.flHow, [['keys', S.flKeys], ['radio', S.flRadio], ['touch', S.flTouch]].filter((e) => e[0] !== 'touch' || touchy || set.by === 'touch'), set.by, (v) => { set.by = v; if (v === 'radio') load().then(() => R.again()).then(redo, () => {}); redo(); }, set.by === 'keys' ? keysHelp() : set.by === 'touch' ? (P && P.get('input.thumbs') ? S.flTouchHelpR : S.flTouchHelp) : ''));
+      if (!(way && set.by === 'radio' && R && R.dev && R.dev.prof)) box.append(chips(S.flHow, [['keys', S.flKeys], ['radio', S.flRadio], ['touch', S.flTouch]].filter((e) => e[0] !== 'touch' || touchy || set.by === 'touch'), set.by, (v) => { set.by = v; if (v === 'radio') load().then(() => R.again()).then(redo, () => {}); redo(); }, set.by === 'keys' ? keysHelp() : set.by === 'touch' ? (P && P.get('input.thumbs') ? S.flTouchHelpR : S.flTouchHelp) : ''));
       if (set.by === 'radio') {
         if (!R) { load().then(redo, () => status(S.lost)); return; } const d = R.dev && R.dev.prof ? R.dev : null, box2 = el('div', 'fl-dev'), note = el('p', 'dim'), say = (t) => { note.textContent = t; }; if (d) { box2.append(el('p', 'fact', S.say('flDev', { name: R.title() })), (() => { const r = el('div', 'row'); r.append(btn(S.flCheckIt, () => R.check()), btn(S.flAgain, () => R.anew()), btn(S.flOther, () => { R.drop(); how(); })); return r; })()); }
         else { const r = el('div', 'row'); if (G.HidSource.supported()) r.append(btn(S.flHid, () => R.cable(say), 'big')); r.append(btn(S.flPad, () => R.gamepad(say), 'big')); if (G.usbApi()) r.append(btn(S.rcBtn, () => R.dji(say), 'big')); box2.append(el('p', '', G.HidSource.supported() ? S.flHidHelp : S.flHidNo), r); if (G.usbApi()) box2.append(el('p', 'dim', S.rcHint)); } if (d && !way) box2.append(el('p', 'dim', S.ggMenu)); box2.append(note); box.append(box2, chips(S.flMode, [['angle', S.flAngle], ['horizon', S.flHorizon], ['acro', S.flAcro]], set.mode, (v) => { set.mode = v; redo(); }));
@@ -282,7 +282,7 @@
     });
     setInterval(stickMenu.step, 45);
     start(); addEventListener('resize', () => { if (on) dress(); });
-    const api = { get on() { return on; }, eye, radio: () => load().then(() => R), all, frame, live, open, invited, get state() { return { gl, st, P, cfg, par, home, easy, looks, paused, pos, sum, lap, coins, others, sim, space, group, R, G, set, list, locked, near: tracks(), arm, trail }; }, take, land, pause, resume, back: () => back(), down };
+    const api = { get on() { return on; }, eye, radio: () => load().then(() => R), get fresh() { return !kept.any; }, all, frame, live, open, invited, get state() { return { gl, st, P, cfg, par, home, easy, looks, paused, pos, sum, lap, coins, others, sim, space, group, R, G, set, list, locked, near: tracks(), arm, trail }; }, take, land, pause, resume, back: () => back(), down };
     return api;
   };
 })();

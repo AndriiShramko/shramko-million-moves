@@ -4,6 +4,7 @@
 //   const K = window.MMKept({ set, me, get, post, other })
 //   set  the object with the settings, filled from this browser at once       me()  the player of this page, or null
 //   K.keep()   something has changed       K.join()   asks what the player has; other() is called when the settings are other ones now
+//   K.any      somebody has already set something here
 (function () {
   'use strict';
   const list = (v) => (Array.isArray(v) ? v.filter((e) => e && typeof e.name === 'string') : []);
@@ -54,6 +55,6 @@
       if (theirs) other();
     }
     const join = () => joining || (joining = ask().finally(() => { joining = null; }));
-    return { keep, join };
+    return { keep, join, get any() { return any; } };
   };
 })();

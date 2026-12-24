@@ -9,6 +9,7 @@
 (function () {
   'use strict';
   const LOOK_MS = 300, HOLD_MS = 1200, AWAKE_MS = 8000, LANDED_MS = 1500, SAY_MS = 12000;
+  const FIRST = 'cine'; // the calm drone for whoever has never chosen one: the first push of the throttle must not end in the haze
 
   window.MMGoggles = function ({ S, F, el, aiButton }) {
     if (new URLSearchParams(location.search).get('from') !== 'goggles') return null;
@@ -103,6 +104,7 @@
       document.getElementById('hangar-in').dataset.walk = S.ggWalk; only(words);
       addEventListener('keydown', key, true); addEventListener('pointerdown', whole, true);
       try { R = await F.radio(); } catch (e) { say(S.lost); return; }
+      if (F.fresh) F.state.set.drone = FIRST;
       setInterval(() => { find(); watch(); over(); }, LOOK_MS);
     }
     return { start, box: () => (!panel.hidden && !end.hidden ? end : null) };
