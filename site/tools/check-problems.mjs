@@ -1,14 +1,16 @@
 // Problems of people on the page, the way a person meets them: the board, the card, the list "Who needs help", the link for a friend, on a phone
-// and on a wide screen. node site/tools/check-problems.mjs [folder for pictures]   It starts a world of its own on port 8103 (PORT may name
+// and on a wide screen. node site/tools/check-problems.mjs [folder for pictures]   It starts a world of its own on a free port (PORT may name
 // another one) and stops it. The problems and the players in here are made up.
 import { createRequire } from 'module';
 import { spawn } from 'child_process';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
+import net from 'net';
 import os from 'os';
 import path from 'path';
 const require = createRequire(import.meta.url), puppeteer = require('puppeteer-core'), here = path.dirname(fileURLToPath(import.meta.url)), server = path.join(here, '..', '..', 'living', 'server'), { Browser } = require(path.join(server, 'test', 'entry.js'));
-const PORT = Number(process.env.PORT || 8103), base = `http://localhost:${PORT}`, shots = process.argv[2] || '', dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-boards-')), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const free = () => new Promise((r) => { const s = net.createServer().listen(0, () => { const { port } = s.address(); s.close(() => r(port)); }); }); // two runs at the same time must never meet in one world
+const PORT = Number(process.env.PORT) || await free(), base = `http://localhost:${PORT}`, shots = process.argv[2] || '', dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-boards-')), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 if (shots) fs.mkdirSync(shots, { recursive: true });
 let log = ''; const srv = spawn(process.execPath, [path.join(server, 'server.js')], { env: { ...process.env, PORT: String(PORT), DATA_DIR: dir, PUBLIC_URL: base }, stdio: ['ignore', 'pipe', 'pipe'] }); srv.stdout.on('data', (d) => { log += d; }); srv.stderr.on('data', (d) => { log += d; });
 for (let i = 0; ; i++) { try { if ((await fetch(base + '/api/world/health')).ok) break; } catch { /* not yet */ } if (i > 100) throw new Error('the server did not start: ' + log.slice(-500)); await sleep(100); }
@@ -33,6 +35,7 @@ for (const wide of [false, true]) {
   let t = await P.text('#card'); ok(t.includes(CARD.title) && t.includes('Vera Q') && t.includes('people in a house with shared bins') && /Connect my AI and take it/.test(t), `${w}: the link opens the card with whose trouble it is, who brought it and the way in`, t); ok(/Try it yourself|What you can do now/.test(t) && /Already helping: .*Sato Q/.test(t), `${w}: what one can do now, and who helps already`, t); ok(await P.fits('#card'), `${w}: the card fits the screen`); await P.shot(`card-${w}`);
   await P.press('Come in and see: The yard with four bins', '#card'); await P.until(() => /Sato/.test(document.getElementById('here').innerText), 'the world with the thing'); ok(true, `${w}: the card leads to what somebody has built for the problem`); await P.shot(`thing-${w}`); await P.go(`/world/?problem=${a}`); await P.until(() => !document.getElementById('card').hidden, 'the card again'); await sleep(1200); await P.page.evaluate(() => { document.querySelector('#card .x').click(); }); await P.shot(`board-${w}`);
   await P.press('Worlds'); await P.until(() => /Who needs help/.test(document.getElementById('w-in').innerText), 'the list'); await sleep(800); t = await P.text('#worlds'); ok(t.includes(CARD.title) && /New: look at it first/.test(t) && t.includes('Seeds that nobody') && /needs help\./.test(t) && /Do you know a problem/.test(t), `${w}: the list has problems of people, new ones apart, and those of the characters`, t); ok(await P.fits('#worlds'), `${w}: the list fits the screen`); await P.shot(`list-${w}`);
+  if (!wide) { const Q = await person(false); await Q.page.goto(base + '/world/#help', { waitUntil: 'domcontentloaded' }); await Q.until(() => !document.getElementById('worlds').hidden && /Who needs help/.test(document.getElementById('w-in').innerText), 'the list from the main page'); ok((await Q.text('#worlds')).includes(CARD.title), 'the link of the main page opens the list of who needs help'); await Q.ctx.close(); }
   await P.press('Help', '#w-in .fresh'); await P.until((q) => document.getElementById('card').innerText.includes(q), 'the card from the list', 'It would help'); t = await P.text('#card'); ok(/Nobody has looked at it yet/.test(t) && (/Hilfe, alles ist durcheinander! \u2665 & .danke./.test(t) || t.includes('sunny stop')), `${w}: a new one says that nobody has looked, words of players stay plain text`, t); await P.shot(`new-${w}`);
   await P.press('Connect my AI and take it', '#card'); t = await P.text('#panel'); ok(/I came for a problem/.test(t) || (await P.press('No', '#panel').catch(() => {}), /I came for a problem/.test(await P.text('#panel'))), `${w}: the line for the AI says which problem it is`, await P.text('#panel')); await P.ctx.close();
 }

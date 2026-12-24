@@ -91,11 +91,10 @@ class Path {
   // the answer to their first wish told them that the game is open (tell.js, openAt 1). That is enough for now: next is silent about it until
   // it was read once and another wish of theirs is finished after that, a day at most
   hush(p) { const t = p.openAt, now = this.now(); return !!t && (t === 1 || (now - t < DAY && !this.moves(p).some((m) => m.at > t))); }
-  gives(p, c) { const a = p.ask || {}, now = this.now(); return this.askOn && !this.big(p) && !this.hush(p) && !!c.give && !Ideas.lately(p, now) && !p.guest && !c.gave && !a.never && !a.yes && (a.n || 0) < 3 && !(a.n && now - a.at < (a.n === 1 ? 7 : 30) * DAY); }
-  // may next offer to change the rules of the game now: from the third visit or ten finished wishes on, and no other question about GitHub waits or was asked today
-  // both are due from the third visit on: the one about a problem of their own goes first, this one waits for another day
-  first(p, c) { const s = STEPS.find((e) => e.id === 'bring'); return !(p.offer || {}).bring && !c.brought && s.due(Object.assign({}, c, { big: false })); }
-  changes(p, c) { const a = p.ask || {}, now = this.now(), day = (t) => !!t && now - t < DAY; return this.askOn && !this.big(p) && !this.hush(p) && !p.guest && !p.mech && !a.never && ((p.sess || 1) >= 3 || c.n >= 10) && !this.first(p, c) && !day(a.at) && !day(a.yes) && !day(a.quiet) && !Ideas.waiting(p, now) && !Ideas.lately(p, now) && !this.gives(p, c); }
+  gives(p, c) { const a = p.ask || {}, now = this.now(); return this.askOn && !this.hush(p) && !!c.give && !Ideas.lately(p, now) && !p.guest && !c.gave && !a.never && !a.yes && (a.n || 0) < 3 && !(a.n && now - a.at < (a.n === 1 ? 7 : 30) * DAY); }
+  // may next offer to change the rules of the game now: from the third visit or ten finished wishes on, no other question about GitHub waits or was asked today,
+  // and the question whether they know a problem that people have went first, on another day
+  changes(p, c) { const a = p.ask || {}, now = this.now(), day = (t) => !!t && now - t < DAY, B = STEPS.find((s) => s.id === 'bring'); if ((B.due(c) && !B.done(c) && !this.heard(p, B, c)) || day(((p.offer || {}).bring || {}).said)) return false; return this.askOn && !this.big(p) && !this.hush(p) && !p.guest && !p.mech && !a.never && ((p.sess || 1) >= 3 || c.n >= 10) && !day(a.at) && !day(a.yes) && !day(a.quiet) && !Ideas.waiting(p, now) && !Ideas.lately(p, now) && !this.gives(p, c); }
   // how much of the game look shows: 0 own land, 1 own things, 2 people, 3 treasures and force, 4 real tasks
   stage(p) { const n = this.moves(p).length, T = p.treasure || {}; if (n >= 5 || (n >= 3 && (p.sess || 1) >= 2)) return 4; if (n >= 3 || T.state === 'hidden' || (p.sought || 0) > 0) return 3; return n >= 2 || (p.out || 0) > 0 ? 2 : n ? 1 : 0; }
   // the leading like comes first, but only after some deeds; before that the usual order

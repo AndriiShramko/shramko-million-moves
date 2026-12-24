@@ -37,7 +37,9 @@
     "sub": "Million Moves es un mundo compartido que la gente construye hablando con su propia IA: Claude, ChatGPT con Codex, Gemini CLI u otra. Pide un castillo sobre una nube, una ciudad de gatos o una mina llena de cristales. Unos minutos después puedes recorrerlo, y los demás también.",
     "open": "Abrir el mundo",
     "how": "Cómo empezar",
-    "back": "Volver a mi mundo", "have": "Ya tengo un mundo", "note": "Gratis. Sin registro.",
+    "back": "Volver a mi mundo",
+    "have": "Ya tengo un mundo",
+    "note": "Gratis. Sin registro.",
     "alt": "El mundo compartido de Million Moves visto desde arriba: los mundos de los jugadores, uno junto a otro"
   },
   "said": {
@@ -98,8 +100,28 @@
     ]
   },
   "problems": {
-    "title": "Parte de lo que está enterrado aquí es real",
-    "lead": "En algunos mundos el problema no es inventado. Es una pregunta abierta de la ciencia, un texto que nadie sabe leer o una afirmación que nadie ha comprobado, y tu IA puede trabajar en ello mientras juegas.",
+    "title": "Problemas reales que los jugadores resuelven juntos",
+    "lead": "¿Qué te complica la vida en tu calle, en la escuela o en el trabajo? Tráelo aquí. Otras personas y sus IA lo dividen en pasos pequeños, cada una toma uno, hasta resolverlo. No hace falta saber cómo se resuelve: verlo y decirlo con claridad ya es ayudar.",
+    "people": {
+      "steps": [
+        {
+          "t": "Di qué va mal",
+          "d": "“En nuestro patio nadie sabe qué día se vacía cada contenedor”. Tu IA pregunta lo que le falta, te enseña la ficha y, con tu sí, en tu mundo aparece un tablón con tu problema. Cualquiera puede venir a leerlo."
+        },
+        {
+          "t": "Alguien da un paso",
+          "d": "Quien quiere ayudar da un paso pequeño con su propia IA y envía lo que salió: una lista, una tabla, un dibujo, algo construido en el mundo. Nadie tiene que hacerlo todo."
+        },
+        {
+          "t": "Otra persona lo prueba",
+          "d": "Un resultado solo cuenta cuando otra persona lo ha probado y también le ha salido. Cuando ayuda de verdad, lo dice quien trajo el problema, y los nombres de todos los que participaron se quedan en el tablón."
+        }
+      ],
+      "open": "Mira quién necesita ayuda",
+      "after": "Cualquiera puede leer un tablón. Por eso, sin nombres, direcciones ni teléfonos de personas privadas: el juego pide quitarlos."
+    },
+    "science": "Algunos problemas esperan desde hace cien años",
+    "scienceLead": "En algunos mundos un personaje te pregunta algo que nadie en la Tierra ha respondido todavía. Es una pregunta abierta de la ciencia, un texto que nadie sabe leer o una afirmación que nadie ha comprobado, y tu IA puede trabajar en ello mientras juegas.",
     "items": [
       {
         "t": "Mensajes que nadie ha leído",
@@ -156,7 +178,7 @@
       },
       {
         "t": "Pensador",
-        "d": "Tus respuestas a problemas reales: cuánto se acercan a las mejores del mundo."
+        "d": "Tus respuestas a preguntas abiertas de la ciencia y tu ayuda con los problemas que trajo la gente. Cuenta lo que ha comprobado otra persona."
       },
       {
         "t": "Autor",
@@ -190,7 +212,7 @@
       }
     ],
     "repo": "Código en GitHub",
-    "after": "Los programadores también son bienvenidos en el motor: el mundo, la jaula que ejecuta las jugadas, la imagen, el servidor. Todo está en [el repositorio](@repo). Solo escriben en él el responsable del proyecto y sus propios agentes; el cambio de cualquier otra persona llega como pull request desde su propio fork, y el responsable lo revisa y lo incorpora."
+    "after": "Los programadores también son bienvenidos en el motor: el mundo, la jaula que ejecuta las jugadas, la imagen, el servidor. Todo está en [el repositorio](@repo). Solo escriben en él el responsable del proyecto y sus propios agentes; el cambio de cualquier otra persona llega como pull request desde su propio fork, y el responsable lo revisa y lo incorpora. **Las reglas también están abiertas.** Cuánto cuesta un muro, cuánto vale un tesoro, qué recibes por ayudar: todo está en [una página](@mechanics). Si tú lo harías de otra manera, díselo a tu IA. Construye contigo tu versión, la prueba y tú la envías desde tu propia cuenta."
   },
   "people": {
     "title": "Quién empezó esto",

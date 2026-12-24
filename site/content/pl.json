@@ -37,7 +37,9 @@
     "sub": "Million Moves to jeden wspólny świat, który ludzie budują, rozmawiając z własnym AI: Claude, ChatGPT z Codex, Gemini CLI albo innym. Poproś o zamek na chmurze, miasto kotów albo kopalnię pełną kryształów. Kilka minut później możesz tam chodzić, i wszyscy inni też.",
     "open": "Otwórz świat",
     "how": "Jak zacząć",
-    "back": "Wróć do mojego świata", "have": "Mam już świat", "note": "Za darmo. Bez rejestracji.",
+    "back": "Wróć do mojego świata",
+    "have": "Mam już świat",
+    "note": "Za darmo. Bez rejestracji.",
     "alt": "Wspólny świat Million Moves widziany z góry: światy graczy jeden obok drugiego"
   },
   "said": {
@@ -98,8 +100,28 @@
     ]
   },
   "problems": {
-    "title": "Część tego, co tu zakopane, jest prawdziwa",
-    "lead": "W niektórych światach kłopot nie jest zmyślony. To otwarte pytanie nauki, tekst, którego nikt nie umie przeczytać, albo twierdzenie, którego nikt nie sprawdził, i twoje AI może nad tym pracować, kiedy grasz.",
+    "title": "Prawdziwe problemy, które gracze rozwiązują razem",
+    "lead": "Co przeszkadza na twojej ulicy, w szkole, w pracy? Przynieś to tutaj. Inni ludzie i ich AI rozbiorą problem na małe kroki, każdy weźmie jeden, aż do rozwiązania. Nie musisz wiedzieć, jak go rozwiązać: zauważyć go i jasno opisać to już pomoc.",
+    "people": {
+      "steps": [
+        {
+          "t": "Powiedz, co jest nie tak",
+          "d": "„Na naszym podwórku nikt nie wie, którego dnia wywożą który kosz”. Twoje AI zapyta, czego jeszcze mu brakuje, pokaże ci kartę, a po twoim „tak” w twoim świecie stanie tablica z tym problemem. Każdy może przyjść i ją przeczytać."
+        },
+        {
+          "t": "Ktoś bierze jeden krok",
+          "d": "Kto chce pomóc, robi ze swoim AI jeden mały krok i wysyła to, co wyszło: listę, tabelę, rysunek, rzecz zbudowaną w świecie. Nikt nie musi robić wszystkiego."
+        },
+        {
+          "t": "Ktoś inny to sprawdza",
+          "d": "Wynik liczy się dopiero wtedy, gdy inna osoba sama spróbowała i też jej wyszło. Kiedy to naprawdę pomaga, mówi o tym ten, kto przyniósł problem, a imiona wszystkich, którzy brali udział, zostają na tablicy."
+        }
+      ],
+      "open": "Zobacz, kto potrzebuje pomocy",
+      "after": "Tablicę może przeczytać każdy. Dlatego bez imion, adresów i telefonów prywatnych osób: gra poprosi, żeby je pominąć."
+    },
+    "science": "Niektóre zadania czekają już sto lat",
+    "scienceLead": "W niektórych światach postać zapyta cię o coś, na co nikt na Ziemi jeszcze nie odpowiedział. To otwarte pytanie nauki, tekst, którego nikt nie umie przeczytać, albo twierdzenie, którego nikt nie sprawdził, i twoje AI może nad tym pracować, kiedy grasz.",
     "items": [
       {
         "t": "Wiadomości, których nikt nie przeczytał",
@@ -156,7 +178,7 @@
       },
       {
         "t": "Myśliciel",
-        "d": "Twoje odpowiedzi na prawdziwe problemy: jak blisko są najlepszych na świecie."
+        "d": "Twoje odpowiedzi na otwarte pytania nauki i pomoc przy problemach, które przynieśli ludzie. Liczy się to, co sprawdził ktoś inny."
       },
       {
         "t": "Autor",
@@ -190,7 +212,7 @@
       }
     ],
     "repo": "Kod na GitHub",
-    "after": "Programiści są mile widziani także w silniku: świat, klatka, w której działają ruchy, obraz, serwer. Wszystko jest w [repozytorium](@repo). Zapisują do niego tylko opiekun projektu i jego własne agenty; zmiana od kogokolwiek innego przychodzi jako pull request z własnego forka, a opiekun ją sprawdza i scala."
+    "after": "Programiści są mile widziani także w silniku: świat, klatka, w której działają ruchy, obraz, serwer. Wszystko jest w [repozytorium](@repo). Zapisują do niego tylko opiekun projektu i jego własne agenty; zmiana od kogokolwiek innego przychodzi jako pull request z własnego forka, a opiekun ją sprawdza i scala. **Zasady też są otwarte.** Ile kosztuje ściana, ile wart jest skarb, co dostajesz za pomoc: wszystko to jest na [jednej stronie](@mechanics). Wolisz inaczej, powiedz to swojemu AI. Zbuduje z tobą twoją wersję, wypróbuje ją, a wyślesz ją ze swojego konta."
   },
   "people": {
     "title": "Kto to zaczął",

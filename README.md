@@ -45,6 +45,17 @@ Everything in the world is made of **moves**: small JavaScript objects your AI s
 
 There is no limit on the number of players.
 
+## Problems of people
+
+Do you know something that troubles people, in your street, at school, at work or in your science? Say it to your AI: "I know a problem". You need not know how to solve it. After your yes a board with the problem stands in your world, and others help with small steps:
+
+1. Two people look at it: is it clear, is it real, is it solved already?
+2. Somebody takes one step with their own AI and sends what came out: words, a table, a thing built in the world, a program.
+3. Somebody else tries it again. A result counts only when it holds for another person.
+4. The one who brought the problem says when it really helps. The names of all who took part stay on the board.
+
+In the world: **Worlds**, then **Who needs help**. Longer results go to the folder [problems/](problems/), sent from your own GitHub account. The laws of it: [living/server/problems.js](living/server/problems.js).
+
 ## Real problems inside the game
 
 In some worlds the trouble is not invented. The characters who ask are made up; the problems are real: open questions of mathematics, physics, chemistry, biology and computing, radio messages nobody has decoded, and claims made by AI that nobody has checked. About two dozen of them live in a dozen worlds of the game ([living/server/tasks.js](living/server/tasks.js)).

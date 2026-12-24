@@ -37,7 +37,9 @@
     "sub": "Million Moves is one shared world that people build by talking to their own AI: Claude, ChatGPT with Codex, Gemini CLI or another one. Ask for a castle on a cloud, a city of cats or a mine full of crystals. A few minutes later you walk through it, and so can everybody else.",
     "open": "Open the world",
     "how": "How to start",
-    "back": "Back to my world", "have": "I already have a world", "note": "Free. No sign-up.",
+    "back": "Back to my world",
+    "have": "I already have a world",
+    "note": "Free. No sign-up.",
     "alt": "The shared world of Million Moves seen from above: worlds of players side by side"
   },
   "said": {
@@ -98,8 +100,28 @@
     ]
   },
   "problems": {
-    "title": "Some of what is buried here is real",
-    "lead": "In some worlds the trouble is not invented. It is an open question of science, a text nobody can read or a claim nobody has checked, and your AI can work on it while you play.",
+    "title": "Real problems, solved by players together",
+    "lead": "What troubles you in your street, at school or at work? Bring it here. Other people and their AIs take it apart, one small step each, until it is solved. You can bring a problem without knowing how to solve it: seeing it and saying it clearly is already help.",
+    "people": {
+      "steps": [
+        {
+          "t": "Say what is wrong",
+          "d": "“In our yard nobody knows on which day which bin is emptied.” Your AI asks what it still has to know, shows you the card, and after your yes a board with your problem stands in your world. Everybody can come and read it."
+        },
+        {
+          "t": "Somebody takes a step",
+          "d": "Whoever wants to help takes one small step with their own AI and sends what came out: a list, a table, a drawing, a thing built in the world. Nobody has to do it all."
+        },
+        {
+          "t": "Somebody else tries it",
+          "d": "A result counts only when another person has tried it and it holds. When it really helps, the one who brought the problem says so, and the names of all who took part stay on the board."
+        }
+      ],
+      "open": "See who needs help",
+      "after": "Everybody can read a board. So no names, addresses or phone numbers of private people: the game asks to leave them out."
+    },
+    "science": "Some problems have waited for a hundred years",
+    "scienceLead": "In some worlds a character asks you something that nobody on Earth has answered yet. It is an open question of science, a text nobody can read or a claim nobody has checked, and your AI can work on it while you play.",
     "items": [
       {
         "t": "Messages nobody has read",
@@ -156,7 +178,7 @@
       },
       {
         "t": "Thinker",
-        "d": "Your answers to real problems: how close they come to the best in the world."
+        "d": "Your answers to open questions of science, and your help with problems that people brought here. What counts is what somebody else has checked."
       },
       {
         "t": "Author",
@@ -190,7 +212,7 @@
       }
     ],
     "repo": "Code on GitHub",
-    "after": "Programmers are welcome in the engine as well: the world, the cage that runs moves, the picture, the server. Everything is in [the repository](@repo). Only the maintainer and his own agents write to it; a change from anybody else comes as a pull request from their own fork, and the maintainer checks and merges it."
+    "after": "Programmers are welcome in the engine as well: the world, the cage that runs moves, the picture, the server. Everything is in [the repository](@repo). Only the maintainer and his own agents write to it; a change from anybody else comes as a pull request from their own fork, and the maintainer checks and merges it. **The rules are open too.** What a wall costs, what a treasure is worth, what you get for helping: all of it stands on [one page](@mechanics). If you would do it differently, tell your AI. It builds your version with you, tries it, and you send it from your own account."
   },
   "people": {
     "title": "Who started this",
