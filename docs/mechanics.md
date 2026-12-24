@@ -209,6 +209,7 @@ Two kinds stand here. Troubles that players bring from their own life, work or s
 | Race a car at the Crater Ring | Free, 2 laps, 6 cars and more when more people come. Free places are taken by robots about as good as you | Nobody waits for others to have fun, and nobody takes a robot for a person | `race.js: LAPS = 2` `race.js: FIELD = 6` | No |
 | Drive through a coin of the track | The same points as in the air, under the same ceiling: 1500 a day for flying and racing together. The coin is there again for you after 40 seconds, when you have driven on | A robot that drives all night has no more than somebody who played for an evening | `fly.js: CEILING = 1500` `race.js: AGAIN = 40000` | No |
 | Best laps of the track | The 10 best are kept. The page tells what was pressed and the server drives the same car, so a time cannot be claimed, only driven. At most 3 of the 10 come from one address | The list is worth something only when the laps are real | `race.js: TOP = 10` `race.js: HOUSE = 3` | No |
+| Make a race of your own | Free: a road of up to 60 points on your land, for cars, boats, space ships, submarines or drones. Up to 40 bronze coins, under the same ceiling of a day | Everybody can invite others to an event, and nobody gets rich from an own road | `event.js: MOST = 60` `event.js: COINS = 40` | Yes: you say who may come and when it starts |
 
 ## Taking back and the bin
 
