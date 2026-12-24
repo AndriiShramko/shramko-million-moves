@@ -42,9 +42,9 @@ const LANTERN = (name) => { const t = lines(name, 16, 3), h = t.length * .62 + .
 // a stone in the village in the middle, for an answer that is news for science
 const STONE_FOR = (name, what, day) => [[0, 0, 0, 3.4, .4, 3.4, STONE], [0, .4, 0, 2.6, .4, 2.6, STONE], [0, .8, 0, 1.5, 4.2, 1.5, '#d9d4c7'], [0, 5, 0, 2, .3, 2, STONE], [0, 5.3, 0, .9, .9, .9, GOLD, 'glow'], ...lines(name, 14, 2).map((s, i) => [0, 4 - i * .6, .8, 3, .55, .05, PALE, 'words', s]), ...lines(what, 16, 2).map((s, i) => [0, 2.6 - i * .5, .8, 3, .45, .05, PALE, 'words', s]), [0, 1.5, .8, 2.4, .4, .05, PALE, 'words', day]];
 // boxes -> the code of a move, one thing or a few on the same spot
-function code(name, boxes, at) {
+function code(name, boxes, at, say) {
   const parts = []; for (let i = 0; i < boxes.length && parts.length < MOST; i += ONE) parts.push(boxes.slice(i, i + ONE));
-  return `(${JSON.stringify({ name: text(name, 40), say: text('An answer that was found and checked: ' + name, 140), things: Object.fromEntries(parts.map((look, i) => ['find' + (i || ''), Object.assign({ name: text(name, 40), at, look }, i ? { solid: false } : {})])) })})`;
+  return `(${JSON.stringify({ name: text(name, 40), say: text(say || 'An answer that was found and checked: ' + name, 140), things: Object.fromEntries(parts.map((look, i) => ['find' + (i || ''), Object.assign({ name: text(name, 40), at, look }, i ? { solid: false } : {})])) })})`;
 }
 const size = (boxes) => { let x = 1, z = 1; for (const b of boxes) { x = Math.max(x, Math.abs(b[0]) + b[3] / 2); z = Math.max(z, Math.abs(b[2]) + b[5] / 2); } return [x, z]; };
 const pc = (v) => +(Math.floor(Math.min(9, v) * 1000) / 10).toFixed(1);
