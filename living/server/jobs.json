@@ -13,6 +13,9 @@
         "https://github.com/chrispbsmolen/ca-tools",
         "https://raw.githubusercontent.com/chrispbsmolen/ca-tools/main/submissions/README.md"
       ],
+      "since": "2026-08",
+      "to": "asker",
+      "field": "maths",
       "licence": "CC BY 4.0 for table data and sent grids",
       "looked": "2026-12-24",
       "hard": "hard",
@@ -46,6 +49,9 @@
         "https://en.wikisource.org/wiki/Help:Beginner%27s_guide_to_proofreading",
         "https://en.wikisource.org/wiki/Wikisource:Community_collaboration/Monthly_Challenge"
       ],
+      "since": "2026-12",
+      "to": "asker",
+      "field": "language",
       "licence": "CC BY-SA 4.0; the books are public domain or freely licensed",
       "looked": "2026-12-24",
       "hard": "easy",
@@ -69,13 +75,16 @@
       "title": "Add a thing from your shelf that the open list does not know",
       "what": "Open Products Facts is a free list of everyday things. Food, pet food and cosmetics do not belong in it. Volunteers build it, and anyone who registers on the site may add to it. In December 2026 it listed 52,438 products, so many things in a home may still be missing. The facts must come straight from the label and the package, and you must have taken the photos yourself. What you add is public, and you cannot take it back later.",
       "who": "People who want open facts about the things they buy",
-      "first": "Take one packed thing, for example a pack of batteries or pens. Leave out food, pet food, cosmetics and medicines. Type the number under its bar code into the site. If the thing is not there, photograph the package and read the label with your AI. Check every word yourself. Keep faces and your home address out of the photo.",
+      "first": "Take one packed thing, for example a pack of batteries or pens. Leave out food, pet food, cosmetics and everything from a pharmacy. Type the number under its bar code into the site. If the thing is not there, photograph the package and read the label with your AI. Check every word yourself. Keep faces and your home address out of the photo.",
       "done": "Another person can compare your entry with your photo of the package and get the same words and numbers.",
       "judge": "second",
       "source": [
         "https://world.openproductsfacts.org/",
         "https://world.openproductsfacts.org/terms-of-use"
       ],
+      "since": "2026-12",
+      "to": "asker",
+      "field": "society",
       "licence": "ODbL for the data, CC BY-SA for the photos",
       "looked": "2026-12-24",
       "hard": "easy",
@@ -88,7 +97,7 @@
         "ru": {
           "title": "Добавить вещь со своей полки, которой нет в открытом списке",
           "what": "Open Products Facts: свободный список обычных вещей. Еда, корм для животных и косметика в него не входят. Его ведут добровольцы, и добавлять может каждый, кто зарегистрируется на сайте. В декабре 2026 года в нём было 52 438 товаров, так что многих вещей из дома там может не быть. Сведения берут только с этикетки и упаковки, а фото ты должен сделать сам. Всё, что ты добавишь, видно всем, и забрать это назад нельзя.",
-          "first": "Возьми одну вещь в упаковке, например батарейки или ручки. Еду, корм, косметику и лекарства не бери. Введи на сайте число под штрихкодом. Если вещи там нет, сфотографируй упаковку и прочитай этикетку вместе с ИИ. Проверь каждое слово сам. Лица и свой домашний адрес в кадр не бери.",
+          "first": "Возьми одну вещь в упаковке, например батарейки или ручки. Еду, корм, косметику и всё из аптеки не бери. Введи на сайте число под штрихкодом. Если вещи там нет, сфотографируй упаковку и прочитай этикетку вместе с ИИ. Проверь каждое слово сам. Лица и свой домашний адрес в кадр не бери.",
           "done": "Другой человек сравнивает запись с твоим фото упаковки и получает те же слова и числа."
         }
       },

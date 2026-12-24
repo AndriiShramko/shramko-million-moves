@@ -4,7 +4,7 @@
 // that part belongs to their AI (living/server/works.js). Everything goes to the page as text, never as markup.
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.JOBS = make(); })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const SHOW = 3, REF = /^(?:known|job|task)\/[a-z0-9][a-z0-9-]{0,39}$/, JUDGE = { keeper: 'jKeeper', second: 'jSecond', official: 'jOfficial', count: 'jCount' };
+  const SHOW = 3, REF = /^(?:known|job|task)\/[a-z0-9][a-z0-9-]{0,39}$/, JUDGE = { keeper: 'jKeeper', second: 'jSecond', official: 'jOfficial', count: 'jCount', document: 'jDocument' }, TO = { asker: 'jToAsker', folder: 'jToFolder' }, AREAS = ['maths', 'computing', 'sky', 'earth', 'nature', 'language', 'history', 'places', 'society', 'arts'];
   const near = (w, lang) => { const l = String(lang || 'en').toLowerCase(), h = (k) => (w && Object.prototype.hasOwnProperty.call(w, k) && w[k]) || null; return /^en\b/.test(l) ? null : h(l) || h(l.split('-')[0]); };
   const host = (u) => { const m = /^https:\/\/([a-z0-9.-]{3,80})(?:[/?#]|$)/i.exec(String(u || '')); return m ? m[1].replace(/^www\./, '') : ''; };
 
@@ -12,13 +12,14 @@
   function cards(S) {
     const say = (k, v) => S.say(k, v), local = (o) => { const t = near(o.said, S.tongue), abroad = !/^en\b/i.test(S.tongue || 'en'); const own = /^known\//.test(o.ref || '') && o.first ? { first: say(o.game ? 'jStartWords' : 'jStart'), done: o.done && /^Do what stands above/.test(o.done) ? say('jAgain') : o.done } : null; /* the same two sentences for every fault: the page has them in its own language */ return Object.assign({}, o, own, t, { foreign: abroad && !(t && t.title && (t.what || !o.what)) }); };
     const en = (o) => (o.foreign ? ' ' + say('pEn') : ''), what = (o) => ({ what: o.title, id: o.ref }), line = (k, o) => ({ t: say(k, what(o)), act: { job: o.ref } }), over = (o) => o.state !== 'open';
-    const short = (o) => (o.kind === 'game' ? say('jGame', { n: o.minutes }) : o.kind === 'check' ? say('jCheck', { n: o.minutes }) : say('jWorld', { n: o.minutes }));
+    const area = (o) => (AREAS.includes(o.field) ? say('a_' + o.field) : ''), year = (o) => (/^\d{4}/.exec(String(o.since || '')) || [''])[0];
+    const short = (o) => (area(o) ? area(o) + '. ' : '') + (o.kind === 'game' ? say('jGame', { n: o.minutes }) : o.kind === 'check' ? say('jCheck', { n: o.minutes }) : say('jWorld', { n: o.minutes }));
     // where it stands for me: in the game already, with the keepers, in my hands, or free for anybody
     const mark = (o) => (o.state === 'repaired' ? say(o.by ? 'jInBy' : 'jIn', { who: o.by }) : o.state === 'stays' ? say('jStays') : o.sent === 'in' ? say('jYes') : o.sent === 'more' ? say('jMore') : o.sent ? say('jSent') : o.mine ? say('jMine') : '');
     // o: what /api/world/job?id= says; s: { chat: an AI is connected }
     function card(o, s) {
       s = s || {}; o = local(o); const text = [{ clip: o.what }], more = [], l = [], buttons = [], links = [], game = o.kind === 'game', free = !over(o) && !o.mine && !o.sent;
-      if (!over(o) && game) more.push(say('jFree')); if (o.done) more.push(say('jDone', { what: o.done })); if (JUDGE[o.judge]) more.push(say(JUDGE[o.judge])); if (!over(o)) more.push(say(game ? 'jGain' : 'jGainWorld'));
+      if (!over(o) && game) more.push(say('jFree')); if (o.done) more.push(say('jDone', { what: o.done })); if (JUDGE[o.judge]) more.push(say(JUDGE[o.judge])); if (year(o)) more.push(say('jSince', { year: year(o) })); if (!over(o) && TO[o.to]) more.push(say(TO[o.to])); if (!over(o)) more.push(say(game ? 'jGain' : 'jGainWorld'));
       if (o.who) more.push(say('pWhose', { who: String(o.who).replace(/\.$/, '') })); if (!over(o) && o.hands - (o.mine ? 1 : 0) > 0) more.push(say('jHands', { n: o.hands - (o.mine ? 1 : 0) })); if (!over(o) && o.there) more.push(say('jThere', { n: o.there })); if (over(o) && o.why) more.push(o.why);
       for (const u of (o.source || []).slice(0, 3)) if (host(u)) more.push({ t: say('tSource') + ':', href: u, a: host(u) });
       if (!over(o)) { if (s.chat) { if (free) buttons.push({ id: 'take', t: say('tTake'), hot: 1 }); l.push(line(o.mine || o.sent ? 'c_j_go' : 'c_j_help', o)); } else buttons.push({ id: 'takeConnect', t: say('tTakeConnect'), hot: 1 }); if (o.mine && !o.sent) links.push({ id: 'leave', t: say('tLeave') }); }
@@ -29,7 +30,7 @@
     const idea = (s) => ({ kind: 'job', title: say('jIdea'), who: '', fact: '', text: [say('jKnow')], quote: null, more: [], lines: s.chat ? [{ t: say('c_j_new') }] : [], buttons: s.chat ? [] : [{ id: 'tellConnect', t: say('tTakeConnect'), hot: 1 }], links: [] });
     const row = (o) => { o = local(o); return { ref: o.ref, title: o.title, who: short(o) + en(o), text: mark(o), dim: !o.mine && o.hands ? say('jHands', { n: o.hands }) : '', b: say(over(o) || o.sent ? 'pSee' : 'pOpen') }; };
     const taken = (o) => { o = local(o); return { kind: 'taken', title: say('tookHead'), who: '', text: [say('tookText') + ' ' + say('jTill')], lines: [line('c_j_go', o)], buttons: [], links: [{ id: 'leave', t: say('tLeave') }] }; };
-    const chip = (o) => say('took', { what: local(o).title }), fits = (o, find) => { const t = near(o.said, S.tongue) || {}; return !find || find.toLowerCase().split(/\s+/).every((w) => [o.title, o.what, t.title, t.what, o.ref].filter(Boolean).join(' ').toLowerCase().includes(w)); };
+    const chip = (o) => say('took', { what: local(o).title }), fits = (o, find) => { const t = near(o.said, S.tongue) || {}; return !find || find.toLowerCase().split(/\s+/).every((w) => [o.title, o.what, t.title, t.what, area(o), o.ref].filter(Boolean).join(' ').toLowerCase().includes(w)); };
     return { card, row, taken, chip, fits, local, idea };
   }
 
