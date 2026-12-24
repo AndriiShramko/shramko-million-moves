@@ -10,7 +10,7 @@ const rows = (n) => { const k = Math.ceil(Math.sqrt(n)); return { n, points: Arr
 
 module.exports = async (test, req, base) => {
   // every player here has a chat (its key) and a page (the browser that asked for the invitation, known by its cookie)
-  const join = async (name) => { const b = new Browser(base), i = (await b.ask('/api/world/invite', {})).j; await req('/w/' + i.key + '/start', name ? { name } : ''); const m = await b.me(); assert(m && m.id, 'the page that asked for the invitation does not know its player'); return { key: i.key, page: b, id: m.id, name: m.name }; }, at = (p) => '/w/' + p.key, me = (p) => p.page.me(), row = async (id) => (await req('/api/world/tasks')).j.find((t) => t.id === id);
+  const join = async (name, from) => { const b = new Browser(base); b.from = from; /* the address of the house, when it is a house of its own */ const i = (await b.ask('/api/world/invite', {})).j; await b.ask('/w/' + i.key + '/start', name ? { name } : ''); const m = await b.me(); assert(m && m.id, 'the page that asked for the invitation does not know its player'); return { key: i.key, page: b, id: m.id, name: m.name }; }, at = (p) => '/w/' + p.key, me = (p) => p.page.me(), row = async (id) => (await req('/api/world/tasks')).j.find((t) => t.id === id);
   const life = async (p) => { const m = await me(p); return { chat: true, pick: m.pick || null, did: m.did || {} }; }, all = (o) => JSON.stringify(o), next = async (p) => (await req(at(p) + '/next')).t, mcp = async (p, name, a) => (await req('/mcp/' + p.key, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: a } })).j.result.content[0].text;
 
   await test('life: a counted answer ends the part of the person at once, on the page and in the chat, and a worse one later takes nothing away', async () => {
@@ -71,10 +71,10 @@ module.exports = async (test, req, base) => {
     for (const [id, T] of Object.entries(TASKS)) for (const n of T.proven || []) assert(Object.keys(T.sizes).includes(n), id + ' ' + n);
   });
   await test('life: a card says when coins come from the number that pays them, "go on counting" only where something is counted, and has one main action', async () => {
-    const N = await join('Nora'); for (const t of (await req('/api/world/tasks')).j.filter((q) => !q.quiet)) {
+    const N = await join('Nora', '127.0.78.1'); for (const t of (await req('/api/world/tasks')).j.filter((q) => !q.quiet)) {
       const s = { chat: true, did: {} }, card = C.task(t, s), line = C.task(t, { chat: true, did: {}, pick: { task: t.id, share: 0 } }).lines[0].t; assert(card.fact, t.id); if (t.judge === 'number') assert(all(card.text).includes(`не хуже ${t.coins * 100} % рекорда`), all(card.text)); else assert(!/% рекорда/.test(all(card.text)), t.id); if (t.judge === 'door' || t.judge === 'filter') assert.equal(t.coins, 0); if (t.judge === 'door') assert(!/[Сс]чита/.test(line), line); else if (t.judge !== 'claim') assert(/считать/.test(line), line);
       const w = C.world({ p: t.home, npc: true, by: 'X', let: { build: 'nobody', take: 'nobody' }, may: {} }, null, { task: t, s }); assert(!w.lines.length && w.buttons.filter((b) => b.hot).length === 1 && w.buttons[0].id === 'task', 'two different things to do on the card of a world: ' + all(w)); const v = C.world({ p: t.home, npc: true, by: 'X', let: { build: 'nobody', take: 'nobody' }, may: {} }, null, { task: t, s: { did: { [t.id]: { share: .9, door: t.judge === 'door' } } } }); assert(!v.buttons.some((b) => b.id === 'task'), all(v.buttons));
     }
-    const from = (await row('cellar')).coins, pays = async (n) => { const r = (await req(at(N) + '/solve/cellar', rows(n))).t, share = +/that is ([\d.]+) %/.exec(r)[1] / 100; assert.equal(/ \+\d+ coins/.test(r), share >= from, r); return share; }; assert(await pays(37) < from && await pays(31) >= from, 'both sides of the line are tried');
+    const from = (await row('cellar')).coins, pays = async (n) => { const r = (await N.page.ask(at(N) + '/solve/cellar', rows(n))).t, share = +/that is ([\d.]+) %/.exec(r)[1] / 100; assert.equal(/ \+\d+ coins/.test(r), share >= from, r); return share; }; assert(await pays(37) < from && await pays(31) >= from, 'both sides of the line are tried');
   });
 };

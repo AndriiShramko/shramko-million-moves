@@ -20,7 +20,7 @@ class Folder {
   }
   // the file of a result as the game knows it: words and links
   words(s, x, p) { return [headOf(s.id, x.n, 'md', p), '', `To the step: ${md((s.steps.find((e) => e.n === x.s) || {}).what || '')}`, '', md(x.text).replace(/\n/g, '  \n'), ...x.links.flatMap((e) => ['', `- ${url(e)}`]), ''].join('\n'); }
-  head(s, x, ext, p) { return headOf(s.id, x.n, KINDS[ext] ? ext : 'md', p) + '\n'; }
+  head(s, x, ext, p) { return headOf(s.id, x.n, Object.hasOwn(KINDS, String(ext)) ? ext : 'md', p) + '\n'; }
   // what the page with the steps (?give=r12, ?give=r12_15) and the commands need
   gift(r, s, x, p) {
     const dir = `problems/${this.name(r, s.card.title)}`, at = x ? `${dir}/${p.id}-${x.n}.md` : `${dir}/README.md`, file = x ? this.words(s, x, p) : this.card(s, p), bare = `${REPO}/new/main?filename=${encodeURIComponent(at)}`, whole = `${bare}&value=${encodeURIComponent(file)}`, fits = whole.length <= FITS; return { problem: s.id, n: x ? x.n : undefined, title: s.card.title, dir, path: at, file, fits, link: fits ? whole : bare, licence: 'CC0', done: this.url(s.id, x ? x.n : undefined) };

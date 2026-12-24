@@ -16,10 +16,10 @@ function rules(r, on, home) {
 
 const Lands = {
   // whose world is at this point ('' on the roads and on free land)
-  ownerAt(x, z) { const q = this.regAt(x, z); return q && q.owner && Math.abs(x - q.x - .5) <= HALF && Math.abs(z - q.z - .5) <= HALF ? q.owner : ''; },
+  ownerAt(x, z) { const q = this.regAt(x, z); return !q || !q.owner ? '' : Math.abs(x - q.x - .5) <= HALF && Math.abs(z - q.z - .5) <= HALF ? q.owner : this.strip(q, x, z); },
   // the middle of the yard where a move stands: the author's own, or the world that let the author build
-  ground(m) { return this.home(this.players.get((m && m.in) || (m && m.p))); },
-  relaw(pid) { let law = null; for (const m of this.mine(pid)) if (m.rules && !m.in) law = m; if (law) this.laws.set(pid, law); else this.laws.delete(pid); const p = this.players.get(pid), r = p && this.homeOf(p); if (r) { this.stir(r); this.refit(r); } },
+  ground(m) { return this.mid(this.players.get((m && m.in) || (m && m.p)), m && m.fd); },
+  relaw(pid) { let law = null; for (const m of this.mine(pid)) if (m.rules && !m.in) law = m; if (law) this.laws.set(pid, law); else this.laws.delete(pid); const p = this.players.get(pid); if (p) for (const r of this.lands(p)) { this.stir(r); this.refit(r); } },
   rule(host) { const m = this.laws.get(host); return m ? m.rules : null; },
   // a player may close the own world to another one (kind.js): it holds for the person, not for the name, and a new name does not open it
   closed(host, pid) { const p = this.players.get(host); return !!p && !!p.closed && p.closed.includes(pid); },
@@ -51,8 +51,8 @@ const Lands = {
   paint(p, g) {
     g = obj(g); const c = g.color === undefined || g.color === null || g.color === '' || g.color === false ? '' : color(g.color, ''), raw = g.thing !== undefined ? g.thing : g.id !== undefined ? g.id : g.things, ids = raw === undefined ? null : (Array.isArray(raw) ? raw : [raw]).slice(0, 60).map((v) => Number(v && typeof v === 'object' ? v.id : v)), kind = g.kind === undefined ? null : String(g.kind);
     if (c === '' && g.color) return { error: 'paint: the colour must look like "#22cc44"; an empty colour washes the paint off' }; if (!ids && kind === null) return { error: 'paint: say what: {"paint":{"thing":123,"color":"#22cc44"}} with the number of the thing from look, around or world, or {"kind":"wheel"} for all of a kind in the world where your person stands' };
-    const h = this.units.get(p.hero), here = (h && this.ownerAt(h.x, h.z)) || p.id, hosts = new Set(), yard = this.homeOf(this.players.get(here)); let n = 0, no = 0; this.touch(p);
-    for (const u of ids ? new Set(ids.map((i) => this.units.get(i))) : yard ? yard.units : []) { if (!u || u.hero) continue; const host = this.ownerAt(u.x, u.z); if (ids ? !ids.includes(u.id) : u.T.kind !== kind || host !== here) continue; if (!(u.p === p.id || (host && u.p === host && this.may(p.id, 'build', host)))) { no++; continue; } u.tint = c; if (!u.live) this.stir(u.reg, true); n++; const mv = u.kn !== undefined && !u.born && this.moves.get(u.m); if (mv) { this.dirty(mv); mv.tints = (mv.tints || []).filter((t) => !(t.kind === u.T.kind && t.n === u.kn)); if (c) mv.tints.push({ kind: u.T.kind, n: u.kn, color: c }); if (mv.tints.length > 200) mv.tints.splice(0, mv.tints.length - 200); } if (host && host !== p.id) hosts.add(host); }
+    const h = this.units.get(p.hero), here = (h && this.ownerAt(h.x, h.z)) || p.id, hosts = new Set(), yard = this.lands(this.players.get(here)); let n = 0, no = 0; this.touch(p);
+    for (const u of ids ? new Set(ids.map((i) => this.units.get(i))) : yard.flatMap((r) => [...r.units])) { if (!u || u.hero) continue; const host = this.ownerAt(u.x, u.z); if (ids ? !ids.includes(u.id) : u.T.kind !== kind || host !== here) continue; if (!(u.p === p.id || (host && u.p === host && this.may(p.id, 'build', host)))) { no++; continue; } u.tint = c; if (!u.live) this.stir(u.reg, true); n++; const mv = u.kn !== undefined && !u.born && this.moves.get(u.m); if (mv) { this.dirty(mv); mv.tints = (mv.tints || []).filter((t) => !(t.kind === u.T.kind && t.n === u.kn)); if (c) mv.tints.push({ kind: u.T.kind, n: u.kn, color: c }); if (mv.tints.length > 200) mv.tints.splice(0, mv.tints.length - 200); } if (host && host !== p.id) hosts.add(host); }
     for (const id of hosts) this.inbox(this.players.get(id), 'painted', { who: p.name, n, color: c || 'back to the own colours' }); return { n, no, color: c };
   },
   // a world may keep its own time of day: always night or always day for everything inside it
@@ -64,7 +64,7 @@ const Lands = {
     const h = this.home(p), here = (u) => !u.out && !u.lv && this.ownerAt(u.x, u.z) === p.id, l = [...this.book(p.id).units].filter((u) => !u.T.item && here(u)), me = this.units.get(p.hero), f = (p.npc ? l.find((u) => u.T.name === p.name) || l.find((u) => u.T.thinks && u.T.speed) : me && here(me) && me) || { x: h[0] + .5, z: h[1] + 5 };
     let best = null; for (const low of [4, 12.5]) for (let r = 2; r <= 9 && !best; r++) for (let k = 0; k < 16; k++) { const a = Math.PI / 2 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 8, x = f.x + Math.cos(a) * r, z = f.z + Math.sin(a) * r; if (Math.abs(x - h[0] - .5) < 12.5 && z - h[1] - .5 > -12.5 && z - h[1] - .5 < low && [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([i, j]) => this.free(x + i, z + j, 0))) { best = [x, z, 0]; break; } } return best;
   },
-  front(p) { const h = this.home(p); return [h[0] + .5 + (this.rand() - .5) * 3, Math.min(L.H - 2, h[1] + 16.5), 0]; },
+  front(p, fd) { const h = this.mid(p, fd); return [h[0] + .5 + (this.rand() - .5) * 3, Math.min(L.H - 2, h[1] + 16.5), 0]; },
   tempo(u) { if (!u.land || u.carry === -1) return 1; const r = this.rule(u.land); return r ? r.feel.speed : 1; },
   jump(u, at) { if (u.aboard && this.beings) this.beings.off(u); this.ev('jump', { id: u.id, x: f1(u.x), z: f1(u.z), X: f1(at[0]), Z: f1(at[1]) }); [u.x, u.z] = at; if (at[2] !== undefined) u.lv = at[2]; u.rise = 0; u.aboard = null; if (u.ride) { u.ride = 0; u.hi = 0; } u.path = null; u.blocked = null; u.busy = 0; u.last = ''; if (u.queue) u.queue = []; u.zone = ''; this.settle(u); },
 
@@ -72,24 +72,24 @@ const Lands = {
   cross(us) {
     for (const u of us) {
       if (u.out || u.aboard || u.T.item || !(u.T.speed > 0)) continue; const h = this.ownerAt(u.x, u.z); if (h !== u.land) { if (u.land) this.event(u.land, 'leave', u); u.land = h; u.zone = ''; if (h) { this.event(h, 'enter', u); if (u.hero && u.p !== h) this.visited(h, u); } } if (!h) continue;
-      const r = this.rule(h); if (!r || !r.zones.length) continue; const o = this.home(this.players.get(h)), z = r.zones.find((q) => q.lv === u.lv && Math.hypot(u.x - o[0] - .5 - q.x, u.z - o[1] - .5 - q.z) < q.r), n = z ? z.name : ''; if (n !== u.zone) { u.zone = n; if (n) this.event(h, 'zone', u, { zone: n }); }
+      const r = this.rule(h); if (!r || !r.zones.length) continue; const o = this.ground(this.laws.get(h)), z = r.zones.find((q) => q.lv === u.lv && Math.hypot(u.x - o[0] - .5 - q.x, u.z - o[1] - .5 - q.z) < q.r), n = z ? z.name : ''; if (n !== u.zone) { u.zone = n; if (n) this.event(h, 'zone', u, { zone: n }); }
     }
   },
   event(host, type, u, more) {
     const m = host && u && this.laws.get(host); if (!m || !m.rules.on || (u.p === host && !u.hero)) return; let q = this.calls.get(host); if (!q) this.calls.set(host, q = []); if (q.length >= 16) return;
-    const h = this.home(this.players.get(host)), o = this.players.get(u.p); q.push({ u: u.id, e: Object.assign({ type, who: o ? o.name : '', id: u.id, thing: u.T.name, person: !!u.hero, friend: this.friendly(u.p, host), own: u.p === host, carrying: u.carry === -1, x: f1(u.x - h[0] - .5), z: f1(u.z - h[1] - .5), level: u.lv }, more) });
+    const Y = this.yard(host, u), h = Y.at, o = this.players.get(u.p); q.push({ u: u.id, h, e: Object.assign({ type, who: o ? o.name : '', id: u.id, thing: u.T.name, person: !!u.hero, friend: this.friendly(u.p, host), own: u.p === host, field: Y.no, carrying: u.carry === -1, x: f1(u.x - h[0] - .5), z: f1(u.z - h[1] - .5), level: u.lv }, more) });
   },
   // all that waits is told to the owner's program in one call
   answer(host) {
     {
-      const q = this.calls.get(host); this.calls.delete(host); const m = this.laws.get(host), p = this.players.get(host); if (!m || !p || !q || !q.length) return; const c = this.cage(host); if (c.rest && this.t < c.rest) return; const h = this.home(p), here = [];
-      for (const u of this.homeOf(p).units) if (u.hero && u.land === host && !u.out) here.push({ who: (this.players.get(u.p) || {}).name, id: u.id, x: f1(u.x - h[0] - .5), z: f1(u.z - h[1] - .5), level: u.lv }); let r;
+      const q = this.calls.get(host); this.calls.delete(host); const m = this.laws.get(host), p = this.players.get(host); if (!m || !p || !q || !q.length) return; const c = this.cage(host); if (c.rest && this.t < c.rest) return; const here = [];
+      for (const g of this.lands(p)) for (const u of g.units) if (u.hero && u.land === host && !u.out) { const Y = this.yard(host, u), h = Y.at; here.push({ who: (this.players.get(u.p) || {}).name, id: u.id, x: f1(u.x - h[0] - .5), z: f1(u.z - h[1] - .5), level: u.lv, field: Y.no }); } let r;
       try { r = JSON.parse(c.call('__think', JSON.stringify({ world: { t: f1(this.t), night: this.night, coins: p.coins, here: here.slice(0, 24) }, things: [], calls: q.map((e) => ({ m: m.id, k: '@on', i: '@' + host, r: Math.floor(this.rand() * 4e9), w: {}, s: [], me: e.e })) }), 40 + q.length * 3)); } catch (e) { this.stumble(c, p, e); return; }
       if (Array.isArray(r)) r.forEach((a, i) => { if (!a || !q[i]) return; if (a.error) { const s = text(a.error, 160); if (m.err !== s) { m.err = s; this.inbox(p, 'error', { what: 'rules.on', text: s, m: m.id }); } return; } for (const o of (Array.isArray(a) ? a : [a]).slice(0, 6)) if (o && typeof o === 'object') this.obey(p, m, q[i], o); });
     }
   },
   obey(p, m, q, a) {
-    const u = this.units.get(q.u), h = this.home(p), v = u && this.players.get(u.p);
+    const u = this.units.get(q.u), h = q.h || this.home(p), v = u && this.players.get(u.p);
     if (a.say && u) { const s = text(a.say, 140); u.voices = (u.voices || []).filter((t) => this.t - t < 5); if (s && u.voices.length < 3) { u.voices.push(this.t); this.ev('voice', { id: u.id, p: p.id, text: s, x: f1(u.x), z: f1(u.z) }); if (u.hero && v) { if (u.report) u.report.push({ voice: s, who: p.name }); if (v !== p) this.inbox(v, 'voice', { who: p.name, text: s }); } } }
     if (a.pay !== undefined) { const b = a.pay && typeof a.pay === 'object' ? a.pay : null, to = b && b.to !== undefined ? this.who(b.to) : v, n = Math.floor(num(b ? b.coins : a.pay, 0)), k = p.id + '>' + (to || {}).id; if (to && to !== p && !to.guest && n > 0 && p.coins >= n && this.t - (this.gave.get(k) || -99) > 10) { if (this.gave.size > 4000) this.gave.clear(); this.gave.set(k, this.t); this.pay(p, to, n, 'the rules of this world'); } }
     // moving a visitor is the answer to a step or a word of that visitor and works rarely, so it can not keep searchers out; who carries a treasure is not moved
@@ -97,10 +97,10 @@ const Lands = {
     if (a.order && typeof a.order === 'object') for (const k of Object.keys(a.order).slice(0, 6)) for (const t of this.book(p.id).units) if (t.m && t.T.kind === k) t.order = text(a.order[k], 120);
     if (a.sound && u && this.t - (u.sndAt || -9) >= 1.5) { const s = tune(a.sound, 16); if (s) { u.sndAt = this.t; this.ev('sound', { id: u.id, x: f1(u.x), z: f1(u.z), lv: u.lv, s }); } }
     if (a.fx && u && this.t - (u.fxAt || -9) > 1) { const f = typeof a.fx === 'object' ? a.fx : { kind: a.fx }; u.fxAt = this.t; this.ev('fx', { id: u.id, k: FX.includes(f.kind) ? f.kind : 'spark', c: color(f.color, '#ffe08a'), r: clamp(num(f.r, 2), .5, 10) }); }
-    if ((a.let || a.feel) && this.t - (m.lawAt || -99) > 10) { m.lawAt = this.t; const r = m.rules, n = rules({ let: Object.assign({}, r.let, obj(a.let)), feel: Object.assign({}, r.feel, obj(a.feel)) }); r.let = n.let; r.feel = n.feel; this.stir(this.homeOf(p)); this.refit(this.homeOf(p)); }
+    if ((a.let || a.feel) && this.t - (m.lawAt || -99) > 10) { m.lawAt = this.t; const r = m.rules, n = rules({ let: Object.assign({}, r.let, obj(a.let)), feel: Object.assign({}, r.feel, obj(a.feel)) }); r.let = n.let; r.feel = n.feel; for (const g of this.lands(p)) { this.stir(g); this.refit(g); } }
   },
   // what others may know about a world
-  worldOf(m) { const r = m.rules, h = this.home(this.players.get(m.p)); return { p: m.p, m: m.id, name: r.name || m.name, about: r.about, let: r.let, feel: r.feel, zones: r.zones.map((z) => ({ name: z.name, x: f1(h[0] + .5 + z.x), z: f1(h[1] + .5 + z.z), r: z.r, level: z.lv })) }; },
+  worldOf(m) { const r = m.rules, h = this.ground(m); return { p: m.p, m: m.id, name: r.name || m.name, about: r.about, let: r.let, feel: r.feel, zones: r.zones.map((z) => ({ name: z.name, x: f1(h[0] + .5 + z.x), z: f1(h[1] + .5 + z.z), r: z.r, level: z.lv })) }; },
   // what the author of a move with rules has to know: the newest one is the whole law of a world, and it names the world too
   relawed(m) { if (!m.rules || m.in || this.laws.get(m.p) !== m) return ''; const old = this.mine(m.p).filter((o) => o !== m && o.rules && !o.in).pop(), named = m.rules.name; return (old ? `\nLAWS: the newest move with rules is the whole law of a world, so the rules of move ${old.id} ${JSON.stringify(old.name)} do not count any more. If the player wants both, send this move again with make?replace=${m.id} and all of them in it, or remove one.` : '') + (named ? '' : `\nNAME: this move has rules without a name, so the world is called ${JSON.stringify(m.name)} now, like the move. rules: {name: '...'} gives it the name that the player wants.`); },
   worlds() { return [...this.laws.values()].map((m) => this.worldOf(m)); },

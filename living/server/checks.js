@@ -248,8 +248,8 @@ function tensor(b) {
   if (![n, m, p].every((v) => int(v, 2, 8)) || n * m * p > 200) return { error: 'n, m, p: 2 to 8, n*m*p at most 200.' };
   const R = isArr(U) && isArr(U[0]) ? U[0].length : 0;
   if (!int(R, 1, 250)) return { error: 'Send U, V, W with 1 to 250 columns.' };
-  const ok = (M, rows) => isArr(M) && M.length === rows && M.every((x) => vec(x, R) && x.every((v) => Number.isInteger(v * 16)));
-  if (!ok(U, n * m) || !ok(V, m * p) || !ok(W, p * n)) return { error: 'U is (n*m) x R, V is (m*p) x R, W is (p*n) x R; numbers are multiples of 1/16.' };
+  const ok = (M, rows) => isArr(M) && M.length === rows && M.every((x) => vec(x, R) && x.every((v) => Number.isInteger(v * 16) && Math.abs(v) <= 1024)); // so small that every sum below is exact: nothing is lost by rounding
+  if (!ok(U, n * m) || !ok(V, m * p) || !ok(W, p * n)) return { error: 'U is (n*m) x R, V is (m*p) x R, W is (p*n) x R; numbers are multiples of 1/16, from -1024 to 1024.' };
   for (let a = 0; a < n * m; a++) for (let c = 0; c < m * p; c++) {
     const uv = U[a].map((v, r) => v * V[c][r]);
     for (let d = 0; d < p * n; d++) {
