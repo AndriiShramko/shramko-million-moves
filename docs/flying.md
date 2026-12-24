@@ -4,7 +4,7 @@ A drone flies over the worlds that people built, in the browser, without an acco
 
 ## Radios
 
-Connected once, a radio is known in this browser: the next time it flies at once. "Tried how" is meant word for word. Where it says *simulated*, a program played the radio, and nobody has flown the game with the real one yet. If you do, tell us how it went.
+Connected once, a radio is known in this browser: the next time it flies at once. For a player of the world the settings, the measured radios and the own profiles stay with the player, so another browser or a cleared one has them too (`living/server/pilots.js`, `living/client/kept.js`). "Tried how" is meant word for word. Where it says *simulated*, a program played the radio, and nobody has flown the game with the real one yet. If you do, tell us how it went.
 
 | Radio | In the simulator | In the game | Tried how |
 |---|---|---|---|
