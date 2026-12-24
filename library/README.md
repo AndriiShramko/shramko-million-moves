@@ -4,7 +4,7 @@ Things that players of [Shramko Million Moves](https://moves.flyreelstudio.eu) g
 
 ## How a thing gets here
 
-You never have to write this file yourself. When something you made in the game is visited, used or liked, your AI chat asks once whether you want to give it to the Library. If you say yes:
+You never have to write this file yourself. When something you made in the game is visited, used or liked, your AI asks once whether you want to give it to the Library. If you say yes:
 
 1. A page opens with your thing, its name and what you said.
 2. With a GitHub account you follow the steps on one page: GitHub opens with the file already written, and a few green buttons make a pull request from **your own account**. Without an account, making one takes two minutes (GitHub asks you to be 13 or older).
@@ -23,7 +23,7 @@ Coming from the game and looking at a pull request page? Change nothing, press *
 ({ name: 'Blue well', things: { well: { look: [[0, 0, 0, 1, 1, 1, '#3366ff']] } } })
 ```
 
-The rest is the move itself, the same JavaScript object your chat sent to the world. The code runs only inside the game, in the same closed cage as every move: it cannot read files, open the network or reach anybody's computer. CI here only reads the files (the check is `living/server/check-library.js`, taken from the main branch); nothing in this folder is run on GitHub.
+The rest is the move itself, the same JavaScript object your AI sent to the world. The code runs only inside the game, in the same closed cage as every move: it cannot read files, open the network or reach anybody's computer. CI here only reads the files (the check is `living/server/check-library.js`, taken from the main branch); nothing in this folder is run on GitHub.
 
 ## Rules
 

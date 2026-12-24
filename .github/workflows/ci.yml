@@ -40,14 +40,14 @@ jobs:
           check="$RUNNER_TEMP/check"; mkdir -p "$check"
           if [ "$EVENT" = "pull_request" ]; then
             git fetch --no-tags --depth=1 origin "refs/heads/$BASE_REF"
-            for f in check-library.js library.js laws.js; do
+            for f in check-library.js library.js laws.js track.js; do
               if ! git show "FETCH_HEAD:living/server/$f" > "$check/$f"; then
                 echo "The base branch has no living/server/$f; a maintainer must add the check first."
                 exit 1
               fi
             done
           else
-            cp living/server/check-library.js living/server/library.js living/server/laws.js "$check/"
+            cp living/server/check-library.js living/server/library.js living/server/laws.js living/server/track.js "$check/"
           fi
           node "$check/check-library.js" .
       - name: API tests

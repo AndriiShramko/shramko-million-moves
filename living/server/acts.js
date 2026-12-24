@@ -48,6 +48,17 @@ class Acts {
     const since = (by) => { if (!memo.has(by)) { const a = h.get(by), t = a && a.why === 'out' ? l.find((x) => x.at >= a.out && (!x.only || x.only.includes(by))) : null; memo.set(by, t ? { n: t.from, at: Math.max(t.bt || 0, t.only ? 0 : came(a)) } : null); } return memo.get(by); };
     return (e) => { const s = since(e.by); return !!s && (e.n ? e.n >= s.n : true) && e.at >= s.at; };
   }
+  // Which things carry the name of the player and are the work of the stranger: stands(m) for a move, lies(e) for an entry of the bin. Nothing of that is offered
+  // as the own work. What the player brought back by hand is the player's from then on (entry.js, restore)
+  theirs(p) {
+    const { bin } = this.E, bad = this.strange(p), out = new Set(this.E.A.hands(p.id, '').filter((a) => a.why === 'out').map((a) => a.id)); return { stands: (m) => m.p === p.id && out.has(m.by) && bad({ by: m.by, at: m.at }), lies: (e) => { if (!out.has(e.maker)) return false; const g = bin.get(p.id, e.n); return !!g && bad({ by: e.maker, at: g.row.at }); } };
+  }
+  // In the news of the others only the last state of a world that was put back and forth stands: the last line about the newest "take back" that still holds, or the
+  // last line of all when none does. The older ones stay written down (old: 1), the owner reads all of them in "What changed"
+  tidy(p) {
+    const W = this.E.world(), l = W.log.filter((e) => e.type === 'turned' && e.p === p.id); if (l.length < 2) return; const t = this.E.bin.acted(p.id).filter((a) => a.why === 'turned'), root = (a) => { while (a && a.bu) { const u = a.bu; a = t.find((x) => x.b === u); } return a; };
+    const holds = this.held(p).pop(), of = (e) => root(t.filter((a) => Math.abs(a.at - e.at) < 3000).pop()), last = (holds && l.filter((e) => of(e) === holds).pop()) || l[l.length - 1]; for (const e of l) if (!!e.old !== (e !== last)) { if (e === last) delete e.old; else e.old = 1; if (this.E.relined) this.E.relined(e); }
+  }
   // The news that everybody reads, and the boxes of the others, say it too: which line there was a deed of the stranger is found in the diary, and written down for good (not: 1)
   brand(p) {
     const W = this.E.world(), { bin } = this.E, bad = this.strange(p), acts = bin.acted(p.id), things = bin.events(p.id), near = (l, at) => l.filter((x) => Math.abs((x.til || x.at) - at) < 3000 || Math.abs(x.at - at) < 3000).sort((x, y) => Math.abs(x.at - at) - Math.abs(y.at - at))[0], before = (l, at) => l.filter((x) => x.at <= at + 1500).pop(), of = (why) => acts.filter((x) => x.why === why && !x.b);
@@ -94,7 +105,7 @@ class Acts {
   // who may build here after the "take back" q of the things: a rule like in lands.js, or undefined when the diary does not know (an entry from before)
   law(p, hit, q, living) {
     const { off, now, all, back, then } = this.laws(p, q, living); if (!then) return null; const to = then.build, from = now ? now.rules.let.build : 'friends'; if (JSON.stringify(to) === JSON.stringify(from)) return null;
-    const ords = new Set(back.filter((e) => e[1] !== null).map((e) => e[0])); if (now && off.has(now.id)) ords.add(now.ord); const at = [...all.values()].filter((e) => ords.has(e.ord) && hit(e)).map((e) => ({ at: e.at, by: e.by })); if (now && ords.has(now.ord) && hit({ n: 0, why: 'made', at: now.at, by: Bin.maker(p.id, now) })) at.push({ at: now.at, by: Bin.maker(p.id, now) }); return at.length ? Object.assign({ to }, at.sort((x, y) => x.at - y.at)[0]) : null;
+    const ords = new Set(back.filter((e) => e[1] !== null).map((e) => e[0])); if (now && off.has(now.id)) ords.add(now.ord); const at = [...all.values()].filter((e) => ords.has(e.ord) && hit(e)).map((e) => ({ at: e.at, by: e.by, /* an undo brought the law back: it is still the deed of whoever made it */ deed: e.b && now && e.ord === now.ord ? { at: now.at, by: Bin.maker(p.id, now) } : undefined })); if (now && ords.has(now.ord) && hit({ n: 0, why: 'made', at: now.at, by: Bin.maker(p.id, now) })) at.push({ at: now.at, by: Bin.maker(p.id, now) }); return at.length ? Object.assign({ to }, at.sort((x, y) => x.at - y.at)[0]) : null;
   }
   // the rules after q: {build, hit, take}, and what they are made of. An entry from before knows only who might build
   laws(p, q, living) {
@@ -116,18 +127,18 @@ class Acts {
   plan(p, hit, q, living, undo, now) {
     const E = this.E, W = E.world(), { bin } = E, l = bin.acted(p.id), by = new Map(), ties = new Map(), since = new Map(), leave = new Map(), own = new Set(), strange = this.strange(p, now), again = undo ? true : this.redo(p), come = [], stays = new Set(q.drop); const nick = (a) => (W.players.get(a.who) || {}).name || a.name || '?';
     for (const a of l) if (a.who) { if (!by.has(a.who)) by.set(a.who, []); by.get(a.who).push(a); }
-    const go = (m) => { if (!stays.has(m.id)) leave.set(m.id, m); };
+    const go = (m) => { if (!stays.has(m.id)) leave.set(m.id, m); }, /* an undo that let somebody in again only repeats what was done before: the question who did it goes to that deed */ first = (k, f, a) => (a.b && k.filter((x) => !x.b && x.n < a.n && x.was && x.was[f] !== x.now[f] && x.now[f] === a.now[f]).pop()) || a;
     for (const [id, k] of by) {
       for (const f of FACES) {
         const all = Bin.fold(k.filter((a) => a.was && a.was[f] !== a.now[f]), hit), r = Acts.run(all, hit, again), now = this.tie(p, id)[f], to = r ? r[0].was[f] : now; if (to !== now && W.players.has(id)) ties.set(id, Object.assign(ties.get(id) || {}, { [f]: to }));
         // let in by a change that is meant, and out again now, by this "take back" or by the owner before it: from that moment on nothing of theirs stays
-        const out = f === 'f' ? 0 : 1; if (to !== out) continue; let i = all.length - 1; while (i >= 0 && all[i].was[f] !== out) i--; if (i < 0 || !hit(all[i])) continue; while (i > 0 && hit(all[i - 1])) i--; since.set(id, Math.min(all[i].at, since.has(id) ? since.get(id) : Infinity)); if (!strange(all[i])) own.add(id);
+        const out = f === 'f' ? 0 : 1; if (to !== out) continue; let i = all.length - 1; while (i >= 0 && all[i].was[f] !== out) i--; if (i < 0 || !hit(all[i])) continue; while (i > 0 && hit(all[i - 1])) i--; since.set(id, Math.min(all[i].at, since.has(id) ? since.get(id) : Infinity)); if (!strange(first(k, f, all[i]))) own.add(id);
       }
       // things that went away with an earlier "take back", or came back when it was undone
       const r = Acts.run(k.filter((a) => a.why === 'sent' || a.why === 'came'), hit, again); if (r) { if (r[0].why === 'sent') { for (const x of r[0].things) if (bin.get(id, x.n)) come.push({ who: id, n: x.n, name: x.name, own: r[0].own }); } else for (const x of r[0].things) { const m = living.find((y) => y.p === id && y.ord === x.ord); if (m) { go(m); if (r[0].own) own.add(id); } } }
     }
     const law = this.law(p, hit, q, living), may = (id) => { const t = Object.assign(this.tie(p, id), ties.get(id)); if (t.c) return false; return law.to === 'all' ? true : law.to === 'friends' ? !!t.f : Array.isArray(law.to) && law.to.includes(String((W.players.get(id) || {}).name).toLowerCase()); };
-    for (const m of living) if (m.p !== p.id && !(W.players.get(m.p) || { npc: 1 }).npc) { let t = since.has(m.p) ? since.get(m.p) : Infinity; if (law && !may(m.p)) { t = Math.min(t, law.at); if (!since.has(m.p) && !strange(law)) own.add(m.p); } if ((m.at || 0) >= t && !leave.has(m.id)) { const first = bin.events(m.p).find((e) => e.ord === m.ord && e.at >= t); if (first && first.size && first.why === 'replaced') leave.set(m.id, { id: m.id, p: m.p, name: m.name, older: first.n }); else go(m); } }
+    for (const m of living) if (m.p !== p.id && !(W.players.get(m.p) || { npc: 1 }).npc) { let t = since.has(m.p) ? since.get(m.p) : Infinity; if (law && !may(m.p)) { t = Math.min(t, law.at); if (!since.has(m.p) && !strange(law.deed || law)) own.add(m.p); } if ((m.at || 0) >= t && !leave.has(m.id)) { const first = bin.events(m.p).find((e) => e.ord === m.ord && e.at >= t); if (first && first.size && first.why === 'replaced') leave.set(m.id, { id: m.id, p: m.p, name: m.name, older: first.n }); else go(m); } }
     const letters = l.filter((a) => a.why === 'letter' && !a.off && hit(a) && ((W.players.get(a.who) || {}).inbox || []).some((e) => e.act === a.n)), notes = l.filter((a) => a.why === 'noted' && !a.off && hit(a)).reverse(), paid = new Map(); for (const a of l) if (a.why === 'paid' && hit(a)) paid.set(a.who, { name: nick(a), coins: ((paid.get(a.who) || {}).coins || 0) + a.coins });
     // the treasure goes back to where it was before the first of these changes, unless somebody has it; then the page says who
     // It may be at home too: because it was dug out, or because an earlier "take back" brought it there. The coins of the digging go off again, as far as they are there; an undo gives them back
@@ -156,7 +167,7 @@ class Acts {
     for (const x of a.pays) for (const y of this.coins(p, x)) if (!y.not) { y.not = u.b; const e = W.players.get(x.who); if (e.inbox.indexOf(y) < (e.read || 0) || y.at <= (e.left || 0)) y.fix = 1; W.marked.add(e.id); if (W.kind) W.kind.unpaid(e, p.id, y.coins); }
     // what the "take back" that is undone now had told the others is not true any more
     if (u.bu) for (const x of bin.acted(p.id)) if (x.b === u.bu && (x.why === 'sent' || x.why === 'came')) { const g = W.players.get(x.who), type = x.why === 'sent' ? 'left' : 'came', what = x.things.slice(0, 5).map((t) => t.name).join(', '); if (g) this.unsay(g, (y) => y.type === type && (y.b === u.bu || (y.b === undefined && y.who === p.name && y.what === what))); }
-    for (const id of uniq(a.letters.map((x) => x.who))) W.inbox(W.players.get(id), 'withdrawn', { who: p.name, own: a.letters.some((x) => x.who === id && a.strange(x)) ? undefined : 1 });
+    for (const id of uniq(a.letters.map((x) => x.who))) W.inbox(W.players.get(id), 'withdrawn', { who: p.name, n: a.letters.filter((x) => x.who === id).length, own: a.letters.some((x) => x.who === id && a.strange(x)) ? undefined : 1 });
     for (const x of a.leave) {
       const m = W.moves.get(x.id), g = m && W.players.get(m.p); if (!g) continue; const what = { ord: m.ord, name: m.name };
       if (x.older) { const got = bin.get(g.id, x.older), r = got ? E.restore(g, got, '', { host: p.name }) : { error: 1 }; if (r.error) { left.push({ name: m.name, why: 'gone' }); continue; } what.n = bin.last(g.id, m.ord).n; } else { const row = E.row(m); W.remove(m.id, true); const e = bin.put(g.id, { why: 'left', by: '', row, host: p.name }); what.n = e ? e.n : 0; }

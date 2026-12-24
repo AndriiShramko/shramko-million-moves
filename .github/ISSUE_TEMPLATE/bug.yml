@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        You play the game? Tell your chat "something is broken here": it knows more about it, writes it down without GitHub, and can repair it with you ([how](https://github.com/AndriiShramko/shramko-million-moves/blob/main/CONTRIBUTING.md#3-something-is-broken-your-ai-can-repair-it)).
+        You play the game? Tell your AI "something is broken here": it knows more about it, writes it down without GitHub, and can repair it with you ([how](https://github.com/AndriiShramko/shramko-million-moves/blob/main/CONTRIBUTING.md#3-something-is-broken-your-ai-can-repair-it)).
         Security problems: do not report them here, see SECURITY.md. Do not paste keys, links with a key in them, tokens, passwords or personal data.
   - type: textarea
     id: did
@@ -32,9 +32,9 @@ body:
     id: facts
     attributes:
       label: What the game knew about it
-      description: "If you know it: version of the game, browser and device, size of the window, language. Your chat gets it with GET broken."
+      description: "If you know it: version of the game, browser and device, size of the window, language. Your AI gets it with GET broken."
   - type: input
     id: note
     attributes:
       label: Number of the note in the game
-      description: "Only if your chat has written it down there already, for example: note 3 of player p12."
+      description: "Only if your AI has written it down there already, for example: note 3 of player p12."
