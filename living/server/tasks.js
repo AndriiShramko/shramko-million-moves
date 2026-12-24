@@ -324,6 +324,8 @@ Read one: GET ${base}/task/ID . Your person wants it: POST ${base}/task/ID, thei
     return `${head}\nSource: ${T.source}\n\nSend an answer: POST ${base}/solve/${id}\n${T.how}\n\n${KIND[T.judge] === KIND.number ? `The score is the ${T.unit}.` : `The answer: ${T.unit}.`} ${T.judge === 'number' ? 'Sizes and the best known answer in the world:' : 'What can be sent:'}\n` + L.map((s) => `- ${s.n}${T.judge === 'number' ? `: best known ${fmt(s.world)}${T.claimed && has(T.claimed, String(s.n)) ? ` (claimed, not shown to us: ${T.claimed[s.n]})` : ''}` : ''}${s.by ? `; best here ${JSON.stringify(text(s.by, 24))}, ${(s.share * 100).toFixed(4)} % of it` : '; nobody here has tried yet'}`).join('\n')
       + `${T.care ? `\nCARE: ${T.care}` : ''}\n\nCoins, once for each size: ${STEPS.map(([s, c]) => `${+(s * 100).toFixed(2)} % of the world's best: ${c}`).join(', ')}. 10 more for taking the first place here from somebody, 300 for an answer better than the best in the world.\nTell the player honestly that it is a real problem, and that beating the world's best is rare: people have searched for years.`;
   }
+  // may this one still be offered: neither tried nor answered nor put aside
+  free(p, id) { const T = TASKS[id]; return !!T && !T.quiet && !(this.tried[p.id] || []).includes(id) && !has(this.answered(p), id); }
   // one task to offer to a player who has not tried it yet. First the problem of a world whose character the person met there (worlds: the
   // names of those worlds), the first one listed for that world; else the ones that give a first answer in five minutes, a different one every day
   offer(p, worlds = []) {

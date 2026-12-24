@@ -18,7 +18,7 @@ window.QUIET = function (app) {
   // the parts of a thing that are big enough to hide a person
   const solid = (d) => d.hides || (d.hides = d.solid ? d.look.filter((b) => !b[7] && b[3] > 1.4 && b[4] > 1.2 && b[5] > .8).sort((a, b) => b[3] * b[4] * b[5] - a[3] * a[4] * a[5]).slice(0, 6) : []);
   // what I have to do with the problems: is my chat there, what I took, what I answered
-  const life = () => ({ chat: mine(), pick: (app.me && app.me.pick) || null, did: (app.me && app.me.did) || {}, name: app.me && app.me.name }), asked = (id) => (app.WD.get(id) ? tasks.filter((t) => !t.quiet && t.home === id) : []), taskOf = (id) => C.choose(asked(id), life());
+  const gift = () => !app.me || !app.me.land || !!app.me.land.gift, life = () => ({ chat: mine(), gift: gift(), pick: (app.me && app.me.pick) || null, did: (app.me && app.me.did) || {}, name: app.me && app.me.name }), asked = (id) => (app.WD.get(id) ? tasks.filter((t) => !t.quiet && t.home === id) : []), taskOf = (id) => C.choose(asked(id), life());
   // another request of the same character, when this one is over
   const otherOf = (t) => { const s = life(); return C.answered(t, s) ? C.choose(asked(t.home).filter((e) => e !== t && !C.answered(e, s)), s) : null; };
   const faceOf = (a, p) => { if (!p) return false; if (a.face === undefined || a.faceN !== a.n) { a.faceN = a.n; a.face = !!p && !!p.npc && !!a.d.walks && (a.d.name === p.name || a.d.name === app.own(FACE[p.id] || '-')); } return a.face; };
@@ -117,7 +117,7 @@ window.QUIET = function (app) {
   const letterCard = (e) => { tapped = null; open(C.letter(e), {}); };
 
   async function act(id, e) {
-    const x = (card && card.ctx) || {}, o = location.origin; if (x.prob) return PB.act(id, e, x); if (id === 'visit') { const p = P.get(x.world); close(); if (p) app.visit({ p: x.world, x: p.x, z: p.z }); } else if (id === 'task') taskCard(x.task); else if (id === 'other') taskCard(x.other); else if (id === 'picture') snap = true; else if (id === 'board') location.href = `${o}/world/?problem=${encodeURIComponent((x.find || {}).problem || '')}`; else if (id === 'connect') { close(); app.connect(); } else if (id === 'link') app.copy(`${o}/world/?see=${(P.get(x.world) || {}).n}`, e, S.friendLink);
+    const x = (card && card.ctx) || {}, o = location.origin; if (x.prob) return PB.act(id, e, x); if (id === 'visit') { const p = P.get(x.world); close(); if (p) app.visit({ p: x.world, x: p.x, z: p.z }); } else if (id === 'task') taskCard(x.task); else if (id === 'other') taskCard(x.other); else if (id === 'picture') snap = true; else if (id === 'board') PB.open((x.find || {}).problem); else if (id === 'connect') { close(); app.connect(); } else if (id === 'link') app.copy(`${o}/world/?see=${(P.get(x.world) || {}).n}`, e, S.friendLink);
     else if (id === 'report') window.TELL.report(e, x.a.id); else if (id === 'hunt') { store('mm-hunt', '1'); huntTill = now() + 10 * 60000; again(10 * 60000); $('card').hidden = true; card = null; app.look(x.c.x, x.c.z, Math.max(app.dist, Math.min(60, x.c.r * 2.4))); hint(S.trTip, 20000); bar(); app.rings(); } else if (id === 'another') chestCard(x.s, x.i + 1);
     else if (id === 'treasure') { ownTill = now() + M3; again(M3); close(); app.rings(); app.chests(); const at = app.me.treasure.at; if (at) app.look(at[0], at[1], 40, at[2]); } else if (['take', 'again', 'good', 'leave'].includes(id)) choose(id, x.task, e); else if (id === 'takeConnect') wish(say('c_took', { what: C.title(x.task) }), x.task.id);
   }

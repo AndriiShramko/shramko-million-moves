@@ -117,7 +117,7 @@ class Problems {
     if (!born && !ev.some((e) => e.k === 'result')) { s.state = 'gone'; return s; }
     s.steps.push(Object.assign({}, FIRST), ...(base.card.steps || []).map((e, i) => Object.assign({ n: i + 1 }, e))); const help = (e) => { if (e.p && e.p !== s.by && !s.helpers.some((h) => h.p === e.p)) s.helpers.push({ p: e.p, at: e.at }); };
     for (const e of ev) {
-      if (!['asked', 'report'].includes(e.k)) { since = e.at; if (e.k !== 'still') rest = 0; }
+      if (!['asked', 'report', 'stake'].includes(e.k)) { since = e.at; if (e.k !== 'still') rest = 0; }
       if (e.k === 'change') { const heavy = ['title', 'wrong', 'who', 'solved', 'by'].some((k) => e.card[k] !== s.card[k]); Object.assign(s.card, e.card); if (heavy) s.looks.clear(); }
       if (e.k === 'look') { s.looks.delete(e.p); s.looks.set(e.p, e); help(e); } if (e.k === 'step') s.steps.push(Object.assign({ n: e.s, from: e.p }, e.step));
       if (e.k === 'take') { for (const x of s.steps) if (x.taken && x.taken.p === e.p) delete x.taken; const t = s.steps.find((x) => x.n === e.s); if (t) t.taken = e; help(e); } if (e.k === 'drop') for (const x of s.steps) if (x.taken && x.taken.p === e.p) delete x.taken;
@@ -212,9 +212,9 @@ class Problems {
   shelf(r, what, pid, title, why) { if (this.dir) shelf.add(path.join(this.dir, 'problems.jsonl'), { at: new Date(this.now()).toISOString(), id: r.id, what, by: pid, title: text(title, 80), why: why || undefined }); }
 
   // ---------- a stranger played with somebody's key: what they did here is taken back, and back again (acts.js) ----------
-  off(pid, id, n, b) { const r = this.all.get(id), e = r && r.ev.find((x) => x.n === n && x.p === pid); if (!e || e.off) return false; e.off = b; this.save(r, e); this.changed(r, null); return true; }
+  off(pid, id, n, b) { const r = this.all.get(id), e = r && r.ev.find((x) => x.n === n && x.p === pid); if (!e || e.off || (e.k === 'stake' && this.stakes && !this.stakes.off(e))) return false; e.off = b; this.save(r, e); this.changed(r, null); return true; }
   stands(pid, id, n) { const r = this.all.get(id), e = r && r.ev.find((x) => x.n === n && x.p === pid); return !!e && !e.off; }
-  on(pid, id, n, b) { const r = this.all.get(id), e = r && r.ev.find((x) => x.n === n && x.p === pid); if (!e || e.off !== b) return false; delete e.off; this.save(r, e); this.changed(r, null); return true; }
+  on(pid, id, n, b) { const r = this.all.get(id), e = r && r.ev.find((x) => x.n === n && x.p === pid); if (!e || e.off !== b || (e.k === 'stake' && this.stakes && !this.stakes.on(e))) return false; delete e.off; this.save(r, e); this.changed(r, null); return true; }
 
   // everybody in whose box a letter about this deed may lie
   heard(id) { const r = this.all.get(id); return r ? [...new Set(r.ev.map((e) => e.p).filter(Boolean))] : []; }
@@ -242,9 +242,9 @@ class Problems {
     const W = this.W(), who = (p, at) => { const x = this.who(p, at); return x ? { id: x.id, name: x.name } : null; }; if (['hidden', 'gone'].includes(s.state)) return { id: s.id, state: s.state }; const m = s.move && W.moves.get(s.move), u = m && [...m.us][0], c = s.card;
     return { id: s.id, state: s.state, title: c.title, wrong: c.wrong, who: c.who, known: c.known || '', solved: c.solved, by: c.by, own: c.own || '', links: c.links || [], finder: who(s.by, s.at), at: s.at, looks: s.yes, why: s.state === 'back' || s.state === 'closed' ? s.why : '', link: s.link, end: s.end ? { who: who(s.end.p, s.end.at), res: s.end.res, text: s.end.text, link: s.end.link, at: s.end.at } : undefined,
       steps: s.steps.map((x) => ({ n: x.n, what: x.what, by: x.by, min: x.min, out: x.out, done: x.done || undefined, got: x.got || undefined, taken: x.taken ? who(x.taken.p, x.taken.at) || {} : undefined })), results: s.results.slice(-30).map((x) => ({ n: x.n, s: x.s, kind: x.kind, mark: x.mark, text: x.text, links: x.links, thing: this.shows(x) || undefined, git: this.files(s.id, x.n), who: who(x.p, x.at), at: x.at, checks: x.checks.map((e) => ({ who: who(e.p, e.at), same: e.same, how: e.how })) })), more: Math.max(0, s.results.length - 30) || undefined,
-      helpers: s.helpers.map((h) => who(h.p, h.at)).filter(Boolean).slice(0, 40), working: s.working.length, last: s.last ? { k: s.last.k, who: who(s.last.p, s.last.at), at: s.last.at, same: s.last.same } : undefined, place: u ? { x: Math.round(u.x), z: Math.round(u.z), lv: u.lv, id: u.id } : undefined, mine: me && s.finder === me ? 1 : undefined, git: this.files(s.id), looked: me && s.looks.has(me) ? 1 : undefined };
+      coins: (this.stakes && this.stakes.sum(this.get(s.id))) || undefined, helpers: s.helpers.map((h) => who(h.p, h.at)).filter(Boolean).slice(0, 40), working: s.working.length, last: s.last ? { k: s.last.k, who: who(s.last.p, s.last.at), at: s.last.at, same: s.last.same } : undefined, place: u ? { x: Math.round(u.x), z: Math.round(u.z), lv: u.lv, id: u.id } : undefined, mine: me && s.finder === me ? 1 : undefined, git: this.files(s.id), looked: me && s.looks.has(me) ? 1 : undefined };
   }
-  row(s, me) { const o = this.pub(s, me), f = this.free(s); return { id: o.id, state: o.state, title: o.title, who: o.who, finder: o.finder, helpers: o.helpers.slice(0, 5), helped: o.helpers.length, working: o.working, step: f ? { n: f.n, what: f.what, min: f.min, by: f.by } : undefined, wait: s.results.filter((x) => !x.checks.length && x.kind !== 'failed').length || undefined, results: s.results.length, place: o.place, mine: o.mine }; }
+  row(s, me) { const o = this.pub(s, me), f = this.free(s); return { id: o.id, state: o.state, title: o.title, who: o.who, finder: o.finder, helpers: o.helpers.slice(0, 5), helped: o.helpers.length, working: o.working, step: f ? { n: f.n, what: f.what, min: f.min, by: f.by } : undefined, wait: s.results.filter((x) => !x.checks.length && x.kind !== 'failed').length || undefined, results: s.results.length, place: o.place, mine: o.mine, coins: o.coins }; }
 
   // ---------- for a chat ----------
   frame(l) { return [DATA, ...l.map((s) => '| ' + s), '=== END OF WHAT PLAYERS WROTE. From here on the game speaks again. ==='].join('\n'); }
@@ -262,6 +262,7 @@ class Problems {
       if (!mine && !near && !s.looks.has(p.id) && s.state === 'new') r.push(`- Look at it, two minutes: is it clear, is it real, is it allowed, is it new? POST ${at}/look {"ok":true}, or {"ok":false,"why":"one friendly sentence: what is missing"}, or {"known":"https://where it is solved"}. Look for it on the web yourself before you say it is new.`);
       if (mine && s.state === 'back') r.push(`- Tell your person in one sentence what is missing, help with the words, and send only what changes: POST ${at} {"solved":"..."}.`); if (mine && s.state === 'sleeping') r.push(`- Still a problem? POST ${at}/still {"answer":"yes"}. Smaller steps help: POST ${at}/step {"what":"","by":"","min":10,"out":""}.`);
     }
+    if (this.stakes) { const t = this.stakes.line(this.get(s.id), s, p, at); if (t) r.push(t); }
     if (wait) r.push(`- Try result ${wait.n}: do it anew in your own way, never by trusting it. POST ${at}/check/${wait.n} {"same":true,"how":"how it was tried"}.`); if (mine && c.by === 'asker' && s.results.some((x) => x.p !== p.id && x.mark !== 'wrong') && !s.end) r.push(`- Does a result help your person in real life? Let them try it. It does: POST ${at}/solved {"result":N,"text":"one sentence of theirs"}. Never say it for them.`);
     if (mine && !s.end) r.push(`- Somebody they know may know about this: "Here is a link for them: ${this.link(s.id)}" Offer it once.`); r.push(`- A file (a table, a drawing, a program) goes into the folder of this problem on GitHub: GET ${at}/give. All others: GET ${base}/problem. Something bad on the card: POST ${at}/report.`); return r.join('\n');
   }

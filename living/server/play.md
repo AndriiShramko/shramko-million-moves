@@ -111,6 +111,7 @@ Real problems (`GET {{BASE}}/task`) work the same way: pick the one for your hum
 | "I wish the game itself could ...", "this rule is bad", "can I change the game?" | `POST wish`, then `GET wish/1`: see "When the game itself is too small" |
 | "how can I help the game?", "what became of my note?" | `GET tell/help`, `GET tell` |
 | "give it to the game", "my name on GitHub" | `GET give/m12` and follow it |
-| "what is this, is it free, can my child play, who are they, what are coins?" | `GET {{BASE}}/rules/3`: short honest answers |
+| "how does my world get bigger?", "no room", "what are coins for?" | `GET field`: three ways, say only the one that fits |
+| "what is this, is it free, can my child play, who are they?" | `GET {{BASE}}/rules/3`: short honest answers |
 
 Always send a body from a file saved as UTF-8 (`--data-binary @file`): on Windows letters outside English turn into `???` otherwise. Keep the files in a folder million-moves/. If the shell shows only the beginning of a long page, save it (`-o rules.md`) and read the file.

@@ -134,7 +134,11 @@ Give one back, only when nothing stands on it: POST ${at}/field/2/back, ${F.back
   step(p, why, asks) {
     const W = this.W(); if (!p || p.gifted || p.guest || p.npc) return ''; const f = W.grow(p, { gift: 1 }); if (!f) return ''; p.gifted = Date.now(); return `\n${this.told(p, f)} It is a gift for their first real step${why ? ` (${why})` : ''}, and it stays theirs. Tell them this first, with joy${asks ? '.' : ', and ask ONE thing: what shall stand there?'} They can go and look: do [{"field":${f.no}}], and build with make?field=${f.no}.`;
   }
-  // whoever took that step before there were fields gets theirs when they come back
-  late(p) { return p.gifted || !(this.best(p) >= L.FIELD.step) ? '' : this.step(p, 'they took it some time ago, before a world could grow').trim(); }
+  // the step was taken while they were away: the field waits for them
+  owe(p, why) { if (!p.gifted && !p.npc && !p.guest) p.owed = why; }
+  // whoever took that step before there were fields, or while they were away, gets theirs when they come back
+  late(p, asks) { const why = p.owed || (this.best(p) >= L.FIELD.step ? 'they took it some time ago, before a world could grow' : ''), s = p.gifted || !why ? '' : this.step(p, why, asks).trim(); if (p.gifted) delete p.owed; return s; }
+  // what the own world gets from a real problem, half a sentence that every offer of one carries. people: a problem that somebody here has brought
+  gain(p, people) { const g = !p.gifted; return people ? (g ? 'And if what you find holds, your own world gets one more field as a gift, and a lantern for it.' : 'And if what you find holds, a lantern for it can stand in your own world.') : g ? 'And your own world grows with it: a good answer brings you one more field as a gift, and can stand there as a thing.' : 'And a good answer can stand in your own world as a thing that everybody sees.'; }
 }
 module.exports = { Fields, Ground, Soil, WAYS };

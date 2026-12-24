@@ -20,6 +20,8 @@ function look(v) {
   // a pinned note at each corner, so that it looks like a board that somebody uses
   l.push([-2.95, 3.55, .18, .14, .14, .08, '#ff6b6b'], [2.95, 3.55, .18, .14, .14, .08, '#5bb8ff']); const lamp = LAMP[v.state] || '#c8c2b0'; const tall = rest ? 0 : v.tall || 0, F = .82, top = 5.33 + tall * F, on = ['new', 'open', 'solved'].includes(v.state) ? 'glow' : '';
   if (tall) l.push([0, 5.33, -.1, .16, tall * F, .16, DARK]); for (let i = 0; i < tall; i++) { const y = 5.33 + i * F, w = 3.9 - i * .1, n = (v.floors || [])[i]; if (n === undefined) l.push([0, y + F - .1, -.1, 1.5, .08, .1, DARK]); else { l.push([0, y, -.1, w, F - .06, 1, green && !n ? '#ffd34d' : FLAGS[i % FLAGS.length], green ? 'glow' : '']); if (n) l.push([0, y + .11, .42, w - .3, .54, .04, PAPER, 'words', cut(n, 24)]); } }
+  // the coins that lie on it, as a small pile with their number
+  if (v.coins && !green && !rest) { const n = Math.min(9, Math.ceil(v.coins / 10)); l.push([-1.9, 0, 1, 1.5, .3, .9, DARK], [-1.9, .02, 1.46, 1.4, .26, .03, '#ffd34d', 'words', v.coins + (v.coins === 1 ? ' COIN' : ' COINS')]); for (let i = 0; i < n; i++) l.push([-2.3 + (i % 3) * .4, .3 + Math.floor(i / 3) * .14, 1 + (i % 2) * .08, .34, .12, .34, i % 2 ? '#ffd34d' : '#f2b92e']); }
   l.push([0, top, -.1, green ? .8 : .5, green ? .8 : .5, green ? .8 : .5, lamp, on]);
   // a small flag for everybody who found out what does not work, or half of the way
   const names = rest ? [] : v.flags || []; names.slice(0, 8).forEach((n, i) => { const k = names.length, x = k > 1 ? -3.1 + 6.2 * i / (k - 1) : 1.6, y = 5.33 + (i % 2) * .55, c = FLAGS[i % FLAGS.length]; l.push([x, 5.3, -.2, .07, y - 4.2, .07, DARK], [x + .02, y + .5, -.2, 1.45, .5, .05, c, 'flap', cut(n, 24)]); });

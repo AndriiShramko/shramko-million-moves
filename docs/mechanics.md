@@ -159,6 +159,19 @@ An answer to a real problem can stand in your world as a thing of blocks, drawn 
 | Do a problem that is judged outside of the game | No coins and no fame, the game notes it with your name | The game can not check it, and will not pay for a claim | `tasks.js: T.judge === 'door'` | No |
 | Try very often | 120 answers in an hour | Search at home, send the best | `server.js: limit('solve', p.id, 120, 3600)` | No |
 
+## Problems of people
+
+| You do | You get or pay | Why | In the code | Another way in your own world |
+|---|---|---|---|---|
+| Bring a problem from your life or work | No coins and no fame. A board with it stands in your world and grows with every checked step | Whoever asks should want an answer, not points | `problems.js: tell('onChecked'` `board.js: a floor with a` | Yes: move the board, or build around it what you like |
+| Look whether a card is clear | Nothing but your name on it. A card is open for everybody when two others say that it is good | It takes a moment, and nobody should click for points | `problems.js: yes.length > 1 && yes.length > no.length` | No, it is the same everywhere |
+| Send a result, and somebody else gets the same | 1 for the side Thinker of your fame, once for each problem, and less when the one who tried it is new here. A lantern with the name of the problem may stand in your world, and it counts as a first real step: a field as a gift | What somebody else can repeat helps the one who asked | `fame.js: ['held', 'thinker', 1]` `finds.js: a checked result on a problem of people` `fields.js: the step was taken while they were away` | Yes: the lantern is yours, move it or leave it out |
+| Send the result that solves it | 2 more for the same side | The end is what somebody waited for | `fame.js: ['end', 'thinker', 2]` | No, it is the same everywhere |
+| Try the result of somebody else, and be right | 1 for the side Helper, when another one finds the same or it solves the problem. Nobody of the same house can try it | Trying what others found is half of the work, and nobody should confirm themselves | `fame.js: ['right', 'helper', 1]` `problems.js: somebody from somewhere else has to try it` | No, it is the same everywhere |
+| Bring a problem for which a result of somebody else holds | 1 for the side Thinker | A question that others can answer is a good question | `fame.js: ['took', 'thinker', 1]` | No, it is the same everywhere |
+| Lay coins on a problem | They lie at its board. When it is solved they go in equal parts to those whose results held, never to the one who brought it and never back to you as a gain; what can not be shared equally comes back | Whoever can not help can still say that it matters. Coins only move, none are made | `stake.js: never to the one who brought the problem` `stake.js: What can not be shared equally goes back` | No, but a prize of your own is a rule of your world |
+| Want your coins back | Any time, as long as no result has held. By themselves they come back when nothing happens for 30 days, or when the problem is closed | A promise to those who worked should stand, and nothing should be lost in a forgotten place | `stake.js: REST = 30 * DAY` `stake.js: From then on the coins wait for them` | No, it is the same everywhere |
+
 ## The Library
 
 | You do | You get or pay | Why | In the code | Another way in your own world |

@@ -23,7 +23,7 @@
       s = s || {}; if (o.state === 'hidden' || o.state === 'gone') return { kind: 'problem', title: say('pRests'), who: '', text: [say('pHidden')], more: [], lines: [], buttons: [], links: [] };
       const held = s.pick && s.pick.problem && s.pick.task === o.id && s.pick.step !== undefined ? s.pick : null, text = [], more = [], l = [], buttons = [], links = [], names = o.helpers || [], over = o.state === 'solved' || o.state === 'known', can = live(o) && !o.mine;
       if (o.state === 'solved') { const e = o.end || {}; text.push(e.who ? say('pEnd', { name: e.who.name }) : say('pEndGone')); if (e.text) text.push(e.text); if (e.link) text.push(link(e.link)); } else if (o.state === 'known') { text.push(say('pKnown')); if (o.link) text.push(link(o.link)); } else if (o.state === 'new') text.push(o.looks ? say('pOneLooked') : say('pNoLook')); else if (o.state === 'back') text.push(o.why ? say('pBack', { text: o.why }) : say('pBackMe')); else if (o.state === 'closed') text.push(say('pClosed', { text: o.why || '' })); else if (o.state === 'sleeping') text.push(say('pSleep'));
-      text.push(o.wrong, say('pSolvedWhen', { what: o.solved })); if (o.working) text.push(say('pOn', { n: o.working })); if (names.length) text.push(say(over ? 'pDid' : 'pHelpers', { names: some(names) })); else if (can) text.push(say('pNobody')); if (!o.place && live(o)) text.push(say('pNoBoard'));
+      text.push(o.wrong, say('pSolvedWhen', { what: o.solved })); if (o.working) text.push(say('pOn', { n: o.working })); if (names.length) text.push(say(over ? 'pDid' : 'pHelpers', { names: some(names) })); else if (can) text.push(say('pNobody')); if (can) text.push(say(s.gift ? 'pWorldGift' : 'pWorld')); if (o.coins && live(o)) text.push(say('pCoins', { coins: say('w_coins', { n: o.coins }) })); if (!o.place && live(o)) text.push(say('pNoBoard'));
       // under "More about it": the steps, what came out with the names of those who sent and tried it, what was known, who may say that it is solved
       for (const x of o.steps || []) more.push(x.done ? say('pStepDone', { n: x.n, what: step(x) }) : x.taken ? (x.taken.name ? say('pStepTaken', { n: x.n, what: step(x), name: x.taken.name }) : say('pStep', { n: x.n, what: step(x) })) : say('pStep', { n: x.n, what: step(x) }));
       for (const x of (o.results || []).slice(-12)) { const ok = x.checks.filter((c) => c.same && c.who).map((c) => c.who); more.push(say(x.who ? 'pRes' : 'pResGone', { name: x.who ? x.who.name : '', text: x.text, mark: mark(x) }) + (ok.length ? ' ' + say('pResBy', { names: some(ok) }) : '')); for (const e of (x.links || []).slice(0, 3)) more.push(link(e)); if (hub(x.git)) more.push({ t: say('pLink'), href: x.git, a: 'github.com' }); }
@@ -34,7 +34,7 @@
     }
     // one row of the list: whose trouble, what one can do in ten minutes, who already helps
     function row(o) {
-      const dim = [brought(o), o.helpers && o.helpers.length ? say(o.state === 'solved' ? 'pDid' : 'pHelpers', { names: some(o.helpers, o.helped) }) : '', o.working ? say('pOn', { n: o.working }) : ''].filter(Boolean).join(' ');
+      const dim = [brought(o), o.helpers && o.helpers.length ? say(o.state === 'solved' ? 'pDid' : 'pHelpers', { names: some(o.helpers, o.helped) }) : '', o.working ? say('pOn', { n: o.working }) : '', o.coins && live(o) ? say('pCoinsRow', { coins: say('w_coins', { n: o.coins }) }) : ''].filter(Boolean).join(' ');
       const p = o.state === 'solved' ? '' : o.state === 'new' && !o.mine ? say('pNoLook') : o.wait && !o.mine ? say('pNowCheck') : o.step ? say('pNow', { n: o.step.min || 10, what: step(o.step) }) : live(o) ? say('pBusy') : ''; return { id: o.id, title: o.title, who: say('pWhose', { who: o.who }), text: p, dim, b: say(live(o) && !o.mine ? 'pOpen' : 'pSee') };
     }
     // the card after "I take it", and the line at the top as long as the step is mine
@@ -48,7 +48,7 @@
   // o: { S, app, open(card, ctx), close(), wish(text, task), hint(text, ms), here(): is an AI connected, tasks(): the problems of the game's own characters, task(t): their card, facts(t): what stands on it }
   function page(o) {
     const { S, app } = o, C = cards(S), $ = (id) => document.getElementById(id), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }, me = () => (app.me && !app.me.guest ? app.me : null);
-    const get = (id) => app.get('problem?id=' + encodeURIComponent(id)), life = () => ({ chat: o.here(), me: (me() || {}).id, pick: (app.me && app.me.pick) || null });
+    const get = (id) => app.get('problem?id=' + encodeURIComponent(id)), life = () => ({ chat: o.here(), gift: !app.me || !app.me.land || !!app.me.land.gift, me: (me() || {}).id, pick: (app.me && app.me.pick) || null });
     let turnN = 0; async function open(id, a) { const n = ++turnN; let c; try { c = await get(id); } catch (e) { return null; } if (n !== turnN) return c; o.open(C.card(c, life()), { prob: c, a }); return c; }
     // the board with its tower: the taller it is, the further away the eye stands
     const show = (c) => { const k = Math.min(12, (c.steps || []).length), tall = innerWidth < innerHeight; if (c.place) app.look(c.place.x + .5, c.place.z + (tall ? 3 : 2) - k * .55, (tall ? 28 : 23) + k * 1.4, c.place.lv); };
