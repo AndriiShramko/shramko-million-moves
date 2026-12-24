@@ -29,6 +29,9 @@ const portions = (l, n) => {
   for (const e of [...out].sort((a, b) => (a.n ? 1 : 0) - (b.n ? 1 : 0) || b.rest - a.rest || a.i - b.i)) if (left > 0) { e.n++; left--; } return new Map(out.map((e) => [e.p, e.n]));
 };
 
+// a problem of a player that many have solved together. l: [[player, different steps, 1 when their result solved it]]: that one gets half, rounded up, and all when nobody else helped
+const shares = (l, n) => { const first = l.find((e) => e[2]), rest = l.filter((e) => !e[2]), half = !first ? 0 : rest.length ? Math.ceil(n / 2) : n, m = portions(rest, n - half); return first ? new Map([[first[0], half], ...m]) : m; };
+
 class Prizes {
   // o: { W(), TASKS, tasks(), finds(), P() the problems of people, near(a, b) one person or one house, mark(p), told(p, f, quiet) what the chat hears about a field, dir, build(c) puts up a stone }
   constructor(o) { Object.assign(this, o); this.seen = ''; this.said = ''; this.built = new Map(); /* the stones in the village: whose, and with which name */ }
@@ -84,17 +87,22 @@ class Prizes {
   list() { const l = this.waiting(), s = JSON.stringify(l, null, 1); if (s === this.said) return; const more = l.length && this.said !== s; this.said = s; if (more) console.log('PRIZE WAITS FOR A KEEPER', l.map((e) => e.key).join(', ')); if (this.dir) try { fs.writeFileSync(path.join(this.dir, 'prizes-waiting.json'), s + '\n'); } catch (e) { console.log('prizes-waiting', e.message); } }
   // ---------- a problem of a player that a keeper called middle or big ----------
   size(r) { const K = (this.P() && this.P().keep[r.id]) || {}; return Object.prototype.hasOwnProperty.call(TEAM, K.class) ? TEAM[K.class] : 0; }
-  // whose results held, each step once for one house: a second account in a team makes no share bigger. Never the one who brought it, nor their house
-  team(s) {
-    const P = this.P(), end = s.end && s.results.find((x) => x.n === s.end.res), done = [], w = new Map(); for (const x of s.results.filter((e) => (e.mark === 'checked' || e === end) && P.who(e.p, e.at) && s.by && !this.near(e.p, s.by)).sort((a, b) => a.at - b.at || a.n - b.n)) { if (done.some((d) => d.s === x.s && this.near(d.p, x.p))) continue; done.push(x); w.set(x.p, (w.get(x.p) || 0) + 1); } return [...w];
+  // who helped, as shares() reads it: first the one whose result solved it, then the others by the DIFFERENT steps where a result of theirs held. "It does not work" is
+  // welcome and brings no land, nor does a step that the helper added. each step once for one house, and so many steps of one house: a second account in a team makes no
+  // share bigger, and the house of the one who solved it has its half already. Never the one who brought it, nor their house. not: whom the keeper leaves out
+  team(s, not = []) {
+    const P = this.P(), fine = (x) => !!s.by && !!P.who(x.p, x.at) && !this.near(x.p, s.by) && !not.includes(x.p), end = s.end && s.results.find((x) => x.n === s.end.res), first = end && fine(end) ? end.p : '', own = (x) => { const t = (s.steps || []).find((e) => e.n === x.s); return !!(t && t.from && this.near(t.from, x.p)); }, houses = [], w = new Map();
+    for (const x of s.results.filter((e) => e.mark === 'checked' && e.kind !== 'failed' && fine(e) && !(first && this.near(e.p, first)) && !own(e)).sort((a, b) => a.at - b.at || a.n - b.n)) {
+      let h = houses.find((e) => [...e.p].some((q) => this.near(q, x.p))); if (!h) houses.push(h = { p: new Set(), s: new Set() }); h.p.add(x.p); if (h.s.has(x.s) || h.s.size >= R.steps) continue; h.s.add(x.s); w.set(x.p, (w.get(x.p) || 0) + 1);
+    } return [...(first ? [[first, 0, 1]] : []), ...w];
   }
   // the shares stand from the first time on; a keeper who calls the problem bigger later brings only the difference
   together(r) {
     const n = this.size(r), P = this.P(); if (!n) return 0; const s = P.state(r); if (s.state !== 'solved' || (s.end && s.end.known)) return 0; const W = this.W(), had = [...W.players.values()].map((p) => p.won && p.won[r.id]).find(Boolean), all = had ? had.all : this.team(s); if (!all.length) return 0; let k = 0;
-    for (const [id, due] of portions(all, n)) { const p = W.players.get(id); if (!this.person(p)) continue; const w = this.won(p), e = w[r.id] || (w[r.id] = { n: 0, got: 0, at: W.now(), all }); if (due <= e.n && e.got >= e.n) continue; e.n = Math.max(e.n, due); const l = this.give(p); this.mark(p); if (l.length) { k += l.length; W.inbox(p, 'prize', { what: P.title(r), n: l.length, all: e.n, why: '' }); } } return k;
+    for (const [id, due] of shares(all, n)) { const p = W.players.get(id); if (!this.person(p)) continue; const w = this.won(p), e = w[r.id] || (w[r.id] = { n: 0, got: 0, at: W.now(), all }); if (due <= e.n && e.got >= e.n) continue; e.n = Math.max(e.n, due); const l = this.give(p); this.mark(p); if (l.length) { k += l.length; W.inbox(p, 'prize', { what: P.title(r), n: l.length, all: e.n, why: '' }); } } return k;
   }
   // for the page of a problem of a player
-  line(r) { const n = this.size(r); return n ? `- A keeper of the game says that this one is worth a lot of work: when it is solved, ALL WHO HELPED TOGETHER get ${n} fields for their worlds, by the steps whose results held. Not the one who brought it, and more accounts do not make it more.` : ''; }
+  line(r) { const n = this.size(r); return n ? `- A keeper of the game says that this one is worth a lot of work: when it is solved, ALL WHO HELPED TOGETHER get ${n} fields for their worlds. At least half goes to the one whose result solved it, the rest to the others by the different steps where a result of theirs held, ${R.steps} at most. Not to the one who brought it, not for "it does not work" and not for a step that somebody added themselves, and more accounts do not make it more.` : ''; }
   // now and then: the word of the keeper, the shares of what was solved, and fields that found no place
   sweep() { const fresh = this.read(); if (fresh || !this.first) this.apply(); this.first = 1; if (this.P()) for (const r of this.P().all.values()) if (this.size(r)) this.together(r); if (this.built.size) this.tidy(); this.list(); }
   // on the page of the land: what waits for a keeper
@@ -102,4 +110,4 @@ class Prizes {
   // when they come back
   late(p) { const l = this.give(p); return (l.length ? `${this.heard(p, l)} They are for work on real problems.` : '') + this.easy(p); }
 }
-module.exports = { Prizes, prizeOf, lands, half, portions, SAY, LAND, TEAM };
+module.exports = { Prizes, prizeOf, lands, half, portions, shares, SAY, LAND, TEAM };

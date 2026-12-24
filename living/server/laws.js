@@ -13,8 +13,8 @@ const L = {
   // not rules of the game, only what one server carries: all things (a guard of the memory, far off), the things of one player, the moving ones among them
   FIELD: { price: 50, bought: 3, things: 300, alive: 50, total: 6000, moving: 400, back: .5, step: .9 }, // a world that grows (fields.js): the first field that is bought costs 50 coins, every next one 50 more; total and moving: what one server carries of one player, however many fields
   // land from work (prizes.js): three easy fields, the first step above and one each for near-best answers to so many different problems and for help that held for so many people;
-  // a whole land for an answer that nobody had, by how hard it was to find; one of its fields at once; and the land for all who solved a problem of a player together
-  PRIZE: { near: .9999, known: 4, helped: 3, early: 1, better: 8, years: 16, science: 32, middle: 4, big: 12 },
+  // a whole land for an answer that nobody had, by how hard it was to find; one of its fields at once; and the land for all who solved a problem of a player together: half for the one whose result solved it, the rest by different steps, so many for one house
+  PRIZE: { near: .9999, known: 4, helped: 3, early: 1, better: 8, years: 16, science: 32, middle: 4, big: 12, steps: 3 },
   MAX_THINGS: 600000, MAX_PER_PLAYER: 2000, MAX_ALIVE: 150, KINDS: 40, COUNT: 200, BUILDS: 120, BOXES: 300, CODE: 60000,
 };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), num = (v, d) => { v = typeof v === 'string' ? Number(v) : v; return typeof v === 'number' && Number.isFinite(v) ? v : d; };
