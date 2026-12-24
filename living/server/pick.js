@@ -68,7 +68,7 @@ class Pick {
   move(from, to) { const v = this.taken.get(from); if (!v) return; this.taken.delete(from); if (!this.taken.has(to)) this.taken.set(to, v); this.keep(); }
   // for the page. share: their best; last: what this try gave when it was not better; tried: checked, and it settles nothing yet. What is
   // over is shown for a day, or until they close it
-  of(who) { const f = this.taken.get(who), v = f && f.done && f.also && this.now() - f.at > SHOWN ? f.also[0] : f; return v && !(v.done && this.now() - v.at > SHOWN) ? { task: v.task, share: v.share || 0, size: v.size, done: !!v.done, again: !!v.again || undefined, last: v.last, other: v.other, tried: v.tried, record: !!v.record, open: !!v.open, coins: v.coins, at: v.done ? v.at : undefined } : null; }
+  of(who) { const f = this.taken.get(who), v = f && f.done && f.also && this.now() - f.at > SHOWN ? f.also[0] : f; return v && !(v.done && this.now() - v.at > SHOWN) ? { task: v.task, share: v.share || 0, size: v.size, done: !!v.done, again: !!v.again || undefined, last: v.last, other: v.other, tried: v.tried, record: !!v.record, hair: v.hair ? true : undefined, open: !!v.open, coins: v.coins, at: v.done ? v.at : undefined } : null; }
   // an answer of this player was counted (r of tasks.solve), or they say what they did on the site of a project (did): whatever was taken
   // before, this is what they do now, and their part of it is over
   result(p, id, r) {
