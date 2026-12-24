@@ -1,0 +1,72 @@
+// The robot that keeps the issues on GitHub the same as the list of tasks in the game (jobs.js). It runs only in the workflow tasks.yml on main,
+// with the token of that run, which can write issues and nothing else. plan() says what is to do and touches nothing; run() does it, slowly.
+// It knows its own issues by a hidden mark, and believes the mark only in an issue that it wrote itself or that the owner wrote. An issue
+// of somebody else that a keeper took into the list ("issue": 57) gets a label and is closed at the end; its words are never touched.
+// node living/server/issues.js --list prints the list, DRY=1 shows what it would do.
+'use strict';
+const { Jobs, FILES, MARK, REF, JUDGE, HARD } = require('./jobs.js');
+const REPO = 'AndriiShramko/shramko-million-moves', GAME = 'https://moves.flyreelstudio.eu', DAY = 864e5, WEEK = 7 * DAY;
+// new ones a day and a week, changed ones in one run, and the pause between two new ones. Everybody who writes in the name of the project shares one bigger ceiling
+const LIMITS = { day: 10, week: 40, edits: 30, pause: 65000, breath: 5000 };
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], date = (s) => { const [y, m, d] = s.split('-').map(Number); return `${d} ${MONTHS[m - 1]} ${y}`; };
+// words from a list inside a page of GitHub stay words: no person is called, no number becomes a link, no markup works
+const md = (s) => String(s || '').replace(/\s+/g, ' ').replace(/@/g, '(at)').replace(/[\\`*_{}[\]<>#|!~]/g, '\\$&').trim(), flat = (s) => String(s || '').replace(/\s+/g, ' ').replace(/@/g, '(at)').trim(), dot = (s) => (/[.!?…]$/.test(s) ? s : s + '.');
+const same = (s) => String(s || '').replace(/\r\n/g, '\n').trim(), NOWLINE = /<!-- now -->[^]*?<!-- \/now -->/, own = (i) => !i.pull_request && ((i.user || {}).login === 'github-actions[bot]' || i.author_association === 'OWNER');
+const markOf = (i) => { const l = [...String(i.body || '').matchAll(MARK)]; return l.length && String(i.body).startsWith(l[0][0]) ? l[0][1] : ''; };
+
+// ---------- the text of one issue ----------
+const now_ = (s) => `<!-- now -->${!s ? 'Nobody is at it now.' : s.s === 'sent' ? `Something came in on ${date(s.day)} and is being checked. A better one is welcome all the same.` : `Somebody in the game is at it since ${date(s.day).replace(/ \d{4}$/, '')}, for three days at most. You may begin all the same: the better one goes in.`}<!-- /now -->`;
+const GETS = (j) => (j.kind === 'game' ? 'When a keeper has taken your change in, your name stands on it, here and in the game, and everybody plays with it.' : j.judge === 'official' ? 'Your name in the game beside what you did, and there on the site of that project, if they show names.' : j.judge === 'count' || j.judge === 'read' ? 'Your name in the game beside the answer. A result that is new for the world is sent on to those who keep the record, with your name.' : 'When a keeper has seen that somebody else gets the same, your name stands on it, here and in the game.');
+function result(j) {
+  if (j.where) return `**Here, with a pull request.** Make your own copy (Fork), change it, send it: [how](https://github.com/${REPO}/blob/main/CONTRIBUTING.md) (CONTRIBUTING.md). You need not ask first. Write \`smm:${j.ref}\` into its text, then the game knows that it belongs here.`;
+  if (j.judge === 'official') return '**Here.** Do it on the site of that project, as their rules say. Then write a comment in one sentence: what you did, and the page where one can see it.'; if (j.folder) return `**Here.** Write a comment with what came out and how somebody else can do the same again. The whole card with its small steps: [${j.folder}](https://github.com/${REPO}/tree/main/${j.folder}).`;
+  return `**Here.** Write a comment with your answer and everything that somebody else needs to do the same again: the program, the numbers, the steps.${j.how ? ` The form of an answer: ${md(j.how)}` : ''}`;
+}
+function body(j, state, game = GAME) {
+  const l = [`<!-- smm:${j.ref} -->`, `**${j.kind === 'game' ? 'What is wrong or missing' : 'What it is about'}.** ${md(j.what)}`]; if (j.who) l.push(`**Whom it helps.** ${md(j.who)}`); l.push(`**The first 10 minutes.** ${md(j.first)}`, `**How one knows that it is done.** ${dot(md(j.done))}`, `**Who says so.** ${JUDGE[j.judge]}`);
+  if (j.where) l.push(`**Where.**\n${j.where.map((w) => `- \`${w.file}\`: ${md(w.what)}`).join('\n')}`); if (j.source && j.source.length) l.push(`**Where it comes from.** ${j.source.map((u) => `<${u}>`).join(' ')}${j.licence ? ` (${md(j.licence)})` : ''}${j.looked ? ` Looked at on ${date(j.looked)}: still open.` : ''}`); if (j.care) l.push(`**Take care.** ${md(j.care)}`);
+  l.push(`**How long.** ${{ easy: 'Easy', middle: 'Middle', hard: 'Hard' }[j.hard]}, about ${j.minutes < 90 ? `${j.minutes} minutes` : `${Math.round(j.minutes / 60)} hours`} with an AI beside you.`, `**What you get.** ${GETS(j)}`, now_(state), '---', '### Two doors to the same task', result(j), `**In the game, without a GitHub account.** <${game}/world/?job=${j.ref}> Your own AI takes it with you, step by step, and hands it in for you.`); return l.join('\n\n').replace('-->\n\n', '-->\n');
+}
+// what stands there when it is over
+const over = (j) => (j.state === 'repaired' ? `**Done on ${date(j.when)}**${j.by ? ` by ${md(j.by)}` : ''}${j.pr ? `, with #${j.pr}` : ''}. Thank you! It is in the game for everybody.` : `**It stays as it is.** ${md(j.why)}`);
+const ended = (j, game) => body(j, null, game).replace(NOWLINE, () => `<!-- now -->${over(j)}<!-- /now -->`);
+const labels = (j) => ['game-task', 'help wanted', ...(j.hard === 'easy' ? ['good first issue'] : [])], title = (j) => flat(j.title).slice(0, 120);
+// what the game says about who is at it: only numbers of the list, two words and a day come through
+function stateOf(x) { if (!x || typeof x !== 'object' || !x.jobs || typeof x.jobs !== 'object' || Array.isArray(x.jobs)) return null; const out = {}; for (const [k, v] of Object.entries(x.jobs).slice(0, 5000)) if (REF.test(k) && v && ['hands', 'sent'].includes(v.s) && /^\d{4}-(0[1-9]|1[0-2])-\d\d$/.test(v.day || '')) out[k] = { s: v.s, day: v.day }; return out; }
+
+// ---------- what is to do ----------
+// o: jobs the list, issues what GitHub has (open and closed), state stateOf() or null when the game is silent, game its address, now
+function plan(o) {
+  const L = LIMITS, acts = [], open = [], notes = [], mine = new Map(), byNo = new Map(o.issues.map((i) => [i.number, i])), refs = new Map(o.jobs.map((j) => [j.ref, j])); for (const i of o.issues) if (own(i)) { const r = markOf(i); if (r && (!mine.has(r) || i.number < mine.get(r).number)) mine.set(r, i); }
+  const S = (j) => (o.state || {})[j.ref], fresh = (ms) => [...mine.values()].filter((i) => o.now - Date.parse(i.created_at) < ms).length, room = Math.max(0, Math.min(L.day - fresh(DAY), L.week - fresh(WEEK)));
+  for (const j of o.jobs) {
+    if (j.issue) { const i = byNo.get(j.issue); if (!i || i.pull_request || i.state !== 'open') continue; if (j.state !== 'open') acts.push({ do: 'set', n: i.number, ref: j.ref, state: 'closed', reason: j.state === 'repaired' ? 'completed' : 'not_planned' }); else if (!(i.labels || []).some((l) => l.name === 'in-the-game')) acts.push({ do: 'mark', n: i.number, ref: j.ref, add: 'in-the-game' }); continue; }
+    const i = mine.get(j.ref); if (!i) { if (j.state === 'open') open.push(j); continue; } if (i.state !== 'open') { if (j.state === 'open') notes.push(`${j.ref} is open in the list and #${i.number} is closed: a keeper decides which of the two is right`); continue; }
+    if (j.state !== 'open') { acts.push({ do: 'set', n: i.number, ref: j.ref, title: title(j), body: ended(j, o.game), state: 'closed', reason: j.state === 'repaired' ? 'completed' : 'not_planned' }); continue; }
+    let b = body(j, S(j), o.game); if (!o.state) { const was = NOWLINE.exec(same(i.body)); if (was) b = b.replace(NOWLINE, () => was[0]); } if (same(i.body) !== same(b) || i.title !== title(j)) acts.push({ do: 'set', n: i.number, ref: j.ref, title: title(j), body: b });
+  }
+  for (const [r, i] of mine) if (!refs.has(r) && i.state === 'open') acts.push({ do: 'set', n: i.number, ref: r, state: 'closed', reason: 'not_planned' }); // it left the list
+  const near = (j) => HARD.indexOf(j.hard) * 10 + ['game', 'people', 'check', 'world'].indexOf(j.kind); open.sort((a, b) => near(a) - near(b)); const news = open.slice(0, room).map((j) => ({ do: 'open', ref: j.ref, title: title(j), body: body(j, S(j), o.game), labels: labels(j) }));
+  if (open.length > news.length) notes.push(`${open.length - news.length} more wait for their day`); return { acts: [...acts.slice(0, L.edits), ...news], notes };
+}
+
+// ---------- the part that talks to GitHub ----------
+// o: jobs, fetch, sleep(ms), now(), log(line). code 0: all well, 1: GitHub refused something and nothing more was sent, 2: not allowed to run here
+async function run(env, o = {}) {
+  const fetch = o.fetch || globalThis.fetch, sleep = o.sleep || ((ms) => new Promise((r) => setTimeout(r, ms))), now = o.now || Date.now, log = o.log || console.log, game = env.GAME || GAME, base = `https://api.github.com/repos/${REPO}`;
+  if (env.GITHUB_REPOSITORY !== REPO || env.GITHUB_REF !== 'refs/heads/main' || !env.GITHUB_TOKEN) { log('It runs only on main of ' + REPO + ', in its workflow.'); return { code: 2 }; }
+  const ask = async (method, at, b) => { const r = await fetch(at.startsWith('/') ? base + at : at, { method, headers: { authorization: 'Bearer ' + env.GITHUB_TOKEN, accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'user-agent': 'million-moves-tasks', ...(b ? { 'content-type': 'application/json' } : {}) }, body: b ? JSON.stringify(b) : undefined, signal: AbortSignal.timeout(30000) }); return r; };
+  const issues = []; for (let p = 1; p <= 30; p++) { const r = await ask('GET', `/issues?state=all&per_page=100&page=${p}`); if (!r.ok) { log(`GitHub does not show the issues (${r.status}), nothing was changed`); return { code: 1 }; } const l = await r.json(); issues.push(...l); if (l.length < 100) break; if (p === 30) { log('more issues than this robot reads: nothing was changed'); return { code: 1 }; } }
+  let state = null; try { const r = await fetch(`${game}/api/world/jobs/state`, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(15000) }); state = r.ok ? stateOf(JSON.parse((await r.text()).slice(0, 1e6))) : null; } catch (e) { /* the game sleeps: the tasks are the same without it */ } if (!state) log('the game did not say who is at what, those lines stay as they are');
+  const p = plan({ jobs: o.jobs, issues, state, game, now: now() }); for (const n of p.notes) log(n); if (!p.acts.length) { log('nothing to do'); return { code: 0, done: 0 }; } if (env.DRY) { for (const a of p.acts) log(`would ${a.do} ${a.ref}${a.n ? ' #' + a.n : ''}${a.state ? ' ' + a.state : ''}`); return { code: 0, done: 0 }; }
+  const stop = (a, r) => { log(`${a}: GitHub said ${r.status}. Nothing more is sent in this run.`); return { code: 1 }; }; let wrote = 0, last = 0;
+  for (const [name, color, description] of [['game-task', '7a5cff', 'A task that stands in the game and here'], ['in-the-game', '7a5cff', 'Taken into the list of tasks of the game']]) { const r = await ask('GET', '/labels/' + name); if (r.status === 404) { const m = await ask('POST', '/labels', { name, color, description }); if (!m.ok) return stop('label ' + name, m); await sleep(LIMITS.breath); } else if (!r.ok) return stop('label ' + name, r); }
+  for (const a of p.acts) {
+    if (a.do === 'open') { const wait = last ? LIMITS.pause - (now() - last) : 0; if (wait > 0) await sleep(wait); last = now(); } else if (wrote) await sleep(LIMITS.breath);
+    const r = a.do === 'open' ? await ask('POST', '/issues', { title: a.title, body: a.body, labels: a.labels }) : a.do === 'mark' ? await ask('POST', `/issues/${a.n}/labels`, { labels: [a.add] }) : await ask('PATCH', `/issues/${a.n}`, Object.assign(a.title ? { title: a.title, body: a.body } : {}, a.state ? { state: a.state, state_reason: a.reason } : {}));
+    if (!r.ok) return stop(`${a.do} ${a.ref}`, r); wrote++; log(`${a.do} ${a.ref} ${a.n ? '#' + a.n : '#' + (await r.json()).number}`);
+  } return { code: 0, done: wrote };
+}
+const list = () => new Jobs({ known: FILES.known, jobs: FILES.jobs, TASKS: require('./tasks.js').TASKS, problems: require('path').join(__dirname, '..', '..', 'problems') }).all();
+module.exports = { plan, body, run, stateOf, LIMITS };
+if (require.main === module) { if (process.argv.includes('--list')) for (const j of list()) console.log(`${j.ref}  ${j.state}  ${j.hard}  ${j.title}`); else run(process.env, { jobs: list() }).then((r) => { process.exitCode = r.code; }, (e) => { console.log('stopped:', e.message); process.exitCode = 1; }); }
