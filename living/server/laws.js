@@ -17,10 +17,13 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), num = (v, d) => { v = ty
 const lev = (v, d) => { v = num(v, NaN); return Number.isFinite(v) ? clamp(Math.round(v), -L.LEVELS, L.LEVELS) : d; };
 const HEX = /^#[0-9a-f]{6}$/i, color = (c, d) => (typeof c === 'string' && HEX.test(c) ? c.toLowerCase() : d);
 // text of one player is seen by other players and read by their agents: short, one line, no links, no markup
-const odd = (c) => c < 32 || c === 127 || (c >= 0x200b && c <= 0x200f) || (c >= 0x2028 && c <= 0x202e) || (c >= 0x2060 && c <= 0x206f) || c === 0xfeff;
+// signs that nobody sees, and that an AI reads all the same: control signs (0x85 is a line break too), soft hyphens, fillers, signs that turn the direction, and the
+// tag letters and selectors in which a whole hidden sentence fits (0xe0000 and on). 0xfe0f stays: emoji need it
+const ODD = [[0, 31], [127, 159], [0xad, 0xad], [0x34f, 0x34f], [0x61c, 0x61c], [0x115f, 0x1160], [0x17b4, 0x17b5], [0x180b, 0x180f], [0x200b, 0x200f], [0x2028, 0x202e], [0x2060, 0x206f], [0x3164, 0x3164], [0xfe00, 0xfe0e], [0xfeff, 0xfeff], [0xffa0, 0xffa0], [0xfff0, 0xfffb], [0xe0000, 0xe0fff]];
+const SOFT = String.fromCharCode(0xad), odd = (c) => ODD.some((r) => c >= r[0] && c <= r[1]);
 const BAD = new Set('<>`$' + String.fromCharCode(92) + '{}[]|');
 // keep: signs that may stay in this one text (a note for the makers may hold a line of code)
-const text = (s, n, keep) => [...String(s === undefined || s === null ? '' : s).slice(0, 4000)].map((c) => (odd(c.codePointAt(0)) ? ' ' : BAD.has(c) && !(typeof keep === 'string' && keep.includes(c)) ? '' : c)).join('').replace(/(?:https?:|www[.])[^ ]*/gi, '(link)').replace(/ +/g, ' ').trim().slice(0, n);
+const text = (s, n, keep) => [...String(s === undefined || s === null ? '' : s).slice(0, 4000)].map((c) => (odd(c.codePointAt(0)) ? (c === SOFT ? '' : ' ') : BAD.has(c) && !(typeof keep === 'string' && keep.includes(c)) ? '' : c)).join('').replace(/(?:https?:|www[.])[^ ]*/gi, '(link)').replace(/ +/g, ' ').trim().slice(0, n);
 const MOTION = { spin: 1, bob: 1, glow: 1, blink: 1, step: 1, flap: 1, words: 1 };
 // a box may carry words (the ninth value): the page writes them on it with a real font; with the motion 'words' only the letters are seen
 // a melody is plain data: notes a to g with # or b and an octave 1 to 7, - is a pause, :2 makes a note two beats long
