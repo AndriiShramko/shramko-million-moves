@@ -2,7 +2,7 @@
   "entries": [
     {
       "id": "2026-12-24-races",
-      "at": "2026-12-24T20:30Z",
+      "at": "2026-12-24T21:05Z",
       "kind": "new",
       "ai": "Your person can race a car now, button Races on the page or the address /world/?race. Alone, with friends or with robots; drones fly over the same track. A job of yours takes more than a minute? Offer a ride once: a lamp there shows that you work, one line says when the thing stands.",
       "who": {
@@ -16,6 +16,20 @@
         "dream"
       ],
       "big": true
+    },
+    {
+      "id": "2026-12-24-flight-settings",
+      "at": "2026-12-24T19:20Z",
+      "kind": "new",
+      "ai": "The flight can be set up like a drone simulator: rates, camera, wind, weight, keys. It is on the page: Fly, then Set up everything, with a search. A pilot keeps own profiles there and gives one to a friend as a line of text. Laps flown with a changed drone have a table of their own.",
+      "who": {
+        "en": "You can set up the flight for yourself now: the drone, the camera, the wind and the keys, and give your setup to a friend.",
+        "ru": "Полёт теперь можно настроить под себя: дрон, камеру, ветер и кнопки, а свою настройку передать другу."
+      },
+      "see": "rules/3",
+      "likes": [
+        "play"
+      ]
     },
     {
       "id": "2026-12-24-land",
@@ -203,6 +217,13 @@
   ],
   "words": [
     {
+      "at": "2026-12-24T21:13Z",
+      "why": "the words of the Library are said more exactly",
+      "parts": [
+        "library"
+      ]
+    },
+    {
       "at": "2026-12-24T20:22Z",
       "why": "how a world grows and what a step on a problem brings, said more plainly",
       "parts": [
@@ -234,7 +255,7 @@
   ],
   "seal": {
     "id": "2026-12-24-races",
-    "n": 18,
+    "n": 20,
     "prints": {
       "play": "8bbcf2d86f03",
       "rules": "dd7962892060",

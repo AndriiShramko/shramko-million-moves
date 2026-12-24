@@ -137,6 +137,13 @@
   // when such a driver has come this far (metres since the line), in seconds since the start
   function arrives(R, P, level, seed, no, from, far) { let a = 0, b = 2 * far / Math.max(4, R.len / P.lap * level) + 30; const o = {}; for (let q = 0; q < 40; q++) { const m = (a + b) / 2; if (robot(R, P, level, seed, no, from, m, o).s < far) a = m; else b = m; } return b; }
 
-  const X = { Ribbon, pace, drive, car, speed, spot, share, join, gone, follow, passed, round, STEP, stand, back, step, press, keys, pack, unpack, CAR, robot, arrives, hash, TUNNEL, GAP, LEFT, RIGHT, CUT, CROSS };
+  // what the sticks of a drone pilot (sticks() of radio.js) mean in a car: right and left with both hands, gas with the pitch or with the throttle, brake with the pitch or
+  // with a throttle that springs back. A radio that lies on the table gives no gas
+  function sticks(h) {
+    const dead = (v, d) => (Math.abs(v) < d ? 0 : Math.sign(v) * (Math.abs(v) - d) / (1 - d)), up = h.centred ? dead(h.throttle, .15) : (h.throttle + 1) / 2, brake = clamp(Math.max(-dead(h.pitch, .15), -up, 0), 0, 1);
+    return { gas: brake ? 0 : clamp(Math.max(dead(h.pitch, .08), up > .06 ? up : 0), 0, 1), brake, steer: clamp(dead(h.roll, .08) + dead(h.yaw, .08), -1, 1), slide: Math.abs(h.yaw) > .8 && Math.abs(h.roll) > .5 ? 1 : 0 };
+  }
+
+  const X = { Ribbon, pace, drive, car, speed, spot, share, join, gone, follow, passed, round, STEP, stand, back, step, press, keys, sticks, pack, unpack, CAR, robot, arrives, hash, TUNNEL, GAP, LEFT, RIGHT, CUT, CROSS };
   if (typeof module === 'object' && module.exports) module.exports = X; else root.MMRibbon = X;
 })(typeof window === 'undefined' ? globalThis : window);
