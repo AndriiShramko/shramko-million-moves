@@ -140,14 +140,14 @@ It is part of the laws of that world and comes in a move, like every other law. 
 
 | Word | Usual | Allowed | Why |
 |---|---|---|---|
-| `gravity` | 9.81 | 1.6 to 25 (Moon to Jupiter) | at 1.6 a drone still comes to rest after up to 9 s, at 3.7 after 3 s, at 9.81 after half a second. At 0.5 it needs 15 s, at 0 it rises for ever and nothing brings it down again |
-| `air` | 1 | 0 to 5 times ours | all four drones start, hang and land from 0 to 10 |
-| `wind`, `from` | 0 | 0 to 8 m/s, less where gravity is weak or the air thick: `8 * sqrt(min(1, gravity / 9.81 / max(air, 1)))` | tried at 13 corners of the table with four drones: with the keys each can still fly against it. At 10 the smallest is carried away, at 15 every one |
+| `gravity` | 9.81 | 1.6 to 25 (Moon to Jupiter) | at 1.6 a drone still comes to rest after up to 9 s, at 3.7 after about 3 s, at 9.81 after half a second. At 0.5 it needs 15 s, at 0 it rises for ever and nothing brings it down again |
+| `air` | 1 | 0 to 5 times ours | all four drones take off and hold their height from 0 to 10 |
+| `wind`, `from` | 0 | 0 to 8 m/s, less where gravity is weak or the air thick: `8 * sqrt(min(1, gravity / 9.81 / max(air, 1)))` | tried at 13 corners of the table with four drones: with the keys each can still fly against it, the smallest only just. At 10 the smallest is carried away, at 15 every one |
 | `gust` | half of the wind | 0 to half of the wind | tried only so |
 | `sea` | none | 0 to 100 m above the ground | chosen, not measured: no vehicle for water stands in the code yet |
 
 - **What is outside is moved to the edge and said**: "gravity 1e9 became 25: above that no drone leaves the ground". What is no number becomes the usual one, and that is said too.
-- **This is not only politeness.** Given to the model as they are, a gravity of 1e9 stops the program of the page with an error for three drones of four, a gravity below 0 turns the position into "not a number" for all, and so does a word instead of a number. So the same function reads nature on the server and once more on the page, before the model sees it.
+- **This is not only politeness.** Given to the model as they are, a gravity of 1e9 stops the program of the page with an error for three drones of four, a gravity below 0 turns the position into "not a number" for all, and so does a gravity that is "not a number" itself. So the same function reads nature on the server and once more on the page, before the model sees it.
 - **The settings of a pilot stay theirs.** Gravity and wind are also settings of the simulator. Where a world says something, that holds during the visit and the screen says so ("gravity here: 1.6"); where it says nothing, the pilot's own number holds. Nothing in the settings is written over, and at home everything is as before.
 - **A change while somebody is in the air** holds from their next start on, not in the middle of a turn.
 - **Laps are compared only under the same nature.** Nature goes into the mark of a track, so a track begins a new table when its owner changes gravity.
