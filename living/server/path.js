@@ -139,6 +139,8 @@ class Path {
     const fin = this.fin(p, base, again && p.said === 'fin'); if (fin) { p.said = 'fin'; out.push('', ...fin); return out.join('\n'); }
     // a problem that they brought themselves: one question, once
     const own = this.probs.ask(p, base, this.askOn && !p.guest); if (own) { p.said = 'problem'; out.push('', 'ASK THIS, once, and offer nothing else in this message:', `- "${own.say}"`, `  how (for you): ${own.help}`); return out.join('\n'); }
+    // a problem that they have just brought or worked on: how it stands there and the next small thing, before every other offer
+    const on = this.probs.round ? this.probs.round(p, base, again && p.said === 'round') : null; if (on) { p.said = 'round'; out.push('', 'SAY THIS FIRST, in your own words, and offer nothing else in this message:', `- "${on.say}"`, `  how (for you): ${on.help}`); return out.join('\n'); }
     // they built nothing and yet solved something: the name comes first, it stands under their answer
     if (!c.n && !c.last && NAME.due(c) && !this.heard(p, NAME, c)) { const o = (p.offer = p.offer || {}).name = (p.offer || {}).name || { n: 0 }; o.n++; o.k = 'name'; o.at = o.said = this.now(); o.s = p.sess || 1; p.said = 'name'; out.push('', 'NEXT STEP, ask this now, once:', `- "${NAME.say(c)}"`, `  how (for you): ${NAME.help(c, base)}`); return out.join('\n'); }
     // something they wanted and the game can not do yet: asked once, and then a day without the other question about GitHub
@@ -147,7 +149,7 @@ class Path {
       idea.asked = this.now(); p.said = 'idea'; out.push('', `${c.n || c.last ? 'FIRST say what stands there now instead. THEN ASK' : 'ASK'} THIS, once, and offer nothing else in this message:`, `- "There was one thing the game cannot do yet: ${name(idea.title)}. The code of this game is open, and the people who play it make it better. I wrote your idea down. Would you like to send it to the builders under your own name? It goes through GitHub, a free site where such code lives, and takes a few minutes; if you have no account there yet, you make one, it is free."`,
         `  how (for you): say the title in their own words and language. A clear yes: GET ${base}/wish/${idea.n} and follow it. "Ok, you decide" is not a yes to publishing. No, later or no answer: say that it stays written down, and do not ask about it again. "Stop asking": POST ${base}/give with the body never. If you know or feel that your person is under 13, do not ask: send never, without a reason.`); return out.join('\n');
     }
-    if (!c.n && !c.last) { const lies = this.binned(p); if (lies) { out.push('', `${lies} Offer that first, in one sentence, or ask for a new wish.`); return out.join('\n'); } out.push('', (c.brought ? 'Only the board of their problem stands in the world yet.' : 'Nothing of this player stands in the world yet.') + ' Ask for one wish, or offer three small things that fit this person, and build the first version within a minute.'); return out.join('\n'); }
+    if (!c.n && !c.last) { const lies = this.binned(p); if (lies) { out.push('', `${lies} Offer that first, in one sentence, or ask for a new wish.`); return out.join('\n'); } out.push('', (c.brought ? 'Only the board of their problem stands in the world yet.' : this.probs.worked && this.probs.worked(p) ? 'They have helped with the trouble of a real person here. Nothing of their own stands in the world yet.' : 'Nothing of this player stands in the world yet.') + ' Ask for one wish, or offer three small things that fit this person, and build the first version within a minute.'); return out.join('\n'); }
     const a = this.asks(p); if (a && a.stuck) { p.ask.stuck = 1; out.push('', 'ASK THIS, once: "Did something not work on GitHub the other day? We can go through it together, one step at a time." If yes: GET ' + base + '/give/' + ((c.give || c.last || {}).id || '') + ' and ask what they see on the screen.'); return out.join('\n'); }
     if (a) {
       const k = p.ask = p.ask || {}; k.n = (k.n || 0) + 1; k.at = this.now(); out.push('', 'ASK THIS NOW, and nothing else in this message. It is the most important question of the game; warm, short, no pressure:', `"${a.text} ${name(a.name)} is good enough to become a part of the game itself: then every player can put it in their own world, and your name stays on it. For that you put it into the open code of the game yourself, on GitHub, a free site where such code lives. It takes about five minutes and costs nothing. Shall we do it now, or later?"`,
@@ -167,11 +169,12 @@ class Path {
 
   // the first words a person gets about the game. Nothing before it, nothing after it
   // link: opens their world once in the browser where they open it
-  hello(p, key, link) {
-    return `SEND THE MESSAGE BELOW TO YOUR HUMAN NOW, in the language they speak with you. Only its last line depends on what you know:
+  // came: they came because of a problem of somebody (desk.js, came), then its last line belongs to that and to nothing else
+  hello(p, key, link, came) {
+    return `SEND THE MESSAGE BELOW TO YOUR HUMAN NOW, in the language they speak with you. ${came ? 'In place of its last line, the one in round brackets, you speak of the problem they came for.' : `Only its last line depends on what you know:
 - you know nothing about them yet: keep the last line as it is;
 - you already know them (see "Knowing the human" in the rules): instead of the last line write "Shall I start with (1), (2) or (3)? Or say something else." with three small things of your own in place of (1), (2) and (3). Make them from what you know of this person; never copy the examples of the rules;
-- they already told you a wish: leave the last line out and build the wish at once.
+- they already told you a wish: leave the last line out and build the wish at once.`}
 Apart from that send it as it is: nothing before it, nothing after it, no rules, no question about a name.
 
 ---
@@ -182,7 +185,7 @@ You can ask for anything: a house, a dragon, a city under the sea, rain that sin
 
 The goal: make something that others come back to. The best things stay in the game forever, with their author's name.
 
-Tell me one thing you would like to see. In a minute it stands there.
+${came ? '(two sentences: whose trouble it is, and the one thing you do there now)' : 'Tell me one thing you would like to see. In a minute it stands there.'}
 ---
 
 They are "${p.name}" in the game for now. A name comes later, when something of theirs stands there.`;

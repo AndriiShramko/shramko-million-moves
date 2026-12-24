@@ -10,7 +10,8 @@ const WHAT = { host: 'people came to your world and stayed', helper: 'you built 
 const side = (x) => Math.round(100 * Math.log2(1 + Math.max(0, x))), total = (s) => Object.values(s).sort((a, b) => b - a).reduce((t, v, i) => t + v / 2 ** i, 0);
 const season = (now) => new Date(now).toISOString().slice(0, 7), min1 = (v) => Math.min(1, v);
 const title = (s) => { const [k, v] = Object.entries(s).sort((a, b) => b[1] - a[1])[0]; return v >= 700 ? 'Great ' + TITLE[k] : v >= 500 ? 'Good ' + TITLE[k] : v >= 150 ? TITLE[k] : ''; };
-const q = (s) => JSON.stringify(String(s || '')), FIRSTS = 20; // so many first deeds count, 10 each, for life
+const q = (s) => JSON.stringify(String(s || ''));
+const FIRSTS = 20; // so many first deeds count, 10 each, for life
 
 class Fame {
   // mark(p): the store of the server writes only the players that changed, so whatever changes a player tells it
