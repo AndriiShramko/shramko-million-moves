@@ -104,7 +104,7 @@ Not every change is taken, and we cannot promise how fast we answer. Step by ste
 
 The goal is 100,000 people who write this world together on GitHub. What we will not do to get there:
 
-- Nobody is paid, and there are no coins, prizes or giveaways, for pull requests, stars or forks.
+- Nobody is paid, and there are no coins, prizes or giveaways, for pull requests, stars or forks. Coins and land in the game are for work that helped and that others have checked: a solved problem, or an open question that you found and that turned out to be worth it.
 - Nobody is asked before they have made something they are proud of.
 - Nobody gets an account, a token or a commit made for them.
 - Only the maintainer (Andrii Shramko) and his own agents, on his own accounts, write to `main`. Nobody else gets write access: every change from anybody else comes as a pull request from their own fork, and the maintainer checks and merges it.

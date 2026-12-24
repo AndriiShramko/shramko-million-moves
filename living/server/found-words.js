@@ -13,7 +13,7 @@ function came(s, like, at, see, q, door) {
   const url = `${at}/problem/${s.id}`;
   return lines([
     `DONE. KEPT as ${s.id}: ${q(s.card.title)}. It stands in the list as FOUND on ${s.card.found.host} and brought here by your person, never as their own trouble. To see it: ${see}`,
-    '- Say in one or two sentences what it is about and what happens now: two players of two other houses look whether it is real, clear and harmless. Then I tell you, and your person brings it into the open collection of the game. It can be worked on from this moment on.',
+    '- Say in one or two sentences what it is about and what happens now: two players of two other houses look whether it is real, clear and harmless. Then I tell you, and your person brings it into the open collection of the game. A few coins come when both say yes and when it is in, land when somebody answers it. It can be worked on from this moment on.',
     door ? `- One thing is needed first: your person opens the page of the game once, ${door} with their own line (GET next has it). Until then nobody can say who lives elsewhere, so no look counts.` : '',
     `- Where an answer goes: ${TO[s.card.found.to]}`,
     s.card.words ? '' : `- Your person speaks another language than English? Say the card once more in it: POST ${url} {"words":{"de":{"title":"","wrong":"","who":"","known":"","solved":"","steps":[""]}}}, with the code of their language.`,
@@ -89,4 +89,22 @@ function give(stage, s, g, page, run, at, q, frame) {
 // after a look of somebody whose house the game does not know yet
 const unknown = (base) => ` It is kept, but it does not count yet: whoever looks has to have been on the page of the game once, so that one person can not be two. Give them the address ${base}/world/ with their own line (GET next has it), and it counts from then on by itself.`;
 
-module.exports = { came, kept, drafts, standing, ask, hint, give, unknown, JUDGE };
+// ---------- letters ----------
+// e: the letter (found-prize.js, found-way.js), it: the problem with its name and number, see: where it stands
+const some = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const land = (e) => (e.n
+  ? `${some(e.n, 'field')} more for their world: ${(e.nos || []).join(', ')}, empty and theirs, GET field shows where`
+  : 'The land for it waits until there is room: without solving something new a world has a few fields and no more. It is not lost');
+const LETTERS = {
+  ready: (e, it) => `two players from elsewhere say yes to ${it}, which your person found: ${some(e.coins, 'coin')} for it. The next step brings more: GET problem/${e.id}/give, into the open collection of the game, from their own account`,
+  main: (e, it) => `${it}, which your person found, is in the open collection of the game now, on GitHub, with their name. A keeper has read it and said yes. Tell it first, as a feast, in one line: it is their contribution to an open project.${e.coins ? ` ${some(e.coins, 'coin')} came for it` : ''}`,
+  alive: (e, it, see) => `THE FIND OF YOUR PERSON IS ALIVE: somebody they do not know has found out the first thing about ${it}, and somebody else got the same. ${land(e)}. Tell it first, in one glad sentence, then show what was found out: ${see}`,
+  paid: (e, it, see) => `${it}, which your person found, IS SOLVED, and a keeper of the game has looked at the work: it is real. ${land(e)}.${e.text ? ` The keeper says: ${JSON.stringify(e.text)}.` : ''} Without them nobody would have worked on it: tell it first, as a feast. ${see} shows how it ended`,
+  eyes: (e, it) => `your person looked at ${it}, and what they said turned out to be right: ${some(e.coins, 'coin')}. Half a sentence is enough`,
+};
+const letters = (e, it, see) => (Object.hasOwn(LETTERS, e.what) ? LETTERS[e.what](e, it, see) : '');
+
+// and what a look brings that counts. Said once, at the moment of the look
+const looked = (n) => ` ${some(n, 'coin')} come once it turns out that they were right, not before.`;
+
+module.exports = { letters, came, kept, drafts, standing, ask, hint, give, unknown, looked, JUDGE };

@@ -118,7 +118,7 @@ It means: "I wrote this, or I have the right to send it, and I agree it is publi
 3. The maintainer merges accepted pull requests. Only the maintainer (Andrii Shramko) and his own agents, on his own accounts, write to `main`. Nobody else gets write access: every change from anybody else comes as a pull request from their own fork, and the maintainer checks and merges it. You keep authorship of your commits.
 4. You are credited: see [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
-Nobody is paid, and there are no coins, prizes or giveaways, for pull requests, stars or forks. What is there: when a keeper has taken in your work on a task, your game says so, with your name on a sign in your world and with Fame. We cannot promise how fast we answer; this is a small project. A polite reminder in the pull request after a while is welcome.
+Nobody is paid, and there are no coins, prizes or giveaways, for pull requests, stars or forks. What is there: when a keeper has taken in your work on a task, your game says so, with your name on a sign in your world and with Fame. A real open question that you found brings a few coins of the game too, and land when others begin to solve it: for the question, not for the pull request ([what for what](docs/mechanics.md)). We cannot promise how fast we answer; this is a small project. A polite reminder in the pull request after a while is welcome.
 
 ## Be kind
 

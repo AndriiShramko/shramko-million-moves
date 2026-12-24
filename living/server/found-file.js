@@ -78,4 +78,7 @@ function read(name, raw) {
 // what the gate compares, to know the same problem again (gate.js, twin)
 const ground = (f) => ({ ref: 'problem/' + f.id, title: f.card.title, what: f.card.wrong, from: [f.card.found.url] });
 
-module.exports = { FOLDER, NAME, PATH, BIG, LICENCE, bare, sum, write, read, ground };
+// was this problem found somewhere by the player who brought it? r: a row of problems.js
+const isFind = (r) => (r.ev || []).some((e) => e.card && e.card.found);
+
+module.exports = { isFind, FOLDER, NAME, PATH, BIG, LICENCE, bare, sum, write, read, ground };

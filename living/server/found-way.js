@@ -29,6 +29,7 @@ class FoundWay {
   constructor(o) {
     const none = { placed: () => true, hand: () => new Set(), clean: (s) => s, sign: () => '0000000000', mark: () => {}, now: Date.now };
     Object.assign(this, none, { dir: '', file: '' }, o);
+    this.prize = null; // what a find brings (found-prize.js)
     this.merged = new Map();
     this.shipped = this.lying();
     this.seen = null;
@@ -69,6 +70,8 @@ class FoundWay {
     return `${s.id} is in the open collection of the game, and its words stay as two players and a keeper have read them. Something new about it is a step (POST problem/${s.id}/step) or a result.`;
   }
   hint(s, at) { return hint(this.stage(s), s, at); }
+  // was this look one that the find waited for? a: what Problems.look gave
+  waits(a) { return a.was === 'new' && !a.e.off; }
   // for the check on GitHub and the keeper, who know no key and ask with a number only (GET /api/world/found?id=r12). code: the public sign
   // of the finder, said: what those wrote whose look counts, doubts: what a person should think about. No name of a player in it
   fact(id) {
@@ -117,7 +120,12 @@ class FoundWay {
     const names = wait.map((s) => `${s.id} ${JSON.stringify(s.card.title)}`).join(', ');
     return `Two that they found wait already: ${names}. When others have looked at them, the next one is welcome. A first small step on one of them helps more now.`;
   }
-  // something happened at a problem: was it judged just now? (Problems, changed)
+  // something happened at a problem (Problems, changed)
+  changed(r) {
+    this.judged(r);
+    if (this.prize) this.prize.settle(r);
+  }
+  // was it judged just now?
   judged(r) {
     // the look of somebody who leaves the game later goes on to count
     for (const e of r.ev) if (e.k === 'look' && !e.house && this.placed(e.p)) { e.house = 1; this.P().save(r, e); }
@@ -125,6 +133,8 @@ class FoundWay {
     if (r.word === word || (!word && !r.word)) return;
     r.word = word;
     if (word) r[word] = this.now();
+    // whose no it was: they hear it when the finder mends the words (found-prize.js)
+    if (word === 'no') r.nays = [...new Set([...(r.nays || []), ...s.nays.map((e) => e.n)])];
     this.P().save(r);
   }
 
@@ -201,7 +211,7 @@ class FoundWay {
   sweep() {
     this.read();
     const P = this.P();
-    for (const r of P.all.values()) if (!r.word && !r.main && r.ev.some((e) => e.card && e.card.found)) this.judged(r);
+    for (const r of P.all.values()) if (!r.word && !r.main && F.isFind(r)) this.judged(r);
     for (const id of this.merged.keys()) {
       const r = P.get(id);
       if (!r || r.main) continue;
@@ -209,9 +219,11 @@ class FoundWay {
       if (!s.card || !s.card.found) continue;
       r.main = this.now();
       P.save(r);
+      const coins = (this.prize && this.prize.came(r, s)) || undefined;
+      if (s.finder) P.tell(s.finder, { what: 'main', id, title: s.card.title, coins });
       P.changed(r, null);
-      if (s.finder) P.tell(s.finder, { what: 'main', id, title: s.card.title });
     }
+    if (this.prize) this.prize.sweep();
   }
 }
 // two drafts of the same thing: the same page or the same title

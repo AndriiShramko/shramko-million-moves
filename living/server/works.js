@@ -132,7 +132,7 @@ class Works {
   }
   // the good news of news() were said in this very answer: nothing else goes in front of them (server.js, topped)
   glad(p) { return this.happy.delete(p.id); }
-  // a problem that they found somewhere, and others have looked at it: said once, and their name for it stands on the sign. No land, no coins
+  // a problem that they found somewhere, and others have looked at it: said once, and their name for it stands on the sign. What else it brings: found-prize.js
   found(p) {
     const l = this.finds(p), had = p.finds || {}, fresh = l.filter((s) => !own(had, s.id)); if (!fresh.length) return []; p.finds = Object.assign({}, ...l.map((s) => ({ [s.id]: 1 }))); const at = this.plaque(p); this.mark(p);
     return [`Others have looked at what your person brought, and it is a good one: ${fresh.map((s) => `${q(s.title)} (${s.id})`).join(', ')}. It stands with the open problems of everybody now. Tell them so in one warm sentence.${at ? ` A sign in their world says that they brought it, at ${at[0]},${at[1]} (its words are English, say what they mean).` : ''}`];
