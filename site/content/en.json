@@ -34,7 +34,7 @@
   },
   "hero": {
     "title": "Say it to your AI. It appears in the world.",
-    "sub": "Million Moves is one shared world that people build by talking to their own AI: ChatGPT, Claude, Gemini or another one. Ask for a castle on a cloud, a city of cats or a mine full of crystals. A few minutes later you walk through it, and so can everybody else.",
+    "sub": "Million Moves is one shared world that people build by talking to their own AI: Claude, ChatGPT with Codex, Gemini CLI or another one. Ask for a castle on a cloud, a city of cats or a mine full of crystals. A few minutes later you walk through it, and so can everybody else.",
     "open": "Open the world",
     "how": "How to start",
     "back": "Back to my world", "have": "I already have a world", "note": "Free. No sign-up.",

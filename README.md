@@ -2,7 +2,7 @@
 
 **You say it, your AI builds it in one world we all share, and your best things stay in the game forever with your name on them.**
 
-Shramko Million Moves is a free, open-source online game: one shared 3D world of blocks that people build by talking to their own AI: ChatGPT, Claude, Gemini or another one. There are no building tools, forms or chat boxes inside the game. You tell your AI what you want in plain words, it writes a small program, the program runs on the game server, and a second later what you asked for stands in the world for everybody to see.
+Shramko Million Moves is a free, open-source online game: one shared 3D world of blocks that people build by talking to their own AI: Claude, ChatGPT with Codex, Gemini CLI or another one. There are no building tools, forms or chat boxes inside the game. You tell your AI what you want in plain words, it writes a small program, the program runs on the game server, and a second later what you asked for stands in the world for everybody to see.
 
 - Play: **https://moves.flyreelstudio.eu/world/**
 - Site: https://moves.flyreelstudio.eu
