@@ -40,7 +40,7 @@ window.QUIET = function (app) {
     const eye = [cam.position.x, cam.position.y, cam.position.z]; for (const c of pool) if (c.kind !== 'world' && !(c.kind === 'answer')) { const q = c.a ? [c.a.x, (c.a.g ? c.a.g.position.y : c.a.ly) + (c.a.tall || 1) * (c.a.size || 1) * .75, c.a.z] : c.at; c.hidden = c.kind !== 'me' && c.kind !== 'tap' && X.behind(eye, q, walls, c.a && c.a.id); }
     under();
   }
-  const COVER = ['brand', 'me', 'busy', 'took', 'bell', 'news', 'toast', 'en-bar', 'hint', 'dig', 'ai', 'wb', 'fly', 'follow', 'en-mine', 'lv-up', 'lv-n', 'lv-dn', 'lv-sky', 'snd', 'card', 'panel', 'worlds', 'give', 'langs', 'hangar'];
+  const COVER = ['brand', 'me', 'busy', 'took', 'bell', 'news', 'toast', 'en-bar', 'hint', 'dig', 'ai', 'wb', 'fly', 'off', 'follow', 'en-mine', 'lv-up', 'lv-n', 'lv-dn', 'lv-sky', 'snd', 'card', 'panel', 'worlds', 'give', 'langs', 'hangar'];
   // nothing covers anything: a card ends below the lines at the top, the news of a phone begin below them, and the hint waits while something is open
   function room() {
     const top = $('top').getBoundingClientRect().bottom, phone = innerWidth <= 720, box = $('card'), open = ['card', 'panel', 'worlds', 'news', 'give', 'langs', 'hangar'].some((id) => $(id) && !$(id).hidden); document.body.classList.toggle('open', open); document.body.classList.toggle('carded', !box.hidden); $('feed').style.top = phone ? top + 8 + 'px' : '';
@@ -122,14 +122,15 @@ window.QUIET = function (app) {
   const letterCard = (e) => { tapped = null; open(C.letter(e), {}); };
 
   async function act(id, e) {
-    const x = (card && card.ctx) || {}, o = location.origin; if (x.prob) return PB.act(id, e, x); if (id === 'visit') { const p = P.get(x.world); close(); if (p) app.visit({ p: x.world, x: p.x, z: p.z }); } else if (id === 'task') taskCard(x.task); else if (id === 'other') taskCard(x.other); else if (id === 'picture') snap = true; else if (id === 'board') PB.open((x.find || {}).problem); else if (id === 'connect') { close(); app.connect(); } else if (id === 'link') app.copy(`${o}/world/?see=${(P.get(x.world) || {}).n}`, e, S.friendLink);
+    const x = (card && card.ctx) || {}, o = location.origin; if (x.prob) return PB.act(id, e, x); if (x.life) return x.life(id, e); if (id === 'visit') { const p = P.get(x.world); close(); if (p) app.visit({ p: x.world, x: p.x, z: p.z }); } else if (id === 'task') taskCard(x.task); else if (id === 'other') taskCard(x.other); else if (id === 'picture') snap = true; else if (id === 'board') PB.open((x.find || {}).problem); else if (id === 'connect') { close(); app.connect(); } else if (id === 'link') app.copy(`${o}/world/?see=${(P.get(x.world) || {}).n}`, e, S.friendLink);
     else if (id === 'report') window.TELL.report(e, x.a.id); else if (id === 'hunt') { store('mm-hunt', '1'); huntTill = now() + 10 * 60000; again(10 * 60000); $('card').hidden = true; card = null; app.look(x.c.x, x.c.z, Math.max(app.dist, Math.min(60, x.c.r * 2.4))); hint(S.trTip, 20000); bar(); app.rings(); } else if (id === 'another') chestCard(x.s, x.i + 1);
     else if (id === 'treasure') { ownTill = now() + M3; again(M3); close(); app.rings(); app.chests(); const at = app.me.treasure.at; if (at) app.look(at[0], at[1], 40, at[2]); } else if (['take', 'again', 'good', 'leave'].includes(id)) choose(id, x.task, e); else if (id === 'takeConnect') wish(say('c_took', { what: C.title(x.task) }), x.task.id);
   }
   // a tap on a text or on the mark of a treasure; false: the tap was meant for the world below. Whoever reads a bubble needs a moment to tap it,
   // so one that has just gone still counts; and the small sign over a head is as big as a finger
-  function tap(x, y) {
-    const inside = (q) => { const m = q.kind === 'help' ? 10 : 6; return x > q.x - m && x < q.x + q.w + m && y > q.y - m && y < q.y + q.h + m; }, r = shown.find(inside) || late.find((q) => now() < q.till && inside(q)), c = r && r.c; if (c) { if (c.voice && c.voice !== (app.me || {}).id) { const t = P.get(c.voice) && (P.get(c.voice).npc ? taskOf(c.voice) : null); if (t) { taskCard(t); point({ world: c.voice }); } else worldCard(c.voice); } else if (c.task) { taskCard(c.task); tapped = c.a.id; point({ id: c.a.id }); } else if (c.a) info(c.a); else if (c.world) worldCard(c.world); else return false; return true; }
+  // the name of the person themselves gives way to an animal that stands at their feet: `beast` is what life.js found under the finger
+  function tap(x, y, beast) {
+    const inside = (q) => { const m = q.kind === 'help' ? 10 : 6; return x > q.x - m && x < q.x + q.w + m && y > q.y - m && y < q.y + q.h + m; }, r = shown.find(inside) || late.find((q) => now() < q.till && inside(q)), c = r && r.c; if (beast && c && c.a && c.a.id === (app.me || {}).hero) return false; if (c) { if (c.voice && c.voice !== (app.me || {}).id) { const t = P.get(c.voice) && (P.get(c.voice).npc ? taskOf(c.voice) : null); if (t) { taskCard(t); point({ world: c.voice }); } else worldCard(c.voice); } else if (c.task) { taskCard(c.task); tapped = c.a.id; point({ id: c.a.id }); } else if (c.a) info(c.a); else if (c.world) worldCard(c.world); else return false; return true; }
     let best = 26, hit = null; const at = {}; for (const s of spots()) { if (!app.vis(s.lv)) continue; project(at, s.x, s.lv * LH + .1, s.z); const d = Math.hypot(at.x - x, at.y - y); if (d < best && !(hunted && s.l.some((e) => e.p === hunted))) { best = d; hit = s; } } if (hit) { chestCard(hit, 0); return true; } return false;
   }
   // the bare ground: who lives here, or that nobody does. A player walks there with the same tap, so the card comes only to a guest
@@ -195,5 +196,5 @@ window.QUIET = function (app) {
   function at(name) { let best = 1e9, q = null; for (const a of [...A.values(), ...app.ST]) { if (a.d.kind === 'person' || !app.vis(a.lv) || (name && a.d.name !== name)) continue; const c = {}; project(c, a.x, (a.g ? a.g.position.y : a.ly) + (a.tall || 1) * (a.size || 1) * .5, a.z); const d = Math.hypot(c.x - innerWidth / 2, c.y - innerHeight / 2); if (d < best) { best = d; q = [c.x, c.y]; } } return q; }
 
   if (window.TELL) window.TELL.join({ S, app, open, room, COVER });
-  return { help: PB.list, at, frame, talk, voice, dug, news, inbox, bar, info, asks, tap, ground, ring, spots, hunting, close, hint, home, built, start, touched, worldCard, moved: () => { movedAt = now(); }, own: () => now() < ownTill, get pool() { return pool; }, get shown() { return shown; }, get card() { return card; } };
+  return { help: PB.list, problem: PB.open, open, at, frame, talk, voice, dug, news, inbox, bar, info, asks, tap, ground, ring, spots, hunting, close, hint, home, built, start, touched, worldCard, moved: () => { movedAt = now(); }, own: () => now() < ownTill, get pool() { return pool; }, get shown() { return shown; }, get card() { return card; } };
 };
