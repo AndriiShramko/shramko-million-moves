@@ -111,7 +111,7 @@ module.exports.server = async (test) => {
   save(first); await start(); const V1 = first[0].id, V2 = more[0].id; let k = '', k2 = '', m = '';
   await test('news, live: a newcomer hears nothing of it, and the rules begin with their version', async () => {
     k = (await ask('/api/world/join', { name: 'Anna' })).j.key; const n = (await W(k, 'next')).t; assert(!n.includes(HEAD), n); const r = (await W(k, 'rules')).t.split('\n'); assert(r[0].startsWith(`Version of these rules: ${V1}.`) && r[0].includes(NOTES), r[0]); assert(r.slice(0, 6).join('\n').includes('# Million Moves: how things are built')); assert.equal((await W(k, 'rules/2')).t.split('\n')[0], `Version of these rules: ${V1}.`);
-    const d = (await W(k, 'make', LAMP)).t; m = /\b(m\d+)\b/.exec(d)[1]; assert(!d.includes(LATE) && !d.includes(HEAD), d); assert((await ask('/play/' + k)).t.includes(`Version of these rules: ${V1}.`) && !/\{\{/.test((await ask('/play')).t));
+    const d = (await W(k, 'make', LAMP)).t; m = /\b(m\d+)\b/.exec(d)[1]; assert(!d.includes(LATE) && !d.includes(HEAD), d); assert((await ask('/play/' + k)).t.includes(`(today: version ${V1})`) && !/\{\{/.test((await ask('/play')).t));
     const hi = await mcp(k, 'initialize', { clientInfo: { name: 'Claude' } }); assert.equal(hi.serverInfo.version, V1); assert(hi.instructions.includes(NOTES)); const t = await tool(k, 'rules'); assert(t.startsWith(`Version of these rules: ${V1}.`) && count(t, NOTES) === 1, t.slice(0, 400)); assert((await tool(k, 'rules', { part: 1 })).startsWith(`Version of these rules: ${V1}.`));
   });
   await test('news, live: a new version in the middle of a talk is one line after the next action, once, and never in a refusal', async () => {

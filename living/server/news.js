@@ -27,7 +27,7 @@ function faults(e) {
 }
 // the whole file: { seal, entries, words, bad }. An entry with a fault is left out, so that a mistake never stops the world
 function read(file = FILE) {
-  let o = null; try { o = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return { seal: null, entries: [], words: [], bad: [`it can not be read: ${e.message}`] }; } if (!obj(o)) return { seal: null, entries: [], words: [], bad: ['it is no list'] };
+  let o = null; try { o = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return { seal: null, entries: [], words: [], bad: [`it can not be read: ${e.message}. After a merge: keep the entries of both sides and one seal`] }; } if (!obj(o)) return { seal: null, entries: [], words: [], bad: ['it is no list'] };
   const bad = [], ids = new Set(), entries = [], all = Array.isArray(o.entries) ? o.entries : [], words = Array.isArray(o.words) ? o.words : []; if (!all.length) bad.push('there is no entry'); if (all.length > MAX.entries) bad.push(`more than ${MAX.entries} entries: take the oldest away`); if (words.length > MAX.words) bad.push(`more than ${MAX.words} notes under words: take the oldest away`);
   for (const e of all.slice(0, MAX.entries)) { const l = faults(e); if (e && ids.has(e.id)) l.push('id: twice'); if (e) ids.add(e.id); if (l.length) bad.push(`${(e && e.id) || 'an entry'}: ${l.join('; ')}`); else entries.push(e); }
   for (const w of words) if (!obj(w) || !/^\d{4}-\d\d-\d\dT\d\d:\d\dZ$/.test(w.at || '') || typeof w.why !== 'string' || w.why.trim().length < 10) bad.push('words: every note has { at, why }'); return { seal: obj(o.seal) ? o.seal : null, entries, words, bad };
