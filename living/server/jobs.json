@@ -1205,11 +1205,11 @@
     {
       "id": "york-seats-rest-gaps",
       "kind": "world",
-      "title": "Which part of York has the most seats without arms or a back?",
-      "what": "The City of York shares an open file of seats. For each seat it notes whether it has arms and a back (some are still marked to be checked), its condition and its ward, which is a district of the town. The page gives the file but no summary. A simple count can show which ward has the most seats without arms or a back. Arms help older people to stand up again.",
+      "title": "Which part of York has the most seats without arms?",
+      "what": "The City of York shares an open file of seats. For each seat it notes whether it has arms (some are still marked to be checked), its condition and its ward, which is a district of the town. The page gives the file but no summary. A simple count can show which ward has the most seats without arms. Arms help older people to stand up again.",
       "who": "Older people in York and everybody who tires on a walk",
-      "first": "Open the table of seats, pick three of them and tell your AI in your own words what is written about each. Then it counts them all ward by ward.",
-      "done": "A table by ward that another person gets again by running the same count on the same file.",
+      "first": "Your AI reads you three seats out of the table. You say which one you would pick for somebody who finds it hard to stand up, and why. Then it counts them all, ward by ward.",
+      "done": "A table by ward with three numbers: seats, seats without arms, seats still to be checked. Another person gets the same numbers from the same file.",
       "judge": "count",
       "source": [
         "https://data.yorkopendata.org/dataset/seats",
@@ -1228,10 +1228,10 @@
       ],
       "said": {
         "ru": {
-          "title": "В каком районе Йорка больше всего скамей без подлокотников или спинки?",
-          "what": "Город Йорк делится открытым файлом скамеек. Для каждой указано, есть ли подлокотники и спинка (часть ещё помечена как непроверенная), в каком она состоянии и в каком районе. Сводки на странице нет. Простой подсчёт покажет, где больше всего скамей без подлокотников или спинки. Подлокотники помогают пожилым встать.",
-          "first": "Открой таблицу скамеек, выбери три и своими словами скажи ИИ, что про каждую написано. Потом он посчитает все по районам.",
-          "done": "Таблица по районам, которую другой человек получит, повторив тот же подсчёт по тому же файлу."
+          "title": "В каком районе Йорка больше всего скамеек без подлокотников?",
+          "what": "Город Йорк делится открытым файлом скамеек. Для каждой указано, есть ли подлокотники (часть ещё помечена как непроверенная), в каком она состоянии и в каком районе. Сводки на странице нет. Простой подсчёт покажет, где больше всего скамеек без подлокотников. Подлокотники помогают пожилым встать.",
+          "first": "ИИ прочитает тебе из таблицы три скамейки. Скажи, какую из них ты выберешь для человека, которому трудно вставать, и почему. Потом он посчитает все по районам.",
+          "done": "Таблица по районам с тремя числами: сколько скамеек, сколько без подлокотников, сколько ещё не проверено. Другой человек получит те же числа по тому же файлу."
         }
       },
       "state": "open"
@@ -1242,7 +1242,7 @@
       "title": "Which bus stop belongs to these shelters in Adelaide?",
       "what": "The city of Adelaide lists 156 bus shelters in an open table. In 16 rows the stop number is empty, and in 3 more it says none. Each row still has a map position. The stop numbers can probably be found by matching these positions with a map of bus stops, and some shelters may turn out to stand at no stop at all.",
       "who": "Riders in Adelaide and the people who keep the city's table",
-      "first": "Open the table, pick one row with an empty stop number and read its street name. Your AI turns its position into a point on a map, and you say what you see there.",
+      "first": "Your AI takes one row with an empty stop number, reads you the street and shows you the point on a map. You say what you see there.",
       "done": "For each of the rows a stop number from a public map, or a clear note that no stop is near, which a second person can repeat.",
       "judge": "count",
       "source": [
@@ -1264,7 +1264,7 @@
         "ru": {
           "title": "Какой остановке принадлежат эти павильоны в Аделаиде?",
           "what": "Город Аделаида перечисляет 156 остановочных павильонов в открытой таблице. В 16 строках номер остановки пуст, ещё в 3 написано none, то есть «нет». Но у каждой строки есть положение на карте. Номера, вероятно, можно найти, сопоставив точки с картой остановок, а часть павильонов может стоять не у остановки.",
-          "first": "Открой таблицу, выбери строку без номера и прочитай название улицы. ИИ превратит положение в точку на карте, а ты скажешь, что там видно.",
+          "first": "ИИ возьмёт строку без номера, прочитает тебе улицу и покажет точку на карте. А ты скажешь, что там видно.",
           "done": "Для каждой строки номер остановки с открытой карты или пометка, что остановки рядом нет. Второй человек может повторить."
         }
       },

@@ -135,11 +135,11 @@ class Works {
   // a problem that they found somewhere, and others have looked at it: said once, and their name for it stands on the sign. No land, no coins
   found(p) {
     const l = this.finds(p), had = p.finds || {}, fresh = l.filter((s) => !own(had, s.id)); if (!fresh.length) return []; p.finds = Object.assign({}, ...l.map((s) => ({ [s.id]: 1 }))); const at = this.plaque(p); this.mark(p);
-    return [`Others have looked at what your person found, and it is a good one: ${fresh.map((s) => `${q(s.title)} (${s.id})`).join(', ')}. It stands with the open problems of everybody now. Tell them so in one warm sentence.${at ? ` A sign in their world says that they found it, at ${at[0]},${at[1]} (its words are English, say what they mean).` : ''}`];
+    return [`Others have looked at what your person brought, and it is a good one: ${fresh.map((s) => `${q(s.title)} (${s.id})`).join(', ')}. It stands with the open problems of everybody now. Tell them so in one warm sentence.${at ? ` A sign in their world says that they brought it, at ${at[0]},${at[1]} (its words are English, say what they mean).` : ''}`];
   }
   // the sign in their world: an ordinary thing of theirs that the game made. One for all of it; what they changed or took away stays as they want it
   plaque(p) {
-    const W = this.W(), l = Object.keys(p.works || {}).map((r) => this.jobs.get(r)).filter(Boolean).sort((a, b) => (b.size || 0) - (a.size || 0) || String(b.when).localeCompare(String(a.when))), s = p.plaque, m = s && W.moves.get(s.m), what = [...l.map((j) => j.title), ...this.finds(p).map((e) => 'Found: ' + e.title)]; if (!what.length) return null; if (m && hash(m.code) !== s.code) return null;
+    const W = this.W(), l = Object.keys(p.works || {}).map((r) => this.jobs.get(r)).filter(Boolean).sort((a, b) => (b.size || 0) - (a.size || 0) || String(b.when).localeCompare(String(a.when))), s = p.plaque, m = s && W.moves.get(s.m), what = [...l.map((j) => j.title), ...this.finds(p).map((e) => 'Brought: ' + e.title)]; if (!what.length) return null; if (m && hash(m.code) !== s.code) return null;
     const xz = s && m ? s.at : spot(W, p), code = sign(p.name, what, xz), o = m ? { id: m.id, ord: m.ord, at: m.at, given: m.given, words: m.words, cut: m.cut, tints: m.tints, quiet: true, built: true } : { words: '' }; if (m) W.remove(m.id, true); const r = W.make(p, code, o); if (r.error) { console.log('sign', p.id, r.error); if (m) W.make(p, m.code, o); return null; }
     p.plaque = { m: r.move.id, code: hash(r.move.code), at: xz }; if (!m) this.made(p, '', r.move); const h = W.home(p); return [h[0] + xz[0], h[1] + xz[1]].map(Math.round);
   }
