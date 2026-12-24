@@ -36,8 +36,10 @@ class Stats {
   file(n) { return path.join(this.dir, n); }
   load() {
     const read = (n) => { try { return JSON.parse(fs.readFileSync(this.file(n), 'utf8')); } catch (e) { return null; } }, all = read('stats.json'), t = read('stats-day.json'), d = dayOf(this.now());
-    this.from = (all && all.from) || this.now(); this.days = (all && all.days) || []; this.gone = (all && all.gone) || {}; if (!all) { this.past(); this.write(); }
-    this.open((t && t.d) || d); if (t) { for (const [id, e] of Object.entries(t.P || {})) this.T.P.set(id, { g: e[0], c: e[1], v: e[2], at: 0, ct: 0 }); this.T.lost = t.G || []; this.T.site = t.site || 0; this.T.b = t.b || []; this.T.D = Object.assign(this.T.D, t.D); }
+    this.from = (all && all.from) || this.now(); this.days = (all && all.days) || []; this.gone = (all && all.gone) || {}; const early = all ? null : this.past(); if (!all) this.write();
+    // on its first day the count begins in the middle: whoever came or played since midnight is taken from the memory of the world as well
+    this.open((t && t.d) || d); if (early && !t) { Object.assign(this.T.D, { born: early.born.length, steps: early.steps }); this.T.b = early.born; for (const id of early.act) this.T.P.set(id, { g: 0, c: 0, v: 1, at: 0, ct: 0 }); }
+    if (t) { for (const [id, e] of Object.entries(t.P || {})) this.T.P.set(id, { g: e[0], c: e[1], v: e[2], at: 0, ct: 0 }); this.T.lost = t.G || []; this.T.site = t.site || 0; this.T.b = t.b || []; this.T.D = Object.assign(this.T.D, t.D); }
     if (this.T.d !== d) this.roll(d);
   }
   open(d) { this.salt = crypto.randomBytes(16).toString('hex'); this.tags = new WeakMap(); this.T = { d, n: no(d), P: new Map(), G: new Map(), lost: [], site: 0, b: [], D: { d, born: 0, steps: {}, doors: {}, ai: {}, from: {} } }; }
@@ -113,10 +115,10 @@ class Stats {
   roll(d) { const D = this.sum(); this.days.push(D); while (this.days.length > KEEP) this.days.shift(); const n = no(d); for (const k of Object.keys(this.gone)) if (Number(k) < n - 40) delete this.gone[k]; this.open(d); this.write(); this.keep(); }
   // the days before this was counted, from what the world remembers of its players: who came and when, on which days they played, when they built for the first time. Guests and minutes were not kept then
   past() {
-    const l = [...this.W().players.values()].filter((p) => !p.guest && !this.skip(p)), n1 = no(dayOf(this.now())), rows = new Map(), at = (n) => { if (!rows.has(n)) rows.set(n, { d: day(n), est: 1, born: 0, act: 0, ret: 0, steps: {} }); return rows.get(n); }, T = [];
-    for (const p of l) { const b = no(dayOf(p.since)), D = [...new Set([b, ...(p.days || []).map(no)])].filter((n) => n >= b && n <= n1); p.last = Math.max(...D); this.mark(p); T.push([b, D]); if (b < n1) at(b).born++; for (const n of D) if (n < n1) { at(n).act++; if (n > b) at(n).ret++; } const f = p.first || {}; for (const [k, t] of [['first_build', f.first], ['first_answer', f.solve], ['pull_request', f.given], ['field_gift', p.gifted]]) if (t && no(dayOf(t)) < n1) inc(at(Math.max(b, no(dayOf(t)))).steps, k); }
-    if (!rows.size) return; for (let n = Math.min(...rows.keys()); n < n1; n++) { const r = at(n); r.steps.ai_connected = r.born; for (const [k, m] of [['7', 7], ['30', 30]]) { const x = T.map(([b, D]) => [b, D.filter((d) => d <= n && d > n - m)]).filter((e) => e[1].length); r['a' + k] = x.length; r['r' + k] = x.filter(([b, D]) => D.some((d) => d > b)).length; } }
-    this.days = [...rows.entries()].sort((a, b) => a[0] - b[0]).map((e) => e[1]).slice(-KEEP);
+    const l = [...this.W().players.values()].filter((p) => !p.guest && !this.skip(p)), n1 = no(dayOf(this.now())), rows = new Map(), at = (n) => { if (!rows.has(n)) rows.set(n, { d: day(n), est: 1, born: 0, act: 0, ret: 0, steps: {} }); return rows.get(n); }, T = [], early = { born: [], act: [], steps: {} };
+    for (const p of l) { const b = no(dayOf(p.since)), D = [...new Set([b, ...(p.days || []).map(no)])].filter((n) => n >= b && n <= n1); p.last = Math.max(...D); this.mark(p); T.push([b, D]); if (D.includes(n1)) early.act.push(p.id); if (b === n1) { p.cnt = 1; early.born.push(p.id); inc(early.steps, 'ai_connected'); } if (b < n1) at(b).born++; for (const n of D) if (n < n1) { at(n).act++; if (n > b) at(n).ret++; } const f = p.first || {}; for (const [k, t] of [['first_build', f.first], ['first_answer', f.solve], ['pull_request', f.given], ['field_gift', p.gifted]]) if (t) inc(no(dayOf(t)) < n1 ? at(Math.max(b, no(dayOf(t)))).steps : early.steps, k); }
+    if (!rows.size) return early; for (let n = Math.min(...rows.keys()); n < n1; n++) { const r = at(n); r.steps.ai_connected = r.born; for (const [k, m] of [['7', 7], ['30', 30]]) { const x = T.map(([b, D]) => [b, D.filter((d) => d <= n && d > n - m)]).filter((e) => e[1].length); r['a' + k] = x.length; r['r' + k] = x.filter(([b, D]) => D.some((d) => d > b)).length; } }
+    this.days = [...rows.entries()].sort((a, b) => a[0] - b[0]).map((e) => e[1]).slice(-KEEP); return early;
   }
 }
 module.exports = { Stats, STEPS, EDGES, AIS, FROM: FROM.map((f) => f[0]), middle, dayOf, come };

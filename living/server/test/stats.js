@@ -73,6 +73,8 @@ module.exports.pure = async (test) => {
   await test('stats: the days before the counting are read from the memory of the world, and old steps are no news', () => {
     const t = Date.parse('2027-03-10T09:00:00Z'), d = (n) => dayOf(t - n * DAY), players = new Map(), P = (id, o) => players.set(id, Object.assign({ id, name: id }, o)); P('p1', { since: t - 5 * DAY, days: [d(5), d(4), d(1)], first: { first: t - 5 * DAY, solve: t - DAY } }); P('p2', { since: t - 4 * DAY, days: [d(4)], first: { first: t - 4 * DAY } }); P('p3', { since: t - 1000, days: [] }); P('n', { npc: true, since: t - 5 * DAY });
     const R = room({ players, t, nid: 9 }), l = R.s.days; assert.equal(l.length, 5); assert.deepEqual(l.map((e) => e.born), [1, 1, 0, 0, 0]); assert.deepEqual(l.map((e) => e.act), [1, 2, 0, 0, 1]); assert.deepEqual(l.map((e) => e.ret), [0, 1, 0, 0, 1]); assert(l.every((e) => e.est)); assert.equal(l[4].a7, 2); assert.equal(l[4].r7, 1); assert.deepEqual(l[4].steps, { first_answer: 1, ai_connected: 0 });
+    // the first day of the count began at midnight, not at the start of this server
+    let D = R.s.sum(); assert.equal(D.born, 1, 'who came this morning'); assert.equal(D.act, 1); assert.equal(D.bh, 1); assert.deepEqual(D.steps, { ai_connected: 1 }); R.s.born(players.get('p3'), 'link', 'Claude'); assert.equal(R.s.sum().born, 1); R.again(); D = R.s.sum(); assert.equal(D.born, 1, 'and a new start does not lose them'); assert.equal(D.act, 1);
     R.look(10, [players.get('p1')]); assert.equal(R.s.due(players.get('p1')), 0); assert.equal(R.s.sum().a7, 3); R.again(); assert.equal(R.s.days.length, 5, 'the past was read twice');
   });
   await test('stats: the middle of many days is found, and where people come from is one of our own words', () => {
