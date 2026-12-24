@@ -43,6 +43,8 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import github
+
 SITE = os.environ.get("SITE_TAG", "moves")
 DATA_DIR = Path(os.environ.get("DATA_DIR", "/data"))
 MIN_FREE_GB = float(os.environ.get("MIN_FREE_GB", "2"))
@@ -730,7 +732,12 @@ def prune(now: float | None = None) -> None:
 
 def housekeeping() -> None:
     last_prune = 0.0
+    tasks = github.Reader(DATA_DIR / "world") if os.environ.get("GITHUB_LOOK", "1") != "0" else None
     while True:
+        if tasks:
+            said = tasks.look()  # which issue belongs to which task of the game; never raises
+            if said not in ("", "read", "same"):
+                print(f"{time.strftime('%H:%M:%S')} {said}", flush=True)
         try:
             now = time.time()
             check_disk()
