@@ -18,7 +18,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await require('./pilots.js').pure(test);
   await require('./problems.js').pure(test); await require('./stake.js').pure(test); await require('./lead.js').pure(test); await require('./prizes.js').pure(test); await require('./greedy.js').pure(test);
   await require('./creatures.js').pure(test);
-  await require('./news.js').pure(test); await require('./stats.js').pure(test);
+  await require('./news.js').pure(test); await require('./stats.js').pure(test); await require('./owner.js').pure(test);
   await require('./jobs.js').pure(test); await require('./issues.js').pure(test); await require('./workshop.js').pure(test); await require('./found.js').pure(test); await require('./found-file.js').pure(test); await require('./check-found.js').pure(test); await require('./keep-found.js').pure(test); await require('./standing.js').pure(test); await require('./found-jobs.js').pure(test); await require('./found-prize.js').pure(test); await require('./cheat.js').pure(test); await require('./house.js').pure(test); await require('./small.js').pure(test); await require('./shape.js').pure(test);
 
   // the race track wrote its rows as r:..., which are the problems of people: the next problem of a player would have been number NaN (24.12.2026)
