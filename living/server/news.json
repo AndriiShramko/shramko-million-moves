@@ -4,12 +4,12 @@
       "id": "2026-12-24-own-races",
       "at": "2026-12-24T23:30Z",
       "kind": "new",
-      "ai": "One wish makes a race of your person now: race: { ride: 'boat', road: [...] } in make. Cars, boats, space ships, submarines or drones, a common start, who may come, a link for friends. GET library/boat-race, star-race, tower-climb: ready races to take and change. rules/3, RACES.",
+      "ai": "One wish makes a race of your person now: race: { ride: 'boat', road: [...] } in make. Cars, boats, space ships, submarines or drones, a start every day at 18:00 on their clock, who may come, a link for friends. GET library/boat-race, star-race, tower-climb: ready ones to change. Rules, A race.",
       "who": {
         "en": "You can have a race of your own now, on water, on a road or between the stars: tell me how it should be, and send your friends the link.",
         "ru": "Теперь у тебя может быть своя гонка: по воде, по дороге или между звёзд: скажи, какой ей быть, и отправь друзьям ссылку."
       },
-      "see": "rules/3",
+      "see": "rules/1",
       "likes": [
         "build",
         "play",
@@ -264,6 +264,14 @@
   ],
   "words": [
     {
+      "at": "2026-12-24T22:37Z",
+      "why": "races of players: starts at an hour of the clock, 40 races for one player",
+      "parts": [
+        "rules",
+        "mechanics"
+      ]
+    },
+    {
       "at": "2026-12-24T21:13Z",
       "why": "the words of the Library are said more exactly",
       "parts": [
@@ -345,15 +353,15 @@
   ],
   "seal": {
     "id": "2026-12-24-own-races",
-    "n": 29,
+    "n": 30,
     "prints": {
       "play": "c92fcb948d02",
-      "rules": "73e168f4ad99",
+      "rules": "391331bdbdd1",
       "tools": "a3222e231b29",
       "addresses": "47221aa4b41d",
       "hello": "cbb12ce3a7df",
       "library": "3f529564428a",
-      "mechanics": "2d725e66b580"
+      "mechanics": "4ffd81af09c9"
     }
   }
 }
