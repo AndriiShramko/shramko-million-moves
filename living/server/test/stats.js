@@ -45,6 +45,8 @@ module.exports.pure = async (test) => {
   await test('stats: a new version in the middle of the day loses nothing, and who is still here is not somebody new', () => {
     const R = room(), p = R.join(); R.s.born(p, 'open', 'ChatGPT'); const l = [1, 2].map((i) => [R.join({ guest: true }), '10.0.1.' + i, UA]); R.s.came('10.0.3.3', UA, {}, false, { ref: 'www.reddit.com' }); R.look(300, [p], ...l); const a = R.s.sum(); R.again(); assert.deepEqual(R.s.sum(), a);
     R.look(60, [p], [R.join({ guest: true }), '10.0.1.1', UA], [R.join({ guest: true }), '10.0.1.2', UA]); const b = R.s.sum(); assert.equal(b.guests, 2, 'counted twice'); assert.equal(b.born, 1); assert.equal(b.came, a.came); near(b.gsec, a.gsec + 120, 1); near(b.page, a.page + 60, 1); assert.deepEqual(b.from, { reddit: 1 });
+    // their page loads itself anew with the new version: where they came from is told once
+    const Q = room(), g = () => [Q.join({ guest: true }), '10.0.1.1', UA]; Q.s.came('10.0.1.1', UA, {}, false, {}); Q.look(60, g()); for (const how of ['once', 'twice']) { Q.again(); Q.s.came('10.0.1.1', UA, {}, false, {}); Q.look(60, g()); const D = Q.s.sum(); assert.equal(D.came, 1, how); assert.deepEqual(D.from, { direct: 1 }, how); }
     // the server was off at midnight: the day before is closed at the start
     R.s.keep(); R.c.t += DAY; R.again(); assert.equal(R.s.sum().act, 0); assert.equal(R.s.days.at(-1).guests, 2); assert.equal(R.s.days.at(-1).born, 1);
   });
