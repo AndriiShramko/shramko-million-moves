@@ -183,7 +183,7 @@ async function server(test) {
       assert.equal(await stage(), 'open');
       const n = await a.W('next'); assert(/is a good one: "The smallest grid/.test(n.t) && /A sign in their world says that they brought it/.test(n.t), n.t.slice(0, 1500)); assert(!/is a good one: "The smallest grid/.test((await a.W('next')).t), 'said twice');
       const list = await (await fetch(base + '/api/world/problem')).json(), row = list.list.find((e) => e.id === id); assert.deepEqual(row.found, { host: 'puzzling.stackexchange.com', since: '2014-05' }); assert.equal(row.state, 'open'); const st = await (await fetch(`${base}/api/world/problem?id=${id}`)).json(); assert.equal((st.problem || st).found.to, 'folder');
-      const sign = /at (-?\d+),(-?\d+) \(its words/.exec(n.t); assert(sign, n.t.slice(0, 600)); const t = Date.now(); while ((await (await fetch(base + '/api/world/health')).json()).save.at <= t) await new Promise((r) => setTimeout(r, 200)); srv.kill(); await new Promise((r) => srv.once('exit', r)); await start(); assert(/FOUND IT/.test((await a.W('problem')).t)); assert(!/is a good one: "The smallest grid/.test((await a.W('next')).t), 'said again after a new start');
+      const sign = /it stands at (-?\d+),(-?\d+), and its words/.exec(n.t); assert(sign, n.t.slice(0, 600)); const t = Date.now(); while ((await (await fetch(base + '/api/world/health')).json()).save.at <= t) await new Promise((r) => setTimeout(r, 200)); srv.kill(); await new Promise((r) => srv.once('exit', r)); await start(); assert(/FOUND IT/.test((await a.W('problem')).t)); assert(!/is a good one: "The smallest grid/.test((await a.W('next')).t), 'said again after a new start');
     });
   } finally { if (srv) srv.kill(); } return log;
 }
