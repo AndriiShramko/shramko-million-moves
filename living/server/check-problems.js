@@ -29,4 +29,6 @@ function check(root) {
   } return { cards, results, out };
 }
 module.exports = { check, DIR, FILE, KINDS, headOf, cardOf };
+// node check-problems.js cards.json : cards before somebody brings them, with their words in other languages, through the same door as in the game (problems.js has to lie beside it)
+if (require.main === module && /\.json$/.test(process.argv[2] || '')) { const { readCard } = require('./problems.js'), l = [].concat(JSON.parse(fs.readFileSync(process.argv[2], 'utf8'))); let bad = 0; for (const c of l) { const r = readCard(c); if (r.error) bad++; console.log(`- ${c && c.title}: ${r.error || 'fits' + (r.card.words ? ', also in ' + Object.keys(r.card.words).join(', ') : '')}`); } process.exit(bad ? 1 : 0); }
 if (require.main === module) { const r = check(path.resolve(process.argv[2] || '.')); console.log(r.none ? 'problems: no folder yet' : `problems: ${r.cards} cards, ${r.results} results, ${r.out.length} mistakes`); for (const o of r.out) console.log('- ' + o); process.exit(r.out.length ? 1 : 0); }

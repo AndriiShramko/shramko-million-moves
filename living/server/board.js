@@ -15,7 +15,7 @@ function look(v) {
   const head = v.state === 'new' ? (v.looks ? 'ONE HAS LOOKED AT IT. WHO ELSE?' : v.house ? 'WHO LOOKS FROM ANOTHER HOUSE?' : 'NOBODY HAS LOOKED AT IT YET') : HEAD[v.state] || 'WHO HELPS?', green = v.state === 'solved', rest = v.state === 'hidden'; l.push([0, 4, .14, 6.4, .85, .08, green ? '#2e8b57' : v.state === 'open' ? '#1d4fa0' : '#6b5b7a'], [0, 4.12, .2, 6, .6, .04, '#ffffff', 'words', head]);
   if (v.state !== 'hidden') {
     const t = lines(v.title, 26, 3), h = .6; t.forEach((s, i) => l.push([0, 3.1 - i * .62 - (3 - t.length) * .05, .18, 6, h - .06, .03, INK, 'words', s]));
-    const who = v.last && v.last.who ? v.last.who : 'Somebody', did = v.last ? { result: ' sent a result', step: ' added a step', solved: ' said: it helps', check: v.last.same ? ' tried it: the same' : ' tried it: not the same' }[v.last.k] : '', foot = v.working ? `${v.working} AT WORK ON IT NOW` : did ? cut(who, 38 - did.length) + did : 'YOUR AI CAN HELP HERE'; if (!green) l.push([0, 1.42, .18, 5.8, .34, .03, v.working ? '#c0392b' : '#7a5634', 'words', cut(foot, 40)]);
+    const who = v.last && v.last.who ? v.last.who : 'Somebody', did = v.last ? { result: ' sent a result', step: ' added a step', solved: ' said: it helps', check: v.last.same ? ' tried it: the same' : ' tried it: not the same' }[v.last.k] : '', foot = v.working ? `${v.working} AT WORK ON IT NOW` : did ? cut(who, 38 - did.length) + did : 'YOUR AI CAN HELP HERE', own = { closed: 'WHO BROUGHT IT TOOK IT BACK', known: 'THE ANSWER STANDS ON ITS CARD' }[v.state]; if (!green && v.state !== 'back') l.push([0, 1.42, .18, 5.8, .34, .03, v.working ? '#c0392b' : '#7a5634', 'words', own || cut(foot, 40)]);
   }
   // a pinned note at each corner, so that it looks like a board that somebody uses
   l.push([-2.95, 3.55, .18, .14, .14, .08, '#ff6b6b'], [2.95, 3.55, .18, .14, .14, .08, '#5bb8ff']); const lamp = LAMP[v.state] || '#c8c2b0'; const tall = rest ? 0 : v.tall || 0, F = .82, top = 5.33 + tall * F, on = ['new', 'open', 'solved'].includes(v.state) ? 'glow' : '';
@@ -31,12 +31,12 @@ function person(v) {
 }
 // v: what the desk knows about it now; at: where it stands, counted from the middle of the world
 function board(v, at) {
-  const J = JSON.stringify, title = v.state === 'hidden' ? 'A board that rests' : cut(v.title, 52), rests = v.state === 'hidden', say = rests ? '' : v.state === 'solved' ? 'It is solved. Thank you!' : cut(v.own || 'Can somebody help me with this?', 140);
+  const J = JSON.stringify, title = v.state === 'hidden' ? 'A board that rests' : cut(v.title, 52), rests = v.state === 'hidden', say = rests ? '' : { solved: 'It is solved. Thank you!', known: 'It is solved already. The card says where the answer stands.', closed: 'Thank you, I do not need help with this any more.' }[v.state] || cut(v.own || 'Can somebody help me with this?', 140);
   return `({
   // The board of the problem ${v.id}. The game keeps it up to date as long as nobody changes it by hand.
   name: ${J(rests ? title : 'Problem: ' + cut(v.title, 46))}, problem: ${J(v.id)},
   things: {
-    board: { name: ${J(title)}, at: ${J([at[0], at[1]])}, look: ${J(look(v))} },${rests ? '' : `
+    board: { name: ${J(title)}, at: ${J([at[0], at[1]])}, tr: ${J(rests ? {} : v.tr || {})}, look: ${J(look(v))} },${rests ? '' : `
     asker: { name: ${J(cut(v.who, 38))}, at: ${J([at[0] + (at[0] > 6 ? -4.4 : 4.4), at[1] + 1.2])}, speed: 1, look: ${J(person(v))},
       think(me, w, mem) {
         const near = w.things.find((t) => t.person && dist(me, t) < 7);
