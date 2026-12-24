@@ -12,7 +12,7 @@ const FILE = { broken: 'notes.jsonl', opinion: 'notes.jsonl', private: 'private.
 
 // how a finished change comes to the keepers without an account anywhere (works.js keeps it)
 const HAND = (at, ref) => `POST ${at}/job/${ref}/change with JSON:
-{"note":"what was wrong and what is different now","tested":"what you tried afterwards and what came out","files":[{"file":"living/client/app.js","old":"the exact lines as they stand there now, once in the file","new":"the lines that shall stand there"}]}
+{"note":"what was wrong and what is different now","tested":"what you tried afterwards and what came out","files":[{"file":"living/client/app.js","old":"a piece of the file exactly as it stands there now, found only once in it; a part of a long line is enough","new":"what shall stand there instead"}]}
 A new file: {"file":"...","text":"all of it"}. At most 8 files and 40000 letters. You could not run it? Send it all the same and say in "tested" what you only read: then the keeper tries it. A keeper of the game reads it, tries it and puts it in, with the name your person has in the game; nothing of it runs before that. When it is in, next tells them, it counts for their Fame like any other, and a sign with it stands in their world.`;
 
 // ---------- texts of strangers ----------
