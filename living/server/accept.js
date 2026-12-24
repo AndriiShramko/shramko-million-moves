@@ -5,7 +5,7 @@
 // belong together: without its yes nothing is written, or anybody could write the number of somebody else, or of a second player of their own.
 // No name of a GitHub account goes in here: who did what under which name is told only by the person.
 'use strict';
-const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process'), { Jobs, endFaults } = require('./jobs.js'), HERE = __dirname, HOME = 'https://moves.flyreelstudio.eu';
+const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process'), { endFaults } = require('./jobs.js'), HERE = __dirname, HOME = 'https://moves.flyreelstudio.eu';
 const MARK = /\bsmm:((?:known|job)\/[a-z0-9][a-z0-9-]{0,39}) player (p\d{1,9}) code ([0-9a-f]{10})\b/g, MANY = 3;
 // the marks in the text of a pull request: three at most, more is somebody who claims everything
 const marks = (s) => { const l = [...String(s || '').matchAll(MARK)].map((m) => ({ ref: m[1], player: m[2], code: m[3] })), one = [...new Map(l.map((m) => [m.ref, m])).values()]; return one.length > MANY || one.length !== new Set(l.map((m) => `${m.ref} ${m.player}`)).size ? [] : one; };
@@ -27,4 +27,3 @@ if (require.main === module) (async () => {
   if (o.inbox) { const l = [...require('./take.js').read(o.inbox).values()].filter((c) => c.ref === ref && c.p !== o.player); if (l.length) console.log(`Others handed in something for it too: ${l.map((c) => `${c.n} by ${c.p}`).join(', ')}. Is theirs the same as this one? Who was first?`); }
   if (size) console.log(`Size ${size}: for the prize of the land this goes into prizes.json in the data folder of the server, when that part of the game is live:\n{ "${o.player}/${ref}": { "do": "pay", "class": ${size}, "why": "one sentence: why it was worth that much", "at": "${today}" } }`);
 })();
-void Jobs;
