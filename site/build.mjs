@@ -107,7 +107,8 @@ for (const page of ['', 'privacy/']) {
 put('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join('\n')}\n</urlset>\n`);
 // ---------- the doors for AIs: one card behind all of them (templates/card.mjs, content/facts.json) ----------
 const cardText = card(facts, site, links.repo), forAIs = `${cardText}\n${author(links)}`, skillText = skill(cardText);
-for (const f of ['llms.txt', 'index.md', 'AGENTS.md']) put(f, forAIs);
+for (const f of ['llms.txt', 'index.md']) put(f, forAIs);
+put('404.md', `# There is no such page\n\nWhat this is and how to join, for an AI: ${site}/llms.txt\n\nThe page for people: ${site}/\n`);
 put(`.well-known/agent-skills/${SKILL.name}/SKILL.md`, skillText);
 for (const [f, text] of Object.entries(machine(facts, site, links.repo, skillText))) put(f, text);
 // the same card at the root of the repository, where an AI that reads the code finds it

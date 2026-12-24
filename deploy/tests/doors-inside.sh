@@ -1,0 +1,96 @@
+# runs inside the container of doors.sh (busybox sh, curl). Without a number: all six parts side by side
+if [ -z "${1:-}" ]; then
+  for n in 1 2 3 4 5 6; do sh "$0" $n > /tmp/part$n 2>&1 & done
+  wait
+  grep -h FAIL /tmp/part? || true
+  grep -E '\[(emerg|crit|alert)\]' /var/log/nginx/error.log && exit 1
+  [ "$(grep -l '^RESULT' /tmp/part? | wc -l)" = 6 ] || { echo "a part did not finish"; cat /tmp/part?; exit 1; }
+  awk '/^RESULT/ { p += $2; f += $4 } END { print "RESULT: " p " passed, " f " failed"; exit f > 0 }' /tmp/part?
+  exit $?
+fi
+U=http://127.0.0.1 PASS=0 FAIL=0
+MD='text/markdown, text/html, */*'
+WEB='text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
+want() { # name, got, wanted (a shell pattern)
+  case "$2" in $3) PASS=$((PASS + 1)) ;; *) FAIL=$((FAIL + 1)); echo "FAIL  $1: got '$2', want '$3'" ;; esac
+}
+head_of() { curl -s -D - -o /dev/null "$@" | tr -d '\r'; }
+h() { printf '%s\n' "$1" | grep -i "^$2:" | cut -d' ' -f2- | tr '\n' '|'; }
+st() { printf '%s\n' "$1" | head -n 1 | cut -d' ' -f2; }
+type_of() { curl -s -o /dev/null -w '%{http_code} %{content_type}' "$@"; }
+
+if [ "$1" = 1 ]; then
+# 1. "/": the card for whoever asks for Markdown, the language page for everybody else
+a=$(head_of -H "Accept: $MD" $U/)
+want '/ as Markdown' "$(st "$a") $(h "$a" Content-Type)" '200 text/markdown; charset=utf-8|'
+want '/ as Markdown, Vary' "$(h "$a" Vary)" '*Accept*'
+want '/ as Markdown is the card' "$(curl -s -H "Accept: $MD" $U/ | head -n 1)" '# Shramko Million Moves'
+a=$(head_of -H "Accept: $WEB" -H 'Accept-Language: pl' $U/)
+want '/ for a browser' "$(st "$a") $(h "$a" Location)" '302 /pl/|'
+want '/ Vary' "$(h "$a" Vary)" '*Accept, Accept-Language, Cookie*'
+want '/ names the doors' "$(h "$a" Link)" '*/llms.txt*ai-catalog*'
+want '/ for curl' "$(type_of $U/)" '302 *'
+fi
+
+if [ "$1" = 2 ]; then
+# 2. the language pages
+for l in en es pl ru; do
+  want "/$l/ for a browser" "$(type_of -H "Accept: $WEB" $U/$l/)" '200 text/html; charset=utf-8'
+  want "/$l/ for curl and crawlers (*/*)" "$(type_of $U/$l/)" '200 text/html; charset=utf-8'
+  want "/$l/ as Markdown" "$(type_of -H "Accept: $MD" $U/$l/)" '200 text/markdown; charset=utf-8'
+  a=$(head_of $U/$l/); want "/$l/ Vary" "$(h "$a" Vary)" '*Accept|*'; want "/$l/ Link" "$(h "$a" Link)" '*describedby*'
+  for p in fpv privacy; do
+    want "/$l/$p/" "$(type_of $U/$l/$p/)" '200 text/html*'
+    want "/$l/$p/ as Markdown" "$(type_of -H "Accept: $MD" $U/$l/$p/)" '200 text/markdown*'
+  done
+done
+want 'Markdown with q=0 is refused' "$(type_of -H 'Accept: text/html, text/markdown;q=0' $U/en/)" '200 text/html*'
+want 'html first wants the page' "$(type_of -H 'Accept: text/html, text/markdown;q=0.5' $U/en/)" '200 text/html*'
+want 'Markdown behind plain text' "$(type_of -H 'Accept: text/plain;q=0.9, text/markdown;q=1.0' $U/en/)" '200 text/markdown*'
+fi
+
+if [ "$1" = 3 ]; then
+# 3. the cards
+want llms.txt "$(type_of $U/llms.txt)" '200 text/plain; charset=utf-8'
+want index.md "$(type_of $U/index.md)" '200 text/markdown; charset=utf-8'
+want server-card "$(type_of $U/mcp/server-card)" '200 application/mcp-server-card+json'
+want ai-catalog "$(type_of $U/.well-known/ai-catalog.json)" '200 application/ai-catalog+json'
+want api-catalog "$(type_of $U/.well-known/api-catalog)" '200 application/linkset+json'
+want 'skills index' "$(type_of $U/.well-known/agent-skills/index.json)" '200 application/json'
+want SKILL.md "$(type_of $U/.well-known/agent-skills/million-moves/SKILL.md)" '200 text/markdown*'
+want 'the digest of the skill' "$(grep -o 'sha256:[0-9a-f]*' /srv/releases/current/.well-known/agent-skills/index.json)" "sha256:$(curl -s $U/.well-known/agent-skills/million-moves/SKILL.md | sha256sum | cut -c1-64)"
+want robots.txt "$(type_of $U/robots.txt)" '200 text/plain*'
+want sitemap.xml "$(type_of $U/sitemap.xml)" '200 text/xml*'
+fi
+
+if [ "$1" = 4 ]; then
+# 4. the usual guesses, and an address that is not there
+for p in AGENTS.md agents.md llms-full.txt llm.txt .well-known/llms.txt; do a=$(head_of $U/$p); want "/$p" "$(st "$a") $(h "$a" Location)" '301 /llms.txt|'; done
+a=$(head_of $U/skill.md); want /skill.md "$(st "$a") $(h "$a" Location)" '301 /.well-known/agent-skills/million-moves/SKILL.md|'
+for p in .well-known/mcp.json .well-known/mcp/server-card.json; do a=$(head_of $U/$p); want "/$p" "$(st "$a") $(h "$a" Location)" '301 /mcp/server-card|'; done
+want '404 for a browser' "$(type_of -H "Accept: $WEB" $U/nothing-here)" '404 text/html*'
+want '404 for an AI' "$(type_of -H "Accept: $MD" $U/nothing-here)" '404 text/markdown*'
+want '404 for an AI is short' "$([ "$(curl -s -H "Accept: $MD" $U/nothing-here | wc -c)" -lt 700 ] && echo short)" short
+fi
+
+if [ "$1" = 5 ]; then
+# 5. what must stay as it was: dotfiles, the world behind the proxy (not running here: 502 is the proxy asking for it)
+want '/.git/config' "$(type_of $U/.git/config)" '404 *'
+want '/.well-known/.env' "$(type_of $U/.well-known/.env)" '404 *'
+want '/world/ for a browser goes to the world' "$(type_of -H "Accept: $WEB" $U/world/)" '502 *'
+want '/world/ for an AI is the card' "$(type_of -H "Accept: $MD" "$U/world/?lang=ru")" '200 text/markdown*'
+want '/play for an AI goes to the world' "$(type_of -H "Accept: $MD" $U/play)" '502 *'
+want '/mcp goes to the world' "$(type_of -X POST $U/mcp)" '502 *'
+want '/api/world/health goes to the world' "$(type_of $U/api/world/health)" '502 *'
+want '/api/nope' "$(type_of $U/api/nope)" '404 application/json*'
+fi
+
+if [ "$1" = 6 ]; then
+# 6. the full set of security headers on every new kind of answer
+for p in / /en/ /index.md /llms.txt /mcp/server-card /.well-known/ai-catalog.json /.well-known/api-catalog /AGENTS.md /skill.md /.well-known/mcp.json /nothing-here; do
+  for w in "$MD" "$WEB"; do a=$(head_of -H "Accept: $w" $U$p); for k in X-Content-Type-Options Referrer-Policy X-Frame-Options Permissions-Policy Content-Security-Policy; do want "$k on $p" "$(h "$a" $k)" '?*'; done; done
+done
+fi
+
+echo "RESULT: $PASS passed, $FAIL failed"
+[ "$FAIL" = 0 ]

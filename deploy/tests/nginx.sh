@@ -5,7 +5,7 @@
 # all named moves-nginx-test*: nginx with the repo's nginx.conf and a fake release behind a symlink
 # (releases/current -> aaaaaaaaaaaa, as on the hub), and a fake API (python:3.12-alpine, the API's
 # image) under the network alias "moves-api" that echoes what it receives, so the proxy rules can be
-# checked: real client address, no cookies, body limits, methods.
+# checked: real client address, no cookies, body limits, methods. The doors for AIs: deploy/tests/doors.sh.
 set -euo pipefail
 export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*'
 
@@ -81,11 +81,10 @@ expect "/ Accept-Language RU (capitals)" "$(hdr "$(curl -s -D - -o /dev/null -H 
 expect "/ Accept-Language * -> en" "$(hdr "$(curl -s -D - -o /dev/null -H 'Accept-Language: *' "$URL/")" Location)" "/en/"
 expect "/ cookie moves_lang=en beats Accept-Language pl" "$(hdr "$(curl -s -D - -o /dev/null -H 'Cookie: moves_lang=en' -H 'Accept-Language: pl' "$URL/")" Location)" "/en/"
 expect "/pl/ stays /pl/ for Accept-Language ru" "$(curl -s -o /dev/null -w '%{http_code}' -H 'Accept-Language: ru' "$URL/pl/")" 200
-expect "/ Vary" "$(hdr "$(curl -s -D - -o /dev/null "$URL/")" Vary)" "Accept-Language, Cookie"
+expect "/ Vary" "$(hdr "$(curl -s -D - -o /dev/null "$URL/")" Vary)" "Accept, Accept-Language, Cookie"
 expect "/ cookie moves_lang=es beats Accept-Language ru" "$(hdr "$(curl -s -D - -o /dev/null -H 'Cookie: moves_lang=es' -H 'Accept-Language: ru' "$URL/")" Location)" "/es/"
 expect "/ bad cookie moves_lang=xx gives English" "$(hdr "$(curl -s -D - -o /dev/null -H 'Cookie: moves_lang=xx' -H 'Accept-Language: pl' "$URL/")" Location)" "/en/"
 expect "/?utm_source=x keeps the query" "$(hdr "$(curl -s -D - -o /dev/null "$URL/?utm_source=x")" Location)" "/en/?utm_source=x"
-expect "/ Vary" "$(hdr "$h" Vary)" "Cookie"
 expect "/ru/theory/ is gone -> /ru/" "$(hdr "$(curl -s -D - -o /dev/null "$URL/ru/theory/")" Location)" "/ru/"
 expect "www host -> 301" "$(code -H "Host: www.moves.flyreelstudio.eu" "$URL/ru/")" 301
 expect "www host -> Location" "$(hdr "$(curl -s -D - -o /dev/null -H "Host: www.moves.flyreelstudio.eu" "$URL/ru/?a=1")" Location)" "https://moves.flyreelstudio.eu/ru/?a=1"
