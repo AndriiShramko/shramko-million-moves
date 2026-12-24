@@ -20,6 +20,10 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await require('./creatures.js').pure(test);
   await require('./news.js').pure(test);
 
+  await test('page: no word of the page stands twice in a language, the second one would silently take the place of the first', () => { // the button of a radio read "Race" for an hour (24.12.2026): two lines of work had chosen the same name
+    const twice = (t) => { const at = [], bad = []; for (let i = 0; i < t.length; i++) { const c = t[i]; if (c === '{' || c === '[') at.push(c === '{' ? new Set() : null); else if (c === '}' || c === ']') at.pop(); else if (c === '"') { let j = i + 1; while (t[j] !== '"') j += t[j] === '\\' ? 2 : 1; const k = t.slice(i + 1, j), o = at[at.length - 1]; i = j; if (o && /^\s*:/.test(t.slice(j + 1, j + 20))) { if (o.has(k)) bad.push(k); o.add(k); } } } return bad; };
+    assert.deepStrictEqual(twice('{"a":"x: \\"a\\"","b":{"a":1,"c":[{"a":2}]},"a":3}'), ['a']); const dir = path.join(__dirname, '..', '..', 'client', 'lang'); for (const f of fs.readdirSync(dir)) if (f.endsWith('.json')) assert.deepStrictEqual(twice(fs.readFileSync(path.join(dir, f), 'utf8')), [], f);
+  });
   await test('the checks of what people give (library, problems, animals) stand alone with the two folders that GitHub takes for them', () => { // a list of single files in ci.yml was wrong as soon as laws.js began to read another file, and every pull request would have failed
     const root = path.join(__dirname, '..', '..', '..'), yml = fs.readFileSync(path.join(root, '.github', 'workflows', 'ci.yml'), 'utf8'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-ci-')), own = (f) => !/node_modules|[\\/]data([\\/]|$)|[\\/]test([\\/]|$)/.test(path.relative(root, f));
     try {
