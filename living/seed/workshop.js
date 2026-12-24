@@ -5,7 +5,7 @@
   return {
     name: 'The workshop of the game', say: 'This game is made by everybody. Take a board!',
     rules: {
-      name: 'The Workshop', about: 'Here hangs what is still broken or missing in this game. Take one: your AI repairs it with you, and then everybody has it.', let: { build: 'nobody', hit: 'nobody', take: 'nobody' }, feel: { ground: '#b7a68a' },
+      name: 'The Open Workshop', about: 'Here hangs what is still broken or missing in this game. Take one: your AI repairs it with you, and then everybody has it.', let: { build: 'nobody', hit: 'nobody', take: 'nobody' }, feel: { ground: '#b7a68a' },
       on(e) { if (e.type === 'enter' && e.person) return { say: 'This game is made by the people who play it. The easy boards hang in front!' }; if (e.type === 'say' && /repair|broken|board|help|почин|слома|доск|помо/i.test(e.text)) return { say: 'Say to your AI: what can I repair in this game?' }; },
     },
     things: Object.assign({}, things, {

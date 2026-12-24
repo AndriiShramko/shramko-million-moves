@@ -34,6 +34,11 @@ class Works {
   holds(pid) { const p = this.W().players.get(pid), now = this.now(); return ((p && Array.isArray(p.jobs) && p.jobs) || []).filter((h) => h && h.at + HOLD > now).map((h) => ({ h, ref: h.ref, at: h.at, j: this.find(p, h.ref) })).filter((e) => e.j.title && e.j.state === 'open'); }
   held(pid, ref) { return this.holds(pid).find((e) => e.ref === ref) || null; }
   hands(ref) { const now = this.now(); return [...(this.of.get(ref) || [])].filter(([, at]) => at + HOLD > now).map(([id]) => id); }
+  // for next: what is in hand and not handed in yet; always when nothing else stands there, otherwise once in a day, so that nobody forgets it
+  inhand(p, at, bare) {
+    const now = this.now(), e = this.holds(p.id).filter((x) => !(p.sent || []).some((c) => c.ref === x.ref && c.do !== 'more')).sort((a, b) => b.at - a.at)[0]; if (!e || (!bare && now - (e.h.said || e.at) < 72e6)) return ''; if (!bare) { e.h.said = now; this.mark(p); }
+    return `IN HAND, until ${day(e.at + HOLD)}: ${q(e.j.title)}. GET ${at}/job/${e.ref}. ${bare ? 'They took it, so go on with it now; it is no question.' : 'Ask in half a sentence whether you two go on with it.'} They would rather not: POST ${at}/job/${e.ref}/drop, that is fine too.`;
+  }
   steps(pid) { return this.holds(pid).map((e) => ({ at: e.at, id: e.ref, words: `${e.ref}, ${q(e.j.title)}, until ${day(e.at + HOLD)}` })); }
   take(p, id, page) {
     const j = this.find(p, id); if (j.error || j.go) return j; const out = this.over(j); if (out) return { error: out }; const had = this.held(p.id, j.ref), full = !had && this.full(p.id); if (full) return { error: full, full: 1 };
