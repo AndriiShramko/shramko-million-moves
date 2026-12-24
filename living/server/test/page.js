@@ -42,4 +42,12 @@ module.exports = async (test) => {
     assert.ok(!may({ id: 9, p: 'a', text: 'Halt', guard: true }, 0)); assert.ok(may({ id: 9, p: 'a', text: 'Halt', guard: true, mine: true }, 0));
     const house = [[-3, 0, -3, 3, 6, 3, 7]], eye = [0, 30, 25]; assert.ok(X.behind(eye, [0, 1, -4.5], house)); assert.ok(!X.behind(eye, [0, 1, 6], house)); assert.ok(!X.behind(eye, [9, 1, -4.5], house)); assert.ok(!X.behind(eye, [0, 1, -4.5], house, 7), 'a house does not hide its own name');
   });
+  // the lines here are long: two slashes in the middle of one turn the rest of its code into words, and nothing complains
+  await test('page: no code stands behind the two slashes of a remark', () => {
+    const fs = require('fs'), bad = [], code = /[;)}]\s+(?:(?:if|for|while) \(|(?:const|let|return) |[A-Za-z_$][\w$]*(?:\.[\w$]+)*(?:\(| [+-]?= ))[^]*[;}]\s*$/;
+    const swallowed = (l) => { const m = /^(.*\S)\s\/\/ (.*)$/.exec(l); return !!m && !/^\s*(\/\/|\*)/.test(l) && code.test(m[2]); };
+    assert.ok(swallowed("  a.visible = !under; // a land of its own (horizon.js) far.position.set(1, 2, 3); rock.visible = under;")); assert.ok(!swallowed("  a.visible = !under; // a land of its own (horizon.js); the rest stays as it is"));
+    for (const dir of [CLIENT, path.join(__dirname, '..')]) for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.js'))) fs.readFileSync(path.join(dir, f), 'utf8').split('\n').forEach((l, i) => { if (swallowed(l)) bad.push(`${f}:${i + 1} ${l.slice(l.indexOf(' // ')).slice(0, 160)}`); });
+    assert.ok(!bad.length, 'code that never runs:\n' + bad.join('\n'));
+  });
 };
