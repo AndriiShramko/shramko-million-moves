@@ -38,6 +38,14 @@
     function radio() { const F = app.fly, set = F.state.set, pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : []; if (rad || !F.radio || !(set.by === 'radio' || pads.some((p) => p.mapping !== 'standard' && Object.keys(set.profiles || {}).length))) return; F.radio().then((r) => r.again().then((ok) => { if (!ok) return; if (!rad) wire(r); rad = r; if (on) by = 'radio'; })).catch(() => {}); }
     // the switches of the radio do here what they do in the air; false: it is not our turn, somebody else is driving or flying
     function wire(r) { const mine = (f) => () => { if (!on) return false; f(); return true; }, home = mine(() => { if (st === 'end') again(); else if (!paused) reset(); }); r.on('back', home); r.on('start', home); r.on('pause', mine(() => { if (paused) resume(); else pause(); })); r.on('sound', mine(() => $('snd').click())); }
+    // the windows of a race with the sticks of the radio, as in the flight (sticks-menu.js): up, down, right is yes, left is back
+    const stickMenu = window.MMSticksMenu({
+      sticks: () => { const s = on && by === 'radio' && rad && rad.dev && !rad.busy ? rad.sticks() : null; return s && s.live ? s : null; },
+      box: () => ($('rc-panel').hidden ? null : $('rc-panel')),
+      back: () => { if (paused) resume(); },
+      idle: () => false, open: () => {},
+    });
+    setInterval(stickMenu.step, 45);
     // the keys a pilot chose for the drone drive the car as well; the arrows always do
     const his = app.fly.state.set, mykey = (name, code) => (rad ? rad.key(name) : (his.keys || {})[name]) || code;
     const pad = () => { const l = navigator.getGamepads ? navigator.getGamepads() : []; for (const p of l) if (p && p.connected && p.mapping === 'standard') return p; return null; }, dead = (v, d = .08) => (Math.abs(v) < d ? 0 : Math.sign(v) * (Math.abs(v) - d) / (1 - d));
@@ -187,7 +195,7 @@
     function end() {
       panel((p) => { const h = el('h2', '', S.rcFin), o = el('ol'); h.id = 'rc-rank'; o.id = 'rc-rows'; const row = el('div', 'row'); row.append(btn(S.rcAgain, () => again(), 'big hot'), btn(S.rcToDrone, () => toDrone(), 'big'), btn(S.rcLeave, () => land(), 'big')); p.append(h); if (times.some(Boolean)) p.append(el('p', 'fact', times.map((t, i) => S.say('rcLapIs', { n: i + 1, time: t ? time(t) : '—' })).join(' · '))); if (worth() > had) p.append(el('p', 'fact', S.say('rcPoints', { n: worth() - had }))); p.append(o, row, el('p', 'cup', cup())); if (full) p.append(el('p', 'dim', S.rcDay)); const w = wait1(); if (w) { const d = el('div', 'rc-help'), t = el('div'); t.append(el('b', '', S.rcHelp), el('span', '', w.title)); d.append(t, btn(S.pOpen, () => { land(); app.problem(w.id); })); p.append(d); } p.append(el('p', 'dim', S.rcOwn)); }); table();
     }
-    function menu() { panel((p) => { const row = el('div', 'row'), r2 = el('div', 'row'); row.append(btn(S.rcOn, () => resume(), 'big hot'), btn(S.rcToDrone, () => toDrone(), 'big'), btn(S.rcLeave, () => land(), 'big')); p.append(el('h2', '', S.flPaused), ...(by === 'touch' ? [S.rcHowT] : [S.rcHow, S.rcHowP, S.rcHowR]).map((t) => el('p', '', t)), row); r2.append(btn(S.rcSetup, () => { land(); app.fly.state.set.by = 'radio'; app.fly.open(); })); p.append(r2, el('p', 'dim', S.rcOwn)); }); }
+    function menu() { panel((p) => { const row = el('div', 'row'), r2 = el('div', 'row'); row.append(btn(S.rcOn, () => resume(), 'big hot'), btn(S.rcToDrone, () => toDrone(), 'big'), btn(S.rcLeave, () => land(), 'big')); p.append(el('h2', '', S.flPaused), ...(by === 'touch' ? [S.rcHowT] : by === 'radio' ? [S.rcHowR, S.ggWalk] : [S.rcHow, S.rcHowP, S.rcHowR]).map((t) => el('p', '', t)), row); r2.append(btn(S.rcSetup, () => { land(); app.fly.state.set.by = 'radio'; app.fly.open(); })); p.append(r2, el('p', 'dim', S.rcOwn)); }); }
 
     // ---------- the start as others see it: a button over the cars that wait there ----------
     const sitB = $('rc-sit'); sitB.textContent = S.rcSit; sitB.onclick = () => take(); function sit(now, near) { const open = near && !app.fly.on && app.level() === 0 && !going && !app.covered(); if (!open) { sitB.hidden = true; return; } const cm = app.cam; V.set(KART.CX - 43.5, 3.4, KART.CZ + 9).applyMatrix4(cm.matrixWorldInverse); const far = -V.z; V.applyMatrix4(cm.projectionMatrix); if (far < 1 || far > 190 || Math.abs(V.x) > .8 || V.y > .72 || V.y < -.62) { sitB.hidden = true; return; } sitB.hidden = false; sitB.style.transform = `translate(-50%,-100%) translate(${((V.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - V.y) / 2 * innerHeight).toFixed(1)}px)`; }
