@@ -8,6 +8,10 @@ const world = (coins = 5000) => { let clock = 1.9e12; const w = new World({ now:
 const grow = (w, p, o = {}) => { const f = w.grow(p, o); assert(f, 'no field'); return f; }, step = (w, s) => { for (let i = 0; i < s / L.DT; i++) w.step(); };
 
 module.exports.pure = async (test) => {
+  await test('land: the card of the own world counts the home as field 1, as the names over the fields do', async () => {
+    const S = { say: (k, v) => k + JSON.stringify(v || {}) }, C = require('../../client/cards.js').cards(S), text = (fields) => C.world({ p: 'p1', by: 'Anna', own: true, let: 'all' }, { id: 'p1' }, { land: { fields, things: 3, coins: 9, next: 50, gift: 0 } }).text.join('\n');
+    assert(!text(0).includes('w_fields'), 'a home alone needs no number'); assert(text(1).includes('w_fields{"n":2}'), text(1)); assert(text(2).includes('w_fields{"n":3}'), text(2));
+  });
   await test('land: a new field lies side by side with the land one has, on the side one names, each one costs 50 more, and there is no last one', () => {
     const { w, A, B } = world(), h = w.home(A), price = [], open = () => w.beside(A) >= 0; for (let i = 0; i < 30; i++) { price.push(w.price(A)); const f = grow(w, A, { paid: w.price(A) }), at = w.mid(A, f.id); assert.equal(f.no, i + 2); assert(w.joins(A, f), 'field ' + f.no + ' lies apart'); assert.equal(w.ownerAt(at[0], at[1]), A.id, 'whose land is it'); assert(open()); }
     assert.deepEqual(price.slice(0, 5), [50, 100, 150, 200, 250]); assert.equal(price[29], 1500); assert.equal(new Set([A.plot, B.plot, ...A.fields.map((e) => e.plot)]).size, 32, 'two lie on one plot'); assert.deepEqual(w.home(A), h, 'the home has moved'); const C = w.join({ name: 'Clara' }); assert(!A.fields.some((e) => e.plot === C.plot), 'somebody new was put on a field');

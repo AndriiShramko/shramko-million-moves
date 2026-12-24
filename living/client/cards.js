@@ -44,8 +44,8 @@
       const v = { who: o.name, world: landName(w) }, l = []; if (me && o.id === me.id) return { kind: 'me', title: o.name, who: say('isMe') + '.', text: [say('meText')], lines: me.guest ? [] : [line('c_wear', v, { wear: 1 }), line('c_new', v, { look: 1 })], buttons: me.guest ? [{ id: 'connect', t: say('ai'), hot: 1 }] : [], links: [] };
       if (real(o)) l.push(line('c_hello', v, { tell: o.id }), line('c_friend', v, { friend: o.id }), line('c_see', { who: o.name, world: o.name }, { visit: o.id })); return { kind: 'person', title: o.name, who: what(o, me) + '.', text: o.guest ? [say('guestText')] : [], lines: l, buttons: [], links: [] };
     }
-    // how big the own world is and what comes next; l: { fields, things, coins, next: price of the next field or 0, gift: the first one is still to come }
-    const mine = (l) => { const n = [l.fields ? say('w_fields', { n: l.fields }) : '', say('w_things', { n: l.things }), say('w_coins', { n: l.coins })].filter(Boolean).join(', '); return n + '. ' + (l.gift && l.next ? say('w_gift') : l.next ? say('w_next', { price: say('w_coins', { n: l.next }) }) : ''); };
+    // how big the own world is and what comes next; l: { fields: besides the home, which is field 1 and is counted here too, things, coins, next: price of the next field or 0, gift: the first one is still to come }
+    const mine = (l) => { const n = [l.fields ? say('w_fields', { n: l.fields + 1 }) : '', say('w_things', { n: l.things }), say('w_coins', { n: l.coins })].filter(Boolean).join(', '); return n + '. ' + (l.gift && l.next ? say('w_gift') : l.next ? say('w_next', { price: say('w_coins', { n: l.next }) }) : ''); };
     // w: { p, n, name, by, about, let, own, may, npc }; more: { treasure, task: what is asked for there, s: what I have to do with it }. Somebody
     // asks for help: that is the one thing to do on this card, beside going there
     function world(w, me, more) {
