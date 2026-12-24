@@ -114,6 +114,7 @@ want '/administrator is no page' "$(same -H "Accept: $WEB" $U/administrator)" "$
 head -c 3000 /dev/zero > /tmp/letter; head -c 1200000 /dev/zero > /tmp/parcel
 for m in PUT DELETE PATCH OPTIONS POST TRACE; do want "$m /admin/ for a stranger" "$(same -X $m -H "Accept: $WEB" $U/admin/)" "$(same -X $m -H "Accept: $WEB" $U/nothing-here)"; done
 for f in letter parcel; do for p in /admin/ /admin/phone /admin/in/$G; do want "a $f to $p" "$(same -H "Accept: $WEB" -H 'Expect:' -H "Cookie: __Secure-mm-owner=short" --data-binary @/tmp/$f $U$p)" "$(same -H "Accept: $WEB" -H 'Expect:' --data-binary @/tmp/$f $U/nothing-here)"; done; done
+[ "$FAIL" = 0 ] || for p in /admin/ /nothing-here; do echo "-- $p"; curl -s -D - -o /dev/null -H 'Expect:' --data-binary @/tmp/parcel $U$p | cut -c1-90; done
 for p in //admin/api/world/health //admin/ /admin//in/$G /admin/in/short /admin/stats.json '/admin/?x=1'; do want "$p is no page" "$(same --path-as-is -H "Accept: $WEB" -H "Cookie: __Secure-mm-owner=$G" $U$p)" "$n"; done
 # too many at once: some do not reach the world any more, and they hear the same words as well
 curl -s -Z --parallel-max 40 -o /dev/null -w '%{http_code} %header{x-was}\n' -H "Cookie: __Secure-mm-owner=$G" "$U/admin/#[1-60]" > /tmp/many
