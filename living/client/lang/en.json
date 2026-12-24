@@ -1176,7 +1176,7 @@
  "mp_again": "{who} tried your result for “{what}” and got something else: {text}",
  "mp_solved": "SOLVED: “{what}”! Your part: {did}. Thank you!",
  "mp_hidden": "The card of “{what}” rests until a keeper of the game has looked at it. Nothing is lost.",
- "pCoins": "On it lie {coins}. When it is solved, those whose results held share them.",
+ "pCoins": "On it: {coins}. When it is solved, those whose results held share them.",
  "pCoinsRow": "On it: {coins}.",
  "mp_share": "“{what}” is solved, and your result helped: {coins} for you. Thank you!",
  "mp_refund": "Back to you from “{what}”: {coins}.",

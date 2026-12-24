@@ -3,7 +3,7 @@
 // one mark more, find: the problem it answers. So it can be moved, taken away and brought back like everything else; a better answer of the
 // same player builds it anew at the same spot. What we know about the answers lies in a small file of its own (finds.json).
 'use strict';
-const fs = require('fs'), path = require('path'), { L, text } = require('./laws.js'), C = require('./checks.js'), { ci } = require('./cells.js');
+const fs = require('fs'), path = require('path'), { L, text } = require('./laws.js'), { lines } = require('./board.js'), C = require('./checks.js'), { ci } = require('./cells.js');
 const ONE = 290, MOST = 4, BAR = L.FIELD.step; // boxes in one thing, things for one answer, and from which share of the best known an answer may stand
 const GOLD = '#f2c14e', WOOD = '#8a5a3c', DARK = '#3a3f4a', PALE = '#e9e2d0', STONE = '#b9b2a3', BLUE = '#4a7fb5', RED = '#d2553f', GREEN = '#5b9a4c';
 const f2 = (x) => +x.toFixed(2), hue = (h, l = .55) => { const f = (n) => { const k = (n + h * 12) % 12; return Math.round(255 * (l - .32 * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); }; return '#' + f(0) + f(8) + f(4); };
@@ -38,7 +38,7 @@ const DRAW = {
   // sixteen teams, one row each, thirty rounds: gold is a game at home
   season(b) { const rows = Array.from({ length: 16 }, () => Array(30).fill('')); for (const [h, a, r] of b.games) { rows[h][r] = GOLD; rows[a][r] = BLUE; } return board(rows, 9, DARK); },
 };
-const LANTERN = (name) => [[0, 0, 0, 1.2, .3, 1.2, STONE], [0, .3, 0, .24, 2.7, .24, DARK], [0, 3, 0, .9, .12, .9, DARK], [0, 3.12, 0, .62, .8, .62, '#ffd56b', 'glow'], [0, 3.92, 0, 1, .22, 1, DARK], [0, 1.5, .2, 2.6, .8, .12, WOOD], [0, 1.6, .28, 2.4, .6, .04, PALE, 'words', name]];
+const LANTERN = (name) => { const t = lines(name, 16, 3), h = t.length * .62 + .16; return [[0, 0, 0, 1.2, .3, 1.2, STONE], [0, .3, 0, .24, 3.1, .24, DARK], [0, 3.4, 0, .9, .12, .9, DARK], [0, 3.52, 0, .62, .8, .62, '#ffd56b', 'glow'], [0, 4.32, 0, 1, .22, 1, DARK], [0, 3.1 - h, .2, 3.8, h, .12, WOOD], ...t.map((s, i) => [0, 3.1 - h + .1 + (t.length - 1 - i) * .62, .28, 3.6, .56, .04, PALE, 'words', s])]; };
 // boxes -> the code of a move, one thing or a few on the same spot
 function code(name, boxes, at) {
   const parts = []; for (let i = 0; i < boxes.length && parts.length < MOST; i += ONE) parts.push(boxes.slice(i, i + ONE));
@@ -65,7 +65,7 @@ class Finds {
   outdone(p, r) { if (!r.first || !r.was || r.was.p === p.id) return false; const q = this.W().players.get(r.was.p), e = q && this.mine(q)[r.id]; if (!e || !e.top || e.until || e.n !== r.size) return false; e.until = this.now(); this.keep(); const m = this.stands(q, r.id); if (m) this.redraw(m); return !!m; }
   no(p, id) { const e = this.mine(p)[id]; if (e) { e.no = 1; this.keep(); } }
   // a checked result on a problem of people (the board calls this): a lantern with the name of the problem and what was done may stand
-  lit(p, o) { const id = String(o.id); if (!/^r\d+$/.test(id)) return null; const old = this.mine(p)[id]; const m = o.thing && this.W().moves.get(String(o.thing)), own = m && m.p === p.id && !m.in && !m.find && !m.problem; (this.all[p.id] = this.all[p.id] || {})[id] = { problem: 1, title: text(o.title, 60), did: text(o.did, 140), at: this.now(), l: LANTERN(text(o.title, 24)), no: old && old.no }; if (own) { /* what they built is the answer itself: it says so, and needs no lantern beside it */ m.find = id; this.all[p.id][id].asked = this.now(); this.redraw(m); } this.keep(); return this.stands(p, id) || (old && old.no) ? null : { ask: 1 }; }
+  lit(p, o) { const id = String(o.id); if (!/^r\d+$/.test(id)) return null; const old = this.mine(p)[id]; const m = o.thing && this.W().moves.get(String(o.thing)), own = m && m.p === p.id && !m.in && !m.find && !m.problem; (this.all[p.id] = this.all[p.id] || {})[id] = { problem: 1, title: text(o.title, 60), did: text(o.did, 140), at: this.now(), l: LANTERN(text(o.title, 60)), no: old && old.no }; if (own) { /* what they built is the answer itself: it says so, and needs no lantern beside it */ m.find = id; this.all[p.id][id].asked = this.now(); this.redraw(m); } this.keep(); return this.stands(p, id) || (old && old.no) ? null : { ask: 1 }; }
   // a lantern that nobody has asked about yet: next asks, once
   waiting(p) { const l = Object.entries(this.mine(p)).filter(([id, e]) => e.problem && !e.no && !e.asked && !this.stands(p, id)); return l.length ? l[0][0] : null; }
   asked(p, id) { const e = this.mine(p)[id]; if (e) { e.asked = this.now(); this.keep(); } }
