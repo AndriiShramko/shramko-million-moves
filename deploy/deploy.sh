@@ -364,6 +364,7 @@ do_deploy() {
 
   if wait_public "$ID"; then
     say "DONE: release $ID is live at $PUBLIC_URL/en/ (previous: $prev)"
+    node "$HERE/../site/tools/indexnow.mjs" || say "note: the search engines were not told, the release itself is fine"
     return 0
   fi
   if [ -n "$prev" ] && [ "$prev" != none ]; then

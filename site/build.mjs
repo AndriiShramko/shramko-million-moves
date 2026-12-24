@@ -126,9 +126,10 @@ put('404.md', `# There is no such page\n\nWhat this is and how to join, for an A
 put(`.well-known/agent-skills/${SKILL.name}/SKILL.md`, skillText);
 // the version that the running server says about itself is the newest entry of its news
 const { News } = createRequire(import.meta.url)('../living/server/news.js');
-for (const [f, text] of Object.entries(machine(facts, site, links.repo, skillText, new News().version))) put(f, text);
-// the same card at the root of the repository, where an AI that reads the code finds it
-if (!TRIAL && (!existsSync(join(REPO, 'llms.txt')) || read(join(REPO, 'llms.txt')) !== forAIs)) { writeFileSync(join(REPO, 'llms.txt'), forAIs); console.log('note: llms.txt of the repository was written anew, commit it'); }
+const { 'server.json': registry, ...cards } = machine(facts, site, links.repo, skillText, new News().version);
+for (const [f, text] of Object.entries(cards)) put(f, text);
+// at the root of the repository: the same card, where an AI that reads the code finds it, and the entry for the MCP registry
+if (!TRIAL) for (const [f, text] of [['llms.txt', forAIs], ['server.json', registry]]) if (!existsSync(join(REPO, f)) || read(join(REPO, f)) !== text) { writeFileSync(join(REPO, f), text); console.log(`note: ${f} of the repository was written anew, commit it`); }
 put('favicon.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path fill="#d8481f" d="M1 1h8v8H1z"/><path fill="#79b84a" d="M11 11h8v8h-8z"/><path fill="#ffd23f" d="M11 1h8v8h-8z"/><path fill="#6b4a2f" d="M1 11h8v8H1z"/></svg>\n');
 
 // ---------- og.png ----------
