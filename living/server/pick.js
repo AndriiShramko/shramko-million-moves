@@ -73,7 +73,7 @@ class Pick {
   // before, this is what they do now, and their part of it is over
   result(p, id, r) {
     id = String(id); if (!r || !has(this.TASKS, id)) return; const l = this.all(p.id), same = l.find((e) => e.task === id) || null, best = Math.max((same && same.share) || 0, r.best || 0), x = r.judge === 'filter' ? 0 : +(r.share || 0).toFixed(6), v = { task: id, at: this.now(), done: 1 };
-    if (r.candidate) v.open = 1; else if (!r.did && !(x > 0) && !best) v.tried = 1; if (x > best) { v.share = x; v.size = r.size; } else if (best) { v.share = best; v.size = r.bestSize || (same && same.size); if (!r.did && x < best) { v.last = x; if (v.size !== undefined && String(v.size) !== String(r.size)) v.other = r.size; } } if (r.record || (same && same.record)) v.record = 1; if (r.coins) v.coins = r.coins; this.front(p.id, v, l.filter((e) => e !== same && !e.done)); this.keep();
+    if (r.candidate) v.open = 1; else if (!r.did && !(x > 0) && !best) v.tried = 1; if (x > best) { v.share = x; v.size = r.size; } else if (best) { v.share = best; v.size = r.bestSize || (same && same.size); if (!r.did && x < best) { v.last = x; if (v.size !== undefined && String(v.size) !== String(r.size)) v.other = r.size; } } if (r.record || (same && same.record)) v.record = 1; else if (r.hair || (same && same.hair)) v.hair = 1; if (r.coins) v.coins = r.coins; this.front(p.id, v, l.filter((e) => e !== same && !e.done)); this.keep();
   }
   took(p, at) {
     const v = this.now_(p.id); if (!v || v.done) return ''; const T = this.TASKS[v.task], out = T.judge === 'door', best = v.again && v.share ? pc(v.share) : '', top = best && v.share >= .9999;

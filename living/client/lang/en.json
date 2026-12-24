@@ -507,6 +507,7 @@
  "tookText": "It already knows what you took.",
  "took": "You took: {what}.",
  "doneCount": "Your AI reached {share} % of the best answer in the world. The game counted it once more itself: it is right.",
+ "doneHair": "It is better than the best known answer by a hair. A keeper of the game looks whether that is more than rounding.",
  "doneRecord": "It is better than the best known answer! The keepers of the game check it by hand and send it to the people who keep the table, with your name.",
  "doneBoard": "Your name stands here: the best answer in the game is yours.",
  "doneOther": "The best answer here is by {who}: {share} %.",
