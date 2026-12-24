@@ -77,7 +77,11 @@ check_pages() {
   done
   bad=$(grep -rlE --include='*.html' '<(script|img|iframe|source|video|audio)[^>]*[[:space:]]src="(https?:)?//' "$rel" || true)
   [ -z "$bad" ] || die "REFUSED: these pages load something from another origin: $bad"
-  say "page guard: en es pl ru present, nothing loaded from other origins"
+  # statistics without the number of the property would ask people and count nothing; a page of ours that loads Google itself would count without a yes
+  grep -qE "ID = 'G-[A-Z0-9]{8,12}'" "$rel/measure.js" || die "REFUSED: measure.js has no measurement ID (G-...)"
+  bad=$(grep -rlE --include='*.html' --include='*.js' 'googletagmanager\.com|google-analytics\.com' "$rel" | grep -v '/measure\.js$' || true)
+  [ -z "$bad" ] || die "REFUSED: only measure.js may name Google's statistics: $bad"
+  say "page guard: en es pl ru present, nothing loaded from other origins, statistics only through measure.html"
 }
 
 build_artifact() {
