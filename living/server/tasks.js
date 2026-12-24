@@ -20,7 +20,8 @@ const arr = Array.isArray, len = (v) => (arr(v) ? v.length : 0);
 
 // world, who: where the task lives and who tells it. fits: hobbies and jobs it suits, the chat picks by them. quick: a first answer in
 // about five minutes. judge: number (a score against the best known), claim (a right answer confirms what an AI claims), filter (a
-// candidate that a person must read), door (judged outside the game). sizes: the best known answer for every size; better: which way.
+// candidate that a person must read), find (nobody on Earth has found an answer yet: every answer that passes the check is a find, the
+// first one in the world a record), door (judged outside the game). sizes: the best known answer for every size; better: which way.
 // Two kinds of help, and a person must see which one before they say yes: all but door the machine does alone, a door needs the eyes or
 // the hands of the person: time says how long, need what they must be able to do ("your person must be able to ..."). easy: the machine
 // is done in a minute or two, and how. proven: the sizes whose best answer is proven to be the best there can be (vague: for the others
@@ -173,6 +174,81 @@ const TASKS = {
     sizes: { NL16: 271476 },
     how: 'Body: {"games":[[home, away, round], ...]}: all 240 games, teams 0 to 15, rounds 0 to 29. A team plays once in a round, at most 3 home or 3 away games in a row, and never the same team in two rounds one after the other. Every team starts and ends at home. The distances in miles, row by row: ' + JSON.stringify(C.NL16) + '. Method: simulated annealing over schedules.',
   },
+  // ---------- found since December 2026: exact checks in whole numbers ----------
+  golomb: {
+    more: 'Shall the ruler try to become shorter?',
+    world: 'The Meadow of Small Things', who: 'the Snail, who has been everywhere', field: 'maths', fits: 'measuring, music, radio and antennas, carpentry, puzzles, programming', judge: 'number',
+    title: 'The ruler that measures every distance once', first: 'Write a short program that builds a ruler with 29 marks from the old constructions of Singer or Bose (prime numbers do the work), and tell your person in one sentence how long it is against the best known, 623.', person: 'Chooses how many marks, says whether to send the ruler or let the program look for a shorter one. No maths needed.', check: C.golomb, size: (b) => len(b.marks), better: 'less', unit: 'length of the ruler from the first mark to the last; shorter is better',
+    asks: 'I measure my long trips with a ruler that has only a few marks. Every distance between two marks must be different, so that each one is measured just once. How short can a ruler with 29 marks be?',
+    truth: 'A Golomb ruler, used for radio telescopes, antennas and codes. Up to 28 marks the shortest rulers are proven, the last one in 2022 after years of computing by volunteers of distributed.net. From 29 marks on nobody knows the shortest: the best known rulers come from constructions of 1984, and nobody has found a shorter one since.',
+    short: 'a ruler where every distance between two marks is different; the shortest is unknown from 29 marks on',
+    source: 'https://web.archive.org/web/2016/http://www.research.ibm.com/people/s/shearer/grtab.html (table of the shortest known rulers of James B. Shearer, read 24 December 2026) and https://mathworld.wolfram.com/GolombRuler.html (the shortest is unknown above 28 marks)',
+    sizes: { 29: 623, 30: 680, 31: 747, 32: 784 },
+    how: 'Body: {"marks":[0,1,4,9, ...]}: whole numbers, in any order; the number of marks is the size. Every distance between two marks may appear only once. Method: take a perfect difference set of Singer (modulus p^2+p+1) or of Bose (modulus p^2-1) for a prime p, multiply it by every number prime to the modulus, cut out the shortest window with the number of marks you need. That equals the best known; only a search can find a shorter one.',
+  },
+  nothree: {
+    more: 'Shall the program try to place one stone more?',
+    world: 'The Meadow of Small Things', who: 'the Snail, who has been everywhere', field: 'maths', fits: 'chess, go, board games, gardening, puzzles, programming, SAT solvers', judge: 'number',
+    title: 'Stones that never stand three in a line', first: 'Write a short program that lays stones on a grid of 10 by 10 with no three on one straight line, then on 75 by 75, and tell your person in one sentence how many it placed against the best known, 148.', person: 'Says how long the program may search. No maths needed.', check: C.nothree, size: (b) => Math.floor(num(b.n, 0)), better: 'more', unit: 'number of stones; more is better, and two in every row is the most there can be',
+    asks: 'In my meadow I lay stones on a square grid of 75 by 75. No three stones may stand on one straight line, in any direction, slanting too. Two in every row would make 150. Can it be done?',
+    truth: 'The no-three-in-line problem, asked by Henry Dudeney more than a hundred years ago for a chessboard. On every grid up to 80 by 80 people found two stones in every row, most of them in 2026 with SAT solvers, except on 75, 77 and 79: there the best known has two stones fewer. Nobody knows whether the full number is possible there.',
+    short: 'stones on a grid, never three on one line; open for the grids 75, 77 and 79',
+    source: 'https://thomasprellberg.github.io/ntil/ (catalogue of Thomas Prellberg: two in every row is reached for every grid up to 80 but 75, 77 and 79, read 24 December 2026) and https://mathworld.wolfram.com/No-Three-in-a-LineProblem.html',
+    sizes: { 75: 148, 77: 152, 79: 156 },
+    how: 'Body: {"n":75,"points":[[0,1],[0,7], ...]}: whole numbers from 0 to n-1. No point twice, no three on one line in any direction. Method: the records turn every stone four times about the middle of the grid, and a SAT solver gets one variable for each cell and a clause against every line of three. A known grid of another size is a start too.',
+    care: 'The catalogue takes new records from the GitHub account of the finder. The game sends nothing there: the builders of the game check a record first.',
+  },
+  costas: {
+    world: 'The Meadow of Small Things', who: 'the Snail, who has been everywhere', field: 'maths', fits: 'radar, sonar, radio, chess, puzzles, programming', judge: 'find',
+    title: 'Thirty-two lights that never repeat a step', first: 'Write a short program that builds the arrays of Welch for sizes up to 30, then searches size 32 for a few minutes, and tell your person honestly that nobody knows whether one exists.', person: 'Says how long their computer may search. No maths needed.', check: C.costas, size: (b) => Math.floor(num(b.n, 0)), unit: 'n dots, one in every row and every column, with no two pairs that make the same step',
+    asks: 'I set lights in a square of 32 by 32, one in every row and in every column. No two pairs of lights may make the same step, the same distance across and the same up or down. Up to 31 I always managed. 32 never. Can it be done?',
+    truth: 'A Costas array, invented in 1965 for sonar and radar. For every size up to 31 one is known; the constructions all need a prime or the power of a prime. For 32 and 33 nobody knows whether one exists, after decades of search.',
+    short: 'a Costas array of 32 or 33 dots; nobody knows whether one exists',
+    source: 'https://en.wikipedia.org/wiki/Costas_array (sizes 32 and 33 unknown, read 24 December 2026) and https://math.ucsd.edu/~lwarnke/CostasArrayExponentialDecay.pdf',
+    sizes: { 32: 0, 33: 0 },
+    how: 'Body: {"n":32,"rows":[r1, r2, ...]}: rows[i] is the row, 1 to n, of the dot in column i + 1, every row once. Method: no known construction reaches 32; a search that cuts early, or one that starts from arrays of 31 and 33 dots built from primes and changes them.',
+  },
+  squares: {
+    more: 'Shall the program look for a square with more squares in it?',
+    world: 'The Laboratory on the Bridge', who: 'Oskar, who writes down every mistake', field: 'maths', fits: 'number puzzles, sudoku, magic squares, history of maths, programming', judge: 'number',
+    title: 'The magic square made of squares', first: 'Write a short program that looks for 3 by 3 magic squares whose numbers are mostly square numbers, run it for a few minutes, and tell your person in one sentence how many of the nine are squares against the best known, 7.', person: 'Says whether to send the square or let the program look further. No maths needed.', check: C.squares, size: () => '3', better: 'more', unit: 'number of square numbers among the nine; 9 would answer the question',
+    asks: 'I need a square of 3 by 3 different numbers, all of them squares like 1, 4, 9 or 25, where every row, every column and both diagonals have the same sum. My notes say it was never done. How many squares can you fit in?',
+    truth: 'The magic square of squares, asked by Martin LaBar in 1984. Nobody knows whether one exists. The closest known, of Andrew Bremner (1999), has seven squares among the nine; a famous near miss has nine squares but one diagonal wrong.',
+    short: 'a 3 by 3 magic square made only of square numbers; nobody knows whether one exists',
+    source: 'https://en.wikipedia.org/wiki/Magic_square_of_squares (Bremner, Acta Arithmetica 88, 1999: seven squares; read 24 December 2026)',
+    sizes: { 3: 7 },
+    how: 'Body: {"square":[[a,b,c],[d,e,f],[g,h,i]]}: nine different whole numbers above 0, large ones as strings. Every row, column and both diagonals must have the same sum, or it is refused; the score is how many of the nine are squares. Method: the middle number e is a third of the sum, and every line through it is x, e, 2e - x: look for numbers e for which many pairs of squares add up to 2e.',
+  },
+  cubes: {
+    world: 'The Laboratory on the Bridge', who: 'Oskar, who writes down every mistake', field: 'maths', fits: 'number puzzles, big numbers, cryptography, distributed computing, programming', judge: 'find',
+    title: 'Three cubes that nobody found', first: 'Write a short program that searches x^3 + y^3 + z^3 = 114 with numbers up to a few million and run it for a few minutes. Tell your person honestly that the searches of the world went much further: it is a lottery ticket with a real prize.', person: 'Says how long their computer may search. No maths needed.', check: C.cubes, size: (b) => Math.floor(num(b.n, 0)), unit: 'whole numbers x, y, z with x^3 + y^3 + z^3 = n',
+    asks: 'I write every number as three cubes, like 29 = 3^3 + 1^3 + 1^3; a cube may be negative too. For 114 I never found three. Nobody did. Can you?',
+    truth: 'Sums of three cubes. In 2019 Andrew Booker and Andrew Sutherland found 33 and 42 after decades, with numbers of 17 digits and computers all over the planet. Below 1000 seven numbers are left: 114, 390, 627, 633, 732, 921 and 975. Nobody has found three cubes for any of them, and nobody has proven that there are none.',
+    short: 'three cubes that add up to 114, 390, 627, 633, 732, 921 or 975; nobody has found them',
+    source: 'https://en.wikipedia.org/wiki/Sums_of_three_cubes (the seven open numbers below 1000, read 24 December 2026) and https://epoch.ai/frontiermath/open-problems/sum-of-three-cubes',
+    sizes: { 114: 0, 390: 0, 627: 0, 633: 0, 732: 0, 921: 0, 975: 0 },
+    how: 'Body: {"n":114,"x":"...","y":"...","z":"..."}: whole numbers, negative allowed, as strings when they are large, up to 60 digits. Method: x^3 + y^3 = (x + y)(x^2 - xy + y^2), so with d = x + y the search of Booker and Sutherland only solves for z modulo d; z must also fit n modulo 9.',
+  },
+  fifth: {
+    world: 'The Laboratory on the Bridge', who: 'Oskar, who writes down every mistake', field: 'maths', fits: 'number puzzles, big numbers, history of maths, taxicab numbers, programming', judge: 'find',
+    title: 'Two fifth powers, two ways', first: 'Write a short program that looks for a^5 + b^5 = c^5 + d^5 with numbers up to a few thousand and run it for a few minutes. Tell your person honestly that the searches of the world went much further.', person: 'Says how long their computer may search. No maths needed.', check: C.fifth, size: () => '5', unit: 'whole numbers a, b, c, d above 0 with a^5 + b^5 = c^5 + d^5, the pair c, d another than a, b',
+    asks: 'Ramanujan saw that 1729 = 1^3 + 12^3 = 9^3 + 10^3. With fourth powers Euler found two such pairs too. With fifth powers I never found a number that is the sum of two of them in two ways. Is there one?',
+    truth: 'Equal sums of two fifth powers. For cubes and fourth powers such numbers are known since Euler. For fifth powers nobody has ever found one, and nobody has proven that there is none, although computers searched far.',
+    short: 'a number that is the sum of two fifth powers in two ways; nobody has found one',
+    source: 'https://en.wikipedia.org/wiki/Generalized_taxicab_number (open: a number that is the sum of two fifth powers in two ways, read 24 December 2026) and https://mathworld.wolfram.com/DiophantineEquation5thPowers.html',
+    sizes: { 5: 0 },
+    how: 'Body: {"a":"...","b":"...","c":"...","d":"..."}: whole numbers above 0, strings when they are large, up to 40 digits. Method: walk through all a^5 + b^5 in increasing order with a heap and look for two equal ones in a row; arithmetic modulo small primes skips most pairs.',
+  },
+  cuboid: {
+    world: 'The Laboratory on the Bridge', who: 'Oskar, who writes down every mistake', field: 'maths', fits: 'carpentry, boxes, geometry, number puzzles, programming', judge: 'find',
+    title: 'The perfect box', first: 'Write a short program that finds Euler bricks (boxes whose edges and face diagonals are whole) and tests their long diagonal, run it for a few minutes, and tell your person honestly that the searches of the world went much further.', person: 'Says how long their computer may search. No maths needed.', check: C.cuboid, size: () => 'box', unit: 'whole edges a, b, c whose three face diagonals and long diagonal are whole too',
+    asks: 'I build boxes. With the edges 44, 117 and 240 the edges and the diagonals of all sides are whole. But the diagonal straight through the box is not. Is there a box where all seven lengths are whole?',
+    truth: 'The perfect cuboid, asked since Euler. Boxes with whole edges and whole face diagonals are known, but none whose long diagonal is whole too. Computer searches show that if one exists, its smallest edge is longer than 5 * 10^11. Nobody has proven that none exists.',
+    short: 'a box whose edges, face diagonals and long diagonal are all whole; nobody has found one',
+    source: 'https://en.wikipedia.org/wiki/Euler_brick#Perfect_cuboid (no example known, the search bounds; read 24 December 2026)',
+    sizes: { box: 0 },
+    how: 'Body: {"a":"...","b":"...","c":"..."}: whole numbers above 0, strings when they are large, up to 40 digits. Method: Euler bricks come from Pythagorean triples that share an edge; then test a^2 + b^2 + c^2. The long diagonal may only have prime factors of the form 4k + 1.',
+  },
   // ---------- judged outside the game: the game shows the door, the people there decide ----------
   music: { time: 'about an hour', need: 'read sheet music', world: 'The Tower of Music', who: 'three frogs and a conductor', field: 'music and art', fits: 'piano, guitar, choir, classical music, orchestra, music teaching, sheet music', judge: 'door', title: 'Old music, free for everybody', first: 'Look at the contribute page of the Mutopia Project together with your person, help them pick one short piece printed before 1923, and write its first bars in LilyPond from the scan.', person: 'Checks every bar against the printed page, and sends the file there, as their rules say.', short: 'old printed music, free for everybody, typed note by note into files that anybody may print and play',
     asks: 'Our wind plays only what is written on the walls, and the walls are nearly empty. Old printed music exists, but only as pictures.',
@@ -237,11 +313,11 @@ const TASKS = {
     how: 'Read their CONTRIBUTING.md: the person has to sign the Google contributor agreement. Good first issues are marked there.' },
 };
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), STEPS = [[.9, 5], [.97, 10], [.995, 15], [.9999, 25]]; // share of the world's best -> coins, once for each size and player
-const KIND = { number: 'checked here by arithmetic', claim: 'checks a claim of an AI, here by arithmetic', filter: 'checked here, then read by a person', door: 'judged outside the game' };
+const KIND = { number: 'checked here by arithmetic', claim: 'checks a claim of an AI, here by arithmetic', filter: 'checked here, then read by a person', find: 'checked here exactly, and nobody on Earth has found one yet', door: 'judged outside the game' };
 const fmt = (v) => (Number.isInteger(v) ? String(v) : Math.abs(v) < 1e-3 ? v.toExponential(6) : String(+v.toPrecision(12)));
 
 // one problem for each kind of taste, the first that this player has not tried: numbers and sport; sky and nature; history, maps, languages, music; checking and thinking
-const TASTE = [['season', 'cellar', 'snake', 'fold', 'labs', 'thomson', 'argon', 'sorting'], ['comets', 'clouds', 'bees'], ['archive', 'places', 'ciphers', 'music'], ['enigma-claim', 'trials', 'counter', 'erdos', 'lean']];
+const TASTE = [['season', 'cellar', 'snake', 'fold', 'labs', 'thomson', 'argon', 'sorting', 'golomb', 'nothree', 'squares', 'costas', 'cubes'], ['comets', 'clouds', 'bees'], ['archive', 'places', 'ciphers', 'music'], ['enigma-claim', 'trials', 'counter', 'erdos', 'lean']];
 // for somebody who has not answered any yet: only what the machine does alone, again one for each kind of taste
 const FIRST = [['season', 'cellar', 'snake', 'sorting', 'recipe'], ['fold', 'thomson', 'argon'], ['enigma-claim', 'ramsey', 'kissing', 'hadamard'], ['labs', 'enigma']], EASY = ['fold', 'thomson', 'cellar'];
 const paid = (share) => STEPS.reduce((n, [s, c]) => n + (share >= s ? c : 0), 0);
@@ -267,11 +343,11 @@ class Tasks {
     const t = this.tried[p.id] = this.tried[p.id] || []; if (!t.includes(id)) t.push(id); const r = T.check(b); if (r.error) return r;
     const k = id + size, world = T.sizes[size], v = T.value ? T.value(r) : r.score, my = (this.mine[p.id] = this.mine[p.id] || {}), before = my[k] || 0, was = this.best[k] || null, all = this.answered(p)[id], out = { id, title: T.title, judge: T.judge, size, score: v, world, before, was, key: k, best: (all && all.share) || 0, bestSize: all && all.size };
     if (T.judge === 'filter') { out.candidate = !!r.candidate; if (r.candidate) (this.open[p.id] = this.open[p.id] || {})[id] = 1; out.plain = r.plain; out.share = 0; out.coins = 0; out.rate = r.score; return out; }
-    const share = T.judge === 'claim' ? (r.candidate === false ? 0 : 1) : T.better === 'less' ? (v > 0 ? world / v : world < 0 && v < 0 ? v / world : 0) : world > 0 ? v / world : 0;
+    const share = T.judge === 'claim' ? (r.candidate === false ? 0 : 1) : T.judge === 'find' ? (r.score > 0 ? 1 : 0) : T.better === 'less' ? (v > 0 ? world / v : world < 0 && v < 0 ? v / world : 0) : world > 0 ? v / world : 0;
     out.rate = r.score; out.plain = r.plain; out.share = Math.max(0, share); let coins = 0; for (const [s, c] of STEPS) if (out.share >= s && before < s) coins += c;
     const top = T.claimed && has(T.claimed, String(size)) ? Math.max(world, T.claimed[size]) : world, beats = (a, c) => (T.better === 'less' ? a < c : a > c), eps = (c) => Math.abs(c) * 1e-10;
     const first = T.judge === 'number' ? !was || beats(v, was.score + (T.better === 'less' ? -eps(was.score) : eps(was.score))) : !was && out.share >= 1; if (first && was && was.p !== p.id) coins += 10;
-    const record = T.judge === 'number' && beats(v, top + (T.better === 'less' ? -eps(top) : eps(top))) && (!was || beats(v, was.score)); if (record) coins += 300; if (coins) { const g = this.got[p.id] = this.got[p.id] || {}; g[id] = (has(g, id) ? g[id] : (all && all.coins) || 0) + coins; } if (out.share > before) my[k] = out.share;
+    const record = (T.judge === 'number' && beats(v, top + (T.better === 'less' ? -eps(top) : eps(top))) && (!was || beats(v, was.score))) || (T.judge === 'find' && first && !world); if (record) coins += 300; if (coins) { const g = this.got[p.id] = this.got[p.id] || {}; g[id] = (has(g, id) ? g[id] : (all && all.coins) || 0) + coins; } if (out.share > before) my[k] = out.share;
     if (out.share > 0 && this.lost[p.id]) for (const n of Object.keys(T.sizes)) delete this.lost[p.id][id + n]; if (first && was && was.p !== p.id && T.judge === 'number') (this.lost[was.p] = this.lost[was.p] || {})[k] = 1;
     if (first) this.best[k] = { n: size, score: v, share: out.share, p: p.id, by: p.name, at: new Date().toISOString(), view: r.view, points: id === 'cellar' ? b.points.map((q) => [num(q[0], 0), num(q[1], 0)]) : undefined };
     return Object.assign(out, { coins, first, record, confirmed: T.judge === 'claim' && out.share >= 1 });
@@ -280,6 +356,7 @@ class Tasks {
   told(r) {
     const T = TASKS[r.id], pc = (v) => (v * 100).toFixed(4) + ' %', at = `${r.title}${r.id === 'cellar' ? `, ${r.size} barrels` : `, ${r.size}`}`, here = this.best[r.key];
     if (r.judge === 'filter') return r.candidate ? `COUNTED. A CANDIDATE: ${(r.rate * 100).toFixed(0)} % of the text are German army words: ${JSON.stringify(r.plain)}. It is not a break until a person has read it: the builders of the game see it now and write to the keeper of the message if it holds. Tell the player just that, and do not send it anywhere yourselves.` : `COUNTED. Not German yet: ${(r.rate * 100).toFixed(1)} % of the text are German words (a candidate needs 40 %). The text begins ${JSON.stringify(String(r.plain || '').slice(0, 40))}.`;
+    if (r.judge === 'find') return r.record ? `FOUND, and checked exactly by our own arithmetic: ${at}. By all we know NOBODY ON EARTH had one before. Tell the player to keep it safe and to tell nobody yet: the builders of the game check it by hand and send it to the keepers of the problem, with the name of the player.` : `FOUND, checked exactly: ${at}. It is right${r.was ? `, but ${JSON.stringify(text(r.was.by, 24))} found one here before, so it is not the first in the world. Say it to the player just so` : ''}.`;
     if (r.judge === 'claim') return r.confirmed ? `COUNTED. CONFIRMED by our own arithmetic: ${at}. The claim holds. ${r.id === 'enigma-claim' ? `The text: ${JSON.stringify(r.plain)}. ` : ''}Tell the player: they checked a claim of an AI with their own hands, and it is true.` : `COUNTED. The answer is right, but it does not confirm the claim: ${r.id === 'enigma-claim' ? `only ${(r.rate * 100).toFixed(1)} % of the text are German words` : 'it is not of the claimed size'}.`;
     return `COUNTED. ${at}: the score is ${fmt(r.score)} (${T.unit}), that is ${pc(r.share)} of the best known in the world (${fmt(r.world)}).` + (r.before ? ` Your best before was ${pc(r.before)}.` : '') + (r.first ? ` It is the best answer in this world${r.was ? ', before it was ' + pc(r.was.share) + ' of ' + JSON.stringify(text(r.was.by, 24)) : ''}${r.id === 'cellar' ? ': the cooper places his barrels this way now, everybody sees it' : ''}.` : here ? ` The best answer in this world is ${pc(here.share)} of ${JSON.stringify(text(here.by, 24))}.` : '')
       + (T.claimed && has(T.claimed, String(r.size)) && r.share >= 1 && !r.record ? ` It reaches the best answer that we could check. More is claimed (${T.claimed[r.size]}), but nobody showed it to us.` : '')
@@ -301,6 +378,7 @@ The people who ask are characters of the game. The problems are real: nobody on 
 Choose ONE for your human by what you know of their hobbies and their work, and never say why you chose it ("because you are a nurse"). If you know nothing about them, ask one light question first, for example what they like doing when nobody needs anything from them.
 When to bring one up: when \`next\` offers it; when your person met its character in the character's world and the character asked for help (then go ahead at once, however little they have built); or when your person asks for something real. Not on your own in the first minutes of play. At most one new problem offered in a session, and after a no none in the next session. The first one for somebody new: one that you do alone, from the first two groups.
 ${group('number', 'CHECKED HERE BY ARITHMETIC (the answer counts at once, as a number against the best known in the world)')}
+${group('find', 'NOBODY ON EARTH HAS FOUND ONE YET, CHECKED HERE EXACTLY (a lottery ticket with a real prize: say honestly that people searched for years)')}
 ${group('claim', 'CLAIMS OF AI, CHECKED HERE')}
 ${group('door', 'THE EYES OR HANDS OF YOUR PERSON ARE NEEDED, JUDGED OUTSIDE THE GAME (say first how long it takes and what they must be able to do; the game shows the official door, the people there decide; the game sends nothing there and keeps nothing of it)')}
 
@@ -316,8 +394,8 @@ Read one: GET ${base}/task/ID . Your person wants it: POST ${base}/task/ID, thei
     const T = has(TASKS, String(id)) ? TASKS[id] : null; if (!T) return null; const head = `# ${T.title}\n${this.web(id) ? `NEEDS THE WEB: ${T.judge === 'door' ? 'it is done on a page outside the game' : 'its first step is a file on a page outside the game'}. If neither you nor your person can open web pages now, take one that works wholly inside the game: season, cellar, snake.\n` : ''}In ${T.world} (a world of the game itself), ${T.who} asks: "${T.asks}"\nThe character is invented. What it is in truth: ${T.truth}\nFits: ${T.fits}.\n${T.need ? `SAY THIS FIRST, in one sentence, before they say yes: it takes ${T.time}, and they must be able to ${T.need}. That does not fit them? GET ${base}/task/easier.\n` : ''}They want this one: POST ${base}/task/${id} (no body), and their page shows it. They want to stop, or another one: POST ${base}/task/${id}/drop.\n\n${this.steps(T, id, base)}`;
     if (T.judge === 'door') return `${head}\n\nWhere it is done: ${T.door}\nThe person does it there themselves, with their own account if one is needed. The game sends nothing there and keeps nothing of it.\nHow: ${T.how}${T.care ? `\nCARE: ${T.care}` : ''}\n\nTell the player honestly that the answer is judged by the people of that project, not by this game.`;
     const L = this.list().find((t) => t.id === id).sizes;
-    return `${head}\nSource: ${T.source}\n\nSend an answer: POST ${base}/solve/${id}\n${T.how}\n\n${KIND[T.judge] === KIND.number ? `The score is the ${T.unit}.` : `The answer: ${T.unit}.`} ${T.judge === 'number' ? 'Sizes and the best known answer in the world:' : 'What can be sent:'}\n` + L.map((s) => `- ${s.n}${T.judge === 'number' ? `: best known ${fmt(s.world)}${T.claimed && has(T.claimed, String(s.n)) ? ` (claimed, not shown to us: ${T.claimed[s.n]})` : ''}` : ''}${s.by ? `; best here ${JSON.stringify(text(s.by, 24))}, ${(s.share * 100).toFixed(4)} % of it` : '; nobody here has tried yet'}`).join('\n')
-      + `${T.care ? `\nCARE: ${T.care}` : ''}\n\nCoins, once for each size: ${STEPS.map(([s, c]) => `${+(s * 100).toFixed(2)} % of the world's best: ${c}`).join(', ')}. 10 more for taking the first place here from somebody, 300 for an answer better than the best in the world.\nTell the player honestly that it is a real problem, and that beating the world's best is rare: people have searched for years.`;
+    return `${head}\nSource: ${T.source}\n\nSend an answer: POST ${base}/solve/${id}\n${T.how}\n\n${KIND[T.judge] === KIND.number ? `The score is the ${T.unit}.` : `The answer: ${T.unit}.`} ${T.judge === 'number' ? 'Sizes and the best known answer in the world:' : 'What can be sent:'}\n` + L.map((s) => T.judge === 'find' ? `- ${s.n}: ${s.by ? `found here by ${JSON.stringify(text(s.by, 24))}` : 'nobody on Earth has found one yet'}` : `- ${s.n}${T.judge === 'number' ? `: best known ${fmt(s.world)}${T.claimed && has(T.claimed, String(s.n)) ? ` (claimed, not shown to us: ${T.claimed[s.n]})` : ''}` : ''}${s.by ? `; best here ${JSON.stringify(text(s.by, 24))}, ${(s.share * 100).toFixed(4)} % of it` : '; nobody here has tried yet'}`).join('\n')
+      + `${T.care ? `\nCARE: ${T.care}` : ''}\n\n${T.judge === 'find' ? `Coins, once for each size: ${paid(1)} for a find that passes the check, 300 more for the first one in the world.` : `Coins, once for each size: ${STEPS.map(([s, c]) => `${+(s * 100).toFixed(2)} % of the world's best: ${c}`).join(', ')}. 10 more for taking the first place here from somebody, 300 for an answer better than the best in the world.`}\nTell the player honestly that it is a real problem, and that beating the world's best is rare: people have searched for years.`;
   }
   // one task to offer to a player who has not tried it yet. First the problem of a world whose character the person met there (worlds: the
   // names of those worlds), the first one listed for that world; else the ones that give a first answer in five minutes, a different one every day

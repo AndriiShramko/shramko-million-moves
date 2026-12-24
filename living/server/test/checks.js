@@ -1,6 +1,6 @@
 // Every judge gets a known good answer and a broken one. node test/checks.js runs it alone, run.js runs it with the rest
 'use strict';
-const { CHECKS, machine, HP } = require('../checks.js'), { labs, thomson, lennardJones } = CHECKS, LABS_BEST = { 101: 578, 201: 2220 };
+const { CHECKS, machine, HP, powers } = require('../checks.js'), { labs, thomson, lennardJones } = CHECKS, LABS_BEST = { 101: 578, 201: 2220 };
 function all(console) {
   const F = require('./answers.json');
   let fails = 0, worst = {};
@@ -61,6 +61,33 @@ function all(console) {
 
   good('snake dim 5 length 13', 'snake', { n: 5, path: F.snake5 }, 13);
   bad('snake broken', 'snake', { n: 5, path: F.snake5.slice(0, -1).concat([F.snake5[0] ^ 1]) });
+
+  // whole numbers, exact: rulers of Singer and Bose, a parabola modulo a prime, the square of Bremner, the cubes of Booker, the bricks of Euler
+  for (const n of [29, 30, 31, 32]) good(`golomb ${n} marks (Singer, Bose)`, 'golomb', { marks: F.golomb[n] }, { 29: 623, 30: 680, 31: 747, 32: 784 }[n]);
+  { const m = F.golomb[29]; bad('golomb one distance twice', 'golomb', { marks: m.concat([m[m.length - 1] + m[1] - m[0]]) }); bad('golomb a mark twice', 'golomb', { marks: [0, 1, 1, 5] }); }
+  const parabola = (p) => Array.from({ length: p }, (_, x) => [x, (x * x) % p]);
+  good('no three in line, a parabola modulo 73 on the grid 75', 'nothree', { n: 75, points: parabola(73) }, 73);
+  bad('no three in line, three on a slanting line', 'nothree', { n: 75, points: [[0, 0], [2, 3], [4, 6]] });
+  bad('no three in line, a point twice', 'nothree', { n: 5, points: [[0, 0], [1, 2], [0, 0]] });
+  bad('no three in line, off the grid', 'nothree', { n: 5, points: [[0, 0], [5, 1]] });
+  const bremner = [[373 ** 2, 289 ** 2, 565 ** 2], [360721, 425 ** 2, 23 ** 2], [205 ** 2, 527 ** 2, 222121]];
+  good('magic square of squares, Bremner 1999: 7 squares', 'squares', { square: bremner }, 7);
+  good('magic square Lo Shu: 1, 4 and 9 are squares', 'squares', { square: [[2, 7, 6], [9, 5, 1], [4, 3, 8]] }, 3);
+  bad('magic square, two numbers swapped', 'squares', { square: [[289 ** 2, 373 ** 2, 565 ** 2], bremner[1], bremner[2]] });
+  bad('magic square, a number twice', 'squares', { square: [[5, 5, 5], [5, 5, 5], [5, 5, 5]] });
+  good('three cubes 33 (Booker 2019)', 'cubes', { n: 33, x: '8866128975287528', y: '-8778405442862239', z: '-2736111468807040' }, 1);
+  good('three cubes 42 (Booker, Sutherland 2019)', 'cubes', { n: 42, x: '-80538738812075974', y: '80435758145817515', z: '12602123297335631' }, 1);
+  bad('three cubes 33 with one number changed', 'cubes', { n: 33, x: '8866128975287529', y: '-8778405442862239', z: '-2736111468807040' });
+  bad('three cubes, a number that is not whole', 'cubes', { n: 114, x: '1.5', y: '2', z: '3' });
+  { const r = powers(4)({ a: 59, b: 158, c: 133, d: 134 }); say('equal sums of fourth powers (Euler)', r.score === 1, r.error || 'accepted'); }
+  bad('fifth powers, the fourth powers of Euler', 'fifth', { a: 59, b: 158, c: 133, d: 134 });
+  bad('fifth powers, the same pair twice', 'fifth', { a: 3, b: 7, c: 7, d: 3 });
+  { const r = run('cuboid', { a: 44, b: 117, c: 240 }); say('the Euler brick 44, 117, 240 is not perfect', !!r.error && /long diagonal/.test(r.error), r.error || 'ACCEPTED'); }
+  bad('a box with a face diagonal that is not whole', 'cuboid', { a: 3, b: 4, c: 5 });
+  const welch = (p, g) => Array.from({ length: p - 1 }, (_, i) => { let v = 1; for (let k = 0; k <= i; k++) v = (v * g) % p; return v; });
+  good('Costas array of 30 (Welch, p = 31)', 'costas', { n: 30, rows: welch(31, 3) }, 1);
+  bad('Costas, the diagonal repeats its step', 'costas', { n: 32, rows: Array.from({ length: 32 }, (_, i) => i + 1) });
+  bad('Costas, a row twice', 'costas', { n: 4, rows: [1, 2, 2, 4] });
 
   console.log('slowest ms per check:', Object.entries(worst).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', '));
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED');
