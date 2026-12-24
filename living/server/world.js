@@ -29,8 +29,8 @@ class World {
   ev(type, o, at) { const e = Object.assign({ n: ++this.seq, t: f1(this.t), type }, o), u = at || (e.id !== undefined && this.units.get(e.id)); e[AT] = e.x !== undefined ? [e.x, e.z] : u ? [u.x, u.z] : null; this.events.push(e); if (this.events.length > 3000) this.events.splice(0, 1000); return e; }
   news(type, o) { const h = o.p && this.players.get(o.p), e = Object.assign({ at: this.now() }, this.ev(type, Object.assign({ news: 1 }, o), h && this.units.get(h.hero))); this.log.push(e); if (this.log.length > 3000) this.log.splice(0, 1000); return e; }
   // slip: these are words of an access (acts.js), and what lands in the box carries their number, so that they can be taken out of it again
-  // A nick was changed: the news of before show the name of today. The number of the player stands in them for who did it; the others are only there by name
-  renamed(id, was, now) { for (const e of this.log) { if (e.p === id) { if (e.hero && e.by === e.who) e.by = now; if (e.who !== undefined) e.who = now; } if (e.owner === was) e.owner = now; if (e.to === was) e.to = now; } }
+  // A nick was changed: the news of before show the name of today. The number of the player stands in them for who did it; the others are only there by name. Returns the lines that are different now
+  renamed(id, was, now) { const l = []; if (was !== now) for (const e of this.log) { const o = { who: e.who, by: e.by, owner: e.owner, to: e.to }; if (e.p === id) { if (e.hero && e.by === e.who) e.by = now; if (e.who !== undefined) e.who = now; } if (e.owner === was) e.owner = now; if (e.to === was) e.to = now; for (const k in o) if (o[k] !== e[k]) { l.push(e); break; } } return l; }
   inbox(p, type, o) { if (!p || p.guest || p.npc) return; this.marked.add(p.id); const s = this.slip; if (s) { s.to = p.id; s.type = type; } p.inbox.push(Object.assign({ at: this.now(), type }, o, s ? { act: s.n } : null)); if (p.inbox.length > 80) p.inbox.splice(0, 30); }
 
   // ---------- people ----------
