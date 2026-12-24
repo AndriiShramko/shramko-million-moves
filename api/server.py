@@ -43,6 +43,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import finds
 import github
 
 SITE = os.environ.get("SITE_TAG", "moves")
@@ -732,10 +733,11 @@ def prune(now: float | None = None) -> None:
 
 def housekeeping() -> None:
     last_prune = 0.0
-    tasks = github.Reader(DATA_DIR / "world") if os.environ.get("GITHUB_LOOK", "1") != "0" else None
+    # which issue belongs to which task of the game, and which finds of the players stand in the main line; they never raise
+    readers = [r(DATA_DIR / "world") for r in (github.Reader, finds.Finds)] if os.environ.get("GITHUB_LOOK", "1") != "0" else []
     while True:
-        if tasks:
-            said = tasks.look()  # which issue belongs to which task of the game; never raises
+        for reader in readers:
+            said = reader.look()
             if said not in ("", "read", "same"):
                 print(f"{time.strftime('%H:%M:%S')} {said}", flush=True)
         try:
