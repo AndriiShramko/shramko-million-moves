@@ -21,6 +21,7 @@ button.as-link { background: none; box-shadow: none; padding: 8px 0; text-decora
 #en-bar:has(.en-x) { padding-right: 40px; }
 #en-bar[hidden] { display: none; } #en-bar button { box-shadow: none; padding: 8px 14px; font-weight: 700; } #en-bar button:not(.hot) { background: #fff; border: 1px solid var(--line); } #en-bar button.en-x { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); padding: 6px 10px; border: 0; background: none; font-size: 20px; line-height: 1; }
 .en-two { display: inline-flex; gap: 8px; }
+#en-alarm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; background: #fff4d6; border-radius: 12px; padding: 10px 12px; margin: 0 34px 12px 0; font-size: 16px; } #en-alarm button { box-shadow: none; padding: 8px 14px; font-weight: 700; } #en-alarm button:not(.hot) { background: #fff; border: 1px solid var(--line); }
 #ai.calm { background: var(--paper); color: var(--ink); }
 @media (max-width: 720px) { #en-bar { font-size: 15px; padding: 8px 10px; } #panel .w { gap: 8px; } #panel pre.code { font-size: 20px; } }
 /* a window lies over the middle of the page: what would look out from under it, half a sentence, is not shown as long as it is open */

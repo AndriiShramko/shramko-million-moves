@@ -9,7 +9,7 @@ const long = (ms) => { const m = Math.max(0, Math.round(ms / 6e4)), say = (n, w)
 
 class Entry {
   // o: {A, bin, world(), base, limit, rename(p, nick), q, brought(claim, id): the page with this claim is the player id now}
-  constructor(o) { Object.assign(this, o); this.fed = new WeakMap(); this.story = new Story(this); }
+  constructor(o) { Object.assign(this, o); this.fed = new WeakMap(); this.story = new Story(this); if (this.bin) this.bin.came = (id) => Math.max(0, ...this.A.hands(id, '').map((h) => h.came || 0)); }
 
   // ---------- the bin: what a change takes away is kept first ----------
   row(m) { return JSON.parse(JSON.stringify({ id: m.id, ord: m.ord, p: m.p, in: m.in || undefined, code: m.code, words: m.words, at: m.at, rev: m.rev || 1, cut: m.cut, tints: m.tints && m.tints.length ? m.tints : undefined, use: m.use, by: m.by, name: m.name, law: m.in ? undefined : m.rules ? m.rules.let.build : null })); }
@@ -34,8 +34,9 @@ class Entry {
     if (r.error) { if (same) { const b = W.make(owner, was.code, { id: was.id, ord: was.ord, words: was.words, in: was.in, cut: was.cut, tints: was.tints, built: true }); if (b.move) Object.assign(b.move, { rev: was.rev, by: was.by, use: was.use }); } return { error: r.error }; }
     r = r.move; r.rev = rev; r.at = row.at; r.by = undo || owner !== p ? row.by : by; if (row.use) r.use = row.use; if (was) this.after(p, by, undo ? 'undone' : 'replaced', was, Object.assign({ to: r.name }, undo)); else this.bin.note(p.id, Object.assign({ why: 'back', by, m: r }, undo)); W.marked.add(owner.id); return { move: r };
   }
-  // what the accesses did that were just disconnected, and what happens when it is taken back
-  did(p, me, ids) { const s = this.story.stretch(p, ids); return s ? Object.assign(s, { plan: this.story.plan(p, me, s).show }) : undefined; }
+  // What the accesses did that were just disconnected, and what happens when it is taken back. strange: those of them that are new and that the person
+  // calls "not me". The first offer begins when the first of them came in; what an older line did before that was not the stranger
+  did(p, me, ids, strange) { const came = this.A.hands(p.id, me).filter((h) => (strange || []).includes(h.id) && h.came).map((h) => h.came), s = this.story.stretch(p, ids, came.length ? Math.min(...came) : undefined); return s ? Object.assign(s, { plan: this.story.plan(p, me, s).show }) : undefined; }
 
   // ---------- words for the chat ----------
   link(p, by, o) { const d = this.A.door(p.id, by, o); return d ? `${this.base}/world/#in=${d.code}` : `${this.base}/world/`; }
@@ -86,7 +87,7 @@ class Entry {
     const mayEmpty = (e) => A.above(p.id, me, e.by) && A.above(p.id, me, e.maker);
     if (what === 'who') { const l = A.list(p.id, me), n = this.story.latest(p); return yes({ list: l.map((a) => Object.assign(a, { did: n[a.id] })), ways: A.ways(p.id), bin: this.bin.list(p.id).filter(mayEmpty).length, locked: this.bin.list(p.id).filter((e) => !mayEmpty(e)).length, passkeys: A.site.passkeys, friends: p.friends.map((id) => W.players.get(id)).filter(Boolean).map((e) => ({ id: e.id, name: e.name })) }); }
     if (what === 'unfriend') { this.story.acts.set(p, me, String(b.id || ''), { f: 0 }); return yes(); }
-    if (what === 'cut') { const r = A.cut(p.id, me, String(b.id || '')); if (r.error) return no(r.error, { when: r.when }); if (r.left) res.setHeader('Set-Cookie', A.site.clear()); return yes({ ok: true, out: r.out.length, later: r.later, left: r.left, did: r.left ? undefined : this.did(p, me, r.out) }); }
+    if (what === 'cut') { const news = A.fresh(p.id, me).map((a) => a.id), r = A.cut(p.id, me, String(b.id || '')); if (r.error) return no(r.error, { when: r.when }); if (r.left) res.setHeader('Set-Cookie', A.site.clear()); return yes({ ok: true, out: r.out.length, later: r.later, left: r.left, did: r.left ? undefined : this.did(p, me, r.out, b.not ? r.out.filter((x) => x === String(b.not) || news.includes(x)) : []) }); }
     // what changed, and back to a moment: first the plan, by names, then the deed
     if (what === 'story') return yes(this.story.page(p, me, Math.max(0, Math.floor(Number(b.skip)) || 0))); if (what === 'plan') return yes(this.story.plan(p, me, b).show);
     if (what === 'take') { if (!this.limit('take', p.id, 60, 3600)) return no('slow', {}, 429); const r = this.story.take(p, me, b); return r.changed ? no('changed', { plan: r.changed }, 409) : yes(r); }

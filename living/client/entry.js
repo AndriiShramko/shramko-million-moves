@@ -3,7 +3,7 @@
 // page (h) and asks: enter() at the start, open() for the button of the chat, tick() after every answer about the own player.
 (function () {
   'use strict';
-  const HOUR = 36e5, BESIDE = ['unfriend', 'friend', 'shut', 'open', 'leave', 'come', 'notes'], API = '/api/world/entry/', $ = (id) => document.getElementById(id);
+  const HOUR = 36e5, BESIDE = ['unfriend', 'friend', 'shut', 'open', 'leave', 'come', 'notes', 'home', 'hide', 'wore'], API = '/api/world/entry/', $ = (id) => document.getElementById(id);
   const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* a private window: the page works without it */ } return ''; };
   // every step goes by POST; {s: status, ...answer}
   const go = async (word, b) => { try { const r = await fetch(API + word, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b || {}) }), j = await r.json().catch(() => ({})); return Object.assign({ error: r.ok ? undefined : 'net' }, j, { s: r.status }); } catch (e) { return { error: 'net', s: 0 }; } };
@@ -31,7 +31,7 @@
     const copied = (t) => { const b = btn(S.copy, () => h.copy(t, b), 'big hot'); return b; }, quote = (t) => el('pre', {}, t);
     const box = $('panel'), bar = el('div', { id: 'en-bar', role: 'status', hidden: true }); $('bar').prepend(bar); const mine = btn(S.e_have, () => have()); mine.id = 'en-mine'; mine.hidden = true; $('bar').append(mine);
     const close = () => { if (ctl) ctl.abort(); if (view === 'dead') store('mm-dead', null); box.hidden = true; view = ''; box.replaceChildren(); };
-    function show(name, title, ...kids) { view = name; h.alone('panel'); box.replaceChildren(el('button', { type: 'button', cls: 'x', 'aria-label': 'Close', on: close }, '×'), el('h2', { id: 'en-h' }, title), ...kids.filter(Boolean)); box.hidden = false; box.scrollTop = 0; box.focus({ preventScroll: true }); }
+    function show(name, title, ...kids) { view = name; h.alone('panel'); box.replaceChildren(el('button', { type: 'button', cls: 'x', 'aria-label': 'Close', on: close }, '×'), el('h2', { id: 'en-h' }, title), ...kids.filter(Boolean)); box.hidden = false; alarm(); box.scrollTop = 0; box.focus({ preventScroll: true }); }
     const note = (t, bad) => { let n = $('en-s'); if (!n) { n = el('p', { id: 'en-s', role: 'status' }); box.append(n); } n.textContent = t || ''; n.className = bad ? 'err' : ''; if (t) n.scrollIntoView({ block: 'nearest' }); };
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && !box.hidden) close(); });
     // one thing at a time, so that a second press does not ask the device or the server twice
@@ -108,23 +108,23 @@
     // Before somebody is thrown out. Whoever has the line that let them in comes back with it, so that chat goes too, unless the person says no
     let lost = false; // a chat was disconnected, perhaps the own one: the page offers a new line for it
     function sure(a, l) {
-      const up = a.from && l.find((x) => x.id === a.from && !x.me && !isWay(x)), both = up && up.can && !up.ends ? el('input', { type: 'checkbox', id: 'en-both' }) : null, tree = (id) => l.filter((x) => x.from === id && !x.me).flatMap((x) => [x, ...tree(x.id)]), all = () => { const t = both && both.checked ? up : a; return [t, ...tree(t.id)]; }, along = el('div', {});
-      const tell = () => { const q = all().filter((x) => x !== a && x !== up && !idle(x)); along.replaceChildren(...(q.length ? [p(S.e_along), el('div', { cls: 'en-lines' }, ...q.map((x) => p(`${title(x)}, ${say('e_since', { when: when(x.made) })}`))), p(S.e_along_q)] : [])); }; if (both) { both.checked = true; both.onchange = tell; } tell();
+      const up = a.from && l.find((x) => x.id === a.from && !x.me && !isWay(x)), both = up && up.can && !up.ends ? el('input', { type: 'checkbox', id: 'en-both' }) : null, tree = (id) => l.filter((x) => x.from === id && !x.me).flatMap((x) => [x, ...tree(x.id)]), all = () => { const t = both && both.checked ? up : a; return [t, ...tree(t.id)]; }, /* called "not me" as something new: then the first offer begins when it came in */ not = () => (a.fresh || (both && both.checked) ? a.id : undefined), along = el('div', {});
+      const tell = () => { const q = all().filter((x) => x !== a && x !== up); along.replaceChildren(...(q.length ? [p(S.e_along), el('div', { cls: 'en-lines' }, ...q.map((x) => p(`${title(x)}, ${say('e_since', { when: when(x.made) })}`))), p(S.e_along_q)] : [])); }; if (both) { both.checked = true; both.onchange = tell; } tell();
       show('sure', say('e_cut_q', { what: title(a) }), p(S.e_cut_p), both ? el('label', {}, both, ' ' + say('e_host', { who: name(up) })) : up ? p(say('e_host_no', { who: name(up) }), 'dim') : null, along, row(btn(S.e_cut, once(async () => {
-        const q = all(), r = await go('cut', { id: q[0].id }); if (r.error) return note(r.error === 'earlier' ? (r.when ? say('e_when', { when: when(r.when) }) : S.e_earlier) : S.e_x_net, true); line = ''; lost = lost || q.some(isChat); await h.mine(); out(r);
+        const q = all(), r = await go('cut', { id: q[0].id, not: not() }); if (r.error) return note(r.error === 'earlier' ? (r.when ? say('e_when', { when: when(r.when) }) : S.e_earlier) : S.e_x_net, true); line = ''; lost = lost || q.some(isChat); await h.mine(); out(r);
       }), 'big hot'), btn(S.e_back, who, 'big')));
     }
     const fresher = () => (lost && me() ? link(S.e_new_line, () => { lost = false; chat(true); }) : null);
     // They are out. If they had changed something, that comes now by itself, with the button that takes it back
     function out(r) {
-      const d = r.did, q = d && d.plan, late = r.later && r.later.length ? p(say('e_ends', { when: when(r.later[0].when) })) : null; if (!q || !(moves(q) || q.paid)) return show('out', S.e_cut_ok, late, row(btn(S.e_fine, close, 'big hot')), fresher());
-      show('out', S.e_cut_ok, late, p(S.e_out_p), el('div', { cls: 'en-lines' }, ...d.lines.slice(0, 12).map((x) => p(`${when(x.at)} · ${deed(x)}`)), d.lines.length > 12 ? p(say('e_more', { n: d.lines.length - 12 }), 'dim') : null), ...will(q, 'e_w_').slice(1), row(moves(q) ? btn(S.e_undo_it, once(() => take({ n: d.n, who: d.who }, q, () => out(r))), 'big hot') : null, btn(S.e_other_time, story, 'big'), btn(moves(q) ? S.e_keep_so : S.e_fine, close, 'big')), fresher());
+      const d = r.did, q = d && d.plan, late = r.later && r.later.length ? p(say('e_ends', { when: when(r.later[0].when) })) : null; if (!q || !(moves(q) || q.paid || q.found || q.grown)) return show('out', S.e_cut_ok, late, row(btn(S.e_fine, close, 'big hot'), btn(S.e_story, story, 'big')), fresher());
+      show('out', S.e_cut_ok, late, p(S.e_out_p), el('div', { cls: 'en-lines' }, ...d.lines.slice(0, 12).map((x) => p(`${when(x.at)} · ${deed(x)}`)), d.lines.length > 12 ? p(say('e_more', { n: d.lines.length - 12 }), 'dim') : null), ...will(q, 'e_w_').slice(1), d.since ? p(say('e_out_stay', { when: when(d.since) })) : null, row(moves(q) ? btn(S.e_undo_it, once(() => take({ n: d.n, who: d.who }, q, () => out(r))), 'big hot') : null, btn(S.e_other_time, story, 'big'), btn(moves(q) ? S.e_keep_so : S.e_fine, close, 'big')), fresher());
     }
 
     // ---------- what changed, and back to a moment ----------
     const some = (l) => (l.length > 8 ? say('e_and', { names: l.slice(0, 7).join(', '), n: l.length - 7 }) : l.join(', ')), moves = (q) => !!(q.back.length || q.gone.length || q.same.length || q.name || BESIDE.some((k) => q[k]) || q.letters);
     // what goes back beside the things: the names under each of these words (acts.js). Coins never come back, and the page says so
-    const coins = (l) => l.map((x) => say('e_coins', { n: x.coins, name: x.name })).join('; '), beside = (q, k) => [...BESIDE.map((w) => (q[w] ? p(say(k + w, { names: some(q[w].map((x) => (x.who ? `${x.name} (${x.who})` : x.name || x))) })) : null)), q.letters ? p(say(k + 'letters', { names: some(q.letters.map((x) => (x.n > 1 ? `${x.name} (${x.n})` : x.name))) })) : null, q.paid ? p(say(k + 'paid', { names: coins(q.paid) })) : null];
+    const coins = (l) => l.map((x) => say('e_coins', { n: x.coins, name: x.name })).join('; '), beside = (q, k) => [...BESIDE.map((w) => (q[w] ? p(say(k + w, { names: some(q[w].map((x) => (x.who ? `${x.name} (${x.who})` : x.name || x))) })) : null)), q.letters ? p(say(k + 'letters', { names: some(q.letters.map((x) => (x.n > 1 ? `${x.name} (${x.n})` : x.name))) })) : null, q.found ? p(say(k + 'found', { names: q.found.map((x) => `${x.name}, +${x.coins}`).join('; ') })) : null, q.paid ? p(say(k + 'paid', { names: coins(q.paid) })) : null, q.grown ? p(say(k + 'grown', { n: q.grown[0].coins })) : null];
     // what will happen (e_w_) or has happened (e_r_), by names
     const will = (q, k) => { const others = q.left.filter((x) => !x.lost && !x.why), no = q.left.filter((x) => x.lost || x.why); return [k === 'e_w_' ? p(q.undo ? S.e_w_undo : q.at ? say('e_w_to', { when: when(q.at) }) : '') : null, q.back.length ? p(say(k + 'back', { names: some(q.back) })) : null, q.same.length ? p(say(k + 'same', { names: some(q.same) })) : null, q.gone.length ? p(say(k + 'gone', { names: some(q.gone) })) : null, q.name ? p(say('e_w_name', { name: q.name })) : null, ...beside(q, k), others.length ? p(say('e_w_left', { names: some(others.map((x) => (hands[x.by] ? `${x.name} (${named(x.by)})` : x.name))) }), 'dim') : null, no.length ? p(say('e_w_lost', { names: some(no.map((x) => x.name)) }), 'dim') : null]; };
     // the day of a change by its name
@@ -138,7 +138,7 @@
     // One hand in one go. The button goes back to before all of it; with several changes a finer choice opens, one button for each
     function group(g) {
       const a = hands[g.by] || {}, back = (n) => () => turn({ n }, story), fine = g.can && !g.b && g.lines.length > 1, card = el('div', { cls: 'w en-g' }, face(a), el('div', { cls: 'en-what' }, h3(g.host ? clock(g.at, HM) : `${clock(g.at, HM)} · ${title(a)}`), g.host ? p(say(g.lines.some((x) => x.what === 'back' || x.what === 'made') ? 'e_g_host_back' : 'e_g_host', { who: g.host })) : g.came && isWay(a) ? p(S.e_g_way) : g.came ? p(g.from && hands[g.from] ? say('e_g_in', { who: named(g.from) }) : S.e_g_new) : g.gone ? p(S.e_g_out) : g.bu ? p(S.e_g_undo) : g.b ? p(g.bt ? say('e_g_back', { when: when(g.bt) }) : S.e_g_back0) : null,
-        ...g.lines.map((x, i) => el('p', { cls: 'en-line' }, el('span', {}, g.over && x.what === 'paid' ? say('e_r_paid', { names: coins([x]) }) : deed(x)), fine && i ? btn(S.e_from, back(x.n)) : null)), g.more ? p(say('e_more', { n: g.more }), 'dim') : null, g.over ? p(S.e_g_over, 'dim') : null, !g.can || !(g.b || g.n) ? null : el('div', { cls: 'en-act' }, btn(g.b ? S.e_undo_it : S.e_turn_to, g.b ? () => turn({ b: g.b }, story) : back(g.n)), fine ? link(S.e_finer, () => card.classList.toggle('fine')) : null))); return card;
+        ...g.lines.map((x, i) => el('p', { cls: 'en-line' }, el('span', {}, g.over && x.what === 'paid' ? say('e_r_paid', { names: coins([x]) }) : g.over && x.what === 'grown' ? say('e_r_grown', { n: x.coins }) : deed(x)), fine && i ? btn(S.e_from, back(x.n)) : null)), g.more ? p(say('e_more', { n: g.more }), 'dim') : null, g.over ? p(S.e_g_over, 'dim') : null, !g.can || !(g.b || g.n) ? null : el('div', { cls: 'en-act' }, btn(g.b ? S.e_undo_it : S.e_turn_to, g.b ? () => turn({ b: g.b }, story) : back(g.n)), fine ? link(S.e_finer, () => card.classList.toggle('fine')) : null))); return card;
     }
     // first the plan, by names; then the deed; and that can be taken back too
     async function turn(o, back, plan) {
@@ -153,9 +153,16 @@
     const changed = () => (me() ? el('li', { cls: 'en-first' }, btn(S.e_story, story)) : null);
 
     // ---------- the line over the buttons: news first, then the way on, then the offer to keep the world ----------
+    const said = (n) => say('e_news', { what: title(n), when: when(n.at) });
+    // A window lies over that line. Whoever is looking at it hears of the newcomer all the same: then the news are the first line of the window
+    function alarm() {
+      const n = ((me() || {}).news || [])[0], old = $('en-alarm'), w = ['panel', 'worlds', 'give', 'langs', 'card'].map($).find((x) => x && !x.hidden); if (!n || !w || (w === box && ['who', 'sure', 'out', 'turn', 'turned'].includes(view)) || getComputedStyle(bar).visibility !== 'hidden') { if (old) old.remove(); return; }
+      if (old && old.dataset.k === n.id && w.contains(old)) return; if (old) old.remove(); const e = el('div', { id: 'en-alarm', role: 'alert' }, el('span', {}, said(n)), el('span', { cls: 'en-two' }, btn(S.e_was_me, async () => { await free(); await once(async () => { await go('mine', { id: n.id }); await h.mine(); strip(); })(); }), btn(S.e_not_me, async () => { await free(); await once(() => stranger(n.id))(); }, 'hot'))); e.dataset.k = n.id; const t = w.querySelector('h2, h3'); if (t && t.parentNode === w) t.before(e); else w.prepend(e);
+    }
     function strip() {
+      alarm();
       const m = me(), news = m && (m.news || [])[0]; let k = '', kids = [], called = ''; mine.hidden = !(h.me() || {}).guest || !!state;
-      if (news) { k = 'new ' + news.id; kids = [el('span', {}, say('e_news', { what: title(news), when: when(news.at) })), el('span', { cls: 'en-two' }, btn(S.e_was_me, once(async () => { const r = await go('mine', { id: news.id }); if (r.error) shut[k] = 1; await h.mine(); strip(); })), btn(S.e_not_me, once(() => stranger(news.id)), 'hot'))]; }
+      if (news) { k = 'new ' + news.id; kids = [el('span', {}, said(news)), el('span', { cls: 'en-two' }, btn(S.e_was_me, once(async () => { const r = await go('mine', { id: news.id }); if (r.error) shut[k] = 1; await h.mine(); strip(); })), btn(S.e_not_me, once(() => stranger(news.id)), 'hot'))]; }
       else if (m && !(m.chat > Date.now() - HOUR)) { k = 'back'; called = m.name; kids = [el('span', {}, say('e_hi', { who: m.name })), btn(S.e_go_on, chat, 'hot')]; }
       else if (m && !m.kept && m.own > 0 && !later()) { k = 'keep'; kids = [el('span', {}, S.e_offer), btn(S.e_keep, keep, 'hot')]; }
       if (shut[k]) k = ''; if (bar.dataset.k === k && bar.dataset.who === called && k !== '') return; bar.dataset.k = k; bar.dataset.who = called; bar.hidden = !k; if (k && !news) kids.push(el('button', { type: 'button', cls: 'en-x', 'aria-label': 'Close', on: () => { shut[k] = 1; if (k === 'keep') store('mm-later', String(Date.now())); strip(); } }, '×')); bar.replaceChildren(...(k ? kids : []));

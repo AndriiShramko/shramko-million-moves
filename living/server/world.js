@@ -29,6 +29,8 @@ class World {
   ev(type, o, at) { const e = Object.assign({ n: ++this.seq, t: f1(this.t), type }, o), u = at || (e.id !== undefined && this.units.get(e.id)); e[AT] = e.x !== undefined ? [e.x, e.z] : u ? [u.x, u.z] : null; this.events.push(e); if (this.events.length > 3000) this.events.splice(0, 1000); return e; }
   news(type, o) { const h = o.p && this.players.get(o.p), e = Object.assign({ at: this.now() }, this.ev(type, Object.assign({ news: 1 }, o), h && this.units.get(h.hero))); this.log.push(e); if (this.log.length > 3000) this.log.splice(0, 1000); return e; }
   // slip: these are words of an access (acts.js), and what lands in the box carries their number, so that they can be taken out of it again
+  // A nick was changed: the news of before show the name of today. The number of the player stands in them for who did it; the others are only there by name
+  renamed(id, was, now) { for (const e of this.log) { if (e.p === id) { if (e.hero && e.by === e.who) e.by = now; if (e.who !== undefined) e.who = now; } if (e.owner === was) e.owner = now; if (e.to === was) e.to = now; } }
   inbox(p, type, o) { if (!p || p.guest || p.npc) return; this.marked.add(p.id); const s = this.slip; if (s) { s.to = p.id; s.type = type; } p.inbox.push(Object.assign({ at: this.now(), type }, o, s ? { act: s.n } : null)); if (p.inbox.length > 80) p.inbox.splice(0, 30); }
 
   // ---------- people ----------
@@ -54,8 +56,10 @@ class World {
   wear(p, a) {
     const u = this.units.get(p.hero); if (!u) return { error: 'There is no person to dress.' }; if (this.t - (p.woreAt || -9) < 3) return { error: 'wear: wait 3 seconds between two looks' };
     const l = a ? looks(a, 200).map((b) => [clamp(b[0], -8, 8), clamp(b[1], -2, 40), clamp(b[2], -8, 8), Math.min(b[3], 16), Math.min(b[4], 40), Math.min(b[5], 16)].concat(b.slice(6))) : []; if (a && !l.length) return { error: 'wear needs a look: a list of boxes [x, y, z, width, height, depth, "#rrggbb", motion], or null for the usual look' };
-    p.woreAt = this.t; if (l.length) p.look = l; else delete p.look; const T = Object.assign({}, u.T, { look: l.length ? l : HERO_LOOK(p.color) }); this.undef(u.T); this.def(T); u.T = T; this.stir(u.reg); this.touch(p); return { ok: true, boxes: l.length };
+    p.woreAt = this.t; this.dress(p, l); this.touch(p); return { ok: true, boxes: l.length };
   }
+  // l: a look as wear made it, or nothing for the usual one
+  dress(p, l) { if (l && l.length) p.look = l; else delete p.look; this.marked.add(p.id); const u = this.units.get(p.hero); if (!u) return; const T = Object.assign({}, u.T, { look: p.look || HERO_LOOK(p.color) }); this.undef(u.T); this.def(T); u.T = T; this.stir(u.reg); }
   hero(p) {
     const h = this.home(p), T = { kind: 'person', name: p.name, look: p.look && p.look.length ? p.look : HERO_LOOK(p.color), poses: {}, hp: L.HERO.hp, speed: L.HERO.speed, sight: L.HERO.sight, hit: null, shot: null, field: null, flies: false, solid: false, gate: false, hide: 0, digs: true, nose: 0, work: 0, carries: true, keeps: false, item: false, tags: ['person'], ext: .5, each: 0, from: '', makes: null, soft: false, blocks: false, dyn: true, thinks: false, lv: 0, up: 0 };
     this.def(T); const u = this.put(T, p, h[0] + 1.5 + (p.guest ? this.rand() * 6 - 3 : 0), h[1] + 2 + (p.guest ? this.rand() * 3 : 0), null); u.hero = true; u.queue = []; p.hero = u.id; return u;
@@ -229,6 +233,8 @@ class World {
     if (T.state === 'hidden') T.value = Math.floor(this.worth(T) / 2); T.state = 'hidden'; T.x = x; T.z = z; T.lv = lv; T.in = into; T.since = this.now(); const a = this.rand() * 6.28, q = this.rand() * .75; T.off = [Math.cos(a) * q, Math.sin(a) * q];
     this.post(p); this.news('hide', { p: p.id, who: p.name, what: T.name }); return { ok: true, circle: this.circle(p) };
   }
+  // back into a hiding place from before (acts.js, place), into the thing u or into the ground. false: it can not lie there any more
+  rehide(p, o, u) { const T = p.treasure; if (u ? u.p !== p.id && !u.T.keeps : !this.free(o.x, o.z, o.lv)) return false; T.state = 'hidden'; T.x = u ? u.x : o.x; T.z = u ? u.z : o.z; T.lv = u ? u.lv : o.lv; T.in = u ? u.id : 0; T.hand = 0; T.since = o.since; T.value = o.value; T.off = o.off || [0, 0]; this.post(p); return true; }
   circle(p) { const T = p.treasure, r = this.trace(T), q = this.where(T); return { p: p.id, what: T.name, who: p.name, x: f1(q[0] + T.off[0] * r), z: f1(q[1] + T.off[1] * r), r: f1(r), level: q[2], worth: this.worth(T) }; }
   cash(p) { const T = p.treasure; if (!T || T.state !== 'hidden') return { error: 'Your treasure is not hidden now, there is nothing to dig up.' }; const v = this.worth(T); p.coins += v; p.kept++; this.safe(p); T.value = 0; this.news('cash', { p: p.id, who: p.name, what: T.name, coins: v }); return { ok: true, got: v, coins: p.coins }; }
   safe(p) { const T = p.treasure; T.state = 'safe'; T.in = 0; T.hand = 0; T.lv = 0; [T.x, T.z] = this.home(p); this.post(p); }
@@ -237,7 +243,7 @@ class World {
   dig(u) { // one look under the ground: found, or warmer and colder
     let best = 1e9, bp = null; for (const [p, x, z, lv] of this.hoards(u.x, u.z, 1)) { if (p.id === u.p || lv !== u.lv) continue; const k = p.treasure.in && this.units.get(p.treasure.in), d = d2(x, z, u.x, u.z) - (k ? k.T.ext * .8 : 0); if (d < best) { best = d; bp = p; } }
     const me = this.players.get(u.p), real = best; if (bp && best < L.DIG.found && !u.carry) {
-      const T = bp.treasure; T.value = this.worth(T); T.state = 'hand'; T.hand = u.id; T.took = this.t; T.in = 0; u.carry = -1; u.loot = bp.id; this.post(bp); u.last = 'found';
+      const T = bp.treasure; T.value = this.worth(T); T.state = 'hand'; T.hand = u.id; T.took = this.t; T.in = 0; u.carry = -1; u.loot = bp.id; this.post(bp); u.last = 'found'; if (this.luck) this.luck(bp, me, Math.round(T.value));
       this.news('found', { p: u.p, who: me.name, by: u.T.name, hero: !!u.hero, owner: bp.name, what: T.name, x: f1(u.x), z: f1(u.z), coins: Math.round(T.value) }); this.inbox(bp, 'found', { who: me.name, by: u.T.name, what: T.name }); if (this.kind) this.kind.rough(me, bp, this.ownerAt(u.x, u.z), 'treasure'); return 'found';
     }
     if (u.fog > this.rand()) best = this.rand() * 20;
@@ -250,7 +256,7 @@ class World {
   }
   arrive(u) {
     const me = this.players.get(u.p), own = this.players.get(u.loot); u.carry = 0; u.loot = ''; if (!own) return; const T = own.treasure, v = Math.max(1, Math.round(T.value)); this.safe(own); T.value = 0;
-    if (own.id === me.id) { this.news('saved', { p: me.id, who: me.name, what: T.name }); return; } me.coins += v; me.found++;
+    if (own.id === me.id) { if (this.luck) this.luck(own, null); this.news('saved', { p: me.id, who: me.name, what: T.name }); return; } if (this.luck) this.luck(own, me, v, true); me.coins += v; me.found++;
     this.news('won', { p: me.id, who: me.name, by: u.T.name, hero: !!u.hero, owner: own.name, what: T.name, coins: v }); this.inbox(me, 'won', { what: T.name, owner: own.name, coins: v }); this.inbox(own, 'lost', { what: T.name, who: me.name, coins: v });
   }
 
@@ -359,7 +365,7 @@ class World {
   }
   upkeep(us) {
     for (const [c, q] of this.broken) { if (this.t <= q[0]) break; this.broken.delete(c); if (this.cellOf.has(c)) { this.setWall(c, q[1]); this.stir(this.regAt(xOf(c), zOf(c)), true); } }
-    for (const id of [...this.loose]) { const p = this.players.get(id), T = p && p.treasure; if (!T) continue; if (T.state === 'ground' && this.t > T.loose) { this.safe(p); T.value = Math.floor(T.value / 2); this.news('home', { p: p.id, who: p.name, what: T.name }); } if (T.state === 'hand') { const u = this.units.get(T.hand); if (!u || u.out || u.carry !== -1 || u.loot !== p.id) this.open(p, T.x, T.z, T.lv); else { T.x = u.x; T.z = u.z; T.lv = u.lv; } } }
+    for (const id of [...this.loose]) { const p = this.players.get(id), T = p && p.treasure; if (!T) continue; if (T.state === 'ground' && this.t > T.loose) { this.safe(p); if (this.luck) this.luck(p, null); T.value = Math.floor(T.value / 2); this.news('home', { p: p.id, who: p.name, what: T.name }); } if (T.state === 'hand') { const u = this.units.get(T.hand); if (!u || u.out || u.carry !== -1 || u.loot !== p.id) this.open(p, T.x, T.z, T.lv); else { T.x = u.x; T.z = u.z; T.lv = u.lv; } } }
     // who has no floor under the feet comes down a level, and up a level from inside the rock
     if (this.q.size > 20000) this.q.clear(); for (const u of us) { if (!this.units.has(u.id)) continue; if (u.lv && (u.T.speed || u.T.item) && !u.by && !u.out && !(u.lv > 0 && (u.T.flies || u.lift)) && !this.realAt(ci(u.x, u.z, u.lv)) && !this.athome(u) && !u.ride) { u.lv += u.lv > 0 ? -1 : 1; u.path = null; u.rise = 0; u.last = 'fell: there is no floor here'; this.settle(u); } }
     for (const u of us) { if (u.heard.length) u.heard = u.heard.filter((h) => this.t - h.t < 12); const m = u.T.makes; if (!m || u.out || this.t < u.mk || !this.units.has(u.id)) continue; u.mk = this.t + m.every; const K = this.moves.get(u.m), T = K && K.types[m.kind]; if (!T || u.kids >= m.max || !this.room(u.p)) continue; for (let k = 0; k < 20; k++) { const a = this.rand() * 6.28, r = u.T.ext + .8 + k * .1, x = u.x + Math.cos(a) * r, z = u.z + Math.sin(a) * r, o = this.players.get(u.p), h = T.solid && this.ground(K), Y = h && this.reach(T); if (h ? Math.abs(x - h[0]) <= Y[0] && Math.abs(z - h[1]) <= Y[1] && this.roomy(x, z, T, h, u.lv) : this.free(x, z, u.lv)) { this.born(T, o, x, z, K, u.lv, u); break; } } }
@@ -466,7 +472,7 @@ class World {
     const p = e ? this.players.get(e.p) : this.who(to); if (p && p !== me && this.closed(p.id, me.id)) return p.name + ' takes no letters from your person'; if (p && p !== me) { u.tellAt = this.t; this.inbox(p, 'letter', { who: me.name, from: u.T.name, text: s }); return 'told ' + p.name; } return 'nobody has that name';
   }
   take(u, q) {
-    for (const id of this.loose) { const p = this.players.get(id), T = p && p.treasure; if (T && T.state === 'ground' && (T.lv || 0) === u.lv && d2(T.x, T.z, u.x, u.z) < 2) { T.state = 'hand'; T.hand = u.id; T.took = this.t; u.carry = -1; u.loot = p.id; this.post(p); this.news('grab', { p: u.p, who: this.players.get(u.p).name, by: u.T.name, hero: !!u.hero, owner: p.name, what: T.name, x: f1(u.x), z: f1(u.z) }); return true; } }
+    for (const id of this.loose) { const p = this.players.get(id), T = p && p.treasure; if (T && T.state === 'ground' && (T.lv || 0) === u.lv && d2(T.x, T.z, u.x, u.z) < 2) { T.state = 'hand'; T.hand = u.id; T.took = this.t; u.carry = -1; u.loot = p.id; this.post(p); if (this.luck) this.luck(p, this.players.get(u.p), Math.round(T.value)); this.news('grab', { p: u.p, who: this.players.get(u.p).name, by: u.T.name, hero: !!u.hero, owner: p.name, what: T.name, x: f1(u.x), z: f1(u.z) }); return true; } }
     const i = this.find(q) || (q === true ? this.near(u.x, u.z, 2, u.lv).find((e) => e.T.item && !e.by && d2(e.x, e.z, u.x, u.z) < 2) : null); if (!i || !i.T.item || i.by || i.lv !== u.lv || d2(i.x, i.z, u.x, u.z) > 2.2) return false;
     const at = this.ownerAt(i.x, i.z); if (i.p !== u.p && !this.may(u.p, 'take', at)) { u.last = 'the rules of this world forbid taking things'; return false; } this.event(at, 'take', u, { what: i.T.name });
     i.by = u.id; u.carry = i.id; this.ev('take', { id: u.id }); const o = this.players.get(i.p); if (o && o.id !== u.p) this.inbox(o, 'taken', { who: this.players.get(u.p).name, by: u.T.name, what: i.T.name }); return true;

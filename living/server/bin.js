@@ -30,7 +30,7 @@ function alike(name) {
 
 class Bin {
   // db is the store of the world (store.js); its lines here are b:PLAYER:NUMBER, d:PLAYER:NUMBER and n:PLAYER
-  constructor({ db, now = Date.now }) { this.db = db; this.now = now; this.all = new Map(); this.names = new Map(); this.acts = new Map(); this.n = 0; this.looks = null; }
+  constructor({ db, now = Date.now }) { this.db = db; this.now = now; this.all = new Map(); this.names = new Map(); this.acts = new Map(); this.n = 0; this.looks = null; this.came = () => 0; /* when the last new access came into this world (entry.js) */ }
   load() {
     for (const k of this.db.keys('b:')) { const e = this.db.get(k); if (!e) continue; const pid = k.slice(2, k.lastIndexOf(':')); e.size = (e.z || '').length; delete e.z; this.of(pid).push(e); this.n = Math.max(this.n, e.n); }
     for (const l of this.all.values()) l.sort((a, b) => a.n - b.n);
@@ -66,7 +66,7 @@ class Bin {
   put(pid, { why, by, row, to, b, bt, bu, host }) {
     const t = this.now(), last = this.last(pid, row.ord);
     // a hundred small cuts by one hand are one: the state before the first of them is what counts
-    if (soft(why) && last && last.size && soft(last.why) && last.by === by && last.rev === (row.rev || 1) && t - (last.til || last.at) < GAP) { last.til = t; return last; }
+    if (soft(why) && last && last.size && soft(last.why) && last.by === by && last.rev === (row.rev || 1) && t - (last.til || last.at) < GAP && !(this.came(pid) > last.at)) { last.til = t; return last; }
     const z = zlib.deflateRawSync(JSON.stringify(row)).toString('base64'), e = { n: 0, m: row.id, ord: row.ord, name: String(row.name || '').slice(0, 60), why, at: t, by, maker: Bin.maker(pid, row), rev: row.rev || 1, stood: this.stood(pid, row), size: z.length, to: to === undefined ? (soft(why) ? String(row.name || '').slice(0, 60) : undefined) : String(to).slice(0, 60), b, bt, bu, host, law: row.law }, kind = Bin.shelf(e);
     if (kind === 'other' ? !this.room(pid, by, row, e.size) : !this.squeeze(pid, kind, by, e.size, b)) return null;
     e.n = ++this.n; this.of(pid).push(e); this.write(pid, e, z); return e;
