@@ -46,9 +46,11 @@ function board(v, at) {
   },
 })`;
 }
-// a free place for it in the world of p: in front if there is room, nothing is pushed aside
+// a free place for it in the world of p: in front if there is room, nothing is pushed aside and nothing that stands there is covered, solid or not
 function spot(W, p) {
-  const h = W.home(p), ok = (x, z) => { for (let a = -4; a <= 5; a++) for (let b = -1; b <= 2; b++) { const X = x + (x > 6 ? -a : a), Z = z + b; if (Math.abs(X) > 14 || Math.abs(Z) > 14 || (Math.abs(X) < 3 && Math.abs(Z) < 3) || !W.free(h[0] + X, h[1] + Z, 0)) return false; } return true; };
-  for (const z of [8, 6, 10, 4, 11, -5, -8, -11, 2, 0, -2]) for (const x of [-7, 7, 0, -9, 9, 4, -4]) if (ok(x, z)) return [x, z]; return [-7, 8];
+  const h = W.home(p), big = (T, k) => Math.max(.5, Math.min(T[k] || T.ext || .5, 10)), there = [...W.units.values()].filter((u) => !u.hero && !u.lv && !u.T.person && Math.abs(u.x - h[0]) < 17 && Math.abs(u.z - h[1]) < 17);
+  const clear = (x, z) => !there.some((u) => Math.abs(u.x - h[0] - x) < 3.2 + big(u.T, 'ex') && Math.abs(u.z - h[1] - z) < ((W.moves.get(u.m) || {}).problem ? 5 : 1 + big(u.T, 'ez'))); // one board never hides the words of another
+  const ok = (x, z, soft) => { if (!soft && !clear(x, z)) return false; for (let a = -4; a <= 5; a++) for (let b = -1; b <= 2; b++) { const X = x + (x > 6 ? -a : a), Z = z + b; if (Math.abs(X) > 14 || Math.abs(Z) > 14 || (Math.abs(X) < 3 && Math.abs(Z) < 3) || !W.free(h[0] + X, h[1] + Z, 0)) return false; } return true; };
+  for (const soft of [0, 1]) for (const z of [8, 6, 10, 4, 11, -5, -8, -11, 2, 0, -2]) for (const x of [-7, 7, 0, -9, 9, 4, -4]) if (ok(x, z, soft)) return [x, z]; return [-7, 8]; // a full world: better over a small thing than nowhere
 }
 module.exports = { board, spot, lines };
