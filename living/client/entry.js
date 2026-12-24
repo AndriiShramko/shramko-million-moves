@@ -16,12 +16,14 @@
     // and a task is taken on the server too, so that the chat hears of it even when only the bare line was sent
     const wish = () => (want && Date.now() - want.at < 6e5 ? want : null), carries = (t) => (wish() && want.say ? `${t} ${want.say}` : t);
     async function carry() { const w = wish(), task = w && w.task; if (!task) return; w.task = ''; try { await h.post('pick', { task }); if (me()) await h.mine(); } catch (e) { w.task = task; } }
-    // said once: either the line over the buttons welcomes them, together with the way on, or the small box does
-    const hi = (m) => { if (m.chat > Date.now() - HOUR || shut.back) h.toast(say('e_hi', { who: m.name }), 4000); };
+    // Was this person away? Only when this browser has not shown the game for an hour. Loading the page anew is no absence
+    let last = Number(store('mm-last')) || 0, away = false; const here = () => { const t = Date.now(); if (document.hidden) return; if (Math.abs(t - last) > HOUR) away = true; if (Math.abs(t - last) > 6e4) store('mm-last', String(last = t)); };
+    // said once: either the line over the buttons says it, together with the way on, or the small box does
+    const hi = (m) => { if (m.chat > Date.now() - HOUR) h.toast(say('e_in', { who: m.name }), 4000); else if (shut.back) h.toast(say(away ? 'e_hi' : 'e_in', { who: m.name }), 4000); };
     // who is this page now? key: of a guest, or '' for the cookie
     const be = async (key) => { let r = await h.be(key); dead = (r && r.dead) || null; if (dead && dead.back) { const d = dead; dead = null; r = await h.be(''); if (r && r.id) fell(d); } return r && r.id ? r : null; };
     // put out of the world that was open here, and the one from before is open again: said once, nothing to do
-    const fell = (d) => { state = ''; line = ''; h.toast(d.from ? say('e_fell', { who: d.back, from: d.from }) : say('e_hi', { who: d.back }), 12000); };
+    const fell = (d) => { state = ''; line = ''; h.toast(d.from ? say('e_fell', { who: d.back, from: d.from }) : say('e_in', { who: d.back }), 12000); };
     // the reminder to keep the world was closed: it comes back after three days, not after every loading of the page. Only this one is remembered
     const later = () => { const t = Date.now() - (Number(store('mm-later')) || 0); return t >= 0 && t < 72 * HOUR; };
     const HM = { hour: '2-digit', minute: '2-digit' }, lang = () => document.documentElement.lang || undefined, clock = (t, o) => { try { return new Date(t).toLocaleString(lang(), o); } catch (e) { return new Date(t).toLocaleString(); } };
@@ -191,10 +193,10 @@
       if (old && old.dataset.k === n.id && w.contains(old)) return; if (old) old.remove(); const e = el('div', { id: 'en-alarm', role: 'alert' }, el('span', {}, said(n)), el('span', { cls: 'en-two' }, btn(S.e_was_me, async () => { await free(); await once(async () => { await go('mine', { id: n.id }); await h.mine(); strip(); })(); }), btn(S.e_not_me, async () => { await free(); await once(() => stranger(n.id))(); }, 'hot'))); e.dataset.k = n.id; const t = w.querySelector('h2, h3'); if (t && t.parentNode === w) t.before(e); else w.prepend(e);
     }
     function strip() {
-      alarm();
+      alarm(); here();
       const m = me(), news = m && (m.news || [])[0]; let k = '', kids = [], called = ''; mine.hidden = !(h.me() || {}).guest || !!state;
       if (news) { k = 'new ' + news.id; kids = [el('span', {}, said(news)), el('span', { cls: 'en-two' }, btn(S.e_was_me, once(async () => { const r = await go('mine', { id: news.id }); if (r.error) shut[k] = 1; await h.mine(); strip(); })), btn(S.e_not_me, once(() => stranger(news.id)), 'hot'))]; }
-      else if (m && !(m.chat > Date.now() - HOUR)) { k = 'back'; called = m.name; kids = [el('span', {}, say('e_hi', { who: m.name })), btn(S.e_go_on, chat, 'hot')]; }
+      else if (m && !(m.chat > Date.now() - HOUR)) { k = 'back'; called = m.name; kids = [el('span', {}, away ? say('e_hi', { who: m.name }) : S.e_silent), btn(S.e_go_on, chat, 'hot')]; }
       else if (m && !m.kept && m.own > 0 && !later()) { k = 'keep'; kids = [el('span', {}, S.e_offer), btn(S.e_keep, keep, 'hot')]; }
       if (shut[k]) k = ''; if (bar.dataset.k === k && bar.dataset.who === called && k !== '') return; bar.dataset.k = k; bar.dataset.who = called; bar.hidden = !k; if (k && !news) kids.push(el('button', { type: 'button', cls: 'en-x', 'aria-label': 'Close', on: () => { shut[k] = 1; if (k === 'keep') store('mm-later', String(Date.now())); strip(); } }, '×')); bar.replaceChildren(...(k ? kids : []));
     }

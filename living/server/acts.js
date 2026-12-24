@@ -98,7 +98,7 @@ class Acts {
     const k = bin.acted(p.id).filter((a) => a.why === 'wore' && a.was !== undefined), x = k.length > LOOKS ? k.find((a, i) => i && i < k.length - 1 && k[i - 1].by === a.by && !a.b) || k[0] : null; if (x) { delete x.was; bin.keepAct(p.id, x); } return r;
   }
   // f writes a note to the keepers, or changes one: whichever note is new or different afterwards was it
-  noted(p, by, f) { const was = new Map((p.ideas || []).map((i) => [i.n, JSON.stringify(i)])), key = (s) => { const i = s ? JSON.parse(s) : {}; return JSON.stringify([i.at, i.title, i.text]); }, r = f(); for (const i of p.ideas || []) { const old = was.get(i.n); if (key(old) !== JSON.stringify([i.at, i.title, i.text])) this.E.bin.act(p.id, { by, why: 'noted', no: i.n, name: i.title, kind: i.kind, text: String(i.text || '').slice(0, 300), old: old ? JSON.parse(old) : undefined }); } return r; }
+  noted(p, by, f) { const was = new Map((p.ideas || []).map((i) => [i.n, JSON.stringify(i)])), key = (s) => { const i = s ? JSON.parse(s) : {}; return JSON.stringify([i.at, i.title, i.text]); }, r = f(); for (const i of p.ideas || []) { const old = was.get(i.n); if (key(old) !== JSON.stringify([i.at, i.title, i.text])) this.E.bin.act(p.id, { by, why: 'noted', no: i.n, /* in the words of the person, if the AI sent them along */ name: i.said || i.title, kind: i.kind, text: String(i.text || '').slice(0, 300), old: old ? JSON.parse(old) : undefined }); } return r; }
 
   // ---------- back to a moment ----------
   // the last run of the changes that are meant; null when somebody else came after them, or there is none

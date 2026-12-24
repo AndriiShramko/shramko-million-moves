@@ -66,8 +66,9 @@ function create({ now = Date.now, bytes = crypto.randomBytes, url = 'http://loca
   // the four kinds of secrets never meet: the number of a passkey is no secret and must not work as a key
   const space = (kind) => (kind === 'pass' ? 'w' : kind === 'code' ? 'c' : 'k');
   function index(d, a) { ix.set(space(a.kind) + a.h, { d, a }); }
-  // chats and browsers are counted, so that a person can tell them apart: chat 1, chat 2, browser 1
-  function number(d, a) { const k = isChat(a) ? 'chat' : a.kind === 'page' ? 'page' : ''; if (k && !a.no) a.no = d.c[k] = (d.c[k] || 0) + 1; }
+  // chats and browsers are counted, so that a person can tell them apart: chat 1, chat 2, browser 1. A line for a chat counts from its first use:
+  // one that nobody used is not seen anywhere, and its number would be missing in the row
+  function number(d, a) { const k = isChat(a) ? 'chat' : a.kind === 'page' ? 'page' : ''; if (k && !a.no && (a.seen || a.kind !== 'chat')) a.no = d.c[k] = (d.c[k] || 0) + 1; }
 
   // ---------- the data of a player ----------
   function open(id, q = {}) {
@@ -115,7 +116,7 @@ function create({ now = Date.now, bytes = crypto.randomBytes, url = 'http://loca
     const e = typeof key === 'string' && key.length >= 8 && key.length <= 64 ? ix.get('k' + sha(key)) : null; if (!e) return null; const kind = (e.a || e.t).kind; if (!(SIDES[side] || []).includes(kind)) return null;
     if (e.a && e.a.kind === 'chat' && !e.a.seen && e.a.made + T.UNUSED <= now()) { tidy(e.d); return who(key, side); }
     if (e.t) return { id: e.d.id, dead: { at: e.t.at, why: e.t.why, label: e.t.label } };
-    const t = now(), a = e.a; /* a page that shows an old key is no sign of the chat */ if (!(side === 'query' && a.kind === 'old')) { if (!a.seen) { a.came = t; if (a.kind === 'chat' && t - (a.gave || a.made) > HOUR) a.late = 1; } /* the list shows it to the minute; written down once in a while is enough */ if (!a.seen || t - (saw.get(a) || 0) > 2 * MIN) { saw.set(a, t); changed(e.d.id); } if (!(a.seen > t)) a.seen = t; } return { id: e.d.id, a };
+    const t = now(), a = e.a; /* a page that shows an old key is no sign of the chat */ if (!(side === 'query' && a.kind === 'old')) { const first = !a.seen; if (first) { a.came = t; if (a.kind === 'chat' && t - (a.gave || a.made) > HOUR) a.late = 1; } /* the list shows it to the minute; written down once in a while is enough */ if (!a.seen || t - (saw.get(a) || 0) > 2 * MIN) { saw.set(a, t); changed(e.d.id); } if (!(a.seen > t)) a.seen = t; if (first) number(e.d, a); } return { id: e.d.id, a };
   }
   // does this word open anything: a key, a link for a door, a return code, an invitation. It only looks, nobody is marked as seen
   function known(word) { const s = String(word || ''), h = sha(s), c = typed(s); return ['k', 'd'].some((k) => ix.has(k + h)) || invites.has(h) || claims.has(h) || (c.length === 16 && ix.has('c' + sha(c))); }
