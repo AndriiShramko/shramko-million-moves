@@ -1,0 +1,178 @@
+# What for what: the map of the game
+
+What a player does, what they get or pay for it, why it is so, and where it stands in the code. Everybody may think it through and change it: how, says [the skill change-the-mechanics](../.claude/skills/change-the-mechanics/SKILL.md). In the game the same map is at `GET .../mechanics`, so any AI can answer "what do I get for it", "why does this cost" and "can it be done another way".
+
+**This map can not go stale.** Every number in a table is compared with the code by a test (`cd living/server && node test/run.js mechanics`). Change a number in the code and its row turns red, change the row and the code has to follow. The rules of a row:
+
+- "In the code" holds one or more places, each as `file: words that stand there` (files of `living/server/`) or `file: NAME = value`, which is looked up.
+- Every number in the row is written in digits and stands in one of these places. A number that is not in the code has no place here. A place with a number in it stands only once in its file: copy so much of the line that it does.
+- "Another way in your own world" says what a player can try today, without changing the game for anybody else. Everything else is tried in an own copy of the game (`npm start` in `living/server`).
+
+## Force
+
+What it costs to be stronger than others. Building costs none of it.
+
+| You do | You get or pay | Why | In the code | Another way in your own world |
+|---|---|---|---|---|
+| Come into the game | 100 force, the same for everybody | Who came first is not stronger | `laws.js: L.FORCE = 100` | No, it is the same everywhere |
+| Buy more of it | 1 coin gives 1 force for ever, up to 600 | Coins should be good for something, and there is an end to it | `server.js: grow: 1 coin gives 1 force forever` `laws.js: L.FORCE_MAX = 600` | No, it is the same everywhere |
+| Build something without strength | Free, whatever the size; one player has room for 2000 things, 150 of them moving | Nobody should count while they imagine. The room is only what one server carries | `laws.js: if (t.item` `laws.js: L.MAX_PER_PLAYER = 2000` `laws.js: L.MAX_ALIVE = 150` | Yes, build as you like |
+| Shut a way with a real wall | One step of wood costs 0.1 force, stone 0.2, iron 0.4. A hedge and a light wall cost 0 | To keep others out is strength over them | `laws.js: WALL.wood.cost = 0.1` `laws.js: WALL.stone.cost = 0.2` `laws.js: WALL.iron.cost = 0.4` `laws.js: WALL.hedge.cost = 0` | Yes: who may come up the stairs or break things there is your rule (`let`) |
+| Dig a moat, lay a bridge | One step of a moat costs 0.12 force, of a bridge 0.05 | The same: a moat shuts the way | `laws.js: COST.moat = 0.12` `laws.js: COST.bridge = 0.05` | Yes: water as a low hedge is free |
+| Let a thing hit or shoot | The harder, the faster and the farther, the more force. `make?price=1` tells the price before | Strength costs, and nothing else does | `laws.js: t.hit.power / t.hit.every * .3` | Yes: `let: { hit: 'nobody' }` and nobody fights in your world |
+| Ask for too much strength | The strong things come out fewer, then weaker, and never "no" | "Ten instead of a hundred" starts a new idea, "no" ends the play | `laws.js: strength is fitted into the force the player has left` | No, it is the same everywhere |
+| Are knocked out | Your person is back after 12 seconds, a walking thing after 60 seconds, a standing one after 2 times as long | Nothing dies here | `world.js: u.hero ? 12 : u.T.speed ? L.MEND : L.MEND * 2` `laws.js: L.MEND = 60` | Yes: forbid fights in your world |
+| Break a wall of somebody | It mends by itself after 3 minutes | You may win, and yet nobody loses what they built | `laws.js: L.HEAL_WALL = 180` | Yes: `let: { hit: 'nobody' }` |
+| Stand near the well | Nobody can be hit within 11 steps of it | Newcomers start there | `laws.js: L.PEACE = 11` `laws.js: L.WELL = [96,96]` | Yes: peace in the whole world is one rule |
+
+## Coins
+
+They come from what others did with your work, from treasures and from real problems. They are not real money.
+
+| You do | You get or pay | Why | In the code | Another way in your own world |
+|---|---|---|---|---|
+| Come into the game | 10 coins, a guest without an AI has 0 | Enough to pay somebody once and see what happens | `world.js: coins: guest ? 0 : 10` | Yes: your world may greet people with coins of yours (`pay` in `on`) |
+| Pay somebody | They get exactly what you pay, nothing is lost on the way | A present should arrive whole | `world.js: o.coins -= n; to.coins += n` | Yes: what costs what at your place is up to you |
+| Let a thing pay | From your own purse, once in 10 seconds | A mistake in a program should not empty the purse at once | `world.js: > 10) { u.payAt = this.t` | Yes: your rules decide who gets how much |
+| Put your world back to yesterday after you paid somebody | The coins stay where they went | Who got it has done nothing wrong | `acts.js: coins. They stay where they went` | No, it is the same everywhere |
+| Want to buy coins with real money | Not possible | The game sells nothing | `rules.md: They are not real money and cannot be bought` | No, never |
+
+## Treasures
+
+Every player has one treasure. Hiding it is a game with everybody, and nobody has to play it.
+
+| You do | You get or pay | Why | In the code | Another way in your own world |
+|---|---|---|---|---|
+| Hide it | It is worth 5 coins at once to somebody else who finds it, and 0.2 more every minute, 200 at most | Who dares longer gets more | `laws.js: L.VALUE.start = 5` `laws.js: L.VALUE.perMin = 0.2` `laws.js: L.VALUE.max = 200` | No, but a treasure hunt with your own prize is a rule of your world (`zones`, `pay`) |
+| Leave it lying | Others see a circle around it: 26 steps from its middle to its edge at first, 3 after 240 minutes | The more it is worth, the easier it is to find | `laws.js: L.TRACE.start = 26` `laws.js: L.TRACE.end = 3` `laws.js: L.TRACE.minutes = 240` | No |
+| Hide it anew at another place | It keeps half of what it has grown | Moving it all the time would make it safe for nothing | `world.js: if (T.state === 'hidden') T.value = Math.floor(this.grown(T) / 2)` | No |
+| Dig it up yourself | You get what it has grown, without the 5 of the start | Time in the ground is your risk, and hiding alone is none | `world.js: const v = this.grown(T); p.coins += v; p.kept++` `laws.js: L.VALUE.start = 5` | No |
+| Look for the one of somebody else | A look into the ground says hot under 4 steps, warm under 8, cool under 15; under 1.7 you have it | Everybody can find it with patience, without luck | `laws.js: L.DIG.hot = 4` `laws.js: L.DIG.warm = 8` `laws.js: L.DIG.cool = 15` `laws.js: L.DIG.found = 1.7` | No law of a world can forbid to dig |
+| Let a thing search | A look takes it 1.2 seconds and it can look every 3 seconds | A dog should not turn a whole world over in a moment | `laws.js: L.DIG.time = 1.2` `laws.js: L.DIG.every = 3` | No |
+| Bring it home | You get its whole worth, the other one loses only that and hides the treasure again | Something is at stake, but never what somebody built | `world.js: me.coins += v; me.found++` | No |
+| Lose it on the way | It lies open for 75 seconds and anybody may take it, then it goes home with half of what it has grown | The way home is the adventure | `laws.js: L.LOOSE = 75` | Yes: who may take things in your world is your rule (`take`) |
+| Hide it near the well | Not possible within 7 steps | Everybody starts there | `world.js: d2(x, z, L.WELL[0], L.WELL[1]) < 7` | No |
+
+## Thanks and sorry
+
+Kindness is worth showing, and nobody is paid for it.
+
+| You do | You get or pay | Why | In the code | Another way in your own world |
+|---|---|---|---|---|
+| Say thanks for something somebody really did | They get your words, a flower in front of their world and fame as a helper. You get nothing | Thanks that pay the giver are not thanks | `kind.js: a small flower grows for it at the front of their world` `kind.js: this.fame.thanked(e, p)` | Yes: a thing of yours may thank in its own way |
+| Say thanks to the same person again | It needs a new deed, and it counts for their fame once in 7 days | Two friends should not lift each other all day | `kind.js: was not thanked for yet` `fame.js: WEEK = 7 * DAY` | No |
+| Wait with it | A deed can be thanked for 30 days | You may have been away | `kind.js: KEEP = 30 * DAY` | No |
+| Say sorry | It arrives as a letter, once a day to the same person; where they closed their world to you, once | The way back stays open, but it is not a way to nag | `kind.js: if (S[e.id] && (now - S[e.id] < DAY` | No |
+| Write letters | 12 in 60 seconds at most | Nobody should drown in them | `world.js: this.quota(u.p, 'tell', 12, 60)` | Yes: close your world to one player and no letter of theirs arrives |
+
+## Fame
+
+One number out of six sides. It counts what others did with your work, never how much you made.
+
+| You do | You get or pay | Why | In the code | Another way in your own world |
+|---|---|---|---|---|
+| Double the deeds behind a side | 100 fame, each time | The first real visitor is worth as much as going from 500 to 1000 | `fame.js: is worth 100, so the first` `fame.js: from 500 visitors to 1000` `fame.js: 100 * Math.log2(1 + Math.max(0, x))` | No, but a table of your own is a thing you can build |
+| Are good at more than one side | The best side counts whole, every next one half of the one before | Who is great at one thing is not punished | `fame.js: t + v / 2 ** i` | No |
+| Do something for the first time | 10 fame, for 20 first deeds at most | To try something new is worth a little | `fame.js: const FIRSTS = 20` `fame.js: total(s) + n * 10` | No |
+| Host: people stay in your world | 3 minutes in a week are a whole visit, less is a part of it | To stay says more than to look in | `fame.js: min1(v.min / 3)).toFixed(2)` `fame.js: min1(v.min / 3)); if (w < 1)` `fame.js: WEEK = 7 * DAY` | Yes: what people find there is all yours |
+| Helper: build in the world of another, get thanks, translate | One for each world where your present stood a day and the owner came by, one for each thanks, one for 50 words | A present counts when it was wanted | `fame.js: x.helper++` `fame.js: this.words(p.id) / 50` `fame.js: else x.helper += n` | No |
+| Hunter: find treasures, hide yours well | The worth of a find divided by 20, up to 5; up to 3.5 for those who searched in vain | Great finds are rare | `fame.js: Math.min(5, g.worth / 20)` `fame.js: Math.min(3.5` | No |
+| Trader: people pay in your world | 5 coins from one person in a week are a whole customer | Many customers count more than one rich friend | `fame.js: v.u += min1(v.coins / 5)` `fame.js: x.trader += v.u + min1(v.coins / 5)` | Yes: open a shop |
+| Thinker: solve a real problem | 1 from 0.9 of the best known, 2 from 0.97, 4 from 0.995; a new record of the world 16; 10 answers that others agree with are one | The last step is the hard one | `fame.js: s >= .995 ? 4 : s >= .97 ? 2 : s >= .9 ? 1 : 0` `fame.js: * 16 + (f.agreed` `fame.js: 0) / 10` | No |
+| Author: your things are in the Library | One for each thing you gave, up to 5; one for each player who uses one | It counts whether others want it | `fame.js: x.author += Math.min(5, p.given` `fame.js: x.author += l.filter` | No |
+| Are visited by newcomers only | A newcomer counts 0.3 and all of them together 3 at most, for hosts and for helpers | A hundred made-up players should not make anybody great | `fame.js: this.trusted.has(v.id) ? 1 : .3` `fame.js: Math.min(3, young)` `fame.js: Math.min(3, kindly)` | No |
+| Want to count whole for others | Play on 3 days and give a thing, solve something, or have 3 such players as guests | Time can not be made up by a program | `fame.js: length >= 3 && !this.hand` `fame.js: s.size >= 3` | No |
+| Begin a new month | The sides begin anew, the best month of your life is kept | A newcomer can be first too | `fame.js: the best month of a life is kept` | No |
+
+## Visits
+
+| You do | You get or pay | Why | In the code | Another way in your own world |
+|---|---|---|---|---|
+| Visit any world | Free, at any time | One world for everybody | `rules.md: what no law can forbid: to come` | Yes: who climbs to the floors above and below is your rule (`stairs`) |
+| Stay there | After 2 minutes they hear of it and may thank you; you count for their fame | The host should know that somebody was there | `fame.js: was < 2 && v.min >= 2 && this.kind` | Yes: greet people in your own way |
+| Go round many worlds | 10 worlds a week count for their hosts | Nobody should be paid for running past | `fame.js: g.to.length >= 10` | No |
+| Visit each other | Both visits count half | Two friends alone are not an audience | `fame.js: < WEEK ? .5 : 1` | No |
+| Visit from the same home | It counts 0 for fame, and you may still do it as often as you like | Two windows of one person are one person | `fame.js: v.id === p.id` `fame.js: this.home(v, p) ? 0` | No |
+| Leave | The world falls asleep 5 minutes after the last one left and goes on where it was | One server carries everybody | `near.js: const NAP = 300` | No |
+
+## Building in other worlds
+
+| You do | You get or pay | Why | In the code | Another way in your own world |
+|---|---|---|---|---|
+| Say nothing about your world | Friends may build there, everybody may fight and take things, giants only if they are friends, everybody may use the stairs | A world should be alive before its owner thinks about rules | `lands.js: DEF.build = "friends"` `lands.js: DEF.hit = "all"` `lands.js: DEF.take = "all"` `lands.js: DEF.giants = "friends"` `lands.js: DEF.stairs = "all"` | Yes: every one of them is a word in `let` |
+| Build in the world of a friend | It costs what it costs at home, and it stays theirs to take away | A present is not a way to take a place | `server.js: 'sent_away'` | Yes: `let: { build: 'all' }` lets everybody build |
+| Come as a giant | You are drawn no bigger than 6 by 6 steps there | Nobody covers the world of a neighbour | `lands.js: than a guest (6 by 6 steps` | Yes: `giants: 'all'` |
+| Want a person not to hit | Who may not hit there can not be hit there either | Nobody shoots from behind a rule | `lands.js: peace works both ways` | Yes: `hit` |
+
+## Friends and closed doors
+
+| You do | You get or pay | Why | In the code | Another way in your own world |
+|---|---|---|---|---|
+| Call somebody a friend | Your things do them no harm and your gates open for them; 60 changes a day | Trust is given by a person, not by a number | `server.js: limit('friend', p.id, 60, 86400)` `server.js: your things do not harm them and your gates open for them` | Yes: `let` knows friends and names |
+| Close your world to one player | They build, fight, take and break nothing there and send no letters | Who is hunted needs a way out in one step | `lands.js: closed(host, pid)` `lands.js: if (this.closed(host, pid)) return false` | Yes, this is exactly that |
+| Hunt the same player again and again | Your own AI hears about it and offers another idea. Nobody is punished | A villain is play, and most people do not notice when it hurts | `kind.js: goes after the same other player again and again` | Yes: at home everything is allowed |
+
+## Own rules of a world
+
+| You do | You get or pay | Why | In the code | Another way in your own world |
+|---|---|---|---|---|
+| Write rules for your world | Free. The last move with rules counts | Everybody is the maker of their own game | `lands.js: law = m` | Yes, this is the place to try a new "what for what" |
+| Change how it feels | Speed 0.4 to 1.8, size 0.4 to 2.2, weather, light, music | Strange is welcome, stuck is not | `lands.js: clamp(num(f.speed, 1), .4, 1.8)` `lands.js: clamp(num(f.size, 1), .4, 2.2)` | Yes |
+| Mark places that answer | Up to 24 places, each up to 6 steps wide from its middle | What one server carries | `lands.js: Object.keys(obj(r.zones)).slice(0, 24)` `lands.js: .8, 6)` | Yes |
+| Live by the clock of the land | A day has 10 minutes, the night begins after 0.62 of it | Long enough to feel, short enough to wait for | `laws.js: L.DAY = 600` `laws.js: L.NIGHT_FROM = 0.62` | Yes: `feel: { time: 'night' }` |
+
+## Real problems
+
+| You do | You get or pay | Why | In the code | Another way in your own world |
+|---|---|---|---|---|
+| Send an answer that a program can judge | From 0.9 of the best known: 5 coins; from 0.97: 10 more; from 0.995: 15 more; from 0.9999: 25 more | A first try should be worth something, and the end is the hard part | `tasks.js: STEPS = [[.9, 5], [.97, 10], [.995, 15], [.9999, 25]]` | No, but a problem of your own with your own prize is a rule of your world |
+| Send the same answer again | Nothing: every step is paid once for each size and player | Coins are for getting further | `tasks.js: before < s) coins += c` | No |
+| Beat the answer of another player | 10 coins more | A good answer is a reason for a better one | `tasks.js: was.p !== p.id) coins += 10` | No |
+| Beat the best answer known in the world | 300 coins more | That is news for science, not only for the game | `tasks.js: if (record) coins += 300` | No |
+| Do a problem that is judged outside of the game | No coins and no fame, the game notes it with your name | The game can not check it, and will not pay for a claim | `tasks.js: T.judge === 'door'` | No |
+| Try very often | 120 answers in an hour | Search at home, send the best | `server.js: limit('solve', p.id, 120, 3600)` | No |
+
+## The Library
+
+| You do | You get or pay | Why | In the code | Another way in your own world |
+|---|---|---|---|---|
+| Give a thing to the open code | Your name stays on it, and every player may use it. No coins | What is paid for is made for the pay | `path.js: your name stays on it` | Yes: tell people at your place to take a copy |
+| Take a thing out of it | Free, as often as you like | It was given to everybody | `library.js: class Library` | Yes: change it as you like |
+| Say "later" when you are asked to give | You are asked again after 7 days, then after 30, and 3 times in all; "never" is kept | A question is no pressure | `path.js: !(a.n && now - a.at < (a.n === 1 ? 7 : 30) * DAY)` `path.js: if (a.n && now - a.at < (a.n === 1 ? 7 : 30) * DAY) return null` `path.js: 0) >= 3` | No |
+
+## Drones and tracks
+
+| You do | You get or pay | Why | In the code | Another way in your own world |
+|---|---|---|---|---|
+| Fly | Free, over every world, whatever its owner allows | A drone touches nothing | `rules.md: Flying is free over every world` | Yes: you build what they fly over |
+| Fly through a coin | Bronze 1 point, silver 3, gold 10. They are the score of the pilots, not the coins of the purse | A purse filled by flying in circles would make coins worth nothing | `fly.js: VALUE = [1, 3, 10]` | No |
+| Take a coin | It hangs at another place after 90 seconds | So that there is always one to look for | `fly.js: BACK = 90000` | No |
+| Build a track | Free, up to 30 gates; the 10 best laps are kept | Everybody can be a race maker | `track.js: const GATES = 30` `fly.js: TOP = 10` | Yes, in your own world, or where the owner lets you build |
+
+## Taking back and the bin
+
+| You do | You get or pay | Why | In the code | Another way in your own world |
+|---|---|---|---|---|
+| Remove or change a thing | What stood there before is kept for 30 days | Nobody loses their world by a mistake or by a stranger | `bin.js: KEEP = 30 * DAY` | Yes: it is always your own world that you put back |
+| Try a lot in a few minutes | The versions of your last tries are kept, 40 of them | The bin is for things, not for every attempt | `bin.js: OWN = { n: 40` | No |
+| Turned coins into force, and take it back | They are gone like paid ones | The clock goes back for things, not for deals | `acts.js: coins that became strength. They are gone like the paid ones` | No |
+
+## What no player feels
+
+Laws of one server or of the drawing, not of the play; they need no row: `L.W` `L.H` `L.SIDE` `L.PLOT` `L.YARD` `L.DT` `L.HERO` `L.LEVELS` `L.RISE` `L.MAX_THINGS` `L.KINDS` `L.COUNT` `L.BUILDS` `L.BOXES` `L.CODE`.
+
+## What we are not sure about
+
+Real questions, seen in the code or in [decisions.md](decisions.md). An answer that was tried is welcome.
+
+- **Coins buy strength.** Everybody starts with the same force, but who has played long can have several times as much. Is that a reward, or is it unfair to a newcomer? Is there something better to spend coins on?
+- **A problem judged outside of the game gives nothing.** It can be the most useful one and take the longest. How can a deed be honoured that the game can not check?
+- **Friends who visit each other count half.** It stops two people from lifting each other, and it also takes something away from two real friends.
+- **Who decides about rules?** How players could change rules by a vote is not decided yet ([rules.md](rules.md)).
+
+## What stays as it is, and why
+
+- **Safety.** The code of players runs only in its cage; no private data, no real addresses, no dangerous substances. Strangers play here together.
+- **Kindness.** Nothing is paid for hurting a real person, no hate and no threats, and whoever is hunted can close the door in one step.
+- **No buying of power with money.** The game costs nothing and sells nothing. There are no prizes for pull requests, stars or forks either.
+- **Nobody loses their world.** What somebody built stays, can be taken back for days, and no change of the rules takes away what people already have.

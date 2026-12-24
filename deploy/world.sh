@@ -28,6 +28,10 @@ cp -R "$SRC/client" "$SRC/seed" "$SRC/server" "$WORK/living/"
 # the Library (things players gave to the open code) lies beside living/ in the repository; on the hub it goes into living/,
 # where server.js finds it (/app/library) when LIBRARY_DIR is not set. The facts of the checks travel inside server/facts/
 cp -R "$SRC/../library" "$WORK/living/library"
+# the map of what is given for what and the way to change it: server/mechanics.js finds them in living/docs/ there
+mkdir "$WORK/living/docs"
+cp "$SRC/../docs/mechanics.md" "$WORK/living/docs/mechanics.md"
+cp "$SRC/../.claude/skills/change-the-mechanics/SKILL.md" "$WORK/living/docs/change-the-mechanics.md"
 for f in enigma nl16; do [ -s "$WORK/living/server/facts/$f.json" ] || die "living/server/facts/$f.json is missing; nothing was uploaded"; done
 rm -rf "$WORK/living/server/data" "$WORK/living/server/test"
 find "$WORK/living" -name '*.log' -delete

@@ -165,6 +165,10 @@ module.exports = async (test) => {
   await test('the last holes: the undo of a take back keeps the hiding place of the treasure', async () => {
     const O = await born('Milava'), far = await yard(O, 9, -8); assert.equal((await chest(O))[0], 'safe'); const thief = await line(O.b); await make(thief, 'Musor'); await hide(thief, Object.assign({ name: 'Ha ha' }, far)); const there = await chest(O); assert.equal(there[0], 'hidden'); const d = (await cut(O)).did, t = await take(O, { n: d.n, who: d.who }); assert.equal((await chest(O))[0], 'safe'); const u = await take(O, { b: t.b }); assert.deepEqual(u.hide, ['Ha ha'], JSON.stringify(u)); assert.deepEqual(await chest(O), there); await take(O, { b: u.b }); assert.equal((await chest(O))[0], 'safe');
   });
+  await test('the last holes: a treasure that can not go back into its place comes home with what it had grown, not with the coins of the start', async () => {
+    const O = await born('Yaromila'), far = await yard(O, 9, -8), m = await make(O.k, 'Sunduk'), id = Number((/#(\d+)[^\n]*Sunduk|Sunduk[^\n]*#(\d+)/.exec((await W(O.k, 'look?all=1')).t) || []).slice(1).find(Boolean)); assert(id, 'the number of the chest is not known'); await hide(O.k, { in: id });
+    const thief = await line(O.b); await hide(thief, far); await done(O.k, 'remove/' + m); const d = (await cut(O)).did; await take(O, { n: d.n, who: d.who }); assert.equal((await chest(O))[0], 'safe'); const c = (await me(O)).coins; await hide(O.k, far); const r = await act(O.k, { cash: true }); assert.equal((await me(O)).coins, c, r);
+  });
   // ---------- the words afterwards ----------
   const groupOf = async (x, what, nm) => (await story(x)).find((g) => g.lines.some((l) => l.what === what && (!nm || l.name === nm))), binOf = async (x) => (await W(x.k, 'bin')).t;
   await test('the words afterwards: a friend whom the own chat let in is told nothing about somebody else, and after the undo nothing at all', async () => {

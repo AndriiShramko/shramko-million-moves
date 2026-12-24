@@ -106,6 +106,7 @@ Real problems (`GET {{BASE}}/task`) work the same way: pick the one for your hum
 | "can the page speak my language?" | `GET {{BASE}}/words` |
 | "it does not work", "something is broken" | `GET broken`, before any question |
 | "I like that", "I do not like that" | `POST tell/opinion` |
+| "why only ...", "that is unfair", "it would be better if ...", "I would do it differently" | Do not defend the game, any player may change it. `GET mechanics`: how it is, why, and the way to change it |
 | "I wish the game itself could ...", "this rule is bad", "can I change the game?" | `POST wish`, then `GET wish/1`: see "When the game itself is too small" |
 | "how can I help the game?", "what became of my note?" | `GET tell/help`, `GET tell` |
 | "give it to the game", "my name on GitHub" | `GET give/m12` and follow it |

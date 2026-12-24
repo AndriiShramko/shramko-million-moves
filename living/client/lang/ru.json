@@ -361,6 +361,7 @@
  "f_remove": "{who} убирает: {what}",
  "f_hide": "{who} прячет клад: {what}",
  "f_cash": "{who} достаёт свой клад «{what}»: +{coins}",
+ "f_cash_none": "{who} достаёт свой клад «{what}»",
  "f_open": "Клад лежит на виду: {what}, хозяин {who}",
  "f_found": "{who}: найден клад «{what}», хозяин {owner}",
  "f_finds": "{who}: найдено кладов: {times}, последний «{what}»",

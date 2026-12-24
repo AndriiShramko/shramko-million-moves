@@ -20,6 +20,10 @@ Nothing from this repository is needed. If they gave you a sentence with `https:
 
 The game leads you: `GET https://moves.flyreelstudio.eu/w/<key>/wish` lists their ideas, `.../wish/<number>` shows both ways, a suggestion or a pull request with code. The rules above hold here too: a clear yes, their own account, one thing. Then go on with "Working on the engine". The key in these addresses is secret: never in code, commits or pull requests.
 
+## The person wants to change what is given for what
+
+"It would be better if", "why only", "that is unfair", "I would do it differently": do not defend the game. [docs/mechanics.md](docs/mechanics.md) says what a player gets or pays for what, and why. How a change is thought through, tried and sent stands in one place for every AI: [.claude/skills/change-the-mechanics/SKILL.md](.claude/skills/change-the-mechanics/SKILL.md). Read it and follow it; the rules above (a clear yes, their own account, one thing) hold here too.
+
 ## The person says "fix what is broken"
 
 1. They play: the game knows more than they do. `GET https://moves.flyreelstudio.eu/w/<key>/broken` gives the facts of the last half hour and says which case it is. A fault of the game itself: `POST .../tell/broken` writes it down, `GET .../tell/<number>?terminal=1` leads you from the fork to the pull request.
