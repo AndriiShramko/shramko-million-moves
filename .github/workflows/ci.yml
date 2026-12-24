@@ -73,3 +73,22 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           node test/run.js
+
+  # Is what the page, the README and the cards for AIs say still true? The list is site/content/facts.json. It runs beside the
+  # other checks, holds no secret and only reads. Red: change the entry of the list, or the text that it names.
+  facts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: The site is built from the list of facts
+        working-directory: site
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node build.mjs
+      - name: llms.txt and server.json are those the list makes (if not, run "node site/build.mjs" and commit them)
+        run: git diff --exit-code -- llms.txt server.json
+      - name: Every fact has its proof in the code, and no text says something else
+        run: node site/tools/check-facts.mjs

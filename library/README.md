@@ -4,7 +4,7 @@ Things that players of [Shramko Million Moves](https://moves.flyreelstudio.eu) g
 
 ## How a thing gets here
 
-You never have to write this file yourself. When something you made in the game is visited, used or liked, your AI asks once whether you want to give it to the Library. If you say yes:
+You never have to write this file yourself. When something you made in the game is visited, used or liked, your AI asks whether you want to give it to the Library. If you say yes:
 
 1. A page opens with your thing, its name and what you said.
 2. With a GitHub account you follow the steps on one page: GitHub opens with the file already written, and a few green buttons make a pull request from **your own account**. Without an account, making one takes two minutes (GitHub asks you to be 13 or older).
