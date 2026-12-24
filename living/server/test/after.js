@@ -226,6 +226,10 @@ module.exports = async (test) => {
     const first = (await story(O)).find((g) => g.lines.some((l) => l.what === 'made' && l.name === 'Kuznya')), t = await take(O, { n: first.lines.find((l) => l.name === 'Kuznya').n }); assert(t.gone.includes('Kuznya'), JSON.stringify(t)); const l = (await W(K.k, 'look?all=1')).t; assert(/somebody else, in the name of "Volhv", took your "Pech" out of their world/.test(l), l.split('\n').filter((s) => / ago: /.test(s)).join('\n')); assert(/: "Volhv" made "Kuznya"/.test(l), 'what the owner built before the stranger is called the work of somebody else'); assert(/somebody else, in the name of "Volhv", made "Yama"/.test(l), l); assert(/somebody else, in the name of "Volhv", [^\n]*"Svalka"/.test(l) && !/: "Volhv" [^\n]*"Svalka"/.test(l), l);
     const p = (await O.b.go('plan', { b: t.b })).j; assert(!(p.foul || []).some((x) => x.name === 'Kuznya') && p.foul.some((x) => x.name === 'Yama'), JSON.stringify(p.foul));
   });
+  await test('the people who live here hide their treasures all at once, soon after a start: look tells what players did, not a dozen lines of that', async () => {
+    const O = await born('Lyubava'), theirs = async () => (await O.b.ask('/api/world/log')).j.filter((e) => String(e.p).startsWith('npc-') && e.type === 'hide'); await make(O.k, 'Kolodets'); for (let i = 0; (await theirs()).length < 12; i++) { assert(i < 120, 'nobody hid anything in a minute'); await sleep(500); }
+    const l = (await W(O.k, 'look?all=1')).t.split('\n').filter((s) => / ago: /.test(s)); assert(l.some((s) => /"Lyubava" made "Kolodets"/.test(s)), l.join('\n')); assert(!l.some((s) => / hid "/.test(s) && /Captain Sol|The Snail|Oskar|Mira|Vera/.test(s)), l.join("\n"));
+  });
   srv.kill(); await sleep(300); fs.rmSync(dir, { recursive: true, force: true }); return log;
 };
 if (require.main === module) (async () => {

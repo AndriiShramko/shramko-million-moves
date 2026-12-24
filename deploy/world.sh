@@ -17,7 +17,7 @@ trap 'rm -rf "$WORK"' EXIT
 # the whole suite, in four parts at the same time
 pids=(); for i in 1 2 3 4; do (cd "$SRC/server" && exec node test/run.js "$i/4") > "$WORK/tests$i.txt" 2>&1 & pids+=("$!"); done
 passed=yes; for p in "${pids[@]}"; do wait "$p" || passed=no; done
-grep -h "FAIL" "$WORK"/tests?.txt || true
+grep -h -A 8 "FAIL" "$WORK"/tests?.txt | cut -c1-600 || true
 [ "$passed" = yes ] && [ "$(grep -l "all checks passed" "$WORK"/tests?.txt | wc -l)" = 4 ] || die "the tests of the world do not pass; nothing was uploaded"
 echo "tests of the world: $(cat "$WORK"/tests?.txt | grep -c "^ok ") passed"
 "${SSH[@]}" "df -Pm $(rq "$BASE") | awk 'NR==2{print \"free on the hub: \" \$4 \" MB\"; exit (\$4<2048)}'" || die "less than 2 GB free on the hub"
