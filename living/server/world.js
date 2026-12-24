@@ -27,7 +27,15 @@ class World {
   get night() { return this.day > L.NIGHT_FROM; }
   // every event knows its place, so that a page hears only of what is near it
   ev(type, o, at) { const e = Object.assign({ n: ++this.seq, t: f1(this.t), type }, o), u = at || (e.id !== undefined && this.units.get(e.id)); e[AT] = e.x !== undefined ? [e.x, e.z] : u ? [u.x, u.z] : null; this.events.push(e); if (this.events.length > 3000) this.events.splice(0, 1000); return e; }
-  news(type, o) { const h = o.p && this.players.get(o.p), e = Object.assign({ at: this.now() }, this.ev(type, Object.assign({ news: 1 }, o), h && this.units.get(h.hero))); this.log.push(e); if (this.log.length > 3000) this.log.splice(0, 1000); return e; }
+  // A thing that finds a treasure every minute would push all that people build out of the news. The same player and the same thing are one line an hour, which is changed:
+  // how many it has found, and the last one. l: the lines so far; the line that took e in, or null. Whoever is looking hears every single one as before (ev)
+  static fold(l, e) {
+    const hunt = (x) => x.type === 'found' || x.type === 'won'; if (!hunt(e)) return null; let r = null; for (let i = l.length - 1; i >= 0 && !r; i--) { if (e.at - l[i].at >= 2 * 36e5) break; if (hunt(l[i]) && l[i].p === e.p && l[i].by === e.by && !l[i].hero === !e.hero) r = l[i]; }
+    if (!r || e.at - (r.from || r.at) >= 36e5) return null; const same = r.owner === e.owner && r.what === e.what, n = r.times || 1; r.from = r.from || r.at; r.at = e.at;
+    if (e.type === 'won' && (n > 1 || (same && r.type === 'found'))) { /* it brings home what it has found: that is no other treasure */ if (n === 1) { r.type = 'won'; r.coins = e.coins; delete r.x; delete r.z; } return r; }
+    Object.assign(r, { type: 'found', times: n + 1, owner: e.owner, what: e.what, coins: e.coins, x: e.x, z: e.z }); return r;
+  }
+  news(type, o) { const h = o.p && this.players.get(o.p), e = Object.assign({ at: this.now() }, this.ev(type, Object.assign({ news: 1 }, o), h && this.units.get(h.hero))), r = World.fold(this.log, e); if (r) { if (this.reline) this.reline(r); return e; } this.log.push(e); if (this.log.length > 3000) this.log.splice(0, 1000); return e; }
   // slip: these are words of an access (acts.js), and what lands in the box carries their number, so that they can be taken out of it again
   // A nick was changed: the news of before show the name of today. The number of the player stands in them for who did it; the others are only there by name. Returns the lines that are different now
   renamed(id, was, now) { const l = []; if (was !== now) for (const e of this.log) { const o = { who: e.who, by: e.by, owner: e.owner, to: e.to }; if (e.p === id) { if (e.hero && e.by === e.who) e.by = now; if (e.who !== undefined) e.who = now; } if (e.owner === was) e.owner = now; if (e.to === was) e.to = now; for (const k in o) if (o[k] !== e[k]) { l.push(e); break; } } return l; }
