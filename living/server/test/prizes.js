@@ -25,8 +25,8 @@ module.exports.pure = async (test) => {
   await test('fair: a field given back, its coins given away, and the giving back undone: no coins out of nothing', () => {
     const { Bin } = require('../bin.js'), { Acts } = require('../acts.js'); void Bin; void Acts; const { w, A } = world(), f = w.grow(A, { paid: 100 }); let made = 0;
     // what the undo does (acts.js, before): the field comes back, the coins of it go again, as far as they are there
-    for (let i = 0; i < 5; i++) { const g = A.fields[0], got = Math.floor(g.paid * L.FIELD.back), row = { id: g.id, no: g.no, plot: g.plot, paid: g.paid, at: g.at }; w.shed(A, g); A.coins = got; made += got; A.coins = 0; /* spent */ assert(w.regrow(A, row, -got)); made -= 0; }
-    assert(made <= 50, made + ' coins came out of nothing'); assert.equal(A.fields.length, 1); void f;
+    for (let i = 0; i < 5; i++) { const g = A.fields[0], got = Math.floor(g.paid * L.FIELD.back), row = { id: g.id, no: g.no, plot: g.plot, paid: g.paid, at: g.at }; w.shed(A, g); A.coins = got; made += got; A.coins = 0; /* spent */ assert.equal(w.regrow(A, row, -got), null, 'a field for no coins'); assert.equal(A.fields.length, 0); A.coins = got - 1; assert.equal(w.regrow(A, row, -got), null, 'one coin is missing'); assert.equal(A.coins, got - 1); A.coins = got + 3; const b = w.regrow(A, row, -got); assert(b && b.no === g.no && b.paid === 100); assert.equal(A.coins, 3); made -= got; }
+    assert.equal(made, 0, made + ' coins came out of nothing'); assert.equal(A.fields.length, 1); void f;
   });
 
   // ---------- one house ----------

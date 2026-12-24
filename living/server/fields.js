@@ -82,9 +82,9 @@ const Fields = {
     const f = { id: o.id || 'p' + this.nid++, no: o.no && !had.includes(o.no) ? o.no : no, plot: Number.isInteger(o.plot) ? o.plot : this.beside(p, o.way), paid: o.paid || 0, gift: o.gift || o.work ? 1 : undefined, work: o.work || undefined, at: o.at || this.now() }; if (f.plot < 0) return null;
     l.push(f); l.sort((a, b) => a.no - b.no); if (!this.till(p, f)) { p.fields = l.filter((e) => e !== f); return null; } this.touch(p); return f;
   },
-  // An undo gives back a field that was given up, and the coins of it (due, below zero) go again. Coins that are spent already lower the price that it counts for, so
-  // that going to and fro makes no coins. A field that nobody may have any more does not come
-  regrow(p, row, due) { const f = this.grow(p, Object.assign({}, row)); if (!f) return null; const was = p.coins; p.coins = Math.max(0, was + due); if (due < 0) f.paid = Math.max(0, f.paid - Math.ceil((p.coins - was - due) / F.back)); return f; },
+  // An undo gives back a field that was given up, and the coins of it (due, below zero) go again. When they are
+  // not all there any more it does not come back: a field that is paid for is there only for coins, whatever is given to and fro. Nor does one that nobody may have any more
+  regrow(p, row, due) { if (due < 0 && p.coins + due < 0) return null; const f = this.grow(p, Object.assign({}, row)); if (f) p.coins += due; return f; },
   // nothing stands there: no move of anybody. Things that only walk through do not count
   empty(f) { const r = this.regs.get(key(f.plot)); return !r || !(r.moves.length || (r.over && r.over.size)); },
   // the names of what stands there
