@@ -51,7 +51,11 @@ class Acts {
   // Which things carry the name of the player and are the work of the stranger: stands(m) for a move, lies(e) for an entry of the bin. Nothing of that is offered
   // as the own work. What the player brought back by hand is the player's from then on (entry.js, restore)
   theirs(p) {
-    const { bin } = this.E, bad = this.strange(p), out = new Set(this.E.A.hands(p.id, '').filter((a) => a.why === 'out').map((a) => a.id)); return { stands: (m) => m.p === p.id && out.has(m.by) && bad({ by: m.by, at: m.at }), lies: (e) => { if (!out.has(e.maker)) return false; const g = bin.get(p.id, e.n); return !!g && bad({ by: e.maker, at: g.row.at }); } };
+    const { bin } = this.E, bad = this.strange(p), out = new Set(this.E.A.hands(p.id, '').filter((a) => a.why === 'out').map((a) => a.id));
+    // A thing is there a few milliseconds before the diary writes it down, and the stranger's work begins with a line of the diary: so the time of that line counts. Without
+    // it (older than 30 days) the first thing of all would be the player's by these milliseconds
+    let made = null; const when = (ord, by, at) => { if (!made) { made = new Map(); for (const x of bin.events(p.id)) if ((x.why === 'made' || x.why === 'replaced') && !x.b) made.set(x.ord, (made.get(x.ord) || []).concat(x)); } const x = (made.get(ord) || []).find((y) => y.by === by && y.at >= at && y.at - at < 1e4); return x ? x.at : at + 2e3; };
+    return { stands: (m) => m.p === p.id && out.has(m.by) && bad({ by: m.by, at: when(m.ord, m.by, m.at) }), lies: (e) => { if (!out.has(e.maker)) return false; const g = bin.get(p.id, e.n); return !!g && bad({ by: e.maker, at: when(e.ord, e.maker, g.row.at) }); } };
   }
   // In the news of the others only the last state of a world that was put back and forth stands: the last line about the newest "take back" that still holds, or the
   // last line of all when none does. The older ones stay written down (old: 1), the owner reads all of them in "What changed"
@@ -94,7 +98,7 @@ class Acts {
     const k = bin.acted(p.id).filter((a) => a.why === 'wore' && a.was !== undefined), x = k.length > LOOKS ? k.find((a, i) => i && i < k.length - 1 && k[i - 1].by === a.by && !a.b) || k[0] : null; if (x) { delete x.was; bin.keepAct(p.id, x); } return r;
   }
   // f writes a note to the keepers, or changes one: whichever note is new or different afterwards was it
-  noted(p, by, f) { const was = new Map((p.ideas || []).map((i) => [i.n, JSON.stringify(i)])), key = (s) => { const i = s ? JSON.parse(s) : {}; return JSON.stringify([i.at, i.title, i.text]); }, r = f(); for (const i of p.ideas || []) { const old = was.get(i.n); if (key(old) !== JSON.stringify([i.at, i.title, i.text])) this.E.bin.act(p.id, { by, why: 'noted', no: i.n, name: i.title, kind: i.kind, text: String(i.text || '').slice(0, 300), old: old ? JSON.parse(old) : undefined }); } return r; }
+  noted(p, by, f) { const was = new Map((p.ideas || []).map((i) => [i.n, JSON.stringify(i)])), key = (s) => { const i = s ? JSON.parse(s) : {}; return JSON.stringify([i.at, i.title, i.text]); }, r = f(); for (const i of p.ideas || []) { const old = was.get(i.n); if (key(old) !== JSON.stringify([i.at, i.title, i.text])) this.E.bin.act(p.id, { by, why: 'noted', no: i.n, /* in the words of the person, if the AI sent them along */ name: i.said || i.title, kind: i.kind, text: String(i.text || '').slice(0, 300), old: old ? JSON.parse(old) : undefined }); } return r; }
 
   // ---------- back to a moment ----------
   // the last run of the changes that are meant; null when somebody else came after them, or there is none

@@ -68,7 +68,7 @@ class Fly {
     if (e[4] || !a) { P.mute = t + 500; if (!this.limit('flyjump', P.id, 40, 60)) P.mute = t + 5000; if (P.lap && e[4]) { const g = P.lap.gates[P.lap.i - 1]; if (!g || Math.hypot(b[0] - g.x, b[1] - g.y, b[2] - g.z) > 25) P.lap = null; } return; }
     const dt = ms - a.ms; if (!(dt > 0)) return; const far = Math.hypot(b[0] - a.at[0], b[1] - a.at[1], b[2] - a.at[2]);
     // nobody flies faster than a drone can, and the clock of the page does not run ahead of ours
-    if (dt > P.credit || far > FAST * dt / 1000 + 1.5) { P.lap = null; P.mute = t + 1500; return; } P.credit -= dt; if (dt > 1500) { P.lap = null; return; } if (t < P.mute && !P.lap) return; if (t >= P.mute) this.catch(P, a.at, b, got); this.gates(P, a, { ms, at: b });
+    if (dt > P.credit || far > FAST * dt / 1000 + 1.5) { P.lap = null; P.mute = t + 1500; return; } P.credit -= dt; /* a hole in the way ends the lap; who stood still over it, in a pause on a slow computer, left nothing out */ if (dt > 1500 && far > 1.5) { P.lap = null; return; } if (t < P.mute && !P.lap) return; if (t >= P.mute) this.catch(P, a.at, b, got); this.gates(P, a, { ms, at: b });
   }
   catch(P, a, b, got) {
     const x0 = Math.min(a[0], b[0]) - GRAB, x1 = Math.max(a[0], b[0]) + GRAB, z0 = Math.min(a[2], b[2]) - GRAB, z1 = Math.max(a[2], b[2]) + GRAB; if (x1 - x0 > 200 || z1 - z0 > 200) return;
@@ -105,10 +105,11 @@ class Fly {
   }
 
   // ---------- lists for the window before the flight ----------
-  list(x, z, me) {
+  // g: the code of the link that this page was opened with, so that it can say whether that friend is in the air
+  list(x, z, me, g) {
     const W = this.world(), t = this.now(); this.sweep(); if (!this.listed || t - this.listed.at > 4000) { const tr = []; for (const m of W.moves.values()) if (m.track) { const p = W.players.get(m.p), h = W.players.get(m.in || m.p), g = m.track.gates[0]; if (p && h) tr.push({ m: m.id, name: m.track.name, by: p.name, n: h.plot + 1, x: g.x, y: g.y, z: g.z, turn: g.turn, gates: m.track.gates.length, way: m.track.way, best: this.best(m.track.sig).slice(0, 3).map((e) => [e[1], e[2]]) }); }
       const top = [...this.sums].map(([p, s]) => [p, s[0] * VALUE[0] + s[1] * VALUE[1] + s[2] * VALUE[2]]).filter((e) => e[1] > 0 && W.players.has(e[0])).sort((a, b) => b[1] - a[1]).slice(0, TOP).map(([p, n]) => [W.players.get(p).name, n]); this.listed = { at: t, tr, top }; }
-    const far = (e) => Math.hypot(e.x - x, e.z - z); return { air: this.air(me ? { pid: me.id } : null), top: this.listed.top, tracks: [...this.listed.tr].sort((a, b) => far(a) - far(b)).slice(0, 30), sum: me && !me.guest ? this.sums.get(me.id) || [0, 0, 0] : undefined };
+    const far = (e) => Math.hypot(e.x - x, e.z - z); return { air: this.air(me || g ? { pid: me ? me.id : '', group: CODE.test(g || '') ? g : null } : null), top: this.listed.top, tracks: [...this.listed.tr].sort((a, b) => far(a) - far(b)).slice(0, 30), sum: me && !me.guest ? this.sums.get(me.id) || [0, 0, 0] : undefined };
   }
 }
 module.exports = { Fly, VALUE, BACK };
