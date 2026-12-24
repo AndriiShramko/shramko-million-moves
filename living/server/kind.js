@@ -13,6 +13,9 @@ const DEEDS = {
   paid: { rank: 4, did: (d) => `paid your person ${d.coins} coin${d.coins === 1 ? '' : 's'}`, thx: (d) => `the ${d.coins} coin${d.coins === 1 ? '' : 's'} they got from your person`, own: (d) => `the ${d.coins} coin${d.coins === 1 ? '' : 's'}` },
   carried: { rank: 3, did: (d) => `gave your person a ride on ${name(d.what)}`, thx: (d) => `the ride on ${name(d.what)}`, own: (d) => `the ride on ${name(d.what)}` },
   lent: { rank: 2, did: (d) => `liked ${name(d.what)} of your person so much that it stands in their own world now`, thx: (d) => `taking their ${name(d.what)} into the world of your person`, own: (d) => `giving ${name(d.what)} of your person a place in their own world too` },
+  answered: { rank: 6, did: (d) => `answered ${name(d.what)}, the case your person had found`, thx: (d) => `answering ${name(d.what)}, the case of your person`, own: (d) => `answering the case ${name(d.what)}` },
+  found: { rank: 2, did: (d) => `found ${name(d.what)}, the real problem your person worked on`, thx: (d) => `finding the real problem ${name(d.what)}`, own: (d) => `finding the real problem ${name(d.what)}` },
+  noted: { rank: 2, did: (d) => `wrote a note on ${name(d.what)}, the case your person had found`, thx: (d) => `the note on ${name(d.what)}, the case of your person`, own: (d) => `the note on the case ${name(d.what)}` },
   stay: { rank: 1, did: () => 'came to the world of your person and stayed there for a while', thx: () => 'coming to their world and staying a while', own: () => 'coming to the world of your person and staying a while' },
 };
 // what one can do with the same fire; one of them is said at a time
