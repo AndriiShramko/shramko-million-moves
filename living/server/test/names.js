@@ -37,7 +37,8 @@ module.exports.server = async (test) => {
       let nth = 0; const fresh = async () => { const ip = `127.1.${nth >> 7}.${(nth++ & 127) + 1}`, r = await call('/api/world/invite', {}, ip); let k = ''; try { k = JSON.parse(r.t).key; } catch (e) { void e; } assert(k, 'no key: ' + r.t.slice(0, 200)); await call(`/w/${k}/start`, {}, ip); return { k, ip }; };
       const one = await fresh(), words = new Set(MORE); for (const m of (await call(`/w/${one.k}/rules`, undefined, one.ip)).t.matchAll(/\/w\/[^/\s]+\/([a-z]+)/g)) words.add(m[1]); assert(words.size > 30);
       const body = (p) => `{"${p}":{"zz1":1},"id":"${p}","n":"${p}","k":"${p}","lang":"${p}","task":"${p}","problem":"${p}","step":"${p}","words":{"${p}":"x"},"text":"hello","to":"${p}","what":"${p}","kind":"${p}","title":"${p}","side":"${p}","view":"${p}"}`, bad = []; let n = 0;
-      const say = (k, t, p) => t.split(k).join('KEY').split(p).join('NAME').replace(/-?\d+(\.\d+)?/g, '#');
+      // who lives next door is chance: the plot of one of the two may lie beside the first inhabitants, so the names of the worlds around do not count
+      const say = (k, t, p) => t.split(k).join('KEY').split(p).join('NAME').replace(/(\bworld\d+ = )"[^"]*"/g, '$1"#"').replace(/-?\d+(\.\d+)?/g, '#');
       // what the same questions bring with one word in all their places
       const ask = async (W, p, o) => { const out = []; for (const [u, b, free] of W) { const r = await call(u.replace('KEY', o.k), b, o.ip); n++; out.push([u, r.s, free ? '' : say(o.k, r.t, p)]); if (r.s >= 500) bad.push(`${r.s} ${u}`); } return out; };
       const sets = [...words].map((w) => (p) => [[`/w/KEY/${w}/${p}`], [`/w/KEY/${w}/${p}/zz2`], [`/w/KEY/${w}/${p}/zz3`, body(p)], [`/w/KEY/${w}`, body(p)], [`/w/KEY/${w}/zz4/${p}`, body(p)], [`/w/KEY/${w}/${p}/no`, {}], [`/w/KEY/${w}/buy/${p}`, {}], [`/w/KEY/${w}?view=${p}&id=${p}&kind=${p}&lang=${p}`]].map(([u, b]) => [u, b, FREE.includes(w)]));
