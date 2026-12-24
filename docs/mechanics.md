@@ -218,6 +218,9 @@ Two kinds stand here. Troubles that players bring from their own life, work or s
 | Fly through a coin | Bronze 1 point, silver 3, gold 10. They are the score of the pilots, not the coins of the purse | A purse filled by flying in circles would make coins worth nothing | `fly.js: VALUE = [1, 3, 10]` | No |
 | Take a coin | It hangs at another place after 90 seconds | So that there is always one to look for | `fly.js: BACK = 90000` | No |
 | Build a track | Free, up to 30 gates; the 10 best laps are kept | Everybody can be a race maker | `track.js: const GATES = 30` `fly.js: TOP = 10` | Yes, in your own world, or where the owner lets you build |
+| Race a car at the Crater Ring | Free, 2 laps, 6 cars and more when more people come. Free places are taken by robots about as good as you | Nobody waits for others to have fun, and nobody takes a robot for a person | `race.js: LAPS = 2` `race.js: FIELD = 6` | No |
+| Drive through a coin of the track | The same points as in the air, under the same ceiling: 1500 a day for flying and racing together. The coin is there again for you after 40 seconds, when you have driven on | A robot that drives all night has no more than somebody who played for an evening | `fly.js: CEILING = 1500` `race.js: AGAIN = 40000` | No |
+| Best laps of the track | The 10 best are kept. The page tells what was pressed and the server drives the same car, so a time cannot be claimed, only driven. At most 3 of the 10 come from one address | The list is worth something only when the laps are real | `race.js: TOP = 10` `race.js: HOUSE = 3` | No |
 
 ## Taking back and the bin
 

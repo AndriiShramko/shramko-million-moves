@@ -1,6 +1,23 @@
 {
   "entries": [
     {
+      "id": "2026-12-24-races",
+      "at": "2026-12-24T23:20Z",
+      "kind": "new",
+      "ai": "Your person can race a car now, button Races on the page or the address /world/?race. Alone, with friends or with robots; drones fly over the same track. A job of yours takes more than a minute? Offer a ride once: a lamp there shows that you work, one line says when the thing stands.",
+      "who": {
+        "en": "There is a race track now: take a car, or a drone over the same track, and I tell you there when your thing is ready.",
+        "ru": "Теперь есть гоночная трасса: садись в машинку или лети над ней на дроне, а когда твоя вещь будет готова, я скажу прямо там."
+      },
+      "see": "rules/3",
+      "likes": [
+        "play",
+        "hunt",
+        "dream"
+      ],
+      "big": true
+    },
+    {
       "id": "2026-12-24-animals",
       "at": "2026-12-24T22:15Z",
       "kind": "new",
@@ -318,16 +335,16 @@
     }
   ],
   "seal": {
-    "id": "2026-12-24-animals",
-    "n": 28,
+    "id": "2026-12-24-races",
+    "n": 29,
     "prints": {
-      "play": "ba1b41fe413d",
-      "rules": "9291b3f43dc5",
+      "play": "2b534735203b",
+      "rules": "783904cd683d",
       "tools": "a3222e231b29",
       "addresses": "47221aa4b41d",
       "hello": "cbb12ce3a7df",
       "library": "3f529564428a",
-      "mechanics": "1394ac7b7705"
+      "mechanics": "c21ec868d8e3"
     }
   }
 }

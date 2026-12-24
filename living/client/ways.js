@@ -22,7 +22,10 @@
   }
 
   // W: kinds is { hare: {...}, ... }; land(i, j) says what is known of a plot: { free: nobody lives there, wild: outside the land, life: what the server found for a world, cuts }
-  function make(kinds, land) {
+  // On the race track of everybody (karting.js) no animal lives, no road leads through it, and what flies climbs over its bridges
+  const KART = typeof module === 'object' && module.exports ? require('./karting.js') : self.MMKarting, TRACK = { life: [], cuts: [], shut: 15 };
+  function make(kinds, known) {
+    const land = (i, j) => (KART.kept(i, j) ? TRACK : known(i, j));
     const names = Object.keys(kinds).sort(), at = (home) => names.filter((k) => kinds[k].home === home), GRASS = at('grass'), ROAD = at('road'), SKY = at('sky'), PLANES = SKY.filter((k) => kinds[k].way === 'line'), SAILS = SKY.filter((k) => kinds[k].way === 'circle');
     const pick = (l, r, where) => { let s = 0; for (const k of l) s += often(k, where); if (!(s > 0)) return ''; r *= s; for (const k of l) { r -= often(k, where); if (r < 0) return k; } return l[l.length - 1]; }, often = (k, where) => { const o = kinds[k].often; return typeof o === 'number' ? o : (o && o[where]) || 0; };
     const kept = new Map(), keep = (k, f) => { let v = kept.get(k); if (v === undefined) { if (kept.size > 6000) kept.clear(); kept.set(k, v = f()); } return v; };
@@ -100,9 +103,9 @@
     // planes fly high along lines from edge to edge, one behind the other; paragliders turn over one place, sink slowly and are lifted again
     const GAP = 96, SPACE = 300, AIR = 11.5; // all planes are equally fast, so that none flies into another one
     const line = (n, m) => { const kind = pick(PLANES, roll(n, m, 100), 'sky'); return kind ? { id: `p:${n}:${m}`, kind, n, m, dir: n % 2 ? -1 : 1 } : null; };
-    const fly = (c, t) => { const K = kinds[c.kind], x = c.dir * (AIR * t + roll(c.n, 3, 101) * SPACE) + c.m * SPACE, z = c.n * GAP + 40 + sin(x / 70 + c.n) * 9, dz = cos(x / 70 + c.n) * 9 / 70 * c.dir; return { x, z, y: K.high || 17, a: atan2(c.dir, dz), v: 1, d: AIR * t, air: 1, act: 'fly', q: t, roll: -sin(x / 70 + c.n) * .12 * c.dir }; };
+    const fly = (c, t) => { const K = kinds[c.kind], x = c.dir * (AIR * t + roll(c.n, 3, 101) * SPACE) + c.m * SPACE, z = c.n * GAP + 40 + sin(x / 70 + c.n) * 9, dz = cos(x / 70 + c.n) * 9 / 70 * c.dir; return { x, z, y: (K.high || 17) + KART.hill(x, z), a: atan2(c.dir, dz), v: 1, d: AIR * t, air: 1, act: 'fly', q: t, roll: -sin(x / 70 + c.n) * .12 * c.dir }; };
     const sail = (u, v) => (u < 0 || v < 0 || u * 96 >= SIDE * PLOT || v * 96 >= SIDE * PLOT ? null : keep('y' + u + ',' + v, () => { if (roll(u, v, 110) > .72) return null; const kind = pick(SAILS, roll(u, v, 111), 'sky'); return kind ? { id: `y:${u}:${v}`, kind, u, v, x: u * 96 + 22 + roll(u, v, 112) * 52, z: v * 96 + 22 + roll(u, v, 113) * 52, r: 9 + roll(u, v, 114) * 5, dir: roll(u, v, 115) > .5 ? 1 : -1, p: roll(u, v, 116) * 90 } : null; }));
-    const glide = (c, t) => { const K = kinds[c.kind], w = c.dir * K.speed / c.r, g = c.p + w * t, q = mod(t + c.p, 90), lo = 8, hi = K.high || 17, y = q < 62 ? mix(hi, lo, ease(q / 62)) : mix(lo, hi, ease((q - 62) / 28)); return { x: c.x + cos(g) * c.r + sin(t / 41 + c.p) * 8, z: c.z + sin(g) * c.r + cos(t / 53 + c.p) * 8, y, a: atan2(-sin(g) * c.dir, cos(g) * c.dir), v: 1, d: 0, air: 1, act: 'fly', q, roll: c.dir * .3 }; };
+    const glide = (c, t) => { const K = kinds[c.kind], w = c.dir * K.speed / c.r, g = c.p + w * t, q = mod(t + c.p, 90), lo = 8, hi = K.high || 17, y = q < 62 ? mix(hi, lo, ease(q / 62)) : mix(lo, hi, ease((q - 62) / 28)), x = c.x + cos(g) * c.r + sin(t / 41 + c.p) * 8, z = c.z + sin(g) * c.r + cos(t / 53 + c.p) * 8; return { x, z, y: y + KART.hill(x, z), a: atan2(-sin(g) * c.dir, cos(g) * c.dir), v: 1, d: 0, air: 1, act: 'fly', q, roll: c.dir * .3 }; };
 
     // ---------- all together ----------
     const MOVE = { a: (c, t) => (kinds[c.kind].way === 'flock' ? flock(c, t) : walk(c, t)), c: drive, p: fly, y: glide }, base = (c, t) => MOVE[c.id[0]](c, t);

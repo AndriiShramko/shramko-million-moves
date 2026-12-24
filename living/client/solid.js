@@ -2,6 +2,7 @@
 // The page and the server read the same file: the page flies among these boxes, the server puts coins where there is room and judges gates.
 (function (root) {
   'use strict';
+  const KART = typeof module === 'object' && module.exports ? require('./karting.js') : root.MMKarting; // the race track goes down into the earth
   const LH = 12, TAU = Math.PI * 2, CELL = 4, REACH = 4, TINY = .12, MANY = 60000, WIDE = 4096;
   const hash = (x, z) => { let h = (x * 374761393 + z * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   // two trees and a stone: the boxes of what grows on empty land
@@ -50,12 +51,12 @@
     static to(b, x, y, z) { const X = x - b.x, Z = z - b.z, lx = Math.abs(X * b.c - Z * b.s) - b.w, ly = Math.abs(y - b.y) - b.h, lz = Math.abs(X * b.s + Z * b.c) - b.d; const ax = lx > 0 ? lx : 0, ay = ly > 0 ? ly : 0, az = lz > 0 ? lz : 0; return ax || ay || az ? Math.sqrt(ax * ax + ay * ay + az * az) : Math.max(lx, ly, lz); }
     // the nearest of all, but no more than REACH; what it is stays in this.hit.b (null: the ground). What is in off does not count
     dist(x, y, z, off) {
-      let m = off && off.has(null) ? REACH : Math.min(REACH, y), at = null; const f = (l) => { for (const b of l) { if (off && off.has(b)) continue; const d = Space.to(b, x, y, z); if (d < m) { m = d; at = b; } } };
+      let m = off && off.has(null) ? REACH : Math.min(REACH, KART.inside(x, z) ? KART.earth(x, y, z) : y), at = null; const f = (l) => { for (const b of l) { if (off && off.has(b)) continue; const d = Space.to(b, x, y, z); if (d < m) { m = d; at = b; } } };
       const X = Math.floor(x / CELL), Y = Math.floor(y / CELL), Z = Math.floor(z / CELL); for (let j = Y - 1; j <= Y + 1; j++) for (let k = Z - 1; k <= Z + 1; k++) for (let i = X - 1; i <= X + 1; i++) { const l = this.cells.get(key(i, j, k)); if (l) f(l); } if (this.wide.size) f(this.wide); this.hit.b = at; return m;
     }
     // which way is out of the nearest box
     normal(x, y, z) {
-      const b = this.hit.b, n = this.hit; if (!b) { n.x = 0; n.y = 1; n.z = 0; return n; }
+      const b = this.hit.b, n = this.hit; if (!b) { if (KART.inside(x, z)) return KART.slope(x, y, z, n); n.x = 0; n.y = 1; n.z = 0; return n; }
       const X = x - b.x, Z = z - b.z, px = X * b.c - Z * b.s, py = y - b.y, pz = X * b.s + Z * b.c, lx = Math.abs(px) - b.w, ly = Math.abs(py) - b.h, lz = Math.abs(pz) - b.d, sg = (v) => (v < 0 ? -1 : 1); let nx = Math.max(lx, 0) * sg(px), ny = Math.max(ly, 0) * sg(py), nz = Math.max(lz, 0) * sg(pz), l = Math.hypot(nx, ny, nz);
       if (l < 1e-9) { nx = ny = nz = 0; if (lx >= ly && lx >= lz) nx = sg(px); else if (ly >= lz) ny = sg(py); else nz = sg(pz); l = 1; } nx /= l; ny /= l; nz /= l; n.x = nx * b.c + nz * b.s; n.y = ny; n.z = -nx * b.s + nz * b.c; return n;
     }

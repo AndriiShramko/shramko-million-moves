@@ -45,7 +45,7 @@ const Fields = {
   // where the next field lies: side by side with the land the player has, the one nearest to the home; only when no such plot is free, the nearest free one.
   // way ([0, -1] is the north): only on that side. The middle of the old village is for the villagers. -1: there is none
   beside(p, way) {
-    const own = this.lands(p), h = this.home(p), open = (x, z) => { if (x < 0 || z < 0 || x >= SIDE || z >= SIDE || (x >= 2 && x <= 3 && z >= 2 && z <= 3)) return false; const q = this.regs.get(z * SIDE + x); return !(q && q.owner) && !this.last(p, x, z); };
+    const own = this.lands(p), h = this.home(p), open = (x, z) => { if (x < 0 || z < 0 || x >= SIDE || z >= SIDE || (x >= 2 && x <= 3 && z >= 2 && z <= 3) || this.kept(x, z)) return false; const q = this.regs.get(z * SIDE + x); return !(q && q.owner) && !this.last(p, x, z); };
     let best = -1, bd = 1e9; const see = (x, z) => { if (!open(x, z)) return; const d = Math.hypot(x * L.PLOT + 16 - h[0], z * L.PLOT + 16 - h[1]), n = plotNo(x, z); if (d < bd || (d === bd && n < best)) { bd = d; best = n; } };
     for (const r of own) for (const [a, b] of way ? [way] : D4) see(r.px + a, r.pz + b); if (best >= 0 || way) return best;
     for (let k = 1; k < SIDE && best < 0; k++) for (const r of own) for (let a = -k; a <= k; a++) for (const [x, z] of [[r.px + a, r.pz - k], [r.px + a, r.pz + k], [r.px - k, r.pz + a], [r.px + k, r.pz + a]]) see(x, z); return best;
