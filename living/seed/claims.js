@@ -43,8 +43,8 @@
         think(me, w, mem) {
           const h = me.home, walk = [[h[0] - 9, h[1] + 6], [h[0] - 6, h[1] + 5.6], [h[0], h[1] + 5.6], [h[0] + 6, h[1] + 5.6], [h[0] + 12.8, h[1] + 2], [h[0] + 8, h[1] - 7.5], [h[0], h[1] - 7.5], [h[0] - 8, h[1] - 7.5], [h[0] - 12.8, h[1] + 2]];
           if (mem.i === undefined) mem.i = 0;
-          // a visitor is here: she comes to the middle of the front and waits there, so that whoever wants to help finds her
-          if (w.things.some((t) => t.person && t.in === me.owner)) { const at = [h[0] + 2, h[1] + 5.6]; return dist(me, at) < 1 ? { face: 'south' } : { go: at }; }
+          // a visitor is here: she takes the shorter way along her round (the belt stands in the middle) to the front and waits there, so that whoever wants to help finds her
+          if (w.things.some((t) => t.person && t.in === me.owner)) { mem.wait = 0; if (dist(me, walk[mem.i]) < 1) { if (mem.i === 2) return { face: 'south' }; mem.i = mem.i > 2 && mem.i < 7 ? mem.i - 1 : (mem.i + 1) % walk.length; } return { go: walk[mem.i], speed: 3 }; }
           if (dist(me, walk[mem.i]) < 1) { if (!mem.wait) mem.wait = w.t + (mem.i % 4 === 1 || mem.i === 6 ? 5 : 0); if (w.t >= mem.wait) { mem.i = (mem.i + 1) % walk.length; mem.wait = 0; } return Math.random() < .05 ? { say: pick(['An AI says... but does the data say so?', 'Where are the coordinates? I cannot open air.', 'True, false, or nobody knows. Nothing else.', 'Ink again. Always ink.', 'Solved long ago in an old paper, perhaps?']) } : {}; }
           return { go: walk[mem.i] };
         } },
