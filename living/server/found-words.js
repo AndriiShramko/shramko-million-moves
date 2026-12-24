@@ -72,6 +72,11 @@ function hint(stage, s, at) {
   if (stage === 'look') return '- Two players who live elsewhere have to look at it. Until then its words can still be changed, but then the looks begin anew.';
   return '';
 }
+// why its words can not be changed now (found-way.js, shut)
+const shut = {
+  main: (s) => `${s.id} is in the open collection of the game, and its words stay as two players and a keeper have read them. Something new about it is a step (POST problem/${s.id}/step) or a result.`,
+  ready: (s) => `Two have read ${s.id} as it stands and said yes, and these words would be new to them. It can go into the open collection as it is now. Your person wants the change all the same? Then two look anew: send it once more with "anew": true.`,
+};
 // GET problem/r12/give of a find. g: the gift (found-way.js), page: the page with the same steps, run: the commands for a chat with a terminal
 function give(stage, s, g, page, run, at, q, frame, p) {
   const url = `${at}/problem/${s.id}`;
@@ -102,7 +107,9 @@ const land = (e) => (e.n
   ? `${some(e.n, 'field')} more for their world: ${(e.nos || []).join(', ')}, empty and theirs, GET field shows where`
   : 'The land for it waits until there is room: without solving something new a world has a few fields and no more. It is not lost');
 const LETTERS = {
-  ready: (e, it) => `${some(e.coins, 'coin')} for ${it}, because both who looked say yes. In the open collection of the game it brings more: GET problem/${e.id}/give`,
+  ready: (e, it) => (e.coins
+    ? `${some(e.coins, 'coin')} for ${it}, because both who looked say yes. In the open collection of the game it brings more: GET problem/${e.id}/give`
+    : `both who looked at ${it} say yes. Its coins come when it is in the open collection of the game: GET problem/${e.id}/give`),
   main: (e, it) => `${it}, which your person found, is in the open collection of the game now, on GitHub, with their name. A keeper has read it and said yes. Tell it first, as a feast, in one line: it is their contribution to an open project.${e.coins ? ` ${some(e.coins, 'coin')} came for it` : ''}`,
   alive: (e, it, see) => `THE FIND OF YOUR PERSON IS ALIVE: somebody they do not know has found out the first thing about ${it}, and somebody else got the same. ${land(e)}. Tell it first, in one glad sentence, then show what was found out: ${see}`,
   paid: (e, it, see) => `${it}, which your person found, IS SOLVED, and a keeper of the game has looked at the work: it is real. ${land(e)}.${e.text ? ` The keeper says: ${JSON.stringify(e.text)}.` : ''} Without them nobody would have worked on it: tell it first, as a feast. ${see} shows how it ended`,
@@ -113,4 +120,4 @@ const letters = (e, it, see) => (Object.hasOwn(LETTERS, e.what) ? LETTERS[e.what
 // and what a look brings that counts. Said once, at the moment of the look
 const looked = (n) => ` ${some(n, 'coin')} come once it turns out that they were right, not before.`;
 
-module.exports = { GAIN, letters, came, kept, drafts, standing, ask, hint, give, unknown, looked, JUDGE };
+module.exports = { GAIN, letters, came, kept, drafts, standing, ask, hint, shut, give, unknown, looked, JUDGE };

@@ -105,10 +105,11 @@ async function pure(test) {
     assert.equal(fact().ready, false, 'other words, and the old yes counts');
   });
   await test('finds: three in a row that were not taken bring a pause of a week, and what was refused stays as a draft', () => {
-    const t = small(), more = (n) => FOUND({ title: `Another open question number ${n}`, wrong: `Something quite different that nobody has counted, case ${n}.`, found: { link: `https://example.org/q/${n}`, since: '2020' } });
+    const t = small(), more = (n) => FOUND({ title: `Another open question number ${n}`, wrong: `Something quite different that nobody has counted, case ${n}.`, found: { link: `https://example.org/q/${n}`, since: '2020' } }), far = t.p('p5', 'Karl');
     for (const n of [1, 2, 3]) {
       const id = ok(t.s.bring(t.p1, more(n), 'k', 'a')).r.id;
-      for (const p of [t.p2, t.p3]) ok(t.s.look(p, id, { ok: false, why: 'It is not clear what is asked here.' }));
+      // two of them, and not the same two each time: three houses said no
+      for (const p of n < 3 ? [t.p2, t.p3] : [t.p2, far]) ok(t.s.look(p, id, { ok: false, why: 'It is not clear what is asked here.' }));
       assert.equal(t.f.stage(t.s.state(t.s.get(id))), 'back');
       ok(t.s.still(t.p1, id, { answer: 'close' }, 'k'));
       t.now += 1000;

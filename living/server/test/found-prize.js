@@ -269,6 +269,7 @@ async function pure(test) {
     const o = { id: 'r7', title: 'A river' };
     for (const [what, more, said] of [
       ['ready', { coins: 3 }, /3 coins.*GET problem\/r7\/give/],
+      ['ready', {}, /say yes.*coins come when.*GET problem\/r7\/give/],
       ['main', { coins: 7 }, /open collection.*7 coins/],
       ['main', {}, /open collection/],
       ['eyes', { coins: 3 }, /right: 3 coins/],

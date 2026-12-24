@@ -17,7 +17,7 @@ const L = {
   PRIZE: { near: .9999, known: 4, helped: 3, early: 1, better: 8, years: 16, science: 32, middle: 8, big: 16, steps: 3,
     // a problem that somebody found (found-prize.js): coins when two say yes and in all when it is taken in, coins for a look that was right and how many of them a day,
     // how many finds bring a field because somebody answered, and the fields when it is solved: a small or middle one, and a big or new one
-    find: { ready: 3, coins: 10, look: 3, looks: 5, alive: 3, field: 2, big: 4 },
+    find: { ready: 3, coins: 10, look: 3, looks: 5, trust: 5, alive: 3, field: 2, big: 4 },
     plain: 7 }, // so many fields at most without anything new: bought ones, gifts and easy ones together
   MAX_THINGS: 600000, MAX_PER_PLAYER: 2000, MAX_ALIVE: 150, KINDS: 40, COUNT: 200, BUILDS: 120, BOXES: 300, CODE: 60000,
 };

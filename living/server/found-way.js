@@ -9,12 +9,13 @@
 const fs = require('fs'), path = require('path');
 const F = require('./found-file.js');
 const { REPO } = require('./library.js');
-const { hint } = require('./found-words.js');
+const { hint, shut } = require('./found-words.js');
 
 const DAY = 864e5;
 const WAIT = 2; // so many of one player wait for a look at a time
 const ROW = 3; // so many refused one after the other, and there is a pause
 const PAUSE = 7 * DAY;
+const HOUSES = 3; // so many houses have to have said no
 const DRAFTS = 5;
 const DRAFT = 8000; // letters of one draft
 const MANY = 5000; // files that are read from the main line at most
@@ -62,12 +63,13 @@ class FoundWay {
     if (s.state === 'new' || s.state === 'sleeping') return 'look';
     return s.state === 'back' ? 'back' : 'over';
   }
-  // its words are in the main line: then they stay, so that nothing is changed behind the back of those who said yes. The words in another
-  // language are no change. Gives the reason, or ''
+  // nothing is changed behind the back of those who said yes. Its words are in the main line: then they stay, in every language. Two have said
+  // yes: another language or the own sentence is new to them, so the finder says first that the looks may begin anew. Gives the reason, or ''
   shut(s, o) {
-    const only = Object.keys(o || {}).every((k) => k === 'words');
-    if (only || this.stage(s) !== 'main') return '';
-    return `${s.id} is in the open collection of the game, and its words stay as two players and a keeper have read them. Something new about it is a step (POST problem/${s.id}/step) or a result.`;
+    const at = this.stage(s), sent = Object.keys(o || {}).filter((k) => k !== 'anew');
+    if (at === 'main') return shut.main(s);
+    const extra = sent.length > 0 && sent.every((k) => k === 'words' || k === 'own');
+    return at === 'ready' && extra && o.anew !== true ? shut.ready(s) : '';
   }
   hint(s, at) { return hint(this.stage(s), s, at); }
   // was this look one that the find waited for? a: what Problems.look gave
@@ -90,24 +92,50 @@ class FoundWay {
     if (back) out.push('the finder has looked at a find of theirs too');
     if (yes.some((e) => !e.why)) out.push('a yes came without a word');
     if (l.length && !l[0].ok) out.push('the last one of this finder was not taken');
+    if (s.told.length) out.push(`${says(s.told.length)} it is solved already, on ${[...new Set(s.told.map((e) => e.link.host))].join(' and ')}`);
+    if (s.nays.length) out.push(`${says(s.nays.length)} no: ${this.clean(s.why).slice(0, SAID)}`);
+    const pairs = this.pairs(s, yes);
+    if (pairs > 1) out.push(`the same two said yes together to ${pairs} finds`);
     return out;
+  }
+  // to how many finds of this player the same two (or more) said yes together, this one counted
+  pairs(s, yes) {
+    const P = this.P(), who = yes.map((e) => e.p);
+    if (who.length < 2) return 0;
+    return [...(P.of.get(s.finder) || [])].filter((id) => {
+      const t = P.state(P.all.get(id));
+      return t.card && t.card.found && t.finder === s.finder && who.filter((p) => t.ayes.some((e) => e.p === p)).length > 1;
+    }).length;
   }
 
   // ---------- how many at a time ----------
-  // every find of this player that others judged, the last word first: { at, ok }. Also those that were taken back afterwards
+  // every find of this player that others judged, the last word first: { r, at, ok }. Also those that were taken back afterwards
   verdicts(pid) {
     const P = this.P(), out = [];
     for (const id of P.of.get(pid) || []) {
       const r = P.all.get(id), e = r.ev.find((x) => x.k === 'brought');
       if (!e || e.p !== pid || !e.card.found || !(r.yes || r.no)) continue;
-      out.push({ at: Math.max(r.yes || 0, r.no || 0), ok: (r.yes || 0) >= (r.no || 0) });
+      out.push({ r, at: Math.max(r.yes || 0, r.no || 0), ok: (r.yes || 0) >= (r.no || 0) });
     }
     return out.sort((a, b) => b.at - a.at);
   }
+  // was it a keeper who sent them back, or at least three houses? Two people who say no to everything hold up nobody
+  fair(row) {
+    const P = this.P(), hand = this.hand(), who = [];
+    for (const { r } of row) {
+      if ((P.keep[r.id] || {}).do === 'back') return true;
+      for (const e of r.ev) {
+        if (!(r.noes || []).includes(e.n)) continue;
+        if (hand.has(e.p)) return true;
+        if (!who.some((p) => P.near(p, e.p))) who.push(e.p);
+      }
+    }
+    return who.length >= HOUSES;
+  }
   // until when this player rests from finding: three in a row were not taken. 0: no pause
   rests(pid) {
-    const l = this.verdicts(pid), row = l.findIndex((v) => v.ok);
-    if ((row < 0 ? l.length : row) < ROW) return 0;
+    const l = this.verdicts(pid), good = l.findIndex((v) => v.ok), row = good < 0 ? l : l.slice(0, good);
+    if (row.length < ROW || !this.fair(row)) return 0;
     const till = l[0].at + PAUSE;
     return till > this.now() ? till : 0;
   }
@@ -133,8 +161,8 @@ class FoundWay {
     if (r.word === word || (!word && !r.word)) return;
     r.word = word;
     if (word) r[word] = this.now();
-    // whose no it was: they hear it when the finder mends the words (found-prize.js)
-    if (word === 'no') r.nays = [...new Set([...(r.nays || []), ...s.nays.map((e) => e.n)])];
+    // whose no it was: they hear it when the finder mends the words (found-prize.js), and do not send it back alone once more (votes.js)
+    if (word === 'no') r.noes = [...new Set([...(r.noes || []), ...s.nays.map((e) => e.n)])];
     this.P().save(r);
   }
 
@@ -226,6 +254,7 @@ class FoundWay {
     if (this.prize) this.prize.sweep();
   }
 }
+const says = (n) => (n === 1 ? '1 who looked says' : `${n} who looked say`);
 // two drafts of the same thing: the same page or the same title
 const key = (c) => [String((c.found || {}).link || c.found || ''), String(c.title || '').toLowerCase().trim()];
 const same = (a, b) => { const x = key(a), y = key(b); return (!!x[0] && x[0] === y[0]) || (!!x[1] && x[1] === y[1]); };

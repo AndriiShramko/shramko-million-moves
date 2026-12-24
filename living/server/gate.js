@@ -25,11 +25,31 @@ function place(u) {
 }
 const STOP = new Set('about after again also because been before being between both could does each from have here into more most much nobody only other over same some such than that their them then there these they this those very what when where which while whose will with without would your'.split(' '));
 const bag = (s) => new Set((String(s || '').toLowerCase().match(/[\p{L}\d]{4,}/gu) || []).filter((w) => !STOP.has(w)));
-// is this the same problem as one of the list? One page can hold a hundred questions, so the page alone does not say it: a third of the words has to be the same too
+const plain = (s) => String(s || '').toLowerCase().replace(/[^\p{L}\d]+/gu, ' ').trim();
+const numbers = (s) => (String(s || '').match(/\d+/g) || []).sort().join(' ');
+const bare = (u) => place(u).split('?')[0];
+const asked = (u) => new Map([...new URL(String(u).trim()).searchParams].filter(([k]) => !LOOSE.test(k)));
+// two addresses of one page: the same path, and nothing that both ask for with another answer (list?id=5 and list?id=6 are two pages)
+function near(u, v) {
+  if (!bare(u) || bare(u) !== bare(v)) return false;
+  const b = asked(v);
+  return [...asked(u)].every(([k, x]) => !b.has(k) || b.get(k) === x);
+}
+// is this the same problem as one of the list? One page can hold a hundred questions, so the page alone does not say it: a third of the words has to
+// be the same too, two thirds when only one of the addresses goes on (?page=2), and four fifths when it is said to stand at another place
 // one: { title, what, from: [addresses] }, list: the same with ref. Gives the one of the list or null
 function twin(one, list) {
-  const a = bag(`${one.title} ${one.what}`), at = new Set((one.from || []).map(place).filter(Boolean)), name = String(one.title || '').toLowerCase().replace(/[^\p{L}\d]+/gu, ' ').trim();
-  for (const o of list) { if (name && String(o.title || '').toLowerCase().replace(/[^\p{L}\d]+/gu, ' ').trim() === name) return o; if (!(o.from || []).some((u) => at.has(place(u)))) continue; const b = bag(`${o.title} ${o.what}`); let n = 0; for (const w of b) if (a.has(w)) n++; if (n >= 3 && n * 3 >= Math.min(a.size, b.size)) return o; } return null;
+  const a = bag(`${one.title} ${one.what}`), at = one.from || [];
+  const same = (o) => {
+    if (plain(one.title) && plain(one.title) === plain(o.title)) return true;
+    const b = bag(`${o.title} ${o.what}`), least = Math.min(a.size, b.size), n = [...b].filter((w) => a.has(w)).length, from = o.from || [];
+    if (n < 3) return false;
+    if (at.some((u) => place(u) && from.some((v) => place(v) === place(u)))) return n * 3 >= least;
+    if (at.some((u) => from.some((v) => near(u, v)))) return n * 3 >= least * 2;
+    // "a row of 5" and "a row of 6" are two questions with the same words
+    return least >= 8 && n * 5 >= least * 4 && numbers(one.title) === numbers(o.title);
+  };
+  return list.find(same) || null;
 }
 
 // ---------- since when it is open ----------
