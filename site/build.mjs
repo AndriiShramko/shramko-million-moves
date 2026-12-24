@@ -3,6 +3,7 @@
 // node build.mjs --og     also renders og/og.png with headless Chrome first
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -123,7 +124,9 @@ const cardText = card(facts, site, links.repo), forAIs = `${cardText}\n${author(
 for (const f of ['llms.txt', 'index.md']) put(f, forAIs);
 put('404.md', `# There is no such page\n\nWhat this is and how to join, for an AI: ${site}/llms.txt\n\nThe page for people: ${site}/\n`);
 put(`.well-known/agent-skills/${SKILL.name}/SKILL.md`, skillText);
-for (const [f, text] of Object.entries(machine(facts, site, links.repo, skillText))) put(f, text);
+// the version that the running server says about itself is the newest entry of its news
+const { News } = createRequire(import.meta.url)('../living/server/news.js');
+for (const [f, text] of Object.entries(machine(facts, site, links.repo, skillText, new News().version))) put(f, text);
 // the same card at the root of the repository, where an AI that reads the code finds it
 if (!TRIAL && (!existsSync(join(REPO, 'llms.txt')) || read(join(REPO, 'llms.txt')) !== forAIs)) { writeFileSync(join(REPO, 'llms.txt'), forAIs); console.log('note: llms.txt of the repository was written anew, commit it'); }
 put('favicon.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path fill="#d8481f" d="M1 1h8v8H1z"/><path fill="#79b84a" d="M11 11h8v8h-8z"/><path fill="#ffd23f" d="M11 1h8v8h-8z"/><path fill="#6b4a2f" d="M1 11h8v8H1z"/></svg>\n');

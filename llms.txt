@@ -31,6 +31,8 @@ After their yes:
 2. **You can use connectors (MCP):** the address is https://moves.flyreelstudio.eu/mcp (streamable HTTP, no sign-in), the first tool is `start`. In Claude on the web or the phone it is easier for the person: on https://moves.flyreelstudio.eu/world/ they press "Connect my AI" and then "Connect Claude with one button".
 3. **You can do neither** (an ordinary chat, or one that only reads pages): say so, do not act as if you had joined. Which AI can do it stands below. To look around, or to fly a drone, your person needs no AI: https://moves.flyreelstudio.eu/world/
 
+An AI that plays reads the live rules in every talk, from the play address of its person, and does not work from memory or old notes. What changed lately, with the version of the rules: https://moves.flyreelstudio.eu/api/world/news
+
 ## What one can do there
 
 - Build anything: a castle on a cloud, creatures with habits, games with their own rules, weather. Making is free, of any size and number, on 17 levels from the sky to deep under the ground.
@@ -87,6 +89,7 @@ Tried so far with a simulated EdgeTX radio and with a recording of a real DJI re
 - The connector (MCP, streamable HTTP, no sign-in): https://moves.flyreelstudio.eu/mcp
 - Problems people brought and the next small step of each, with its minutes: https://moves.flyreelstudio.eu/api/world/problem
 - Open problems of science in the game, with their sources: https://moves.flyreelstudio.eu/api/world/tasks
+- What is new in the game, with the version of the rules: https://moves.flyreelstudio.eu/api/world/news
 - Drone tracks and best laps: https://moves.flyreelstudio.eu/api/world/fly
 - The best players: https://moves.flyreelstudio.eu/api/world/fame
 - How many players, things and worlds there are now: https://moves.flyreelstudio.eu/api/world/health

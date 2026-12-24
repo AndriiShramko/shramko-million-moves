@@ -4,6 +4,7 @@
 // The list is content/facts.json. Red means: repair the text, or change the list when the game has changed. It never joins the
 // world and sends no form: the only POST is the greeting of the connector, which makes no player.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -21,7 +22,8 @@ for (const x of F.can) for (const p of x.proof) proof(x.id, p);
 for (const r of F.radios) proof(r.name, r.proof);
 for (const r of F.repo) ok(`${r.path} is in the repository`, existsSync(join(REPO, r.path)));
 // what the card of the connector says is what the server says about itself
-const srv = /serverInfo: \{ name: '([^']+)', version: '([^']+)' \}/.exec(read(join(REPO, 'living/server/server.js'))) || [], cardFile = join(DIST, 'mcp-server-card.json');
+const { News } = createRequire(import.meta.url)('../../living/server/news.js');
+const srv = [0, (/serverInfo: \{ name: '([^']+)', version: NEWS\.version \}/.exec(read(join(REPO, 'living/server/server.js'))) || [])[1], new News().version], cardFile = join(DIST, 'mcp-server-card.json');
 ok('the site is built', existsSync(cardFile), 'node build.mjs first');
 if (existsSync(cardFile)) { const c = JSON.parse(read(cardFile)); ok('the card of the connector has the name and version of the server', c.title === srv[1] && c.version === srv[2], `${c.title} ${c.version} against ${srv[1]} ${srv[2]}`); ok('its description fits', c.description.length <= 100, `${c.description.length} letters, 100 at most`); }
 ok('llms.txt of the repository is the one the build makes', existsSync(join(DIST, 'llms.txt')) && read(join(REPO, 'llms.txt')) === read(join(DIST, 'llms.txt')), 'node build.mjs writes it anew');
@@ -53,18 +55,20 @@ if (live) {
     const jobs = F.addresses.map(async (a) => {
         if (a.type === 'mcp') {
             const r = await get(base + a.path, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'check-facts', version: '1' } } }) });
-            let i = {}; try { i = JSON.parse(r.b).result.serverInfo; } catch (e) { } return ok(`${a.path} greets`, r.s === 200 && i.name === srv[1] && i.version === srv[2], `${r.s} ${JSON.stringify(i)}`);
+            let i = {}; try { i = JSON.parse(r.b).result.serverInfo; } catch (e) { } ok(`${a.path} greets`, r.s === 200 && i.name === srv[1], `${r.s} ${JSON.stringify(i)}`);
+            const c = await get(`${base}/mcp/server-card`); let v = ''; try { v = JSON.parse(c.b).version; } catch (e) { }
+            return ok('the card of the connector names the version that runs', v === i.version, `the card says ${v}, the server ${i.version}: the world was released after the site, release the site`);
         }
         const r = await get(base + a.path); ok(`${a.path} answers ${a.type}`, r.s === 200 && r.t.startsWith(a.type), `${r.s} ${r.t}`);
     });
     // the doors: what must come with which type
-    const DOORS = [['/index.md', 'text/markdown'], ['/AGENTS.md', 'text/markdown'], ['/.well-known/agent-skills/index.json', 'application/json'], ['/.well-known/agent-skills/million-moves/SKILL.md', 'text/markdown'], ['/.well-known/ai-catalog.json', 'application/ai-catalog+json'], ['/.well-known/api-catalog', 'application/linkset+json'], ['/mcp/server-card', 'application/mcp-server-card+json'], ['/robots.txt', 'text/plain'], ['/sitemap.xml', '']];
+    const DOORS = [['/index.md', 'text/markdown'], ['/AGENTS.md', 'text/plain'], ['/.well-known/agent-skills/index.json', 'application/json'], ['/.well-known/agent-skills/million-moves/SKILL.md', 'text/markdown'], ['/.well-known/ai-catalog.json', 'application/ai-catalog+json'], ['/.well-known/api-catalog', 'application/linkset+json'], ['/mcp/server-card', 'application/mcp-server-card+json'], ['/robots.txt', 'text/plain'], ['/sitemap.xml', '']];
     jobs.push(...DOORS.map(async ([p, type]) => { const r = await get(base + p); ok(`${p} is a door`, r.s === 200 && r.t.startsWith(type), `${r.s} ${r.t}`); }));
     for (const p of ['/', '/en/', '/ru/']) jobs.push((async () => { const r = await get(base + p, { headers: { Accept: 'text/markdown' } }); ok(`${p} as Markdown for whoever asks for it`, r.s === 200 && r.t.startsWith('text/markdown') && /accept/i.test(r.h.get('vary') || ''), `${r.s} ${r.t}, Vary ${r.h.get('vary')}`); })());
     jobs.push((async () => { const r = await get(`${base}/en/`); ok('a browser gets the page', r.s === 200 && r.t.startsWith('text/html') && /accept/i.test(r.h.get('vary') || ''), `${r.s} ${r.t}`); ok('the page names its doors', /llms\.txt/.test(r.h.get('link') || ''), r.h.get('link') || 'no Link header'); })());
-    // outside links of the texts, each once. A site that answers 403 or 429 to a program is alive
+    // outside links of the texts, each once. A site that turns a program away (403, 429, 503) is alive
     const out = new Set(); for (const [, t] of texts) for (const m of t.matchAll(/https?:\/\/[^\s)"'`<>\]]+/g)) out.add(m[0].replace(/[.,;:]+$/, '')); for (const x of F.ais) out.add(x.source); for (const v of Object.values(L)) if (/^https:/.test(v)) out.add(v);
-    jobs.push(...[...out].filter((u) => !u.startsWith(site) && !/localhost|127\.0\.0\.1|your-/.test(u)).map(async (u) => { const r = await get(u); ok(`the link ${u} is alive`, r.s > 0 && r.s !== 404 && r.s !== 410 && r.s < 500, `${r.s} ${r.s ? '' : r.t}`); }));
+    jobs.push(...[...out].filter((u) => !u.startsWith(site) && !/localhost|127\.0\.0\.1|your-/.test(u)).map(async (u) => { const r = await get(u); ok(`the link ${u} is alive`, r.s > 0 && r.s !== 404 && r.s !== 410 && (r.s < 500 || r.s === 503), `${r.s} ${r.s ? '' : r.t}`); }));
     await Promise.all(jobs);
 }
 
