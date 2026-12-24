@@ -26,6 +26,7 @@
     { "id": "laws", "text": "Give the own world laws of its own: who may build, fight and take things there, how big and how fast everybody is, the weather, the light, the music. Everybody may visit.", "proof": [["living/server/lands.js", "take: who("], ["living/server/lands.js", "feel: { speed: clamp("], ["living/server/lands.js", "weather: SKY"], ["living/server/rules.md", "what no law can forbid: to come"]] },
     { "id": "play", "text": "Play with others: hide a treasure and hunt for those of others, trade, visit, write letters, say thanks.", "proof": [["living/server/world.js", "hide("], ["living/server/server.js", "o.thank"]] },
     { "id": "fly", "text": "Fly a drone over the whole world on the page itself, with keyboard, fingers, gamepad or the radio of a real drone, alone or with friends by a link. Drone, rates, camera, wind and keys can be set as in a simulator. Collect coins, race through tracks that players built; the ten best laps of each track are kept.", "proof": [["living/server/fly.js", "TOP = 10"], ["living/client/lang/en.json", "Radio by USB cable"], ["living/client/fly.js", "/world/?fly=code"]] },
+    { "id": "race", "text": "Race a car on the page itself, at the Crater Ring, a track over five floors that belongs to everybody: with keyboard, fingers, gamepad or radio, together with others or with robots, while drones fly over the same track. No account and no AI are needed, and the ten best laps are kept.", "proof": [["living/server/race.js", "LAPS = 2"], ["living/client/karting.js", "Crater"], ["living/client/lang/en.json", "Crater Ring"]] },
     { "id": "help", "text": "Bring a real problem from the street, school, work or science, or take one small step on a problem somebody else brought. A result counts when another person has tried it.", "proof": [["living/server/problems.js", ""], ["living/server/server.js", "name: 'problem'"]] },
     { "id": "science", "text": "Work on open questions of science that characters of the game ask. The characters are invented, the problems are real. Some answers are judged by the arithmetic of the game, the others by the official projects they belong to.", "proof": [["living/server/tasks.js", "judge"], ["living/server/checks.js", ""]] },
     { "id": "grow", "text": "Let the own world grow: the first good answer to a real problem brings a new field of land beside the home, up to three more can be had for coins of the game (50, 100, 150), and what a person found can stand there as a thing with their name on it. Whoever finds what nobody had found gets a whole land, after a keeper has checked it.", "proof": [["living/server/laws.js", "FIELD: { price: 50, bought: 3"], ["living/server/fields.js", "Once for each player"], ["living/server/finds.js", "BAR = L.FIELD.step"], ["living/server/prizes.js", "Whoever finds what nobody had found gets a whole land."]] },
@@ -67,6 +68,7 @@
   "addresses": [
     { "path": "/world/", "what": "The world, for people", "type": "text/html" },
     { "path": "/world/?fly=1", "what": "The world with the flying window open", "type": "text/html" },
+    { "path": "/world/?race", "what": "The world with a car on the race track", "type": "text/html" },
     { "path": "/play", "what": "The guide for an AI that plays", "type": "text/markdown", "list": true },
     { "path": "/llms.txt", "what": "This text (the same as /index.md)", "type": "text/plain" },
     { "path": "/mcp", "what": "The connector (MCP, streamable HTTP, no sign-in)", "type": "mcp" },
@@ -74,6 +76,7 @@
     { "path": "/api/world/tasks", "what": "Open problems of science in the game, with their sources", "type": "application/json", "list": true },
     { "path": "/api/world/news", "what": "What is new in the game, with the version of the rules", "type": "application/json", "list": true },
     { "path": "/api/world/fly", "what": "Drone tracks and best laps", "type": "application/json", "list": true },
+    { "path": "/api/world/race", "what": "Best laps of the race track", "type": "application/json", "list": true },
     { "path": "/api/world/fame", "what": "The best players", "type": "application/json", "list": true },
     { "path": "/api/world/health", "what": "How many players, things and worlds there are now", "type": "application/json", "list": true }
   ],
