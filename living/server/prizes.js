@@ -7,13 +7,15 @@
 // keeper of the game has looked: is it right by a second program, and was it published before? The keeper writes that by hand into prizes.json in the data folder:
 //   { "p12/labs303": { "do": "pay" | "no", "class": 2, "why": "one friendly sentence", "at": "2026-12-24" } }      class: only when it is another one than tasks.js says
 // Who waits stands in prizes-waiting.json beside it, the answers themselves in records.jsonl and candidates.jsonl.
-// TOGETHER, 4 or 12 fields for all who helped with a problem of a player, when a keeper has written its class into problems.json:
+// TOGETHER, 4 or 12 fields for all who helped with a problem of a player. Before it is solved a keeper says in problems.json what it is worth, and everybody reads it:
 //   { "r12": { "do": "class", "class": "middle" | "big", "why": "" } }
+// That brings nothing yet. When it is solved it stands in prizes-waiting.json with all that a keeper needs to see whether the work is real, and only a word written AFTER that counts:
+//   { "r12": { "do": "pay", "class": "big", "not": ["p5"], "why": "" } }      not: whom to leave out        { "r12": { "do": "nopay", "why": "one friendly sentence" } }
 //
 // ON THE DISK everything stands with the player: p.won = { four, folk, labs303: { c, n, got, wait, ok, early, seen }, r12: { n, got, all } }. n: the fields that are due, got: those that were
 // given. An older server keeps it and does nothing with it; a field from work is a gift for it.
 'use strict';
-const fs = require('fs'), path = require('path'), { L, text } = require('./laws.js'), R = L.PRIZE, LAND = [0, R.better, R.years, R.science], TEAM = { middle: R.middle, big: R.big };
+const fs = require('fs'), path = require('path'), { L, text } = require('./laws.js'), { spoken } = require('./problems.js'), R = L.PRIZE, LAND = [0, R.better, R.years, R.science], TEAM = { middle: R.middle, big: R.big };
 // what everybody reads about it, the same everywhere: the page of the land, the rules, the card of the own world (w_rule in client/lang)
 const SAY = 'Your world grows from work on real problems. Known answers and coins bring a few fields. Whoever finds what nobody had found gets a whole land.';
 const some = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, IF = 'if it is better than all known ones';
@@ -34,7 +36,7 @@ const shares = (l, n) => { const first = l.find((e) => e[2]), rest = l.filter((e
 
 class Prizes {
   // o: { W(), TASKS, tasks(), finds(), P() the problems of people, near(a, b) one person or one house, mark(p), told(p, f, quiet) what the chat hears about a field, dir, build(c) puts up a stone }
-  constructor(o) { Object.assign(this, o); this.seen = ''; this.said = ''; this.built = new Map(); /* the stones in the village: whose, and with which name */ }
+  constructor(o) { Object.assign(this, o); this.seen = ''; this.said = ''; this.told1 = new Set(); /* the keys that the log has named */ this.built = new Map(); /* the stones in the village: whose, and with which name */ }
   won(p) { return p.won || (p.won = {}); }
   person(p) { return p && !p.guest && !p.npc; }
   // ---------- the fields that are due ----------
@@ -84,7 +86,7 @@ class Prizes {
   stones() { if (this.build) for (const p of this.W().players.values()) for (const [k, e] of Object.entries(p.won || {})) if (e.c === 3 && e.ok === 'pay') { const [id, size] = this.split(k); if (id) this.stone(p, k, e, `${this.TASKS[id].title} (${size})`); } }
   // who waits for a keeper, the oldest first
   waiting() { const out = []; for (const p of this.W().players.values()) for (const [k, e] of Object.entries(p.won || {})) if (e.wait) out.push({ key: `${p.id}/${k}`, who: p.name, class: e.c, score: e.score, since: new Date(e.last || e.at).toISOString() }); return out.sort((a, b) => (a.since < b.since ? -1 : 1)); }
-  list() { const l = this.waiting(), s = JSON.stringify(l, null, 1); if (s === this.said) return; const more = l.length && this.said !== s; this.said = s; if (more) console.log('PRIZE WAITS FOR A KEEPER', l.map((e) => e.key).join(', ')); if (this.dir) try { fs.writeFileSync(path.join(this.dir, 'prizes-waiting.json'), s + '\n'); } catch (e) { console.log('prizes-waiting', e.message); } }
+  list() { const l = [...this.waiting(), ...this.open()], s = JSON.stringify(l, null, 1); if (s === this.said) return; const more = l.some((e) => !this.told1.has(e.key)); this.said = s; this.told1 = new Set(l.map((e) => e.key)); if (more) console.log('PRIZE WAITS FOR A KEEPER', l.map((e) => e.key).join(', ')); if (this.dir) try { fs.writeFileSync(path.join(this.dir, 'prizes-waiting.json'), s + '\n'); } catch (e) { console.log('prizes-waiting', e.message); } }
   // ---------- a problem of a player that a keeper called middle or big ----------
   size(r) { const K = (this.P() && this.P().keep[r.id]) || {}; return Object.prototype.hasOwnProperty.call(TEAM, K.class) ? TEAM[K.class] : 0; }
   // who helped, as shares() reads it: first the one whose result solved it, then the others by the DIFFERENT steps where a result of theirs held. "It does not work" is
@@ -96,15 +98,37 @@ class Prizes {
       let h = houses.find((e) => [...e.p].some((q) => this.near(q, x.p))); if (!h) houses.push(h = { p: new Set(), s: new Set() }); h.p.add(x.p); if (h.s.has(x.s) || h.s.size >= R.steps) continue; h.s.add(x.s); w.set(x.p, (w.get(x.p) || 0) + 1);
     } return [...(first ? [[first, 0, 1]] : []), ...w];
   }
-  // the shares stand from the first time on; a keeper who calls the problem bigger later brings only the difference
+  // The word about the land of a solved problem: 'pay', 'nopay' or ''. A word that stood there before it was solved says nothing about the work (problems.js, solved)
+  word(r, s) { const K = this.P().keep[r.id], w = spoken(K); return s.state === 'solved' && s.end && !s.end.known && w && w !== s.end.word ? K.do : ''; }
+  // the shares stand from the first time on; a keeper who calls the problem bigger later brings only the difference. What was paid stays, whatever is written later
   together(r) {
-    const n = this.size(r), P = this.P(); if (!n) return 0; const s = P.state(r); if (s.state !== 'solved' || (s.end && s.end.known)) return 0; const W = this.W(), had = [...W.players.values()].map((p) => p.won && p.won[r.id]).find(Boolean), all = had ? had.all : this.team(s); if (!all.length) return 0; let k = 0;
-    for (const [id, due] of shares(all, n)) { const p = W.players.get(id); if (!this.person(p)) continue; const w = this.won(p), e = w[r.id] || (w[r.id] = { n: 0, got: 0, at: W.now(), all }); if (due <= e.n && e.got >= e.n) continue; e.n = Math.max(e.n, due); const l = this.give(p); this.mark(p); if (l.length) { k += l.length; W.inbox(p, 'prize', { what: P.title(r), n: l.length, all: e.n, why: '' }); } } return k;
+    const P = this.P(), K = P.keep[r.id]; if (!spoken(K)) return 0; const s = P.state(r), word = this.word(r, s), n = this.size(r), W = this.W(); if (!word || (word === 'pay' && !n)) return 0; const had = [...W.players.values()].map((p) => p.won && p.won[r.id]).find(Boolean), why = text(K.why, 200);
+    if (word === 'nopay') { if (had || (r.land && r.land.word === spoken(K))) return 0; this.landed(r, { n: 0, why, word: spoken(K) }); for (const [id] of this.team(s)) { const p = W.players.get(id); if (this.person(p)) { W.inbox(p, 'prizeno', { what: P.title(r), problem: r.id, why }); this.mark(p); } } return 0; }
+    const all = had ? had.all : this.team(s, Array.isArray(K.not) ? K.not.map(String) : []); if (!r.land || r.land.n < n) this.landed(r, { n: all.length ? n : 0, why }); if (!all.length) return 0; let k = 0;
+    for (const [id, due] of shares(all, n)) { const p = W.players.get(id); if (!this.person(p)) continue; const w = this.won(p), e = w[r.id] || (w[r.id] = { n: 0, got: 0, at: W.now(), all }); if (due <= e.n && e.got >= e.n) continue; e.n = Math.max(e.n, due); const l = this.give(p); this.mark(p); if (l.length) { k += l.length; W.inbox(p, 'prize', { what: P.title(r), problem: r.id, n: l.length, all: e.n, why }); } } return k;
+  }
+  // what became of it stands with the problem, for its page
+  landed(r, o) { r.land = o; if (this.P().save) this.P().save(r); }
+  // how far the land of a problem is, once it is solved: 'wait' for a keeper, 'paid' or 'no'
+  stage(r, s) { return r && r.land ? (r.land.n ? 'paid' : 'no') : r && s.state === 'solved' && this.size(r) ? 'wait' : ''; }
+  // Solved, worth land, and no keeper has looked at the work since: with everything that shows whether it is real. Only numbers of players, their names, and what they wrote themselves
+  open() {
+    const P = this.P(), W = this.W(), out = []; if (!P) return out; const days = (t) => Math.max(0, Math.floor((W.now() - (t || 0)) / 864e5));
+    for (const r of P.all.values()) {
+      const K = P.keep[r.id] || {}, n = this.size(r); if (!n && K.do !== 'pay') continue; const s = P.state(r), word = s.state === 'solved' && this.word(r, s); if (s.state !== 'solved' || !s.end || s.end.known || word === 'nopay' || (word === 'pay' && n) || (r.land && r.land.n)) continue;
+      const who = (id) => { const p = W.players.get(id); if (!p) return { p: id, who: 'a player who left' }; const m = W.mine ? [...W.mine(id)].filter((e) => !e.problem) : []; return { p: id, who: p.name, old: days(p.since), days: (p.days || []).length, built: m.length, things: [...new Set(m.map((e) => e.name))].slice(0, 5) }; }, all = this.team(s), part = shares(all, n), ids = [...new Set(s.results.map((x) => x.p))], x = s.results.find((e) => e.n === s.end.res) || {};
+      out.push({ key: r.id, title: P.title(r), land: n, since: new Date(s.end.at || W.now()).toISOString(), early: spoken(K) && !word ? 1 : undefined, bare: word === 'pay' && !n ? 1 : undefined, by: who(s.by), said: { p: s.end.p, text: s.end.text, link: s.end.link },
+        team: ids.map((id) => { const l = s.results.filter((e) => e.p === id); return Object.assign(who(id), { fields: part.get(id) || 0, results: l.length, held: l.filter((e) => e.mark === 'checked').length, failed: l.filter((e) => e.kind === 'failed').length, steps: new Set(l.map((e) => e.s)).size, own: (s.steps || []).filter((e) => e.from === id).length, house: [s.by, ...ids].filter((q) => q && q !== id && this.near(q, id)) }); }),
+        result: { n: x.n, p: x.p, step: x.s, kind: x.kind, text: x.text, links: (x.links || []).map((l) => l.url || String(l)), checks: (x.checks || []).map((c) => ({ p: c.p, same: !!c.same, how: c.how })) } });
+    } return out;
   }
   // for the page of a problem of a player
-  line(r) { const n = this.size(r); return n ? `- A keeper of the game says that this one is worth a lot of work: when it is solved, ALL WHO HELPED TOGETHER get ${n} fields for their worlds. At least half goes to the one whose result solved it, the rest to the others by the different steps where a result of theirs held, ${R.steps} at most. Not to the one who brought it, not for "it does not work" and not for a step that somebody added themselves, and more accounts do not make it more.` : ''; }
+  line(r) {
+    const n = this.size(r), at = this.stage(r, this.P().state(r)), why = r.land && r.land.why ? ` The keeper says: ${JSON.stringify(r.land.why)}.` : ''; if (at === 'paid') return `- A keeper of the game has looked at the work: ${r.land.n} fields went to those who helped.${why}`; if (at === 'no') return `- A keeper of the game has looked at the work, and no land comes for this one.${why} What everybody found out stays here and counts. Say it kindly.`;
+    return n ? `- ${at ? 'It is solved, and it is worth a lot of work. Now a keeper of the game looks at what was done, and only after their yes' : 'A keeper of the game says that this one is worth a lot of work: when it is solved, a keeper looks at what was done, and after their yes'} ALL WHO HELPED TOGETHER get ${n} fields for their worlds. Promise no day and no land before that. At least half goes to the one whose result solved it, the rest to the others by the different steps where a result of theirs held, ${R.steps} at most. Not to the one who brought it, not for "it does not work" and not for a step that somebody added themselves, and more accounts do not make it more.` : '';
+  }
   // now and then: the word of the keeper, the shares of what was solved, and fields that found no place
-  sweep() { const fresh = this.read(); if (fresh || !this.first) this.apply(); this.first = 1; if (this.P()) for (const r of this.P().all.values()) if (this.size(r)) this.together(r); if (this.built.size) this.tidy(); this.list(); }
+  sweep() { const fresh = this.read(); if (fresh || !this.first) this.apply(); this.first = 1; if (this.P()) for (const r of this.P().all.values()) this.together(r); if (this.built.size) this.tidy(); this.list(); }
   // on the page of the land: what waits for a keeper
   note(p) { const l = Object.entries(p.won || {}).filter(([, e]) => e.wait && e.ok !== 'pay').map(([k, e]) => { const [id, size] = this.split(k); return id ? `${this.TASKS[id].title} (${size}): ${some(LAND[e.c], 'field')} when it holds` : ''; }).filter(Boolean); return l.length ? `\nWaiting for a keeper of the game: ${l.join('; ')}. Promise no day.` : ''; }
   // when they come back
