@@ -31,7 +31,7 @@ They come from what others did with your work, from treasures and from real prob
 
 | You do | You get or pay | Why | In the code | Another way in your own world |
 |---|---|---|---|---|
-| Come into the game | 10 coins, a guest without a chat has 0 | Enough to pay somebody once and see what happens | `world.js: coins: guest ? 0 : 10` | Yes: your world may greet people with coins of yours (`pay` in `on`) |
+| Come into the game | 10 coins, a guest without an AI has 0 | Enough to pay somebody once and see what happens | `world.js: coins: guest ? 0 : 10` | Yes: your world may greet people with coins of yours (`pay` in `on`) |
 | Pay somebody | They get exactly what you pay, nothing is lost on the way | A present should arrive whole | `world.js: o.coins -= n; to.coins += n` | Yes: what costs what at your place is up to you |
 | Let a thing pay | From your own purse, once in 10 seconds | A mistake in a program should not empty the purse at once | `world.js: > 10) { u.payAt = this.t` | Yes: your rules decide who gets how much |
 | Put your world back to yesterday after you paid somebody | The coins stay where they went | Who got it has done nothing wrong | `acts.js: coins. They stay where they went` | No, it is the same everywhere |
@@ -110,7 +110,7 @@ One number out of six sides. It counts what others did with your work, never how
 |---|---|---|---|---|
 | Call somebody a friend | Your things do them no harm and your gates open for them; 60 changes a day | Trust is given by a person, not by a number | `server.js: limit('friend', p.id, 60, 86400)` `server.js: your things do not harm them and your gates open for them` | Yes: `let` knows friends and names |
 | Close your world to one player | They build, fight, take and break nothing there and send no letters | Who is hunted needs a way out in one step | `lands.js: closed(host, pid)` `lands.js: if (this.closed(host, pid)) return false` | Yes, this is exactly that |
-| Hunt the same player again and again | Your own chat hears about it and offers another idea. Nobody is punished | A villain is play, and most people do not notice when it hurts | `kind.js: goes after the same other player again and again` | Yes: at home everything is allowed |
+| Hunt the same player again and again | Your own AI hears about it and offers another idea. Nobody is punished | A villain is play, and most people do not notice when it hurts | `kind.js: goes after the same other player again and again` | Yes: at home everything is allowed |
 
 ## Own rules of a world
 

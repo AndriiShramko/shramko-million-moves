@@ -1,6 +1,6 @@
 // A small try-out for a change of the mechanics: who gets what, when an ordinary player, a greedy one and a newcomer play side by side.
 //   node living/tools/try-mechanics.mjs [--players 6] [--seconds 60] [--server living/server] [--out FILE] [--against FILE]
-// Starts an own copy of the game in an empty temporary folder, lets made-up players play over HTTP like real chats do, prints their
+// Starts an own copy of the game in an empty temporary folder, lets made-up players play over HTTP like a real AI does, prints their
 // coins, force and fame before and after, and throws the copy away. --out keeps the numbers in a file, --against compares with such a
 // file: run it once before your change and once after it. --server takes the server of another copy of the repository.
 // It is a try-out, not a proof: real people find other ways, and fame needs days and real visitors.

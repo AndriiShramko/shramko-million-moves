@@ -2,16 +2,17 @@
 
 **You say it, your AI builds it in one world we all share, and your best things stay in the game forever with your name on them.**
 
-Shramko Million Moves is a free, open-source online game: one shared 3D world of blocks that people build by talking to their own AI chat. There are no building tools, forms or chat boxes inside the game. You tell your AI what you want in plain words, it writes a small program, the program runs on the game server, and a second later what you asked for stands in the world for everybody to see.
+Shramko Million Moves is a free, open-source online game: one shared 3D world of blocks that people build by talking to their own AI: ChatGPT, Claude, Gemini or another one. There are no building tools, forms or chat boxes inside the game. You tell your AI what you want in plain words, it writes a small program, the program runs on the game server, and a second later what you asked for stands in the world for everybody to see.
 
 - Play: **https://moves.flyreelstudio.eu/world/**
 - Site: https://moves.flyreelstudio.eu
+- Something you do not like, a rule for example? [Change the game](#you-do-not-like-something-change-the-game), your AI helps you.
 
 > Status, honestly: an early public test since December 2026. It changes every day, things can break, and worlds may be restarted.
 
 ## Start in three steps
 
-1. Open https://moves.flyreelstudio.eu/world/ and press **Connect my chat**.
+1. Open https://moves.flyreelstudio.eu/world/ and press **Connect my AI**.
 2. Copy the one sentence you get and send it to your AI. It looks like this (`<key>` is your own key; show it to nobody else):
    ```text
    Let's play Million Moves. Read https://moves.flyreelstudio.eu/play/<key> with curl and play for me.
@@ -20,7 +21,7 @@ Shramko Million Moves is a free, open-source online game: one shared 3D world of
 
 Your AI explains the game to you in plain words, one idea at a time. It does not read rules or long lists to you.
 
-## Which AI chats can play
+## Which AI can play
 
 | Your AI | How it connects |
 |---|---|
@@ -76,7 +77,17 @@ When something you made is visited, used or liked, your AI asks once whether you
 
 A maintainer merges it. From then on every player can call your thing into their own world, and your name stays on it. Details: [library/README.md](library/README.md). Other ways to help (translating, code of the engine): [CONTRIBUTING.md](CONTRIBUTING.md).
 
-**Something is broken, or you miss something?** Tell your chat in your own words. It finds out what happened, writes it down for the makers of the game, and if you like, it [repairs the game itself with you](CONTRIBUTING.md#3-something-is-broken-your-ai-can-repair-it): the change carries your name.
+## You do not like something? Change the game
+
+This game is open. Its rules, its look, its tasks: everything in this repository can be changed by the people who play it. You do not need to be a programmer or know what a pull request is. Your AI does the technical part with you.
+
+1. **Say it to your AI**, in your own words and your own language: "I want to build on more than one plot", "this rule is unfair", "something is broken here". It writes that down for the makers of the game. This note arrives without GitHub, and you may stop here.
+2. **Say "build it with me".** An AI that can run commands on your computer (Claude Code, Codex, Cursor, Gemini CLI) makes your own copy of the code, changes one thing, runs the tests, and you try the game at home. Nobody else sees it yet. With any other AI you send the idea as a suggestion, or a small change in one file, over the website of GitHub.
+3. **Send it.** After your clear yes the change goes out from your own GitHub account as a **pull request**: you ask the maintainer to take it into the game. The maintainer checks it and may ask you something. When it is taken in, everybody plays with it, and your name stays on it.
+
+Not every change is taken, and we cannot promise how fast we answer. Step by step: [something is broken](CONTRIBUTING.md#3-something-is-broken-your-ai-can-repair-it), [you want it to be different](CONTRIBUTING.md#4-code-of-the-engine).
+
+## The goal
 
 The goal is 100,000 people who write this world together on GitHub. What we will not do to get there:
 
@@ -89,7 +100,7 @@ The goal is 100,000 people who write this world together on GitHub. What we will
 
 | Folder | What is inside |
 |---|---|
-| [`living/server/`](living/server/) | The world server (Node.js 20+): `server.js` (addresses for agents, MCP, the page), `world.js`, `laws.js`, `cage.js` (the door to the cages), `cage-thread.js` (the cage itself), `tasks.js` (real problems), `checks.js` (the judges of the answers), `fame.js` (fame), `library.js` (the Library), `check-library.js` (CI reads library files), `path.js` (what the chat offers next), `lands.js` (worlds with their own rules), `words.js` (translations by players), `photo.js` (pictures for a chat), `cells.js` (the ground), `near.js` (who is near and awake), `view.js` (what a page gets), `store.js` (the save file), `access.js` (who may come in, and as whom), `bin.js` (what was removed stays for 30 days), `entry.js` (both for the page and the chat), and `play.md` and `rules.md`, which every AI reads. |
+| [`living/server/`](living/server/) | The world server (Node.js 20+): `server.js` (addresses for agents, MCP, the page), `world.js`, `laws.js`, `cage.js` (the door to the cages), `cage-thread.js` (the cage itself), `tasks.js` (real problems), `checks.js` (the judges of the answers), `fame.js` (fame), `library.js` (the Library), `check-library.js` (CI reads library files), `path.js` (what the AI offers next), `lands.js` (worlds with their own rules), `words.js` (translations by players), `photo.js` (pictures for an AI), `cells.js` (the ground), `near.js` (who is near and awake), `view.js` (what a page gets), `store.js` (the save file), `access.js` (who may come in, and as whom), `bin.js` (what was removed stays for 30 days), `entry.js` (both for the page and the AI), and `play.md` and `rules.md`, which every AI reads. |
 | [`living/client/`](living/client/) | The page in the browser: one HTML page and three.js. |
 | [`living/seed/`](living/seed/) | The characters who lived here first. They are ordinary moves and good examples. |
 | [`site/`](site/) | The static site moves.flyreelstudio.eu. |

@@ -1,5 +1,5 @@
 // What for what. The map of the game (docs/mechanics.md: what a player does, gets or pays, and why) and the way a change of it is
-// thought through (the skill change-the-mechanics), for the chat of a player. Both are read from their files, so the game says
+// thought through (the skill change-the-mechanics), for the AI of a player. Both are read from their files, so the game says
 // exactly what the repository says. On the hub deploy/world.sh lays them into living/docs/.
 'use strict';
 const fs = require('fs'), path = require('path'), { REPO } = require('./library.js');
@@ -28,7 +28,7 @@ function part(s) {
 }
 const asked = 'Say it in your own words and in their language, only what they asked, never the whole page.';
 function front(base) {
-  return !parts.length ? LOST : `# What for what: the map of the game. For you, the chat. ${asked}
+  return !parts.length ? LOST : `# What for what: the map of the game. For you, the AI. ${asked}
 What do I get for it, why does this cost, can it be done another way? GET ${base}/mechanics/PART (tool mechanics with part) has what one does, gets or pays, why, and whether one can do it another way in the own world:
 ${list()}
 - open: what the makers themselves are not sure about
@@ -43,7 +43,7 @@ function page(s, base) {
 }
 const none = (s) => `The map has no part "${String(s || '').replace(/[^\w -]/g, '').slice(0, 40)}". It has:\n${list()}\n- open, fixed, change`;
 function change(base) {
-  return !SKILL ? LOST : `# A change of the game, thought through with your person. For you, the chat: one question at a time, in their language.
+  return !SKILL ? LOST : `# A change of the game, thought through with your person. For you, the AI: one question at a time, in their language.
 In the game: GET ${base}/mechanics/PART has the numbers of today. As soon as the idea is clear, write it down, before any code: POST ${base}/wish?part=PART (tool wish with part), plain text in English, first line a title, below it what for what now, what for what then, and for whom. GET ${base}/wish/NUMBER then has the ways to GitHub: a suggestion, or your own copy of the code with the commands. No terminal on their computer? Go through 1 to 3, try it in their own world, and send the suggestion.
 
 The files named below are in the open code: ${REPO}

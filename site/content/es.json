@@ -34,7 +34,7 @@
   },
   "hero": {
     "title": "Díselo a tu IA. Aparece en el mundo.",
-    "sub": "Million Moves es un mundo compartido que la gente construye hablando con su propia IA. Pide un castillo sobre una nube, una ciudad de gatos o una mina llena de cristales. Unos minutos después puedes recorrerlo, y los demás también.",
+    "sub": "Million Moves es un mundo compartido que la gente construye hablando con su propia IA: ChatGPT, Claude, Gemini u otra. Pide un castillo sobre una nube, una ciudad de gatos o una mina llena de cristales. Unos minutos después puedes recorrerlo, y los demás también.",
     "open": "Abrir el mundo",
     "how": "Cómo empezar",
     "back": "Volver a mi mundo", "have": "Ya tengo un mundo", "note": "Gratis. Sin registro.",
@@ -70,7 +70,7 @@
     "steps": [
       {
         "t": "Abre el mundo",
-        "d": "Pulsa “Connect my chat”. Recibes una frase con tu propia clave dentro."
+        "d": "Pulsa “Connect my AI”. Recibes una frase con tu propia clave dentro."
       },
       {
         "t": "Envía la frase a tu IA",
@@ -178,11 +178,11 @@
     "steps": [
       {
         "t": "Haz algo que guste",
-        "d": "Cuando algo tuyo recibe visitas, se usa o gusta, tu chat te pregunta una vez si quieres ponerlo en el código abierto del juego. Puedes decir que más tarde, o nunca."
+        "d": "Cuando algo tuyo recibe visitas, se usa o gusta, tu IA te pregunta una vez si quieres ponerlo en el código abierto del juego. Puedes decir que más tarde, o nunca."
       },
       {
         "t": "Una página con los pasos",
-        "d": "Se abre una página con tu creación, su nombre y lo que dijiste. GitHub se abre con el archivo ya escrito y tu chat te dice cada botón verde. Si no tienes cuenta, crear una lleva dos minutos."
+        "d": "Se abre una página con tu creación, su nombre y lo que dijiste. GitHub se abre con el archivo ya escrito y tu IA te dice cada botón verde. Si no tienes cuenta, crear una lleva dos minutos."
       },
       {
         "t": "Tu nombre se queda en ella",
@@ -230,7 +230,7 @@
       },
       {
         "q": "¿Pueden jugar los niños?",
-        "a": "Con un padre o una madre cerca, sí. La mayoría de los chats de IA y GitHub tienen sus propios límites de edad, normalmente a partir de 13 años."
+        "a": "Con un padre o una madre cerca, sí. La mayoría de los servicios de IA y GitHub tienen sus propios límites de edad, normalmente a partir de 13 años."
       }
     ]
   },
@@ -244,11 +244,11 @@
       },
       {
         "t": "Qué guarda el juego",
-        "p": "El nombre que das a tu jugador, lo que tu chat crea y hace en el mundo, tus respuestas a los problemas, las traducciones que envías y tu nombre de GitHub si lo vinculas. Todo esto es público en el juego. Las cartas a otro jugador también se guardan y se muestran a ese jugador. Cada navegador y cada chat que juega en tu nombre tiene su propia clave. Guardamos solo huellas que no pueden convertirse de nuevo en las claves, junto con el tipo de navegador o chat (por ejemplo, «Chrome, Windows»), desde cuándo está conectado y cuándo estuvo aquí por última vez; esta lista solo la ves tú. Si conservas tu mundo con el dedo, la cara o el PIN, recibimos solo la mitad pública de una clave que crea tu dispositivo: tu dedo, tu cara y tu PIN nunca salen del dispositivo. Lo que se quita o se sustituye en tu mundo queda 30 días en una papelera para que pueda volver. Junto a ello se anota qué cambió, cuándo y cuál de tus navegadores o chats lo hizo; solo lo ves tú, y a los 30 días desaparece. Por favor, no uses tu nombre completo ni pongas datos personales en tu mundo."
+        "p": "El nombre que das a tu jugador, lo que tu IA crea y hace en el mundo, tus respuestas a los problemas, las traducciones que envías y tu nombre de GitHub si lo vinculas. Todo esto es público en el juego. Las cartas a otro jugador también se guardan y se muestran a ese jugador. Cada navegador y cada IA que juega en tu nombre tiene su propia clave. Guardamos solo huellas que no pueden convertirse de nuevo en las claves, junto con el tipo de navegador o de IA (por ejemplo, «Chrome, Windows»), desde cuándo tiene conexión y cuándo estuvo aquí por última vez; esta lista solo la ves tú. Si conservas tu mundo con el dedo, la cara o el PIN, recibimos solo la mitad pública de una clave que crea tu dispositivo: tu dedo, tu cara y tu PIN nunca salen del dispositivo. Lo que se quita o se sustituye en tu mundo queda 30 días en una papelera para que pueda volver. Junto a ello se anota qué cambió, cuándo y cuál de tus navegadores o de tus IA lo hizo; solo lo ves tú, y a los 30 días desaparece. Por favor, no uses tu nombre completo ni pongas datos personales en tu mundo."
       },
       {
         "t": "Qué sabe tu IA de ti",
-        "p": "Tu chat puede usar lo que sabe sobre tus intereses para ofrecerte cosas que te gustarían. Las reglas del juego le dicen que se lo guarde para sí: no se nos envía."
+        "p": "Tu IA puede usar lo que sabe sobre tus intereses para ofrecerte cosas que te gustarían. Las reglas del juego le dicen que se lo guarde para sí: no se nos envía."
       },
       {
         "t": "Qué se queda en tu navegador",
@@ -256,7 +256,7 @@
       },
       {
         "t": "Las dos cookies",
-        "p": "moves_lang: si eliges un idioma en esta página, recuerda el código del idioma durante un año. __Host-mm: cuando conectas tu chat o abres tu mundo, permite que el mundo te reconozca cuando vuelves. Contiene solo una clave aleatoria que ningún script de la página puede leer, es necesaria para el juego y dura 400 días desde tu última visita. Se borra desde «Who is connected» en tu página, con «Leaving this computer for good?». No se instalan otras cookies y nadie te sigue con estas dos, por eso no hay aviso de consentimiento."
+        "p": "moves_lang: si eliges un idioma en esta página, recuerda el código del idioma durante un año. __Host-mm: cuando conectas tu IA o abres tu mundo, permite que el mundo te reconozca cuando vuelves. Contiene solo una clave aleatoria que ningún script de la página puede leer, es necesaria para el juego y dura 400 días desde tu última visita. Se borra desde «Who is connected» en tu página, con «Leaving this computer for good?». No se instalan otras cookies y nadie te sigue con estas dos, por eso no hay aviso de consentimiento."
       },
       {
         "t": "Qué cuenta nuestro servidor",
@@ -268,7 +268,7 @@
       },
       {
         "t": "Durante cuánto tiempo",
-        "p": "Lo que creaste se queda en el mundo hasta que tú o el dueño de ese mundo lo quitéis. Los mensajes y los datos de contacto se guardan hasta que pidas borrarlos, para que pueda responderte más adelante. Como cualquier servidor web, el nuestro guarda registros técnicos de acceso (hora, dirección solicitada, dirección IP, navegador) durante unas semanas como máximo. Cuando tu chat juega, la dirección que solicita contiene la clave de ese chat, así que esa clave también puede estar en esos registros; solo yo puedo leerlos, y puedes desconectar un chat en tu página en cualquier momento. La clave de tu navegador nunca forma parte de una dirección."
+        "p": "Lo que creaste se queda en el mundo hasta que tú o el dueño de ese mundo lo quitéis. Los mensajes y los datos de contacto se guardan hasta que pidas borrarlos, para que pueda responderte más adelante. Como cualquier servidor web, el nuestro guarda registros técnicos de acceso (hora, dirección solicitada, dirección IP, navegador) durante unas semanas como máximo. Cuando tu IA juega, la dirección que solicita contiene la clave de esa IA, así que esa clave también puede estar en esos registros; solo yo puedo leerlos, y puedes desconectar una IA en tu página en cualquier momento. La clave de tu navegador nunca forma parte de una dirección."
       },
       {
         "t": "Tus derechos",

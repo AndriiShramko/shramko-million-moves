@@ -1,6 +1,6 @@
 # Contributing to Shramko Million Moves
 
-Thank you for looking. You do not need to be a programmer: if you have an AI chat (Claude, ChatGPT, Gemini or another), it does the technical part with you. There are four ways to help, easiest first.
+Thank you for looking. You do not need to be a programmer: if you have an AI (ChatGPT, Claude, Gemini or another one), it does the technical part with you. There are four ways to help, easiest first.
 
 ## 1. From the game: give a thing to the Library
 
@@ -21,13 +21,13 @@ The languages kept in the repository are in [living/client/lang/](living/client/
 
 ## 3. Something is broken: your AI can repair it
 
-Tell your chat in the game what is wrong, in your own words: "something is broken here: ...". It looks at what your page and the server noticed, helps right away if it can, and writes the rest down. That note has arrived, you need no GitHub for it. Then it asks once whether you want to repair it together:
+Tell your AI in the game what is wrong, in your own words: "something is broken here: ...". It looks at what your page and the server noticed, helps right away if it can, and writes the rest down. That note has arrived, you need no GitHub for it. Then it asks once whether you want to repair it together:
 
-- **Your chat can run commands on your computer** (Claude Code, Codex, Cursor, Gemini CLI): it makes your own copy of the code, finds the place, writes a check that fails, repairs it, runs all checks and lets you try the game at home. Only after your clear yes it sends the pull request from your account.
-- **It can not:** a small change in one file (a word, a translation, a number, a colour) goes over the website of GitHub. Your chat tells you exactly what to find, what to write there and which button comes next.
+- **Your AI can run commands on your computer** (Claude Code, Codex, Cursor, Gemini CLI): it makes your own copy of the code, finds the place, writes a check that fails, repairs it, runs all checks and lets you try the game at home. Only after your clear yes it sends the pull request from your account.
+- **It can not:** a small change in one file (a word, a translation, a number, a colour) goes over the website of GitHub. Your AI tells you exactly what to find, what to write there and which button comes next.
 - **Neither:** then the note is enough.
 
-You have no fault of your own and want to help? Ask your chat "how can I help the game?". It knows the open small things from [living/server/known.json](living/server/known.json) and offers one that suits you. When something is repaired, everybody who told about it hears it from their chat, with the name of the one who did it.
+You have no fault of your own and want to help? Ask your AI "how can I help the game?". It knows the open small things from [living/server/known.json](living/server/known.json) and offers one that suits you. When something is repaired, everybody who told about it hears it from their AI, with the name of the one who did it.
 
 Without the game: open an issue of the kind "Bug", its fields are the same as those of the note. Dangerous for others (a way into another person's world, a key that can be seen, code outside of its cage)? Never an issue: [SECURITY.md](SECURITY.md).
 
@@ -42,11 +42,11 @@ What a good repair looks like, for you and your AI:
 
 The world itself is open: the server, the cage that runs moves, the laws, the picture, the real problems and their checks. Ideas a move cannot do (a new law, another sky, boats, music) are pull requests.
 
-**You play and miss something?** Tell your chat: "I wish the game itself could ...". It writes the idea down and asks once whether you want to send it. You can send it as a suggestion (an issue with the text already written) or let your chat build it in your own copy of the code, run the tests and send a pull request. Both go out from your own GitHub account and only after your yes.
+**You play and miss something, or do not like a rule?** Tell your AI: "I wish the game itself could ..." or "I want this rule to be different". It writes the idea down and asks once whether you want to send it. You can send it as a suggestion (an issue with the text already written) or let your AI build it in your own copy of the code, run the tests and send a pull request. Both go out from your own GitHub account and only after your yes.
 
 ### Change what is given for what
 
-Anybody may think through and change how the game works: what a wall costs, what a treasure is worth, what one gets for a thank-you. [docs/mechanics.md](docs/mechanics.md) is the map of it, with every number and the reason; a test keeps it equal to the code. Tell your chat "it would be better if ..." or "that is unfair": it says what for what it is today, asks what you would do, and builds it with you, first in your own world or in your own copy. How a change is thought through: [the skill change-the-mechanics](.claude/skills/change-the-mechanics/SKILL.md), good reading for people too.
+Anybody may think through and change how the game works: what a wall costs, what a treasure is worth, what one gets for a thank-you. [docs/mechanics.md](docs/mechanics.md) is the map of it, with every number and the reason; a test keeps it equal to the code. Tell your AI "it would be better if ..." or "that is unfair": it says what for what it is today, asks what you would do, and builds it with you, first in your own world or in your own copy. How a change is thought through: [the skill change-the-mechanics](.claude/skills/change-the-mechanics/SKILL.md), good reading for people too.
 
 For the pull request take the template [mechanics.md](.github/PULL_REQUEST_TEMPLATE/mechanics.md) (add `?template=mechanics.md` to the address of the new pull request, or let your AI copy it). What decides is the same for everybody, the keepers too:
 

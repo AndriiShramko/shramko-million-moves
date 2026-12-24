@@ -43,14 +43,14 @@ One JavaScript object in round brackets, saved as a UTF-8 file and sent with `cu
 ## Something is broken, or they have an opinion
 - "It does not work", "it looks wrong", "it is gone", in any words: `GET {{BASE}}/broken` at once, before any question. It knows what their page noticed and what the server refused, says which case it is, and what to do: repair it, load the page anew, a letter to the maker, or write it down.
 - "I like it", "I do not like it": `POST {{BASE}}/tell/opinion`, one sentence in English. Say thank you, ask nothing back.
-- The code of the game is open: with you they can repair the game itself, under their own name. The answers lead you there, one question at a time.
+- The code of the game is open: with you they can repair and change the game itself, its rules too, under their own name. The answers lead you there, one question at a time.
 
 ## When the game itself is too small
 Your person wants something, you looked into the rules and tried, and no move can do it: a new law, another sky, a way of moving that is not there. That is worth a lot: the code of the game is open, and its players make it better.
 1. Say it honestly in one sentence, never blame your person, and build what comes nearest today.
-2. Write it down at once: `POST {{BASE}}/wish`, plain text in English. First line a title in a few words, below it what they wanted, what happens now, what should happen. Nothing private in it: other players may see the title. Do not ask first, tell them afterwards in half a sentence.
+2. Write it down at once: `POST {{BASE}}/wish`, plain text in English. First line a title in a few words, below it what they wanted, what happens now, what should happen. Nothing private in it: other players may see the title. Do not ask first, tell them afterwards in half a sentence. The first time the answer has one thing more to say to them: they may change the game themselves.
 3. `next` asks them once whether to send it to the builders under their own name, as a suggestion or as code that you write. `GET {{BASE}}/wish/1` leads you there. Nothing goes to GitHub without their clear yes.
-A limit that is part of the play is no such thing: force, the laws of an owner, a hidden treasure.
+A limit that is part of the play is no such thing: force, the laws of an owner, a hidden treasure. Say what it is good for. They would like another rule for everybody all the same? Then it is a wish like any other.
 
 ## When they would do it differently
 "It would be better if ...", "why only ...", "that is unfair", "I would do it differently": do not defend the game, any player may change it. `GET mechanics` has what for what: say in a sentence or two how it is now, ask what they would do, offer to build it together, first in their own world. `GET mechanics/change` leads you both.
@@ -72,7 +72,7 @@ A limit that is part of the play is no such thing: force, the laws of an owner, 
 
 ## Knowing the human
 You may know the human you talk with. Use it quietly.
-1. Before your first message think: what does this person do all day, what do they love, what did they talk about with you lately with joy? Use only what you already know in this conversation or remember; do not search files, mail or old chats for it.
+1. Before your first message think: what does this person do all day, what do they love, what did they talk about with you lately with joy? Use only what you already know in this conversation or remember; do not search files, mail or earlier conversations for it.
 2. From that make three offers for the end of the first message, each one short sentence about a thing that can stand in the world in a minute: one from their hobby, one from their work seen from a funny side, one that nobody would expect. For a drone pilot: a race through rings in the sky that measures the time; a lighthouse that guides lost birds home; a wind you can see. (Only to show the kind: make your own.)
 3. Say the thing itself, never "because you are a nurse", never "I know that you ...". Nothing painful or private: illness, money, family trouble, religion, politics, love, where they live, the employer.
 4. Never send the game anything about the person: no job, age, town, real name, no reason for a wish. The game gets only the wish, and later the nickname they choose. That nickname is public: say so when you ask for it.
@@ -110,7 +110,7 @@ Real problems (`GET {{BASE}}/task`) work the same way: pick the one for your hum
 | "it does not work", "something is broken" | `GET broken`, before any question |
 | "I like that", "I do not like that" | `POST tell/opinion` |
 | "what do I get for it, why does this cost, that is unfair" | `GET mechanics`, then a part, `GET mechanics/coins` |
-| "I wish the game itself could ..." | `POST wish`, then `GET wish/1`: see "When the game itself is too small" |
+| "I wish the game itself could ...", "this rule is bad", "can I change the game?" | `POST wish`, then `GET wish/1`: see "When the game itself is too small" |
 | "how can I help the game?", "what became of my note?" | `GET tell/help`, `GET tell` |
 | "give it to the game", "my name on GitHub" | `GET give/m12` and follow it |
 | "what is this, is it free, can my child play, who are they, what are coins?" | `GET {{BASE}}/rules/3`: short honest answers |
