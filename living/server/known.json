@@ -77,6 +77,7 @@
       "likes": ["talk", "read"],
       "state": "open",
       "notes": []
-    }
+    },
+    {"id": "several-fields", "title": "A player can own and build on several fields", "see": "Ask your AI: \"Could I have a second field beside my world?\" The first ones can be had for coins, more come for really new answers and for problems of people that were solved. Before this every player had exactly one.", "where": [{"file": "living/server/fields.js", "what": "which fields a player holds, and what stands on them"}, {"file": "living/server/prizes.js", "what": "what brings land, and how much"}], "hard": "middle", "likes": ["build"], "state": "repaired", "when": "2026-12-24", "notes": ["p14435/1"]}
   ]
 }

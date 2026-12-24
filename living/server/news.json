@@ -15,6 +15,51 @@
       ]
     },
     {
+      "id": "2026-12-24-land",
+      "at": "2026-12-24T18:32Z",
+      "kind": "new",
+      "ai": "A world can grow by fields: the first is a gift for the first real answer, three more cost coins, an answer nobody had brings 8 to 32. A keeper checks a new answer before its land comes, so promise nothing before. Fields side by side are one ground: one move may stand on many of them.",
+      "who": {
+        "en": "Your world can grow now: the first good answer to a real problem brings you a whole new field beside your home.",
+        "ru": "Твой мир теперь может расти: первый хороший ответ на настоящую задачу приносит целое новое поле рядом с домом."
+      },
+      "see": "field",
+      "likes": [
+        "build",
+        "science"
+      ],
+      "big": true
+    },
+    {
+      "id": "2026-12-24-finds",
+      "at": "2026-12-24T18:31Z",
+      "kind": "new",
+      "ai": "A checked answer of your person can stand in their world as a thing with their name on it: the game draws it, you write no code. It costs nothing, is put there only after their yes, and more than one answer can stand there.",
+      "who": {
+        "en": "What you have solved can stand in your world now, as a thing with your name on it that everybody can see.",
+        "ru": "То, что ты решил, теперь может стоять в твоём мире как вещь с твоим именем, и её увидят все."
+      },
+      "see": "find",
+      "likes": [
+        "science",
+        "build"
+      ]
+    },
+    {
+      "id": "2026-12-24-coins",
+      "at": "2026-12-24T18:30Z",
+      "kind": "new",
+      "ai": "Coins can be laid on a problem that somebody brought: when it is solved, those whose results held share them. They come back when nothing happens for 30 days. Good for a person who cares about a problem and cannot help with it.",
+      "who": {
+        "en": "If somebody's problem matters to you, you can lay some of your coins on it now, for those who help to solve it.",
+        "ru": "Если чья-то беда тебе не безразлична, на неё теперь можно положить свои монеты, и они достанутся тем, кто поможет её решить."
+      },
+      "see": "problem",
+      "likes": [
+        "talk"
+      ]
+    },
+    {
       "id": "2026-12-24-news",
       "at": "2026-12-24T17:30Z",
       "kind": "new",
@@ -155,6 +200,28 @@
   ],
   "words": [
     {
+      "at": "2026-12-24T20:22Z",
+      "why": "how a world grows and what a step on a problem brings, said more plainly",
+      "parts": [
+        "rules"
+      ]
+    },
+    {
+      "at": "2026-12-24T20:14Z",
+      "why": "Which part of the rules holds the laws is said where the parts are named",
+      "parts": [
+        "play",
+        "tools"
+      ]
+    },
+    {
+      "at": "2026-12-24T20:03Z",
+      "why": "The laws moved from part 1 to part 2 of the rules, so that each part stays short enough to be read at once",
+      "parts": [
+        "rules"
+      ]
+    },
+    {
       "at": "2026-12-24T17:57Z",
       "why": "the first page was too long, four sentences are shorter now",
       "parts": [
@@ -164,15 +231,15 @@
   ],
   "seal": {
     "id": "2026-12-24-flight-settings",
-    "n": 12,
+    "n": 18,
     "prints": {
-      "play": "f8efa0ec7cb8",
-      "rules": "74d2b94375eb",
-      "tools": "3706d5fb5bc6",
-      "addresses": "c399ba1a74b3",
+      "play": "9f20a1a147a2",
+      "rules": "0c0b16d8566f",
+      "tools": "68ab2389927e",
+      "addresses": "47221aa4b41d",
       "hello": "cbb12ce3a7df",
       "library": "f6737f0079c6",
-      "mechanics": "de9ca8196c95"
+      "mechanics": "2526efb53f81"
     }
   }
 }
