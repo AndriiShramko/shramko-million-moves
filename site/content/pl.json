@@ -34,7 +34,7 @@
   },
   "hero": {
     "title": "Powiedz to swojemu AI. Pojawi się w świecie.",
-    "sub": "Million Moves to jeden wspólny świat, który ludzie budują, rozmawiając z własnym AI: ChatGPT, Claude, Gemini albo innym. Poproś o zamek na chmurze, miasto kotów albo kopalnię pełną kryształów. Kilka minut później możesz tam chodzić, i wszyscy inni też.",
+    "sub": "Million Moves to jeden wspólny świat, który ludzie budują, rozmawiając z własnym AI: Claude, ChatGPT z Codex, Gemini CLI albo innym. Poproś o zamek na chmurze, miasto kotów albo kopalnię pełną kryształów. Kilka minut później możesz tam chodzić, i wszyscy inni też.",
     "open": "Otwórz świat",
     "how": "Jak zacząć",
     "back": "Wróć do mojego świata", "have": "Mam już świat", "note": "Za darmo. Bez rejestracji.",
@@ -54,7 +54,7 @@
         "pic": "said-raccoons",
         "alt": "Szopy biegające między domami, jeden z nich niesie coś błyszczącego",
         "say": "Niech pod moim domem mieszkają szopy i kradną sąsiadom błyszczące rzeczy.",
-        "then": "Twoje AI pisze, jak one myślą. Kopią, noszą i kłócą się, także kiedy śpisz."
+        "then": "Twoje AI pisze, jak one myślą. Kopią, noszą i kłócą się, gdy tylko ktoś jest w pobliżu, także bez ciebie."
       },
       {
         "pic": "said-gate",

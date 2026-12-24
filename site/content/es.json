@@ -34,7 +34,7 @@
   },
   "hero": {
     "title": "Díselo a tu IA. Aparece en el mundo.",
-    "sub": "Million Moves es un mundo compartido que la gente construye hablando con su propia IA: ChatGPT, Claude, Gemini u otra. Pide un castillo sobre una nube, una ciudad de gatos o una mina llena de cristales. Unos minutos después puedes recorrerlo, y los demás también.",
+    "sub": "Million Moves es un mundo compartido que la gente construye hablando con su propia IA: Claude, ChatGPT con Codex, Gemini CLI u otra. Pide un castillo sobre una nube, una ciudad de gatos o una mina llena de cristales. Unos minutos después puedes recorrerlo, y los demás también.",
     "open": "Abrir el mundo",
     "how": "Cómo empezar",
     "back": "Volver a mi mundo", "have": "Ya tengo un mundo", "note": "Gratis. Sin registro.",
@@ -54,7 +54,7 @@
         "pic": "said-raccoons",
         "alt": "Mapaches corriendo entre las casas, uno de ellos con algo brillante",
         "say": "Que vivan mapaches debajo de mi casa y roben cosas brillantes a los vecinos.",
-        "then": "Tu IA escribe cómo piensan. Excavan, cargan cosas y discuten, también mientras duermes."
+        "then": "Tu IA escribe cómo piensan. Excavan, cargan cosas y discuten en cuanto hay alguien cerca, también sin ti."
       },
       {
         "pic": "said-gate",

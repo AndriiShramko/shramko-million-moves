@@ -43,11 +43,18 @@
     // The line for a new chat. Its key is only in the memory of this page; a new window makes a new line, and all lines lead to one player
     async function fresh() { if (line) return line; const r = await h.post('invite', {}); if (!r.known) state = 'new'; line = r.key; hud(); return line; }
     const linker = (k) => `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=${encodeURIComponent('Million Moves')}&connectorUrl=${encodeURIComponent(`${location.origin}/mcp/${k}`)}`;
+    // not every AI can come in by itself: first which one it is, then only the words that are true for it, right above the sentence
+    const AIS = [['claude', 'Claude'], ['gpt', 'ChatGPT'], ['other', S.e_ai_other]];
+    function which(k) {
+      const how = el('p', { id: 'en-how' }), row = el('div', { cls: 'row', id: 'en-ai', role: 'group', 'aria-label': S.oh }), now = AIS.some((a) => a[0] === store('mm-ai')) ? store('mm-ai') : 'claude';
+      const pick = (id) => { store('mm-ai', id); [...row.children].forEach((b, i) => b.setAttribute('aria-pressed', String(AIS[i][0] === id))); how.replaceChildren(...(id === 'claude' ? [el('a', { href: linker(k), target: '_blank', rel: 'noopener' }, S.mgo), ' ' + S.md] : [id === 'gpt' ? S.gp : S.e_ai_o])); };
+      row.append(...AIS.map(([id, name]) => btn(name, () => pick(id)))); pick(now); return [row, how];
+    }
     async function chat(again) {
       // the connector is there and nobody talks yet: only the words that are missing now, nothing to copy twice
       if (state === 'linked' && !me() && again !== true) { const t = carries(S.e_play); carry(); return show('chat', S.e_linked, p(S.e_linked_p), quote(t), copied(t), el('div', {}, link(S.oh, () => chat(true))), link(S.e_have, have)); }
       let k; try { k = await fresh(); } catch (e) { return show('chat', S.jh, p(S.e_x_net, 'err')); } const m = me(), t = carries(say(m ? 'e_ctext' : 'ctext', { url: `${location.origin}/play/${k}` })); carry();
-      show('chat', !m ? S.jh : m.chat > Date.now() - HOUR ? say('lh', { who: m.name }) : S.e_go_on, p(m ? S.e_go_p : S.cp), quote(t), copied(t), m ? null : p(S.e_secret, 'dim'), el('p', { id: 'en-c', cls: 'wait', role: 'status' }), h3(S.oh), el('p', {}, el('a', { href: linker(k), target: '_blank', rel: 'noopener' }, S.mgo), ' ' + (S.md || '')), p(S.gp),
+      show('chat', !m ? S.jh : m.chat > Date.now() - HOUR ? say('lh', { who: m.name }) : S.e_go_on, p(m ? S.e_go_p : S.cp), h3(S.oh), ...which(k), quote(t), copied(t), m ? null : p(S.e_secret, 'dim'), el('p', { id: 'en-c', cls: 'wait', role: 'status' }),
         m ? el('div', { cls: 'row en-foot' }, btn(S.e_keep, keep), btn(S.e_who, who), btn(S.e_story, story)) : link(S.e_have, have)); told();
     }
     function told() { const c = $('en-c'); if (c) c.textContent = me() || !state ? '' : state === 'read' ? S.sread : S.snew; }
@@ -120,7 +127,7 @@
       const d = r.did, q = d && d.plan, late = r.later && r.later.length ? p(say('e_ends', { when: when(r.later[0].when) })) : null; if (!q || !(moves(q) || q.paid || q.found || q.grown || q.short)) return show('out', S.e_cut_ok, late, fresher(), stay(btn(S.e_fine, close, 'big hot'), btn(S.e_story, story, 'big')));
       // one list: every line says what happened and, in bold, what becomes of it. Only what no line says comes after it
       const f = fates(q), many = new Set(d.lines.map((x) => x.by)).size > 1, list = d.lines.map((x) => { const t = moves(q) || x.what === 'paid' || x.what === 'grown' ? f.of(x) : ''; return el('p', {}, `${x.what === 'short' ? '' : when(x.at) + ' · '}${many ? named(x.by) + ' · ' : ''}${deed(x)}${t ? '. ' : ''}`, t ? el('b', {}, t) : null, x.e ? bring(x) : null); });
-      show('out', S.e_cut_ok, late, p(moves(q) ? S.e_out_both : S.e_out_p), el('div', { cls: 'en-lines' }, ...list), ...will(Object.assign(f.rest, { short: undefined }), 'e_w_').slice(1), q.short ? p(S.e_short_p, 'dim') : null, d.since ? p(say('e_out_stay', { when: when(d.since) })) : null, fresher(), stay(moves(q) ? btn(S.e_undo_it, once(() => take({ n: d.n, who: d.who }, q, () => out(r))), 'big hot') : null, btn(S.e_other_time, story, 'big'), btn(moves(q) ? S.e_keep_so : S.e_fine, close, 'big')));
+      show('out', S.e_cut_ok, late, p(moves(q) ? S.e_out_both : S.e_out_p), el('div', { cls: 'en-lines' }, ...list), ...will(Object.assign(f.rest, { short: undefined }), 'e_w_').slice(1), q.short ? p(S.e_short_p, 'dim') : null, d.since ? p(say('e_out_stay', { when: when(d.since) })) : null, fresher(), stay(moves(q) ? btn(S.e_undo_theirs, once(() => take({ n: d.n, who: d.who }, q, () => out(r))), 'big hot') : null, btn(S.e_other_time, story, 'big'), btn(moves(q) ? S.e_keep_so : S.e_fine, close, 'big')));
     }
 
     // ---------- what changed, and back to a moment ----------
