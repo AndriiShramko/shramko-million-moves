@@ -31,13 +31,13 @@ const portions = (l, n) => {
 
 class Prizes {
   // o: { W(), TASKS, tasks(), finds(), P() the problems of people, near(a, b) one person or one house, mark(p), told(p, f, quiet) what the chat hears about a field, dir, build(c) puts up a stone }
-  constructor(o) { Object.assign(this, o); this.seen = ''; this.said = ''; }
+  constructor(o) { Object.assign(this, o); this.seen = ''; this.said = ''; this.built = new Map(); /* the stones in the village: whose, and with which name */ }
   won(p) { return p.won || (p.won = {}); }
   person(p) { return p && !p.guest && !p.npc; }
   // ---------- the fields that are due ----------
   give(p) { const out = []; if (!this.person(p) || !p.won) return out; for (const [k, e] of Object.entries(p.won)) while ((e.got || 0) < (e.n || 0)) { const f = this.W().grow(p, { work: k }); if (!f) break; e.got = (e.got || 0) + 1; out.push(f); } if (out.length) this.mark(p); return out; }
   // the fields as the chat hears it: the first one with its place, the others by number
-  heard(p, l) { return l.length ? this.told(p, l[0], true).replace(/\n+/g, ' ') + (l.length > 1 ? ` And ${some(l.length - 1, 'field')} more: ${l.slice(1).map((f) => f.no).join(', ')}. GET field shows them all.` : '') : ''; }
+  heard(p, l, short) { const t = l.length ? this.told(p, l[0], true).replace(/\n+/g, ' ') : ''; return short && l.length ? `It is field ${l[0].no}, empty: GET field.` : t ? t + (l.length > 1 ? ` And ${some(l.length - 1, 'field')} more: ${l.slice(1).map((f) => f.no).join(', ')}. GET field shows them all.` : '') : ''; }
   // ---------- the easy ones ----------
   // good answers to four different problems: another size of the same one is the same problem
   four(p) { const t = this.tasks(), my = t.mine[p.id] || {}; let n = 0; for (const [id, T] of Object.entries(this.TASKS)) if (Object.keys(T.sizes || {}).some((s) => (my[id + s] || 0) >= R.near && my[id + s] > t.plain(id, s) + 1e-9)) n++; return n; }
@@ -55,7 +55,7 @@ class Prizes {
     const e = had || (w[k] = { c: z.c, n: 0, got: 0, at: W.now(), seen: this.mark1(p.id + '/' + k) }); e.wait = 1; e.last = W.now(); e.score = r.score; if (had && had.ok === 'pay') { this.mark(p); this.list(); return '\nThey have the land for this one already: a still better answer counts and keeps their name on top, and it brings no second land.'; }
     // one field at once, but only one that no keeper has looked at yet: else ten records that are none would be ten fields
     const open = Object.values(w).some((x) => x !== e && x.early && x.ok !== 'pay'), early = r.record && !open && !e.early; if (early) { e.early = 1; e.n = Math.max(e.n, R.early); } const l = this.give(p); this.mark(p); this.list();
-    return `\nTELL THEM EXACTLY THIS, with joy: ${r.candidate ? 'it reads like German, and nobody has read this message before.' : 'by the arithmetic of the game it is better than all known answers.'} ${l.length ? 'One field is theirs at once. ' : ''}Now a keeper of the game looks: is it right by a second program, and is it nowhere published? When that holds, their world gets ${some(z.n, 'field')}${l.length ? ' in all' : ''} for it. Promise no day. Until then others see how good it is, never the answer itself.${l.length ? ' ' + this.heard(p, l) : ''}`;
+    return `\nTELL THEM EXACTLY THIS, with joy: ${r.candidate ? 'it reads like German, and nobody has read this message before.' : 'by the arithmetic of the game it is better than all known answers.'} ${l.length ? 'One field is theirs at once. ' : ''}Now a keeper of the game looks: is it right by a second program, and is it nowhere published? When that holds, their world gets ${some(z.n, 'field')}${l.length ? ' in all' : ''} for it. Promise no day. Until then others see how good it is, never the answer itself.${l.length ? ' ' + this.heard(p, l, true) : ''}`;
   }
   mark1(k) { return JSON.stringify((this.kept || {})[k] || null); }
   // ---------- the word of the keeper ----------
@@ -74,7 +74,9 @@ class Prizes {
     } if (n) this.list(); return n;
   }
   split(k) { for (const [id, T] of Object.entries(this.TASKS)) if (k.startsWith(id) && T.sizes && Object.prototype.hasOwnProperty.call(T.sizes, k.slice(id.length))) return [id, k.slice(id.length)]; return ['', '']; }
-  stone(p, k, e, what) { try { this.build({ p: p.id, key: k, name: p.name, what, day: new Date(e.at).toISOString().slice(0, 10) }); } catch (x) { console.log('stone', x.message); } }
+  stone(p, k, e, what) { try { const id = this.build({ p: p.id, key: k, name: p.name, what, day: new Date(e.at).toISOString().slice(0, 10) }); if (id) this.built.set(id, [p.id, p.name]); } catch (x) { console.log('stone', x.message); } }
+  // whoever goes for good, or has another name now: the old stone goes with them
+  tidy() { let n = 0; for (const [id, [pid, name]] of this.built) { const p = this.W().players.get(pid); if (p && p.name === name) continue; this.built.delete(id); if (this.W().moves.has(id)) this.W().remove(id, true); n++; } if (n) this.stones(); }
   // at the start of the server: the stones of the village are built anew, like everything of the villagers
   stones() { if (this.build) for (const p of this.W().players.values()) for (const [k, e] of Object.entries(p.won || {})) if (e.c === 3 && e.ok === 'pay') { const [id, size] = this.split(k); if (id) this.stone(p, k, e, `${this.TASKS[id].title} (${size})`); } }
   // who waits for a keeper, the oldest first
@@ -94,7 +96,7 @@ class Prizes {
   // for the page of a problem of a player
   line(r) { const n = this.size(r); return n ? `- A keeper of the game says that this one is worth a lot of work: when it is solved, ALL WHO HELPED TOGETHER get ${n} fields for their worlds, by the steps whose results held. Not the one who brought it, and more accounts do not make it more.` : ''; }
   // now and then: the word of the keeper, the shares of what was solved, and fields that found no place
-  sweep() { const fresh = this.read(); if (fresh || !this.first) this.apply(); this.first = 1; if (this.P()) for (const r of this.P().all.values()) if (this.size(r)) this.together(r); this.list(); }
+  sweep() { const fresh = this.read(); if (fresh || !this.first) this.apply(); this.first = 1; if (this.P()) for (const r of this.P().all.values()) if (this.size(r)) this.together(r); if (this.built.size) this.tidy(); this.list(); }
   // on the page of the land: what waits for a keeper
   note(p) { const l = Object.entries(p.won || {}).filter(([, e]) => e.wait && e.ok !== 'pay').map(([k, e]) => { const [id, size] = this.split(k); return id ? `${this.TASKS[id].title} (${size}): ${some(LAND[e.c], 'field')} when it holds` : ''; }).filter(Boolean); return l.length ? `\nWaiting for a keeper of the game: ${l.join('; ')}. Promise no day.` : ''; }
   // when they come back

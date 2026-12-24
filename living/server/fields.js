@@ -113,7 +113,7 @@ class Ground {
   }
   // three ways to coins, the one that fits this person first
   ways(p) {
-    const real = p.gifted ? 'a real problem: a checked answer brings coins, from 5 for one that is nearly as good as the best known' : 'a real step on a real problem: the first one brings a field as a gift, without coins', l = p.found || p.kept ? ['a treasure that lies hidden and grows, one coin in about 5 minutes', real] : [real, 'a treasure that lies hidden and grows, one coin in about 5 minutes'];
+    const real = p.gifted ? 'a real problem: a checked answer brings coins, from 5 for one that is nearly as good as the best known' : 'a real step on a real problem: the first one brings a field as a gift, without coins', l = p.found || p.kept ? [`a treasure that lies hidden and grows, one coin in about 5 minutes, ${L.VALUE.day} a day at most when they dig it up themselves`, real] : [real, `a treasure that lies hidden and grows, one coin in about 5 minutes, ${L.VALUE.day} a day at most when they dig it up themselves`];
     return `Ways to coins, say only the one that fits this person: ${l.concat('visitors who pay for something in their world, a ride, a game, a shop').join('; ')}.`;
   }
   page(p, key) {
