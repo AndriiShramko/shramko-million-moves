@@ -12,7 +12,7 @@ function odd(o) {
     for (const v of level) {
       if (!v || typeof v !== 'object') continue;
       const names = Array.isArray(v) ? [] : Object.keys(v);
-      if (d >= DEEP || names.some((k) => k in {} || k === 'toJSON')) return SAY;
+      if (d >= DEEP || names.some(own)) return SAY;
       for (const x of Object.values(v)) next.push(x);
     }
     n += next.length;
@@ -21,6 +21,13 @@ function odd(o) {
   }
   return '';
 }
+// the same thing without those names. They are no field of anything, so nothing that somebody wrote is lost, and it is read like any other card
+function tame(v, d = 0) {
+  if (!v || typeof v !== 'object' || d > DEEP) return v;
+  if (Array.isArray(v)) return v.map((x) => tame(x, d + 1));
+  return Object.fromEntries(Object.entries(v).filter(([k]) => !own(k)).map(([k, x]) => [k, tame(x, d + 1)]));
+}
+const own = (k) => k in {} || k === 'toJSON';
 const SAY = 'Only plain words can stand here: each field is a sentence, a number, or a list of them.';
 
-module.exports = { odd };
+module.exports = { odd, tame };
