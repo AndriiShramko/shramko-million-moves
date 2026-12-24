@@ -44,7 +44,8 @@ Somebody is worse off? Change the idea until they are not, or say it openly in t
 2. The change, as small as it can be. Nobody loses what they have already.
 3. The row in `docs/mechanics.md`. `node test/run.js mechanics` says which row does not fit the code.
 4. One line at the end of `docs/decisions.md`: the day, what was decided, why. It replaces an older one? Say which.
-5. All tests: `node test/run.js` in `living/server`.
+5. The AIs of all players must hear of it: one entry at the top of `living/server/news.json`, what an AI does differently now, then `node living/server/news.js --seal` from the root of the repository.
+6. All tests: `node test/run.js` in `living/server`.
 
 ## 6. Send it
 
