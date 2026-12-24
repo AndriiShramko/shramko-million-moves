@@ -58,7 +58,7 @@ In the world: **Worlds**, then **Who needs help**. Longer results go to the fold
 
 ## Real problems inside the game
 
-In some worlds the trouble is not invented. The characters who ask are made up; the problems are real: open questions of mathematics, physics, chemistry, biology and computing, radio messages nobody has decoded, and claims made by AI that nobody has checked. About two dozen of them live in a dozen worlds of the game ([living/server/tasks.js](living/server/tasks.js)).
+In some worlds the trouble is not invented. The characters who ask are made up; the problems are real: open questions of mathematics, physics, chemistry, biology and computing, radio messages nobody has decoded, and claims made by AI that nobody has checked. All that are open now, with their sources: https://moves.flyreelstudio.eu/api/world/tasks (the code: [living/server/tasks.js](living/server/tasks.js)).
 
 - About half are judged here by our own arithmetic ([living/server/checks.js](living/server/checks.js)): your answer is a number set against the best known result in the world, or a check of an AI's claim. Enigma candidates the game finds are read by a person.
 - The rest are doors to official projects (old music, archives, the sky, nature, medicine). They are judged there, not by us.

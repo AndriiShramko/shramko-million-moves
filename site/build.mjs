@@ -6,6 +6,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statS
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { homePage, privacyPage, notFoundPage, homeMd, makeFmt } from './templates/pages.mjs';
+import { card, author, skill, machine, SKILL } from './templates/card.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const REPO = join(ROOT, '..');
@@ -17,6 +18,7 @@ const hash = (buf, n = 10) => createHash('sha256').update(buf).digest('hex').sli
 
 // ---------- content ----------
 const links = JSON.parse(read(join(ROOT, 'content/links.json')));
+const facts = JSON.parse(read(join(ROOT, 'content/facts.json')));
 const en = JSON.parse(read(join(ROOT, 'content/en.json')));
 const merge = (base, over) => {
     if (Array.isArray(base) || typeof base !== 'object' || base === null) return over ?? base;
@@ -91,7 +93,10 @@ put('404.html', notFoundPage(enCtx));
 // ---------- files around the pages ----------
 cpSync(join(ROOT, 'public'), DIST, { recursive: true });
 cpSync(join(ROOT, 'og/og.png'), join(DIST, 'og.png'));
-put('robots.txt', `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${site}/sitemap.xml\n`);
+// The public lists of the game and the door for joining may be used by an AI that keeps to this file, the rest of /api/ is not for
+// robots. /play/ and /mcp stay open: a person sends their own AI there, and a polite one would turn back
+const open = facts.addresses.filter((a) => a.path.startsWith('/api/world/') && a.list).map((a) => `Allow: ${a.path}\n`).join('');
+put('robots.txt', `User-agent: *\nAllow: /\n${open}Allow: /api/world/join\nDisallow: /api/\n\nSitemap: ${site}/sitemap.xml\n`);
 const tr = langs.filter((l) => l.translated);
 const urls = [];
 for (const page of ['', 'privacy/']) {
@@ -100,7 +105,13 @@ for (const page of ['', 'privacy/']) {
     }
 }
 put('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join('\n')}\n</urlset>\n`);
-put('llms.txt', read(join(REPO, 'llms.txt')));
+// ---------- the doors for AIs: one card behind all of them (templates/card.mjs, content/facts.json) ----------
+const cardText = card(facts, site, links.repo), forAIs = `${cardText}\n${author(links)}`, skillText = skill(cardText);
+for (const f of ['llms.txt', 'index.md', 'AGENTS.md']) put(f, forAIs);
+put(`.well-known/agent-skills/${SKILL.name}/SKILL.md`, skillText);
+for (const [f, text] of Object.entries(machine(facts, site, links.repo, skillText))) put(f, text);
+// the same card at the root of the repository, where an AI that reads the code finds it
+if (!existsSync(join(REPO, 'llms.txt')) || read(join(REPO, 'llms.txt')) !== forAIs) { writeFileSync(join(REPO, 'llms.txt'), forAIs); console.log('note: llms.txt of the repository was written anew, commit it'); }
 put('favicon.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path fill="#d8481f" d="M1 1h8v8H1z"/><path fill="#79b84a" d="M11 11h8v8h-8z"/><path fill="#ffd23f" d="M11 1h8v8h-8z"/><path fill="#6b4a2f" d="M1 11h8v8H1z"/></svg>\n');
 
 // ---------- og.png ----------
