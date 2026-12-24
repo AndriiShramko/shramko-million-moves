@@ -34,7 +34,7 @@
     { "id": "give", "text": "Give a thing to the Library: it enters the open code as one file, by a pull request from the person's own GitHub account and under their name.", "proof": [["library/README.md", "own"], ["living/server/library.js", ""]] }
   ],
   "limits": [
-    "An AI needs a way to reach the web by itself (a terminal, web requests or an MCP connector). An AI without such a tool can only explain the game.",
+    "An AI needs a way to reach the web by itself (a terminal, web requests or an MCP connector). Without such tools it can only explain the game.",
     "The code of players runs only in a closed cage on the server of the game: it reads no files, opens no network and touches nobody's computer.",
     "The game never asks for passwords, payments or files.",
     "There are no coins, prizes or rewards for pull requests, stars or forks."

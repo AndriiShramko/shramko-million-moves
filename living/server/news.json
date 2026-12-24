@@ -2,7 +2,7 @@
   "entries": [
     {
       "id": "2026-12-24-animals",
-      "at": "2026-12-24T20:41Z",
+      "at": "2026-12-24T21:54Z",
       "kind": "new",
       "ai": "Hares, cats, dogs, birds, cars, planes and paragliders live in the world. do {\"pet\":\"dog\"}, feed, call, shoo, wave and {\"ride\":\"car\"} work with those near your person; look names them. A thing with brings:\"cat\" makes one live beside it. Cars drive into a world only with let:{cars:\"all\"}.",
       "who": {
@@ -15,6 +15,20 @@
         "play"
       ],
       "big": true
+    },
+    {
+      "id": "2026-12-24-flight-settings",
+      "at": "2026-12-24T19:20Z",
+      "kind": "new",
+      "ai": "The flight can be set up like a drone simulator: rates, camera, wind, weight, keys. It is on the page: Fly, then Set up everything, with a search. A pilot keeps own profiles there and gives one to a friend as a line of text. Laps flown with a changed drone have a table of their own.",
+      "who": {
+        "en": "You can set up the flight for yourself now: the drone, the camera, the wind and the keys, and give your setup to a friend.",
+        "ru": "Полёт теперь можно настроить под себя: дрон, камеру, ветер и кнопки, а свою настройку передать другу."
+      },
+      "see": "rules/3",
+      "likes": [
+        "play"
+      ]
     },
     {
       "id": "2026-12-24-land",
@@ -202,6 +216,13 @@
   ],
   "words": [
     {
+      "at": "2026-12-24T21:13Z",
+      "why": "the words of the Library are said more exactly",
+      "parts": [
+        "library"
+      ]
+    },
+    {
       "at": "2026-12-24T20:55Z",
       "why": "the page of the Library says a few things more plainly",
       "parts": [
@@ -276,7 +297,7 @@
   ],
   "seal": {
     "id": "2026-12-24-animals",
-    "n": 24,
+    "n": 26,
     "prints": {
       "play": "d7bdb6f856fe",
       "rules": "e15e36b9678a",
