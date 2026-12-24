@@ -42,7 +42,7 @@ What a good repair looks like, for you and your AI:
 
 The world itself is open: the server, the cage that runs moves, the laws, the picture, the real problems and their checks. Ideas a move cannot do (a new law, another sky, boats, music) are pull requests.
 
-**You play and miss something?** Tell your AI: "I wish the game itself could ...". It writes the idea down and asks once whether you want to send it. You can send it as a suggestion (an issue with the text already written) or let your AI build it in your own copy of the code, run the tests and send a pull request. Both go out from your own GitHub account and only after your yes.
+**You play and miss something, or do not like a rule?** Tell your AI: "I wish the game itself could ..." or "I want this rule to be different". It writes the idea down and asks once whether you want to send it. You can send it as a suggestion (an issue with the text already written) or let your AI build it in your own copy of the code, run the tests and send a pull request. Both go out from your own GitHub account and only after your yes.
 
 Start with [living/README.md](living/README.md) and the map in the [README](README.md#for-programmers).
 
