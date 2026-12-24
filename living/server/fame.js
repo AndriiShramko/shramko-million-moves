@@ -27,7 +27,8 @@ class Fame {
 
   // ---------- facts come in ----------
   // two players whose pages come from one address live in one home: they do not raise each other. The address itself is never kept
-  same(p, ip) { const day = Math.floor(this.now() / DAY); if (this.day !== day) { this.day = day; this.salt = String(Math.random()) + String(Math.random()); this.ips = new Map(); } const k = require('crypto').createHash('sha256').update(this.salt + ip).digest('hex').slice(0, 12), l = this.ips.get(k) || []; if (!l.includes(p.id)) { for (const id of l) { const q = this.W.players.get(id); if (q && !this.home(p, q)) { p.home = [...(p.home || []), id].slice(-20); this.mark(p); } } this.ips.set(k, [...l, p.id].slice(-20)); } }
+  // p.paged: a page of theirs was here. Who comes only through a connector never passes here: the game does not know their house (finds.js, judges)
+  same(p, ip) { if (!p.paged) { p.paged = 1; this.mark(p); } const day = Math.floor(this.now() / DAY); if (this.day !== day) { this.day = day; this.salt = String(Math.random()) + String(Math.random()); this.ips = new Map(); } const k = require('crypto').createHash('sha256').update(this.salt + ip).digest('hex').slice(0, 12), l = this.ips.get(k) || []; if (!l.includes(p.id)) { for (const id of l) { const q = this.W.players.get(id); if (q && !this.home(p, q)) { p.home = [...(p.home || []), id].slice(-20); this.mark(p); } } this.ips.set(k, [...l, p.id].slice(-20)); } }
   // minutes of playing: gaps of up to five minutes between two signs of a player count
   act(p) { const now = this.now(); if (p.act && now - p.act < 300000) p.mins = +((p.mins || 0) + (now - p.act) / 60000).toFixed(2); p.act = now; this.mark(p); }
   // something to be proud of; the chat may tell it, and only after such a thing it asks about GitHub

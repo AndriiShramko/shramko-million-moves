@@ -1,0 +1,200 @@
+// The way of a problem that a player found somewhere: from the card to a file in the open repository, without a keeper doing the work.
+//   look   two players of two other houses look at it, only those count whose house the game knows
+//   ready  both say yes: the finder brings it in, one file in a pull request from their own account (found-file.js)
+//   main   a keeper took the file into the main line, from there the world knows it (main())
+//   back   something is missing: it lies with the finder, with the reason, and can be sent anew
+// What never got a number, because the program refused it, stays with the finder as a draft. Nothing that somebody worked on is lost.
+// The laws of a problem itself (steps, results, who judges) are in problems.js, the sentences for a chat in desk.js.
+'use strict';
+const fs = require('fs'), path = require('path');
+const F = require('./found-file.js');
+const { REPO } = require('./library.js');
+const { hint } = require('./find-words.js');
+
+const DAY = 864e5;
+const WAIT = 2; // so many of one player wait for a look at a time
+const ROW = 3; // so many refused one after the other, and there is a pause
+const PAUSE = 7 * DAY;
+const DRAFTS = 5;
+const DRAFT = 8000; // letters of one draft
+const MANY = 5000; // files that are read from the main line at most
+const FITS = 6000; // a longer address does not open on GitHub
+
+class Finds {
+  // o: P() the problems, W() the world, placed(id) does the game know the house of this player, hand() the numbers of the keepers,
+  // dir the folder problems/ beside the game, file what the reader of the main line writes (api/finds.py), clean(s) takes keys out of a text,
+  // sign(p) the public sign of a player, mark(p) this player changed, now
+  constructor(o) {
+    const none = { placed: () => true, hand: () => new Set(), clean: (s) => s, sign: () => '0000000000', mark: () => {}, now: Date.now };
+    Object.assign(this, none, { dir: '', file: '' }, o);
+    this.merged = new Map();
+    this.shipped = this.lying();
+    this.seen = null;
+    this.read();
+  }
+
+  // ---------- who may look ----------
+  // Of all looks at a find these count: a keeper; or one for each house, never the house of the finder, and only a house that the game knows.
+  // It is asked anew every time: two players who turn out to live together later are one house from then on
+  judges(s, looks) {
+    const P = this.P(), hand = this.hand(), out = [];
+    for (const e of looks) {
+      if (!hand.has(e.p)) {
+        if (!this.placed(e.p)) continue;
+        if (s.by && P.near(s.by, e.p)) continue;
+        if (out.some((x) => P.near(x.p, e.p))) continue;
+      }
+      out.push(e);
+    }
+    return out;
+  }
+
+  // ---------- where a find stands ----------
+  stage(s) {
+    if (!s || !s.card || !s.card.found) return '';
+    if (this.merged.has(s.id)) return 'main';
+    if (s.state === 'open' || (s.state === 'sleeping' && s.good)) return 'ready';
+    if (s.state === 'new' || s.state === 'sleeping') return 'look';
+    return s.state === 'back' ? 'back' : 'over';
+  }
+  // its words are in the main line: then they stay, so that nothing is changed behind the back of those who said yes. The words in another
+  // language are no change. Gives the reason, or ''
+  shut(s, o) {
+    const only = Object.keys(o || {}).every((k) => k === 'words');
+    if (only || this.stage(s) !== 'main') return '';
+    return `${s.id} is in the open collection of the game, and its words stay as two players and a keeper have read them. Something new about it is a step (POST problem/${s.id}/step) or a result.`;
+  }
+  hint(s, at) { return hint(this.stage(s), s, at); }
+  // for the check on GitHub, which knows no key and asks with a number only (GET /api/world/found?id=r12)
+  fact(id) {
+    const r = this.P().get(id), s = r && this.P().state(r), stage = this.stage(s);
+    if (!stage) return null;
+    return { id: r.id, stage, ready: stage === 'ready' || stage === 'main', looks: s.yes, sum: F.sum(s.card) };
+  }
+
+  // ---------- how many at a time ----------
+  // every find of this player that others judged, the last word first: { at, ok }. Also those that were taken back afterwards
+  verdicts(pid) {
+    const P = this.P(), out = [];
+    for (const id of P.of.get(pid) || []) {
+      const r = P.all.get(id), e = r.ev.find((x) => x.k === 'brought');
+      if (!e || e.p !== pid || !e.card.found || !(r.yes || r.no)) continue;
+      out.push({ at: Math.max(r.yes || 0, r.no || 0), ok: (r.yes || 0) >= (r.no || 0) });
+    }
+    return out.sort((a, b) => b.at - a.at);
+  }
+  // until when this player rests from finding: three in a row were not taken. 0: no pause
+  rests(pid) {
+    const l = this.verdicts(pid), row = l.findIndex((v) => v.ok);
+    if ((row < 0 ? l.length : row) < ROW) return 0;
+    const till = l[0].at + PAUSE;
+    return till > this.now() ? till : 0;
+  }
+  // may this player bring another one? The reason in words, or ''
+  full(pid) {
+    const day = (t) => new Date(t).toISOString().slice(0, 10), rests = this.rests(pid);
+    if (rests) return `The last three that they found were not taken, so finding rests until ${day(rests)}. Everything else goes on: a step on one of the open ones helps just as much, and shows what a good one looks like.`;
+    const wait = this.P().mine(pid).filter((s) => ['look', 'back'].includes(this.stage(s)));
+    if (wait.length < WAIT) return '';
+    const names = wait.map((s) => `${s.id} ${JSON.stringify(s.card.title)}`).join(', ');
+    return `Two that they found wait already: ${names}. When others have looked at them, the next one is welcome. A first small step on one of them helps more now.`;
+  }
+  // something happened at a problem: was it judged just now? (Problems, changed)
+  judged(r) {
+    const s = this.P().state(r), word = !s.card || !s.card.found ? '' : s.state === 'back' ? 'no' : this.stage(s) === 'ready' ? 'yes' : '';
+    if (r.word === word || (!word && !r.word)) return;
+    r.word = word;
+    if (word) r[word] = this.now();
+    this.P().save(r);
+  }
+
+  // ---------- drafts: what the program refused ----------
+  drafts(p) { return p.drafts || []; }
+  // o: what was sent, why: what is wrong with it. Gives the draft or null (nothing in it, or no room: then the answer says so)
+  keep(p, o, why) {
+    const card = Object.assign({}, o);
+    delete card.draft;
+    const raw = this.clean(JSON.stringify(card));
+    if (raw.length < 30 || raw.length > DRAFT) return null;
+    let clean;
+    try { clean = JSON.parse(raw); } catch (e) { return null; }
+    const l = this.drafts(p), old = l.find((d) => d.n === Number(o.draft)) || l.find((d) => same(d.card, clean));
+    if (!old && l.length >= DRAFTS) return null;
+    const n = old ? old.n : l.reduce((m, d) => Math.max(m, d.n), 0) + 1, d = { n, at: this.now(), why: String(why).slice(0, 600), card: clean };
+    p.drafts = [d, ...l.filter((x) => x !== old)];
+    this.mark(p);
+    return d;
+  }
+  // a card that goes on from a draft: what lies there, and over it what was sent now
+  resume(p, o) {
+    const d = o && o.draft !== undefined && this.drafts(p).find((x) => x.n === Number(o.draft));
+    if (!d) return o;
+    return Object.assign({}, d.card, o);
+  }
+  drop(p, n) {
+    const l = this.drafts(p), rest = l.filter((d) => d.n !== Number(n));
+    if (rest.length === l.length) return false;
+    p.drafts = rest.length ? rest : undefined;
+    this.mark(p);
+    return true;
+  }
+
+  // ---------- the file for GitHub ----------
+  // the same shape as the gift of a card or a result (folder.js), so that the page with the steps and the commands know it
+  gift(p, s) {
+    const at = `${F.FOLDER}/${s.id}.json`, name = String(p.name || '').replace(/[()\r\n]/g, '').trim().slice(0, 40) || 'a player';
+    const file = F.write(s.id, s.card, { id: p.id, name, mark: this.sign(p) });
+    const bare = `${REPO}/new/main?filename=${encodeURIComponent(at)}`, whole = `${bare}&value=${encodeURIComponent(file)}`, fits = whole.length <= FITS;
+    const done = this.stage(s) === 'main' ? `${REPO}/blob/main/${at}` : undefined;
+    return { problem: s.id, found: 1, title: s.card.title, dir: F.FOLDER, path: at, file, fits, link: fits ? whole : bare, licence: F.LICENCE, done };
+  }
+
+  // ---------- the main line ----------
+  // the files that came with this version of the game
+  lying() {
+    const out = {}, dir = this.dir && path.join(this.dir, 'found');
+    if (!dir || !fs.existsSync(dir)) return out;
+    for (const f of fs.readdirSync(dir).slice(0, MANY)) if (F.NAME.test(f)) out[f] = fs.readFileSync(path.join(dir, f));
+    return out;
+  }
+  // and those that the reader fetched since, written by it into one file: { "at": 1790000000, "files": { "r12.json": "..." } }.
+  // Each one goes through the same gate as on its way in. A broken or missing file changes nothing: what was known stays known
+  read() {
+    let st = '';
+    try { const x = fs.statSync(this.file); st = `${x.mtimeMs}:${x.size}`; } catch (e) { /* the reader has not written yet */ }
+    if (st === this.seen) return false;
+    let fresh = {};
+    if (st) {
+      try { fresh = JSON.parse(fs.readFileSync(this.file, 'utf8')).files || {}; } catch (e) { console.log('found.json', e.message); return false; }
+    }
+    this.seen = st;
+    const now = new Map();
+    for (const [name, raw] of [...Object.entries(this.shipped), ...Object.entries(fresh)].slice(0, 2 * MANY)) {
+      const f = F.read(name, raw);
+      if (f.error) console.log('found', JSON.stringify(name.slice(0, 40)), f.error);
+      else now.set(f.id, f);
+    }
+    this.merged = now;
+    return true;
+  }
+  // every minute: what came into the main line since? Its finder hears it once
+  sweep() {
+    this.read();
+    const P = this.P();
+    for (const id of this.merged.keys()) {
+      const r = P.get(id);
+      if (!r || r.main) continue;
+      const s = P.state(r);
+      if (!s.card || !s.card.found) continue;
+      r.main = this.now();
+      P.save(r);
+      P.changed(r, null);
+      if (s.finder) P.tell(s.finder, { what: 'main', id, title: s.card.title });
+    }
+  }
+}
+// two drafts of the same thing: the same page or the same title
+const key = (c) => [String((c.found || {}).link || c.found || ''), String(c.title || '').toLowerCase().trim()];
+const same = (a, b) => { const x = key(a), y = key(b); return (!!x[0] && x[0] === y[0]) || (!!x[1] && x[1] === y[1]); };
+
+module.exports = { Finds, WAIT, ROW, PAUSE, DRAFTS };

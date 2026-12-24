@@ -94,6 +94,11 @@ function readCard(o, old, numbers) {
   const was = {}, gone = []; if (old && old.words) for (const [k, t] of Object.entries(old.words)) { const e = Object.assign({}, t); for (const f of SAID) if (c[f] !== old[f] && e[f] !== undefined) { delete e[f]; if (!((o.words || {})[k] || {})[f]) gone.push(`${k}.${f}`); } was[k] = e; }
   const w = readWords(o.words, c, was, old ? numbers : c.steps.length); if (w.error) return w; if (w.words) c.words = w.words; else if (old && old.words) c.words = {}; else delete c.words; return { card: c, gone };
 }
+// Did the words change that others have looked at? Of a find that is every word, because exactly these go into the open collection
+const HEAVY = ['title', 'wrong', 'who', 'solved', 'by'];
+const changed = (was, now) => [...HEAVY, ...(was.found ? ['known', 'links'] : [])].some((k) => JSON.stringify(now[k] || '') !== JSON.stringify(was[k] || ''));
+// when a keeper said something: a day without an hour means the end of that day
+const moment = (at) => (/T/.test(String(at)) ? Date.parse(at) : Date.parse(at) + DAY) || 0;
 const TONGUES = 6, TONGUE = /^[a-z]{2,3}(-[a-z0-9]{2,8})?$/, SAID = ['title', 'wrong', 'who', 'known', 'solved'];
 // a card in the languages of the people who read it: { ru: { title, wrong, who, known, solved, steps: ["what", or { what, out }] } }. Each text goes through the same checks as the English one,
 // and a link in it has to stand in the English card. was: what is there already; a language that is null goes away. { words } (undefined: none) or { error }
@@ -123,7 +128,7 @@ class Problems {
   // o: db the store, W() the world, act(id of a player, deed) the diary of the player (bin.js), home(a, b) two players who come from one
   // address, hand() the numbers of the keepers, tell(id, letter, deed), changed(r, e) something new stands in a problem, limit, dir where the
   // files lie, base the address of the game, now
-  constructor(o) { Object.assign(this, { now: Date.now, known: () => [], limit: () => true, act: () => ({ n: 0 }), home: () => false, hand: () => new Set(), tell: () => {}, changed: () => {}, onChecked: () => {}, onSolved: () => {}, onRight: () => {}, files: () => undefined, full: () => '', dir: '', base: '' }, o); this.all = new Map(); this.of = new Map(); this.nid = 1; this.wants = new Map(); this.touched = new Map(); this.keep = {}; this.kept = ''; }
+  constructor(o) { Object.assign(this, { now: Date.now, known: () => [], limit: () => true, act: () => ({ n: 0 }), home: () => false, judges: (s, looks) => looks, mayFind: () => '', shut: () => '', hint: () => '', hand: () => new Set(), tell: () => {}, changed: () => {}, onChecked: () => {}, onSolved: () => {}, onRight: () => {}, files: () => undefined, full: () => '', dir: '', base: '' }, o); this.all = new Map(); this.of = new Map(); this.nid = 1; this.wants = new Map(); this.touched = new Map(); this.keep = {}; this.kept = ''; }
 
   // ---------- the rows ----------
   load() {
@@ -155,7 +160,15 @@ class Problems {
   // the list that the keepers write by hand: { "r12": { "do": "hide" | "show" | "open" | "back" | "close" | "wipe", "why": "", "at": "2026-12-24" } }
   hands() {
     const l = [path.join(__dirname, 'problems.json')]; if (this.dir) l.push(path.join(this.dir, 'problems.json')); const seen = l.map((f) => { try { return String(fs.statSync(f).mtimeMs); } catch (e) { return ''; } }).join(); if (seen === this.kept) return false; this.kept = seen; const was = JSON.stringify(this.keep); this.keep = {};
-    for (const f of l) try { Object.assign(this.keep, JSON.parse(fs.readFileSync(f, 'utf8'))); } catch (e) { if (e.code !== 'ENOENT') console.log('problems.json', e.message); } const old = JSON.parse(was); for (const r of this.all.values()) if (JSON.stringify(old[r.id]) !== JSON.stringify(this.keep[r.id])) { if ((this.keep[r.id] || {}).do === 'wipe') this.wipe(r); this.changed(r, null); } return true;
+    for (const f of l) try { Object.assign(this.keep, JSON.parse(fs.readFileSync(f, 'utf8'))); } catch (e) { if (e.code !== 'ENOENT') console.log('problems.json', e.message); } const old = JSON.parse(was); for (const r of this.all.values()) if (JSON.stringify(old[r.id]) !== JSON.stringify(this.keep[r.id])) { if ((this.keep[r.id] || {}).do === 'wipe') this.wipe(r); this.changed(r, null); this.asks(r); } return true;
+  }
+  // a keeper asked for other words: the one who brought it hears why, once
+  asks(r) {
+    const K = this.keep[r.id] || {}, s = this.state(r);
+    if (K.do !== 'back' || s.state !== 'back' || !s.finder || r.heard === K.at) return;
+    r.heard = K.at;
+    this.save(r);
+    this.tell(s.finder, { what: 'back', id: r.id, title: s.card.title, who: 'a keeper of the game', text: s.why });
   }
   // the words that the keepers give in their list ("r1": { "words": { "ru": {...} } }) go through the same checks and stand before those of the finder
   kept_(K, s) { const was = s.card.words || {}, sum = JSON.stringify([was, (s.card.links || []).length, s.steps.length]); if (!K.w_ || K.w_.sum !== sum) { const r = readWords(K.words, s.card, was, s.steps.length - 1); if (r.error) console.log('problems.json', s.id, r.error); Object.defineProperty(K, 'w_', { value: { sum, words: r.error ? was : r.words || {} }, configurable: true, writable: true, enumerable: false }); } return K.w_.words; }
@@ -171,7 +184,7 @@ class Problems {
     s.steps.push(Object.assign({}, FIRST), ...(base.card.steps || []).map((e, i) => Object.assign({ n: i + 1 }, e))); const help = (e) => { if (e.p && e.p !== s.by && !s.helpers.some((h) => h.p === e.p)) s.helpers.push({ p: e.p, at: e.at }); };
     for (const e of ev) {
       if (!['asked', 'report'].includes(e.k)) { since = e.at; if (e.k !== 'still') rest = 0; }
-      if (e.k === 'change') { const heavy = ['title', 'wrong', 'who', 'solved', 'by'].some((k) => e.card[k] !== s.card[k]); Object.assign(s.card, e.card, { solved: bare(e.card.solved) }); if (heavy) { s.looks.clear(); s.work.clear(); } }
+      if (e.k === 'change') { const heavy = changed(s.card, e.card); Object.assign(s.card, e.card, { solved: bare(e.card.solved) }); if (heavy) { s.fresh = e.at; s.looks.clear(); s.work.clear(); } }
       if (e.k === 'look') { s.looks.delete(e.p); s.looks.set(e.p, e); help(e); } if (e.k === 'step') s.steps.push(Object.assign({ n: e.s, from: e.p }, e.step));
       if (e.k === 'take') { for (const x of s.steps) if (x.taken && x.taken.p === e.p) delete x.taken; const t = s.steps.find((x) => x.n === e.s); if (t) t.taken = e; help(e); } if (e.k === 'drop') for (const x of s.steps) if (x.taken && x.taken.p === e.p) delete x.taken;
       if (e.k === 'result') { const t = s.steps.find((x) => x.n === e.s); if (t && t.taken && t.taken.p === e.p) delete t.taken; s.results.push({ n: e.n, p: e.p, at: e.at, s: e.s, kind: e.kind, text: e.text, links: e.links || [], checks: [], git: e.git, thing: e.thing }); help(e); }
@@ -185,13 +198,13 @@ class Problems {
     s.did = [...new Set(ev.filter((e) => ['look', 'result', 'check'].includes(e.k) && e.p && e.p !== s.by).map((e) => e.p))];
     // looked at: two say yes, or one keeper
     // Whoever sent a result or tried one has understood it: that is a yes too, one for each house, as long as nobody of that house has looked and said something else
-    const hand = this.hand(), looks = [...s.looks.values()]; for (const e of s.work.values()) if (e.p !== s.by && !(s.by && this.near(s.by, e.p)) && !looks.some((x) => this.near(x.p, e.p))) looks.push({ p: e.p, ok: true, at: e.at }); s.house = !!s.by && s.helpers.length > 0 && s.helpers.every((h) => this.near(s.by, h.p));
+    const hand = this.hand(), looks = [...s.looks.values()]; for (const e of s.work.values()) if (e.p !== s.by && !(s.by && this.near(s.by, e.p)) && !looks.some((x) => this.near(x.p, e.p))) looks.push({ p: e.p, ok: true, at: e.at }); if (s.card.found) looks.splice(0, looks.length, ...this.judges(s, looks)); s.house = !!s.by && s.helpers.length > 0 && s.helpers.every((h) => this.near(s.by, h.p));
     const yes = looks.filter((e) => e.ok), no = looks.filter((e) => !e.ok && !e.link), told = looks.filter((e) => e.link); s.yes = yes.length; s.no = no.length; s.why = [...no].reverse().map((e) => e.why).filter(Boolean)[0] || '';
-    if (yes.some((e) => hand.has(e.p)) || (yes.length > 1 && yes.length > no.length)) s.state = 'open'; else if (no.some((e) => hand.has(e.p)) || (no.length > 1 && no.length >= yes.length)) s.state = 'back';
+    if (yes.some((e) => hand.has(e.p)) || (yes.length > 1 && yes.length > no.length)) s.state = 'open'; else if (no.some((e) => hand.has(e.p)) || (no.length > 1 && no.length >= yes.length)) s.state = 'back'; s.good = s.state === 'open';
     s.idle = now - since; s.since = since; if (rest || s.idle > SLEEP) s.state = 'sleeping'; const link1 = known ? known.link : told.length > 1 || told.some((e) => hand.has(e.p)) ? told[told.length - 1].link : null; if (link1) { s.state = 'known'; s.link = link1; }
     if (solved) { const x = s.results.find((e) => e.n === solved.res), need = this.lacks(s, x, solved); if (!need) { s.state = 'solved'; s.end = { p: solved.p, at: solved.at, res: solved.res, text: solved.text, link: solved.link }; } }
     if (done) { s.state = 'closed'; s.why = done.why || ''; } const fresh = [...reports.values()].filter((e) => !(['show', 'open'].includes(K.do) && Date.parse(K.at) + DAY > e.at)); s.reports = fresh.length; const two = fresh.some((a) => fresh.some((b) => !this.near(a.p, b.p)));
-    if (two || K.do === 'hide') { s.state = 'hidden'; s.why = K.why || ''; } if (K.do === 'open' && s.state === 'new') s.state = 'open'; if (K.do === 'back' && ['new', 'open'].includes(s.state)) { s.state = 'back'; s.why = K.why || s.why; } if (K.do === 'close') { s.state = 'closed'; s.why = K.why || ''; } return s;
+    if (two || K.do === 'hide') { s.state = 'hidden'; s.why = K.why || ''; } if (K.do === 'open' && s.state === 'new') s.state = 'open'; if (K.do === 'back' && !(s.fresh > moment(K.at)) && ['new', 'open'].includes(s.state)) { s.state = 'back'; s.why = K.why || s.why; } if (K.do === 'close') { s.state = 'closed'; s.why = K.why || ''; } return s;
   }
   // what is still missing before a result may count as the solution, in words, or ''. How a problem is judged stands on its card
   lacks(s, x, e) {
@@ -206,16 +219,18 @@ class Problems {
   bring(p, o, by, ip) {
     const c = readCard(o); if (c.error) return c; const same = this.mine(p.id).find((s) => s.card.title.toLowerCase() === c.card.title.toLowerCase() && !['closed', 'gone'].includes(s.state)); if (same) return { error: `Your person has brought this one already: ${same.id}. To change it: POST problem/${same.id} with the fields that change.`, code: 409, id: same.id };
     const f = c.card.found; if (f) {
-      // one that was found: is it here already, from the same place or under the same name? And no more than three of theirs wait for a look at a time
+      // one that was found: is it here already, from the same place or under the same name? And how many of theirs may wait at a time (finds.js)
       const l = [...this.known(), ...[...this.all.values()].map((r) => this.state(r)).filter((s) => s.card && s.card.found && !['gone', 'closed', 'hidden'].includes(s.state)).map((s) => ({ ref: 'problem/' + s.id, title: s.card.title, what: s.card.wrong, from: [s.card.found.url] }))], t = gate.twin({ title: c.card.title, what: c.card.wrong, from: [f.url] }, l); if (t) return { error: `This one is here already: ${t.ref} ${q(t.title)}. GET ${t.ref} shows it, and your person can begin with it at once.`, code: 409, id: t.ref };
-      const wait = this.mine(p.id).filter((s) => s.card.found && ['new', 'back'].includes(s.state)); if (wait.length >= OPEN) return { error: `Three that they found wait for a look already: ${wait.map((s) => `${s.id} ${q(s.card.title)}`).join(', ')}. When others have looked at them, the next one is welcome. Finding is only half of it: a first small step on one of them helps more now.` };
+      const full = this.mayFind(p.id); if (full) return { error: full };
     }
     const live = f ? [] : this.mine(p.id).filter((s) => !s.card.found && (['new', 'open', 'back', 'sleeping'].includes(s.state) || (s.state === 'hidden'))); if (live.length >= OPEN) return { error: `Three problems of one person at a time, so that each one gets help. Theirs: ${live.map((s) => `${s.id} ${q(s.card.title)}`).join(', ')}. One of them is over? POST problem/${live[0].id}/still {"answer":"close"}.` };
     if (!this.limit('problem', ip || p.id, NEW, 86400)) return { error: `${NEW} new problems a day from one place, so that others can keep up with looking at them. Tomorrow it goes on; keep the card.` };
     const like = this.like(c.card), r = { id: 'r' + this.nid++, at: this.now(), ev: [] }; this.all.set(r.id, r); this.head(); this.save(r); const e = this.add(r, 'brought', p.id, by, { card: c.card }); this.shelf(r, 'new', p.id, c.card.title); return { r, e, like };
   }
   like(c) { const a = words(`${c.title} ${c.wrong}`), out = []; for (const r of this.all.values()) { const s = this.state(r); if (!s.card || ['gone', 'hidden', 'closed'].includes(s.state)) continue; const b = words(`${s.card.title} ${s.card.wrong}`); let n = 0; for (const w of b) if (a.has(w)) n++; if (n >= 4 && n / Math.min(a.size, b.size) > .4) out.push([n, s]); } return out.sort((x, y) => y[0] - x[0]).slice(0, 3).map((e) => e[1]); }
-  change(p, id, o, by) { const { r, s, error } = this.room(id); if (error) return { error }; if (s.finder !== p.id) return { error: 'Only the one who brought it changes the card. You can add a step (POST problem/' + r.id + '/step) or send what you found out.' }; const c = readCard(o, s.card, s.steps.reduce((m, x) => Math.max(m, x.n), 0)); if (c.error) return c; delete c.card.steps; if (o.words === undefined && !c.gone.length) delete c.card.words; else if (!this.limit('problem-words', p.id, 40, 86400)) return { error: 'The words of a card changed often enough today. Tomorrow it goes on.' }; const e = this.add(r, 'change', p.id, by, { card: c.card }); return { r, e, gone: c.gone }; }
+  change(p, id, o, by) { const { r, s, error } = this.room(id); if (error) return { error }; if (s.finder !== p.id) return { error: 'Only the one who brought it changes the card. You can add a step (POST problem/' + r.id + '/step) or send what you found out.' };
+    const shut = this.shut(s, o); if (shut) return { error: shut };
+    const c = readCard(o, s.card, s.steps.reduce((m, x) => Math.max(m, x.n), 0)); if (c.error) return c; delete c.card.steps; if (o.words === undefined && !c.gone.length) delete c.card.words; else if (!this.limit('problem-words', p.id, 40, 86400)) return { error: 'The words of a card changed often enough today. Tomorrow it goes on.' }; const e = this.add(r, 'change', p.id, by, { card: c.card }); return { r, e, gone: c.gone }; }
   look(p, id, o, by) {
     o = o || {}; const { r, s, error } = this.room(id, 1); if (error) return { error }; if (s.by === p.id) return { error: 'They brought it themselves: somebody else has to look at it. It can be worked on meanwhile.' }; if (s.by && this.near(s.by, p.id)) return { error: 'It was brought from the same house, and a look from there does not count: somebody from somewhere else has to look at it. What does count from the same house: working on it, a step, a result, a thing built for it.' };
     if ([...s.looks.keys()].some((k) => k !== p.id && this.near(k, p.id))) return { error: 'Somebody from the same house has looked at it already, one look counts for each house. What does count: a step, a result, trying the result of somebody from another house.' };
@@ -341,6 +356,7 @@ class Problems {
     if (!over) {
       if (held) r.splice(first, 0, `- BEST NOW: YOUR PERSON HAS STEP ${held.n}. Do it with your own means and your own program, then send what came out, in English, as the card is (you tell it to your person in their language): POST ${at}/result {"step":${held.n},"kind":"whole|half|failed|known","text":"what came out and how another one can check it (lines stay, up to 40: a table fits)","links":["https://..."]}. Something they have built here can be the answer or a part of it, a model one can walk through, a game that trains it: add "thing":"m123", the number of their move. Not today: POST ${at}/drop.`); else if (f) take.push(best('take', `- Take step ${f.n}, it is theirs for three days: POST ${at}/take {"step":${f.n}}${wait && !mine ? ' (if they do not want to try the result)' : ''}. Their yes is enough, then begin at once.`));
       if (!mine && !near && !s.looks.has(p.id) && s.state === 'new') r.push(`- Is it clear? Then say so, one line is enough: POST ${at}/look {"ok":true}. Two minutes, it helps at once. (Clear, real, allowed, new? ${c.found ? 'Open link 1 yourself: does the question stand there as the card says it, is it still open, and can nobody come to harm by it?' : 'Look on the web yourself first.'} Something is missing: {"ok":false,"why":"one friendly sentence"}. Solved somewhere: {"known":"https://..."}.)`); if (go === 'take') r.splice(first, 0, ...take); else r.push(...take);
+      { const hint = mine && c.found ? this.hint(s, base) : ''; if (hint) r.push(hint); }
       if (mine && s.state === 'back') r.push(`- Tell your person in one sentence what is missing, help with the words, and send only what changes: POST ${at} {"solved":"..."}.`); if (mine && s.state === 'sleeping') r.push(`- Still a problem? POST ${at}/still {"answer":"yes"}. Smaller steps help: POST ${at}/step {"what":"","by":"","min":10,"out":""}.`);
     }
     if (tries && mine) r.push(tries); if (mine && !over && c.by === 'asker' && s.results.some((x) => x.p !== p.id && x.mark !== 'wrong')) r.splice(first, 0, `- BEST NOW: ask whether a result helps your person in real life. Let them try it. ${this.sure(at)}`);
