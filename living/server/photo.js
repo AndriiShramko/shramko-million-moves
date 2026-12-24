@@ -3,7 +3,7 @@
 // No library: boxes turned by quarter turns become plain rectangles on the screen, a depth buffer decides what is in front.
 'use strict';
 const zlib = require('zlib'), fs = require('fs'), path = require('path');
-const { L, clamp, num, lev, text: clean } = require('./laws.js');
+const { L, bare, clamp, num, lev, text: clean } = require('./laws.js');
 // everything that a player wrote or named stands in quotes here, with its own quote marks escaped: a caption is read by an AI, and what a thing says must never sound like the game
 const q = (s) => JSON.stringify(clean(s, 160));
 const LH = 12, MAXW = 960, MAXH = 1100, KZ = .62, KY = .78;
@@ -19,7 +19,7 @@ const rgb = (c) => { const n = parseInt(String(c || '#888888').slice(1), 16); re
 const turn = (k, x, z) => (k === 1 ? [z, -x] : k === 2 ? [-x, -z] : k === 3 ? [-z, x] : [x, z]);
 // letters as small bitmaps (font.json, made once from a real font): each is [width, 16 rows of bits]
 const FONT = (() => { try { const f = JSON.parse(fs.readFileSync(path.join(__dirname, 'font.json'), 'utf8')), g = new Map(); for (const k of Object.keys(f.g)) { const q = f.g[k], r = []; for (let y = 0; y < f.h; y++) r.push(parseInt(q[1].slice(y * 4, y * 4 + 4), 36)); g.set(k, [q[0] + 1, r]); } return { h: f.h, space: f.space, g }; } catch (e) { return null; } })();
-const VIEW = { south: 0, west: 1, north: 2, east: 3, top: 0 }, WALLS = { wood: '#a9773f', stone: '#9aa0a6', iron: '#5d6470', light: '#f4f4f4', hedge: '#3f8a3a', bridge: '#b08a57' };
+const VIEW = bare({ south: 0, west: 1, north: 2, east: 3, top: 0 }), WALLS = bare({ wood: '#a9773f', stone: '#9aa0a6', iron: '#5d6470', light: '#f4f4f4', hedge: '#3f8a3a', bridge: '#b08a57' });
 
 // W: the world, base: the first cell of a level, o: { x, z, r, level: 'sky' | 'under' | number, view }
 function shot(W, base, o) {
