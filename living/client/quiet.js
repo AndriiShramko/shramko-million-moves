@@ -103,18 +103,21 @@ window.QUIET = function (app) {
     const o = P.get(a.p), w0 = worldOf(lordAt(a.x, a.z)); tapped = a.id; if (o && o.npc && (faceOf(a, o) || (a.p === 'npc-cooper' && /^(cellar|barrels)/.test(a.d.kind)))) { const t = taskOf(a.p); if (t) { taskCard(t); tapped = a.id; point({ id: a.id }); return; } }
     if (a.d.kind === 'person' && o) { open(C.person(o, worldOf(o.id), app.me), { a }); if (o.id !== (app.me || {}).id) point({ id: a.id }); return; }
     const l = app.M.moves.filter((m) => m.p === a.p), q = l.find((m) => m.id === a.mid) || (l.length === 1 ? l[0] : null), t = { id: a.id, name: a.d.name, own: !!app.me && a.p === app.me.id, item: a.d.item, soft: a.d.soft, kind: a.d.kind, walks: a.d.walks, seat: a.d.seat, keeps: a.d.keeps, down: a.st === 1, words: q && q.words, says: q && app.own(q.say) };
+    if (q && q.problem) { PB.open(q.problem, a); point({ id: a.id }); return; }
     const show = (r) => open(C.thing(t, o, w0 && Object.assign({}, w0, r ? { may: r.may } : null), app.me, r), { a }); show(); const at = card, r = await point({ id: a.id }); if (r && card === at) show(r);
   }
   async function worldCard(id) { const w = worldOf(id); if (!w) return; const own = app.me && app.me.treasure, task = w.npc ? taskOf(id) : null, more = { treasure: !!own && own.state === 'hidden', task, s: life() }, show = (r) => open(C.world(r ? Object.assign({}, w, { may: r.may }) : w, app.me, more), { world: id, task }); tapped = null; show(); const at = card, r = await point({ world: id }); if (r && card === at) show(r); }
   function landCard(x, z) { tapped = null; open(C.land(app.me), {}); point({ x, z, level: app.VL }); }
   function chestCard(s, i) { const c = s.l[i % s.l.length]; hunted = c.p; huntTill = now() + M3; again(M3); app.rings(); bar(); tapped = null; open(C.treasure(c, worldOf(lordAt(c.x, c.z)), s.l.length - 1), { s, i, c }); }
+  // problems that people have brought (problems.js): the same card, the same line at the top
+  const PB = window.PROBLEMS.page({ S, app, open: (d, ctx) => { tapped = ctx.a ? ctx.a.id : null; open(d, ctx); }, close, wish, hint: (t, ms) => hint(t, ms), here: () => mine(), card: () => card, tasks: () => tasks, task: (t) => taskCard(t), facts: (t) => C.task(t, Object.assign(life(), { other: null })) });
   const taskCard = (t) => { const other = otherOf(t); tapped = null; open(C.task(t, Object.assign(life(), { other })), { task: t, other }); };
   // take it, once more, put it aside, or "Good": the same from a card and from the line at the top. What is put aside gets its word in bar()
   async function choose(id, t, e) { if (e) e.disabled = true; try { await app.post('pick', id === 'take' || id === 'again' ? { task: t.id } : { leave: 1 }); } catch (err) { if (e && err.status < 500) e.textContent = err.message; else if (e) e.disabled = false; return; } if (id === 'take' || id === 'again') { await app.mine(); open(C.taken(t, app.me && app.me.pick), { task: t }); } else { close(); app.mine(); } }
   const letterCard = (e) => { tapped = null; open(C.letter(e), {}); };
 
   async function act(id, e) {
-    const x = (card && card.ctx) || {}, o = location.origin; if (id === 'visit') { const p = P.get(x.world); close(); if (p) app.visit({ p: x.world, x: p.x, z: p.z }); } else if (id === 'task') taskCard(x.task); else if (id === 'other') taskCard(x.other); else if (id === 'picture') snap = true; else if (id === 'connect') { close(); app.connect(); } else if (id === 'link') app.copy(`${o}/world/?see=${(P.get(x.world) || {}).n}`, e, S.friendLink);
+    const x = (card && card.ctx) || {}, o = location.origin; if (x.prob) return PB.act(id, e, x); if (id === 'visit') { const p = P.get(x.world); close(); if (p) app.visit({ p: x.world, x: p.x, z: p.z }); } else if (id === 'task') taskCard(x.task); else if (id === 'other') taskCard(x.other); else if (id === 'picture') snap = true; else if (id === 'connect') { close(); app.connect(); } else if (id === 'link') app.copy(`${o}/world/?see=${(P.get(x.world) || {}).n}`, e, S.friendLink);
     else if (id === 'report') window.TELL.report(e, x.a.id); else if (id === 'hunt') { store('mm-hunt', '1'); huntTill = now() + 10 * 60000; again(10 * 60000); $('card').hidden = true; card = null; app.look(x.c.x, x.c.z, Math.max(app.dist, Math.min(60, x.c.r * 2.4))); hint(S.trTip, 20000); bar(); app.rings(); } else if (id === 'another') chestCard(x.s, x.i + 1);
     else if (id === 'treasure') { ownTill = now() + M3; again(M3); close(); app.rings(); app.chests(); const at = app.me.treasure.at; if (at) app.look(at[0], at[1], 40, at[2]); } else if (['take', 'again', 'good', 'leave'].includes(id)) choose(id, x.task, e); else if (id === 'takeConnect') wish(say('c_took', { what: C.title(x.task) }), x.task.id);
   }
@@ -141,9 +144,9 @@ window.QUIET = function (app) {
   }
   // the line at the top follows what the server says about my task, wherever it was taken, answered or put aside: here or in the chat
   function turn(pick, did) {
-    const t = pick && tasks.find((e) => e.id === pick.task), box = $('took'), old = wasPick, k = JSON.stringify([pick, did]); box.hidden = !t; if (old && old.k === k) return; wasPick = { k, task: t ? t.id : '', done: !!t && pick.done, did };
+    const t = pick && tasks.find((e) => e.id === pick.task), box = $('took'), old = wasPick, k = JSON.stringify([pick, did]); box.hidden = !t; if (old && old.k === k) return; if (pick && pick.problem) { wasPick = { k, prob: pick.task, did }; PB.turn(pick, box); slowAt = 0; return; } wasPick = { k, task: t ? t.id : '', done: !!t && pick.done, did };
     if (t) { const c = C.chip(t, pick, life().did[t.id]), text = document.createElement('button'); text.type = 'button'; text.className = 'what'; text.textContent = c.text; text.onclick = () => taskCard(t); box.className = pick.done ? 'done' : ''; box.replaceChildren(text, ...c.buttons.map((b) => { const e = document.createElement('button'); e.type = 'button'; e.className = 'small'; e.textContent = b.t; e.onclick = () => choose(b.id, t, e); return e; })); }
-    if (!old) return; if (old.did !== did) load(); const about = card && ['task', 'taken'].includes(card.kind) && card.ctx.task;
+    if (!old) return; if (old.prob) { if (!t) PB.ended(old.prob); return; } if (old.did !== did) load(); const about = card && ['task', 'taken'].includes(card.kind) && card.ctx.task;
     if (old.task && !old.done && !t) { if (about && about.id === old.task) close(); hint(S.tAside, 6000); } else if (about && (card.kind === 'task' || !t || t.id !== about.id || pick.done)) taskCard(about); slowAt = 0;
   }
   // who asks for what, and who is best: again whenever an answer was counted near me
@@ -159,10 +162,10 @@ window.QUIET = function (app) {
   function mineIs(e) { const me = app.me; return !!me && (e.owner === me.name || e.to === me.name || (e.p === me.id && !['make', 'change', 'hide', 'join'].includes(e.type)) || (!me.guest && e.x !== undefined && e.p !== me.id && lordAt(e.x, e.z) === me.id)); }
   function news(e) { if (e.type === 'solve' && !(app.me && e.p === app.me.id)) load(); const p = P.get(e.p), real = !!p && !p.npc && !p.guest && e.hero !== false, b = real && e.x !== undefined && Math.hypot(e.x - target.x, e.z - target.z) < 30, h = words(e); if (!h) return; if ((mineIs(e) && e.type !== 'remove' && e.type !== 'turned') || (b && (!app.me || e.p !== app.me.id))) aside(h, there(e)); else if ($('news').hidden) { unseen++; $('bell').classList.add('new'); } }
   // letters, thanks and coins come to me; the words of a person stand over my own little person too
-  function inbox(e, text) { const l = ['letter', 'thanks', 'sorry'].includes(e.type), h = hero(); if (e.type === 'beaten') text = S.mine.beaten(named(e)); aside(esc(text), l ? () => letterCard(e) : null); if (l && h) speak(h, text, 'tome'); }
+  function inbox(e, text) { const l = ['letter', 'thanks', 'sorry'].includes(e.type), h = hero(); if (e.type === 'beaten') text = S.mine.beaten(named(e)); aside(esc(text), l ? () => letterCard(e) : e.type === 'problem' ? () => PB.open(e.id) : null); if (l && h) speak(h, text, 'tome'); }
   $('bell').title = S.bell; $('bell').setAttribute('aria-label', S.bell); $('n-h').textContent = S.bell; $('bell').onclick = async () => {
     const box = $('news'), ul = $('n-in'); if (!box.hidden) { box.hidden = true; return; } unseen = 0; $('bell').classList.remove('new'); app.alone('news'); let l = []; try { l = await app.get('log'); } catch (e) { l = []; } ul.textContent = ''; const first = app.changed(), my = (e) => mineIs(e) || (!!app.me && e.p === app.me.id); if (first) ul.append(first); const mail = ((app.me && app.me.inbox) || []).filter((e) => S.mine[e.type]).map((e) => ({ at: e.at, text: S.mine[e.type](named(app.own(Object.assign({}, e)))), e }));
-    const all = [...l.filter((e) => !String(e.p).startsWith('npc-') || mineIs(e)).map((e) => ({ at: e.at, html: words(app.own(e)), my: my(e), go: there(e) })).filter((e) => e.html), ...mail].sort((a, b) => b.at - a.at).slice(0, 20); for (const q of all) { const li = document.createElement('li'); if (q.html) li.innerHTML = q.html; else li.textContent = q.text; if (q.my || q.e) li.prepend(Object.assign(document.createElement('time'), { textContent: app.when(q.at) }), ' '); if (q.e && ['letter', 'thanks', 'sorry'].includes(q.e.type)) li.onclick = () => letterCard(q.e); else if (q.go) li.onclick = () => { box.hidden = true; q.go(); }; ul.append(li); } if (!all.length) ul.append(Object.assign(document.createElement('li'), { textContent: S.bellNone })); box.hidden = false; slowAt = 0;
+    const all = [...l.filter((e) => !String(e.p).startsWith('npc-') || mineIs(e)).map((e) => ({ at: e.at, html: words(app.own(e)), my: my(e), go: there(e) })).filter((e) => e.html), ...mail].sort((a, b) => b.at - a.at).slice(0, 20); for (const q of all) { const li = document.createElement('li'); if (q.html) li.innerHTML = q.html; else li.textContent = q.text; if (q.my || q.e) li.prepend(Object.assign(document.createElement('time'), { textContent: app.when(q.at) }), ' '); if (q.e && ['letter', 'thanks', 'sorry'].includes(q.e.type)) li.onclick = () => letterCard(q.e); else if (q.e && q.e.type === 'problem') li.onclick = () => PB.open(q.e.id); else if (q.go) li.onclick = () => { box.hidden = true; q.go(); }; ul.append(li); } if (!all.length) ul.append(Object.assign(document.createElement('li'), { textContent: S.bellNone })); box.hidden = false; slowAt = 0;
   };
 
   // ---------- what my chat has just built is shown to me, unless I am moving the camera myself ----------
@@ -172,7 +175,8 @@ window.QUIET = function (app) {
   // the first "!" a visitor meets is one that the machine does alone: in a world whose character asks for that
   const PRETTY = ['The Meadow of Small Things', 'The Map Room', 'The Tower of Music'];
   async function start() {
-    load(); const see = /[?&]see=(\d{1,7})/.exec(location.search); let w = null;
+    load(); const from = await PB.came(); if (from) { if (!mine()) { if (from.place) startAt = [from.place.x + .5, from.place.z + 3]; else startAt = [96, 98]; if (['new', 'open', 'sleeping'].includes(from.state)) app.came({ say: say('c_p_came', { what: from.title, id: from.id }), task: from.id }); } return; }
+    const see = /[?&]see=(\d{1,7})/.exec(location.search); let w = null;
     const find = async (q) => { try { return (await app.get('list?find=' + encodeURIComponent(q))).found || []; } catch (e) { return []; } }; if (see) w = (await find('world' + see[1])).find((c) => c.n === +see[1]); if (!w && !mine()) for (const q of PRETTY) if ((w = (await find(q)).find((c) => c.name === q && String(c.p).startsWith('npc-')))) break;
     if (w) { startAt = [w.x + .5, w.z + 1]; app.look(startAt[0], startAt[1], innerWidth < innerHeight ? 58 : 46); } else if (!mine()) startAt = [96, 98]; if (!mine()) hint(S.start, 0);
   }
@@ -183,5 +187,5 @@ window.QUIET = function (app) {
   function at(name) { let best = 1e9, q = null; for (const a of [...A.values(), ...app.ST]) { if (a.d.kind === 'person' || !app.vis(a.lv) || (name && a.d.name !== name)) continue; const c = {}; project(c, a.x, (a.g ? a.g.position.y : a.ly) + (a.tall || 1) * (a.size || 1) * .5, a.z); const d = Math.hypot(c.x - innerWidth / 2, c.y - innerHeight / 2); if (d < best) { best = d; q = [c.x, c.y]; } } return q; }
 
   if (window.TELL) window.TELL.join({ S, app, open, room, COVER });
-  return { at, frame, talk, voice, dug, news, inbox, bar, info, tap, ground, ring, spots, hunting, close, hint, home, built, start, touched, worldCard, moved: () => { movedAt = now(); }, own: () => now() < ownTill, get pool() { return pool; }, get shown() { return shown; }, get card() { return card; } };
+  return { help: PB.list, at, frame, talk, voice, dug, news, inbox, bar, info, tap, ground, ring, spots, hunting, close, hint, home, built, start, touched, worldCard, moved: () => { movedAt = now(); }, own: () => now() < ownTill, get pool() { return pool; }, get shown() { return shown; }, get card() { return card; } };
 };
