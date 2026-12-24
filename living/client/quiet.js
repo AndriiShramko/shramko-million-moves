@@ -40,7 +40,7 @@ window.QUIET = function (app) {
     const eye = [cam.position.x, cam.position.y, cam.position.z]; for (const c of pool) if (c.kind !== 'world' && !(c.kind === 'answer')) { const q = c.a ? [c.a.x, (c.a.g ? c.a.g.position.y : c.a.ly) + (c.a.tall || 1) * (c.a.size || 1) * .75, c.a.z] : c.at; c.hidden = c.kind !== 'me' && c.kind !== 'tap' && X.behind(eye, q, walls, c.a && c.a.id); }
     under();
   }
-  const COVER = ['brand', 'me', 'busy', 'took', 'bell', 'news', 'toast', 'en-bar', 'hint', 'dig', 'ai', 'wb', 'fly', 'follow', 'en-mine', 'lv-up', 'lv-n', 'lv-dn', 'lv-sky', 'snd', 'card', 'panel', 'worlds', 'give', 'langs', 'hangar'];
+  const COVER = ['brand', 'me', 'busy', 'took', 'bell', 'news', 'toast', 'en-bar', 'hint', 'dig', 'ai', 'wb', 'fly', 'off', 'follow', 'en-mine', 'lv-up', 'lv-n', 'lv-dn', 'lv-sky', 'snd', 'card', 'panel', 'worlds', 'give', 'langs', 'hangar'];
   // nothing covers anything: a card ends below the lines at the top, the news of a phone begin below them, and the hint waits while something is open
   function room() {
     const top = $('top').getBoundingClientRect().bottom, phone = innerWidth <= 720, box = $('card'), open = ['card', 'panel', 'worlds', 'news', 'give', 'langs', 'hangar'].some((id) => $(id) && !$(id).hidden); document.body.classList.toggle('open', open); document.body.classList.toggle('carded', !box.hidden); $('feed').style.top = phone ? top + 8 + 'px' : '';

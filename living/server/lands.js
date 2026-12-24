@@ -101,6 +101,8 @@ const Lands = {
   },
   // what others may know about a world
   worldOf(m) { const r = m.rules, h = this.home(this.players.get(m.p)); return { p: m.p, m: m.id, name: r.name || m.name, about: r.about, let: r.let, feel: r.feel, zones: r.zones.map((z) => ({ name: z.name, x: f1(h[0] + .5 + z.x), z: f1(h[1] + .5 + z.z), r: z.r, level: z.lv })) }; },
+  // what the author of a move with rules has to know: the newest one is the whole law of a world, and it names the world too
+  relawed(m) { if (!m.rules || m.in || this.laws.get(m.p) !== m) return ''; const old = this.mine(m.p).filter((o) => o !== m && o.rules && !o.in).pop(), named = m.rules.name; return (old ? `\nLAWS: the newest move with rules is the whole law of a world, so the rules of move ${old.id} ${JSON.stringify(old.name)} do not count any more. If the player wants both, send this move again with make?replace=${m.id} and all of them in it, or remove one.` : '') + (named ? '' : `\nNAME: this move has rules without a name, so the world is called ${JSON.stringify(m.name)} now, like the move. rules: {name: '...'} gives it the name that the player wants.`); },
   worlds() { return [...this.laws.values()].map((m) => this.worldOf(m)); },
 };
 module.exports = { Lands, rules, DEF };

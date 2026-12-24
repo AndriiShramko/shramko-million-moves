@@ -85,7 +85,7 @@ async function pure(test) {
   });
   await test('animals: whoever wants none around keeps all of them away, wherever they go', () => {
     const x = land(), A = x.join('Anna'), B = x.join('Boris'); x.meet(A, 'dog'); assert(A.do('call', 'dog').ok); x.run(3); const r = A.do('shoo', 'all'); assert(r.ok); x.run(6); const e = x.B.near(A.u.x, A.u.z, 60).filter((q) => x.B.ways.animal(q.c)); assert(e.length); let n = 0;
-    const l = e[0]; A.to(l.s.x + .5, l.s.z); B.to(l.s.x + 3, l.s.z); B.do('call', undefined, l.c.id); x.run(90, () => { if (x.W.tick % 5) return; for (const q of x.B.near(A.u.x, A.u.z, 12)) if (x.B.ways.animal(q.c)) { n++; assert(q.d > 7, `a ${q.c.kind} is ${q.d.toFixed(1)} steps away from somebody who wants none`); } }); assert(n, 'none was ever near, so nothing was checked'); x.run(40); assert(!x.B.on.has('shy:' + A.u.id), 'it is over after two minutes');
+    const l = e[0]; A.to(l.s.x + .5, l.s.z); B.to(l.s.x + 3, l.s.z); B.do('call', undefined, l.c.id); x.run(90, () => { if (x.W.tick % 5) return; for (const q of x.B.near(A.u.x, A.u.z, 12)) if (x.B.ways.animal(q.c)) { n++; assert(q.d > 7, `a ${q.c.kind} is ${q.d.toFixed(1)} steps away from somebody who wants none`); } }); assert(n, 'none was ever near, so nothing was checked'); x.run(520); assert(!x.B.on.has('shy:' + A.u.id), 'it is over after ten minutes');
   });
   await test('animals: three at once, twenty things in a minute, and all of it is over after minutes', () => {
     const x = land(), A = x.join('Anna'); x.meet(A, 'dog'); let ok = 0, slow = 0; for (let k = 0; k < 30; k++) { const l = x.B.near(A.u.x, A.u.z, 200).filter((q) => q.c.kind !== 'plane' && KINDS[q.c.kind].can.call), r = A.do('call', undefined, l[k % l.length].c.id); if (r.ok) ok++; else if (r.why === 'slow') slow++; const live = [...x.B.on.values()].filter((e) => e.by === A.u.id && e.to > x.W.t + 4.1); assert(live.length <= 3, live.length + ' at once'); }
@@ -106,6 +106,21 @@ async function pure(test) {
     const l = x.B.yard(x.W.homeOf(A.p)).life; assert.equal(l[0][0], 'cat'); const bowl = [...r.move.us][0]; let close = 0; const said = []; const ev = x.W.ev; x.W.ev = function (k, d) { if (k === 'say') said.push(d.text); return ev.apply(this, arguments); }; x.run(120, (t) => { if (x.W.tick % 5) return; const c = x.B.near(bowl.x, bowl.z, 4).find((q) => q.c.kind === 'cat'); if (c) close++; void t; }); assert(close > 30, `it was near the bowl for ${close} seconds of 120`); assert(said.includes('a cat was here'), JSON.stringify(said));
     const m = A.make("({name:'Lamp',things:{lamp:{at:[-8,8],look:[[0,0,0,.4,2,.4,'#ffee99']],think(me,w){return{say:typeof w.life}}}}})"); assert.equal(x.W.curious([...m.move.us][0]), true); const m2 = A.make("({name:'Quiet',things:{quiet:{at:[-8,2],look:[[0,0,0,.4,2,.4,'#ffee99']],think(me,w){return{say:'lifeless'}}}}})"); assert.equal(x.W.curious([...m2.move.us][0]), false, 'it did not ask');
     assert(/nobody is called "dragon"/.test(x.B.told(A.make("({name:'D',things:{d:{at:[-8,-8],brings:'dragon',look:[[0,0,0,1,1,1,'#ff0000']]}}})").move)));
+  });
+  await test('animals: whoever comes home to an empty world sees one of them soon, near the middle', () => {
+    const x = land(), l = ['Anna', 'Boris', 'Clara', 'Dana', 'Emil', 'Fred', 'Gina', 'Hana', 'Igor', 'Jana', 'Kira', 'Lena'].map((n) => x.join(n)); x.run(1); for (const p of l) { const mine = x.B.yard(x.W.homeOf(p.p)).life; assert(mine.length, `nobody lives at the place of ${p.p.name}`); let n = 0; for (let t = 0; t < 120; t++) if (x.B.ways.near(p.home[0], p.home[1], 12, x.W.t + t).some(([c]) => x.B.ways.animal(c))) n++; assert(n > 30, `${p.p.name} sees one near for only ${n} of 120 seconds`); }
+  });
+  await test('animals: the author of a ramp hears which way the cars come over it, and that is the way they come', () => {
+    const x = land(), A = x.join('Anna'), ramp = (at) => `({name:'Ramp',things:{ramp:{at:[${at}],brings:'suv',look:[[0,0,0,3,.6,3,'#ff9a2e']]}},rules:{name:'Yard',let:{cars:'all'}}})`;
+    for (const [at, corner, one, two, dir] of [[[-8, 8], 'south-west', 'north-west', 'south-east', 1], [[8, 8], 'south-east', 'north-east', 'south-west', -1]]) {
+      const r = A.make(ramp(at)), said = x.B.told(r.move); assert(said.includes(`passes the ${corner} corner`) && said.includes(`between ${one} and ${two}`), said); x.run(1); let n = 0;
+      for (let t = 0; t < 900; t += .2) for (const [c, s] of x.B.ways.near(A.home[0] + at[0], A.home[1] + at[1], 2, x.W.t + t)) if (c.kind === 'suv') { n++; assert(Math.sin(s.a) * Math.cos(s.a) * dir > .2, `it comes over the ramp in ${corner} at ${s.a.toFixed(2)}, not along the line that was told`); } assert(n > 3, 'none came over the ramp in ' + corner); x.W.remove(r.move.id);
+    }
+    for (const at of [[0, 8], [8, 0]]) { const said = x.B.told(A.make(ramp(at)).move); assert(/too near the middle/.test(said), said); } x.run(1); assert(!x.B.yard(x.W.homeOf(A.p)).cuts.some((c) => c[3]), 'it is a ramp after all');
+  });
+  await test('animals: whoever lets the cars in with a new move hears that the laws of the older one are gone, and what the world is called now', () => {
+    const x = land(), A = x.join('Anna'), a = A.make("({name:'Gate',rules:{name:'The quiet yard',let:{build:'nobody'}}})"); assert.equal(x.W.relawed(a.move), ''); const b = A.make("({name:'Ramp',rules:{let:{cars:'all'}}})"), said = x.W.relawed(b.move); assert(said.includes(a.move.id) && /do not count any more/.test(said) && /called "Ramp" now/.test(said), said);
+    assert.notEqual(JSON.stringify(x.W.rule(A.p.id).let.build), JSON.stringify(a.move.rules.let.build), 'the older laws count after all: then this line is wrong'); assert.equal(x.W.relawed(A.make("({name:'Lamp',things:{lamp:{at:[5,5],look:[[0,0,0,1,1,1,'#ffffff']]}}})").move), '');
   });
 }
 

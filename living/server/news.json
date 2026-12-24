@@ -157,6 +157,14 @@
   ],
   "words": [
     {
+      "at": "2026-12-24T20:26Z",
+      "why": "keeping animals away lasts ten minutes, where a ramp stands and that the newest laws are the whole law",
+      "parts": [
+        "rules",
+        "mechanics"
+      ]
+    },
+    {
       "at": "2026-12-24T18:34Z",
       "why": "part 1 of the rules says a few things once instead of twice",
       "parts": [
@@ -187,15 +195,15 @@
   ],
   "seal": {
     "id": "2026-12-24-animals",
-    "n": 15,
+    "n": 16,
     "prints": {
       "play": "2467f2021a96",
-      "rules": "915192f3c1da",
+      "rules": "c92596dc3c5b",
       "tools": "09a88d6ad64c",
       "addresses": "c399ba1a74b3",
       "hello": "cbb12ce3a7df",
       "library": "f6737f0079c6",
-      "mechanics": "ecdb69cab78a"
+      "mechanics": "44221fde080f"
     }
   }
 }

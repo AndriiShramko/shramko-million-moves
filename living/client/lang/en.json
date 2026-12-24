@@ -1193,6 +1193,10 @@
  "e_w_probsback": "What was done for these problems will stand there again: {names}.",
  "e_r_probsback": "What was done for these problems stands there again: {names}.",
  "yWild": "Lives in this world, belongs to nobody",
+ "yShy": "For {n} minutes all animals keep away from you. Call one, and they are back.",
+ "yAll": "Shoo them all",
+ "yFly": "You are flying. Get off whenever you like: it sets you down softly.",
+ "yMine": "Lives at your place",
  "yGuest": "You are only looking, so only you see this. Connect your AI, and it comes to your little person.",
  "yBanner": "People here solved: {what}",
  "yShow": "Show me",
@@ -1215,5 +1219,6 @@
  "yNo_level": "Come down to the ground first.",
  "yNo_gone": "It is gone already.",
  "c_yhome": "Make something in my world that a {what} likes, so that one comes to live there.",
+ "c_ymore": "Make something more in my world for the one who lives there: the {what}.",
  "c_yramp": "Build a ramp in my world and let the cars in, so that they jump over it."
 }

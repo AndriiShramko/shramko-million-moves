@@ -6,7 +6,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), { read, VERBS } = require('./check-life.js'), { nasty } = require('./problems.js'), { L, text } = require('./laws.js'), { SIDE, ci } = require('./cells.js');
 const WAYS = require([process.env.CLIENT_DIR, path.join(__dirname, '..', 'client')].map((d) => d && path.join(d, 'ways.js')).find((f) => f && fs.existsSync(f)));
-const NEAR = 40, SEEN = 60, HAND = 3, ALL = 300, MINUTE = 20, REST = 5, SHY = 120, TRIP = 180, FLIGHT = 150, CREW = 3, SEATS = 3, f1 = (v) => +v.toFixed(1), d2 = Math.hypot;
+const NEAR = 40, SEEN = 60, HAND = 3, ALL = 300, MINUTE = 20, REST = 5, SHY = 600, TRIP = 180, FLIGHT = 150, CREW = 3, SEATS = 3, f1 = (v) => +v.toFixed(1), d2 = Math.hypot;
 const FREE = Object.freeze({ free: true }), WILD = Object.freeze({ free: true, wild: true }), folder = () => process.env.LIFE_DIR || [path.join(__dirname, '..', '..', 'life'), path.join(__dirname, '..', 'life')].find((d) => fs.existsSync(d)); // in the repository life/ is beside living/, on the server deploy/world.sh puts it into living/
 
 class Beings {
@@ -38,10 +38,19 @@ class Beings {
     if (any) {
       // what a thing brings comes first: it walks about near it and comes back to it again and again
       for (const u of lures) { const kind = u.T.brings.map((b) => (b === 'animals' ? b : this.named(b))).map((k) => (k === 'animals' ? ways.pick(ways.GRASS.filter(inn), WAYS.roll(i, j, 40 + o.life.length), 'world') : k)).find(inn); if (!kind || o.life.length >= CREW) continue; const ux = u.x - X, uz = u.z - Z, e = Math.min(u.T.ext, 8) + .9; let spot = null; for (let k = 0; k < 24 && !spot; k++) { const g = Math.PI / 2 + (k % 2 ? 1 : -1) * Math.ceil((k % 12) / 2) * Math.PI / 6, q = e + (k > 11 ? 1 : 0), p = [ux + Math.cos(g) * q, uz + Math.sin(g) * q]; if (p[0] > 2.6 && p[0] < 30 && p[1] > 2.6 && p[1] < 30 && !at(busy, p[0], p[1])) spot = p; } if (spot) row(kind, WAYS.tour(i, j, o.life.length + 1, (p) => !at(wide, p[0], p[1]), line(busy), spot), Math.atan2(ux - spot[0], uz - spot[1])); }
-      const n = r.owner ? [0, 1, 1, 2][Math.floor(WAYS.roll(i, j, 1) * 4)] : 1; for (let k = 0; k < n && o.life.length < CREW; k++) { const kind = ways.pick(ways.GRASS.filter(inn), WAYS.roll(i, j, 2 + k), 'world'), way = kind && WAYS.tour(i, j, k + 11, (p) => !at(wide, p[0], p[1]), line(wide)); if (way && way.length) row(kind, way); }
+      const n = r.owner ? [1, 1, 1, 2][Math.floor(WAYS.roll(i, j, 1) * 4)] : 1; for (let k = 0; k < n && o.life.length < CREW; k++) { const kind = ways.pick(ways.GRASS.filter(inn), WAYS.roll(i, j, 2 + k), 'world'), way = kind && WAYS.tour(i, j, k + 11, (p) => !at(wide, p[0], p[1]), line(wide), r.owner && !o.life.length ? this.hearth(i, j, (x, z) => !at(wide, x, z)) : undefined); if (way && way.length) row(kind, way); }
     }
     if (cars) { const fat = grown(wide), ok = line(fat), to = (c, x, z) => (c === 0 ? [x, z] : c === 1 ? [32 - x, z] : c === 2 ? [32 - x, 32 - z] : [x, 32 - z]); for (let c = 0; c < 4; c++) { const A = to(c, 3, 14.6), B = to(c, 14.6, 3), ramp = lures.find((u) => { const q = to(c, u.x - X, u.z - Z); return u.T.brings.some((b) => { const k = this.named(b); return K[k] && K[k].cuts; }) && q[0] < 13 && q[1] < 13; }); if (ramp) { o.cuts.push([c, f1(ramp.x - X), f1(ramp.z - Z), 1]); continue; } for (const v of [9, 12, 6.5]) { const V = to(c, v, v); if (ok(A, V) && ok(V, B)) { o.cuts.push([c, V[0], V[1]]); break; } } } }
     return o;
+  }
+
+  // a free spot near the middle of a world, where its owner stands when they come home: whoever lives there is seen at once
+  hearth(i, j, ok) { for (let k = 0; k < 24; k++) { const g = WAYS.roll(i, j, 60 + k) * Math.PI * 2, d = 4.5 + (k % 6) * .7, x = 16.5 + Math.cos(g) * d, z = 16.5 + Math.sin(g) * d; if (ok(x, z)) return [f1(x), f1(z)]; } return undefined; }
+  // what somebody who has built a ramp must know: which corner it stands in and how the cars come over it, or that it stands where none passes
+  ramp(m, T, name) {
+    const u = [...m.us].find((q) => q.T === T && !q.lv); if (!u) return ''; const X = Math.floor(u.x / 32) * 32, Z = Math.floor(u.z / 32) * 32, x = u.x - X, z = u.z - Z, east = x > 16, south = z > 16, side = (e, s) => `${s ? 'south' : 'north'}-${e ? 'east' : 'west'}`;
+    if ((east ? 32 - x : x) >= 13 || (south ? 32 - z : z) >= 13) return `is too near the middle for ${name}s: they cut only the corners of a world. Put it 5 to 12 steps from the middle both ways, at: [-8, 8]`;
+    return `is a ramp for ${name}s now: one that passes the ${side(east, south)} corner of this world jumps over it. It comes slantwise, along the line between ${side(east, !south)} and ${side(!east, south)}, 45 degrees to the borders, in either direction: draw the ramp along that line. Only a ${name} does that, the other cars stay on the road`;
   }
 
   // ---------- where one is now ----------
@@ -54,7 +63,7 @@ class Beings {
   // what the author of a move hears about a thing that brings somebody (field brings)
   told(m) {
     const o = []; for (const T of Object.values(m.types || {})) for (const b of T.brings || []) { const k = this.named(b), host = m.in || m.p; if (T.speed || T.item) { o.push(`${T.kind}: only a thing that stands still can bring somebody`); break; } if (b === 'animals') { o.push(`${T.kind} brings animals: they come within a minute and stay near it`); continue; } if (!k) { o.push(`${T.kind}: nobody is called ${JSON.stringify(b)}. There are ${this.ways.GRASS.join(', ')} and, for a ramp, ${this.ways.ROAD.filter((e) => this.kinds[e].cuts).join(', ')}`); continue; } const K = this.kinds[k];
-      if (K.home === 'sky') o.push(`${T.kind}: a ${this.name(k)} stays in the sky`); else if (K.home === 'road') o.push(!K.cuts ? `${T.kind}: a ${this.name(k)} stays on the road` : this.drives(host) ? `${T.kind} is a ramp for ${this.name(k)}s now: one that passes this corner of the world jumps over it` : `${T.kind}: cars drive through a world only when its owner says so, in rules: let: {cars: 'all'}`); else o.push(this.lets(host, k) ? `${T.kind} brings a ${this.name(k)}: it comes back there again and again` : `${T.kind}: the rules of this world let no ${this.name(k)} in`); }
+      if (K.home === 'sky') o.push(`${T.kind}: a ${this.name(k)} stays in the sky`); else if (K.home === 'road') o.push(!K.cuts ? `${T.kind}: a ${this.name(k)} stays on the road` : this.drives(host) ? `${T.kind} ${this.ramp(m, T, this.name(k))}` : `${T.kind}: cars drive through a world only when its owner says so, in rules: let: {cars: 'all'}`); else o.push(this.lets(host, k) ? `${T.kind} brings a ${this.name(k)}: it comes back there again and again` : `${T.kind}: the rules of this world let no ${this.name(k)} in`); }
     return o.length ? '\nANIMALS AND CARS: ' + o.slice(0, 6).join('; ') + '.' : '';
   }
   // the kind that somebody means: cat, cats, or its name in a language of its file
@@ -71,7 +80,7 @@ class Beings {
   act(p, verb, what, c) {
     const W = this.W, u = this.hero(p && p.hero), no = (s, why) => ({ ok: 0, why: why || 'no', text: s }), t = W.t; if (!u) return no('Your person is not here at the moment.'); if (!VERBS.includes(verb)) return no(`One can ${VERBS.join(', ')} them.`);
     let w = typeof what === 'string' ? text(what, 30).toLowerCase().trim() : what && typeof what === 'object' ? text(what.kind || '', 30).toLowerCase() : ''; const q = this.count.get(p.id); if (!q || t - q[0] > 60 || t < q[0]) this.count.set(p.id, [t, 1]); else if (++q[1] > MINUTE) return no('Slowly: they need a moment. In a minute it goes on.', 'slow'); if (this.count.size > 5000) this.count.clear();
-    if (verb === 'shoo' && (w === 'all' || what === 'all')) { this.put({ c: '', w: 'shy', by: u.id, to: t + SHY }); for (const [k, e] of this.on) if (e.by === u.id && (e.w === 'follow' || e.w === 'lead' || e.w === 'come')) this.end(k, e); return { ok: 1, does: 'shy', text: `Now all animals keep a few steps away from your person, for ${SHY / 60} minutes. {"call":"..."} brings one back sooner.` }; }
+    if (verb === 'shoo' && (w === 'all' || what === 'all')) { this.put({ c: '', w: 'shy', by: u.id, to: t + SHY }); for (const [k, e] of this.on) if (e.by === u.id && (e.w === 'follow' || e.w === 'lead' || e.w === 'come')) this.end(k, e); return { ok: 1, does: 'shy', text: `Now all animals keep a few steps away from your person, for ${SHY / 60} minutes. {"call":"..."} brings one back sooner. For good, in the own world: the rules let: {animals: 'nobody'}, or a list of those who may stay, ['cat'].` }; }
     if (verb !== 'shoo') { const s = this.on.get('shy:' + u.id); if (s) this.on.delete('shy:' + u.id); }
     const fits = (k) => this.kinds[k] && this.kinds[k].can[verb], named = (k) => !w || w === 'true' || k === w || k + 's' === w || Object.values(this.kinds[k].words).some((o) => o.name.toLowerCase() === w); let e = null;
     if (c) { const b = this.ways.get(String(c).slice(0, 40)); if (!b) return no('It is not there any more.', 'gone'); if (!fits(b.kind)) return no('That is nothing for it.'); const s = this.where(b); e = { c: b, s, d: d2(s.x - u.x, s.z - u.z) }; } else {
