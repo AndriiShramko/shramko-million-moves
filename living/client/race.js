@@ -22,7 +22,7 @@
       sync(r.t, t0, performance.now()); if (app.fly.on) app.fly.land(); $('toast').classList.remove('on'); me = r; sum = r.sum.slice(); on = true; home = app.place(); undo = app.hold(KART.CX, KART.CZ); usual = gl.getPixelRatio(); settled = calmAt = performance.now() + 2500; bad = 0; quality(looks); document.body.classList.add('racing'); ui.hidden = false; panel(null); $('rc-sit').hidden = true; radio(); full = false; tips = 0; known(); fresh(r.heat, r.slot); counts(); app.near();
     }
     function fresh(h, s) {
-      heat = told(h); laps = heat.laps; slot = s; sim = W.stand(K, slot); c = sim.c; g = sim.g; prev = [c.x, c.y, c.z]; acc = 0; log = []; base = 0; ackAt = performance.now(); times = []; res = null; lapNo = 0; lapAt = 0; finAt = 0; gate = -1; st = 'grid'; swoop = performance.now(); camYaw = c.yaw; camY = null; run = null; had = worth(); panel(null); said = 9; own(true); for (const e of cars.values()) e.far = null; big('');
+      heat = told(h); laps = heat.laps; slot = s; sim = W.stand(K, slot); c = sim.c; g = sim.g; prev = [c.x, c.y, c.z]; acc = 0; log = []; base = 0; away = false; ackAt = performance.now(); times = []; res = null; lapNo = 0; lapAt = 0; finAt = 0; gate = -1; st = 'grid'; swoop = performance.now(); camYaw = c.yaw; camY = null; run = null; had = worth(); panel(null); said = 9; own(true); for (const e of cars.values()) e.far = null; big('');
     }
     const told = (h) => ({ id: h[0], start: h[1], seed: h[2], level: h[3], laps: h[4], robots: h[5] });
     function land(stay) {
@@ -31,7 +31,7 @@
     addEventListener('pagehide', () => { if (me) try { navigator.sendBeacon(app.API + 'race', new Blob([JSON.stringify({ k: me.k, bye: 1 })], { type: 'application/json' })); } catch (e) { /* it leaves by itself after some seconds */ } });
     // from the car into the air: a drone starts before the start gate of the same track, so that its lap counts from the first gate on
     function toDrone() { const q = KART.track().gates[0]; land(true); toast(S.flWait, 2500); app.fly.take({ x: q.x, y: q.y, z: q.z, m: 'karting', gate: q }); setTimeout(() => { if (app.fly.on) toast(by === 'touch' ? S.rcBackT : S.rcBack, 6000); }, 9000); }
-    const pause = () => { if (!on || paused || st === 'end') return; paused = true; hum(0); down.clear(); wheel.free(); menu(); }, resume = () => { paused = false; panel(null); };
+    const pause = () => { if (!on || paused || st === 'end') return; paused = true; hum(0); down.clear(); wheel.free(); menu(); }, resume = () => { paused = away = false; panel(null); };
 
     // ---------- keys, a radio or a gamepad, two thumbs ----------
     const down = new Set(), has = (...l) => l.some((k) => down.has(k)), u = { gas: 0, brake: 0, steer: 0, slide: 0 }; let rad = null, padAt = 0, held = 0, hot = '';
@@ -110,15 +110,15 @@
     function live(r) { if (on || !r) return; const now = performance.now(); if (off === null || now - offAt > 20000) { off = r.t + 60 - now; quick = 1e8; offAt = now; } heats = r.h.map(told); crowd(r.d, now, 250); }
 
     // ---------- talking to the server ----------
-    let sending = false, sentAt = 0, fails = 0;
+    let sending = false, sentAt = 0, fails = 0, away = false; // away: the server has given the seat to others while this driver rested
     async function send(now, next) {
       sending = true; sentAt = now; const mine0 = me, b = { k: me.k }; if (next) b.next = 1; else if (log.length) { let n = 0, i = 0; while (i < log.length && i < 380 && n + log[i].u[0] <= 1200) n += log[i++].u[0]; const e = log[i - 1]; e.shut = true; Object.assign(b, { h: heat.id, i: base, u: log.slice(0, i).map((q) => q.u), t: +e.t.toFixed(1), e: e.at.map((v) => +v.toFixed(3)) }); } const t0 = performance.now();
-      try { const r = await post('race', b); fails = 0; if (me !== mine0 || !on) return; if (r.error === 'gone') { const t1 = performance.now(), n = await post('race', { go: 1, c: 'karting', b: best.ms || undefined }); if (on && n.k) { me = n; sync(n.t, t1, performance.now()); fresh(n.heat, n.slot); toast(S.rcAnew, 2600); } } else hear(r, t0, next); } catch (e) { if (++fails === 12) toast(S.lost, 3000); } finally { sending = false; }
+      try { const r = await post('race', b); fails = 0; if (me !== mine0 || !on) return; if (r.error === 'gone' && !next && (paused || st === 'end')) { away = true; return; } if (r.error === 'gone') { const t1 = performance.now(), n = await post('race', { go: 1, c: 'karting', b: best.ms || undefined }); if (on && n.k) { me = n; sync(n.t, t1, performance.now()); fresh(n.heat, n.slot); toast(S.rcAnew, 2600); } } else hear(r, t0, next); } catch (e) { if (++fails === 12) toast(S.lost, 3000); } finally { sending = false; }
     }
     function hear(r, t0, next) {
       const now = performance.now(); sync(r.t, t0, now); if (!heat || r.heat[0] !== heat.id) { if (!next && st !== 'end' && st !== 'grid') return; fresh(r.heat, r.slot); } else { heat = told(r.heat); if (st === 'grid' && r.slot !== slot) fresh(r.heat, r.slot); if (r.ack > base) { log.splice(0, r.ack - base); base = r.ack; ackAt = now; } else if (!log.length) ackAt = now; if (r.fix) mend(r.fix, now); if (r.early && acc > -.05) acc -= r.early / 1000; if (now - ackAt > 9000) { ackAt = now; setTimeout(() => { if (on && me) { st = 'wait'; send(performance.now(), true); toast(S.rcAnew, 2600); } }, 60); } } crowd(r.o, now, 0); app.fly.live(r.fly); for (const [i, k] of r.got) { if ((arena.gone.get(i) || 0) < now) arena.gone.set(i, now + 40000); if (k < 0 && !full) { full = true; toast(S.rcDay, 4200); } } if (r.full && !full) { full = true; toast(S.rcDay, 4200); } sum = r.sum.slice(); counts(); if (r.res) { res = r.res; if (st === 'end') table(); } if (r.done) judged(r.done);
     }
-    function again() { if (!on || st !== 'end') return; panel(null); st = 'wait'; big(S.flWait); const go = () => { if (on && st === 'wait') { if (sending) setTimeout(go, 60); else send(performance.now(), true).then(() => { if (on && st === 'wait') { st = 'end'; big(''); end(); } }); } }; go(); }
+    function again() { if (!on || st !== 'end') return; panel(null); st = 'wait'; away = false; big(S.flWait); const go = () => { if (on && st === 'wait') { if (sending) setTimeout(go, 60); else send(performance.now(), true).then(() => { if (on && st === 'wait') { st = 'end'; big(''); end(); } }); } }; go(); }
 
     // ---------- the picture ----------
     const LOOKS = [[1.6, 2, 2048, 300], [1.25, 3, 1024, 260], [1, 4, 1024, 220], [.9, 8, 1024, 180], [.75, 20, 1024, 150]]; let looks = touchy ? 1 : 0, count = 0, slowN = 0, slowAt = 0, slowLast = 0, settled = 0, bad = 0, calmAt = 0, upAt = -1e9, hold = 9000, camYaw = 0, camY = null, swoop = 0, shake = 0, fov = 66; const sun = scene.children.find((o) => o.isDirectionalLight);
@@ -141,7 +141,7 @@
     function frame(now, dt, seen) {
       if (on) {
         wish(now, dt); if (!paused && c) { drive(now, dt); target.set(clamp(c.x, 4, app.EDGE - 4), 0, clamp(c.z, 4, app.EDGE - 4)); arena.pose(mine, c.x, c.y, c.z, c.yaw, c.air ? clamp(c.vy * .03, -.3, .3) : c.sl * Math.sign((Math.sin(c.yaw) * c.tx - Math.cos(c.yaw) * c.tz) || 1), c.vx * Math.sin(c.yaw) - c.vz * Math.cos(c.yaw), u.steer, c.slide, dt); mine.userData.sh.visible = !c.air; }
-        camera(now, dt); pace(now); const f = LOOKS[looks][3]; scene.fog.near = f * .35; scene.fog.far = f; if (!sending && now - sentAt >= (paused ? 1000 : 100)) send(now); hum(paused || st === 'wait' ? 0 : 1);
+        camera(now, dt); pace(now); const f = LOOKS[looks][3]; scene.fog.near = f * .35; scene.fog.far = f; if (!sending && !away && now - sentAt >= (paused ? 1000 : 100)) send(now); hum(paused || st === 'wait' ? 0 : 1);
       }
       const e = on ? eye.position : app.fly.on ? app.fly.eye.position : app.cam.position, near = arena.frame(now, on || seen, e, app.fly.on, app.fly.goal); others(now, dt, near); if (on) { spirit(now, dt); hud(now); } else sit(now, near);
     }
