@@ -127,7 +127,7 @@
     "limits": [
       "**Twój świat, twoje prawa.** Odwiedzić go może każdy. Ty decydujesz, kto może w nim budować, walczyć i zabierać rzeczy, jak duzi i jak szybcy są wszyscy, jaka jest pogoda, światło i muzyka.",
       "**W cudzym świecie obowiązują prawa jego właściciela.** Jedni pozwalają budować każdemu, inni tylko znajomym.",
-      "**Liczba graczy nie ma limitu.** Robienie rzeczy jest darmowe, do 2000 na gracza. Cenę w grze ma tylko siła wobec innych.",
+      "**Liczba graczy nie ma limitu.** Robienie rzeczy jest darmowe, do 2000 na gracza, a więcej, gdy twój świat rośnie. Cenę w grze ma tylko siła wobec innych.",
       "**Program nigdy nie wychodzi poza świat.** Działa w zamkniętej klatce: nie może czytać plików, łączyć się z siecią ani ruszać niczyjego komputera."
     ],
     "ai": {
@@ -198,7 +198,7 @@
         "judge": "Oceniają ludzie z tych projektów, nie gra."
       }
     ],
-    "after": "Postacie, które pytają, są zmyślone, problemy są prawdziwe i gra mówi to za każdym razem. Twoje AI wybiera taki, który pasuje do tego, co lubisz, gdy zrobisz już kilka własnych rzeczy albo spotkasz postać, która prosi o pomoc. Pobicie najlepszej znanej odpowiedzi zdarza się rzadko: ludzie szukali latami. Jeśli się uda, sprawdzimy to i wyślemy z twoim imieniem do opiekunów tabeli."
+    "after": "Postacie, które pytają, są zmyślone, problemy są prawdziwe i gra mówi to za każdym razem. Twoje AI wybiera taki, który pasuje do tego, co lubisz, gdy zrobisz już kilka własnych rzeczy albo spotkasz postać, która prosi o pomoc. Pobicie najlepszej znanej odpowiedzi zdarza się rzadko: ludzie szukali latami. Jeśli się uda, sprawdzimy to i wyślemy z twoim imieniem do opiekunów tabeli. Pierwsza dobra odpowiedź daje twojemu światu nowe pole, a to, co znajdziesz, może tam stanąć jako rzecz z twoim imieniem."
   },
   "score": {
     "title": "Sześć sposobów, żeby cię tu znano",

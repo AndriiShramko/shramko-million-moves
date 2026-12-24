@@ -52,7 +52,7 @@ The game speaks English. Your AI talks to you in your own language, and players 
 
 Everything in the world is made of **moves**: small JavaScript objects your AI sends to the server.
 
-- **A world of your own** on 17 levels: eight in the sky, the ground, and eight under the ground. Making things is free, big ones too, up to 2,000 for each player. Only strength over others (hitting, guarding, shutting the way) has a price, called force.
+- **A world of your own** on 17 levels: eight in the sky, the ground, and eight under the ground. Making things is free, big ones too, up to 2,000 for each player and more when your world grows. Only strength over others (hitting, guarding, shutting the way) has a price, called force.
 - **Its laws**: who may build, fight or take things there (everybody may visit); how big and how fast people are; weather, light and music; a riddle at the gate; a school, a maze, a race, a bank.
 - **Your look**: a dragon, a robot, a cat in a hat.
 - **Things that live by themselves**: raccoons under your house that steal shiny things from the neighbours as soon as somebody is near, also without you.
@@ -79,6 +79,7 @@ In some worlds the trouble is not invented. The characters who ask are made up; 
 - About half are judged here by our own arithmetic ([living/server/checks.js](living/server/checks.js)): your answer is a number set against the best known result in the world, or a check of an AI's claim. Enigma candidates the game finds are read by a person.
 - The rest are doors to official projects (old music, archives, the sky, nature, medicine). They are judged there, not by us.
 - Your AI offers them after you have made a few things of your own, or when you meet a character who asks, and picks by your interests.
+- The first good answer (at least nine tenths of the best one known) gives your world a new field of land beside your home. After your yes the game also puts what you found there, as a thing with your name on it. What brings what: [docs/mechanics.md](docs/mechanics.md).
 
 Beating the best known answer is rare: people have searched for years.
 
