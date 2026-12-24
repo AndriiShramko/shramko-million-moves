@@ -127,7 +127,7 @@ class Prizes {
   together(r) {
     const P = this.P(), K = P.keep[r.id]; if (!spoken(K)) return 0; const s = P.state(r), word = this.word(r, s), n = this.size(r), W = this.W(); if (!word || (word === 'pay' && !n)) return 0; const had = [...W.players.values()].map((p) => p.won && p.won[r.id]).find(Boolean), why = text(K.why, 200);
     if (word === 'nopay') { if (had || (r.land && r.land.word === spoken(K))) return 0; this.landed(r, { n: 0, why, word: spoken(K) }); for (const [id] of this.team(s)) { const p = W.players.get(id); if (this.person(p)) { W.inbox(p, 'prizeno', { what: P.title(r), problem: r.id, why }); this.mark(p); } } return 0; }
-    const all = had ? had.all : this.team(s, Array.isArray(K.not) ? K.not.map(String) : []); if (!r.land || r.land.n < n) this.landed(r, { n: all.length ? n : 0, why }); if (!all.length) return 0; let k = 0;
+    const all = had ? had.all : this.team(s, Array.isArray(K.not) ? K.not.map(String) : []); if (!r.land || (all.length && r.land.n < n)) this.landed(r, { n: all.length ? n : 0, why }); if (!all.length) return 0; let k = 0;
     for (const [id, due] of shares(all, n)) { const p = W.players.get(id); if (!this.person(p)) continue; const w = this.won(p), e = w[r.id] || (w[r.id] = { n: 0, got: 0, at: W.now(), all }); if (due <= e.n && e.got >= e.n) continue; e.n = Math.max(e.n, due); const l = this.give(p); this.mark(p); if (l.length) { k += l.length; W.inbox(p, 'prize', { what: P.title(r), problem: r.id, n: l.length, all: e.n, why }); } } return k;
   }
   // what became of it stands with the problem, for its page
