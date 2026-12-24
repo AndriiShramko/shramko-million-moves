@@ -28,14 +28,17 @@ async function pure(test) {
       const r = F.read('r12.json', raw);
       assert(!r.error, r.error);
       assert.equal(r.id, 'r12');
-      assert.equal(r.sum, F.sum(c));
+      assert.equal(r.sum, F.sum(c, ME));
       assert.deepEqual(r.finder, ME);
       assert.equal(r.card.found.url, c.found.url);
     }
-    assert.notEqual(F.sum(card(1)), F.sum(c));
+    assert.notEqual(F.sum(card(1), ME), F.sum(c, ME));
+    // who found it is a part of it
+    for (const o of [{ id: 'p8' }, { name: 'Bob' }]) assert.notEqual(F.sum(c, Object.assign({}, ME, o)), F.sum(c, ME));
+    assert.deepEqual(['Vera (anna@b)\r\n', '', '()', 'x'.repeat(50)].map(F.called), ['Vera anna@b', 'a player', 'a player', 'x'.repeat(40)]);
     // words in another language were not read by those who looked: they change nothing and are not in the file
     const both = card(0, { words: { ru: { title: 'Самая маленькая доска' } } });
-    assert.equal(F.sum(both), F.sum(c));
+    assert.equal(F.sum(both, ME), F.sum(c, ME));
     assert(!/Самая/.test(file('r12', both)));
   });
 

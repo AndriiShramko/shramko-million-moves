@@ -55,7 +55,6 @@ function village(names, home = {}) {
   const mark = () => {};
   t.way = new FoundWay({
     P: () => t.P, W: () => w, file, now: () => t.now, hand: () => t.hand, placed: (id) => !t.strange.has(id),
-    sign: () => '0000000001',
   });
   t.P = new Problems({
     db, dir, W: () => w, now: () => t.now, home: near, hand: () => t.hand,

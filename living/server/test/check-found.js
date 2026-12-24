@@ -30,7 +30,7 @@ function repo() {
 }
 const at = (id) => `${F.FOLDER}/${id}.json`;
 // what the game answers about this card
-const says = (c, o = {}, who = ME) => async (id) => ({ status: 200, body: Object.assign({ id, stage: 'ready', ready: true, looks: 2, sum: F.sum(c), code: who.mark, said: ['good', 'fine'], doubts: [] }, o) });
+const says = (c, o = {}, who = ME) => async (id, code) => ({ status: 200, body: Object.assign({ id, stage: 'ready', ready: true, looks: 2, sum: F.sum(c, who), yours: code === who.mark, said: ['good', 'fine'], doubts: [] }, o) });
 const no = (r, re) => { assert(r && r.error, 'it was let through'); assert(re.test(r.error), r.error); };
 
 async function pure(test) {
@@ -76,8 +76,9 @@ async function pure(test) {
       no(await look(b, { ask: async () => ({ status: 0, body: null }) }), /start this check again/);
       no(await look(b, { ask: async () => ({ status: 429, body: null }) }), /start this check again/);
       no(await look(b, { ask: says(c, { ready: false, looks: 1 }) }), /Two players who live elsewhere/);
-      no(await look(b, { ask: says(card(1)) }), /words were changed/);
-      no(await look(b, { ask: says(c, {}, { mark: 'ffffffffff' }) }), /Another player found/);
+      no(await look(b, { ask: says(card(1)) }), /words or the name were changed/);
+      no(await look(b, { ask: says(c, {}, Object.assign({}, ME, { mark: 'ffffffffff' })) }), /did not write this file/);
+      no(await look(b, { ask: says(c, {}, Object.assign({}, ME, { name: 'Bob' })) }), /or the name were changed/);
       const s = SENT();
       no(await look(b, { list: [{ ref: 'job/stones', title: s.title, what: s.wrong, from: [] }] }), /stands here already: job\/stones/);
       t.g('checkout', '-q', 'main');

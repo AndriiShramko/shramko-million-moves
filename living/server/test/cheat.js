@@ -6,6 +6,8 @@ const { L } = require('../laws.js');
 const P = require('../problems.js');
 const G = require('../gate.js');
 const { lane } = require('../address.js');
+const { write, read } = require('../found-file.js');
+const { known } = require('../check-found.js');
 const { village, find } = require('./found-prize.js');
 
 const F = L.PRIZE.find;
@@ -160,6 +162,19 @@ async function pure(test) {
     assert.equal(lane('::ffff:93.184.216.34'), '93.184.216.34');
     for (const s of ['93.184.216.34', '', '::1']) assert.equal(typeof lane(s), 'string');
     assert.notEqual(lane('93.184.216.34'), lane('93.184.216.35'));
+  });
+
+  await test('cheat: nobody brings in the find of somebody else, neither as their own nor under another name', () => {
+    const t = village(['Vera', 'Emil', 'Sato', 'Lena']), id = t.bring(t.Vera, 0);
+    t.now += DAY; t.look(t.Emil, id); t.look(t.Sato, id);
+    const s = t.P.state(t.P.get(id)), real = { id: t.Vera.id, name: 'Vera', mark: '0'.repeat(10) };
+    const sent = (o) => { const f = ok(read(id + '.json', write(id, s.card, Object.assign({}, real, o)))); return known(f, { status: 200, body: t.way.fact(id, f.finder.mark) }); };
+    assert(/did not write this file/.test(sent({})), 'before the finder has taken it');
+    real.mark = JSON.parse(t.way.gift(t.Vera, s).file).finder.code;
+    assert.equal(sent({}), '');
+    assert(/did not write this file/.test(sent({ mark: '0'.repeat(10) })));
+    for (const o of [{ id: t.Lena.id }, { name: 'Lena' }, { name: 'The team of the game' }]) assert(/name were changed/.test(sent(o)), JSON.stringify(o));
+    t.end();
   });
 
   await test('cheat: the keeper hears when the same people say yes to each other again and again', () => {

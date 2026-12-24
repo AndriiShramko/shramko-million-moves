@@ -29,11 +29,14 @@ function bare(card) {
     steps: (card.steps || []).map((s) => ({ what: s.what, by: s.by, min: s.min, out: s.out || '' })),
   };
 }
-// one short number for a card: another word in it, another number
-const sum = (card) => crypto.createHash('sha256').update(JSON.stringify(bare(card))).digest('hex').slice(0, 32);
+// the name of a player as it stands in a file
+const called = (name) => String(name || '').replace(/[()\r\n]/g, '').trim().slice(0, 40).trim() || 'a player';
+// one short number for a card and who found it: another word in it or another name under it, another number
+const sum = (card, finder) => crypto.createHash('sha256').update(JSON.stringify([bare(card), finder.id, finder.name])).digest('hex').slice(0, 32);
 
 // ---------- the file ----------
-// finder: { id: 'p7', name, mark }; the mark is a public sign of the player, it opens nothing
+// finder: { id: 'p7', name, mark }; the mark is made for this one find. Only its finder gets it, with the file: so nobody else can write the
+// file before them. It opens nothing, and once the pull request is there everybody may read it: the same file again names the same finder
 function write(id, card, finder) {
   const file = {
     id,
@@ -74,7 +77,7 @@ function read(name, raw) {
   if (!r.card.found) return wrong(`Where it was found is missing. ${ANEW}`);
   const same = write(o.id, r.card, finder);
   if (text.replace(/\r\n/g, '\n').replace(/\n?$/, '\n') !== same) return wrong(`The file is not as the game wrote it. ${ANEW}`);
-  return { id: o.id, card: r.card, finder, sum: sum(r.card) };
+  return { id: o.id, card: r.card, finder, sum: sum(r.card, finder) };
 }
 
 // what the gate compares, to know the same problem again (gate.js, twin)
@@ -83,4 +86,4 @@ const ground = (f) => ({ ref: 'problem/' + f.id, title: f.card.title, what: f.ca
 // was this problem found somewhere by the player who brought it? r: a row of problems.js
 const isFind = (r) => (r.ev || []).some((e) => e.card && e.card.found);
 
-module.exports = { isFind, FOLDER, NAME, PATH, BIG, LICENCE, bare, sum, write, read, ground };
+module.exports = { isFind, FOLDER, NAME, PATH, BIG, LICENCE, bare, called, sum, write, read, ground };

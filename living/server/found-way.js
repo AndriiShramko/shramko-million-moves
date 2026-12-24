@@ -6,7 +6,7 @@
 // What never got a number, because the program refused it, stays with the finder as a draft. Nothing that somebody worked on is lost.
 // The laws of a problem itself (steps, results, who judges) are in problems.js, the sentences for a chat in desk.js.
 'use strict';
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const F = require('./found-file.js');
 const { REPO } = require('./library.js');
 const { hint, shut } = require('./found-words.js');
@@ -26,9 +26,9 @@ const FITS = 6000; // a longer address does not open on GitHub
 class FoundWay {
   // o: P() the problems, W() the world, placed(id) does the game know the house of this player, hand() the numbers of the keepers,
   // dir the folder problems/ beside the game, file what the reader of the main line writes (api/finds.py), clean(s) takes keys out of a text,
-  // sign(p) the public sign of a player, mark(p) this player changed, now
+  // mark(p) this player changed, now
   constructor(o) {
-    const none = { placed: () => true, hand: () => new Set(), clean: (s) => s, sign: () => '0000000000', mark: () => {}, now: Date.now };
+    const none = { placed: () => true, hand: () => new Set(), clean: (s) => s, mark: () => {}, now: Date.now };
     Object.assign(this, none, { dir: '', file: '' }, o);
     this.prize = null; // what a find brings (found-prize.js)
     this.merged = new Map();
@@ -74,13 +74,15 @@ class FoundWay {
   hint(s, at) { return hint(this.stage(s), s, at); }
   // was this look one that the find waited for? a: what Problems.look gave
   waits(a) { return a.was === 'new' && !a.e.off; }
-  // for the check on GitHub and the keeper, who know no key and ask with a number only (GET /api/world/found?id=r12). code: the public sign
-  // of the finder, said: what those wrote whose look counts, doubts: what a person should think about. No name of a player in it
-  fact(id) {
+  // for the check on GitHub and the keeper, who know no key and ask with the number and the code that stand in the file
+  // (GET /api/world/found?id=r12&code=...). yours: is it the code of this find? The code itself is never told. sum: the words and who found
+  // them, as the game wrote the file, said: what those wrote whose look counts, own and tongues: what else the page of the game shows and is
+  // not in the file, doubts: what a person should think about. No name in it
+  fact(id, code) {
     const r = this.P().get(id), s = r && this.P().state(r), stage = this.stage(s);
     if (!stage) return null;
-    const finder = this.W().players.get(s.finder), said = s.ayes.map((e) => this.clean(String(e.why || '')).slice(0, SAID));
-    return { id: r.id, stage, ready: stage === 'ready' || stage === 'main', looks: s.yes, sum: F.sum(s.card), code: finder ? this.sign(finder) : '', said, doubts: this.doubts(r, s, s.ayes) };
+    const g = r.gift, said = s.ayes.map((e) => this.clean(String(e.why || '')).slice(0, SAID));
+    return { id: r.id, stage, ready: stage === 'ready' || stage === 'main', looks: s.yes, yours: !!g && g.code === code, sum: g ? F.sum(s.card, { id: s.finder, name: g.name }) : '', said, own: s.card.own || '', tongues: Object.keys(s.card.words || {}), doubts: this.doubts(r, s, s.ayes) };
   }
   // nothing of it is forbidden, all of it is how somebody would do it who says yes to their own find
   doubts(r, s, yes) {
@@ -200,11 +202,19 @@ class FoundWay {
   // ---------- the file for GitHub ----------
   // the same shape as the gift of a card or a result (folder.js), so that the page with the steps and the commands know it
   gift(p, s) {
-    const at = `${F.FOLDER}/${s.id}.json`, name = String(p.name || '').replace(/[()\r\n]/g, '').trim().slice(0, 40) || 'a player';
-    const file = F.write(s.id, s.card, { id: p.id, name, mark: this.sign(p) });
+    const at = `${F.FOLDER}/${s.id}.json`, { code, name } = this.signed(p, s.id), file = F.write(s.id, s.card, { id: p.id, name, mark: code });
     const bare = `${REPO}/new/main?filename=${encodeURIComponent(at)}`, whole = `${bare}&value=${encodeURIComponent(file)}`, fits = whole.length <= FITS;
     const done = this.stage(s) === 'main' ? `${REPO}/blob/main/${at}` : undefined;
     return { problem: s.id, found: 1, title: s.card.title, dir: F.FOLDER, path: at, file, fits, link: fits ? whole : bare, licence: F.LICENCE, done };
+  }
+
+  // the code of this find, made once, and the name that the finder had when they took the file: both are asked again on GitHub (fact)
+  signed(p, id) {
+    const P = this.P(), r = P.get(id), name = F.called(p.name), g = r.gift;
+    if (g && g.name === name) return g;
+    r.gift = { code: g ? g.code : crypto.randomBytes(5).toString('hex'), name };
+    P.save(r);
+    return r.gift;
   }
 
   // ---------- the main line ----------

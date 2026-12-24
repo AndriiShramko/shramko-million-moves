@@ -54,16 +54,17 @@ function again(f, list) {
 }
 
 // ---------- what the game says ----------
-// the game knows whether two players of two other houses said yes to exactly these words. ask(id) gives { status, body }
-async function ask(id, game = GAME) {
-  const first = await once(id, game);
+// the game knows whether two players of two other houses said yes to exactly these words, and whose they are. code: what stands in the file.
+// ask(id, code) gives { status, body }
+async function ask(id, code, game = GAME) {
+  const first = await once(id, code, game);
   if (first.status) return first;
   await new Promise((r) => setTimeout(r, AGAIN));
-  return once(id, game);
+  return once(id, code, game);
 }
-async function once(id, game) {
+async function once(id, code, game) {
   try {
-    const r = await fetch(`${game}/api/world/found?id=${id}`, { redirect: 'error', signal: AbortSignal.timeout(WAIT) });
+    const r = await fetch(`${game}/api/world/found?id=${id}&code=${code}`, { redirect: 'error', signal: AbortSignal.timeout(WAIT) });
     const s = (await r.text()).slice(0, 20000);
     return { status: r.status, body: r.ok ? JSON.parse(s) : null };
   } catch (e) { return { status: 0, body: null }; }
@@ -72,8 +73,8 @@ async function once(id, game) {
 function known(f, { status, body }) {
   if (status === 404) return `The game knows no find ${f.id}. It comes in through the game: https://moves.flyreelstudio.eu/world/ .`;
   if (status !== 200 || !body || body.id !== f.id) return 'The game does not answer just now. Nothing is wrong with the file: start this check again in an hour (Re-run jobs).';
-  if (body.code !== f.finder.mark) return 'Another player found this one. Only who found it brings it in.';
-  if (body.sum !== f.sum) return 'The words were changed after the file was made. Take it anew from the game: GET problem/ID/give?file=1.';
+  if (!body.yours) return 'The game did not write this file. Only who found it brings it in, with the file that the game gives them: GET problem/ID/give?file=1.';
+  if (body.sum !== f.sum) return 'The words or the name were changed after the file was made. Take it anew from the game: GET problem/ID/give?file=1.';
   if (!body.ready) return 'Two players who live elsewhere have not said yes to it yet. The game tells you when they have; then start this check again (Re-run jobs).';
   return '';
 }
@@ -89,7 +90,7 @@ async function pull(repo, from, to, o = {}) {
   if (f.error) return f;
   const twice = again(f, [...(o.list || listed()), ...lying(g, from)]);
   if (twice) return wrong(twice);
-  const said = await (o.ask || ask)(f.id), no = known(f, said);
+  const said = await (o.ask || ask)(f.id, f.finder.mark), no = known(f, said);
   return no ? wrong(no) : Object.assign(f, { path: c.path, fact: said.body });
 }
 // the finds of one state of the repository, for the comparison
