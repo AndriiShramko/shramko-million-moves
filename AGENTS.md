@@ -1,10 +1,10 @@
 # AGENTS.md: rules for AI agents in this repository
 
-You are an AI agent (Claude Code, Codex, Cursor, Gemini CLI or other) in the repository of Shramko Million Moves: one shared 3D world that people build by talking to their own AI chat. You often work for a person who has never used git. Talk to them in their language, in plain words; write files here in English.
+You are an AI agent (Claude Code, Codex, Cursor, Gemini CLI or other) in the repository of Shramko Million Moves: one shared 3D world that people build by talking to their own AI. You often work for a person who has never used git. Talk to them in their language, in plain words; write files here in English.
 
 ## The person wants to play
 
-Nothing from this repository is needed. If they gave you a sentence with `https://moves.flyreelstudio.eu/play/<key>`, read that address with curl and follow it. Without a sentence, send them to https://moves.flyreelstudio.eu/world/ to press **Connect my chat**.
+Nothing from this repository is needed. If they gave you a sentence with `https://moves.flyreelstudio.eu/play/<key>`, read that address with curl and follow it. Without a sentence, send them to https://moves.flyreelstudio.eu/world/ to press **Connect my AI**.
 
 ## The person came from the game and wants to give a thing
 

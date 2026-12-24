@@ -1,6 +1,6 @@
 // Checks of the living world: node test/run.js . Starts its own server on a free port with an empty world.
 'use strict';
-const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path'), { spawn } = require('child_process');
+const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path'), { spawn, spawnSync } = require('child_process');
 const { ready, Cage } = require('../cage.js'), { World, wrap, base, lvOf, ci } = require('../world.js');
 // node test/run.js 2/4 runs the second quarter of the checks; the four parts side by side are the whole suite; node test/run.js "every word" runs the checks with these words in the name (not those that need the server)
 const [part, parts] = (/^\d+\/\d+$/.test(process.argv[2] || '') ? process.argv[2] : '1/1').split('/').map(Number); const only = process.argv[2] && !process.argv[2].includes('/') ? process.argv[2] : ''; let failed = 0, nth = 0, ran = 0, chain = false; async function test(name, f) { if (only ? !name.includes(only) : !chain && nth++ % parts !== part - 1) return; ran++; const t = Date.now(); try { await f(); console.log('ok  ', name, Date.now() - t + ' ms'); } catch (e) { failed++; console.log('FAIL', name, '\n     ', e && e.message); } }
@@ -12,7 +12,12 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await require('./page.js')(test);
   await require('./tell.js').pure(test);
   await require('./cases.js').pure(test);
+  await require('./fly.js').pure(test);
 
+  await test('the check of the library stands alone with the files that GitHub copies for it', () => { // the list in ci.yml once missed a file that laws.js had begun to read, and every pull request would have failed
+    const root = path.join(__dirname, '..', '..', '..'), yml = fs.readFileSync(path.join(root, '.github', 'workflows', 'ci.yml'), 'utf8'), lists = [/for f in ([^;]+); do/, /cp (living\/server\/check-library\.js [^"]+)"/].map((r) => { const m = r.exec(yml); assert(m, 'ci.yml has no list ' + r); return m[1].trim().split(/\s+/).map((f) => path.basename(f)); });
+    for (const l of lists) { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-lib-')); try { for (const f of l) fs.copyFileSync(path.join(__dirname, '..', f), path.join(dir, f)); const r = spawnSync(process.execPath, [path.join(dir, 'check-library.js'), root], { encoding: 'utf8' }); assert.strictEqual(r.status, 0, `with ${l.join(', ')}: ${(r.stderr || r.stdout).slice(0, 300)}`); } finally { fs.rmSync(dir, { recursive: true, force: true }); } }
+  });
   await test('foreign code has no way out of the cage', () => {
     const secret = 'cage-secret'; process.env.MM_TEST = secret;
     const tries = ['typeof process + typeof require + typeof fetch + typeof globalThis.module', '(function(){return this})().process ? "out" : "in"', 'Function("return typeof process")()', '(async()=>{}).constructor("return 1")()', 'Object.prototype.x = 1; ({}).x', '[].constructor.constructor("return typeof require")()'];
@@ -282,6 +287,15 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     const { w, A, B, hb } = two(), hogs = w.make(A, "({name:'Crowd',build:[{wall:'hedge',from:[-14,-9],to:[10,-9]},{wall:'hedge',from:[-10,-5],to:[14,-5]},{wall:'hedge',from:[-14,4],to:[10,4]},{wall:'hedge',from:[-10,8],to:[14,8]}],things:{hog:{count:140,at:[0,-2],speed:2,look:[[0,0,0,.5,.5,.5,'#888888']],think(me,w,mem){mem.s=!mem.s;return {go:[me.home[0]+(mem.s?-12:12),me.home[1]+(mem.s?13:-13)]}}}}})"); assert(!hogs.error, hogs.error);
     const one = w.make(B, "({name:'One',build:[{wall:'hedge',from:[-6,3],to:[6,3]}],things:{pup:{at:[0,-5],speed:3,look:[[0,0,0,.5,.5,.5,'#ff0000']],think(me){return {go:[me.home[0],me.home[1]+8]}}}}})"); assert(!one.error, one.error); run(w, 30);
     const pup = [...w.units.values()].find((u) => u.T.kind === 'pup'); assert(pup.z > hb[1] + 6, 'the newer walker stands at ' + (pup.z - hb[1]).toFixed(1) + ' steps from its middle: the old crowd took every search of a way');
+  });
+  // One word for the helper: "your AI". "Chat" is only the place where one writes to it, and a part of a name (the usual ChatGPT chat)
+  await test('the helper is called the AI everywhere, a chat is only the place where one writes', async () => {
+    const root = path.join(__dirname, '..', '..', '..'), bad = [], place = /chats? with (your|their|the|an|its) (own )?AI|usual ChatGPT chat|\bin a chat\b|(chat normal|zwykły czat|обычный чат) (de )?ChatGPT|чат(е|у|а|ом)? со (своим|твоим) ИИ|или в чате/gi, word = /(?<![\p{L}-])(chats?|czat\p{L}*|чат(?!ь)\p{L}{0,3})(?![\p{L}])/iu;
+    const read = (file, v, at) => { if (typeof v === 'string') { if (word.test(v.replace(place, ' '))) bad.push(`${file} ${at}: ${v.slice(0, 160)}`); } else if (v && typeof v === 'object') for (const k of Object.keys(v)) read(file, v[k], at ? at + '.' + k : k); };
+    for (const dir of ['living/client/lang', 'site/content']) for (const f of fs.readdirSync(path.join(root, dir)).filter((f) => f.endsWith('.json'))) read(f, JSON.parse(fs.readFileSync(path.join(root, dir, f), 'utf8')), '');
+    // what a chat is told to say, and what stands on GitHub
+    for (const f of ['README.md', 'AGENTS.md', 'AGENT_SETUP.md', 'CONTRIBUTING.md', 'SECURITY.md', 'llms.txt', 'library/README.md', 'living/README.md', '.github/ISSUE_TEMPLATE/bug.yml', 'living/client/index.html', 'living/client/tell.js', ...['server.js', 'entry.js', 'path.js', 'tell.js', 'ideas.js', 'tasks.js', 'pick.js', 'play.md', 'rules.md'].map((f) => 'living/server/' + f)]) for (const l of fs.readFileSync(path.join(root, f), 'utf8').split('\n')) for (const m of (f.endsWith('.js') ? l.replace(/(^|\s)\/\/ .*$/, '') : l).matchAll(/.{0,60}(\b(my|your|their|this|old|new)( own)?( AI)? chats?\b(?! with)|(мо|тво|сво)[а-яё]{1,3} чат).{0,60}/gi)) bad.push(`${f}: ${m[0]}`);
+    assert(!bad.length, bad.length + ' sentences:\n' + bad.join('\n'));
   });
   await test('a player translates the page: words are checked, marks are kept, a stranger needs a second voice', () => {
     const { Words } = require('../words.js'), dir = require('path').join(__dirname, '..', '..', 'client', 'lang'), w = new Words(dir), a = { id: 'p1', name: 'Ola' }, b = { id: 'p2', name: 'Jan' }, c = { id: 'p3', name: 'Ewa' };
@@ -568,6 +582,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   // an address may bring 15 new players an hour, and all checks come from one address: a fresh server counts from zero
   const fresh = async () => { srv.kill(); await sleep(500); await start(); };
   await fresh(); await require('./life.js')(test, req, base); await fresh();
+  await require('./fly.js').server(test, req);
   await require('./tell.js').server(test, req, { dir, base, fresh });
   await require('./cases.js').server(test, req);
   const logs = await Promise.all([require('./far.js')(test), require('./entry.js')(test), require('./story.js')(test), require('./after.js')(test)]); log += logs.join('\n');

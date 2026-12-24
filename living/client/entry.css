@@ -42,4 +42,8 @@ body:has(#panel:not([hidden]), #worlds:not([hidden]), #give:not([hidden]), #lang
   #panel, #worlds, #give { max-height: 94vh; max-height: 94dvh; } #panel .en-stay { gap: 6px; } #panel .en-stay button { padding: 9px 13px; font-size: 16px; }
 }
 /* the hint stands above the card with the news: it comes and goes, and the buttons of the card stay under the finger */
-#bar > #hint { order: -1; }
+#bar > #hint { order: -2; }
+#bar > .more { order: -1; }
+#bar > .more:not(:has(> button:not([hidden]))) { display: none; }
+/* which AI one has: the chosen one is seen at once */
+#en-ai button[aria-pressed="true"] { background: var(--ink); color: #fff; }

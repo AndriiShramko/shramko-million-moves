@@ -29,7 +29,7 @@
     {
       "id": "card-over-buttons",
       "title": "On a phone an open card hides the buttons at the bottom",
-      "see": "Open the world on a phone, or in a window 390 wide, and tap a character. While the card is open the row of buttons at the bottom is gone, also the button of the own chat. Expected: the most important button stays in reach.",
+      "see": "Open the world on a phone, or in a window 390 wide, and tap a character. While the card is open the row of buttons at the bottom is gone, also the button of the own AI. Expected: the most important button stays in reach.",
       "where": [
         { "file": "living/client/app.css", "what": "body.carded #bar in the part for narrow windows" },
         { "file": "living/client/quiet.js", "what": "room(): where the card gets its place" }
@@ -55,7 +55,7 @@
     {
       "id": "page-in-spanish",
       "title": "The page of the world does not speak Spanish",
-      "see": "Open the page with a browser in Spanish: everything is in English. There is a file for English and one for Russian only. A player can translate it with their chat, a few words or all of them, and everybody sees them at once.",
+      "see": "Open the page with a browser in Spanish: everything is in English. There is a file for English and one for Russian only. A player can translate it with their AI, a few words or all of them, and everybody sees them at once.",
       "where": [
         { "file": "living/client/lang/en.json", "what": "the words to translate; the new file is es.json beside it" }
       ],
@@ -68,7 +68,7 @@
     {
       "id": "page-in-polish",
       "title": "The page of the world does not speak Polish",
-      "see": "Open the page with a browser in Polish: everything is in English. There is a file for English and one for Russian only. A player can translate it with their chat, a few words or all of them, and everybody sees them at once.",
+      "see": "Open the page with a browser in Polish: everything is in English. There is a file for English and one for Russian only. A player can translate it with their AI, a few words or all of them, and everybody sees them at once.",
       "where": [
         { "file": "living/client/lang/en.json", "what": "the words to translate; the new file is pl.json beside it" }
       ],
