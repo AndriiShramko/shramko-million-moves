@@ -8,6 +8,8 @@
   // the speed from which it still stops within d metres
   const allowed = (d, late) => { d -= ROOM; return d <= 0 ? 0 : Math.sqrt(SLOW * SLOW * late * late + 2 * SLOW * d) - SLOW * late; };
   const reach = (v, late) => ROOM + v * late + v * v / (2 * SLOW);
+  // how much room is above, 14 m at most
+  const above = (space, pos, size) => space.ray(pos[0], pos[1], pos[2], 0, 1, 0, .18 + size * 1.3, 14);
   // wish: { forward, strafe, turn, lift } from -1 to 1; pos and vel in the world; aim: where forward is, in degrees; top: metres a second of a full wish; size: from the middle of the drone to its outermost point
   function careful(space, pos, vel, wish, aim, top, size) {
     const ball = .18 + size * 1.3, late = LATE + size * .6, a = aim * Math.PI / 180, s = Math.sin(a), c = Math.cos(a), n = Math.max(1, Math.hypot(wish.forward, wish.strafe)), f = wish.forward / n * top, r = wish.strafe / n * top; let x = f * s + r * c, z = -f * c + r * s, hit = false;
@@ -25,8 +27,8 @@
     };
     const slide = wall(vel[0], vel[2]); if (slide) wall(slide[0], slide[1]); if (wall(x, z)) wall(x, z);
     const k = Math.min(1, top / Math.max(1e-6, Math.hypot(x, z))); x *= k; z *= k;
-    let lift = wish.lift; if (lift > 0 || vel[1] > .5) { const d = space.ray(pos[0], pos[1], pos[2], 0, 1, 0, ball, 14); if (d < 14) lift = Math.min(lift, allowed(d, late) / UP); }
-    return hit || lift !== wish.lift ? { forward: (x * s - z * c) / top, strafe: (x * c + z * s) / top, turn: wish.turn, lift, near: hit } : wish;
+    let lift = wish.lift; if (lift > 0 || vel[1] > .5) { const d = above(space, pos, size); if (d < 14) lift = Math.min(lift, allowed(d, late) / UP); }
+    return hit || lift !== wish.lift ? { forward: (x * s - z * c) / top, strafe: (x * c + z * s) / top, turn: wish.turn, lift, near: hit, roof: wish.lift > .2 && lift < .1 } : wish;
   }
-  const B = { careful }; if (typeof module === 'object' && module.exports) module.exports = B; else root.MMBrake = B;
+  const B = { careful, above }; if (typeof module === 'object' && module.exports) module.exports = B; else root.MMBrake = B;
 })(typeof window === 'undefined' ? globalThis : window);
