@@ -262,6 +262,14 @@
   ],
   "words": [
     {
+      "at": "2026-12-24T20:55Z",
+      "why": "what visitors may carry off, how much room a land has",
+      "parts": [
+        "play",
+        "library"
+      ]
+    },
+    {
       "at": "2026-12-24T21:13Z",
       "why": "the words of the Library are said more exactly",
       "parts": [
@@ -343,9 +351,9 @@
   ],
   "seal": {
     "id": "2026-12-24-hunt",
-    "n": 29,
+    "n": 30,
     "prints": {
-      "play": "0a121bf3b21e",
+      "play": "553b3cbcf501",
       "rules": "c5378f882ffb",
       "tools": "dbf0b29be126",
       "addresses": "7a29578fc67a",
