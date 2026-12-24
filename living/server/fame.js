@@ -20,6 +20,8 @@ class Fame {
   facts(p) { this.mark(p); const s = season(this.now()); if (p.season !== s || !p.facts) { if (p.facts && p.season) { const f = this.of(p); if (!p.best || f.fame > p.best.fame) p.best = { fame: f.fame, season: p.season, title: f.title }; } p.season = s; p.facts = {}; } return p.facts; }
   first(p, id) { p.first = p.first || {}; if (p.first[id] || p.guest || p.npc) return false; p.first[id] = this.now(); this.mark(p); return true; }
   home(a, b) { return !!((a.home || []).includes(b.id) || (b.home || []).includes(a.id)); }
+  // one name for all players of one home: the oldest of them that the links lead to
+  roof(p) { const no = (id) => Number(String(id).replace(/\D/g, '')) || 0; let id = p.id; for (let i = 0; i < 20; i++) { const q = this.W.players.get(id), n = [id, ...((q && q.home) || [])].sort((a, b) => no(a) - no(b))[0]; if (n === id) break; id = n; } return id; }
   weight(v, p) { return !this.real(v) || v.id === p.id || this.home(v, p) ? 0 : this.trusted.has(v.id) ? 1 : .3; }
 
   // ---------- facts come in ----------
