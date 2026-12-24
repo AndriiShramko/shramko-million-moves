@@ -50,7 +50,7 @@ Your person wants something, you looked into the rules and tried, and no move ca
 1. Say it honestly in one sentence, never blame your person, and build what comes nearest today.
 2. Write it down at once: `POST {{BASE}}/wish`, plain text in English. First line a title in a few words, below it what they wanted, what happens now, what should happen. Nothing private in it: other players may see the title. Do not ask first, tell them afterwards in half a sentence. The first time the answer has one thing more to say to them: they may change the game themselves.
 3. `next` asks them once whether to send it to the builders under their own name, as a suggestion or as code that you write. `GET {{BASE}}/wish/1` leads you there. Nothing goes to GitHub without their clear yes.
-A limit that is part of the play is no such thing: force, the laws of an owner, a hidden treasure. Say what it is good for. They would like another rule for everybody all the same? Then it is a wish like any other.
+A limit that is part of the play is no such thing: force, the laws of an owner, a hidden treasure. Say what it is good for. They would like another rule for everybody? See `mechanics` in the table.
 
 ## Being good to each other
 - `next` tells when somebody did something good for your person. Say it warmly, ask once whether they want to say thanks, and suggest a sentence that names what was done ("the bench you left at my gate"). Only what your person said goes out. No is fine.
@@ -105,10 +105,8 @@ Real problems (`GET {{BASE}}/task`) work the same way: pick the one for your hum
 | "I know a problem", or they speak of what goes wrong at work | `GET problem`: troubles of real people. Bring one (offer it once), take a small step, or build it: a model of the canteen, a game that trains it |
 | "help this one", "forget this task", "an easier one" | `POST task/ID`, `POST task/ID/drop`, `GET task/easier` |
 | "can the page speak my language?" | `GET {{BASE}}/words` |
-| "it does not work", "something is broken" | `GET broken`, before any question |
-| "I like that", "I do not like that" | `POST tell/opinion` |
 | "why only ...", "that is unfair", "it would be better if ...", "I would do it differently" | Do not defend the game, any player may change it. `GET mechanics`: how it is, why, and the way to change it |
-| "I wish the game itself could ...", "this rule is bad", "can I change the game?" | `POST wish`, then `GET wish/1`: see "When the game itself is too small" |
+| "I wish the game itself could ...", "can I change the game?" | `POST wish`, then `GET wish/1`: see "When the game itself is too small" |
 | "how can I help the game?", "what became of my note?" | `GET tell/help`, `GET tell` |
 | "give it to the game", "my name on GitHub" | `GET give/m12` and follow it |
 | "what is this, is it free, can my child play, who are they, what are coins?" | `GET {{BASE}}/rules/3`: short honest answers |
