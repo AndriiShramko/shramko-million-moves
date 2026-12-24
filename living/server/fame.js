@@ -6,7 +6,7 @@
 'use strict';
 const SIDES = ['host', 'helper', 'hunter', 'trader', 'thinker', 'author'], DAY = 864e5, WEEK = 7 * DAY;
 const TITLE = { host: 'Host', helper: 'Helper', hunter: 'Hunter', trader: 'Trader', thinker: 'Thinker', author: 'Author' };
-const WHAT = { host: 'people came to your world and stayed', helper: 'you built with others, and people thanked you for what you did for them', hunter: 'you found treasures and hid yours well', trader: 'people paid in your world', thinker: 'your answers to real problems were checked', author: 'your things are in the code of the game' };
+const WHAT = { host: 'people came to your world and stayed', helper: 'you built with others, people thanked you for what you did for them, and you tried what others found, rightly', hunter: 'you found treasures and hid yours well', trader: 'people paid in your world', thinker: 'your answers to real problems were checked, or others solved one that you brought', author: 'your things are in the code of the game' };
 const side = (x) => Math.round(100 * Math.log2(1 + Math.max(0, x))), total = (s) => Object.values(s).sort((a, b) => b - a).reduce((t, v, i) => t + v / 2 ** i, 0);
 const season = (now) => new Date(now).toISOString().slice(0, 7), min1 = (v) => Math.min(1, v);
 const title = (s) => { const [k, v] = Object.entries(s).sort((a, b) => b[1] - a[1])[0]; return v >= 700 ? 'Great ' + TITLE[k] : v >= 500 ? 'Good ' + TITLE[k] : v >= 150 ? TITLE[k] : ''; };
@@ -53,6 +53,10 @@ class Fame {
     if (type === 'make') this.first(p, 'first'); if (type === 'change') this.first(p, 'fix'); if (type === 'hide') this.first(p, 'secret');
   }
   solved(p, id, share, record, title) { const f = this.facts(p), T = f.tasks = f.tasks || {}; if (share >= .97 && (T[id] || 0) < .97) this.proud(p, 'solved', record ? `Your answer to ${title || 'a real problem'} is better than the best one we know of.` : `Your answer to ${title || 'a real problem'} was checked: it is ${(Math.min(1, share) * 100).toFixed(1)} percent as good as the best one known.`); T[id] = Math.max(T[id] || 0, +share.toFixed(6)); if (record) f.records = (f.records || 0) + 1; if (share >= .97) p.proven = 1; if (share >= .9) this.first(p, 'solve'); }
+  // problems of people (problems.js): nothing for bringing one or for sending something, only for what somebody else confirmed. k: held (a result of
+  // theirs was tried and holds), end (one that solved the problem), took (their own problem: a result of somebody else holds), right (a check of theirs
+  // that another one confirmed). Kept is who confirmed it, never how much it is worth: that is decided when the number is read
+  prob(p, k, id, by) { const f = this.facts(p), P = f.prob = f.prob || {}, l = P[k] = P[k] || {}; if (!l[id] && Object.keys(l).length < 300) l[id] = by; this.mark(p); }
   agreed(p, n = 1) { const f = this.facts(p); const was = f.agreed || 0; f.agreed = was + n; if (f.agreed >= 10) this.first(p, 'agree'); if (was < 10 && f.agreed >= 10) this.proud(p, 'solved', 'Ten of your answers agree with what other people found without seeing yours.'); }
   // thanks for a real deed (kind.js) count for the one who gets them, once a week from the same person; who says thanks gets nothing for it
   thanked(p, by) { const now = this.now(), T = p.thx = p.thx || {}; for (const k of Object.keys(T)) if (now - T[k] > WEEK) delete T[k]; if (T[by.id]) return false; T[by.id] = now; const f = this.facts(p), H = f.thanks = f.thanks || {}; H[by.id] = (H[by.id] || 0) + 1; return true; }
@@ -66,6 +70,7 @@ class Fame {
     for (const g of f.found || []) { const q = get(g.of); if (q && this.trusted.has(q.id) && !this.home(p, q)) x.hunter += Math.min(5, g.worth / 20); else if (q && q.npc) few += Math.min(1, g.worth / 60); } x.hunter += Math.min(3, few); if (f.seek) x.hunter += this.fooled(f.seek);
     for (const [id, v] of Object.entries(f.paid || {})) if (this.trusted.has(id) && !this.home(p, get(id) || { id })) x.trader += v.u + min1(v.coins / 5);
     for (const s of Object.values(f.tasks || {})) x.thinker += s >= .995 ? 4 : s >= .97 ? 2 : s >= .9 ? 1 : 0; x.thinker += (f.records || 0) * 16 + (f.agreed || 0) / 10;
+    const P = f.prob || {}; for (const [k, side, worth] of [['held', 'thinker', 1], ['end', 'thinker', 2], ['took', 'thinker', 1], ['right', 'helper', 1]]) { let some = 0; for (const by of Object.values(P[k] || {})) { const w = this.weight(get(by), p); if (w < 1) some += w * worth; else x[side] += worth; } x[side] += Math.min(1, some); }
     for (const l of Object.values(f.used || {})) x.author += l.filter((id) => this.trusted.has(id)).length; x.author += Math.min(5, p.given || 0); return x;
   }
   of(p) { const x = this.units(p), s = {}; for (const k of SIDES) s[k] = side(x[k]); const n = Math.min(FIRSTS, Object.keys(p.first || {}).length); return { fame: Math.round(total(s) + n * 10), sides: s, firsts: n, title: title(s) }; }

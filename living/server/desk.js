@@ -8,7 +8,7 @@ const DID = { found: 'found it', looked: 'looked whether it is clear', worked: '
 
 class Desk {
   // o: P the problems, W() the world, q, picks (pick.js), base the address of the game, mark(p), made(p, by, move) a new thing for the diary, act(p) this person did something
-  constructor(o) { Object.assign(this, { mark: () => {}, made: () => {}, act: () => {}, sign: () => '0000000000', door: () => '', folder: new Folder('') }, o); this.stale = new Set(); this.fresh = new Map(); }
+  constructor(o) { Object.assign(this, { mark: () => {}, made: () => {}, act: () => {}, fame: null, q: (s) => JSON.stringify(String(s)), sign: () => '0000000000', door: () => '', folder: new Folder('') }, o); this.stale = new Set(); this.fresh = new Map(); }
 
   // ---------- letters ----------
   letter(pid, o, e) { const p = this.W().players.get(pid); if (!p) return; this.W().inbox(p, 'problem', Object.assign({}, o, { e: e ? e.n : undefined })); this.mark(p); }
@@ -18,6 +18,12 @@ class Desk {
       checked: () => `${q(e.who)} tried the result of your person for ${it} and got the same: ${q(e.text)}`, again: () => `${q(e.who)} tried the result of your person for ${it} and got something else: ${q(e.text)}. That helps too: ${see}, look where the difference comes from`, hidden: () => `the card of ${it} rests until a keeper of the game has looked at it, because two players reported it. Say it calmly: nothing is lost`,
       solved: () => `SOLVED: ${it}. ${q(e.who)} says so${e.text ? ` (${q(e.text)})` : ''}. Your person ${(Array.isArray(e.did) ? e.did : []).map((d) => DID[d]).filter(Boolean).join(', ') || 'was there'}. Tell it first, as a feast, in one line` }[e.what] || (() => `something new at ${it}, ${see}`))();
   }
+
+  // ---------- fame (fame.js) ----------
+  // what somebody else confirmed becomes a fact on the player: a result that held, the one that solved a problem, a check that was right
+  held(pid, id, step, o) { const F = this.fame, p = this.W().players.get(pid), r = this.P.get(id); if (!F || !p || !r) return; const s = this.P.state(r), f = this.W().players.get(s.finder); F.prob(p, 'held', `${id}:${o.result}`, o.by); F.first(p, 'solve'); F.proud(p, 'solved', `Your result for a real problem, ${this.q(this.P.title(r))}, was tried by somebody else, and it holds.`); if (f && f.id !== pid) F.prob(f, 'took', id, pid); }
+  ended(pid, id, step, o) { const F = this.fame, p = this.W().players.get(pid), r = this.P.get(id); if (!F || !p || !r) return; F.prob(p, 'end', id, o.by); F.proud(p, 'solved', `A real problem is solved with your result, and it holds: ${this.q(this.P.title(r))}.`); }
+  right(pid, id, step, o) { const p = this.W().players.get(pid); if (this.fame && p) this.fame.prob(p, 'right', `${id}:${o.result}`, o.by); }
 
   // ---------- the board in the world ----------
   // the thing that shows a problem: an ordinary move of the one who brought it, found by its field "problem"

@@ -74,7 +74,7 @@ class Problems {
   // o: db the store, W() the world, act(id of a player, deed) the diary of the player (bin.js), home(a, b) two players who come from one
   // address, hand() the numbers of the keepers, tell(id, letter, deed), changed(r, e) something new stands in a problem, limit, dir where the
   // files lie, base the address of the game, now
-  constructor(o) { Object.assign(this, { now: Date.now, limit: () => true, act: () => ({ n: 0 }), home: () => false, hand: () => new Set(), tell: () => {}, changed: () => {}, onChecked: () => {}, onSolved: () => {}, files: () => undefined, dir: '', base: '' }, o); this.all = new Map(); this.of = new Map(); this.nid = 1; this.wants = new Map(); this.keep = {}; this.kept = ''; }
+  constructor(o) { Object.assign(this, { now: Date.now, limit: () => true, act: () => ({ n: 0 }), home: () => false, hand: () => new Set(), tell: () => {}, changed: () => {}, onChecked: () => {}, onSolved: () => {}, onRight: () => {}, files: () => undefined, dir: '', base: '' }, o); this.all = new Map(); this.of = new Map(); this.nid = 1; this.wants = new Map(); this.keep = {}; this.kept = ''; }
 
   // ---------- the rows ----------
   load() {
@@ -86,14 +86,17 @@ class Problems {
   head() { this.db.put('problems', 0, () => JSON.stringify({ nid: this.nid, wants: [...this.wants] })); }
   save(r, e) { const n = Number(r.id.slice(1)); if (!e) this.db.put('r:' + n, n, () => { const o = Object.assign({}, r); delete o.ev; return JSON.stringify(o); }); else this.db.put(`r:${n}:${e.n}`, n, () => (r.ev.includes(e) ? JSON.stringify(e) : null)); }
   add(r, k, pid, by, o) { const e = Object.assign({ n: r.ev.reduce((m, x) => Math.max(m, x.n), 0) + 1, k, p: pid, by: by || '', at: this.now() }, o); r.ev.push(e); this.save(r, e); this.index(r, e); if (pid) { const a = this.act(pid, { by: e.by, why: 'problem', r: r.id, e: e.n, did: k, name: this.title(r) }); e.d = a && a.n; } this.changed(r, e); this.tidings(r, e); return e; }
-  // The two moments other parts of the game wait for, each told once and never again, also when it is taken back and done anew:
+  // The moments other parts of the game wait for, each told once and never again, also when it is taken back and done anew:
   //   onChecked(player, problem, step, { result, kind, by })            a result of this player was tried by somebody else and held
   //   onSolved(player, problem, step, { result, by, checked, part })    the problem is solved by a result of this player to that step
+  //   onRight(player, problem, step, { result, same, by })              somebody else confirmed what this player found when they tried a result
   // player, by: ids; problem: 'r12'; checked: the ids of all whose results held, part: everybody who took part, [{ p, did }]. A mistake in there stops nothing here
   tidings(r, e) {
     if (!['check', 'solved'].includes(e.k)) return; const s = this.state(r), tell = (f, ...a) => { try { this[f](...a); } catch (x) { console.log('problem', f, r.id, x.message); } };
     for (const x of s.results) if (['checked', 'known'].includes(x.mark)) { const y = r.ev.find((a) => a.n === x.n); if (y.told) continue; y.told = 1; this.save(r, y); tell('onChecked', x.p, r.id, x.s, { result: x.n, kind: x.kind, by: e.p }); }
     if (s.state === 'solved' && !r.told) { const x = s.results.find((a) => a.n === s.end.res); r.told = 1; this.save(r); tell('onSolved', x.p, r.id, x.s, { result: x.n, by: e.p, checked: [...new Set(s.results.filter((a) => a.mark === 'checked').map((a) => a.p))], part: this.part(s) }); }
+    // a check is right when another one found the same, or when the problem was solved with a result that held in it
+    for (const x of s.results) for (const c of x.checks) { if (c.right || c.same !== ['checked', 'known'].includes(x.mark) || !x.mark) continue; const other = x.checks.find((a) => a.p !== c.p && a.same === c.same && !this.near(a.p, c.p)), by = other ? other.p : c.same && s.state === 'solved' && s.end.res === x.n && !this.near(s.end.p, c.p) ? s.end.p : ''; if (!by) continue; const y = r.ev.find((a) => a.n === c.n); y.right = 1; this.save(r, y); tell('onRight', c.p, r.id, x.s, { result: x.n, same: c.same, by }); }
   }
   title(r) { const e = [...r.ev].reverse().find((x) => !x.off && x.card && x.card.title) || r.ev.find((x) => x.card); return e ? e.card.title : r.id; }
   get(id) { return this.all.get(/^\d+$/.test(id) ? 'r' + id : String(id || '')); }
