@@ -5,9 +5,9 @@
 // ON THE DISK the player keeps the list (p.fields). A field also has a line of its own that looks like a player, and a move on it is written as built "in" that
 // player: a server that is older than fields reads a world of its own there, and everything stands where it stood (shade, below).
 'use strict';
-const { L } = require('./laws.js'), { SAY } = require('./prizes.js'), { plotXY, plotNo, SIDE, OLD } = require('./cells.js');
+const { L, bare } = require('./laws.js'), { SAY } = require('./prizes.js'), { plotXY, plotNo, SIDE, OLD } = require('./cells.js');
 // north is where z gets smaller, the way the pictures show it
-const WAYS = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] }, D4 = Object.values(WAYS);
+const WAYS = bare({ north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] }), D4 = Object.values(WAYS);
 // the plots that must belong to one owner for a cell to be theirs: its own, and for a cell of the road (the last one of a plot and the first two) the one beside it too
 const span = (v) => { const i = v >> 5, c = v & 31; return c > 1 && c < 31 ? [i] : c === 31 ? [i, i + 1] : [i - 1, i]; };
 // several plots as one ground, seen from the middle of the plot r (0,0)

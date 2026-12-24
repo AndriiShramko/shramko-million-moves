@@ -61,7 +61,9 @@ function price(t) {
   c += t.work * 1.2 + Math.max(0, t.sight - 16) * .1 + t.hide * 5 + (t.digs ? 4 : 0) + t.nose * 1.5 + (t.carries ? 1 : 0); c += (t.crowd - 1) * .1; return +c.toFixed(2);
 }
 // a light wall is a picture of a wall: free, anybody walks through it; the other walls stop everybody and can be broken
-const WALL = { light: { hp: 0, cost: 0 }, hedge: { hp: 50, cost: 0, open: true }, wood: { hp: 50, cost: .1 }, stone: { hp: 130, cost: .2 }, iron: { hp: 260, cost: .4 } }, COST = { moat: .12, bridge: .05, floor: 0 };
+// a table that is asked with a word from outside has no ancestor: otherwise "constructor" or "__proto__" is in every table, and a stranger can write into all of them at once
+const bare = (o) => Object.assign(Object.create(null), o);
+const WALL = bare({ light: { hp: 0, cost: 0 }, hedge: { hp: 50, cost: 0, open: true }, wood: { hp: 50, cost: .1 }, stone: { hp: 130, cost: .2 }, iron: { hp: 260, cost: .4 } }), COST = bare({ moat: .12, bridge: .05, floor: 0 });
 // a point of the world: [x, z] or [x, z, level]; without a level it means the level where the asker is
 const pt = (p) => { if (Array.isArray(p) && p.length >= 2) p = { x: p[0], z: p[1], level: p[2] }; if (!p || typeof p !== 'object') return null; const x = num(p.x, NaN), z = num(p.z, NaN), l = lev(p.level, undefined); if (!Number.isFinite(x) || !Number.isFinite(z)) return null; const o = [clamp(x, 1.5, L.W - 1.5), clamp(z, 1.5, L.H - 1.5)]; if (l !== undefined) o.push(l); return o; };
 // positions of a move are counted from the middle of its world. A chat that writes world coordinates instead is understood too:
@@ -96,4 +98,4 @@ function plan(move, force, home, soil) {
   if ((Array.isArray(move.build) ? move.build : []).some((b) => b && b.far === 1)) notes.push('what you laid past the edge of the world was left out: a world is 29 by 29 steps (-14 to 14 from its middle), and the road of 3 steps between two worlds stays free. Only floors above or below the ground go over it, from -16 to 15: there they meet the floor of a neighbour, who lays the other half');
   return { types, builds, track, cost: +sum().toFixed(1), asked: +asked.toFixed(1), notes, abs: (Array.isArray(move.build) ? move.build : []).some((b) => b && b.abs) };
 }
-module.exports = { L, clamp, num, color, lev, text, tune, looks, norm, price, teeth, weigh, plan, cells, pt, local, WALL, COST };
+module.exports = { L, bare, clamp, num, color, lev, text, tune, looks, norm, price, teeth, weigh, plan, cells, pt, local, WALL, COST };

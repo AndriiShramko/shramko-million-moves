@@ -69,7 +69,7 @@ class Fame {
   agreed(p, n = 1) { const f = this.facts(p); const was = f.agreed || 0; f.agreed = was + n; if (f.agreed >= 10) this.first(p, 'agree'); if (was < 10 && f.agreed >= 10) this.proud(p, 'solved', 'Ten of your answers agree with what other people found without seeing yours.'); }
   // thanks for a real deed (kind.js) count for the one who gets them, once a week from the same person; who says thanks gets nothing for it
   thanked(p, by) { const now = this.now(), T = p.thx = p.thx || {}; for (const k of Object.keys(T)) if (now - T[k] > WEEK) delete T[k]; if (T[by.id]) return false; T[by.id] = now; const f = this.facts(p), H = f.thanks = f.thanks || {}; H[by.id] = (H[by.id] || 0) + 1; return true; }
-  used(author, file, by) { const f = this.facts(author), U = f.used = f.used || {}, l = U[file] = U[file] || []; if (by.id !== author.id && !l.includes(by.id)) { l.push(by.id); if (this.real(by)) this.proud(author, 'used', `${q(by.name)} put a thing of yours into their own world.`); } }
+  used(author, file, by) { const f = this.facts(author), U = f.used = Object.assign(Object.create(null), f.used), l = U[file] = U[file] || []; if (by.id !== author.id && !l.includes(by.id)) { l.push(by.id); if (this.real(by)) this.proud(author, 'used', `${q(by.name)} put a thing of yours into their own world.`); } }
 
   // ---------- the number comes out ----------
   units(p) {

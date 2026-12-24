@@ -372,4 +372,5 @@ Read one: GET ${base}/task/ID . Your person wants it: POST ${base}/task/ID, thei
   // "another one, easier": the machine does it alone in a minute or two. null when they had all of these
   easier(p) { const t = this.tried[p.id] || [], done = this.answered(p), id = EASY.find((k) => !t.includes(k) && !has(done, k)); return id ? Object.assign({ id }, TASKS[id]) : null; }
 }
+Object.setPrototypeOf(TASKS, null); // asked with words from outside: "constructor" is no problem that anybody can solve
 module.exports = { Tasks, TASKS, cellar, KIND };

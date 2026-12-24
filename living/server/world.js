@@ -1,8 +1,8 @@
 // One living world. The server is the only judge: it keeps the secrets (where things are hidden) and moves everything by the same laws.
 // What people wrote runs only in cages (cage.js). This file never evaluates anybody's text.
 'use strict';
-const { L, clamp, num, color, lev, text, tune, looks, plan, pt, local, WALL } = require('./laws.js'), { HOW } = require('./track.js');
-const FACE = { south: 0, east: +(Math.PI / 2).toFixed(3), north: +Math.PI.toFixed(3), west: +(Math.PI * 1.5).toFixed(3) };
+const { L, bare, clamp, num, color, lev, text, tune, looks, plan, pt, local, WALL } = require('./laws.js'), { HOW } = require('./track.js');
+const FACE = bare({ south: 0, east: +(Math.PI / 2).toFixed(3), north: +Math.PI.toFixed(3), west: +(Math.PI * 1.5).toFixed(3) });
 const { Names, official, notOurs, A_PLAYER } = require('./bin.js'), { Cage } = require('./cage.js'), { Lands, rules } = require('./lands.js'), { Cells, Field, base, lvOf, ci, xOf, zOf, kOf, middle, plotXY, SIDE, W, H, N, LV } = require('./cells.js'), { Near, NOACT, NOTHING } = require('./near.js'), { View } = require('./view.js'), { Fields } = require('./fields.js');
 const DT = L.DT, WIN = 512, LEG = 200, BUDGET = 36, AT = Symbol.for('mm.at'), d2 = (a, b, c, d) => Math.hypot(a - c, b - d), f1 = (v) => +v.toFixed(1);
 const clock = (ms) => { const d = new Date(ms); return [d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds()]; };
