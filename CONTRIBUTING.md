@@ -44,6 +44,20 @@ The world itself is open: the server, the cage that runs moves, the laws, the pi
 
 **You play and miss something?** Tell your chat: "I wish the game itself could ...". It writes the idea down and asks once whether you want to send it. You can send it as a suggestion (an issue with the text already written) or let your chat build it in your own copy of the code, run the tests and send a pull request. Both go out from your own GitHub account and only after your yes.
 
+### Change what is given for what
+
+Anybody may think through and change how the game works: what a wall costs, what a treasure is worth, what one gets for a thank-you. [docs/mechanics.md](docs/mechanics.md) is the map of it, with every number and the reason; a test keeps it equal to the code. Tell your chat "it would be better if ..." or "that is unfair": it says what for what it is today, asks what you would do, and builds it with you, first in your own world or in your own copy. How a change is thought through: [the skill change-the-mechanics](.claude/skills/change-the-mechanics/SKILL.md), good reading for people too.
+
+For the pull request take the template [mechanics.md](.github/PULL_REQUEST_TEMPLATE/mechanics.md) (add `?template=mechanics.md` to the address of the new pull request, or let your AI copy it). What decides is the same for everybody, the keepers too:
+
+- the checks are green, with a new one that failed before the change;
+- nobody loses what they have;
+- it is kind: a newcomer, a child, somebody alone or hunted is not worse off;
+- it was tried, and the text says what came out;
+- it does one thing.
+
+The keepers answer with a reason, also when it is a no. The number of votes does not decide. What stays as it is, and why, stands at the end of the map.
+
 Start with [living/README.md](living/README.md) and the map in the [README](README.md#for-programmers).
 
 Run the checks before you send. They are the same ones CI runs:

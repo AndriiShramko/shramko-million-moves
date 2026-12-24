@@ -6,7 +6,7 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const shelf = require('./shelf.js'), { text } = require('./laws.js'), { readKnown, stems, KINDS } = require('./tell.js');
-const SHOW = 30, TITLE = 100, BODY = 260, KIND = { broken: 'BROKEN', private: 'PRIVATE', opinion: 'OPINION', wish: 'WISH' }, WHY = { rude: 'rude', broken: 'broken', way: 'in the way' };
+const SHOW = 30, TITLE = 100, BODY = 260, KIND = { broken: 'BROKEN', private: 'PRIVATE', opinion: 'OPINION', wish: 'WISH', mechanic: 'WHAT FOR WHAT' }, WHY = { rude: 'rude', broken: 'broken', way: 'in the way' };
 const day = (t) => new Date(t).toISOString().slice(0, 10), q = (s, n) => JSON.stringify(text(String(s === undefined || s === null ? '' : s).replace(/@/g, ' ').replace(/\s+/g, ' '), 4000).slice(0, n)), num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const safe = (s, re) => (re.test(String(s || '')) ? String(s) : '?');
 
