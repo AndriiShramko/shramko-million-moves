@@ -23,16 +23,16 @@ class Race {
   }
   // may this person drive there: the maker of the race says who comes, and nobody meets somebody who was shut out. A visitor without a name comes where everybody may
   may(c, who) { const d = c.of; if (!d) return true; const W1 = this.world(), own = c.m.p; if (who === own) return true; if ((c.m.in && W1.closed(c.m.in, who)) || this.fly.apart({ pid: who }, { pid: own })) return false; if (d.who === 'all') return true; if (!who || d.who === 'nobody') return false; if (d.who === 'friends') return W1.friendly(who, own); const p = W1.players.get(who); return !!p && d.who.includes(p.name.toLowerCase()); }
-  // the races of players that somebody may join: where somebody drives now or a common start is near first, then those nearest to a place
-  list(x, z, me) {
+  // the races of players that somebody may join: their own first, then where somebody drives now, then where a common start is near, then the newest: a new race is seen by whoever opens the list
+  list(me) {
     const t = this.now(), W1 = this.world(), run = new Map(); for (const D of this.drivers.values()) if (D.heat && !this.left(D, t)) run.set(D.heat.c.id, (run.get(D.heat.c.id) || 0) + 1);
-    const l = []; for (const m of W1.races.values()) { const d = m.race; if (d.draft || !this.may({ of: d, m }, me)) continue; const p = W1.players.get(m.p), n = Event.next(d, t), a = d.road[0]; l.push({ id: d.id, name: d.name, by: p ? p.name : '', ride: d.ride, own: d.look.length ? 1 : undefined, at: a.slice(0, 3).map(Math.round), now: run.get(d.id) || 0, in: n ? Math.round((n - t) / 1000) : 0, w: (run.get(d.id) || 0) * 1e6 + (n && n - t < 6e5 ? 1e5 : 0) - Math.hypot(a[0] - x, a[2] - z) }); }
-    return l.sort((a, b) => b.w - a.w).slice(0, 12).map((e) => { delete e.w; return e; });
+    const l = []; for (const m of W1.races.values()) { const d = m.race; if (d.draft || !this.may({ of: d, m }, me)) continue; const p = W1.players.get(m.p), n = Event.next(d, t), a = d.road[0]; l.push({ id: d.id, name: d.name, by: p ? p.name : '', ride: d.ride, own: d.look.length ? 1 : undefined, mine: me && m.p === me ? 1 : undefined, at: a.slice(0, 3).map(Math.round), now: run.get(d.id) || 0, in: n ? Math.round((n - t) / 1000) : 0, w: [me && m.p === me ? 1 : 0, run.get(d.id) || 0, n && n - t < 36e5 ? 1 : 0, m.ord] }); }
+    return l.sort((a, b) => { for (let i = 0; i < 4; i++) if (a.w[i] !== b.w[i]) return b.w[i] - a.w[i]; return 0; }).slice(0, 12).map((e) => { delete e.w; return e; });
   }
   // the best times of one course, for the chat of its maker
   best(sig) { const T = this.laps.get(sig); return T ? T.top : []; }
   // for a link that leads to a race: where its start is, what it is called and who made it
-  about(c) { const o = c.K.main.at(c.K.s0 || 0, 0, {}), f = c.K.frame, p = c.m && this.world().players.get(c.m.p); return { top: this.table(c), drivers: this.drivers.size, at: [f2(f.x + o.x * f.s), f2(o.y * f.s), f2(f.z + o.z * f.s)], name: c.name, by: p ? p.name : '' }; }
+  about(c, who = '') { if (!this.may(c, who)) return { closed: 1 }; const o = c.K.main.at(c.K.s0 || 0, 0, {}), f = c.K.frame, p = c.m && this.world().players.get(c.m.p); return { top: this.table(c), drivers: this.drivers.size, at: [f2(f.x + o.x * f.s), f2(o.y * f.s), f2(f.z + o.z * f.s)], name: c.name, by: p ? p.name : '' }; }
   // the size of one round, and where somebody is in the world
   round(c) { return W.round(c.K); }
   spot(D) { const f = D.heat ? D.heat.c.K.frame : { x: 0, z: 0, s: 1 }; return [f.x + D.at[0] * f.s, D.at[1] * f.s, f.z + D.at[2] * f.s]; }

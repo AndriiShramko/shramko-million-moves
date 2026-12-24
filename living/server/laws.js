@@ -15,7 +15,7 @@ const L = {
   // land from work (prizes.js): three easy fields, the first step above and one each for near-best answers to so many different problems and for help that held for so many people;
   // a whole land for an answer that nobody had, by how hard it was to find; one of its fields at once; and the land for all who solved a problem of a player together: half for the one whose result solved it, the rest by different steps, so many for one house
   PRIZE: { near: .9999, known: 4, helped: 3, early: 1, better: 8, years: 16, science: 32, middle: 8, big: 16, steps: 3 },
-  MAX_THINGS: 600000, MAX_PER_PLAYER: 2000, MAX_ALIVE: 150, KINDS: 40, COUNT: 200, BUILDS: 120, BOXES: 300, CODE: 60000,
+  MAX_THINGS: 600000, MAX_PER_PLAYER: 2000, MAX_ALIVE: 150, KINDS: 40, COUNT: 200, BUILDS: 120, RACES: 40, BOXES: 300, CODE: 60000,
 };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), num = (v, d) => { v = typeof v === 'string' ? Number(v) : v; return typeof v === 'number' && Number.isFinite(v) ? v : d; };
 const lev = (v, d) => { v = num(v, NaN); return Number.isFinite(v) ? clamp(Math.round(v), -L.LEVELS, L.LEVELS) : d; };

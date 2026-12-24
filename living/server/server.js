@@ -472,8 +472,8 @@ async function route(req, res) {
   }
   // people who race: a GET is the table of a course and where it is (c: its address, g and a number, or karting), or with l the races of players that one may join; a POST with go sits down in a car, the others say where the car was
   if (P === '/api/world/race') {
-    if (!post && par.has('l')) return limit('racelist', ip, 600, 60) ? send(res, 200, { list: race.list(num(Number(par.get('x')), 96), num(Number(par.get('z')), 96), (seen(entry.viewer(req)) || {}).id || '') }) : send(res, 429, { error: 'slow down' });
-    if (!post) { const c = race.course(par.get('c') || 'karting'); return !limit('racelist', ip, 600, 60) ? send(res, 429, { error: 'slow down' }) : c ? send(res, 200, race.about(c)) : send(res, 404, { error: 'nothing' }); }
+    if (!post && par.has('l')) return limit('racelist', ip, 600, 60) ? send(res, 200, { list: race.list((seen(entry.viewer(req)) || {}).id || '') }) : send(res, 429, { error: 'slow down' });
+    if (!post) { const c = race.course(par.get('c') || 'karting'); return !limit('racelist', ip, 600, 60) ? send(res, 429, { error: 'slow down' }) : c ? send(res, 200, race.about(c, (seen(entry.viewer(req)) || {}).id || '')) : send(res, 404, { error: 'nothing' }); }
     const b = json(await body(req, 12000)) || {}; if (b.go) { if (!A.site.ours(req.headers)) return send(res, 403, { error: 'origin' }); if (!limit('racego', ip, 300, 3600)) return send(res, 429, { error: 'slow down' }); return send(res, 200, race.go(seen(entry.viewer(req)), b, ip)); }
     if (typeof b.k !== 'string' || !limit('race', b.k.slice(0, 40), 1500, 60)) return send(res, 429, { error: 'slow down' }); return send(res, 200, b.bye ? race.bye(b.k) : race.tick(b));
   }
