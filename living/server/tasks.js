@@ -3,7 +3,7 @@
 // never code: the judge is our own arithmetic in checks.js. A task judged outside the game is a door: the game shows the official place
 // and sends nothing there itself. A new task is a new entry in TASKS with its source.
 'use strict';
-const { text, num } = require('./laws.js'), C = require('./checks.js');
+const crypto = require('crypto'), { text, num } = require('./laws.js'), C = require('./checks.js');
 
 // n equal circles in the smallest square. The answer is n points (middles of the barrels); their spread and their smallest
 // distance give the size of the barrels in a cellar with the side 1, whatever scale the player used.
@@ -244,11 +244,15 @@ const fmt = (v) => (Number.isInteger(v) ? String(v) : Math.abs(v) < 1e-3 ? v.toE
 const TASTE = [['season', 'cellar', 'snake', 'fold', 'labs', 'thomson', 'argon', 'sorting'], ['comets', 'clouds', 'bees'], ['archive', 'places', 'ciphers', 'music'], ['enigma-claim', 'trials', 'counter', 'erdos', 'lean']];
 // for somebody who has not answered any yet: only what the machine does alone, again one for each kind of taste
 const FIRST = [['season', 'cellar', 'snake', 'sorting', 'recipe'], ['fold', 'thomson', 'argon'], ['enigma-claim', 'ramsey', 'kissing', 'hadamard'], ['labs', 'enigma']], EASY = ['fold', 'thomson', 'cellar'];
+// an answer as a mark: the same one stays the same when its rows are sent in another order or its numbers a hair away
+const SAME = 60, printed = (v) => (arr(v) ? '[' + (v.length && v.every(arr) ? v.map(printed).sort() : v.map(printed)).join() + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map((k) => k + ':' + printed(v[k])).join() + '}' : v !== '' && Number.isFinite(Number(v)) && String(v).length < 25 ? String(Math.round(Number(v) * 1000) / 1000) : String(v));
+const markOf = (b) => crypto.createHash('sha256').update(printed(b)).digest('base64').slice(0, 16);
 const paid = (share) => STEPS.reduce((n, [s, c]) => n + (share >= s ? c : 0), 0);
 class Tasks {
-  // lost: whose first place somebody took, got: the coins of each task, open: candidates that a person still reads
-  constructor(saved) { for (const k of ['best', 'mine', 'tried', 'lost', 'got', 'open']) this[k] = (saved && saved[k]) || {}; }
-  data() { const o = {}; for (const k of ['best', 'mine', 'tried', 'lost', 'got', 'open']) o[k] = this[k]; return o; }
+  // lost: whose first place somebody took, got: the coins of each task, open: candidates that a person still reads,
+  // sent: the marks of the last answers to each size and who sent them; home(a, b), given by the server: do two players live in one house
+  constructor(saved) { for (const k of ['best', 'mine', 'tried', 'lost', 'got', 'open', 'sent']) this[k] = (saved && saved[k]) || {}; }
+  data() { const o = {}; for (const k of ['best', 'mine', 'tried', 'lost', 'got', 'open', 'sent']) o[k] = this[k]; return o; }
   // what this player has answered so far, for each task: the best share of all its sizes, a later and worse answer changes nothing.
   // lost: their answer was the best here, and somebody has a better one now
   answered(p) {
@@ -264,7 +268,7 @@ class Tasks {
   // put aside: not offered again by itself
   aside(pid, id) { const t = this.tried[pid] = this.tried[pid] || []; if (!t.includes(id)) t.push(id); }
   // the judge: what the answer is worth; the coins are paid by the server
-  solve(p, id, b) {
+  solve(p, id, b, home) {
     const T = has(TASKS, String(id)) ? TASKS[id] : null; if (!T) return { error: 'There is no such task. GET task lists them all.' }; if (T.judge === 'door') return { error: `${T.title} is judged outside the game, on ${T.door}. When your person did it there, send {"did":"what they did, in a few words","link":"the page of their report, if there is one"} to this same address: the game notes it.` }; if (!b || typeof b !== 'object') return { error: 'The body must be a JSON object.' };
     let size; try { size = T.size(b); } catch (e) { size = ''; } if (!has(T.sizes, String(size))) return { error: `Choose from: ${Object.keys(T.sizes).join(', ')}.` };
     const t = this.tried[p.id] = this.tried[p.id] || []; if (!t.includes(id)) t.push(id); const r = T.check(b); if (r.error) return r;
@@ -272,11 +276,13 @@ class Tasks {
     if (T.judge === 'filter') { out.candidate = !!r.candidate; if (r.candidate) (this.open[p.id] = this.open[p.id] || {})[id] = 1; out.plain = r.plain; out.share = 0; out.coins = 0; out.rate = r.score; return out; }
     const share = T.judge === 'claim' ? (r.candidate === false ? 0 : 1) : T.better === 'less' ? (v > 0 ? world / v : world < 0 && v < 0 ? v / world : 0) : world > 0 ? v / world : 0;
     out.rate = r.score; out.plain = r.plain; out.share = Math.max(0, share); let coins = 0; for (const [s, c] of STEPS) if (out.share >= s && before < s) coins += c;
+    // the very same answer from a second account of one house counts for that player like any other, but coins for it were paid already
+    if (out.share > 0) { const l = this.sent[k] = this.sent[k] || [], h = markOf(b); if (coins && home && l.some((e) => e[0] === h && e[1] !== p.id && home(e[1], p.id))) { out.copied = 1; coins = 0; } if (!l.some((e) => e[0] === h && e[1] === p.id)) { l.push([h, p.id]); if (l.length > SAME) l.shift(); } }
     // the rows that the problem itself shows are no step of the player
     out.plainly = !(out.share > this.plain(id, size) + 1e-9);
     const top = T.claimed && has(T.claimed, String(size)) ? Math.max(world, T.claimed[size]) : world, beats = (a, c) => (T.better === 'less' ? a < c : a > c), eps = (c) => Math.abs(c) * 1e-10;
     const first = T.judge === 'number' ? !was || beats(v, was.score + (T.better === 'less' ? -eps(was.score) : eps(was.score))) : !was && out.share >= 1; if (first && was && was.p !== p.id) coins += 10;
-    const record = T.judge === 'number' && beats(v, top + (T.better === 'less' ? -eps(top) : eps(top))) && (!was || beats(v, was.score)); if (record) coins += 300; if (coins) { const g = this.got[p.id] = this.got[p.id] || {}; g[id] = (has(g, id) ? g[id] : (all && all.coins) || 0) + coins; } if (out.share > before) my[k] = out.share;
+    const record = T.judge === 'number' && beats(v, top + (T.better === 'less' ? -eps(top) : eps(top))) && (!was || beats(v, was.score)); if (record) coins += 300; if (coins || out.copied) { const g = this.got[p.id] = this.got[p.id] || {}; g[id] = (has(g, id) ? g[id] : (all && all.coins) || 0) + coins; } if (out.share > before) my[k] = out.share;
     if (out.share > 0 && this.lost[p.id]) for (const n of Object.keys(T.sizes)) delete this.lost[p.id][id + n]; if (first && was && was.p !== p.id && T.judge === 'number') (this.lost[was.p] = this.lost[was.p] || {})[k] = 1;
     if (first) this.best[k] = { n: size, score: v, share: out.share, p: p.id, by: p.name, at: new Date().toISOString(), view: r.view, points: id === 'cellar' ? b.points.map((q) => [num(q[0], 0), num(q[1], 0)]) : undefined };
     return Object.assign(out, { coins, first, record, confirmed: T.judge === 'claim' && out.share >= 1 });

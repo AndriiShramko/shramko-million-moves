@@ -153,6 +153,7 @@ An answer to a real problem can stand in your world as a thing of blocks, drawn 
 | You do | You get or pay | Why | In the code | Another way in your own world |
 |---|---|---|---|---|
 | Send an answer that a program can judge | From 0.9 of the best known: 5 coins; from 0.97: 10 more; from 0.995: 15 more; from 0.9999: 25 more | A first try should be worth something, and the end is the hard part | `tasks.js: STEPS = [[.9, 5], [.97, 10], [.995, 15], [.9999, 25]]` | No, but a problem of your own with your own prize is a rule of your world |
+| Send the very same answer that somebody of your house has sent before | It counts for you, your first field comes too, but no coins | Otherwise ten invented players could collect coins for one answer. A family that works on a problem together still gets them once, and for every better answer | `tasks.js: out.copied = 1; coins = 0` | No, it is the same everywhere |
 | Send the same answer again | Nothing: every step is paid once for each size and player | Coins are for getting further | `tasks.js: before < s) coins += c` | No |
 | Beat the answer of another player | 10 coins more | A good answer is a reason for a better one | `tasks.js: was.p !== p.id) coins += 10` | No |
 | Beat the best answer known in the world | 300 coins more | That is news for science, not only for the game | `tasks.js: if (record) coins += 300` | No |
