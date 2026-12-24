@@ -17,7 +17,7 @@
 //     the chat did that the owner connected at eleven, because the page of the owner is older than the one of the stranger.
 'use strict';
 const crypto = require('crypto');
-const MIN = 6e4, HOUR = 36e5, DAY = 864e5, SETTLE = 7 * DAY, YEAR = 400 * DAY;
+const MIN = 6e4, HOUR = 36e5, DAY = 864e5, SETTLE = 7 * DAY, YEAR = 400 * DAY, TALK = 2 * HOUR;
 const T = { DOOR: 15 * MIN, START: DAY, UNUSED: DAY, INVITE: 7 * DAY, LINKED: 30 * DAY, DEAD: 30 * DAY, PROOF: 10 * MIN, CHALLENGE: 5 * MIN, NEWS: 7 * DAY, SETTLE, YEAR };
 const MAX = { ACCESSES: 60, DEAD: 60, DOORS: 5, PASSES: 5, ALLPASSES: 40, INVITES: 10, ALLINVITES: 200000, TRIES: 10, ALLTRIES: 100000 };
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
@@ -59,7 +59,7 @@ const typed = (s) => [...String(s || '').slice(0, 80).normalize('NFKC').toUpperC
 // keep(h, v): an invitation is saved, or forgotten when v is null
 // worked(id, access): there are changes in the diary by this access, so its gravestone is needed longer than others
 function create({ now = Date.now, bytes = crypto.randomBytes, url = 'http://localhost', changed = () => {}, keep = () => {}, worked = () => false } = {}) {
-  const S = site(url), people = new Map(), ix = new Map(), invites = new Map(), claims = new Map(), proofs = new WeakMap(), saw = new WeakMap(), spent = new Map(), tries = new Map(), mac = bytes(32), rpHash = crypto.createHash('sha256').update(S.rp).digest();
+  const S = site(url), people = new Map(), ix = new Map(), invites = new Map(), claims = new Map(), proofs = new WeakMap(), saw = new WeakMap(), talks = new WeakSet(), spent = new Map(), tries = new Map(), mac = bytes(32), rpHash = crypto.createHash('sha256').update(S.rp).digest();
   // 22 letters and digits: 131 random bits, whole in every address and every shell
   function secret(n = 22, abc = LETTERS) { let s = ''; const top = 256 - (256 % abc.length); while (s.length < n) for (const b of bytes(n * 2)) if (b < top && s.length < n) s += abc[b % abc.length]; return s; }
   const at = (d, id) => (d && id ? d.l.find((a) => a.id === id) : undefined), copy = (l) => (l || []).map((e) => Object.assign({}, e));
@@ -116,8 +116,10 @@ function create({ now = Date.now, bytes = crypto.randomBytes, url = 'http://loca
     const e = typeof key === 'string' && key.length >= 8 && key.length <= 64 ? ix.get('k' + sha(key)) : null; if (!e) return null; const kind = (e.a || e.t).kind; if (!(SIDES[side] || []).includes(kind)) return null;
     if (e.a && e.a.kind === 'chat' && !e.a.seen && e.a.made + T.UNUSED <= now()) { tidy(e.d); return who(key, side); }
     if (e.t) return { id: e.d.id, dead: { at: e.t.at, why: e.t.why, label: e.t.label } };
-    const t = now(), a = e.a; /* a page that shows an old key is no sign of the chat */ if (!(side === 'query' && a.kind === 'old')) { const first = !a.seen; if (first) { a.came = t; if (a.kind === 'chat' && t - (a.gave || a.made) > HOUR) a.late = 1; } /* the list shows it to the minute; written down once in a while is enough */ if (!a.seen || t - (saw.get(a) || 0) > 2 * MIN) { saw.set(a, t); changed(e.d.id); } if (!(a.seen > t)) a.seen = t; if (first) number(e.d, a); } return { id: e.d.id, a };
+    const t = now(), a = e.a; /* a page that shows an old key is no sign of the chat */ if (!(side === 'query' && a.kind === 'old')) { const first = !a.seen; if (first) { a.came = t; if (a.kind === 'chat' && t - (a.gave || a.made) > HOUR) a.late = 1; } /* the list shows it to the minute; written down once in a while is enough */ if (!a.seen || t - (saw.get(a) || 0) > 2 * MIN) { saw.set(a, t); changed(e.d.id); } if (t - a.seen > TALK) talks.add(a); if (!(a.seen > t)) a.seen = t; if (first) number(e.d, a); } return { id: e.d.id, a };
   }
+  // true once at the beginning of every talk of this AI: it was silent for two hours, or it has just come (news.js)
+  function begins(a) { return talks.delete(a) || !(a.nw && a.nw.t); }
   // does this word open anything: a key, a link for a door, a return code, an invitation. It only looks, nobody is marked as seen
   function known(word) { const s = String(word || ''), h = sha(s), c = typed(s); return ['k', 'd'].some((k) => ix.has(k + h)) || invites.has(h) || claims.has(h) || (c.length === 16 && ix.has('c' + sha(c))); }
   function guest(id) { const d = people.get(id) || open(id), key = secret(); add(d, { kind: 'guest', h: sha(key), seen: now() }); return key; }
@@ -296,6 +298,6 @@ function create({ now = Date.now, bytes = crypto.randomBytes, url = 'http://loca
   function hands(id, meId) { const d = people.get(id); return d ? [...d.l, ...d.t].filter((a) => a.kind !== 'guest').map((a) => ({ id: a.id, kind: a.kind, no: a.no, label: a.label, me: a.id === meId || undefined, from: a.via || a.from || undefined, came: isWay(a) ? a.made : a.came || (a.seen ? a.made : undefined), out: a.why ? a.at : undefined, why: a.why, by: a.by })) : []; }
   function label(id, aId, text) { const a = at(people.get(id), aId); if (a && text && text !== 'chat' && a.label !== text) { a.label = text; changed(id); } }
 
-  return { site: S, newKey: () => secret(), open, save, forget, sweep, who, known, guest, invite, openInvite, waits, step, state, born, hand, returns, chat, door, enter, move, passOptions, passMake, askOptions, passIn, codeMake, codeIn, cut, list, fresh, tell, mine, kept, ways, above, hands, label, people, invites };
+  return { site: S, newKey: () => secret(), open, save, forget, sweep, who, begins, known, guest, invite, openInvite, waits, step, state, born, hand, returns, chat, door, enter, move, passOptions, passMake, askOptions, passIn, codeMake, codeIn, cut, list, fresh, tell, mine, kept, ways, above, hands, label, people, invites };
 }
 module.exports = { create, site, chatLabel, pageLabel, typed, sha, T, MAX };
