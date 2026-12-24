@@ -18,7 +18,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await require('./pilots.js').pure(test);
   await require('./problems.js').pure(test); await require('./stake.js').pure(test); await require('./lead.js').pure(test); await require('./prizes.js').pure(test); await require('./greedy.js').pure(test);
   await require('./creatures.js').pure(test);
-  await require('./news.js').pure(test);
+  await require('./news.js').pure(test); await require('./stats.js').pure(test);
 
   // the race track wrote its rows as r:..., which are the problems of people: the next problem of a player would have been number NaN (24.12.2026)
   await test('store: two parts of the server never keep their rows under the same letters', () => {
@@ -666,7 +666,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await fresh(); await require('./creatures.js').server(test, req, { dir, base }); await fresh();
   await require('./tell.js').server(test, req, { dir, base, fresh });
   await fresh(); await require('./mechanics.js').server(test, req, { dir }); await require('./mechanics.js').tried(test);
-  const logs = await Promise.all([require('./far.js')(test), require('./entry.js')(test), require('./story.js')(test), require('./after.js')(test), require('./fields.js').server(test), require('./finds.js').server(test), require('./names.js').server(test), require('./problems.js').server(test), require('./stake.js').server(test), require('./prizes.js').server(test), require('./news.js').server(test)]); log += logs.join('\n');
+  const logs = await Promise.all([require('./far.js')(test), require('./entry.js')(test), require('./story.js')(test), require('./after.js')(test), require('./fields.js').server(test), require('./finds.js').server(test), require('./names.js').server(test), require('./problems.js').server(test), require('./stake.js').server(test), require('./prizes.js').server(test), require('./stats.js').server(test), require('./news.js').server(test)]); log += logs.join('\n');
   srv.kill(); await sleep(300); fs.rmSync(dir, { recursive: true, force: true }); const errors = log.split('\n').filter((s) => /^(step|route|save|sweep|seed)/.test(s)); if (errors.length) { failed++; console.log('FAIL server log:', errors.slice(0, 5).join('\n')); }
   console.log(failed ? failed + ' FAILED' : 'all checks passed'); process.exit(failed ? 1 : 0);
 })();

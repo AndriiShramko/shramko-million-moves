@@ -32,7 +32,7 @@ button.as-link { background: none; box-shadow: none; padding: 8px 0; text-decora
 #ai.calm { background: var(--paper); color: var(--ink); }
 @media (max-width: 720px) { #en-bar { font-size: 15px; padding: 8px 10px; } #panel .w { gap: 8px; } #panel pre.code { font-size: 20px; } }
 /* a window lies over the middle of the page: what would look out from under it, half a sentence, is not shown as long as it is open */
-body:has(#panel:not([hidden]), #worlds:not([hidden]), #give:not([hidden]), #langs:not([hidden])) :is(#hint, #en-bar, #en-mine) { visibility: hidden; }
+body:has(#panel:not([hidden]), #worlds:not([hidden]), #give:not([hidden]), #langs:not([hidden])) :is(#hint, #en-bar, #en-mine, .mm-ask) { visibility: hidden; }
 /* on a computer a tall window ends above the buttons and does not cut them in half */
 @media (min-width: 721px) { #panel, #worlds, #give { max-height: calc(100vh - 148px); } }
 @media (max-width: 720px) {
@@ -43,6 +43,10 @@ body:has(#panel:not([hidden]), #worlds:not([hidden]), #give:not([hidden]), #lang
 }
 /* the hint stands above the card with the news: it comes and goes, and the buttons of the card stay under the finger */
 #bar > #hint { order: -2; }
+/* the question about statistics (stat.js): above everything of the bar, two equal answers, never over an open window */
+#bar > .mm-ask { order: -3; } .mm-ask { display: flex; align-items: center; gap: 8px 14px; background: var(--paper); border-radius: 14px; box-shadow: 0 4px 18px #0004; padding: 8px 14px; pointer-events: auto; font-size: 15px; line-height: 1.35; }
+.mm-ask p { margin: 0; } .mm-ask a { color: inherit; white-space: nowrap; } .mm-ask-b { display: flex; gap: 8px; flex: none; } .mm-ask button { min-width: 52px; min-height: 40px; padding: 8px 12px; font-weight: 700; background: var(--ink); color: var(--paper); box-shadow: none; }
+.mm-switch { padding: 0; background: none; box-shadow: none; text-decoration: underline; text-underline-offset: 3px; } body.carded .mm-ask { display: none; }
 #bar > .more { order: -1; }
 #bar > .more:not(:has(> button:not([hidden]))) { display: none; }
 /* which AI one has: the chosen one is seen at once */

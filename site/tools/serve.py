@@ -24,6 +24,7 @@ TO_WORLD = re.compile(r"/(play|w|mcp|world|api/world)(/|$)")
 CARDS = {"/mcp/server-card": "application/mcp-server-card+json", "/.well-known/ai-catalog.json": "application/ai-catalog+json", "/.well-known/api-catalog": "application/linkset+json"}
 CONF = (ROOT.parent / "deploy" / "nginx.conf").read_text(encoding="utf-8")
 CSP = re.search(r'map \$uri \$moves_csp \{\s*default "([^"]+)";', CONF).group(1)
+CSP_OF = dict(re.findall(r'^    (/\S+) "([^"]+)";$', re.search(r'map \$uri \$moves_csp \{(.*?)\n\}', CONF, re.S).group(1), re.M))  # a page with rules of its own
 LANGS = ("en", "es", "pl", "ru")
 FAIL = os.environ.get("MM_API_FAIL") == "1"
 STEPS = os.environ.get("MM_LOG", "")
@@ -41,7 +42,7 @@ class H(SimpleHTTPRequestHandler):
         super().__init__(*a, directory=str(DIST), **k)
 
     def end_headers(self):
-        self.send_header("Content-Security-Policy", CSP)
+        self.send_header("Content-Security-Policy", CSP_OF.get(self.path.split("?")[0], CSP))
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Cache-Control", "no-cache")
         super().end_headers()
@@ -55,7 +56,7 @@ class H(SimpleHTTPRequestHandler):
                 f.write(f"{int(code)} {self.command} {self.path} | {self.headers.get('Accept', '')[:60]} | {self.headers.get('User-Agent', '')[:60]}\n")
 
     def _to_world(self, body=None):
-        keep = {k: v for k, v in self.headers.items() if k.lower() in ("accept", "content-type", "accept-language", "mcp-session-id", "mcp-protocol-version", "authorization")}
+        keep = {k: v for k, v in self.headers.items() if k.lower() in ("accept", "content-type", "accept-language", "mcp-session-id", "mcp-protocol-version", "authorization", "cookie", "origin", "user-agent", "x-mm-guest", "x-mm-test")}
         try:
             r = urllib.request.urlopen(urllib.request.Request(WORLD + self.path, data=body, headers=keep, method=self.command), timeout=30)
         except urllib.error.HTTPError as e:
@@ -63,7 +64,7 @@ class H(SimpleHTTPRequestHandler):
         data = r.read()
         self.send_response(r.status)
         for k, v in r.headers.items():
-            if k.lower() in ("content-type", "location", "mcp-session-id"):
+            if k.lower() in ("content-type", "location", "mcp-session-id", "set-cookie"):
                 self.send_header(k, v)
         self.send_header("Content-Length", str(len(data)))
         SimpleHTTPRequestHandler.end_headers(self)
@@ -137,7 +138,7 @@ class H(SimpleHTTPRequestHandler):
             return self._json(400, {"ok": False})
         LOG.append((self.path, body))
         print("POST", self.path, json.dumps(body)[:160], flush=True)
-        if self.path == "/api/e":
+        if self.path in ("/api/e", "/api/world/came"):
             self.send_response(204)
             self.end_headers()
             return

@@ -54,6 +54,7 @@ ${page === 'notFound' ? '' : `<link rel="alternate" type="text/markdown" href="$
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 ${preload}
 <link rel="stylesheet" href="${assets.css}">
+<script src="/stat.js" defer></script>
 <script type="module" src="${assets.js}"></script>
 </head>`;
 }
@@ -71,11 +72,11 @@ function langSwitch(ctx, page, cls) {
 
 function header(ctx, page) {
     const { c, lang } = ctx;
-    const nav = [['#start', c.nav.start], ['fpv/', c.nav.fly], ['#problems', c.nav.problems], ['#score', c.nav.score], ['#code', c.nav.code]];
+    const nav = [['#start', c.nav.start, 'start'], ['fpv/', c.nav.fly, 'fpv'], ['#problems', c.nav.problems, 'problems'], ['#score', c.nav.score, 'score'], ['#code', c.nav.code, 'code']];
     return `<a class="skip" href="#main">${esc(c.meta.skip)}</a>
 <header class="top">
   <a class="mark" href="/${lang}/" aria-label="${esc(c.meta.siteName)}"><svg viewBox="0 0 20 20" width="22" height="22" aria-hidden="true"><path fill="#d8481f" d="M2 2h7v7H2z"/><path fill="#79b84a" d="M11 11h7v7h-7z"/><path fill="#ffd23f" d="M11 2h7v7h-7z"/><path fill="#6b4a2f" d="M2 11h7v7H2z"/></svg><span>Million&nbsp;Moves</span></a>
-  <nav class="nav" aria-label="${esc(c.meta.menu)}">${nav.map(([h, t]) => `<a href="/${lang}/${h}">${esc(t)}</a>`).join('')}<a href="/llms.txt">${esc(c.nav.ai)}</a></nav>
+  <nav class="nav" aria-label="${esc(c.meta.menu)}">${nav.map(([h, t, at]) => `<a href="/${lang}/${h}" data-ga="page_nav" data-where="${at}">${esc(t)}</a>`).join('')}<a href="/llms.txt" data-ga="page_nav" data-where="ai">${esc(c.nav.ai)}</a></nav>
   ${langSwitch(ctx, page, 'top-lang')}
   ${world(ctx, 'header', 'btn btn-hot top-door', c.nav.open)}
 </header>`;
@@ -84,7 +85,7 @@ function header(ctx, page) {
 function feedbackDialog(ctx) {
     const f = ctx.c.feedback;
     const roles = Object.entries(f.roles).map(([k, v]) => `<label class="chip"><input type="radio" name="role" value="${k}"><span>${esc(v)}</span></label>`).join('');
-    return `<button class="fb-open" type="button" data-fb="bug">${esc(f.button)}</button>
+    return `<button class="fb-open" type="button" data-fb="bug" data-where="header">${esc(f.button)}</button>
 <dialog id="fb" aria-labelledby="fb-title">
   <form method="dialog" class="fb-form" novalidate>
     <div class="fb-head"><h2 id="fb-title">${esc(f.title)}</h2><button type="button" class="icon-btn" id="fb-close" aria-label="${esc(f.close)}">×</button></div>
@@ -121,7 +122,7 @@ function footer(ctx, page) {
     return `<footer class="foot">
   <div class="wrap foot-grid">
     <div><p class="foot-name">${esc(f.by)}</p><p class="small">${esc(f.licence)}</p></div>
-    <div><p class="foot-links">${a(links.repo, esc(f.repo), ' data-track="repo_click" data-where="footer"')} · <a href="/${lang}/privacy/">${esc(f.privacy)}</a> · <button type="button" class="link-btn" data-fb="bug">${esc(f.feedback)}</button></p>${langSwitch(ctx, page, 'foot-lang')}</div>
+    <div><p class="foot-links">${a(links.repo, esc(f.repo), ' data-track="repo_click" data-where="footer"')} · <a href="/${lang}/privacy/" data-ga="page_nav" data-where="privacy">${esc(f.privacy)}</a> · <button type="button" class="link-btn" data-fb="bug" data-where="footer">${esc(f.feedback)}</button></p>${langSwitch(ctx, page, 'foot-lang')}<p class="small" data-consent hidden></p></div>
   </div>
 </footer>`;
 }
@@ -353,7 +354,7 @@ export function fpvPage(ctx) {
 export function privacyPage(ctx) {
     const { c, lang } = ctx;
     const P = c.privacy;
-    return shell(ctx, 'privacy', `<div class="wrap paper"><p><a href="/${lang}/">← ${esc(c.nav.home)}</a></p><h1>${esc(P.title)}</h1><p class="lead">${esc(P.lead)}</p>${P.sections.map((s) => `<section><h2>${esc(s.t)}</h2><p>${esc(s.p)}</p></section>`).join('')}<p class="small">${esc(P.updated)}</p></div>`);
+    return shell(ctx, 'privacy', `<div class="wrap paper"><p><a href="/${lang}/">← ${esc(c.nav.home)}</a></p><h1>${esc(P.title)}</h1><p class="lead">${esc(P.lead)}</p>${P.sections.map((s) => `<section><h2>${esc(s.t)}</h2><p>${esc(s.p)}</p>${s.ask ? '<p class="now" data-consent hidden></p>' : ''}</section>`).join('')}<p class="small">${esc(P.updated)}</p></div>`);
 }
 
 export function notFoundPage(ctx) {
