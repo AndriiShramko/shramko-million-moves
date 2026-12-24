@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Million Moves</title>
-<meta name="description" content="A world made of worlds. You play from your own AI chat: make a world with your own laws, visit others, find treasures, help with problems nobody has solved yet.">
+<meta name="description" content="A world made of worlds. You play by talking to your own AI: make a world with your own laws, visit others, find treasures, help with problems nobody has solved yet.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="app.css">
@@ -39,12 +39,15 @@
 
 <div id="bar">
   <p id="hint"></p>
-  <div class="row">
+  <!-- what comes and goes stands above: the row of the main buttons never moves under a finger -->
+  <div class="row more">
     <button id="dig" class="big" type="button" hidden></button>
+    <button id="follow" type="button" hidden></button>
+  </div>
+  <div class="row">
     <button id="ai" class="big hot" type="button"></button>
     <button id="wb" class="big" type="button"></button>
     <button id="fly" class="big" type="button"></button>
-    <button id="follow" type="button" hidden></button>
   </div>
 </div>
 

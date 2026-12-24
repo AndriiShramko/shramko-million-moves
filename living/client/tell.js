@@ -8,7 +8,7 @@
   const API = '/api/world/', MOST = 10, SLOW = 20000, own = window.fetch.bind(window), now = () => performance.now(), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
   const kept = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
   // when not even the words of the page came, it still has to be able to say this much
-  const BARE = { en: { oops: 'Something is broken here. Tell your chat: "{what}"', oopsSay: 'Repair what is broken', oopsGuest: 'Something is broken here. Please load the page once more.', oopsLoad: 'Load again', copy: 'Copy', copied: 'Copied' }, ru: { oops: 'Что-то сломалось у меня. Скажи своему чату: «{what}»', oopsSay: 'Почини, что сломалось', oopsGuest: 'Что-то сломалось у меня. Загрузи страницу ещё раз.', oopsLoad: 'Загрузить', copy: 'Скопировать', copied: 'Скопировано' } };
+  const BARE = { en: { oops: 'Something is broken here. Tell your AI: "{what}"', oopsSay: 'Repair what is broken', oopsGuest: 'Something is broken here. Please load the page once more.', oopsLoad: 'Load again', copy: 'Copy', copied: 'Copied' }, ru: { oops: 'Что-то сломалось у меня. Скажи своему ИИ: «{what}»', oopsSay: 'Почини, что сломалось', oopsGuest: 'Что-то сломалось у меня. Загрузи страницу ещё раз.', oopsLoad: 'Загрузить', copy: 'Скопировать', copied: 'Скопировано' } };
   const bare = BARE[/^ru/i.test(kept('mm-lang') || navigator.language || '') ? 'ru' : 'en'], word = (k) => { const v = window.WORDS && window.WORDS[k]; return typeof v === 'string' ? v : bare[k]; };
   let q = null, version = '', faults = [], timer = 0, sent = 0, good = now(), bad = 0, line = null, why = '', till = 0;
 

@@ -26,7 +26,7 @@ class Pick {
   // ---------- "this" ----------
   // b: { id } a thing, { world } the id of an owner, or { x, z } a spot. The names come from the world, never from the page
   point(p, b) {
-    if (!p || p.guest) return { error: 'only for a player with a chat', code: 403 }; if (!this.limit('point', p.id, 40, 60)) return { error: 'slow down', code: 429 }; const W = this.W(); let e = null;
+    if (!p || p.guest) return { error: 'only for a player with an AI', code: 403 }; if (!this.limit('point', p.id, 40, 60)) return { error: 'slow down', code: 429 }; const W = this.W(); let e = null;
     if (b.id !== undefined) {
       const u = W.units.get(Number(b.id)); if (!u) return { error: 'there is no such thing', code: 404 }; const o = W.players.get(u.p), m = u.m && W.moves.get(u.m);
       e = { id: u.id, own: u.p === p.id, words: `${this.q(u.hero ? (o || {}).name : u.T.name)}${u.hero ? ' (the person of a player)' : ` (thing #${u.id}${m ? ', move ' + m.id : ''})`}${u.hero ? '' : u.p === p.id ? ', their own' : ' of ' + this.q((o || {}).name)}`, x: u.x, z: u.z, lv: u.lv };
