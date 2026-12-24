@@ -414,7 +414,7 @@
   },
   "privacy": {
     "title": "Privacidad",
-    "lead": "En resumen: sin cuentas, sin publicidad, sin seguimiento entre sitios.",
+    "lead": "En resumen: sin cuentas, sin publicidad, sin seguimiento entre sitios. Google Analytics, solo si dices que sí.",
     "sections": [
       {
         "t": "Responsable",
@@ -430,15 +430,20 @@
       },
       {
         "t": "Qué se queda en tu navegador",
-        "p": "Tu idioma, el ajuste de sonido y una nota de que tienes un mundo aquí (solo la nota, sin clave). Borra los datos de este sitio en tu navegador para eliminarlos."
+        "p": "Tu idioma, el ajuste de sonido, tu respuesta sobre Google Analytics y una nota de que tienes un mundo aquí (solo la nota, sin clave). Borra los datos de este sitio en tu navegador para eliminarlos."
       },
       {
-        "t": "Las dos cookies",
-        "p": "moves_lang: si eliges un idioma en esta página, recuerda el código del idioma durante un año. __Host-mm: cuando conectas tu IA o abres tu mundo, permite que el mundo te reconozca cuando vuelves. Contiene solo una clave aleatoria que ningún script de la página puede leer, es necesaria para el juego y dura 400 días desde tu última visita. Se borra desde «Who is connected» en tu página, con «Leaving this computer for good?». No se instalan otras cookies y nadie te sigue con estas dos, por eso no hay aviso de consentimiento."
+        "t": "Las dos cookies del juego",
+        "p": "moves_lang: si eliges un idioma en esta página, recuerda el código del idioma durante un año. __Host-mm: cuando conectas tu IA o abres tu mundo, permite que el mundo te reconozca cuando vuelves. Contiene solo una clave aleatoria que ningún script de la página puede leer, es necesaria para el juego y dura 400 días desde tu última visita. Se borra desde «Who is connected» en tu página, con «Leaving this computer for good?». El juego no instala otras cookies y nadie te sigue con estas dos, por eso no preguntamos por ellas."
+      },
+      {
+        "t": "Google Analytics, solo si dices que sí",
+        "p": "En tu primera visita, una pregunta corta te pide permiso para contar la visita con Google Analytics. Antes de tu «Sí» no se carga nada de Google ni se le envía nada. Un «No» no cambia nada en el juego. Después de un «Sí», Google Ireland Limited, y Google en EE. UU. según el Marco de Privacidad de Datos UE-EE. UU., recibe esto: qué páginas nuestras abriste, el sitio del que vienes, qué botones nuestros pulsaste, cuánto tiempo estuviste, tu idioma, el tipo de dispositivo y de navegador, dónde estás de forma aproximada (se calcula a partir de la dirección IP, que Google dice que no conserva) y tus primeros pasos en el juego, como «conectó una IA» o «construyó lo primero». Nunca recibe tu clave, el nombre de tu jugador, de tu mundo o de tus cosas, tus palabras ni tu nombre de GitHub. Dos cookies, mm_ga y mm_ga_TFLDN0T46P, distinguen un navegador de otro durante 13 meses; Google borra los datos a los 14 meses. Las funciones de publicidad están desactivadas. La base es tu consentimiento. Puedes retirarlo aquí, al final de cada página y en la ventana de idiomas del mundo, y eso borra las dos cookies. A un navegador que envía la señal «Global Privacy Control» no se le pregunta: eso es un «No».",
+        "ask": true
       },
       {
         "t": "Qué cuenta nuestro servidor",
-        "p": "Totales diarios de unos pocos eventos: visitas a páginas por idioma, aperturas del mundo, clics en enlaces a GitHub, aperturas de la ventana de comentarios. Sin cookies, sin direcciones IP, sin identificador de usuario: solo un número por evento y día."
+        "p": "Sin Google y sin ninguna cookie propia para ello, nuestro propio servidor guarda sumas de cada día: visitas a páginas por idioma, cuántas personas vinieron, jugaron y volvieron, cuánto tiempo estuvieron, qué primeros pasos dieron, qué tipo de IA usan, de qué tipo de lugar vienen (un buscador, una red social), clics en enlaces a GitHub. Para contar a una persona una sola vez, mezcla la dirección IP y el tipo de navegador con una palabra aleatoria de ese día y obtiene una marca. La marca está solo en la memoria del servidor, nunca se escribe y desaparece al final del día. De los jugadores anota hasta la medianoche cuánto jugaron hoy, y junto al jugador, el último día que estuvo aquí y qué primeros pasos ya dio. Las sumas no contienen nombres y se borran a los 25 meses como máximo. La base es nuestro interés legítimo en saber si el juego funciona."
       },
       {
         "t": "Qué envías a propósito",
@@ -450,10 +455,10 @@
       },
       {
         "t": "Tus derechos",
-        "p": "Puedes pedir una copia o el borrado de tus datos en cualquier momento: escribe a zmei116@gmail.com."
+        "p": "Puedes pedir una copia o el borrado de tus datos en cualquier momento: escribe a zmei116@gmail.com. También puedes reclamar ante la autoridad de protección de datos de tu país; en Polonia es la UODO."
       }
     ],
-    "updated": "Última actualización: 23 de diciembre de 2026."
+    "updated": "Última actualización: 24 de diciembre de 2026."
   },
   "feedback": {
     "button": "Comentarios",

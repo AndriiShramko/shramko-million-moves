@@ -414,7 +414,7 @@
   },
   "privacy": {
     "title": "Privacy",
-    "lead": "Short version: no accounts, no advertising, no tracking across sites.",
+    "lead": "Short version: no accounts, no advertising, no tracking across sites. Google Analytics only if you say yes.",
     "sections": [
       {
         "t": "Who is responsible",
@@ -430,15 +430,20 @@
       },
       {
         "t": "What stays in your browser",
-        "p": "Your language, the sound setting and a note that you have a world here (only the note, no key). Clear the data of this site in your browser to remove them."
+        "p": "Your language, the sound setting, your answer about Google Analytics and a note that you have a world here (only the note, no key). Clear the data of this site in your browser to remove them."
       },
       {
-        "t": "The two cookies",
-        "p": "moves_lang: if you pick a language on this page, it remembers the language code for one year. __Host-mm: when you connect your AI or open your world, it lets the world know you when you come back. It holds only a random key that no script on the page can read, it is needed for the game, and it lasts 400 days from your last visit. “Leaving this computer for good?” under “Who is connected” deletes it. No other cookies are set and nobody follows you with these two, so there is no consent banner."
+        "t": "The two cookies of the game",
+        "p": "moves_lang: if you pick a language on this page, it remembers the language code for one year. __Host-mm: when you connect your AI or open your world, it lets the world know you when you come back. It holds only a random key that no script on the page can read, it is needed for the game, and it lasts 400 days from your last visit. “Leaving this computer for good?” under “Who is connected” deletes it. The game sets no other cookies and nobody follows you with these two, so we do not ask about them."
+      },
+      {
+        "t": "Google Analytics, only if you say yes",
+        "p": "On your first visit a short question asks whether the visit may be counted with Google Analytics. Before you say yes, nothing is loaded from Google and nothing is sent there. A “No” changes nothing in the game. After a “Yes”, Google Ireland Limited, and Google in the USA under the EU-US Data Privacy Framework, gets this: which of our pages you opened, the site you came from, which of our buttons you pressed, how long you stayed, your language, the kind of device and browser, roughly where you are (worked out from the IP address, which Google says it does not keep), and your first steps in the game, such as “connected an AI” or “built the first thing”. It never gets your key, the name of your player, your world or your things, your words or your GitHub name. Two cookies, mm_ga and mm_ga_TFLDN0T46P, tell one browser from another for 13 months; Google deletes the data after 14 months. The advertising features are switched off. The basis is your consent. You can take it back here, at the bottom of every page and in the language window of the world, and that deletes both cookies. A browser that sends the signal “Global Privacy Control” is not asked: that is a “No”.",
+        "ask": true
       },
       {
         "t": "What our server counts",
-        "p": "Daily totals of a few events: page views per language, openings of the world, clicks on GitHub links, openings of the feedback window. No cookies, no IP addresses, no user id: only one number per event and day."
+        "p": "Without Google and without an extra cookie, our own server keeps sums for each day: page views per language, how many people came, played and came back, how long they stayed, which first steps they made, which kind of AI they use, from which kind of place they came (a search, a social network), clicks on GitHub links. To count one person once, it mixes the IP address and the kind of browser with a random word of that day into a mark. The mark is only in the memory of the server, is never written down and is gone at the end of the day. For players it notes until midnight how long they played today, and with the player the last day they were here and which first steps are done. The sums hold no names and are deleted after 25 months at the latest. The basis is our legitimate interest in knowing whether the game works."
       },
       {
         "t": "What you send on purpose",
@@ -450,10 +455,10 @@
       },
       {
         "t": "Your rights",
-        "p": "You can ask for a copy or the deletion of your data at any time: write to zmei116@gmail.com."
+        "p": "You can ask for a copy or the deletion of your data at any time: write to zmei116@gmail.com. You can also complain to the data protection office of your country; in Poland that is UODO."
       }
     ],
-    "updated": "Last updated 23 December 2026."
+    "updated": "Last updated 24 December 2026."
   },
   "feedback": {
     "button": "Feedback",
