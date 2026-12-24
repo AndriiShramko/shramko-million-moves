@@ -24,17 +24,18 @@
     const bend = 16.2; arc(2, 25 + bend, bend, 270, 225, () => -24, 4.3, (k) => (k > .3 ? TUNNEL : 0)); const x0 = 2 - bend * .7071, z0 = 25 + bend * .2929; line(x0, z0, -32.1, 52.4, 4, (k) => -24 + 4.6 * k, 4.4, TUNNEL);
     arc(-42, 42.5, 14, 45, 540, (k) => Math.min(0, -19.4 + 20.6 * k), 4.5, (k) => { const y = -19.4 + 20.6 * k; return y < -ROOF - .4 ? TUNNEL : y < -.15 ? CUT : 0; }); line(-56, 42.5, -56, 18, 3, () => 0, 5); return p;
   }
-  // the short cut: a narrow plank without walls, from the bridge over the edge of the crater down to its road. Half the way, but who slips off it falls
+  // the short cut: a narrow plank without walls, from the bridge over the edge of the crater down to its road. Half the way, but who slips off it falls. Where it comes back to the road it has a wall to the crater: nobody falls there who only drives by
   const PLANK = { x: -14.5, z: 4, r: 21.5 };
-  function ledge() { const p = [], q = PLANK.r * .7071, y0 = 13.2, X = PLANK.x + q, Z = PLANK.z + q; for (const d of [9, 5]) p.push([X + d * .7071, y0 + d * .206, Z - d * .7071, 3, LEFT | RIGHT]); for (let t = 45; t <= 180; t += 9) { const k = (t - 45) / 135; p.push([PLANK.x + PLANK.r * Math.cos(t * RAD), y0 * (1 - k), PLANK.z + PLANK.r * Math.sin(t * RAD), k < .3 || k > .85 ? 3.1 : 2.3, LEFT | RIGHT]); } return p; }
+  function ledge() { const p = [], q = PLANK.r * .7071, y0 = 13.2, X = PLANK.x + q, Z = PLANK.z + q; for (const d of [9, 5]) p.push([X + d * .7071, y0 + d * .206, Z - d * .7071, 3, LEFT | RIGHT]); for (let t = 45; t <= 180; t += 9) { const k = (t - 45) / 135; p.push([PLANK.x + PLANK.r * Math.cos(t * RAD), y0 * (1 - k), PLANK.z + PLANK.r * Math.sin(t * RAD), k < .3 || k > .85 ? 3.1 : 2.3, k > .8 ? LEFT : LEFT | RIGHT]); } return p; }
   const move = (l) => l.map(([x, y, z, hw, fl]) => [x + CX, y, z + CZ, hw, fl]);
   let made = null; const road = () => made || (made = build());
   function build() {
     const main = new Ribbon(move(layout()), true), cut = new Ribbon(move(ledge()), false, { soft: 3 }); W.join(main, cut);
     // the dark part lies in one piece: its middle and half its length, so that it is found quickly
     const dark = [...main.fl.keys()].filter((i) => main.fl[i] & (TUNNEL | CUT)), i0 = dark[0], i1 = dark[dark.length - 1];
-    // the gates: places on the way that everybody has to pass in their order. The first is the start line; a car that falls comes back to the last one
-    const gates = [0]; for (let s = 70; s < main.len - 40; s += 70) gates.push(s); const K = { main, cut, ways: [main, cut], gates, slots: grid(), coins: [], dark: [(i0 + i1) >> 1, (i1 - i0) / 2 + 4] }; K.coins = coins(K); K.pace = W.pace(main, W.CAR, { use: .55 }); K.best = W.pace(main, W.CAR, { use: 1, grip: W.CAR.slide, top: W.CAR.top * 1.19 }); return K;
+    // the gates: places on the way that everybody has to pass in their order. The first is the start line; a car that falls comes back to the last one.
+    // None lies where a wall is open: whoever fell from the plank would be put right in front of it and fall again, for ever
+    const gates = [0]; for (let s = 70; s < main.len - 40; s += 70) { let g = s; while (main.fl[Math.floor(g / main.step)] & (LEFT | RIGHT | GAP)) g += main.step; gates.push(g > s ? g + 4 : s); } const K = { main, cut, ways: [main, cut], gates, slots: grid(), coins: [], dark: [(i0 + i1) >> 1, (i1 - i0) / 2 + 4] }; K.coins = coins(K); K.pace = W.pace(main, W.CAR, { use: .55 }); K.best = W.pace(main, W.CAR, { use: 1, grip: W.CAR.slide, top: W.CAR.top * 1.19 }); return K;
   }
   // where the cars stand before the start: two and two behind the line
   const GRID = 8, grid = () => Array.from({ length: GRID }, (_, i) => ({ back: 4 + i * 2.6, lat: i % 2 ? 2.1 : -2.1 }));

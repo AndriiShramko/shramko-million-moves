@@ -3,7 +3,7 @@
 // are follows from the clock alone, so every page and this server get the same answer. Racing changes nothing in anybody's world.
 'use strict';
 const crypto = require('crypto'), M = require('../client/solid.js'), W = require('../client/ribbon.js'), KART = require('../client/karting.js'), { clamp } = require('./laws.js');
-const FIELD = 6, LAPS = 2, LEAD = 6000, JOIN = 2500, GONE = 7000, MOST = 40, GRAB = 1.9, TOP = 10, AGAIN = 40000, FASTEST = 38, SLACK = .92, LEVEL = .62, REACH = 260;
+const FIELD = 6, LAPS = 2, LEAD = 6000, JOIN = 2500, GONE = 7000, MOST = 40, GRAB = 1.9, TOP = 10, AGAIN = 40000, FASTEST = 38, SLACK = .92, LEVEL = .62, REACH = 260, IDLE = 20000;
 const f2 = (v) => +(+v).toFixed(2), sigOf = (s) => crypto.createHash('sha256').update(s).digest('hex').slice(0, 20);
 // in which order people get the places on the grid: not the very first ones, so that there is somebody to overtake
 const PLACES = [3, 2, 4, 5, 1, 0, 6, 7];
@@ -28,7 +28,7 @@ class Race {
     const slot = PLACES.find((s) => s < c.K.slots.length && ![...h.who.values()].includes(s)); h.who.set(D.id, slot); D.heat = h; D.slot = slot; const l = [...h.who.keys()].map((id) => this.byId.get(id)).filter(Boolean).map((d) => d.level); h.level = +(l.reduce((a, b) => a + b, 0) / l.length).toFixed(3); this.place(D); return h;
   }
   // the car stands on the grid again
-  place(D) { const s = D.heat.c.K.slots[D.slot], o = D.heat.c.K.main.at(-s.back, s.lat, {}); D.at = [f2(o.x), f2(o.y), f2(o.z)]; D.yaw = f2(o.yaw); D.v = [0, 0, 0]; D.last = { ms: null, at: D.at.slice() }; D.g = { far: -s.back, top: -s.back }; D.hint = -1; D.lap = 0; D.t0 = null; D.o0 = null; D.void = false; D.mark = null; D.fin = 0; D.cut = false; D.has = new Map(); D.times = []; }
+  place(D) { const s = D.heat.c.K.slots[D.slot], o = D.heat.c.K.main.at(-s.back, s.lat, {}); D.at = [f2(o.x), f2(o.y), f2(o.z)]; D.yaw = f2(o.yaw); D.v = [0, 0, 0]; D.last = { ms: null, at: D.at.slice() }; D.stay = D.at.slice(); D.moved = 0; D.g = { far: -s.back, top: -s.back }; D.hint = -1; D.lap = 0; D.t0 = null; D.o0 = null; D.void = false; D.mark = null; D.fin = 0; D.cut = false; D.has = new Map(); D.times = []; }
   robots(h) { const n = h.c.K.slots.length, taken = new Set(h.who.values()), o = []; for (let s = 0; s < n && o.length + taken.size < FIELD; s++) if (!taken.has(s)) o.push(s); return o; }
   leave(D) { const h = D.heat; if (!h) return; h.who.delete(D.id); D.heat = null; if (!h.who.size) this.heats.delete(h.id); }
   tell(h) { return [h.id, h.start, h.seed, h.level, h.c.laps, this.robots(h), h.c.id]; }
@@ -45,11 +45,13 @@ class Race {
   bye(key) { const D = this.drivers.get(key); if (D) { this.leave(D); this.drivers.delete(key); this.byId.delete(D.id); } return { ok: true }; }
   sweep() { const t = this.now(); for (const D of this.drivers.values()) if (t - D.seen > GONE) this.bye(D.key); }
   face(D) { return [D.id, D.name, D.no, D.color]; }
+  // a car that somebody has left standing is shown to nobody after a while, so the line of the start stays free
+  left(D, t) { return t - Math.max(D.moved, D.heat.start) > IDLE; }
   row(D) { return [...this.face(D), ...D.at, D.yaw, ...D.v, D.heat ? D.heat.id : 0]; }
   // for everybody who looks at the place or flies over it: the heats and the cars. null: there is nothing to see here
   shown(x, z, r, me) {
     const o = { t: this.now(), h: [], d: [] }, c = this.course('karting'); if (Math.abs(x - c.x) > r + c.r || Math.abs(z - c.z) > r + c.r) return null; for (const h of this.heats.values()) if (h.c === c) o.h.push(this.tell(h));
-    for (const D of this.drivers.values()) { if (!D.heat || D.heat.c !== c || o.t - D.seen > 3000 || (me && this.fly.apart(D, me))) continue; o.d.push(this.row(D)); if (o.d.length >= MOST) break; } return o;
+    for (const D of this.drivers.values()) { if (!D.heat || D.heat.c !== c || o.t - D.seen > 3000 || this.left(D, o.t) || (me && this.fly.apart(D, me))) continue; o.d.push(this.row(D)); if (o.d.length >= MOST) break; } return o;
   }
   table(c) { const T = this.laps.get(c.sig); return T ? T.top.map((e) => [e[1], e[2]]) : []; }
 
@@ -63,7 +65,7 @@ class Race {
   }
   off(D) { let m = Infinity; for (const e of D.offs) m = Math.min(m, e[1]); return m; }
   say(D, got, t) {
-    const h = D.heat, r = { t, heat: this.tell(h), slot: D.slot, sum: D.sum, got, far: f2(D.g.top), o: [] }; for (const E of this.drivers.values()) if (E !== D && E.heat && t - E.seen < 3000 && !this.fly.apart(D, E)) { r.o.push([...this.row(E), t - E.seen]); if (r.o.length >= MOST) break; }
+    const h = D.heat, r = { t, heat: this.tell(h), slot: D.slot, sum: D.sum, got, far: f2(D.g.top), o: [] }; for (const E of this.drivers.values()) if (E !== D && E.heat && t - E.seen < 3000 && !this.left(E, t) && !this.fly.apart(D, E)) { r.o.push([...this.row(E), t - E.seen]); if (r.o.length >= MOST) break; }
     if (this.fly.byId.size) { const l = this.fly.shown({ x: D.at[0], z: D.at[2], r: 200 }, D); if (l.length) r.fly = l; } const hs = [...this.heats.values()].filter((e) => e !== h && e.c === h.c).map((e) => this.tell(e)); if (hs.length) r.h = hs; if (D.done) r.done = D.done; if (D.full) r.full = 1; if (D.fin) r.res = this.results(h); return r;
   }
   point(D, e, t, got) {
@@ -74,7 +76,7 @@ class Race {
     // put back on the road: only at the last gate that was passed
     if (e[4]) { const g = W.passed(K, D.g.top), o = K.main.at(g.far - Math.floor(g.far / L) * L, 0, {}); if (D.g.top < 0) { const s = K.slots[D.slot]; K.main.at(-s.back, s.lat, o); g.far = -s.back; } if (Math.hypot(b[0] - o.x, b[2] - o.z) > 7 || Math.abs(b[1] - o.y) > 4) { D.void = true; } else { D.g.far = g.far; D.g.way = 0; D.hint = -1; } D.last = { ms, at: b }; D.at = b.map(f2); return; }
     if (far > FASTEST * dt / 1000 + 1.5) { D.void = true; D.last = { ms, at: b }; D.at = b.map(f2); D.mark = null; return; }
-    D.at = b.map(f2); D.last = { ms, at: b }; W.gone(D.g, far); const on = this.under(K, D, b); if (!on) return; const from = D.g.top; if (!W.follow(K, D.g, on.R, on.s)) return; if (on.R !== K.main) D.cut = true;
+    if (Math.hypot(b[0] - D.stay[0], b[1] - D.stay[1], b[2] - D.stay[2]) > 1) { D.stay = b; D.moved = t; } D.at = b.map(f2); D.last = { ms, at: b }; W.gone(D.g, far); const on = this.under(K, D, b); if (!on) return; const from = D.g.top; if (!W.follow(K, D.g, on.R, on.s)) return; if (on.R !== K.main) D.cut = true;
     // coins on the way of this step, only while the way itself is believed
     if (!D.void && !D.fin) for (let i = 0; i < K.coins.length; i++) { const q = K.coins[i]; if (Math.abs(q[0] - b[0]) > 6 || Math.abs(q[2] - b[2]) > 6 || (D.has.get(i) || 0) > t || M.passed(a.at, b, q) > GRAB) continue; D.has.set(i, t + AGAIN); if (this.fly.gain(D, q[3])) { D.got++; got.push([i, q[3]]); } else { D.full = true; got.push([i, -1]); } }
     // every gate: was it possible to be here so soon? The line of the start is one of them

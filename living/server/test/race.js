@@ -38,8 +38,11 @@ async function pure(test) {
     // a driver who only holds the gas and never steers still comes on: the walls lead
     const x = place(), p = page(x, null, { drive: () => ({ gas: 1, brake: 0, steer: 0, slide: 0 }) }); assert(p.run(320, () => p.done.length === 1), 'without steering one gets stuck at ' + p.g().far);
   });
+  await test('racing: whoever falls is never put back where the fall begins', () => {
+    const { LEFT, RIGHT, GAP } = W, o = {}; for (const g of K.gates) for (let s = g; s < g + 6; s += 1) { R.at(s, 0, o); assert(!(o.fl & (LEFT | RIGHT | GAP)), 'at ' + g + ' m a wall is open'); } const e = K.cut.at(K.cut.len - 3, 0, {}); assert(!(e.fl & RIGHT), 'the end of the plank is open to the crater');
+  });
   await test('racing: a virtual driver is where the clock says, the same for everybody, and about as good as the person', () => {
-    const o = {}, q = {}; for (const lv of [.5, .7, 1]) { const l = [0, 1, 2, 3, 4, 5].map((s) => W.arrives(R, K.pace, lv, 77, s, K.slots[s].back, L * 2)); for (const t of l) assert(t * lv > K.pace.lap * 1.75 && t * lv < K.pace.lap * 2.3, lv + ': ' + t); assert(new Set(l.map((t) => t.toFixed(1))).size >= 4, 'they all come at once'); }
+    const o = {}, q = {}; for (const lv of [.5, .7, 1]) { const l = [0, 1, 2, 3, 4, 5, 6, 7].map((s) => W.arrives(R, K.pace, lv, 77, s, K.slots[s].back, L * 2)).sort((a, b) => a - b); for (const t of l) assert(t * lv > K.pace.lap * 1.75 && t * lv < K.pace.lap * 2.5, lv + ': ' + t); assert(l[7] / l[0] > 1.09 && l[7] / l[0] < 1.25, 'the last is ' + l[7] / l[0] + ' of the first'); for (let i = 1; i < 8; i++) assert(l[i] - l[i - 1] < l[0] * .06, 'a hole in the field'); }
     let last = -99; for (let t = 0; t < 130; t += .05) { W.robot(R, K.pace, .7, 5, 2, 9, t, o); W.robot(R, K.pace, .7, 5, 2, 9, t, q); assert.deepEqual(o, q); assert(o.s >= last - .01 && o.s - last < (last < -90 ? 200 : 2.2), 'it jumps at ' + t + ': ' + last + ' ' + o.s); last = o.s; const e = R.at(o.s, 0, {}); assert(Math.abs(o.lat) <= e.hw - 1, 'it drives through the wall'); }
   });
   await test('racing: two laps bring a time, a place among all, coins, and a line in the table', () => {
@@ -54,6 +57,10 @@ async function pure(test) {
   await test('racing: everybody sees everybody: other cars, drones over the track, and who only looks at the world', () => {
     const x = place(), A = x.w.join({ name: 'Anna' }), B = x.w.join({ name: 'Boris' }), a = page(x, A), b = x.race.go(B), d = x.fly.go(null); x.race.tick({ k: b.k }); x.fly.tick({ k: d.k, p: [[1000, KART.CX, 30, KART.CZ, 1]] }); a.say(); assert.deepEqual(a.r.o.map((e) => e[1]), ['Boris']); assert.equal(a.r.fly.length, 1); const s = x.race.shown(200, 96, 40); assert.equal(s.d.length, 2); assert.equal(s.h.length, 1); assert.equal(x.race.shown(4000, 4000, 100), null);
     const r = x.fly.tick({ k: d.k, p: [[1100, KART.CX, 30, KART.CZ]] }); assert.equal(r.race.d.length, 2, 'a drone does not see the cars'); x.w.closed = (p, q) => p === A.id && q === B.id; a.say(); assert.equal(a.r.o.length, 0, 'who was shut out is met on the track');
+  });
+  await test('racing: a car that somebody left standing is shown to nobody after a while, and is there again when it moves', () => {
+    const x = place(), a = x.race.go(null), b = x.race.go(null), at = K.main.at(-K.slots[a.slot].back, K.slots[a.slot].lat, {}); let ms = 1000; const step = (n, d) => { for (let i = 0; i < n; i++) { x.c.t += 500; ms += 500; x.race.tick({ k: a.k, p: [[ms, at.x, at.y, at.z - d * i]] }); x.race.tick({ k: b.k }); } }, seen = () => [x.race.tick({ k: b.k }).o.length, x.race.shown(200, 96, 40).d.some((e) => e[0] === a.id)];
+    step(40, 0); assert.deepEqual(seen(), [1, true]); step(20, 0); assert.deepEqual(seen(), [0, false]); step(4, 3); assert.deepEqual(seen(), [1, true]);
   });
   await test('racing: a drone flies a lap of the same track, and finds coins there, down to the bottom of the crater', () => {
     const x = place(), A = x.w.join({ name: 'Anna' }), g = KART.track().gates, p = x.fly.go(A), done = [], got = []; let at = null; const say = (q, f) => { x.c.t += 100; const r = x.fly.tick({ k: p.k, p: [[x.c.t, ...q, f]] }); if (r.done) done.push(r.done); got.push(...r.got); at = q; return r; }, o = {}; R.at(L - 20, 0, o); say([o.x, o.y + 2.6, o.z], 1); for (let i = 0; i < 8; i++) say([o.x, o.y + 2.6, o.z]); for (let s = L - 18; s < L * 2 + 8; s += 2) { R.at(s, 0, o); say([o.x, o.y + 2, o.z]); }
