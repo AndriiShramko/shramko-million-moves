@@ -125,7 +125,7 @@ class World {
     for (const [h, kind, kn] of sat) { const r = [...m.us].find((e) => e.T.kind === kind && e.kn === kn); if (r && !h.out) h.ride = r.id; }
     for (const [q, kind] of kept) { const l = [...m.us].filter((u) => !u.T.item), u = l.find((e) => e.T.kind === kind) || l.find((e) => e.T.keeps); if (u) { q.treasure.in = u.id; this.post(q); } else this.surface(q, 'the thing that kept it was changed'); }
     if (R || (old && old.rules)) this.relaw(p.id); if (into && !o.quiet) { this.event(into, 'build', this.units.get(p.hero), { what: m.name }); this.inbox(host, 'guest_move', { who: p.name, what: m.name, m: id }); }
-    this.vet(r); this.stir(r, true); if (!o.data) this.dirty(m); if (!o.quiet) this.wake(r); if (!o.quiet) this.news(old ? 'change' : 'make', { p: p.id, who: p.name, what: m.name, say: m.say, m: id, x: home[0], z: home[1], to: into ? host.name : '' });
+    this.vet(r); this.stir(r, true); if (!o.data) this.dirty(m); if (!o.quiet) this.wake(r); if (!o.quiet) this.news(old ? 'change' : 'make', { p: p.id, who: p.name, what: m.name, say: m.say, m: id, x: home[0], z: home[1], to: into ? host.name : '', prob: m.problem || undefined });
     const bad = o.data ? [] : this.trial(p, m); if (!o.data && code && (T.some((t) => t.thinks) || (R && R.on))) this.afresh(p.id, m); if (mems) { const back = {}; for (const u of m.us) if (u.kn !== undefined && !u.born && mems[u.T.kind + '#' + u.kn]) back[u.id] = mems[u.T.kind + '#' + u.kn]; const c = this.cages.get(p.id); if (c && !c.dead && Object.keys(back).length) try { c.call('__setmems', JSON.stringify(back), 30); } catch (e) { void e; } }
     return { move: m, notes: made.notes, left: Math.round(p.force - this.used(p)), bad };
   }

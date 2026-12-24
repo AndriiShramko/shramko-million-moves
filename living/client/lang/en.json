@@ -343,6 +343,7 @@
  "f_join": "{who} came to live here",
  "f_make": "{who} made: {what}",
  "f_make_in": "{who} made: {what} (in the world of {to})",
+ "f_prob": "{who} has brought a problem: {what}",
  "f_change": "{who} changed: {what}",
  "f_remove": "{who} took away: {what}",
  "f_hide": "{who} hid {what}",
