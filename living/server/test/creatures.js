@@ -35,8 +35,18 @@ async function pure(test) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-life-')); try { fs.mkdirSync(path.join(dir, 'life')); fs.writeFileSync(path.join(dir, 'life', 'hare.json'), JSON.stringify(KINDS.hare)); assert.equal(spawnSync(process.execPath, [path.join(__dirname, '..', 'check-life.js'), dir]).status, 0); fs.writeFileSync(path.join(dir, 'life', 'cat.json'), '{ "home": '); fs.writeFileSync(path.join(dir, 'life', 'x.js'), 'boom'); const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'check-life.js'), dir], { encoding: 'utf8' }); assert.equal(r.status, 1); assert(/cat/.test(r.stdout + r.stderr) && /x\.js/.test(r.stdout + r.stderr), r.stdout + r.stderr); assert.deepEqual(Object.keys(LIFE.read(path.join(dir, 'life')).kinds), ['hare']); } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   });
 
-  await test('animals: the check of life/ stands alone with the files that GitHub copies for it', () => {
-    const yml = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8'); for (const r of [/for f in (check-life[^;]+); do/, /cp (living\/server\/check-life\.js [^"]+)"/]) { const m = r.exec(yml); assert(m, 'ci.yml has no list ' + r); const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-ci-')); try { for (const f of m[1].trim().split(/\s+/).map((q) => path.basename(q))) fs.copyFileSync(path.join(__dirname, '..', f), path.join(dir, f)); const q = spawnSync(process.execPath, [path.join(dir, 'check-life.js'), ROOT], { encoding: 'utf8' }); assert.equal(q.status, 0, (q.stderr || q.stdout).slice(0, 300)); } finally { fs.rmSync(dir, { recursive: true, force: true }); } }
+  // GitHub takes the whole folder living/server of the base branch, without what npm brings: a list of single files was forgotten twice
+  await test('animals: the check of life/ stands alone with the folder that GitHub takes for it', () => {
+    const yml = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8');
+    const step = yml.split('      - name: ').find((s) => s.startsWith('Animals and cars in life/'));
+    assert(step.includes('git archive FETCH_HEAD living/server | tar -x -C "$check"'), 'the check does not come from the base branch');
+    assert(step.includes('node "$check/living/server/check-life.js" .'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-ci-')), from = path.join(__dirname, '..');
+    try {
+      for (const f of fs.readdirSync(from).filter((f) => /\.(?:js|json)$/.test(f))) fs.copyFileSync(path.join(from, f), path.join(dir, f));
+      const q = spawnSync(process.execPath, [path.join(dir, 'check-life.js'), ROOT], { encoding: 'utf8' });
+      assert.equal(q.status, 0, (q.stderr || q.stdout).slice(0, 300));
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   });
 
   await test('animals: the page and the server say the same place for each of them at every moment, also while somebody plays with them', () => {
