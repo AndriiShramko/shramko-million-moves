@@ -8,6 +8,10 @@ import { HidSource } from '@fly/devices/hid';
 import { GamepadSource } from '@fly/devices/gamepad';
 import { findSavedGamepad, findSavedHid } from '@fly/devices/reconnect';
 import { recogniseSource } from '@fly/devices/known';
+import { DjiSteps, DjiWatch, grantedDji } from '@fly/devices/dji-connect';
+import { DjiRc2Device, findSavedRc2, namesRc2, onRadioLost, tellWhenLost } from '@fly/devices/dji-rc2-source';
+import { chooseDji, lookAt, reportText, shownName, usbApi } from '@fly/devices/usb-look';
+import { RC_SETUP, setupFacts, systemOf, udevLine } from '@fly/devices/rc-setup';
 import { GameAssist, mouseToAim } from '@fly/play/game';
 import { AutoArm } from '@fly/play/assist';
 import { CentrePilot } from '@fly/play/centre-pilot';
@@ -53,5 +57,6 @@ for (const id of GSFPV_TAKEN) defs[id] = all.find((d) => d.id === id);
     GameAssist, mouseToAim, AutoArm, CentrePilot, GroundCache, groundClearance,
     RATE_AXES, RATE_FIELDS, RATE_LIMIT_MIN, RATE_LIMIT_MAX, shownText, readField, readRateLimit, withField, fullStickRates, curveSamples, fitRates, ratesCli, copyRates, throttleCurve, parseBetaflightDiff,
     ModeSwitchDetector, SwitchActionWatch, assignRange, bandOf, channelUs, fnOn, copySwitches, defaultSwitchModes, importOver, inputName, modeInput, modePositions, setModePositions, switchesFromBetaflight, switchesFromProfile, tablePairs,
+    DjiRc2Device, DjiSteps, DjiWatch, grantedDji, findSavedRc2, namesRc2, onRadioLost, tellWhenLost, chooseDji, lookAt, reportText, shownName, usbApi, RC_SETUP, setupFacts, systemOf, udevLine,
     LINK_PRESETS, PoseDelay, latencyOfLink, PAYLOADS,
 };
