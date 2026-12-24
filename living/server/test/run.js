@@ -15,6 +15,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await require('./fly.js').pure(test);
   await require('./race.js').pure(test);
   await require('./problems.js').pure(test);
+  await require('./news.js').pure(test);
 
   await test('the check of the library stands alone with the files that GitHub copies for it', () => { // the list in ci.yml once missed a file that laws.js had begun to read, and every pull request would have failed
     const root = path.join(__dirname, '..', '..', '..'), yml = fs.readFileSync(path.join(root, '.github', 'workflows', 'ci.yml'), 'utf8'), lists = [/for f in ([^;]+); do/, /cp (living\/server\/check-library\.js [^"]+)"/].map((r) => { const m = r.exec(yml); assert(m, 'ci.yml has no list ' + r); return m[1].trim().split(/\s+/).map((f) => path.basename(f)); });
@@ -560,10 +561,10 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
       if (/You are not alone here/.test(say) && visit) await req(`/w/${k}/do`, [{ visit: visit[1] }]);
       else if (/ha(s|ve) a trouble/.test(say) && task) await req(`/w/${k}/task/${task[1]}`);
       else if (/Did you get to/.test(say)) await req(`/w/${k}/solve/${/solve\/([\w-]+)/.exec(how)[1]}`, { did: 'one report' });
-      else if (/part of the game itself/.test(say)) assert.equal((await req(`/w/${k}/give`, 'later')).s, 200);
+      else if (/Any player could put .* with your name on it/.test(say)) assert.equal((await req(`/w/${k}/give`, 'later')).s, 200);
       else if (/table of fame/.test(say)) assert.equal((await req(`/w/${k}/fame`)).s, 200);
     }
-    const all = seen.map((x) => x.slice(0, 70)).join(' | '), whole = seen.join(' | '); assert(end, 'the path did not end in 30 calls: ' + all); for (const re of [/not alone here/, /ha(s|ve) a trouble/, /part of the game itself/, /table of fame/]) assert(re.test(whole), `the path skipped ${re}: ${all}`);
+    const all = seen.map((x) => x.slice(0, 70)).join(' | '), whole = seen.join(' | '); assert(end, 'the path did not end in 30 calls: ' + all); for (const re of [/not alone here/, /ha(s|ve) a trouble/, /Any player could put .* with your name on it/, /table of fame/]) assert(re.test(whole), `the path skipped ${re}: ${all}`);
     assert(/One idea that grows from what they made last/.test(end) && /new since last time/.test(end), end);
   });
   await test('one player builds in the world of another, visits it, helps the cooper', async () => {
@@ -584,7 +585,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await test('a person who answers "ok, you decide" to everything reaches the question about the open code, no offer comes twice in a row, and a vague answer is no yes', async () => {
     const k = (await req('/api/world/invite', {})).j.key, F = require('./answers.json'); await req(`/w/${k}/start`, ''); const BOX = "({name:'Маленьке містечко',things:{tower:{look:[[0,0,0,1,3,1,'#8899aa']]}}})"; const m = /move (m\d+)/.exec((await req(`/w/${k}/make`, BOX)).t)[1], says = []; let give = 0, solved = 0;
     const next = async (q = '') => { const t = (await req(`/w/${k}/next${q}`)).t; return [(/NEXT STEP[^\n]*\n- "(.*)"\n/.exec(t) || [])[1] || t, t]; };
-    for (let i = 0; i < 25 && !give; i++) { const [say, t] = await next(); assert(say !== says[says.length - 1], 'the same offer twice in a row: ' + say); assert(!says.includes(say), 'an offer comes back: ' + say); says.push(say); if (/part of the game itself/.test(say)) give = i; else if (i === 1) { const [again] = await next('?again=1'); assert.equal(again, say, 'an offer that was not heard is lost'); } else if (/have a trouble/.test(say) || i === 5) { assert((await req(`/w/${k}/solve/labs`, { s: F.labs['101'].slice(0, -2) + (F.labs['101'].endsWith('++') ? '--' : '++') })).t.length > 10); const s = await req(`/w/${k}/solve/labs`, { s: F.labs['101'] }); assert(s.t.startsWith('COUNTED'), s.t); solved = i; } void t; }
+    for (let i = 0; i < 25 && !give; i++) { const [say, t] = await next(); assert(say !== says[says.length - 1], 'the same offer twice in a row: ' + say); assert(!says.includes(say), 'an offer comes back: ' + say); says.push(say); if (/Any player could put .* into their own world, with your name on it/.test(say)) give = i; else if (i === 1) { const [again] = await next('?again=1'); assert.equal(again, say, 'an offer that was not heard is lost'); } else if (/have a trouble/.test(say) || i === 5) { assert((await req(`/w/${k}/solve/labs`, { s: F.labs['101'].slice(0, -2) + (F.labs['101'].endsWith('++') ? '--' : '++') })).t.length > 10); const s = await req(`/w/${k}/solve/labs`, { s: F.labs['101'] }); assert(s.t.startsWith('COUNTED'), s.t); solved = i; } void t; }
     const all = says.map((s) => s.slice(0, 60)).join(' | '); assert(give && solved && give - solved <= 3, 'after a good answer the open code does not come: ' + all); assert(!says.some((s) => /another idea how to come closer/.test(s)), all); const v = await req(`/w/${k}/give`, 'ok, you decide'); assert(v.s === 400 && /not a yes to publishing/.test(v.t), v.t);
     const g = (await req(`/w/${k}/give/${m}`)).t; assert(/FIRST choose a short English name/.test(g) && /name=harbour-town/.test(g), g.slice(0, 900)); const g2 = (await req(`/w/${k}/give/${m}?name=little-town`)).t; assert(g2.includes(`give=${m}&as=little-town#`) && /The file name is little-town\./.test(g2) && !/FIRST choose/.test(g2) && g2.startsWith('# "Маленьке містечко"'), g2.slice(0, 600));
   });
@@ -639,7 +640,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await require('./fly.js').server(test, req); await require('./race.js').server(test, req);
   await require('./tell.js').server(test, req, { dir, base, fresh });
   await fresh(); await require('./mechanics.js').server(test, req, { dir }); await require('./mechanics.js').tried(test);
-  const logs = await Promise.all([require('./far.js')(test), require('./entry.js')(test), require('./story.js')(test), require('./after.js')(test), require('./problems.js').server(test)]); log += logs.join('\n');
+  const logs = await Promise.all([require('./far.js')(test), require('./entry.js')(test), require('./story.js')(test), require('./after.js')(test), require('./problems.js').server(test), require('./news.js').server(test)]); log += logs.join('\n');
   srv.kill(); await sleep(300); fs.rmSync(dir, { recursive: true, force: true }); const errors = log.split('\n').filter((s) => /^(step|route|save|sweep|seed)/.test(s)); if (errors.length) { failed++; console.log('FAIL server log:', errors.slice(0, 5).join('\n')); }
   console.log(failed ? failed + ' FAILED' : 'all checks passed'); process.exit(failed ? 1 : 0);
 })();

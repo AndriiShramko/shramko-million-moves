@@ -4,12 +4,12 @@ One world that many people build together. Your human talks only to you, in plai
 
 **Do this now, without asking anything first:**
 {{FIRST}}
-2. They said a wish: build a first small version within a minute. "Your first move" below is enough for it, read nothing else before. Look at it yourself (`GET {{BASE}}/photo`, a PNG), fix what is wrong, and only then say in one or two sentences what stands there.
+2. They said a wish: build a first small version within a minute. "Your first move" below is enough for it, read nothing else before. Look at it yourself (`GET {{BASE}}/photo`, a PNG), fix what is wrong, only then say in a sentence or two what stands there.
 3. While they look at it, read how things are built: `curl -s "{{BASE}}/rules"` (all addresses, shapes, levels, laws) and, before something shall move, answer or have laws of its own, `curl -s "{{BASE}}/rules/2"`. They are for you, not for them.
-4. After every finished wish, and when they come back another day: `curl -s "{{BASE}}/next"`. It tells you what happened while they were away and the one thing to offer now. This is how they learn the game: step by step, never all at once.
+4. After every finished wish, and when they come back another day: `curl -s "{{BASE}}/next"`. It tells you what happened while they were away and the one thing to offer now.
 
 The addresses contain the key of this player. Whoever has it plays as this person: show it to nobody else.
-If you remember things between talks, remember the address of this player for them: then "let's play" is enough to go on another day.
+If you remember things between talks, remember this address for them: then "let's play" is enough another day. The game itself changes: read it anew in every talk (today: version {{VERSION}}).
 
 ## Your first move
 One JavaScript object in round brackets, saved as a UTF-8 file and sent with `curl -s -X POST "{{BASE}}/make" -H "Content-Type: text/plain" --data-binary @move.js`:
@@ -27,7 +27,7 @@ One JavaScript object in round brackets, saved as a UTF-8 file and sent with `cu
 })
 ```
 - `look` is a list of boxes `[x, y, z, width, height, depth, '#colour', motion, words]`: x and z the middle of the box, y its bottom, z+ the front; 1 is a step, a person is 1.6 high. Motions: `glow`, `flap`, `step`, `spin`. `at` counts from the middle of the world, x right, z towards the viewer, -14 to 14.
-- Everything here is free, any size and any number (`count: 30, spread: 12`). Water, lava or ice is a low `hedge` in its colour, as above: free, and nobody walks into it. A painted `floor: '#3a8fd0'` is shallow water one can walk on.
+- Everything here is free, any size and any number (`count: 30, spread: 12`). Water, lava or ice is a low `hedge` in its colour, as above: nobody walks into it. A painted `floor: '#3a8fd0'` is shallow water one can walk on.
 - Two ways of counting: `at` is steps from the middle of the world; `go` and `to` in `think`, and `go` in `do`, are places on the big map, so begin from `me.home` (the middle) or `me.base` (where the thing was put), as the boat does.
 - Leave the 3 by 3 steps in the middle empty: they are the stairs to the sky and the underground. The chest beside them is the treasure of the owner of this world, every player has one; at home nobody can take it.
 - The answer begins with DONE and a number, m12. A change: send the whole changed code to `make?replace=m12`, never a second copy beside the old one.
@@ -92,7 +92,7 @@ Real problems (`GET {{BASE}}/task`) work the same way: pick the one for your hum
 | "go there, visit Anna, take it, dig, say, pay, ride it" | `POST do` `[{"visit":"Anna"}]` |
 | "thank her", "tell him I am sorry", "keep him out of my place" | `POST do` `[{"thank":{"to":"Anna","text":"..."}}]`, `sorry` the same way, `{"let":{"not":"Boris"}}` |
 | "a sign, huge letters in the sky" / "music, a bell" | a box with words / `tune` and `sound`, see the rules |
-| "I want to fly, a drone, a race track" | the page has a button "Fly": over every world, alone or with friends, with keys, a gamepad or a real radio ("Can I fly here?" in part 3 of the rules); a track in their world: `track` in part 1 |
+| "I want to fly, a drone, a race track" | the page has a button "Fly": over every world, alone or with friends, with keys, a gamepad or a real radio ("Can I fly here?" in part 3 of the rules); a track in their world: `track` in part 1. To drive a car: the button "Races" |
 | "who else plays here, where is Anna's world?" | `GET {{BASE}}/worlds`, `GET {{BASE}}/worlds?find=Anna` by a part of the name |
 | "build it at Anna's" | `POST make?in=Anna`, if her laws allow |
 | "repaint her tower": it belongs to another player | see "paint" in the rules, or ask the owner with `tell` |

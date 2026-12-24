@@ -146,7 +146,7 @@ Two kinds stand here. Troubles that players bring from their own life, work or s
 
 | You do | You get or pay | Why | In the code | Another way in your own world |
 |---|---|---|---|---|
-| Give a thing to the open code | Your name stays on it, and every player may use it. No coins | What is paid for is made for the pay | `path.js: your name stays on it` | Yes: tell people at your place to take a copy |
+| Give a thing to the open code | Your name stays on it, and every player may use it. No coins | What is paid for is made for the pay | `path.js: with your name on it` | Yes: tell people at your place to take a copy |
 | Take a thing out of it | Free, as often as you like | It was given to everybody | `library.js: class Library` | Yes: change it as you like |
 | Say "later" when you are asked to give | You are asked again after 7 days, then after 30, and 3 times in all; "never" is kept | A question is no pressure | `path.js: !(a.n && now - a.at < (a.n === 1 ? 7 : 30) * DAY)` `path.js: if (a.n && now - a.at < (a.n === 1 ? 7 : 30) * DAY) return null` `path.js: 0) >= 3` | No |
 
@@ -158,6 +158,9 @@ Two kinds stand here. Troubles that players bring from their own life, work or s
 | Fly through a coin | Bronze 1 point, silver 3, gold 10. They are the score of the pilots, not the coins of the purse | A purse filled by flying in circles would make coins worth nothing | `fly.js: VALUE = [1, 3, 10]` | No |
 | Take a coin | It hangs at another place after 90 seconds | So that there is always one to look for | `fly.js: BACK = 90000` | No |
 | Build a track | Free, up to 30 gates; the 10 best laps are kept | Everybody can be a race maker | `track.js: const GATES = 30` `fly.js: TOP = 10` | Yes, in your own world, or where the owner lets you build |
+| Race a car at the Crater Ring | Free, 2 laps, 6 cars and more when more people come. Free places are taken by robots about as good as you | Nobody waits for others to have fun, and nobody takes a robot for a person | `race.js: LAPS = 2` `race.js: FIELD = 6` | No |
+| Drive through a coin of the track | The same points as in the air, under the same ceiling: 1500 a day for flying and racing together. The coin is there again for you after 40 seconds | A robot that drives all night has no more than somebody who played for an evening | `fly.js: CEILING = 1500` `race.js: AGAIN = 40000` | No |
+| Best laps of the track | The 10 best are kept. A lap counts when the car passed every gate in its order and was nowhere faster than a car can be | The list is worth something only when the laps are real | `race.js: TOP = 10` | No |
 
 ## Taking back and the bin
 
