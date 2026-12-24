@@ -19,7 +19,7 @@ class Folder {
     l.push('', '## Small steps', ''); for (const x of s.steps) l.push(`${x.n}. ${md(x.what)} About ${x.min} minutes, for ${md(x.by)}.${x.out ? ` What comes out: ${md(x.out)}.` : ''}`); l.push('', '## How to help', '', `Say to your AI: "Let us help with the problem ${s.id} of Million Moves", or open the board in the world: <https://moves.flyreelstudio.eu/world/?problem=${s.id}>. Files that come out of it lie beside this one.`, ''); return l.join('\n');
   }
   // the file of a result as the game knows it: words and links
-  words(s, x, p) { return [headOf(s.id, x.n, 'md', p), '', `To the step: ${md((s.steps.find((e) => e.n === x.s) || {}).what || '')}`, '', md(x.text), ...x.links.flatMap((e) => ['', `- ${url(e)}`]), ''].join('\n'); }
+  words(s, x, p) { return [headOf(s.id, x.n, 'md', p), '', `To the step: ${md((s.steps.find((e) => e.n === x.s) || {}).what || '')}`, '', md(x.text).replace(/\n/g, '  \n'), ...x.links.flatMap((e) => ['', `- ${url(e)}`]), ''].join('\n'); }
   head(s, x, ext, p) { return headOf(s.id, x.n, KINDS[ext] ? ext : 'md', p) + '\n'; }
   // what the page with the steps (?give=r12, ?give=r12_15) and the commands need
   gift(r, s, x, p) {
