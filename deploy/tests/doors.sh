@@ -21,7 +21,8 @@ nginx -t 2>&1 | tail -1
 nginx
 sh /t/deploy/tests/doors-inside.sh
 '
-RUN=(docker run -i --rm --network none --memory 96m --pids-limit 64 --entrypoint sh "$IMG" -c "$INSIDE")
+# the name says whose it is: neighbours.py of a release that runs at the same time leaves it out
+RUN=(docker run -i --rm --name "moves-doors-$$-$RANDOM" --network none --memory 96m --pids-limit 64 --entrypoint sh "$IMG" -c "$INSIDE")
 PACK=(tar -czf - -C "$ROOT" --exclude=site/dist/img --exclude=site/dist/assets deploy/nginx.conf deploy/tests/doors-inside.sh site/dist)
 if [ "${1:-}" = --hub ]; then
   # shellcheck source=../lib.sh

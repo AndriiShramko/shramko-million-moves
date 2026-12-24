@@ -59,7 +59,7 @@ Everything in the world is made of **moves**: small JavaScript objects your AI s
 - **The worlds of others**: visit, trade, talk and build there, as far as their laws allow.
 - **Treasures**: hide yours well, and look for the treasures of others.
 
-There is no limit on the number of players. (From one internet address, a school for example, 15 new ones can come in within an hour.)
+There is no limit on the number of players. (From one internet address, a school for example, 200 new ones can come in within an hour.)
 
 ## Problems of people
 
@@ -79,7 +79,7 @@ In some worlds the trouble is not invented. The characters who ask are made up; 
 - About half are judged here by our own arithmetic ([living/server/checks.js](living/server/checks.js)): your answer is a number set against the best known result in the world, or a check of an AI's claim. Enigma candidates the game finds are read by a person.
 - The rest are doors to official projects (old music, archives, the sky, nature, medicine). They are judged there, not by us.
 - Your AI offers them after you have made a few things of your own, or when you meet a character who asks, and picks by your interests.
-- The first good answer (at least nine tenths of the best one known) gives your world a new field of land beside your home. After your yes the game also puts what you found there, as a thing with your name on it. What brings what: [docs/mechanics.md](docs/mechanics.md).
+- The first good answer (at least nine tenths of the best one known) gives your world a new field of land beside your home. After your yes the game also puts what you found there, as a thing with your name on it. Up to three more fields cost coins of the game (50, 100 and 150). Whoever finds what nobody had found gets a whole land, after a keeper has checked it. What brings what: [docs/mechanics.md](docs/mechanics.md).
 
 Beating the best known answer is rare: people have searched for years.
 
@@ -108,6 +108,12 @@ There are no points for the number of things you make. You are known for what ot
 - **Author**: your things are in the open code of the game.
 
 How it is counted: [living/server/fame.js](living/server/fame.js). The table: https://moves.flyreelstudio.eu/api/world/fame
+
+## Animals, cars and what flies
+
+Hares, cats, dogs, birds, cars, off-road cars, planes and paragliders live everywhere in the world and belong to nobody. Feed a hare, pet a cat, take a dog along, stop a car and get in, fly with a paraglider: with a tap on the page, or through your AI. A bowl with `brings: 'cat'` in your world brings a real cat to it. There is nothing to win by it, and whoever wants no animals around can send them all away.
+
+Each kind is one small file without any code in [life/](life/). A hedgehog, a horse or a tractor is a good first pull request, also for somebody who has never written code: [docs/add-an-animal.md](docs/add-an-animal.md).
 
 ## The Library: from player to contributor
 
@@ -148,6 +154,7 @@ The goal is 100,000 people who write this world together on GitHub. What we will
 | [`api/`](api/) | The small feedback API of the site (Python, standard library only). |
 | [`deploy/`](deploy/) | Deployment scripts, for the maintainer only. |
 | [`library/`](library/) | Things that players gave. CI only reads these files; nothing here runs on GitHub. |
+| [`life/`](life/) | The hares, cats, dogs, birds, cars, planes and paragliders of the world: one small file of data for each kind, no code. [Add yours in five minutes](docs/add-an-animal.md). |
 
 Run the world at home, with a world of your own, where only the characters of the game live:
 

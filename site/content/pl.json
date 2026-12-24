@@ -97,7 +97,7 @@
         "then": "Twój świat dostaje własne prawo. AI każdego gościa czyta je i próbuje."
       }
     ],
-    "after": "Kodu nie zobaczysz, chyba że chcesz. Świat ma siedemnaście poziomów: osiem na niebie, ziemię i osiem pod nią."
+    "after": "Kodu nie zobaczysz, chyba że chcesz. Świat ma siedemnaście poziomów: osiem na niebie, ziemię i osiem pod nią. Żyją tam też zające, koty i psy, jeżdżą samochody i latają paralotnie: nakarm, zawołaj albo się przejedź."
   },
   "start": {
     "title": "Zaczynasz od jednego zdania",
@@ -198,7 +198,7 @@
         "judge": "Oceniają ludzie z tych projektów, nie gra."
       }
     ],
-    "after": "Postacie, które pytają, są zmyślone, problemy są prawdziwe i gra mówi to za każdym razem. Twoje AI wybiera taki, który pasuje do tego, co lubisz, gdy zrobisz już kilka własnych rzeczy albo spotkasz postać, która prosi o pomoc. Pobicie najlepszej znanej odpowiedzi zdarza się rzadko: ludzie szukali latami. Jeśli się uda, sprawdzimy to i wyślemy z twoim imieniem do opiekunów tabeli. Pierwsza dobra odpowiedź daje twojemu światu nowe pole, a to, co znajdziesz, może tam stanąć jako rzecz z twoim imieniem."
+    "after": "Postacie, które pytają, są zmyślone, problemy są prawdziwe i gra mówi to za każdym razem. Twoje AI wybiera taki, który pasuje do tego, co lubisz, gdy zrobisz już kilka własnych rzeczy albo spotkasz postać, która prosi o pomoc. Pobicie najlepszej znanej odpowiedzi zdarza się rzadko: ludzie szukali latami. Jeśli się uda, sprawdzimy to i wyślemy z twoim imieniem do opiekunów tabeli. Pierwsza dobra odpowiedź daje twojemu światu nowe pole, a to, co znajdziesz, może tam stanąć jako rzecz z twoim imieniem. Kto znajdzie to, czego nikt nie znalazł, dostaje całą krainę, gdy opiekun to sprawdzi."
   },
   "score": {
     "title": "Sześć sposobów, żeby cię tu znano",
@@ -415,7 +415,7 @@
   },
   "privacy": {
     "title": "Prywatność",
-    "lead": "W skrócie: bez kont, bez reklam, bez śledzenia między stronami.",
+    "lead": "W skrócie: bez kont, bez reklam, bez śledzenia między stronami. Google Analytics tylko wtedy, gdy się zgodzisz.",
     "sections": [
       {
         "t": "Kto odpowiada",
@@ -431,15 +431,20 @@
       },
       {
         "t": "Co zostaje w twojej przeglądarce",
-        "p": "Twój język, ustawienie dźwięku i notatka, że masz tu świat (sama notatka, bez klucza). Aby je usunąć, wyczyść dane tej strony w przeglądarce."
+        "p": "Twój język, ustawienie dźwięku, twoja odpowiedź w sprawie Google Analytics i notatka, że masz tu świat (sama notatka, bez klucza). Aby je usunąć, wyczyść dane tej strony w przeglądarce."
       },
       {
-        "t": "Dwa ciasteczka",
-        "p": "moves_lang: jeśli wybierzesz język na tej stronie, zapamięta kod języka na rok. __Host-mm: kiedy podłączasz AI albo otwierasz swój świat, dzięki niemu świat rozpoznaje cię, gdy wracasz. Zawiera tylko losowy klucz, którego nie odczyta żaden skrypt strony, jest potrzebne do gry i działa 400 dni od ostatniej wizyty. Usuniesz je na swojej stronie w oknie „Who is connected”, wybierając „Leaving this computer for good?”. Innych ciasteczek nie ma i nikt cię za pomocą tych dwóch nie śledzi, dlatego nie ma banera zgody."
+        "t": "Dwa ciasteczka gry",
+        "p": "moves_lang: jeśli wybierzesz język na tej stronie, zapamięta kod języka na rok. __Host-mm: kiedy podłączasz AI albo otwierasz swój świat, dzięki niemu świat rozpoznaje cię, gdy wracasz. Zawiera tylko losowy klucz, którego nie odczyta żaden skrypt strony, jest potrzebne do gry i działa 400 dni od ostatniej wizyty. Usuniesz je na swojej stronie w oknie „Who is connected”, wybierając „Leaving this computer for good?”. Gra nie ustawia innych ciasteczek i nikt cię za pomocą tych dwóch nie śledzi, dlatego o nie nie pytamy."
+      },
+      {
+        "t": "Google Analytics, tylko jeśli się zgodzisz",
+        "p": "Przy pierwszej wizycie krótkie pytanie prosi o zgodę na policzenie tej wizyty w Google Analytics. Zanim klikniesz „Tak”, nic nie jest pobierane z Google i nic nie jest tam wysyłane. „Nie” niczego w grze nie zmienia. Po „Tak” Google Ireland Limited oraz Google w USA, na podstawie Ram Ochrony Danych UE-USA, otrzymuje: które z naszych stron otwierasz, z jakiej strony przychodzisz, które z naszych przycisków klikasz, ile czasu tu spędzasz, twój język, rodzaj urządzenia i przeglądarki, przybliżone miejsce (ustalane na podstawie adresu IP, którego Google według swoich zapewnień nie przechowuje) i twoje pierwsze kroki w grze, na przykład „podłączone AI” albo „zbudowana pierwsza rzecz”. Nigdy nie otrzymuje twojego klucza, nazwy twojego gracza, świata ani rzeczy, twoich słów ani nazwy na GitHub. Dwa ciasteczka, mm_ga i mm_ga_TFLDN0T46P, przez 13 miesięcy odróżniają jedną przeglądarkę od drugiej; Google usuwa dane po 14 miesiącach. Funkcje reklamowe są wyłączone. Podstawą jest twoja zgoda. Możesz ją cofnąć tutaj, na dole każdej strony i w oknie języka w świecie, a to usuwa oba ciasteczka. Przeglądarki, która wysyła sygnał „Global Privacy Control”, nie pytamy: to znaczy „Nie”.",
+        "ask": true
       },
       {
         "t": "Co liczy nasz serwer",
-        "p": "Dzienne sumy kilku zdarzeń: wyświetlenia stron według języka, otwarcia świata, kliknięcia w linki do GitHub, otwarcia okna opinii. Bez ciasteczek, bez adresów IP, bez identyfikatora użytkownika: tylko jedna liczba na zdarzenie i dzień."
+        "p": "Bez Google i bez osobnego ciasteczka nasz własny serwer przechowuje sumy z każdego dnia: wyświetlenia stron według języka, ile osób przyszło, grało i wróciło, ile czasu tu były, jakie pierwsze kroki zrobiły, jakiego rodzaju AI używają, z jakiego rodzaju miejsca przyszły (wyszukiwarka, sieć społecznościowa), kliknięcia w linki do GitHub. Żeby policzyć jedną osobę raz, łączy adres IP i rodzaj przeglądarki z losowym słowem tego dnia w znacznik. Znacznik jest tylko w pamięci serwera, nigdy nie jest zapisywany i znika z końcem dnia. O graczach serwer notuje do północy, jak długo dziś grali, a przy graczu ostatni dzień, w którym tu był, i jakie pierwsze kroki ma za sobą. Sumy nie zawierają nazw ani imion i są usuwane najpóźniej po 25 miesiącach. Podstawą jest nasz uzasadniony interes: chcemy wiedzieć, czy gra działa."
       },
       {
         "t": "Co wysyłasz celowo",
@@ -451,10 +456,10 @@
       },
       {
         "t": "Twoje prawa",
-        "p": "W każdej chwili możesz poprosić o kopię swoich danych albo ich usunięcie: napisz na zmei116@gmail.com."
+        "p": "W każdej chwili możesz poprosić o kopię swoich danych albo ich usunięcie: napisz na zmei116@gmail.com. Możesz też złożyć skargę do urzędu ochrony danych w swoim kraju; w Polsce jest to UODO."
       }
     ],
-    "updated": "Ostatnia aktualizacja: 23 grudnia 2026."
+    "updated": "Ostatnia aktualizacja: 24 grudnia 2026."
   },
   "feedback": {
     "button": "Opinia",
