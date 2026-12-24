@@ -29,6 +29,17 @@ module.exports.pure = async (test) => {
     assert(made <= 50, made + ' coins came out of nothing'); assert.equal(A.fields.length, 1); void f;
   });
 
+  // ---------- one house ----------
+  await test('fair: whoever comes from one address on one day is one house, however many come in between; the next day the address is forgotten', () => {
+    const { Fame } = require('../fame.js'); let clock = 1.9e12; const P = new Map(), f = new Fame({ players: P }, { now: () => clock }), born = (i) => { const p = { id: 'p' + i, name: 'P' + i }; P.set(p.id, p); return p; }, A = born(1); f.same(A, 'one'); const l = Array.from({ length: 60 }, (_, i) => born(i + 2)); for (const p of l) f.same(p, 'one'); for (const p of l) f.same(p, 'one'); const B = born(100); f.same(B, 'one');
+    assert(f.home(A, B) && f.home(B, A), 'sixty accounts in between, and the first one is forgotten'); assert(l.every((p) => f.home(p, A) && f.home(p, B)), 'somebody was pushed out'); const S = born(101); f.same(S, 'two'); assert(!f.home(S, A) && !f.home(S, B), 'another address'); assert.equal(f.roof(B), 'p1');
+    // a second house with new accounts takes nobody out of the first one
+    for (let i = 0; i < 60; i++) f.same(born(200 + i), 'three'); f.same(B, 'three'); assert(f.home(A, B), 'pushed out by another address');
+    // a thousand and more from one address (a school, a city behind one address): the last ones are one house with the first ones and with each other, and little is kept of it
+    for (let i = 0; i < 1100; i++) f.same(born(1000 + i), 'big'); const at = (i) => P.get('p' + (1000 + i)); for (const [a, b] of [[0, 1099], [999, 1000], [1000, 1099], [0, 999], [1050, 1051]]) assert(f.home(at(a), at(b)), a + ' and ' + b); assert(!f.home(at(1099), A)); assert((at(1099).home || []).length === 0 && at(1099).crowd.length === 1); assert.equal(f.roof(at(1099)), 'p1000');
+    clock += DAY; const N = born(5000); f.same(N, 'one'); assert(!f.home(N, A), 'the address is remembered longer than a day'); assert(!JSON.stringify([...P.values()]).includes('one'));
+  });
+
   // ---------- a treasure pays for danger ----------
   await test('fair: a treasure dug up by its owner pays 40 coins a day at most, the rest stays in the chest, and an idle one is no way to land', () => {
     const { w, A, now, tick } = world(), h = w.home(A), hide = () => { const r = w.hide(A, { x: h[0] + 5, z: h[1] + 5 }); assert(!r.error, r.error); }; A.coins = 0; hide(); tick(DAY); let r = w.cash(A); assert.equal(r.got, L.VALUE.day); assert(r.left >= 150, 'the rest is gone: ' + JSON.stringify(r)); assert.equal(A.coins, 40);

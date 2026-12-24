@@ -12,6 +12,7 @@ const season = (now) => new Date(now).toISOString().slice(0, 7), min1 = (v) => M
 const title = (s) => { const [k, v] = Object.entries(s).sort((a, b) => b[1] - a[1])[0]; return v >= 700 ? 'Great ' + TITLE[k] : v >= 500 ? 'Good ' + TITLE[k] : v >= 150 ? TITLE[k] : ''; };
 const q = (s) => JSON.stringify(String(s || ''));
 const FIRSTS = 20; // so many first deeds count, 10 each, for life
+const HOUSE = 1000; // so many players of one address are linked one by one on one day; from then on everybody who comes from there on that day is one house, by one mark (p.crowd)
 
 class Fame {
   // mark(p): the store of the server writes only the players that changed, so whatever changes a player tells it
@@ -20,14 +21,19 @@ class Fame {
   // the facts of this month; the best month of a life is kept when a new one begins
   facts(p) { this.mark(p); const s = season(this.now()); if (p.season !== s || !p.facts) { if (p.facts && p.season) { const f = this.of(p); if (!p.best || f.fame > p.best.fame) p.best = { fame: f.fame, season: p.season, title: f.title }; } p.season = s; p.facts = {}; } return p.facts; }
   first(p, id) { p.first = p.first || {}; if (p.first[id] || p.guest || p.npc) return false; p.first[id] = this.now(); this.mark(p); return true; }
-  home(a, b) { return !!((a.home || []).includes(b.id) || (b.home || []).includes(a.id)); }
+  home(a, b) { return !!((a.home || []).includes(b.id) || (b.home || []).includes(a.id) || (a.crowd && b.crowd && a.crowd.some((c) => b.crowd.includes(c)))); }
   // one name for all players of one home: the oldest of them that the links lead to
-  roof(p) { const no = (id) => Number(String(id).replace(/\D/g, '')) || 0; let id = p.id; for (let i = 0; i < 20; i++) { const q = this.W.players.get(id), n = [id, ...((q && q.home) || [])].sort((a, b) => no(a) - no(b))[0]; if (n === id) break; id = n; } return id; }
+  roof(p) { const no = (id) => Number(String(id).replace(/\D/g, '')) || 0; let id = p.id; for (let i = 0; i < 20; i++) { const q = this.W.players.get(id), n = [id, ...((q && q.home) || []), ...((q && q.crowd) || []).map((c) => c.split('-')[0])].sort((a, b) => no(a) - no(b))[0]; if (n === id) break; id = n; } return id; }
   weight(v, p) { return !this.real(v) || v.id === p.id || this.home(v, p) ? 0 : this.trusted.has(v.id) ? 1 : .3; }
 
   // ---------- facts come in ----------
-  // two players whose pages come from one address live in one home: they do not raise each other. The address itself is never kept
-  same(p, ip) { const day = Math.floor(this.now() / DAY); if (this.day !== day) { this.day = day; this.salt = String(Math.random()) + String(Math.random()); this.ips = new Map(); } const k = require('crypto').createHash('sha256').update(this.salt + ip).digest('hex').slice(0, 12), l = this.ips.get(k) || []; if (!l.includes(p.id)) { for (const id of l) { const q = this.W.players.get(id); if (q && !this.home(p, q)) { p.home = [...(p.home || []), id].slice(-20); this.mark(p); } } this.ips.set(k, [...l, p.id].slice(-20)); } }
+  // two players whose pages come from one address on one day live in one home: they do not raise each other. The address itself is never kept, and what it was mixed
+  // with is forgotten at the end of the day. Inside the day nobody is pushed out of the list, however many come after them
+  same(p, ip) { const day = Math.floor(this.now() / DAY); if (this.day !== day) { this.day = day; this.salt = String(Math.random()) + String(Math.random()); this.ips = new Map(); } const k = require('crypto').createHash('sha256').update(this.salt + ip).digest('hex').slice(0, 12), h = this.ips.get(k) || { l: [], crowd: '' }; if (h.l.includes(p.id)) return;
+    if (!h.crowd && h.l.length >= HOUSE) h.l = h.l.filter((id) => this.W.players.has(id)); this.ips.set(k, h); const mark = (q) => { if (!(q.crowd || []).includes(h.crowd)) { q.crowd = [...(q.crowd || []), h.crowd].slice(-HOUSE); this.mark(q); } };
+    if (!h.crowd && h.l.length >= HOUSE) { h.crowd = h.l[0] + '-' + Math.random().toString(36).slice(2, 10); for (const id of h.l) mark(this.W.players.get(id)); } if (h.crowd) { mark(p); return; }
+    const have = new Set(p.home || []), add = h.l.filter((id) => { const q = this.W.players.get(id); return q && !have.has(id) && !(q.home || []).includes(p.id); }); if (add.length) { p.home = [...(p.home || []), ...add].slice(-5 * HOUSE); this.mark(p); } h.l.push(p.id);
+  }
   // minutes of playing: gaps of up to five minutes between two signs of a player count
   act(p) { const now = this.now(); if (p.act && now - p.act < 300000) p.mins = +((p.mins || 0) + (now - p.act) / 60000).toFixed(2); p.act = now; this.mark(p); }
   // something to be proud of; the chat may tell it, and only after such a thing it asks about GitHub
