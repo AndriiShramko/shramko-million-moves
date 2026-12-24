@@ -5,7 +5,7 @@ What a player does, what they get or pay for it, why it is so, and where it stan
 **This map can not go stale.** Every number in a table is compared with the code by a test (`cd living/server && node test/run.js mechanics`). Change a number in the code and its row turns red, change the row and the code has to follow. The rules of a row:
 
 - "In the code" holds one or more places, each as `file: words that stand there` (files of `living/server/`) or `file: NAME = value`, which is looked up.
-- Every number in the row is written in digits and stands in one of these places. A number that is not in the code has no place here.
+- Every number in the row is written in digits and stands in one of these places. A number that is not in the code has no place here. A place with a number in it stands only once in its file: copy so much of the line that it does.
 - "Another way in your own world" says what a player can try today, without changing the game for anybody else. Everything else is tried in an own copy of the game (`npm start` in `living/server`).
 
 ## Force
@@ -63,7 +63,7 @@ Kindness is worth showing, and nobody is paid for it.
 | Say thanks to the same person again | It needs a new deed, and it counts for their fame once in 7 days | Two friends should not lift each other all day | `kind.js: was not thanked for yet` `fame.js: WEEK = 7 * DAY` | No |
 | Wait with it | A deed can be thanked for 30 days | You may have been away | `kind.js: KEEP = 30 * DAY` | No |
 | Say sorry | It arrives as a letter, once a day to the same person; where they closed their world to you, once | The way back stays open, but it is not a way to nag | `kind.js: if (S[e.id] && (now - S[e.id] < DAY` | No |
-| Write letters | 12 in 60 seconds at most | Nobody should drown in them | `kind.js: 12 letters a minute from one player` `world.js: this.quota(u.p, 'tell', 12, 60)` | Yes: close your world to one player and no letter of theirs arrives |
+| Write letters | 12 in 60 seconds at most | Nobody should drown in them | `world.js: this.quota(u.p, 'tell', 12, 60)` | Yes: close your world to one player and no letter of theirs arrives |
 
 ## Fame
 
@@ -74,10 +74,10 @@ One number out of six sides. It counts what others did with your work, never how
 | Double the deeds behind a side | 100 fame, each time | The first real visitor is worth as much as going from 500 to 1000 | `fame.js: is worth 100, so the first` `fame.js: from 500 visitors to 1000` `fame.js: 100 * Math.log2(1 + Math.max(0, x))` | No, but a table of your own is a thing you can build |
 | Are good at more than one side | The best side counts whole, every next one half of the one before | Who is great at one thing is not punished | `fame.js: t + v / 2 ** i` | No |
 | Do something for the first time | 10 fame, for 20 first deeds at most | To try something new is worth a little | `fame.js: const FIRSTS = 20` `fame.js: total(s) + n * 10` | No |
-| Host: people stay in your world | 3 minutes in a week are a whole visit, less is a part of it | To stay says more than to look in | `fame.js: min1(v.min / 3)` `fame.js: WEEK = 7 * DAY` | Yes: what people find there is all yours |
+| Host: people stay in your world | 3 minutes in a week are a whole visit, less is a part of it | To stay says more than to look in | `fame.js: min1(v.min / 3)).toFixed(2)` `fame.js: min1(v.min / 3)); if (w < 1)` `fame.js: WEEK = 7 * DAY` | Yes: what people find there is all yours |
 | Helper: build in the world of another, get thanks, translate | One for each world where your present stood a day and the owner came by, one for each thanks, one for 50 words | A present counts when it was wanted | `fame.js: x.helper++` `fame.js: this.words(p.id) / 50` `fame.js: else x.helper += n` | No |
 | Hunter: find treasures, hide yours well | The worth of a find divided by 20, up to 5; up to 3.5 for those who searched in vain | Great finds are rare | `fame.js: Math.min(5, g.worth / 20)` `fame.js: Math.min(3.5` | No |
-| Trader: people pay in your world | 5 coins from one person in a week are a whole customer | Many customers count more than one rich friend | `fame.js: min1(v.coins / 5)` | Yes: open a shop |
+| Trader: people pay in your world | 5 coins from one person in a week are a whole customer | Many customers count more than one rich friend | `fame.js: v.u += min1(v.coins / 5)` `fame.js: x.trader += v.u + min1(v.coins / 5)` | Yes: open a shop |
 | Thinker: solve a real problem | 1 from 0.9 of the best known, 2 from 0.97, 4 from 0.995; a new record of the world 16; 10 answers that others agree with are one | The last step is the hard one | `fame.js: s >= .995 ? 4 : s >= .97 ? 2 : s >= .9 ? 1 : 0` `fame.js: * 16 + (f.agreed` `fame.js: 0) / 10` | No |
 | Author: your things are in the Library | One for each thing you gave, up to 5; one for each player who uses one | It counts whether others want it | `fame.js: x.author += Math.min(5, p.given` `fame.js: x.author += l.filter` | No |
 | Are visited by newcomers only | A newcomer counts 0.3 and all of them together 3 at most, for hosts and for helpers | A hundred made-up players should not make anybody great | `fame.js: this.trusted.has(v.id) ? 1 : .3` `fame.js: Math.min(3, young)` `fame.js: Math.min(3, kindly)` | No |
@@ -89,7 +89,7 @@ One number out of six sides. It counts what others did with your work, never how
 | You do | You get or pay | Why | In the code | Another way in your own world |
 |---|---|---|---|---|
 | Visit any world | Free, at any time | One world for everybody | `rules.md: what no law can forbid: to come` | Yes: who climbs to the floors above and below is your rule (`stairs`) |
-| Stay there | After 2 minutes they hear of it and may thank you; you count for their fame | The host should know that somebody was there | `fame.js: was < 2 && v.min >= 2` | Yes: greet people in your own way |
+| Stay there | After 2 minutes they hear of it and may thank you; you count for their fame | The host should know that somebody was there | `fame.js: was < 2 && v.min >= 2 && this.kind` | Yes: greet people in your own way |
 | Go round many worlds | 10 worlds a week count for their hosts | Nobody should be paid for running past | `fame.js: g.to.length >= 10` | No |
 | Visit each other | Both visits count half | Two friends alone are not an audience | `fame.js: < WEEK ? .5 : 1` | No |
 | Visit from the same home | It counts 0 for fame, and you may still do it as often as you like | Two windows of one person are one person | `fame.js: v.id === p.id` `fame.js: this.home(v, p) ? 0` | No |
@@ -118,7 +118,7 @@ One number out of six sides. It counts what others did with your work, never how
 |---|---|---|---|---|
 | Write rules for your world | Free. The last move with rules counts | Everybody is the maker of their own game | `lands.js: law = m` | Yes, this is the place to try a new "what for what" |
 | Change how it feels | Speed 0.4 to 1.8, size 0.4 to 2.2, weather, light, music | Strange is welcome, stuck is not | `lands.js: clamp(num(f.speed, 1), .4, 1.8)` `lands.js: clamp(num(f.size, 1), .4, 2.2)` | Yes |
-| Mark places that answer | Up to 24 places, each up to 6 steps wide from its middle | What one server carries | `lands.js: slice(0, 24)` `lands.js: .8, 6)` | Yes |
+| Mark places that answer | Up to 24 places, each up to 6 steps wide from its middle | What one server carries | `lands.js: Object.keys(obj(r.zones)).slice(0, 24)` `lands.js: .8, 6)` | Yes |
 | Live by the clock of the land | A day has 10 minutes, the night begins after 0.62 of it | Long enough to feel, short enough to wait for | `laws.js: L.DAY = 600` `laws.js: L.NIGHT_FROM = 0.62` | Yes: `feel: { time: 'night' }` |
 
 ## Real problems
@@ -138,7 +138,7 @@ One number out of six sides. It counts what others did with your work, never how
 |---|---|---|---|---|
 | Give a thing to the open code | Your name stays on it, and every player may use it. No coins | What is paid for is made for the pay | `path.js: your name stays on it` | Yes: tell people at your place to take a copy |
 | Take a thing out of it | Free, as often as you like | It was given to everybody | `library.js: class Library` | Yes: change it as you like |
-| Say "later" when you are asked to give | You are asked again after 7 days, then after 30, and 3 times in all; "never" is kept | A question is no pressure | `path.js: (a.n === 1 ? 7 : 30) * DAY` `path.js: 0) >= 3` | No |
+| Say "later" when you are asked to give | You are asked again after 7 days, then after 30, and 3 times in all; "never" is kept | A question is no pressure | `path.js: !(a.n && now - a.at < (a.n === 1 ? 7 : 30) * DAY)` `path.js: if (a.n && now - a.at < (a.n === 1 ? 7 : 30) * DAY) return null` `path.js: 0) >= 3` | No |
 
 ## Drones and tracks
 

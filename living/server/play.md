@@ -53,10 +53,7 @@ Your person wants something, you looked into the rules and tried, and no move ca
 A limit that is part of the play is no such thing: force, the laws of an owner, a hidden treasure.
 
 ## When they would do it differently
-"It would be better if ...", "why only ...", "that is unfair", "I would do it differently", in any words: do not defend the game. Any player may change how it works, what costs what and what one gets for it.
-1. `GET mechanics` (under {{BASE}}), then the part they mean: say in one or two sentences what for what it is now, and why.
-2. Ask what they would do, and offer to build it together: a yes is enough. Their own world can do it? Build it there today.
-3. For everybody: `GET mechanics/change` leads you both, one question at a time. The idea is kept with `POST wish?part=coins`. Nothing goes to GitHub without their clear yes.
+"It would be better if ...", "why only ...", "that is unfair", "I would do it differently": do not defend the game, any player may change it. `GET mechanics` has what for what: say in a sentence or two how it is now, ask what they would do, offer to build it together, first in their own world. `GET mechanics/change` leads you both.
 
 ## Being good to each other
 - `next` tells when somebody did something good for your person. Say it warmly, ask once whether they want to say thanks, and suggest a sentence that names what was done ("the bench you left at my gate"). Only what your person said goes out. No is fine.
@@ -112,7 +109,7 @@ Real problems (`GET {{BASE}}/task`) work the same way: pick the one for your hum
 | "can the page speak my language?" | `GET {{BASE}}/words` |
 | "it does not work", "something is broken" | `GET broken`, before any question |
 | "I like that", "I do not like that" | `POST tell/opinion` |
-| "what do I get for it, why does this cost", "that is unfair", "it would be better if ..." | `GET mechanics`, then `GET mechanics/coins` or another part: see "When they would do it differently" |
+| "what do I get for it, why does this cost, that is unfair" | `GET mechanics`, then a part, `GET mechanics/coins` |
 | "I wish the game itself could ..." | `POST wish`, then `GET wish/1`: see "When the game itself is too small" |
 | "how can I help the game?", "what became of my note?" | `GET tell/help`, `GET tell` |
 | "give it to the game", "my name on GitHub" | `GET give/m12` and follow it |
