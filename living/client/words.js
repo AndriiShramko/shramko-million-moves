@@ -17,13 +17,15 @@
     let rule; try { rule = new Intl.PluralRules(lang); } catch (e) { rule = new Intl.PluralRules('en'); }
     // a word may be one sentence or its forms by number: {"one": "{n} coin", "few": ..., "other": "{n} coins"}
     const raw = (k, n) => { let v = D[k] || en[k] || ''; if (typeof v === 'object') v = v[rule.select(Number(n) || 0)] || v.other || en[k].other || ''; return v; };
-    const say = (k, v) => raw(k, v && v.n).replace(/\{([a-z]+)\}/g, (m, x) => (v && v[x] !== undefined ? v[x] : '')), html = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    // a treasure that nobody has given a name has one in the language of the page
+    const own = (x) => (x === 'treasure chest' ? raw('chest') : x);
+    const say = (k, v) => raw(k, v && v.n).replace(/\{([a-z]+)\}/g, (m, x) => (v && v[x] !== undefined ? own(v[x]) : '')), html = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     // a line of the news: the values come already safe from the page, the sentence of the translator is made safe here
-    const news = (k, v) => html(raw(k, v.n)).replace(/\{([a-z]+)\}/g, (m, x) => (x === 'who' ? `<i>${v.who}</i>` : v[x] !== undefined ? v[x] : ''));
+    const news = (k, v) => html(raw(k, v.n)).replace(/\{([a-z]+)\}/g, (m, x) => (x === 'who' ? `<i>${v.who}</i>` : v[x] !== undefined ? (own(v[x]) === v[x] ? v[x] : html(own(v[x]))) : ''));
     const S = {}, f = {}, mine = {}; for (const k of Object.keys(en)) if (typeof en[k] === 'string' && !k.startsWith('npc:')) S[k] = raw(k);
     const pc = (x) => ((x || 0) * 100).toFixed(2), actor = (e, n) => (e.hero ? e.who : n === 'grab' ? e.by : [e.by, e.who].filter(Boolean).join(', '));
     for (const k of Object.keys(en)) if (k.startsWith('f_') && k !== 'f_make_in') { const n = k.slice(2); f[n] = (e) => news(n === 'make' && e.to ? 'f_make_in' : k, Object.assign({}, e, n === 'found' || n === 'grab' ? { who: actor(e, n) } : null, e.share === undefined ? null : { share: pc(e.share) })); }
-    for (const k of Object.keys(en)) if (k.startsWith('mine_')) mine[k.slice(5)] = (e) => say(k, e); mine.fixed = (e) => say(e.who ? 'mine_fixed_by' : 'mine_fixed', e);
+    for (const k of Object.keys(en)) if (k.startsWith('mine_')) mine[k.slice(5)] = (e) => say(k, e); for (const t of ['left', 'withdrawn']) mine[t] = (e) => say(e.own ? `mine_${t}_own` : 'mine_' + t, e); mine.coins = (e) => say(e.not ? 'mine_coins_not' : 'mine_coins', e); mine.fixed = (e) => say(e.who ? 'mine_fixed_by' : 'mine_fixed', e);
     const npc = {}; for (const k of Object.keys(en)) if (k.startsWith('npc:') && D[k]) npc[k.slice(4)] = D[k];
     return Object.assign(S, { f, mine, npc, say, let: { all: raw('let_all'), friends: raw('let_friends'), nobody: raw('let_nobody') },
       pop: (p, g) => [say('players', { n: p }), say('guests', { n: g })].join(', '), lvl: (n) => (n > 0 ? say('lvl_sky', { n }) : n < 0 ? say('lvl_under', { n: -n }) : raw('lvl_ground')), worth: (n) => say('worth', { n }),

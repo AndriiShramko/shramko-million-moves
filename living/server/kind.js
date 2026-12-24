@@ -38,6 +38,8 @@ class Kind {
     const d = Object.assign({ kind, by: by.id, at: now }, o); if (kind === 'built' && H && H.why === 'wish' && H.to === p.id && p.wished && now - H.at < WEEK) { d.kind = 'wish'; d.wish = p.wished.text; }
     l.push(d); if (l.length > MANY) l.splice(0, l.length - MANY); this.mark(p); return d;
   }
+  // coins that somebody else had paid in the name of that player (acts.js): nobody is asked to say thanks for them
+  unpaid(p, id, coins) { for (const d of (p.deeds || []).filter((e) => e.kind === 'paid' && e.by === id && !e.thanked).reverse()) { const n = Math.min(d.coins, coins); d.coins -= n; coins -= n; } if (p.deeds) p.deeds = p.deeds.filter((d) => d.kind !== 'paid' || d.coins > 0); this.mark(p); }
   // what the world tells anyway: a move in the world of another, coins that a person gave themselves (not a rule and not a machine)
   event(type, e) {
     const W = this.W, by = W.players.get(e.p); if (!by || !e.to) return; const to = W.who(e.to); if (!to || to === by) return;

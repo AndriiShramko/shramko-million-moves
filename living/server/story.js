@@ -51,11 +51,13 @@ class Story {
   latest(p) { const o = {}; for (const e of this.all(p)) o[e.by] = e; for (const k of Object.keys(o)) { const e = o[k]; o[k] = this.lines([e])[0]; } return o; }
 
   // Only the newest "take back" can be undone. An older one would bring back what a newer one took away behind its back: the laws and the friends of a
-  // stranger. One that was undone is nothing, together with the one that undid it: then the one before it is the newest again. The numbers that may be undone
-  newest(p) {
-    const all = new Map(), up = [], off = new Map(); let last; for (const e of [...this.all(p), ...this.E.bin.acted(p.id)]) if (e.b && !e.host) all.set(e.b, e);
-    for (const e of [...all.values()].sort((a, b) => a.b - b.b)) { last = e.b; const top = up[up.length - 1]; if (e.bu && top && top.h === e.bu) off.set(e.b, up.pop()); else if (e.bu && off.has(e.bu)) up.push(Object.assign(off.get(e.bu), { h: e.b })); else up.push({ h: e.b }); }
-    return new Set([last, (up[up.length - 1] || {}).h].filter(Boolean));
+  // stranger. An undo is an entry like the others: after it the undo is the newest, and no older one gets a button because of that. The page shows one button;
+  // a "take back" that left nothing to see in the history (a letter was withdrawn) hides the button of nobody. The numbers that may be undone
+  newest(p) { const top = (l) => l.reduce((n, e) => (e.b && !e.host ? Math.max(n, e.b) : n), 0); return new Set([top(this.all(p)), top(this.E.bin.acted(p.id))].filter(Boolean)); }
+  // does the undo of b bring back what an access did that was thrown out since? A "take back" of a "take back" of ... : every second one brings it back
+  foul(p, b) {
+    const t = new Map(this.E.bin.acted(p.id).filter((a) => a.why === 'turned').map((a) => [a.b, a])), cut = this.acts.cut(p); let a = t.get(b), odd = true; while (a && a.bu) { a = t.get(a.bu); odd = !odd; } if (!a || !odd) return 0;
+    return this.all(p).some((e) => !e.b && e.n >= a.from && e.n < a.n && (!a.only || a.only.includes(e.by)) && cut(e.by)) ? 1 : 0;
   }
   // may this page bring back the thing of the entry n alone? It was built and taken away in one go, so a "take back" leaves it out: whose hand was which nobody knows
   loose(p, me) { const { A, bin } = this.E, l = new Map(bin.events(p.id).map((e) => [e.n, e])), here = new Set(this.E.living(p).map((m) => m.ord)); return (n) => { const e = l.get(n); return !!e && !!e.size && e.why === 'removed' && !here.has(e.ord) && A.above(p.id, me, e.by); }; }
@@ -84,7 +86,7 @@ class Story {
     // a thing that stands there exactly like that needs nothing
     q.back = q.back.filter((e) => { const m = e.instead && living.find((x) => x.id === e.instead), got = m && bin.get(p.id, e.n), key = (r) => JSON.stringify([r.code, r.in || '', r.cut || [], r.tints || []]); return !(got && key(got.row) === key(E.row(m))); });
     const nick = q.name && q.name !== p.name ? q.name : undefined, a = this.acts.plan(p, hit, q, living, !!b), loose = this.loose(p, me), show = { back: q.back.filter((e) => !e.instead || name(e.instead) !== e.name).map((e) => e.name), same: q.back.filter((e) => e.instead && name(e.instead) === e.name).map((e) => e.name), gone: [...q.drop.map(name), ...q.back.filter((e) => e.instead && name(e.instead) !== e.name).map((e) => name(e.instead))], name: nick, left: q.left.map((e) => ({ name: e.name, by: e.by, lost: e.lost })), short: q.brief.length ? q.brief.filter((e) => loose(e.e)) : undefined };
-    return { q, hit, nick, a, show: Object.assign(show, a.show, { at: first ? first.at : undefined, undo: b || undefined, mark: crypto.createHash('sha256').update(JSON.stringify([q.back.map((e) => [e.n, e.instead]), q.drop, nick, a.mark])).digest('hex').slice(0, 16) }) };
+    return { q, hit, nick, a, show: Object.assign(show, a.show, { at: first ? first.at : undefined, undo: b || undefined, foul: (b && this.foul(p, b)) || undefined, mark: crypto.createHash('sha256').update(JSON.stringify([q.back.map((e) => [e.n, e.instead]), q.drop, nick, a.mark])).digest('hex').slice(0, 16) }) };
   }
   // Does it, all in one go. With a mark that does not fit any more nothing happens: {changed: the new plan}
   take(p, me, o) {

@@ -41,3 +41,5 @@ body:has(#panel:not([hidden]), #worlds:not([hidden]), #give:not([hidden]), #lang
   body:has(#panel:not([hidden]), #worlds:not([hidden]), #give:not([hidden]), #langs:not([hidden])) :is(#top, #bell, #feed, #lv, #bar .row) { visibility: hidden; }
   #panel, #worlds, #give { max-height: 94vh; max-height: 94dvh; } #panel .en-stay { gap: 6px; } #panel .en-stay button { padding: 9px 13px; font-size: 16px; }
 }
+/* the hint stands above the card with the news: it comes and goes, and the buttons of the card stay under the finger */
+#bar > #hint { order: -1; }
