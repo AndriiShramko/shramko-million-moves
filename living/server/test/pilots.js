@@ -58,6 +58,8 @@ async function pure(test) {
     const empty = browser(S, ola); await empty.join(); assert.equal(empty.set.drone, 'five'); assert.equal(empty.set.own['input.expo'], 0.4);
     // a browser where nobody has ever flown writes nothing
     const other = browser(S, { id: 'p8' }); await other.join(); assert.deepEqual(S.get('p8'), { n: 0 });
+    // the goggles offer the calm drone only where nobody has ever set anything (goggles.js)
+    assert.equal(other.kept.any, false); assert.equal(later.kept.any, true); await other.change({ drone: 'race' }); assert.equal(other.kept.any, true); assert.equal(browser(S, null, other.disk).kept.any, true);
   });
 }
 
