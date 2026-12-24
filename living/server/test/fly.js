@@ -105,6 +105,22 @@ async function pure(test) {
     // keys: a busy one changes places, and a key that belongs to the browser is refused
     assert(Q.setKey('up', 'KeyW')); assert.equal(Q.key('fwd'), 'Space'); for (const k of ['ControlLeft', 'AltLeft', 'MetaLeft', 'F5', 'F1', 'Escape', 'Tab', 'KeyF', 'ArrowUp', '<b>']) assert.equal(Q.setKey('up', k), false, k + ' was taken');
   });
+  await test('flying: the few wanted settings fit the way of steering, one press brings the first day back, and "as it was" still works', () => {
+    const G = simulator(), set = { by: 'touch' }, P = pilotOf(G, set);
+    for (const by of ['touch', 'keys', 'radio']) {
+      set.by = by; assert(P.often().length >= 4 && P.often().every((id) => P.D[id] && P.works(id)), by);
+    }
+    set.by = 'touch'; assert(P.works('input.thumbs') && P.works('crash.enabled') && !P.works('tune.rates') && !P.works('input.mouseSensitivity'));
+    assert.equal(P.count(), 0); P.put('camera.fovDeg', 150); P.put('input.thumbs', true); P.put('screen.units', 'imperial'); P.setKey('home', 'KeyB'); P.save('Mine'); assert.equal(P.count(), 4);
+    assert(!/screen.units|thumbs/.test(P.line('x')), 'the habits of a person travel with a line'); P.fresh(); assert.equal(P.count(), 0); assert.equal(set.saved.length, 1); assert.equal(set.drone, 'five');
+    assert(P.undo()); assert.equal(P.get('camera.fovDeg'), 150); const o = P.read('moves-pilot/1 drone=whoop hello=1 camera.fovDeg=900'); assert.deepEqual([...o.odd], ['hello=1']); assert.deepEqual([...o.bent], ['camera.fovDeg']);
+  });
+  await test('flying: how many came through the button of Goggles Link is a number and nothing else, and it outlives a restart', () => {
+    const kept = new Map(), db = { get: (k) => kept.get(k) || null, keys: () => [], put: (k, n, f) => kept.set(k, JSON.parse(f())), del: () => {} }, w = new World({ now: () => 1e12 });
+    const start = () => { const f = new Fly({ world: () => w, db, now: () => 1e12 }); f.load(); return f; }, a = start();
+    a.go(null, { from: 'goggles' }); a.go(null, { from: 'goggles' }); a.go(null, { from: 'somewhere' }); a.go(null, { from: { x: 1 } }); a.go(null, {});
+    assert.deepEqual([...kept], [['w:goggles', 2]]); assert.equal(start().froms.goggles, 2);
+  });
   await test('flying: laps of changed drones stand in a table of their own, and the table says which drone it was', () => {
     const x = sky(), A = x.w.join({ name: 'Anna' }), B = x.w.join({ name: 'Boris' }); assert(!x.w.make(A, RING).error); const [hx, hz] = x.w.home(A), at = (a, z) => [hx + a, 3, hz + z], lap = [at(-10, 8), at(-10, -8), at(-10, -13), at(10, -13), at(10, -8), at(10, 8), at(10, 13), at(-10, 13), at(-10, 6)], sig = [...x.w.moves.values()].find((m) => m.track).track.sig;
     const fly = (who, o, during) => { const p = pilot(x, who, o); p.put(at(-10, 13)); p.to(...lap.slice(0, 4)); if (during) p.say([x.c.t, ...p.at], during); p.to(...lap.slice(4)); return p.done; };
@@ -121,7 +137,7 @@ async function server(test, req) {
     const go = (await req('/api/world/fly', { go: 1, d: 'whoop' })).j; assert(go.k && go.id && /^[a-z0-9]{8}$/.test(go.g), JSON.stringify(go)); const l = (await req('/api/world/fly?x=96&z=96')).j, t = l.tracks.find((e) => e.name === 'Ring'); assert(t && t.gates === 4, JSON.stringify(l).slice(0, 400));
     const r = (await req('/api/world/fly', { k: go.k, p: [[1000, t.x, t.y, t.z + 4, 1]], q: [1, 0, 0, 0], v: [0, 0, 0], d: 'whoop', a: 1 })).j; assert(Array.isArray(r.o) && Array.isArray(r.c) && r.c.length > 0, JSON.stringify(r).slice(0, 300)); const live = (await req(`/api/world/live?x=${t.x}&z=${t.z}&r=40`)).j; assert(live.fly && live.fly.some((e) => e[0] === go.id), 'who looks at the world does not see the drone');
     assert.equal((await req('/api/world/fly', { k: go.k, bye: 1 })).j.ok, true); assert.equal((await req('/api/world/fly', { k: go.k, p: [] })).j.error, 'gone'); assert(!JSON.stringify(l).includes(k), 'the key of a player in a list');
-    for (const f of ['fly.js', 'radio.js', 'radio-dji.js', 'pilot.js', 'settings.js', 'solid.js', 'gsfpv.js', 'fly.css']) assert.equal((await req('/world/' + f)).s, 200, f + ' is not served');
+    for (const f of ['fly.js', 'radio.js', 'radio-dji.js', 'kept.js', 'goggles.js', 'goggles.css', 'sticks-menu.js', 'pilot.js', 'settings.js', 'solid.js', 'gsfpv.js', 'fly.css']) assert.equal((await req('/world/' + f)).s, 200, f + ' is not served');
   });
 }
 module.exports = { pure, server };
