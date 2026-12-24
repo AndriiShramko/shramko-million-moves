@@ -11,7 +11,9 @@
   const chosen = (okCode(q) ? keep(q) : keep()) || site || '', get = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const browser = (list) => { const ready = (list || []).filter((e) => e.share >= 0.5), langs = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || '']).map((x) => String(x).toLowerCase());
     for (const b of langs) { const l = ready.find((e) => e.code.toLowerCase() === b) || ready.find((e) => e.code.toLowerCase().split('-')[0] === b.split('-')[0]); if (l) return l.code; } return 'en'; };
-  const run = (src) => { const s = document.createElement('script'); s.src = src; document.body.append(s); };
+  const run = (src, then) => { const s = document.createElement('script'); s.src = src; if (then) s.onload = then; document.body.append(s); };
+  // the question about statistics and what follows a yes are one file with the main site (site/public/stat.js); a world without that site plays on without it. first: the address before entry.js takes a key out of it; stat.js gives nothing of it away but the words of a link (utm_*)
+  const first = location.href, stat = (lang) => run('/stat.js', () => { if (window.MMStat) window.MMStat.begin({ page: 'world', lang, href: first, more: `/${/^(es|pl|ru)$/.test(lang) ? lang : 'en'}/privacy/`, put: (box) => document.getElementById('bar').prepend(box) }); });
 
   function build(en, D, lang) {
     let rule; try { rule = new Intl.PluralRules(lang); } catch (e) { rule = new Intl.PluralRules('en'); }
@@ -51,12 +53,12 @@
     b.textContent = lang.slice(0, 2).toUpperCase(); b.title = S.language; b.setAttribute('aria-label', S.language); document.getElementById('langs-h').textContent = S.language;
     const go = (c) => { keep(c); const u = new URL(location.href); u.searchParams.delete('lang'); if (u.href === location.href) location.reload(); else location.replace(u.href); };
     into.replaceChildren(...list.map((l) => { const a = document.createElement('button'); a.type = 'button'; a.lang = l.code; a.setAttribute('aria-pressed', String(l.code === lang)); a.textContent = l.name + (l.share < 1 ? ` ${Math.floor(l.share * 100)} %` : ''); if (l.by.length) a.title = S.say('lang_by', { who: l.by.join(', ') }); a.onclick = () => go(l.code); return a; }));
-    const p = document.createElement('p'); p.className = 'dim'; p.textContent = S.lang_add; into.append(p); b.onclick = () => { box.hidden = !box.hidden; }; for (const x of box.querySelectorAll('[data-close]')) x.onclick = () => { box.hidden = true; };
+    const p = document.createElement('p'); p.className = 'dim'; p.textContent = S.lang_add; const ga = document.createElement('p'); ga.className = 'dim'; ga.dataset.consent = ''; ga.hidden = true; into.append(p, ga); b.onclick = () => { box.hidden = !box.hidden; }; for (const x of box.querySelectorAll('[data-close]')) x.onclick = () => { box.hidden = true; };
   }
 
   (async () => {
     const [en, list] = await Promise.all([get('lang/en.json'), get('/api/world/words')]), code = chosen || browser(list), D = code === 'en' ? null : await get('/api/world/words/' + code), lang = D ? code : 'en';
     document.documentElement.lang = lang; document.documentElement.dir = /^(ar|he|fa|ur|yi|dv|ps|sd|ug)\b/.test(lang) ? 'rtl' : 'ltr';
-    window.WORDS = build(en || {}, D || {}, lang); menu(window.WORDS, list || [{ code: 'en', name: 'English', share: 1, by: [] }], lang); run('app.js');
+    window.WORDS = build(en || {}, D || {}, lang); menu(window.WORDS, list || [{ code: 'en', name: 'English', share: 1, by: [] }], lang); run('app.js'); stat(lang);
   })();
 })();

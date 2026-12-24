@@ -22,6 +22,15 @@ export function track(e, p) {
     } catch { /* never breaks the page */ }
 }
 track('page_view', data.lang);
+// the question about Google Analytics and everything that follows a yes: /stat.js, one file for the site and the world
+window.MMStat?.begin({ page: 'site', lang: data.lang, more: `/${data.lang}/privacy/`, put: (box) => {
+    // on a small screen the first buttons of a page stand where the question would stand: it waits until they have moved up
+    const off = () => {
+        const b = box.getBoundingClientRect();
+        box.classList.toggle('mm-off', [...document.querySelectorAll('.hero .btn')].some((e) => { const r = e.getBoundingClientRect(); return r.bottom > b.top - 8 && r.top < b.bottom && r.right > b.left && r.left < b.right; }));
+    };
+    document.body.append(box); off(); addEventListener('scroll', off, { passive: true }); addEventListener('resize', off);
+} });
 
 document.addEventListener('click', (e) => {
     const a = e.target.closest('[data-track]');

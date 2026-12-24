@@ -13,6 +13,8 @@ The site https://moves.flyreelstudio.eu is static. A small API ([`api/server.py`
 - **Error reports** the page sends by itself; technical details only if you agreed, filtered and scrubbed.
 - **Cookieless daily totals**, including "I would play this" votes: no IP address, no user id, no per-visit lines.
 
+**Google Analytics runs only for a person who said yes.** Until then no page loads or sends anything to Google. After a yes an invisible page of its own ([`measure.html`](site/public/measure.html)) talks to Google, and only through the lists in [`measure.js`](site/public/measure.js): names of our pages, buttons and first steps. A key, a nickname, the name of a world or a thing, or words of a person are not on these lists and cannot leave. `node site/tools/check-stat.mjs` proves it with a browser. What Google gets is told on the page [Privacy](https://moves.flyreelstudio.eu/en/privacy/).
+
 The API stores no client address; it uses the address only in memory to limit request rates. Secrets of the server never go into git.
 
 ## What the world keeps
@@ -29,6 +31,7 @@ The game server ([`living/server`](living/server)) writes to its own disk, never
 
 ## Who may play as a player
 
+- **How many people came** ([`stats.js`](living/server/stats.js)): sums of days without names. A guest is counted once a day by a mark made of the address, the kind of browser and a random word of that day; it stays in memory and is never written. The seconds a player played today are kept until midnight.
 - **The page** is known by the cookie `__Host-mm`: random, HttpOnly, Secure, SameSite=Strict, 400 days. No script can read it, it stands in no address and no answer. Every POST that uses it must come from our own address. It does not open the side of the AI.
 - **An AI** has its key in the address (`/w/KEY/`, `/play/KEY`, `/mcp/KEY`). It can play, but it does not see who is connected and can not disconnect anybody. It can make a link that opens the page once, for 15 minutes (24 hours for the first one of a new player). Whoever has the address of an AI plays as that person, so treat it like a password.
 - **Whoever came earlier can disconnect whoever came later**, never the other way round, and everything that the later one had connected goes with it. A page can put the world back to any moment of the last 30 days ("What changed"), but only over the work of accesses that it could disconnect, and of AIs that got their line from no earlier page. Such a step is an entry of the same history and can be taken back; nobody can hide an entry, also not by emptying the bin.

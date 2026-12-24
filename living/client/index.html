@@ -19,37 +19,37 @@
 <div id="fly-ui" hidden></div>
 
 <header id="top">
-  <div id="brand"><b>Million Moves</b><button id="lang" type="button">EN</button><span id="here" role="status"></span></div>
+  <div id="brand"><b>Million Moves</b><button id="lang" type="button" data-ga="world_language">EN</button><span id="here" role="status"></span></div>
   <div id="me" hidden></div>
   <div id="busy" role="status" hidden></div>
   <div id="took" role="status" hidden></div>
 </header>
 
-<button id="bell" type="button"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 3a1.4 1.4 0 0 1 1.4 1.4v.5A5.6 5.6 0 0 1 17.6 10.3V14l1.900 2.600v.9h-15v-.9L6.400 14v-3.700a5.600 5.600 0 0 1 4.200-5.400v-.5A1.400 1.400 0 0 1 12 3Zm-2.200 15.500h4.400a2.200 2.200 0 0 1-4.400 0Z"/></svg></button>
+<button id="bell" type="button" data-ga="world_news"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 3a1.4 1.4 0 0 1 1.4 1.4v.5A5.6 5.6 0 0 1 17.6 10.3V14l1.900 2.600v.9h-15v-.9L6.400 14v-3.700a5.600 5.600 0 0 1 4.200-5.400v-.5A1.400 1.400 0 0 1 12 3Zm-2.200 15.500h4.400a2.200 2.200 0 0 1-4.400 0Z"/></svg></button>
 <ol id="feed" aria-live="polite"></ol>
 <section id="news" hidden><button class="x" type="button" data-close="news" aria-label="Close">×</button><h2 id="n-h"></h2><ol id="n-in"></ol></section>
 <div id="toast" role="status"></div>
 
 <div id="lv" role="group">
-  <button id="lv-up" type="button">▲</button>
+  <button id="lv-up" type="button" data-ga="world_level" data-where="up">▲</button>
   <output id="lv-n"></output>
-  <button id="lv-dn" type="button">▼</button>
-  <button id="lv-sky" type="button" aria-pressed="true">☁</button>
-  <button id="snd" type="button" aria-pressed="false">♪</button>
+  <button id="lv-dn" type="button" data-ga="world_level" data-where="down">▼</button>
+  <button id="lv-sky" type="button" data-ga="world_level" data-where="sky" aria-pressed="true">☁</button>
+  <button id="snd" type="button" data-ga="world_sound" aria-pressed="false">♪</button>
 </div>
 
 <div id="bar">
   <p id="hint"></p>
   <!-- what comes and goes stands above: the row of the main buttons never moves under a finger -->
   <div class="row more">
-    <button id="dig" class="big" type="button" hidden></button>
+    <button id="dig" class="big" type="button" data-ga="world_dig" hidden></button>
     <button id="off" class="big hot" type="button" hidden></button>
-    <button id="follow" type="button" hidden></button>
+    <button id="follow" type="button" data-ga="world_follow" hidden></button>
   </div>
   <div class="row">
-    <button id="ai" class="big hot" type="button"></button>
-    <button id="wb" class="big" type="button"></button>
-    <button id="fly" class="big" type="button"></button>
+    <button id="ai" class="big hot" type="button" data-ga="world_connect"></button>
+    <button id="wb" class="big" type="button" data-ga="world_places"></button>
+    <button id="fly" class="big" type="button" data-ga="world_fly"></button>
   </div>
 </div>
 
