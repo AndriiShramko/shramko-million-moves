@@ -79,6 +79,12 @@ There are no points for the number of things you make. You are known for what ot
 
 How it is counted: [living/server/fame.js](living/server/fame.js). The table: https://moves.flyreelstudio.eu/api/world/fame
 
+## Animals, cars and what flies
+
+Hares, cats, dogs, birds, cars, off-road cars, planes and paragliders live everywhere in the world and belong to nobody. Feed a hare, pet a cat, take a dog along, stop a car and get in, fly with a paraglider: with a tap on the page, or through your AI. A bowl with `brings: 'cat'` in your world brings a real cat to it. There is nothing to win by it, and whoever wants no animals around can send them all away.
+
+Each kind is one small file without any code in [life/](life/). A hedgehog, a horse or a tractor is a good first pull request, also for somebody who has never written code: [docs/add-an-animal.md](docs/add-an-animal.md).
+
 ## The Library: from player to contributor
 
 When something you made is visited, used or liked, your AI asks once whether you want to give it to the **Library**, the open code of the game. If you say yes, it becomes one file in [library/](library/), sent from **your own GitHub account**, in one of two ways:
@@ -118,6 +124,7 @@ The goal is 100,000 people who write this world together on GitHub. What we will
 | [`api/`](api/) | The small feedback API of the site (Python, standard library only). |
 | [`deploy/`](deploy/) | Deployment scripts, for the maintainer only. |
 | [`library/`](library/) | Things that players gave. CI only reads these files; nothing here runs on GitHub. |
+| [`life/`](life/) | The hares, cats, dogs, birds, cars, planes and paragliders of the world: one small file of data for each kind, no code. [Add yours in five minutes](docs/add-an-animal.md). |
 
 Run the world at home, with an empty world of your own:
 
