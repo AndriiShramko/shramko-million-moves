@@ -25,7 +25,7 @@ class Words {
     for (const f of fs.readdirSync(dir)) { const c = f.replace(/\.json$/, ''); if (c !== 'en' && c !== f && CODE.test(c)) { const D = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); this.base[c] = { by: Array.isArray(D._by) ? D._by.map((s) => text(s, 40)) : [], words: D }; } }
     this.keys = Object.keys(this.en); this.dirty = false;
     // what was saved before these rules and does not keep them is left out
-    for (const c of Object.keys(this.live)) { const L = this.live[c]; if (!L || typeof L !== 'object') { delete this.live[c]; continue; } for (const k of Object.keys(L)) if (!this.free(c, k) || (L[k].v !== undefined && (this.check(k, L[k].v).error || unfit(L[k].v)))) delete L[k]; if (!Object.keys(L).length) delete this.live[c]; }
+    for (const c of Object.keys(this.live)) { const L = this.live[c]; if (!L || typeof L !== 'object') { delete this.live[c]; this.dirty = true; continue; } for (const k of Object.keys(L)) if (!this.free(c, k) || (L[k].v !== undefined && (this.check(k, L[k].v).error || unfit(L[k].v)))) { delete L[k]; this.dirty = true; } if (!Object.keys(L).length) delete this.live[c]; }
   }
   data() { return this.live; }
   // may a player say this word of this language: not when it is ours, and not when the repository has it
