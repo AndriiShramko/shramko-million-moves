@@ -43,6 +43,7 @@ The game leads you: `GET https://moves.flyreelstudio.eu/w/<key>/wish` lists thei
 ```bash
 cd living/server && npm ci --ignore-scripts && node test/run.js
 node living/server/check-library.js .        # from the repository root
+node living/server/check-life.js .           # the animals and cars in life/ (docs/add-an-animal.md)
 python -m unittest discover -s api/tests
 ```
 
