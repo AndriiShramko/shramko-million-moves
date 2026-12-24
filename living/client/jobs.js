@@ -12,7 +12,7 @@
   function cards(S) {
     const say = (k, v) => S.say(k, v), local = (o) => { const t = near(o.said, S.tongue), abroad = !/^en\b/i.test(S.tongue || 'en'); const own = /^known\//.test(o.ref || '') && o.first ? { first: say(o.game ? 'jStartWords' : 'jStart'), done: o.done && /^Do what stands above/.test(o.done) ? say('jAgain') : o.done } : null; /* the same two sentences for every fault: the page has them in its own language */ return Object.assign({}, o, own, t, { foreign: abroad && !(t && t.title && (t.what || !o.what)) }); };
     const en = (o) => (o.foreign ? ' ' + say('pEn') : ''), what = (o) => ({ what: o.title, id: o.ref }), line = (k, o) => ({ t: say(k, what(o)), act: { job: o.ref } }), over = (o) => o.state !== 'open';
-    const area = (o) => (AREAS.includes(o.field) ? say('a_' + o.field) : ''), year = (o) => (/^\d{4}/.exec(String(o.since || '')) || [''])[0];
+    const area = (o) => { const k = 'a_' + o.field; return AREAS.includes(o.field) ? say(k) : ''; }, year = (o) => (/^\d{4}/.exec(String(o.since || '')) || [''])[0];
     // the minutes are those to a first result that counts; its first ten minutes stand on the card. In a list the field and the time are enough, the head above it says the rest
     const time = (n) => (n < 90 ? say('jMins', { n }) : say('jHours', { n: Math.round(n / 60) }));
     const short = (o, list) => (area(o) ? area(o) + '. ' : '') + (o.kind === 'game' ? say('jGame', { n: o.minutes }) : o.kind === 'check' ? say('jCheck', { time: time(o.minutes) }) : say(list ? 'jTime' : 'jWorld', { time: time(o.minutes) }));
