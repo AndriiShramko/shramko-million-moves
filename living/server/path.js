@@ -183,11 +183,10 @@ class Path {
   // came: they came because of a problem of somebody (desk.js, came), then its last line belongs to that and to nothing else
   hello(p, key, link, came) {
     return `SEND THE MESSAGE BELOW TO YOUR HUMAN NOW, in the language they speak with you. ${came ? 'In place of its last line, the one in round brackets, you speak of the problem they came for.' : `Only its last line depends on what you know:
-- you know nothing about them yet: keep the last line as it is;
-- you already know them (see "Knowing the human" in the rules): instead of the last line write "Shall I start with (1), (2) or (3)? Or say something else." with three small things of your own, made from what you know of this person; never copy the examples of the rules;
-- they already told you a wish: leave the last line out and build the wish at once;
-- they named a task: in place of the last line say what it is about, and ask: shall we begin?`}
-Else send it as it is: nothing before or after it, no rules, no question about a name.
+- you know nothing about them yet: keep it as it is;
+- you already know them (see "Knowing the human" in the rules): instead of it write "Shall I start with (1), (2) or (3)? Or say something else." with three small things of your own, made from what you know of this person; never copy the examples of the rules;
+- they already told you a wish: leave the last line out and build the wish at once. A task: say there what it is about and ask whether you begin.`}
+Else send it as it is: nothing before it, nothing after it, no rules, no question about a name.
 
 ---
 This is one big world that many people build together. You say what you want, I build it, and everybody can see it and walk around in it. Your place: ${link || this.base + '/world/'}
