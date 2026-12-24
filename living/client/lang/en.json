@@ -585,7 +585,7 @@
  "chipDoor": "Done: {what}. Thank you! The people of that project answer there.",
  "chipOpen": "Done. {got}. This may be it: a person reads it now.",
  "chipClaim": "Done. {got}: the check holds.",
- "chipRecord": "Done. {got}, and it is better than the best one known in the world!",
+ "chipRecord": "Done. {got}. By the count of the game it is better than all known ones! Now a keeper of the game checks it.",
  "chipTop": "Done. {got}, and nobody in the world knows a better one.",
  "chipDone": "Done. {got}: {share} % of the best in the world.",
  "chipAgain": "Try to beat your {share} %: {what}",
