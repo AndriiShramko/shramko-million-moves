@@ -9,7 +9,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
 
 (async () => {
   await ready();
-  await require('./page.js')(test);
+  await require('./page.js')(test); await require('./glued.js').pure(test);
   await require('./tell.js').pure(test);
   await require('./fields.js').pure(test); await require('./finds.js').pure(test); await require('./names.js').pure(test);
   await require('./mechanics.js').pure(test); await require('./mechanics.js').treasure(test);
