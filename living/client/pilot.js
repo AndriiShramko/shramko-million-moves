@@ -73,7 +73,7 @@
       const i = t.indexOf(','), l = i > 0 ? ints(t.slice(i + 1), 11) : null; if (!l) return undefined; const a = (n) => ({ rcRate: l[n], rate: l[n + 1], expo: l[n + 2] }), o = { type: t.slice(0, i), roll: a(0), pitch: a(3), yaw: a(6), rateLimit: l[9] }; if (o.type === 'QUICK') o.quickRcExpo = l[10] === 1; return o;
     }
     const tidy = (s) => String(s || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
-    const line = (name) => [HEAD, 'drone=' + set.drone, ...(tidy(name) ? ['name=' + encodeURIComponent(tidy(name))] : []), ...SHARED.filter((id) => shown(id) && changed(id) && !(/^camera\.link/.test(id) && link() !== 'custom')).map((id) => id + '=' + say(id))].join(' ');
+    const line = (name) => [HEAD, 'drone=' + set.drone, ...(tidy(name) ? ['name=' + tidy(name).replace(/[%\s]/g, encodeURIComponent)] : []), ...SHARED.filter((id) => shown(id) && changed(id) && !(/^camera\.link/.test(id) && link() !== 'custom')).map((id) => id + '=' + say(id))].join(' ');
     // what a pasted text holds: known settings, how many words were left out, how many values were brought into their range
     function read(text) {
       const s = String(text || '').slice(0, LONG), i = s.indexOf(HEAD); if (i < 0) return null; const o = { drone: '', name: '', v: {}, left: 0, fit: 0, n: 0 };
