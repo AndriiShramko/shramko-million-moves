@@ -35,12 +35,14 @@ class FoundWay {
 
   // ---------- who may look ----------
   // Of all looks at a find these count: a keeper; or one for each house, never the house of the finder, and only a house that the game knows.
-  // It is asked anew every time: two players who turn out to live together later are one house from then on
+  // As long as nobody knows where the finder lives, nobody can say who lives elsewhere: then only a keeper counts. It is asked anew every
+  // time: two players who turn out to live together later are one house from then on
   judges(s, looks) {
     const P = this.P(), hand = this.hand(), out = [];
+    const strange = !!s.finder && !this.placed(s.finder);
     for (const e of looks) {
       if (!hand.has(e.p)) {
-        if (!this.placed(e.p)) continue;
+        if (strange || !(e.house || this.placed(e.p))) continue;
         if (s.by && P.near(s.by, e.p)) continue;
         if (out.some((x) => P.near(x.p, e.p))) continue;
       }
@@ -101,6 +103,8 @@ class FoundWay {
   }
   // something happened at a problem: was it judged just now? (Problems, changed)
   judged(r) {
+    // the look of somebody who leaves the game later goes on to count
+    for (const e of r.ev) if (e.k === 'look' && !e.house && this.placed(e.p)) { e.house = 1; this.P().save(r, e); }
     const s = this.P().state(r), word = !s.card || !s.card.found ? '' : s.state === 'back' ? 'no' : this.stage(s) === 'ready' ? 'yes' : '';
     if (r.word === word || (!word && !r.word)) return;
     r.word = word;
@@ -177,10 +181,11 @@ class FoundWay {
     this.merged = now;
     return true;
   }
-  // every minute: what came into the main line since? Its finder hears it once
+  // every minute: has somebody whose look waited opened the page since? What came into the main line? Its finder hears it once
   sweep() {
     this.read();
     const P = this.P();
+    for (const r of P.all.values()) if (!r.word && !r.main && r.ev.some((e) => e.card && e.card.found)) this.judged(r);
     for (const id of this.merged.keys()) {
       const r = P.get(id);
       if (!r || r.main) continue;

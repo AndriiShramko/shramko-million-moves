@@ -58,6 +58,33 @@ async function pure(test) {
     t.f.merged.set(id, {});
     no(t.s.change(t.p1, id, { title: 'Quite another title of it' }, 'k'), /open collection/);
   });
+  await test('finds: one person with several keys never says yes to their own find: a house that nobody knows counts neither as the finder nor as a look', () => {
+    const t = small(), id = 'r1', at = () => t.f.stage(t.s.state(t.s.get(id)));
+    ok(t.s.bring(t.p1, FOUND(), 'k', 'a'));
+    for (const p of ['p1', 'p2', 'p3']) t.strange.add(p); // three chats, and nobody ever opened a page
+    for (const p of [t.p2, t.p3]) ok(t.s.look(p, id, { ok: true }));
+    assert.equal(at(), 'look');
+    t.strange.delete('p2'); // two of them open the page, the one who found it does not: who knows whether they are the same person
+    t.strange.delete('p3');
+    t.f.sweep();
+    assert.equal(at(), 'look');
+    t.home.set('p1', 'p2'); // now the finder opens it too, and it is the house of p2
+    t.strange.clear();
+    t.f.sweep();
+    assert.equal(at(), 'look');
+    t.home.set('p1', 'p1');
+    t.f.sweep();
+    assert.equal(at(), 'ready');
+    assert(t.s.get(id).yes, 'it was not noted when the looks were enough');
+    t.strange.add('p3'); // somebody whose look counted has left the game
+    assert.equal(at(), 'ready');
+    t.strange.add('p1'); // never opened: a keeper may still say yes
+    assert.equal(at(), 'look');
+    t.hand.add('p4');
+    t.home.set('p4', 'p4');
+    ok(t.s.look(t.p4, id, { ok: true }));
+    assert.equal(at(), 'ready');
+  });
   await test('finds: three in a row that were not taken bring a pause of a week, and what was refused stays as a draft', () => {
     const t = small(), more = (n) => FOUND({ title: `Another open question number ${n}`, wrong: `Something quite different that nobody has counted, case ${n}.`, found: { link: `https://example.org/q/${n}`, since: '2020' } });
     for (const n of [1, 2, 3]) {
@@ -109,13 +136,21 @@ async function words(test) {
 async function server(test) {
   const port = 24000 + Math.floor(Math.random() * 2000), base = `http://127.0.0.1:${port}`, dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-found-s-')); let srv = null, log = '';
   const start = async () => { srv = spawn(process.execPath, [path.join(HERE, 'server.js')], { env: Object.assign({}, process.env, { PORT: String(port), DATA_DIR: dir, PUBLIC_URL: base }), stdio: ['ignore', 'pipe', 'pipe'] }); srv.stdout.on('data', (d) => (log += d)); srv.stderr.on('data', (d) => (log += d)); for (let i = 0; i < 150; i++) { try { if ((await fetch(base + '/api/world/health')).ok) return; } catch (e) { /* not yet */ } await new Promise((r) => setTimeout(r, 100)); } throw new Error('the server did not start\n' + log.slice(-800)); };
-  let no_ = 40; const born = async (name) => { const from = '127.0.2.' + ++no_, b = new Browser(base); b.from = from; const i = (await b.ask('/api/world/invite', {})).j, W = (u, d) => { const c = new Browser(base, 'curl/8'); c.from = from; return c.ask(`/w/${i.key}/${u}`, d === undefined || typeof d === 'string' ? d : JSON.stringify(d)); }, s = await W('start', name); assert.equal(s.s, 200, s.t); return { W }; };
+  let no_ = 40; const born = async (name) => { const from = '127.0.2.' + ++no_, b = new Browser(base); b.from = from; const i = (await b.ask('/api/world/invite', {})).j, W = (u, d) => { const c = new Browser(base, 'curl/8'); c.from = from; return c.ask(`/w/${i.key}/${u}`, d === undefined || typeof d === 'string' ? d : JSON.stringify(d)); }, s = await W('start', name); assert.equal(s.s, 200, s.t); return { W, page: () => b.ask('/api/world/me') }; };
   try {
     await start(); await test('found over HTTP: the page to look with, a card with its source, two looks from different places, the sign with the name, no board, and it stays after a new start', async () => {
       const a = await born('Vera'), b = await born('Emil'), c = await born('Sato'), h = await a.W('problem/hunt'); assert.equal(h.s, 200); assert(h.t.startsWith('LOOK FOR A REAL PROBLEM') && !h.t.includes('undefined'), h.t.slice(0, 200));
       const made = await a.W('problem', FOUND()); assert.equal(made.s, 200, made.t); assert(/FOUND on puzzling\S+ and brought here by your person/.test(made.t) && !/board/i.test(made.t), made.t); const id = /DONE\. KEPT as (r\d+)/.exec(made.t)[1]; const dup = await b.W('problem', FOUND({ title: 'Stones on eleven rows' })); assert.equal(dup.s, 400); assert(/here already/.test(dup.t), dup.t);
       const task = await b.W('problem', FOUND({ title: 'Something about the ancient letters', found: { link: 'https://example.org/7', since: '1912' }, wrong: 'Which medicines does this letter speak of?' })); assert(/Illness/.test(task.t), task.t);
-      for (const q of [b, c]) { const r = await q.W(`problem/${id}/look`, { ok: true }); assert.equal(r.s, 200, r.t); } const n = await a.W('next'); assert(/is a good one: "The smallest grid/.test(n.t) && /A sign in their world says that they brought it/.test(n.t), n.t.slice(0, 1500)); assert(!/is a good one: "The smallest grid/.test((await a.W('next')).t), 'said twice');
+      assert(/opens the page of the game once/.test(made.t), made.t);
+      const stage = async () => { const j = await (await fetch(`${base}/api/world/problem?id=${id}`)).json(); return (j.problem || j).state; };
+      for (const q of [b, c]) { const r = await q.W(`problem/${id}/look`, { ok: true }); assert.equal(r.s, 200, r.t); assert(/does not count yet/.test(r.t), r.t); }
+      assert.equal(await stage(), 'new', 'the requests of a chat count as a house');
+      for (const q of [b, c]) assert.equal((await q.page()).s, 200);
+      assert.equal(await stage(), 'new', 'nobody knows where the finder lives');
+      await a.page();
+      assert.equal(await stage(), 'open');
+      const n = await a.W('next'); assert(/is a good one: "The smallest grid/.test(n.t) && /A sign in their world says that they brought it/.test(n.t), n.t.slice(0, 1500)); assert(!/is a good one: "The smallest grid/.test((await a.W('next')).t), 'said twice');
       const list = await (await fetch(base + '/api/world/problem')).json(), row = list.list.find((e) => e.id === id); assert.deepEqual(row.found, { host: 'puzzling.stackexchange.com', since: '2014-05' }); assert.equal(row.state, 'open'); const st = await (await fetch(`${base}/api/world/problem?id=${id}`)).json(); assert.equal((st.problem || st).found.to, 'folder');
       const sign = /at (-?\d+),(-?\d+) \(its words/.exec(n.t); assert(sign, n.t.slice(0, 600)); const t = Date.now(); while ((await (await fetch(base + '/api/world/health')).json()).save.at <= t) await new Promise((r) => setTimeout(r, 200)); srv.kill(); await new Promise((r) => srv.once('exit', r)); await start(); assert(/FOUND IT/.test((await a.W('problem')).t)); assert(!/is a good one: "The smallest grid/.test((await a.W('next')).t), 'said again after a new start');
     });

@@ -8,12 +8,13 @@ const lines = (l) => l.filter(Boolean).join('\n');
 const TELL = 'It is public: their GitHub name and the text of the card. Under 13 they do not do this. You never make an account and never ask for a password, a code or a token.';
 
 // ---------- it has come into the game ----------
-// s: the problem, see: its address on the page, like: others that sound like it
-function came(s, like, at, see, q) {
+// s: the problem, see: its address on the page, like: others that sound like it, door: the address of the page when this person never had it open
+function came(s, like, at, see, q, door) {
   const url = `${at}/problem/${s.id}`;
   return lines([
     `DONE. KEPT as ${s.id}: ${q(s.card.title)}. It stands in the list as FOUND on ${s.card.found.host} and brought here by your person, never as their own trouble. To see it: ${see}`,
     '- Say in one or two sentences what it is about and what happens now: two players of two other houses look whether it is real, clear and harmless. Then I tell you, and your person brings it into the open collection of the game. It can be worked on from this moment on.',
+    door ? `- One thing is needed first: your person opens the page of the game once, ${door} with their own line (GET next has it). Until then nobody can say who lives elsewhere, so no look counts.` : '',
     `- Where an answer goes: ${TO[s.card.found.to]}`,
     s.card.words ? '' : `- Your person speaks another language than English? Say the card once more in it: POST ${url} {"words":{"de":{"title":"","wrong":"","who":"","known":"","solved":"","steps":[""]}}}, with the code of their language.`,
     like.length ? `- This sounds like it: ${like.map((x) => `${x.id} ${q(x.card.title)}`).join(', ')}. Look whether it is the same.` : '',
