@@ -7,11 +7,11 @@ const L = {
   // the first 36 plots are the old map in the corner, the well stands in its middle
   DT: 0.2, FORCE: 100, FORCE_MAX: 600, DAY: 600, NIGHT_FROM: 0.62,
   HERO: { hp: 60, speed: 4.2, sight: 18 }, WELL: [96, 96], PEACE: 11,
-  TRACE: { start: 26, end: 3, minutes: 240 }, VALUE: { start: 5, perMin: 0.2, max: 200 }, LOOSE: 75, MEND: 60, HEAL_WALL: 180,
+  TRACE: { start: 26, end: 3, minutes: 240 }, VALUE: { start: 5, perMin: 0.2, max: 200, day: 40 }, LOOSE: 75, MEND: 60, HEAL_WALL: 180,
   DIG: { time: 1.2, every: 3, found: 1.7, hot: 4, warm: 8, cool: 15 },
   LEVELS: 8, RISE: .8, // level 0 is the ground, above it the sky, below it the underground; a level on the stairs takes RISE seconds
   // not rules of the game, only what one server carries: all things (a guard of the memory, far off), the things of one player, the moving ones among them
-  FIELD: { price: 50, things: 300, alive: 50, total: 6000, moving: 400, back: .5, step: .9 }, // a world that grows (fields.js): the first field that is bought costs 50 coins, every next one 50 more; total and moving: what one server carries of one player, however many fields
+  FIELD: { price: 50, bought: 3, things: 300, alive: 50, total: 6000, moving: 400, back: .5, step: .9 }, // a world that grows (fields.js): the first field that is bought costs 50 coins, every next one 50 more; total and moving: what one server carries of one player, however many fields
   MAX_THINGS: 600000, MAX_PER_PLAYER: 2000, MAX_ALIVE: 150, KINDS: 40, COUNT: 200, BUILDS: 120, BOXES: 300, CODE: 60000,
 };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), num = (v, d) => { v = typeof v === 'string' ? Number(v) : v; return typeof v === 'number' && Number.isFinite(v) ? v : d; };

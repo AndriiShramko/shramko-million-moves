@@ -255,7 +255,11 @@ class World {
   // back into a hiding place from before (acts.js, place), into the thing u or into the ground. false: it can not lie there any more
   rehide(p, o, u) { const T = p.treasure; if (u ? u.p !== p.id && !u.T.keeps : !this.free(o.x, o.z, o.lv)) return false; T.state = 'hidden'; T.x = u ? u.x : o.x; T.z = u ? u.z : o.z; T.lv = u ? u.lv : o.lv; T.in = u ? u.id : 0; T.hand = 0; T.since = o.since; T.value = o.value; if (o.nu) T.nu = 1; else delete T.nu; T.off = o.off || [0, 0]; this.post(p); return true; }
   circle(p) { const T = p.treasure, r = this.trace(T), q = this.where(T); return { p: p.id, what: T.name, who: p.name, x: f1(q[0] + T.off[0] * r), z: f1(q[1] + T.off[1] * r), r: f1(r), level: q[2], worth: this.worth(T) }; }
-  cash(p) { const T = p.treasure; if (!T || T.state !== 'hidden') return { error: 'Your treasure is not hidden now, there is nothing to dig up.' }; const v = this.grown(T); p.coins += v; p.kept++; this.safe(p); T.value = 0; this.news('cash', { p: p.id, who: p.name, what: T.name, coins: v }); return { ok: true, got: v, coins: p.coins }; }
+  // What an owner digs up brings a few coins a day: a treasure pays for danger, not for time. The rest stays in it. A treasure from before the mark nu pays once what was shown
+  cash(p) {
+    const T = p.treasure; if (!T || T.state !== 'hidden') return { error: 'Your treasure is not hidden now, there is nothing to dig up.' }; const g = this.grown(T), day = Math.floor(this.now() / 864e5), d = p.dug && p.dug.day === day ? p.dug : (p.dug = { day, n: 0 }), v = T.nu ? Math.min(g, Math.max(0, L.VALUE.day - d.n)) : g, left = g - v; d.n += v;
+    p.coins += v; p.kept++; this.safe(p); T.value = left; this.news('cash', { p: p.id, who: p.name, what: T.name, coins: v }); return { ok: true, got: v, left, coins: p.coins };
+  }
   safe(p) { const T = p.treasure; T.state = 'safe'; T.in = 0; T.hand = 0; T.lv = 0; [T.x, T.z] = this.home(p); this.post(p); }
   open(p, x, z, lv) { const T = p.treasure; T.value = this.worth(T); T.x = x; T.z = z; T.lv = lv && this.realAt(ci(x, z, lv)) ? lv : 0; T.in = 0; T.hand = 0; T.state = 'ground'; T.loose = this.t + L.LOOSE; this.post(p); }
   surface(p, why) { const q = this.where(p.treasure); this.open(p, q[0], q[1], q[2]); this.news('open', { p: p.id, who: p.name, what: p.treasure.name, x: f1(q[0]), z: f1(q[1]) }); this.inbox(p, 'open', { what: p.treasure.name, why, x: Math.round(q[0]), z: Math.round(q[1]) }); }
@@ -275,7 +279,9 @@ class World {
   }
   arrive(u) {
     const me = this.players.get(u.p), own = this.players.get(u.loot); u.carry = 0; u.loot = ''; if (!own) return; const T = own.treasure, v = Math.max(1, Math.round(T.value)); this.safe(own); T.value = 0;
-    if (own.id === me.id) { if (this.luck) this.luck(own, null); this.news('saved', { p: me.id, who: me.name, what: T.name }); return; } if (this.luck) this.luck(own, me, v, true); me.coins += v; me.found++;
+    if (own.id === me.id) { if (this.luck) this.luck(own, null); this.news('saved', { p: me.id, who: me.name, what: T.name }); return; }
+    // somebody of the same house: it comes home with all that it is worth, and nobody gets coins
+    if (this.house && this.house(own.id, me.id)) { T.value = v; if (this.luck) this.luck(own, null); this.news('saved', { p: me.id, who: me.name, what: T.name }); return; } if (this.luck) this.luck(own, me, v, true); me.coins += v; me.found++;
     this.news('won', { p: me.id, who: me.name, by: u.T.name, hero: !!u.hero, owner: own.name, what: T.name, coins: v }); this.inbox(me, 'won', { what: T.name, owner: own.name, coins: v }); this.inbox(own, 'lost', { what: T.name, who: me.name, coins: v });
   }
 

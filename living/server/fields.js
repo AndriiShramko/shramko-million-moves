@@ -38,17 +38,20 @@ const Fields = {
 
   // ---------- what a field is and costs ----------
   bought(p) { return (p.fields || []).filter((f) => !f.gift).length; },
-  price(p) { return F.price * (this.bought(p) + 1); },
+  // coins bring a few fields and no more: 0 when they have them all
+  price(p) { const n = this.bought(p); return n < F.bought ? F.price * (n + 1) : 0; },
   // what the server carries of one player: more with every field
   bounds(p) { const n = (p.fields || []).length; return { things: Math.min(F.total, L.MAX_PER_PLAYER + n * F.things), alive: Math.min(F.moving, L.MAX_ALIVE + n * F.alive) }; },
   // where the next field lies: side by side with the land the player has, the one nearest to the home; only when no such plot is free, the nearest free one.
   // way ([0, -1] is the north): only on that side. The middle of the old village is for the villagers. -1: there is none
   beside(p, way) {
-    const own = this.lands(p), h = this.home(p), open = (x, z) => { if (x < 0 || z < 0 || x >= SIDE || z >= SIDE || (x >= 2 && x <= 3 && z >= 2 && z <= 3)) return false; const q = this.regs.get(z * SIDE + x); return !(q && q.owner); };
+    const own = this.lands(p), h = this.home(p), open = (x, z) => { if (x < 0 || z < 0 || x >= SIDE || z >= SIDE || (x >= 2 && x <= 3 && z >= 2 && z <= 3)) return false; const q = this.regs.get(z * SIDE + x); return !(q && q.owner) && !this.last(p, x, z); };
     let best = -1, bd = 1e9; const see = (x, z) => { if (!open(x, z)) return; const d = Math.hypot(x * L.PLOT + 16 - h[0], z * L.PLOT + 16 - h[1]), n = plotNo(x, z); if (d < bd || (d === bd && n < best)) { bd = d; best = n; } };
     for (const r of own) for (const [a, b] of way ? [way] : D4) see(r.px + a, r.pz + b); if (best >= 0 || way) return best;
     for (let k = 1; k < SIDE && best < 0; k++) for (const r of own) for (let a = -k; a <= k; a++) for (const [x, z] of [[r.px + a, r.pz - k], [r.px + a, r.pz + k], [r.px - k, r.pz + a], [r.px + k, r.pz + a]]) see(x, z); return best;
   },
+  // Is this the last free plot beside the home of somebody else who has no field yet? It is kept for them: nobody is shut in by a big land
+  last(p, x, z) { return D4.some(([a, b]) => { const r = this.regs.get((z + b) * SIDE + x + a), e = r && r.owner && !r.fd && r.owner !== p.id ? this.players.get(r.owner) : null; return !!e && !e.npc && !e.guest && !(e.fields && e.fields.length) && !D4.some(([c, d]) => { const i = r.px + c, j = r.pz + d, q = this.regs.get(j * SIDE + i); return (i !== x || j !== z) && i >= 0 && j >= 0 && i < SIDE && j < SIDE && !(i >= 2 && i <= 3 && j >= 2 && j <= 3) && !(q && q.owner); }); }); },
   // does this plot share a side with other land of its owner
   joins(p, f) { const [i, j] = plotXY(f.plot); return this.lands(p).some((r) => Math.abs(r.px - i) + Math.abs(r.pz - j) === 1); },
   sides(p) { return Object.keys(WAYS).filter((k) => this.beside(p, WAYS[k]) >= 0); },
@@ -72,12 +75,16 @@ const Fields = {
   },
   // the plots around are drawn anew: their edge has changed
   fringe(r) { for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const q = this.regs.get((r.pz + b) * SIDE + r.px + a); if (q && q !== r && q.owner) this.stir(q, true); } },
-  // o: {paid} coins, or {gift: 1}, or a field that comes back {id, no, plot, ...}. The coins are the business of who calls
+  // o: {paid} coins, or {gift: 1}, or {work: the work that it is for}, or a field that comes back {id, no, plot, ...}. The coins are the business of who calls. An older server
+  // reads a field for work as a gift
   grow(p, o = {}) {
-    if (!p || p.guest || p.npc || p.plot < 0) return null; const l = p.fields || (p.fields = []), had = l.map((f) => f.no); let no = 2; while (had.includes(no)) no++; if (o.id && this.acres.has(o.id)) return null;
-    const f = { id: o.id || 'p' + this.nid++, no: o.no && !had.includes(o.no) ? o.no : no, plot: Number.isInteger(o.plot) ? o.plot : this.beside(p, o.way), paid: o.paid || 0, gift: o.gift ? 1 : undefined, at: o.at || this.now() }; if (f.plot < 0) return null;
+    if (!p || p.guest || p.npc || p.plot < 0) return null; const l = p.fields || (p.fields = []), had = l.map((f) => f.no); let no = 2; while (had.includes(no)) no++; if ((o.id && this.acres.has(o.id)) || (!o.gift && !o.work && this.bought(p) >= F.bought)) return null;
+    const f = { id: o.id || 'p' + this.nid++, no: o.no && !had.includes(o.no) ? o.no : no, plot: Number.isInteger(o.plot) ? o.plot : this.beside(p, o.way), paid: o.paid || 0, gift: o.gift || o.work ? 1 : undefined, work: o.work || undefined, at: o.at || this.now() }; if (f.plot < 0) return null;
     l.push(f); l.sort((a, b) => a.no - b.no); if (!this.till(p, f)) { p.fields = l.filter((e) => e !== f); return null; } this.touch(p); return f;
   },
+  // An undo gives back a field that was given up, and the coins of it (due, below zero) go again. Coins that are spent already lower the price that it counts for, so
+  // that going to and fro makes no coins. A field that nobody may have any more does not come
+  regrow(p, row, due) { const f = this.grow(p, Object.assign({}, row)); if (!f) return null; const was = p.coins; p.coins = Math.max(0, was + due); if (due < 0) f.paid = Math.max(0, f.paid - Math.ceil((p.coins - was - due) / F.back)); return f; },
   // nothing stands there: no move of anybody. Things that only walk through do not count
   empty(f) { const r = this.regs.get(key(f.plot)); return !r || !(r.moves.length || (r.over && r.over.size)); },
   // the names of what stands there
@@ -95,6 +102,7 @@ const Fields = {
 };
 
 // What a player hears about their land, and the two things they can do: take one more field, and give an empty one back (server.js, GET field)
+const MORE = `Coins bring ${F.bought} fields, and they have them. More land comes from real problems.`;
 class Ground {
   // o: {W(), base, acts(), mark(p), limit, best(p): the best checked answer of this player to a problem}
   constructor(o) { Object.assign(this, o); }
@@ -111,17 +119,17 @@ class Ground {
   page(p, key) {
     const W = this.W(), c = this.count(p), h = W.home(p), at = `${this.base}/w/${key}`, F = L.FIELD;
     return `# The land of your person. For you, the AI: say it in a sentence or two, never read it out.
-Home (1): middle ${h.join(',')}.${(p.fields || []).map((f) => { const m = W.mid(p, f.id), l = W.stands(f), d = [m[0] - h[0], m[1] - h[1]]; return `\nField ${f.no}: middle ${m.join(',')} (${d.join(',')} counted from the middle of the home${W.joins(p, f) ? '' : ', it lies apart'}), ${l.length ? l.slice(0, 6).map((e) => JSON.stringify(e)).join(', ') : 'empty'}${f.gift ? ', a gift for a real step' : `, ${f.paid} coins`}.`; }).join('')}
+Home (1): middle ${h.join(',')}.${(p.fields || []).map((f) => { const m = W.mid(p, f.id), l = W.stands(f), d = [m[0] - h[0], m[1] - h[1]]; return `\nField ${f.no}: middle ${m.join(',')} (${d.join(',')} counted from the middle of the home${W.joins(p, f) ? '' : ', it lies apart'}), ${l.length ? l.slice(0, 6).map((e) => JSON.stringify(e)).join(', ') : 'empty'}${f.work ? ', from work on a real problem' : f.gift ? ', a gift for a real step' : `, ${f.paid} coins`}.`; }).join('')}
 A field is a whole new plot, 29 by 29 steps to build on, with all its levels above and below, and room for ${F.things} more things, ${F.alive} of them moving. FIELDS SIDE BY SIDE ARE ONE GROUND: one move may go over the border and stand on the road between them, positions simply go on (a field to the east is x 18 to 46, the road between is 15 to 17). So a big thing is one move over two, four or ten fields. Strong walls, water and things with strength leave the middle of such a road open, so that everybody can walk through.
 Now the server carries ${c.room.things} things of theirs (they have ${c.things}), ${c.room.alive} that move (${c.alive}). At most ${F.total} for one person, however many fields: that is what one server carries. The same laws hold on all of their land.
-${c.next ? `THE NEXT FIELD COSTS ${c.next} COINS, they have ${c.coins}. ${c.coins >= c.next ? `It is their coins: ask, and after a yes POST ${at}/field/buy (no body). It lies side by side with their land where a plot is free (free now: ${W.sides(p).join(', ') || 'none, the next one lies apart'}); a side they name: ${at}/field/buy/north.` : this.ways(p)}` : ''}${c.gift ? `\nTHE FIRST FIELD IS A GIFT for the first real step: an answer to a real problem that is at least ${F.step * 100} percent as good as the best one known, checked by the game itself. GET ${at}/task` : ''}
+${c.next ? `THE NEXT FIELD COSTS ${c.next} COINS, they have ${c.coins}. ${c.coins >= c.next ? `It is their coins: ask, and after a yes POST ${at}/field/buy (no body). It lies side by side with their land where a plot is free (free now: ${W.sides(p).join(', ') || 'none, the next one lies apart'}); a side they name: ${at}/field/buy/north.` : this.ways(p)} Coins bring ${F.bought} fields at most.` : MORE}${c.gift ? `\nTHE FIRST FIELD IS A GIFT for the first real step: an answer to a real problem that is at least ${F.step * 100} percent as good as the best one known, checked by the game itself. GET ${at}/task` : ''}
 Build there: POST ${at}/make?field=2. Move a thing there: send its move again with ?replace=ID&field=2. Go there: do [{"field":2}]. A picture: photo?field=2. Building at home stays free, whatever its size: nobody has to have a field.
 Give one back, only when nothing stands on it: POST ${at}/field/2/back, ${F.back * 100} percent of its price comes back, a gift brings no coins. Ask first.`;
   }
   order(p, key, act, no, by) {
     const W = this.W(), a = String(act || '').toLowerCase(); if (!act) return this.page(p, key); if (!this.limit('field', p.id, 40, 86400)) return 'NOT DONE. Forty changes of the land a day are enough. Tomorrow again.';
     if (a === 'buy') {
-      const cost = W.price(p), side = String(no === undefined || no === null ? '' : no).toLowerCase().trim(), way = WAYS[side]; if (side && !way) return 'NOT DONE. A side is north, east, south or west (north is where z gets smaller). Without a side the nearest free plot beside their land is taken.'; if (p.coins < cost) return `NOT DONE. The next field costs ${cost} coins, your person has ${p.coins}. ${this.ways(p)}`;
+      const cost = W.price(p), side = String(no === undefined || no === null ? '' : no).toLowerCase().trim(), way = WAYS[side]; if (!cost) return `NOT DONE, and no coins were taken. ${MORE} GET ${this.base}/w/${key}/task`; if (side && !way) return 'NOT DONE. A side is north, east, south or west (north is where z gets smaller). Without a side the nearest free plot beside their land is taken.'; if (p.coins < cost) return `NOT DONE. The next field costs ${cost} coins, your person has ${p.coins}. ${this.ways(p)}`;
       const f = W.grow(p, { paid: cost, way }); if (!f) return way ? `NOT DONE, and no coins were taken. In the ${side} of their land there is no free plot. Free beside it: ${W.sides(p).join(', ') || 'none; without a side they get the nearest free plot'}.` : 'NOT DONE. There is no free land left near this world.'; p.coins -= cost; this.acts().land(p, by, f, 1, -cost); this.mark(p); return `DONE. ${this.told(p, f, true)} It took ${cost} coins, ${p.coins} are left.`;
     }
     if (a === 'back') {

@@ -94,7 +94,7 @@ class Acts {
   }
   // f digs it out
   dug(p, by, f) { if (!p.treasure) return f(); const was = this.place(p), r = f(); if (!r.error) this.E.bin.act(p.id, { by, why: 'dug', name: p.treasure.name, coins: r.got, was }); return r; }
-  land(p, by, f, now, coins, u) { this.E.bin.act(p.id, Object.assign({ by, why: 'field', name: String(f.no), f: { id: f.id, no: f.no, plot: f.plot, paid: f.paid, gift: f.gift, at: f.at }, now, coins }, u)); }
+  land(p, by, f, now, coins, u) { this.E.bin.act(p.id, Object.assign({ by, why: 'field', name: String(f.no), f: { id: f.id, no: f.no, plot: f.plot, paid: f.paid, gift: f.gift, work: f.work, at: f.at }, now, coins }, u)); }
   // somebody has the treasure of p in the hands, or brought it home (home: the coins are theirs); nobody: it is home again
   luck(p, who, coins, home) { const a = this.last(p, 'hid'); if (!a) return; if (who && who.id !== p.id) a.found = { who: who.id, name: who.name, coins, home: home ? 1 : undefined }; else if (a.found && !a.found.home) delete a.found; else return; this.E.bin.keepAct(p.id, a); }
   // f gives the person another look. Only the last looks are kept: a hand that changes it again and again loses its own middle ones first
@@ -170,7 +170,7 @@ class Acts {
     if (a.hid) { const T = p.treasure, was = this.place(p), o = a.hid; if (o.look !== undefined) { was.look = T.look || null; if (o.look) T.look = o.look; else delete T.look; } const had = p.coins; p.coins = Math.max(0, had - a.due); bin.act(p.id, Object.assign({ by: me, why: 'hid', name: o.name, was, coins: p.coins - had || undefined, home: o.s === 'hidden' ? undefined : 1 }, u)); W.safe(p); T.name = o.name; T.value = o.s === 'hidden' ? Math.max(0, o.worth - (o.nu ? L.VALUE.start : 0)) : o.value; W.marked.add(p.id); }
     if (a.look !== undefined) this.wore(p, me, () => W.dress(p, a.look), u);
     // a field that comes back is there before the things are built on it again; one that goes, goes after them
-    for (const x of a.plots) if (x.to || !x.had) { const f = x.to && !x.had ? W.grow(p, Object.assign({}, x.f)) : null; if (x.to && !x.had && !f) continue; const was = p.coins; p.coins = Math.max(0, was + x.coins); this.land(p, me, f || x.f, x.to, p.coins - was, u); W.marked.add(p.id); }
+    for (const x of a.plots) if (x.to || !x.had) { const was = p.coins, f = x.to && !x.had ? W.regrow(p, x.f, x.coins) : null; if (x.to && !x.had && !f) continue; if (!f) p.coins = Math.max(0, was + x.coins); this.land(p, me, f || x.f, x.to, p.coins - was, u); W.marked.add(p.id); }
     for (const x of a.letters) { const e = W.players.get(x.who), i = e.inbox.findIndex((y) => y.act === x.n); if (i < 0) continue; if ((e.read || 0) > i) e.read--; e.inbox.splice(i, 1); W.marked.add(e.id); if (x.type === 'sorry' && p.sorry) delete p.sorry[e.id]; x.off = u.b; bin.keepAct(p.id, x); }
     for (const x of a.notes) { this.E.withdraw(p, x); x.off = u.b; bin.keepAct(p.id, x); }
     for (const on of [false, true]) {
