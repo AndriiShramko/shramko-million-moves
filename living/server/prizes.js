@@ -37,7 +37,7 @@ const portions = (l, n) => {
 // a problem of a player that many have solved together. l: [[player, different steps, 1 when their result solved it]]: that one gets half, rounded up, and all when nobody else helped
 const shares = (l, n) => { const first = l.find((e) => e[2]), rest = l.filter((e) => !e[2]), half = !first ? 0 : rest.length ? Math.ceil(n / 2) : n, m = portions(rest, n - half); return first ? new Map([[first[0], half], ...m]) : m; };
 
-// has this person ever opened the page of the game themself (fame.js, same)? Whose chat alone was here has no house: nobody can say who lives with whom
+// has this person ever opened the page of the game themself (fame.js, same)? Whose chat alone was here has no house here, so nobody can say who lives with whom
 const housed = (p) => !!(p && (p.opened || p.clicked));
 
 class Prizes {
