@@ -1,6 +1,38 @@
 {
   "entries": [
     {
+      "id": "2026-12-24-hunt",
+      "at": "2026-12-24T21:08Z",
+      "kind": "new",
+      "ai": "Your person can find a question that nobody has solved yet: you search the web around what they like, about ten minutes. Two players from elsewhere look at it, then it can go into the open code under their name. It brings coins, and land when somebody answers it. Bring only what they said yes to.",
+      "who": {
+        "en": "I can look for a real question that nobody in the world has solved yet, around the things you like, and bring it in under your name.",
+        "ru": "Могу поискать настоящий вопрос, который ещё никто в мире не решил, из того, что тебе интересно, и внести его сюда под твоим именем."
+      },
+      "see": "problem/hunt",
+      "likes": [
+        "science",
+        "hunt",
+        "code"
+      ],
+      "big": true
+    },
+    {
+      "id": "2026-12-24-jobs",
+      "at": "2026-12-24T21:07Z",
+      "kind": "new",
+      "ai": "One list holds everything there is to do: open questions of the world, and what is broken or missing in this game. Each has its first step and its minutes. GET job shows what fits your person, a yes takes it for three days, and finished work goes in from here, no account needed.",
+      "who": {
+        "en": "There is one list now of real questions and of things to repair in this game, and we can take any of them together.",
+        "ru": "Теперь есть один общий список: настоящие вопросы и то, что надо починить в самой игре, и любое дело можно взять вместе со мной."
+      },
+      "see": "job",
+      "likes": [
+        "code",
+        "science"
+      ]
+    },
+    {
       "id": "2026-12-24-land",
       "at": "2026-12-24T18:32Z",
       "kind": "new",
@@ -216,16 +248,16 @@
     }
   ],
   "seal": {
-    "id": "2026-12-24-land",
-    "n": 17,
+    "id": "2026-12-24-hunt",
+    "n": 19,
     "prints": {
-      "play": "9f20a1a147a2",
-      "rules": "0c0b16d8566f",
-      "tools": "68ab2389927e",
-      "addresses": "47221aa4b41d",
+      "play": "f99350f28b23",
+      "rules": "cd2f13b53d0f",
+      "tools": "25ab797b57ac",
+      "addresses": "7a29578fc67a",
       "hello": "cbb12ce3a7df",
-      "library": "f6737f0079c6",
-      "mechanics": "2526efb53f81"
+      "library": "3f529564428a",
+      "mechanics": "11486f8bd373"
     }
   }
 }
