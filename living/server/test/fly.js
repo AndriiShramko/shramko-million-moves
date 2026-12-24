@@ -137,7 +137,7 @@ async function server(test, req) {
     const go = (await req('/api/world/fly', { go: 1, d: 'whoop' })).j; assert(go.k && go.id && /^[a-z0-9]{8}$/.test(go.g), JSON.stringify(go)); const l = (await req('/api/world/fly?x=96&z=96')).j, t = l.tracks.find((e) => e.name === 'Ring'); assert(t && t.gates === 4, JSON.stringify(l).slice(0, 400));
     const r = (await req('/api/world/fly', { k: go.k, p: [[1000, t.x, t.y, t.z + 4, 1]], q: [1, 0, 0, 0], v: [0, 0, 0], d: 'whoop', a: 1 })).j; assert(Array.isArray(r.o) && Array.isArray(r.c) && r.c.length > 0, JSON.stringify(r).slice(0, 300)); const live = (await req(`/api/world/live?x=${t.x}&z=${t.z}&r=40`)).j; assert(live.fly && live.fly.some((e) => e[0] === go.id), 'who looks at the world does not see the drone');
     assert.equal((await req('/api/world/fly', { k: go.k, bye: 1 })).j.ok, true); assert.equal((await req('/api/world/fly', { k: go.k, p: [] })).j.error, 'gone'); assert(!JSON.stringify(l).includes(k), 'the key of a player in a list');
-    for (const f of ['fly.js', 'radio.js', 'radio-dji.js', 'kept.js', 'goggles.js', 'goggles.css', 'sticks-menu.js', 'pilot.js', 'settings.js', 'solid.js', 'gsfpv.js', 'fly.css']) assert.equal((await req('/world/' + f)).s, 200, f + ' is not served');
+    for (const f of ['fly.js', 'radio.js', 'radio-dji.js', 'kept.js', 'horizon.js', 'goggles.js', 'goggles.css', 'sticks-menu.js', 'pilot.js', 'settings.js', 'solid.js', 'gsfpv.js', 'fly.css']) assert.equal((await req('/world/' + f)).s, 200, f + ' is not served');
   });
 }
 module.exports = { pure, server };

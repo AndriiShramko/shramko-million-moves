@@ -32,5 +32,5 @@ What the button does:
 1. It opens the address in Chrome or Edge, in a new window over the whole screen that the goggles show (`--new-window --start-fullscreen`; not tried yet together with a browser that is already open). Without that the page asks for the whole screen at the first key, because a browser allows it only then.
 2. The page says one thing in big letters: move a stick. A radio that was here before flies at once. A new gamepad or a radio that the browser shows as one goes through the setup with the sticks alone.
 3. A radio that only answers over USB needs one press the first time: Enter opens the list of the browser, D does it for a DJI RC 2. After that it comes by itself. Without a radio Space flies with the keys.
-4. In the flight nothing lies over the picture but one line of help and the speed. With the motors off, yaw left and pitch forward open the menu, as in Betaflight; pitch moves, roll right is yes, roll left is back.
-5. After the first landing one sentence says that one's own AI can build a track here. `from=goggles` is only counted: one number, nothing about the person.
+4. In the flight nothing lies over the picture but a line of help and the speed. With the motors off a line says how the menu opens: yaw left and pitch forward, as in Betaflight. In the menu pitch moves, roll right is yes, roll left is back.
+5. After the flight a window offers to fly again, by the sticks too, and one sentence says that one's own AI can build a track here. `from=goggles` is only counted: one number, nothing about the person.

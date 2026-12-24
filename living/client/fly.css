@@ -53,3 +53,5 @@ body:has(#hangar:not([hidden])) :is(#hint, #en-bar, #en-mine) { visibility: hidd
 /* a setting that does nothing with the present way of steering says so; the mark in the middle is seen over snow and over sky */
 #fl-set .fs-idle { display: inline-block; font-size: 13px; font-weight: 600; color: #6b4fb3; background: #efeafa; border-radius: 8px; padding: 1px 8px; } #fl-set .fs-idle[hidden] { display: none; }
 #fl-dot { filter: drop-shadow(0 0 1px #000c) drop-shadow(0 0 2px #0009); }
+/* the numbers of the flight do not lie over the window of the pause */
+body.flying:has(#hangar:not([hidden])) #fly-ui { visibility: hidden; }
