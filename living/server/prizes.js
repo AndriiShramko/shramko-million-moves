@@ -55,11 +55,13 @@ class Prizes {
   // ---------- better than all known ones ----------
   // r: what tasks.solve gave, for a record or a candidate. What the chat says about the prize, exactly
   saw(p, r) {
-    const z = prizeOf(this.TASKS[r.id], r.size), W = this.W(); if (!z || !(r.record || r.candidate) || !this.person(p)) return ''; const k = r.key || r.id + r.size, w = this.won(p), had = w[k];
-    if (!had && [...W.players.values()].some((q) => q.id !== p.id && q.won && q.won[k] && this.near(q.id, p.id))) return '\nThe land for this one belongs to somebody of the same house, who was first. Say it kindly; the answer counts all the same.';
-    const e = had || (w[k] = { c: z.c, n: 0, got: 0, at: W.now(), seen: this.mark1(p.id + '/' + k) }); e.wait = 1; e.last = W.now(); e.score = r.score; if (had && had.ok === 'pay') { this.mark(p); this.list(); return '\nThey have the land for this one already: a still better answer counts and keeps their name on top, and it brings no second land.'; }
+    const z = prizeOf(this.TASKS[r.id], r.size), W = this.W(); if (!z || !(r.record || r.hair || r.candidate) || !this.person(p)) return ''; const k = r.key || r.id + r.size, w = this.won(p), had = w[k];
+    // a house has one of them for each size, unless a keeper has said no to the first one; the field at once comes once for a house, whatever a keeper says
+    const kin = [...W.players.values()].filter((q) => q.id !== p.id && q.won && q.won[k] && this.near(q.id, p.id)); if (!had && kin.some((q) => q.won[k].ok !== 'no')) return '\nThe land for this one belongs to somebody of the same house, who was first. Say it kindly; the answer counts all the same.';
+    const e = had || (w[k] = { c: z.c, n: 0, got: 0, at: W.now(), seen: this.mark1(p.id + '/' + k) }); e.wait = 1; e.last = W.now(); e.score = r.score; e.hair = r.hair ? 1 : undefined; if (had && had.ok === 'pay') { this.mark(p); this.list(); return '\nThey have the land for this one already: a still better answer counts and keeps their name on top, and it brings no second land.'; }
     // one field at once, but only one that no keeper has looked at yet: else ten records that are none would be ten fields
-    const open = Object.values(w).some((x) => x !== e && x.early && x.ok !== 'pay'), early = r.record && !open && !e.early; if (early) { e.early = 1; e.n = Math.max(e.n, R.early); } const l = this.give(p); this.mark(p); this.list();
+    const open = Object.values(w).some((x) => x !== e && x.early && x.ok !== 'pay'), early = r.record && !r.past && !open && !e.early && !kin.some((q) => q.won[k].early); if (early) { e.early = 1; e.n = Math.max(e.n, R.early); } const l = this.give(p); this.mark(p); this.list();
+    if (r.hair) return `\nTELL THEM EXACTLY THIS: it is better by a hair, and a keeper of the game looks whether that is more than rounding. When it is, and it is nowhere published, their world gets ${some(z.n, 'field')} for it. Promise no day. Until then others see how good it is, never the answer itself.`;
     return `\nTELL THEM EXACTLY THIS, with joy: ${r.candidate ? 'it reads like German, and nobody has read this message before.' : 'by the arithmetic of the game it is better than all known answers.'} ${l.length ? 'One field is theirs at once. ' : ''}Now a keeper of the game looks: is it right by a second program, and is it nowhere published? When that holds, their world gets ${some(z.n, 'field')}${l.length ? ' in all' : ''} for it. Promise no day. Until then others see how good it is, never the answer itself.${l.length ? ' ' + this.heard(p, l, true) : ''}`;
   }
   mark1(k) { return JSON.stringify((this.kept || {})[k] || null); }
@@ -74,7 +76,7 @@ class Prizes {
       const [pid, k] = [key.slice(0, key.indexOf('/')), key.slice(key.indexOf('/') + 1)], p = this.W().players.get(pid), e = p && p.won && Object.prototype.hasOwnProperty.call(p.won, k) ? p.won[k] : null, s = JSON.stringify(o); if (!e || !e.c || e.seen === s || !o || !['pay', 'no'].includes(o.do)) continue;
       const [id, size] = this.split(k); if (!id) continue; const T = this.TASKS[id], what = `${T.title} (${size})`, why = text(o.why, 200); e.seen = s; delete e.wait; n++;
       if (o.do === 'pay') { const c = [1, 2, 3].includes(o.class) ? o.class : e.c, was = e.ok === 'pay' ? e.n : -1; e.ok = 'pay'; e.c = Math.max(e.c && e.paid ? e.c : 0, c); e.paid = 1; e.n = Math.max(e.n, LAND[e.c]); e.why = why; const l = this.give(p); if (l.length || was < 0) this.W().inbox(p, 'prize', { what, task: id, n: l.length, all: e.n, why }); if (e.c === 3 && this.build) this.stone(p, k, e, what); }
-      else { if (e.ok !== 'pay') e.ok = 'no'; e.why = why; this.W().inbox(p, 'prizeno', { what, task: id, why }); }
+      else { if (e.ok !== 'pay') { e.ok = 'no'; if (this.tasks().refuse) this.tasks().refuse(k, p.id, e.score); if (this.keep) this.keep(); } e.why = why; this.W().inbox(p, 'prizeno', { what, task: id, why }); }
       const b = this.tasks().best[k], by = b && this.W().players.get(b.p); if (b && !(by && by.won && by.won[k] && by.won[k].wait)) this.tasks().lift(k); if (this.finds()) for (const q of this.W().players.values()) if (!(q.won && q.won[k] && q.won[k].wait)) this.finds().free(q, id, size); this.mark(p);
     } if (n) this.list(); return n;
   }
@@ -85,7 +87,7 @@ class Prizes {
   // at the start of the server: the stones of the village are built anew, like everything of the villagers
   stones() { if (this.build) for (const p of this.W().players.values()) for (const [k, e] of Object.entries(p.won || {})) if (e.c === 3 && e.ok === 'pay') { const [id, size] = this.split(k); if (id) this.stone(p, k, e, `${this.TASKS[id].title} (${size})`); } }
   // who waits for a keeper, the oldest first
-  waiting() { const out = []; for (const p of this.W().players.values()) for (const [k, e] of Object.entries(p.won || {})) if (e.wait) out.push({ key: `${p.id}/${k}`, who: p.name, class: e.c, score: e.score, since: new Date(e.last || e.at).toISOString() }); return out.sort((a, b) => (a.since < b.since ? -1 : 1)); }
+  waiting() { const out = []; for (const p of this.W().players.values()) for (const [k, e] of Object.entries(p.won || {})) if (e.wait) out.push({ key: `${p.id}/${k}`, who: p.name, class: e.c, score: e.score, hair: e.hair, since: new Date(e.last || e.at).toISOString() }); return out.sort((a, b) => (a.since < b.since ? -1 : 1)); }
   list() { const l = [...this.waiting(), ...this.open()], s = JSON.stringify(l, null, 1); if (s === this.said) return; const more = l.some((e) => !this.told1.has(e.key)); this.said = s; this.told1 = new Set(l.map((e) => e.key)); if (more) console.log('PRIZE WAITS FOR A KEEPER', l.map((e) => e.key).join(', ')); if (this.dir) try { fs.writeFileSync(path.join(this.dir, 'prizes-waiting.json'), s + '\n'); } catch (e) { console.log('prizes-waiting', e.message); } }
   // ---------- a problem of a player that a keeper called middle or big ----------
   size(r) { const K = (this.P() && this.P().keep[r.id]) || {}; return Object.prototype.hasOwnProperty.call(TEAM, K.class) ? TEAM[K.class] : 0; }

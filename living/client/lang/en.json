@@ -567,7 +567,7 @@
  "mine_fixed_by": "Repaired, thanks to your note: {what}. {who} did it. Have a look: is it good now?",
  "mine_prize": {"one": "A keeper of the game has looked at {what}: it holds. Your world got {n} more field. {why}", "other": "A keeper of the game has looked at {what}: it holds. Your world got {n} more fields. {why}"},
  "mine_prizenot": "A keeper of the game has looked at the work for {what}: no land comes for this one. What you found out stays there and counts. {why}",
- "mine_prizeno": "A keeper of the game has looked at {what}: your answer stays the best one here, but it brings no more land. {why}",
+ "mine_prizeno": "A keeper of the game has looked at {what}: your answer counts here like any other, but it brings no more land. {why}",
  "mine_beaten": "{who} has a better answer than yours now: {what}",
  "doneWhat": "The record is the best answer that anybody on Earth knows. It is rarely beaten.",
  "doneNoCoins": "Coins begin at {n} % of the record.",

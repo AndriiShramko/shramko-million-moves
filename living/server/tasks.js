@@ -267,9 +267,10 @@ const digits = (v) => ((/\.(\d+)$/.exec(String(v)) || [])[1] || '').length, HAIR
 const paid = (share) => STEPS.reduce((n, [s, c]) => n + (share >= s ? c : 0), 0);
 class Tasks {
   // lost: whose first place somebody took, got: the coins of each task, open: candidates that a person still reads,
-  // sent: the marks of the last answers to each size and who sent them; led: what a first place has paid already (1 the coins for passing somebody, 2 those for a record); home(a, b), given by the server: do two players live in one house
-  constructor(saved) { for (const k of ['best', 'mine', 'tried', 'lost', 'got', 'open', 'sent', 'led']) this[k] = (saved && saved[k]) || {}; }
-  data() { const o = {}; for (const k of ['best', 'mine', 'tried', 'lost', 'got', 'open', 'sent', 'led']) o[k] = this[k]; return o; }
+  // sent: the marks of the last answers to each size and who sent them; led: what a first place has paid already (1 the coins for passing somebody, 2 those for a record);
+  // over: for each size the answers above the table, { player: { s: the score that waits or was paid, no: the best one that a keeper has refused } }; home(a, b), given by the server: do two players live in one house
+  constructor(saved) { for (const k of ['best', 'mine', 'tried', 'lost', 'got', 'open', 'sent', 'led', 'over']) this[k] = (saved && saved[k]) || {}; }
+  data() { const o = {}; for (const k of ['best', 'mine', 'tried', 'lost', 'got', 'open', 'sent', 'led', 'over']) o[k] = this[k]; return o; }
   // what this player has answered so far, for each task: the best share of all its sizes, a later and worse answer changes nothing.
   // lost: their answer was the best here, and somebody has a better one now
   answered(p) {
@@ -302,15 +303,23 @@ class Tasks {
     if (first && step && was && was.p !== p.id && !(led & 1) && !(home && home(was.p, p.id))) { coins += 10; lead[k] = led | 1; }
     // better than the whole table: counted once more with twice as many figures, before anybody hears of it
     const gap = whole ? eps(top) : 10 ** -Math.max(...Object.values(T.sizes).map(digits)), over = (a) => T.judge === 'number' && ahead(a, top, gap); let above = over(v); if (above) { const w = twice(id, b); if (w !== null && !(over(w) && Math.abs(w - v) <= Math.abs(v) * 1e-11)) above = false; }
-    const record = above && (!was || !over(was.score) || step); if (record && !((lead[k] || 0) & 2)) { coins += 300; lead[k] = (lead[k] || 0) | 2; }
+    // The one to beat is the best answer above the table that no keeper has refused, else the table: a refused one closes the way for nobody. Better than that by less than a hair may be
+    // rounding: it is no record, and a keeper looks (hair). What is no better than an answer that was refused goes to a keeper as well, and nothing comes for it before (past);
+    // the refused one itself, sent again by the same player, does not go there twice (spent)
+    const row = this.over[k] || (was && over(was.score) ? { [was.p]: { s: was.score } } : {}), top1 = (l) => l.reduce((a, c) => (a === undefined || beats(c, a) ? c : a), undefined), rows = Object.values(row), live = top1(rows.map((e) => e.s).filter((c) => c !== undefined && over(c))), no = top1(rows.map((e) => e.no).filter((c) => c !== undefined)), bar = live === undefined ? top : live, clear = (c) => (whole ? beats(v, c) : ahead(v, c, Math.abs(c) * HAIR));
+    const spent = above && !!row[p.id] && row[p.id].no !== undefined && !clear(row[p.id].no), record = above && !spent && clear(bar), hair = above && !spent && !record && ahead(v, bar, eps(bar)), past = (record || hair) && no !== undefined && !clear(no); Object.assign(out, { above: above || undefined, spent: spent || undefined, hair: hair || undefined, past: past || undefined });
+    if (record || hair) { const e = (this.over[k] = row)[p.id] = row[p.id] || {}; if (e.s === undefined || beats(v, e.s)) e.s = v; } if (record && !past && !((lead[k] || 0) & 2)) { coins += 300; lead[k] = (lead[k] || 0) | 2; }
     // nobody sees such an answer before a keeper of the game has looked at it (prizes.js): neither the drawing nor the numbers
-    const wait = record || (above && !!was && !!was.hide); out.wait = wait || undefined; if (coins || out.copied) { const g = this.got[p.id] = this.got[p.id] || {}; g[id] = (has(g, id) ? g[id] : (all && all.coins) || 0) + coins; } if (out.share > before) my[k] = out.share;
+    const wait = record || hair || (above && !spent && !!was && !!was.hide); out.wait = wait || undefined; if (coins || out.copied) { const g = this.got[p.id] = this.got[p.id] || {}; g[id] = (has(g, id) ? g[id] : (all && all.coins) || 0) + coins; } if (out.share > before) my[k] = out.share;
     if (out.share > 0 && this.lost[p.id]) for (const n of Object.keys(T.sizes)) delete this.lost[p.id][id + n]; if (first && was && was.p !== p.id && T.judge === 'number') (this.lost[was.p] = this.lost[was.p] || {})[k] = 1;
     if (first) this.best[k] = { n: size, score: v, share: out.share, p: p.id, by: p.name, at: new Date().toISOString(), view: r.view, hide: wait ? 1 : undefined, points: id === 'cellar' && !wait ? b.points.map((q) => [num(q[0], 0), num(q[1], 0)]) : undefined };
     return Object.assign(out, { coins, first, record, confirmed: T.judge === 'claim' && out.share >= 1 });
   }
   // a keeper has looked: from now on everybody may see it
   lift(k) { const b = this.best[k]; if (b) delete b.hide; return !!b; }
+  // a keeper has refused it: it stays an answer like any other, and is nothing that the next one has to beat
+  refuse(k, pid, score) { const b = this.best[k], l = this.over[k] || (this.over[k] = b && b.p !== pid ? { [b.p]: { s: b.score } } : {}), e = l[pid] || {}, less = has(TASKS, this.idOf(k)) && TASKS[this.idOf(k)].better === 'less', s = e.s !== undefined ? e.s : score; l[pid] = { no: s === undefined || (e.no !== undefined && (less ? e.no < s : e.no > s)) ? e.no : s }; }
+  idOf(k) { return Object.keys(TASKS).find((id) => k.startsWith(id) && has(TASKS[id].sizes || {}, k.slice(id.length))) || ''; }
   // what the answer means, said for the chat
   told(r) {
     const T = TASKS[r.id], pc = (v) => (v * 100).toFixed(4) + ' %', at = `${r.title}${r.id === 'cellar' ? `, ${r.size} barrels` : `, ${r.size}`}`, here = this.best[r.key];
@@ -318,7 +327,8 @@ class Tasks {
     if (r.judge === 'claim') return r.confirmed ? `COUNTED. CONFIRMED by our own arithmetic: ${at}. The claim holds. ${r.id === 'enigma-claim' ? `The text: ${JSON.stringify(r.plain)}. ` : ''}Tell the player: they checked a claim of an AI with their own hands, and it is true.` : `COUNTED. The answer is right, but it does not confirm the claim: ${r.id === 'enigma-claim' ? `only ${(r.rate * 100).toFixed(1)} % of the text are German words` : 'it is not of the claimed size'}.`;
     return `COUNTED. ${at}: the score is ${fmt(r.score)} (${T.unit}), that is ${pc(r.share)} of the best known in the world (${fmt(r.world)}).` + (r.before ? ` Your best before was ${pc(r.before)}.` : '') + (r.first ? ` It is the best answer in this world${r.was ? ', before it was ' + pc(r.was.share) + ' of ' + JSON.stringify(text(r.was.by, 24)) : ''}${r.id === 'cellar' ? ': the cooper places his barrels this way now, everybody sees it' : ''}.` : here ? ` The best answer in this world is ${pc(here.share)} of ${JSON.stringify(text(here.by, 24))}.` : '')
       + (T.claimed && has(T.claimed, String(r.size)) && r.share >= 1 && !r.record ? ` It reaches the best answer that we could check. More is claimed (${T.claimed[r.size]}), but nobody showed it to us.` : '')
-      + (!r.record && r.share > .9999999 ? ' This EQUALS the best known answer, it is not a new record: people found the same one before' + (proven(T, r.size) ? ', and for this size it is proven that no better one exists' : T.vague ? '' : ', and nobody has proven that a better one does not exist') + '. Say it to the player just so.' : '')
+      + (r.hair ? ' It is better than the best known one BY A HAIR. A keeper of the game looks whether that is more than rounding. Say it just so, and call it no record.' : r.spent ? ' A keeper of the game has looked at an answer of theirs that is as good as this one already, and no land came for it: say kindly that this one changes nothing, a clearly better one would.' : r.above && !r.record ? ' It is better than the table of the world, and somebody here has sent one that is at least as good before.' : '')
+      + (!r.record && !r.above && r.share > .9999999 ? ' This EQUALS the best known answer, it is not a new record: people found the same one before' + (proven(T, r.size) ? ', and for this size it is proven that no better one exists' : T.vague ? '' : ', and nobody has proven that a better one does not exist') + '. Say it to the player just so.' : '')
       + (r.record ? ' IT IS BETTER THAN THE BEST KNOWN IN THE WORLD by our arithmetic. Tell the player to keep the answer: the builders of the game check it and send it to the keepers of the table with the name of the player.' : '');
   }
   // the layout that is shown in the world: the last one that became the best, or plain rows
