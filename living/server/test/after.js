@@ -13,7 +13,7 @@ module.exports = async (test) => {
   const go = (ms) => new Promise((ok) => { srv.once('message', () => { ahead += ms; ok(); }); srv.send({ clock: ms }); });
   const chat = new Browser(base, 'curl/8'), W = (k, u, b) => chat.ask(`/w/${k}/${u}`, b), done = async (k, u, b) => { const r = await W(k, u, b === undefined ? '' : b); assert(/^DONE/.test(r.t), u + ': ' + r.t); return r.t; };
   const make = async (k, name, q = '', more = '') => /\b(m\d+)\b/.exec(await done(k, 'make' + q, `({name:'${name}'${more},things:{lamp:{look:[[0,0,0,1,1,1,'#ffcc00']]}}})`))[1];
-  const born = async (name) => { const b = new Browser(base), i = (await b.ask('/api/world/invite', {})).j, s = await W(i.key, 'start', name); assert.equal(s.s, 200, s.t); const m = await b.me(); return { b, k: i.key, id: m.id, name }; };
+  const born = async (name) => { const b = new Browser(base), i = (await b.ask('/api/world/invite', {})).j, s = await W(i.key, 'start', name); assert.equal(s.s, 200, s.t); const m = await b.me(); assert.equal(m.name, name, 'the name is taken by another check'); return { b, k: i.key, id: m.id, name }; };
   const line = async (b) => { const i = (await b.ask('/api/world/invite', {})).j; assert(i.known, 'the page is nobody'); await W(i.key, 'next'); return i.key; };
   const act = async (k, o) => { const r = await W(k, 'do', JSON.stringify([o])); assert.equal(r.s, 200, r.t); return r.t; };
   const me = async (x) => (await x.b.me()), in_ = (e) => '?in=' + encodeURIComponent(e.name), refused = async (k, e, name) => { const r = await W(k, 'make' + in_(e), `({name:'${name}',things:{lamp:{look:[[0,0,0,1,1,1,'#ffcc00']]}}})`); assert(/do not let you build/.test(r.t), r.t); };
@@ -227,8 +227,8 @@ module.exports = async (test) => {
     const p = (await O.b.go('plan', { b: t.b })).j; assert(!(p.foul || []).some((x) => x.name === 'Kuznya') && p.foul.some((x) => x.name === 'Yama'), JSON.stringify(p.foul));
   });
   await test('the people who live here hide their treasures all at once, soon after a start: look tells what players did, not a dozen lines of that', async () => {
-    const O = await born('Lyubava'), theirs = async () => (await O.b.ask('/api/world/log')).j.filter((e) => String(e.p).startsWith('npc-') && e.type === 'hide'); await make(O.k, 'Kolodets'); for (let i = 0; (await theirs()).length < 12; i++) { assert(i < 120, 'nobody hid anything in a minute'); await sleep(500); }
-    const l = (await W(O.k, 'look?all=1')).t.split('\n').filter((s) => / ago: /.test(s)); assert(l.some((s) => /"Lyubava" made "Kolodets"/.test(s)), l.join('\n')); assert(!l.some((s) => / hid "/.test(s) && /Captain Sol|The Snail|Oskar|Mira|Vera/.test(s)), l.join("\n"));
+    const O = await born('Zinoviya'), theirs = async () => (await O.b.ask('/api/world/log')).j.filter((e) => String(e.p).startsWith('npc-') && e.type === 'hide'); await make(O.k, 'Kolodets'); for (let i = 0; (await theirs()).length < 12; i++) { assert(i < 120, 'nobody hid anything in a minute'); await sleep(500); }
+    const l = (await W(O.k, 'look?all=1')).t.split('\n').filter((s) => / ago: /.test(s)); assert(l.some((s) => /"Zinoviya" made "Kolodets"/.test(s)), l.join('\n')); assert(!l.some((s) => / hid "/.test(s) && /Captain Sol|The Snail|Oskar|Mira|Vera/.test(s)), l.join("\n"));
   });
   srv.kill(); await sleep(300); fs.rmSync(dir, { recursive: true, force: true }); return log;
 };
