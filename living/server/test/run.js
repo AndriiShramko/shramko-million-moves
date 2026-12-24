@@ -294,6 +294,11 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     const pup = [...w.units.values()].find((u) => u.T.kind === 'pup'); assert(pup.z > hb[1] + 6, 'the newer walker stands at ' + (pup.z - hb[1]).toFixed(1) + ' steps from its middle: the old crowd took every search of a way');
   });
   // One word for the helper: "your AI". "Chat" is only the place where one writes to it, and a part of a name (the usual ChatGPT chat)
+  await test('no remark in the middle of a line switches off the code behind it', async () => {
+    const W = require('./swallowed.js'), root = path.join(__dirname, '..', '..', '..'), bad = [], hit = (t) => W.swallowed(t).length;
+    assert.equal(hit("a.b = 1; // a far land of its own far.position.set(1, 2, 3); rock.visible = under;\n"), 1); assert.equal(hit("x(); // the hub puts it there for (const b of l) y(b);\n"), 1); assert.equal(hit("a.b = 1; /* its own */ far.position.set(1);\nconst u = 'http://a.b/c;d()'; // metres: here the haze grows; it is thin (see x)\n"), 0);
+    const here = fs.existsSync(path.join(root, 'living', 'client')) ? path.join(root, 'living') : path.join(__dirname, '..'), l = W.files(here); assert(l.length > 40, 'only ' + l.length + ' files'); for (const p of l) for (const [n, r] of W.swallowed(fs.readFileSync(p, 'utf8'))) bad.push(path.relative(root, p) + ':' + n + ' ' + r.slice(0, 90)); assert.deepEqual(bad, []);
+  });
   await test('the helper is called the AI everywhere, a chat is only the place where one writes', async () => {
     const root = path.join(__dirname, '..', '..', '..'), bad = [], place = /chats? with (your|their|the|an|its) (own )?AI|usual ChatGPT chat|\bin a chat\b|(chat normal|zwykły czat|обычный чат) (de )?ChatGPT|чат(е|у|а|ом)? со (своим|твоим) ИИ|или в чате/gi, word = /(?<![\p{L}-])(chats?|czat\p{L}*|чат(?!ь)\p{L}{0,3})(?![\p{L}])/iu;
     const read = (file, v, at) => { if (typeof v === 'string') { if (word.test(v.replace(place, ' '))) bad.push(`${file} ${at}: ${v.slice(0, 160)}`); } else if (v && typeof v === 'object') for (const k of Object.keys(v)) read(file, v[k], at ? at + '.' + k : k); };
