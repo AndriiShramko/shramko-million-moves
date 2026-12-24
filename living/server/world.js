@@ -219,8 +219,9 @@ class World {
 
   // ---------- hide and find ----------
   trace(T) { const m = (this.now() - T.since) / 60000; return clamp(L.TRACE.start - (L.TRACE.start - L.TRACE.end) * m / L.TRACE.minutes, L.TRACE.end, L.TRACE.start); }
-  // what a treasure has grown: its owner gets only this, the coins of the start are for somebody else who finds it
-  grown(T) { return Math.max(0, this.worth(T) - L.VALUE.start); }
+  // what a treasure has grown: its owner gets only this, the coins of the start are for somebody else who finds it. One that was hidden before this rule (it has
+  // no mark nu) pays its owner once what was shown to them
+  grown(T) { return Math.max(0, this.worth(T) - (T.nu ? L.VALUE.start : 0)); }
   worth(T) { return T.state === 'hidden' ? Math.round(Math.min(L.VALUE.max, T.value + L.VALUE.start + (this.now() - T.since) / 60000 * L.VALUE.perMin)) : Math.round(T.value); }
   where(T) { if (T.state === 'hidden' && T.in) { const u = this.units.get(T.in); if (u) return [u.x, u.z, u.lv]; } return [T.x, T.z, T.lv || 0]; }
   // is this floor joined to the stairs in the middle of its world, so that anybody can walk to it
@@ -242,11 +243,11 @@ class World {
       if (lv && !this.joined(x, z, lv)) return { error: `Nobody can walk to that spot: its floor is not joined to the stairs in the middle of the world. Lay the floor all the way from the middle of the yard (0,0) on level ${lv}.` }; if (!lv && d2(x, z, L.WELL[0], L.WELL[1]) < 7) return { error: 'Too close to the well: everybody starts there. Choose a spot farther than 7 cells from it.' };
     }
     if (o.name) T.name = text(o.name, 30) || T.name; const lk = looks(o.look, 60); if (lk.length) T.look = lk;
-    if (T.state === 'hidden') T.value = Math.floor(this.grown(T) / 2); T.state = 'hidden'; T.x = x; T.z = z; T.lv = lv; T.in = into; T.since = this.now(); const a = this.rand() * 6.28, q = this.rand() * .75; T.off = [Math.cos(a) * q, Math.sin(a) * q];
+    if (T.state === 'hidden') T.value = Math.floor(this.grown(T) / 2); T.nu = 1; T.state = 'hidden'; T.x = x; T.z = z; T.lv = lv; T.in = into; T.since = this.now(); const a = this.rand() * 6.28, q = this.rand() * .75; T.off = [Math.cos(a) * q, Math.sin(a) * q];
     this.post(p); this.news('hide', { p: p.id, who: p.name, what: T.name }); return { ok: true, circle: this.circle(p) };
   }
   // back into a hiding place from before (acts.js, place), into the thing u or into the ground. false: it can not lie there any more
-  rehide(p, o, u) { const T = p.treasure; if (u ? u.p !== p.id && !u.T.keeps : !this.free(o.x, o.z, o.lv)) return false; T.state = 'hidden'; T.x = u ? u.x : o.x; T.z = u ? u.z : o.z; T.lv = u ? u.lv : o.lv; T.in = u ? u.id : 0; T.hand = 0; T.since = o.since; T.value = o.value; T.off = o.off || [0, 0]; this.post(p); return true; }
+  rehide(p, o, u) { const T = p.treasure; if (u ? u.p !== p.id && !u.T.keeps : !this.free(o.x, o.z, o.lv)) return false; T.state = 'hidden'; T.x = u ? u.x : o.x; T.z = u ? u.z : o.z; T.lv = u ? u.lv : o.lv; T.in = u ? u.id : 0; T.hand = 0; T.since = o.since; T.value = o.value; if (o.nu) T.nu = 1; else delete T.nu; T.off = o.off || [0, 0]; this.post(p); return true; }
   circle(p) { const T = p.treasure, r = this.trace(T), q = this.where(T); return { p: p.id, what: T.name, who: p.name, x: f1(q[0] + T.off[0] * r), z: f1(q[1] + T.off[1] * r), r: f1(r), level: q[2], worth: this.worth(T) }; }
   cash(p) { const T = p.treasure; if (!T || T.state !== 'hidden') return { error: 'Your treasure is not hidden now, there is nothing to dig up.' }; const v = this.grown(T); p.coins += v; p.kept++; this.safe(p); T.value = 0; this.news('cash', { p: p.id, who: p.name, what: T.name, coins: v }); return { ok: true, got: v, coins: p.coins }; }
   safe(p) { const T = p.treasure; T.state = 'safe'; T.in = 0; T.hand = 0; T.lv = 0; [T.x, T.z] = this.home(p); this.post(p); }

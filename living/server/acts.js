@@ -78,7 +78,7 @@ class Acts {
   paid(p, by, to, coins) { const { bin } = this.E, l = bin.acted(p.id), z = l[l.length - 1]; if (this.same(p, z, by, 'paid') && z.who === to.id) { z.coins += coins; bin.keepAct(p.id, z); } else bin.act(p.id, { by, why: 'paid', who: to.id, name: to.name, coins }); const y = to.inbox[to.inbox.length - 1], a = this.last(p, 'paid'); if (y && y.type === 'coins' && a) y.act = a.n; }
   grown(p, by, coins) { const { bin } = this.E, z = this.last(p, 'grown'); if (this.same(p, z, by, 'grown')) { z.coins += coins; bin.keepAct(p.id, z); } else bin.act(p.id, { by, why: 'grown', name: '', coins }); }
   // where the treasure is, with all that it needs to be there again. A thing that keeps it is known by its place in the order, not by the number of its version
-  place(p) { const W = this.E.world(), T = p.treasure, u = T.state === 'hidden' && T.in ? W.units.get(T.in) : null, m = u && W.moves.get(u.m); return { s: T.state, x: T.x, z: T.z, lv: T.lv || 0, value: T.value, worth: W.worth(T), since: T.since, off: T.off, in: m ? { p: m.p, ord: m.ord, kind: u.T.kind } : undefined, name: T.name }; }
+  place(p) { const W = this.E.world(), T = p.treasure, u = T.state === 'hidden' && T.in ? W.units.get(T.in) : null, m = u && W.moves.get(u.m); return { s: T.state, x: T.x, z: T.z, lv: T.lv || 0, value: T.value, worth: W.worth(T), since: T.since, nu: T.nu, off: T.off, in: m ? { p: m.p, ord: m.ord, kind: u.T.kind } : undefined, name: T.name }; }
   // f hides the treasure
   hid(p, by, f) {
     if (!p.treasure) return f(); const { bin } = this.E, was = this.place(p), look = JSON.stringify(p.treasure.look || null), r = f(); if (r.error) return r; if (JSON.stringify(p.treasure.look || null) !== look) was.look = JSON.parse(look);
@@ -154,7 +154,7 @@ class Acts {
   before(p, me, a, u) {
     const W = this.E.world(), { bin } = this.E; for (const [id, to] of a.ties) this.set(p, me, id, to, u);
     // the treasure is home first: the thing that hides it now may go away in a moment
-    if (a.hid) { const T = p.treasure, was = this.place(p), o = a.hid; if (o.look !== undefined) { was.look = T.look || null; if (o.look) T.look = o.look; else delete T.look; } const had = p.coins; p.coins = Math.max(0, had - a.due); bin.act(p.id, Object.assign({ by: me, why: 'hid', name: o.name, was, coins: p.coins - had || undefined, home: o.s === 'hidden' ? undefined : 1 }, u)); W.safe(p); T.name = o.name; T.value = o.s === 'hidden' ? Math.max(0, o.worth - L.VALUE.start) : o.value; W.marked.add(p.id); }
+    if (a.hid) { const T = p.treasure, was = this.place(p), o = a.hid; if (o.look !== undefined) { was.look = T.look || null; if (o.look) T.look = o.look; else delete T.look; } const had = p.coins; p.coins = Math.max(0, had - a.due); bin.act(p.id, Object.assign({ by: me, why: 'hid', name: o.name, was, coins: p.coins - had || undefined, home: o.s === 'hidden' ? undefined : 1 }, u)); W.safe(p); T.name = o.name; T.value = o.s === 'hidden' ? Math.max(0, o.worth - (o.nu ? L.VALUE.start : 0)) : o.value; W.marked.add(p.id); }
     if (a.look !== undefined) this.wore(p, me, () => W.dress(p, a.look), u);
     for (const x of a.letters) { const e = W.players.get(x.who), i = e.inbox.findIndex((y) => y.act === x.n); if (i < 0) continue; if ((e.read || 0) > i) e.read--; e.inbox.splice(i, 1); W.marked.add(e.id); if (x.type === 'sorry' && p.sorry) delete p.sorry[e.id]; x.off = u.b; bin.keepAct(p.id, x); }
     for (const x of a.notes) { this.E.withdraw(p, x); x.off = u.b; bin.keepAct(p.id, x); }
