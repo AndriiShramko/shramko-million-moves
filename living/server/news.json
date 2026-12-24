@@ -186,6 +186,13 @@
   ],
   "words": [
     {
+      "at": "2026-12-24T20:03Z",
+      "why": "The laws moved from part 1 to part 2 of the rules, so that each part stays short enough to be read at once",
+      "parts": [
+        "rules"
+      ]
+    },
+    {
       "at": "2026-12-24T17:57Z",
       "why": "the first page was too long, four sentences are shorter now",
       "parts": [
@@ -195,10 +202,10 @@
   ],
   "seal": {
     "id": "2026-12-24-land",
-    "n": 14,
+    "n": 15,
     "prints": {
       "play": "822bf23126e8",
-      "rules": "5b3c904aaa2d",
+      "rules": "f0a290f4894e",
       "tools": "6d170c10338a",
       "addresses": "47221aa4b41d",
       "hello": "cbb12ce3a7df",

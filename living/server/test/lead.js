@@ -29,7 +29,7 @@ module.exports.pure = async (test) => {
   });
 
   await test('one thread: at most one big question a day in all, whatever comes together, and each of them has its day', () => {
-    const KINDS = { bring: /goes wrong again and again/, mech: /shall we think together about one thing/, git: /ASK THIS NOW, and nothing else|open code of the game yourself/, idea: /send it to the builders/, card: /open folder of the game/ }, count = {}; let card = 0;
+    const KINDS = { bring: /goes wrong again and again/, mech: /shall we think together about one thing/, git: /Any player could put/, idea: /send it to the builders/, card: /open folder of the game/ }, count = {}; let card = 0;
     const g = make({ probs: { ask: (p, at, hub) => (hub && card-- > 0 ? { hub: 1, say: 'It can also stand in the open folder of the game', help: '' } : null), folk: () => null, brought: () => false, line: () => '' }, tasks: () => TASK }); for (let k = 0; k < 4; k++) { g.w.make(g.p, THING('Bench ' + k)); g.tick(1000); }
     for (let d = 0; d < 40; d++) { g.way.touch(g.p); if (d === 6) Ideas.note(g.p, 'Boats with sails\nNone now.', '', g.now()); if (d === 9) card = 1; const day = []; for (let k = 0; k < 8; k++) { g.p.mins = 30; const t = g.way.page(g.p, 'k'); for (const [id, re] of Object.entries(KINDS)) if (re.test(t)) { day.push(id); count[id] = (count[id] || 0) + 1; } } assert(day.length <= 1, `day ${d}: ${day.join(', ')}`); g.tick(DAY + 60000); }
     for (const id of Object.keys(KINDS)) assert(count[id] >= 1, `${id} was never asked: ${JSON.stringify(count)}`); assert.equal(count.bring, 1); assert.equal(count.mech, 1);

@@ -129,7 +129,7 @@ class Path {
     if (c.near && !c.worlds && !tired('people')) return S('people');
     if (c.task && !c.read && !tired('trouble')) return S('trouble');
     if (c.door && !tired('report')) return S('report');
-    if (!opens && this.gives(p, c)) return GIVE;
+    if (!opens && !this.big(p) && this.gives(p, c)) return GIVE;
     if (!p.sawFame && !tired('fame')) return FAME;
     return null;
   }
@@ -199,7 +199,7 @@ class Path {
     if (this.changes(p, c)) { p.mech = { at: this.now() }; this.spoke(p, 'mech'); this.asking(p, 'mech'); out.push('', 'ASK THIS, once, and offer nothing else in this message:', `- "${MECH.say()}"`, `  how (for you): ${MECH.help(c, base)}`); return out.join('\n'); }
     // ONE next step, always: a due step, else the next one of the path, else what is new since last time
     p.offer = p.offer || {}; // After an answer that counts, or a thing others liked, the question about the open code goes before all that is only nice
-    const next = this.along(p, c, opens), top = l[0], due = top && (top.id === 'report' || (top.id === 'trouble' && c.task.met)), earned = !opens && !due && this.gives(p, c) && (c.share > 0 || c.claimed || (c.read && !!this.proud(p))), back = again && [...STEPS, FAME].find((s) => s.id === p.said && (s === FAME || (s.due(c) && !s.done(c))));
+    const next = this.along(p, c, opens), top = l[0], due = top && (top.id === 'report' || (top.id === 'trouble' && c.task.met)), earned = !opens && !due && !this.big(p) && this.gives(p, c) && (c.share > 0 || c.claimed || (c.read && !!this.proud(p))), back = again && [...STEPS, FAME].find((s) => s.id === p.said && (s === FAME || (s.due(c) && !s.done(c))));
     const first = back || (earned ? (p.temp && !this.heard(p, NAME, c) ? NAME : GIVE) : top || next), also = l.filter((s) => s !== first && !s.alone).slice(0, 2); if (l.length && next && next !== GIVE && next !== first && !l.includes(next) && also.length < 2) also.push(next); const count = (s) => { if (s.id === 'hand') K.handed(p, c.hand); const o = p.offer[s.id] = p.offer[s.id] || { n: 0 }; o.n++; o.at = this.now(); if (s === first) { o.k = String(s.key ? s.key(c) : s.id); o.said = o.at; o.s = p.sess || 1; p.said = s.id; if (s.id === 'bring') this.asking(p, 'bring'); if (s.id === 'lead') Lead.said(p, c.lead.id, o.at); } };
     if (first === GIVE) { this.spoke(p, 'give'); const k = p.ask = p.ask || {}; k.n = (k.n || 0) + 1; k.at = this.now(); this.asking(p, 'give'); out.push('', 'NEXT STEP, ask this now:', `- "${GIVE.say(c)}"`, `  how (for you): ${GIVE.help(c, base)}`); return out.join('\n'); }
     if (first) { count(first); out.push('', 'NEXT STEP (offer this one now, in your own words; wait only while they are in the middle of a wish of their own):', `- "${first.say(c)}"`, `  how (for you): ${first.help(c, base)}`); if (also.length) { out.push('', 'IF IT DOES NOT FIT YOUR HUMAN, ONE OF THESE INSTEAD:'); for (const s of also) { count(s); out.push(`- "${s.say(c)}"`, `  how (for you): ${s.help(c, base)}`); } } }
