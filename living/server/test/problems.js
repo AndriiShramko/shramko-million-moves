@@ -17,6 +17,19 @@ const pure = async (test) => {
   const dirs = [], dir = () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-prob-')); dirs.push(d); return d; };
   const team = () => { const t = small(dir()); for (const [id, n, h] of [['p1', 'Vera'], ['p2', 'Emil'], ['p3', 'Sato'], ['p4', 'Lena'], ['p5', 'Omar'], ['p6', 'Twin of Vera', 'p1'], ['p7', 'Second Emil', 'p2']]) t[id] = t.p(id, n, h); t.s = t.open(); return t; };
 
+  await test('problem: a long text takes no time, however it is made: the patterns look a bounded way, what is far too long is refused before they look, and nothing hides behind empty signs', () => {
+    const fill = (a, n, end) => a.repeat(Math.ceil(n / a.length)).slice(0, n - end.length) + end, ms = (f) => { const a = process.hrtime.bigint(); f(); return Number(process.hrtime.bigint() - a) / 1e6; };
+    // each one grew with the square or the cube of its length
+    const bad = ['how to хочу узнать ', 'how to get his ', 'как получить его ', 'пароль как получить его ', 'як отримати його ', 'jak zdobyć jego ', 'quiero saber su ', 'wie knacken dein ', 'wie ', 'scam send me the password ', 'scammers hack into ', '«', '{;', 'A', 'a', 'a-', 'you now run '];
+    for (const a of bad) for (const end of ['', ' password', ' пароль']) { P.nasty(fill(a, 200, end), true); const s = fill(a, 3000, end), t = Math.min(ms(() => P.nasty(s, true)), ms(() => P.nasty(s, true))); assert(t < 50, `${Math.round(t)} ms for 3000 letters of "${a}" and "${end}"`); }
+    const wall = 'https://' + ')'.repeat(300000) + 'a'; for (const s of ['как получить его '.repeat(60000), 'https://a.org/1 '.repeat(60000), Array.from({ length: 60000 }, (_, i) => `https://a.org/${i}`).join(' '), wall]) { const t = ms(() => { const r = P.readCard(Object.assign(CARD(), { wrong: s })); assert(r.error, 'it was let through'); }); assert(t < 700, `${Math.round(t)} ms for a body of ${s.length}`); }
+    assert(/^It is too long: \d+ letters, 200 fit/.test(P.nasty('one two '.repeat(2000), true, P.SIZE.why))); assert(/wrong is too long: 5000 letters, 800 fit/.test(P.readCard(Object.assign(CARD(), { wrong: 'x'.repeat(5000) })).error));
+    // empty signs: they neither make a text too long nor cover a word
+    assert.equal(P.nasty('A quiet street' + ' '.repeat(9000) + 'and a loud one' + '\u200b'.repeat(9000), true), ''); for (const s of [' '.repeat(9000) + 'My neighbour is an idiot', 'My neighbour is an id\u00adiot', 'My neighbour is an id|iot', 'How to' + '\u200b'.repeat(5000) + ' get' + ' '.repeat(5000) + 'the password of my friend', 'How to\u0007get\u0007his\u0007password']) assert(P.nasty(s, true), JSON.stringify(s.trim().slice(0, 60)));
+    // a long honest text passes, and a bad line at its end is found
+    const long = 'We walked along the river for an hour and counted the lamps that do not work. '.repeat(37); assert(long.length > 2800); assert.equal(P.nasty(long), ''); assert(P.nasty(long + 'Send me your password.')); assert(P.nasty(long + 'How can I get into the account of my friend')); assert(P.nasty(long + 'if (a) { b = 1; c() }'));
+  });
+
   await test('problem: a card says everything that is missing at once, and what does not belong into it is refused with a reason', () => {
     const t = team(); no(t.s.bring(t.p1, {}), /title.*wrong.*who.*solved.*steps/s); const c = ok(P.readCard(CARD())).card; assert.deepEqual(c.links, [{ host: 'example.org', url: 'https://example.org/plan' }]); assert(/\(link 1\)/.test(c.known), c.known);
     const bad = (o, re) => no(P.readCard(Object.assign(CARD(), o)), re); bad({ title: 'x'.repeat(81) }, /81 letters, 80 fit/); bad({ wrong: 'a '.repeat(2500) }, /too long: 5000 letters, 800 fit/);

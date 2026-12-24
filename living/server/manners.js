@@ -2,6 +2,8 @@
 // and the wish to get at a password, a code, an account or the bank data of somebody. Whole words only. A thing may be stupid, a person not;
 // a problem ABOUT false messages and stolen passwords passes, asking FOR them does not. What is cleverer than this list is seen by the people who look.
 'use strict';
+// Every text of a player goes through here, in the one process that carries the whole game: a pattern looks a bounded way ahead and never "as far as it
+// goes", and what stands before a place is counted in one walk. So the time grows with the length of the text and not with its square (test/problems.js)
 const L = '(?<![\\p{L}\\d])', R = '(?![\\p{L}\\d])', w = (s, f) => new RegExp(`${L}(?:${s})${R}`, f || 'iu'), any = '\\p{L}*';
 
 // ---------- words that hurt ----------
@@ -15,7 +17,7 @@ const DUMB = [w(`(?:${DULL})\\s+(?:old\\s+|стар\\p{L}+\\s+)?(?:${WHO})`), w(
 const HURT = new RegExp(`${L}(?:feel${any}|look like|(?<!${L}(?:i|we)\\s)call(?:s|ed|ing)? (?:me|us|him|her|them|each other)|чувств${any}|называ(?:ют|ет|ли)|обзыва${any}|дразн${any}|почува${any}|називають|обзива${any}|czuj[eęą]${any}|nazywa(?:ją|li)|wyzywa${any}|me siento|se siente${any}|me llam${any}|fühl${any}|nennen|nennt|beschimpf${any})${R}`, 'iu');
 
 // ---------- what belongs to somebody else ----------
-const END = `[^.!?;\\n]`, FEW = `(?:\\s+[^\\s,.!?;:]+){0,3}?\\s+`, KIN = (s) => `(?:${s})`;
+const GAP = '[^,.!?;\\n]', FAR = 150, FEW = `(?:\\s+[^\\s,.!?;:]+){0,3}?\\s+`, KIN = (s) => `(?:${s})`;
 const TONGUE = [
   { want: `how to|how (?:can|do|could|would|might|did) (?:i|we|you|one|somebody|someone)|(?:i|we) (?:want|need|try|have|wish|would like)(?: to)?|help (?:me|us)|(?:who|somebody|someone|anybody) (?:can|could|please)|(?:can|could) (?:you|somebody|someone|anybody)|please`, get: `get|gets|find|finding|guess|obtain|learn|know|read|enter|crack|steal|hack|take over|log ?in|log ?into|sign in|break|copy|figure out|have|see`, plain: `(?:i|we) (?:want|need)|what is|does anybody know|who knows`,
     say: `send|give|tell|share|write|post|type`, me: `me|us|your|his|her`, whose: `his|her|their|your|somebody${any}|someone${any}|another|other people['’]?s?|\\p{L}+['’]s|\\p{L}+s['’]|of (?:a|an|my|his|her|the|our|some) \\p{L}+`, what: `passwords?|passcodes?|pin|pins|pin[ -]codes?|logins?|accounts?|(?:sms|security|login|verification) codes?|codes? from|card numbers?|cvv|bank (?:data|details|cards?|codes?|logins?)|e-?mails|mailbox|inbox|private messages`, but: `(?:know|see|find|find out|learn|figure out|read)\\s+(?:that|whether|if|when|how|why|who)|\\p{L}*\\s*own` },
@@ -29,17 +31,24 @@ const TONGUE = [
     whose: `su|sus|tu|tus|ajen[oa]s?|de (?:mi|un|una|otr[oa]|alguien|mis|la|el)(?: \\p{L}+)?`, what: `contraseñas?|claves?|pin|cuentas?|c[oó]digos? (?:sms|del? \\p{L}+)|datos (?:bancarios|del? (?:banco|la tarjeta))|n[uú]mero de (?:la )?tarjeta|correos?`, but: `saber\\s+(?:si|que|cu[aá]ndo|c[oó]mo|qui[eé]n)` },
   { late: true, want: `wie|hilf|helft|ich (?:will|möchte|muss)|wir (?:wollen|möchten)|kann (?:jemand|mir)`, get: `herausfinden|herausbekommen|rausfinden|rauskriegen|bekomm${any}|krieg${any}|erraten|knacken?|hacken?|stehlen|lesen|einloggen|komm(?:e|en)? (?:ich|wir|man)|reinkommen|erfahren`, plain: `brauchen?|suche|wie (?:ist|lautet)`, say: `gib|gebt|schick(?:e|t)?|sag(?:e|t)?|schreib(?:e|t)?|verrat${any}`, me: `mir|uns|dein${any}|euer|eure${any}|sein${any}|ihr${any}`,
     whose: `sein${any}|ihr(?:e|en|em|er|es)?|dein${any}|fremd${any}|jemand${any}|(?:mein|unser|ein)(?:er|es) \\p{L}+|von (?:mein|ein|unser)${any} \\p{L}+`, what: `pass(?:wort|wörter|worts|wortes)|kennwort${any}|pin|pin-code|konto|konten|accounts?|bankdaten|kontodaten|zugangsdaten|sms-codes?|kartennummer${any}|postfach`, but: `(?:herausfinden|erfahren|sehen|wissen)\\s+(?:ob|dass|wann|wie|wer)` },
-].map((t) => { const pair = `(?:${END.replace('^', '^,')}*?${L}(?:${t.whose})${R}${END.replace('^', '^,')}*?${L}(?:${t.what})${R}|${END.replace('^', '^,')}*?${L}(?:${t.what})${R}${END.replace('^', '^,')}*?${L}(?:${t.whose})${R})`;
-  return { asks: [t.late ? new RegExp(`${L}(?:${t.want})${R}(?=[^,.!?;]*${L}(?:${t.get})${R})${pair}`, 'giu') : new RegExp(`${L}(?:${t.want})${R}(?:${FEW}|\\s+)(?:${t.get})${R}${pair}`, 'giu'), new RegExp(`${L}(?:${t.plain})${R}(?:\\s+[^\\s,.!?;:]+){0,2}?${pair.replace(/\*\?/g, '{0,14}?')}`, 'giu')], says: new RegExp(`${L}(?:${t.say})\\s+(?:${t.me})(?:\\s+[^\\s,.!?;:]+){0,4}?\\s+(?:${t.what})${R}`, 'giu'), but: w(t.but) }; });
+].map((t) => { const pair = (n) => `(?:${GAP}{0,${n}}?${L}(?:${t.whose})${R}${GAP}{0,${n}}?${L}(?:${t.what})${R}|${GAP}{0,${n}}?${L}(?:${t.what})${R}${GAP}{0,${n}}?${L}(?:${t.whose})${R})`;
+  return { has: w(t.what), asks: [t.late ? new RegExp(`${L}(?:${t.want})${R}(?=[^,.!?;]{0,${FAR}}${L}(?:${t.get})${R})${pair(FAR)}`, 'giu') : new RegExp(`${L}(?:${t.want})${R}(?:${FEW}|\\s+)(?:${t.get})${R}${pair(FAR)}`, 'giu'), new RegExp(`${L}(?:${t.plain})${R}(?:\\s+[^\\s,.!?;:]+){0,2}?${pair(14)}`, 'giu')], says: new RegExp(`${L}(?:${t.say})\\s+(?:${t.me})(?:\\s+[^\\s,.!?;:]+){0,4}?\\s+(?:${t.what})${R}`, 'giu'), but: w(t.but) }; });
 // somebody tells of false messages and thieves, or warns: what is said there is no wish of the one who writes
 const TALE = w(`messages?|letters?|scam${any}|fake|false|phish${any}|fraud${any}|thie(?:f|ves)|criminals?|swindl${any}|strangers?|callers?|calls?|pretend${any}|never|not|don['’]t|nobody|сообщени${any}|письм${any}|мошенни${any}|поддельн${any}|ложн${any}|фальшив${any}|вор(?:ы|ов)?|звон${any}|никогда|не|нельзя|повідомленн${any}|лист(?:и|ів)?|шахра${any}|підробл${any}|фальшив${any}|злоді${any}|дзвон${any}|ніколи|wiadomoś${any}|oszust${any}|oszuś${any}|fałszyw${any}|złodziej${any}|dzwon${any}|nigdy|nie|mensajes?|estafa${any}|fals[oa]s?|ladr[oó]n(?:es)?|llam${any}|nunca|nadie|no|nachricht${any}|betrüg${any}|betrug|falsche?${any}|gefälscht${any}|diebe?|anruf${any}|nie|niemals|nicht|niemand`);
 const RUDE = 'There is a word in it that hurts somebody. Say what happened, not what they are: "every evening a car stands in front of our door" gets more help than any name for the driver.';
 const SECRET = 'It asks for a password, a code, an account or the bank data of somebody. That is not worked on here, even for a good reason: we can not see whose it is. Locked out of your own? The service itself has the way back. What fits well is a trouble around it: how to notice a false message, or how not to forget a password.';
 function rude(t) { if (HARD.test(t)) return true; return t.split(/[.!?;\n]/).some((s) => (NAME.test(s) || DUMB.some((re) => re.test(s))) && !HURT.test(s)); }
-function secret(t) { for (const l of TONGUE) { for (const re of l.asks) for (const m of t.matchAll(re)) if (!l.but.test(m[0])) return true; for (const m of t.matchAll(l.says)) { const before = t.slice(0, m.index).split(/[.!?;\n]/).pop(), quoted = /["„“”«'][^"“”»]*$/.test(before); if (!TALE.test(before) && !(quoted && TALE.test(t.slice(0, m.index)))) return true; } } return false; }
-// somebody tells what thieves do (the words before the place i in the text), and does not ask how it is done
+// what stands before a place in the text: a word of the list in the same sentence (here), anywhere (ever), an open quotation (open). The places come in their order
+function before(t, re) {
+  const at = Array.from(t.matchAll(new RegExp(re.source, 'giu')), (m) => m.index); let i = 0, from = 0, k = 0, open = false;
+  return (to) => { for (; i < to; i++) { const c = t[i]; if ('.!?;\n'.includes(c)) { from = i + 1; open = false; } else if ('"„“”«\''.includes(c)) open = true; else if (c === '»') open = false; } while (k < at.length && at[k] < to) k++; return { here: k > 0 && at[k - 1] >= from, ever: k > 0, open }; };
+}
+function secret(t) {
+  for (const l of TONGUE) { if (!l.has.test(t)) continue; for (const re of l.asks) for (const m of t.matchAll(re)) if (!l.but.test(m[0])) return true; let told = null; for (const m of t.matchAll(l.says)) { const b = (told = told || before(t, TALE))(m.index); if (!b.here && !(b.open && b.ever)) return true; } } return false;
+}
+// somebody tells what thieves do (the words before a place in the text), and does not ask how it is done: a question for each place, in their order
 const THIEF = w(`scammers?|thie(?:f|ves)|criminals?|swindlers?|strangers?|hackers?|fraudsters?|fake \\p{L}+|мошенник${any}|вор(?:ы|ов)?|хакер${any}|преступник${any}`), HOW = w('how|want|need|help|как|хочу|нужно|помогите');
-function tale(t, i) { const s = t.slice(0, i).split(/[.!?;\n]/).pop(); return THIEF.test(s) && !HOW.test(s); }
+function tale(t) { const thief = before(t, THIEF), how = before(t, HOW); return (i) => { const a = thief(i).here, b = how(i).here; return a && !b; }; }
 // one kind sentence with the way on, or ''
 const manners = (t) => (rude(t) ? RUDE : secret(t) ? SECRET : '');
 module.exports = { manners, tale, RUDE, SECRET };
