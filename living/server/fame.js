@@ -29,10 +29,9 @@ class Fame {
   // ---------- facts come in ----------
   // two players whose pages come from one address on one day live in one home: they do not raise each other. The address itself is never kept, and what it was mixed
   // with is forgotten at the end of the day. Inside the day nobody is pushed out of the list, however many come after them
-  // p.paged: a page of theirs was here. Who comes only through a connector never passes here: the game does not know their house, and a keeper reads that (prizes.js, housed)
-  // page: the person themself has the page of the game open. Only then the address is that of their house: a chat asks from the address of the
-  // service it runs on, so its requests may link two players, but never tell where one lives (prizes.js, housed)
-  same(p, ip, page) { if (page && !p.opened) { p.opened = this.now(); this.mark(p); } const day = Math.floor(this.now() / DAY); if (this.day !== day) { this.day = day; this.salt = String(Math.random()) + String(Math.random()); this.ips = new Map(); } const k = require('crypto').createHash('sha256').update(this.salt + ip).digest('hex').slice(0, 12), h = this.ips.get(k) || { l: [], crowd: '' }; if (h.l.includes(p.id)) return;
+  // Called ONLY for an open page of the game (server.js): an AI asks from the address of the service it runs on, where strangers stand side by side, and a link stays for
+  // ever. p.paged: since when a page of theirs was here. A 1 there comes from an older server, where a chat had it too, and tells nothing (prizes.js, housed)
+  same(p, ip) { if (!(p.paged > 1)) { p.paged = this.now(); this.mark(p); } const day = Math.floor(this.now() / DAY); if (this.day !== day) { this.day = day; this.salt = String(Math.random()) + String(Math.random()); this.ips = new Map(); } const k = require('crypto').createHash('sha256').update(this.salt + ip).digest('hex').slice(0, 12), h = this.ips.get(k) || { l: [], crowd: '' }; if (h.l.includes(p.id)) return;
     if (!h.crowd && h.l.length >= HOUSE) h.l = h.l.filter((id) => this.W.players.has(id)); this.ips.set(k, h); const mark = (q) => { if (!(q.crowd || []).includes(h.crowd)) { q.crowd = [...(q.crowd || []), h.crowd].slice(-HOUSE); this.mark(q); } };
     if (!h.crowd && h.l.length >= HOUSE) { h.crowd = h.l[0] + '-' + Math.random().toString(36).slice(2, 10); for (const id of h.l) mark(this.W.players.get(id)); } if (h.crowd) { mark(p); return; }
     const have = new Set(p.home || []), add = h.l.filter((id) => { const q = this.W.players.get(id); return q && !have.has(id) && !(q.home || []).includes(p.id); }); if (add.length) { p.home = [...(p.home || []), ...add].slice(-5 * HOUSE); this.mark(p); } h.l.push(p.id);
