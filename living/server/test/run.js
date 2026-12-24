@@ -20,6 +20,11 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await require('./creatures.js').pure(test);
   await require('./news.js').pure(test);
 
+  // the race track wrote its rows as r:..., which are the problems of people: the next problem of a player would have been number NaN (24.12.2026)
+  await test('store: two parts of the server never keep their rows under the same letters', () => {
+    const dir = path.join(__dirname, '..'), whose = new Map(), bad = []; for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.js') && f !== 'store.js')) for (const m of fs.readFileSync(path.join(dir, f), 'utf8').matchAll(/\bdb\.(?:put|get|del|keys)\((['`])([a-z]+:)/g)) { const w = whose.get(m[2]); if (!w) whose.set(m[2], f); else if (w !== f) bad.push(`${m[2]} in ${w} and ${f}`); }
+    assert(whose.size > 6, 'the rows were not found: ' + [...whose.keys()]); assert.deepEqual([...new Set(bad)], []);
+  });
   await test('page: no word of the page stands twice in a language, the second one would silently take the place of the first', () => { // the button of a radio read "Race" for an hour (24.12.2026): two lines of work had chosen the same name
     const twice = (t) => { const at = [], bad = []; for (let i = 0; i < t.length; i++) { const c = t[i]; if (c === '{' || c === '[') at.push(c === '{' ? new Set() : null); else if (c === '}' || c === ']') at.pop(); else if (c === '"') { let j = i + 1; while (t[j] !== '"') j += t[j] === '\\' ? 2 : 1; const k = t.slice(i + 1, j), o = at[at.length - 1]; i = j; if (o && /^\s*:/.test(t.slice(j + 1, j + 20))) { if (o.has(k)) bad.push(k); o.add(k); } } } return bad; };
     assert.deepStrictEqual(twice('{"a":"x: \\"a\\"","b":{"a":1,"c":[{"a":2}]},"a":3}'), ['a']); const dir = path.join(__dirname, '..', '..', 'client', 'lang'); for (const f of fs.readdirSync(dir)) if (f.endsWith('.json')) assert.deepStrictEqual(twice(fs.readFileSync(path.join(dir, f), 'utf8')), [], f);

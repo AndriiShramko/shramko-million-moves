@@ -11,7 +11,7 @@ const PLACES = [3, 2, 4, 5, 1, 0, 6, 7];
 class Race {
   // fly: the drones over the world: one purse, one ceiling of a day and one list of who shut out whom
   constructor({ world, db, now, limit, fly }) { this.world = world; this.db = db; this.now = now || (() => Date.now()); this.limit = limit || (() => true); this.fly = fly; this.drivers = new Map(); this.byId = new Map(); this.heats = new Map(); this.laps = new Map(); this.cs = new Map(); this.had = new Map(); this.salt = ''; this.seq = 0; this.hseq = 0; this.guests = 0; }
-  load() { if (this.db) for (const k of this.db.keys('r:')) { const v = this.db.get(k); if (v && Array.isArray(v.top)) this.laps.set(k.slice(2), v); else if (v && v.salt) this.salt = String(v.salt); } if (!this.salt) { this.salt = crypto.randomBytes(16).toString('hex'); if (this.db) this.db.put('r:~', 0, () => JSON.stringify({ salt: this.salt })); } }
+  load() { if (this.db) for (const k of this.db.keys('race:')) { const v = this.db.get(k); if (v && Array.isArray(v.top)) this.laps.set(k.slice(5), v); else if (v && v.salt) this.salt = String(v.salt); } if (!this.salt) { this.salt = crypto.randomBytes(16).toString('hex'); if (this.db) this.db.put('race:~', 0, () => JSON.stringify({ salt: this.salt })); } }
   // which house somebody drives from: four signs that thousands of addresses share, so nobody can be found by them
   house(ip) { return ip ? sigOf(this.salt + ip).slice(0, 4) : ''; }
   // a track with everything that is worked out from it once
@@ -96,7 +96,7 @@ class Race {
   }
   // into the table of the ten best: one line for everybody, and not more than a few from one address
   enter(D, c, ms, t) {
-    let T = this.laps.get(c.sig); if (!T) this.laps.set(c.sig, T = { top: [] }); const was = T.top.find((e) => e[0] === D.who); if (!was || ms < was[2]) { const home = this.house(D.ip), house = home ? T.top.filter((e) => e !== was && e[4] === home) : [], last = house.length >= HOUSE ? house[house.length - 1] : null; if (last && last[2] <= ms) return 0; T.top = T.top.filter((e) => e !== was && e !== last); T.top.push([D.who, D.name, ms, t, home]); T.top.sort((a, b) => a[2] - b[2]); T.top.length = Math.min(T.top.length, TOP); if (this.db) this.db.put('r:' + c.sig, 0, () => JSON.stringify(T)); }
+    let T = this.laps.get(c.sig); if (!T) this.laps.set(c.sig, T = { top: [] }); const was = T.top.find((e) => e[0] === D.who); if (!was || ms < was[2]) { const home = this.house(D.ip), house = home ? T.top.filter((e) => e !== was && e[4] === home) : [], last = house.length >= HOUSE ? house[house.length - 1] : null; if (last && last[2] <= ms) return 0; T.top = T.top.filter((e) => e !== was && e !== last); T.top.push([D.who, D.name, ms, t, home]); T.top.sort((a, b) => a[2] - b[2]); T.top.length = Math.min(T.top.length, TOP); if (this.db) this.db.put('race:' + c.sig, 0, () => JSON.stringify(T)); }
     return T.top.findIndex((e) => e[0] === D.who && e[2] === ms) + 1;
   }
 
