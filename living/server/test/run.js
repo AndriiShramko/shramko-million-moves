@@ -1,6 +1,6 @@
 // Checks of the living world: node test/run.js . Starts its own server on a free port with an empty world.
 'use strict';
-const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path'), { spawn } = require('child_process');
+const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path'), { spawn, spawnSync } = require('child_process');
 const { ready, Cage } = require('../cage.js'), { World, wrap, base, lvOf, ci } = require('../world.js');
 // node test/run.js 2/4 runs the second quarter of the checks; the four parts side by side are the whole suite; node test/run.js "every word" runs the checks with these words in the name (not those that need the server)
 const [part, parts] = (/^\d+\/\d+$/.test(process.argv[2] || '') ? process.argv[2] : '1/1').split('/').map(Number); const only = process.argv[2] && !process.argv[2].includes('/') ? process.argv[2] : ''; let failed = 0, nth = 0, ran = 0, chain = false; async function test(name, f) { if (only ? !name.includes(only) : !chain && nth++ % parts !== part - 1) return; ran++; const t = Date.now(); try { await f(); console.log('ok  ', name, Date.now() - t + ' ms'); } catch (e) { failed++; console.log('FAIL', name, '\n     ', e && e.message); } }
@@ -13,6 +13,10 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await require('./tell.js').pure(test);
   await require('./fly.js').pure(test);
 
+  await test('the check of the library stands alone with the files that GitHub copies for it', () => { // the list in ci.yml once missed a file that laws.js had begun to read, and every pull request would have failed
+    const root = path.join(__dirname, '..', '..', '..'), yml = fs.readFileSync(path.join(root, '.github', 'workflows', 'ci.yml'), 'utf8'), lists = [/for f in ([^;]+); do/, /cp (living\/server\/check-library\.js [^"]+)"/].map((r) => { const m = r.exec(yml); assert(m, 'ci.yml has no list ' + r); return m[1].trim().split(/\s+/).map((f) => path.basename(f)); });
+    for (const l of lists) { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-lib-')); try { for (const f of l) fs.copyFileSync(path.join(__dirname, '..', f), path.join(dir, f)); const r = spawnSync(process.execPath, [path.join(dir, 'check-library.js'), root], { encoding: 'utf8' }); assert.strictEqual(r.status, 0, `with ${l.join(', ')}: ${(r.stderr || r.stdout).slice(0, 300)}`); } finally { fs.rmSync(dir, { recursive: true, force: true }); } }
+  });
   await test('foreign code has no way out of the cage', () => {
     const secret = 'cage-secret'; process.env.MM_TEST = secret;
     const tries = ['typeof process + typeof require + typeof fetch + typeof globalThis.module', '(function(){return this})().process ? "out" : "in"', 'Function("return typeof process")()', '(async()=>{}).constructor("return 1")()', 'Object.prototype.x = 1; ({}).x', '[].constructor.constructor("return typeof require")()'];
