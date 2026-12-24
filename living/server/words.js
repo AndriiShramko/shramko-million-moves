@@ -20,7 +20,7 @@ class Words {
     this.en = JSON.parse(fs.readFileSync(path.join(dir, 'en.json'), 'utf8')); this.base = {}; this.live = (saved && typeof saved === 'object' && saved) || {};
     for (const f of fs.readdirSync(dir)) { const c = f.replace(/\.json$/, ''); if (c !== 'en' && c !== f && CODE.test(c)) { const D = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); this.base[c] = { by: Array.isArray(D._by) ? D._by.map((s) => text(s, 40)) : [], words: D }; } }
     this.keys = Object.keys(this.en); this.dirty = false;
-    for (const c of Object.keys(this.live)) { const L = this.live[c]; if (!L || typeof L !== 'object') { delete this.live[c]; continue; } for (const k of Object.keys(L)) if (this.shut(c, k)) delete L[k]; if (!Object.keys(L).length) delete this.live[c]; }
+    for (const c of Object.keys(this.live)) { const L = this.live[c]; if (!L || typeof L !== 'object') { delete this.live[c]; this.dirty = true; continue; } for (const k of Object.keys(L)) if (this.shut(c, k)) { delete L[k]; this.dirty = true; } if (!Object.keys(L).length) delete this.live[c]; }
   }
   data() { return this.live; }
   // why a player can not say this word of this language: it is ours, or the repository has it
