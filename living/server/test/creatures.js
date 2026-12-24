@@ -122,6 +122,18 @@ async function pure(test) {
     const x = land(), A = x.join('Anna'), a = A.make("({name:'Gate',rules:{name:'The quiet yard',let:{build:'nobody'}}})"); assert.equal(x.W.relawed(a.move), ''); const b = A.make("({name:'Ramp',rules:{let:{cars:'all'}}})"), said = x.W.relawed(b.move); assert(said.includes(a.move.id) && /do not count any more/.test(said) && /called "Ramp" now/.test(said), said);
     assert.notEqual(JSON.stringify(x.W.rule(A.p.id).let.build), JSON.stringify(a.move.rules.let.build), 'the older laws count after all: then this line is wrong'); assert.equal(x.W.relawed(A.make("({name:'Lamp',things:{lamp:{at:[5,5],look:[[0,0,0,1,1,1,'#ffffff']]}}})").move), '');
   });
+  await test('animals: the road between two fields of one owner is theirs: no car without a yes, and none through what stands there', () => {
+    const x = land(), A = x.join('Anna'), h = A.home; for (let k = 0; k < 3; k++) x.W.grow(A.p, { work: 'labs303' }); const mine = x.W.lands(A.p); assert(mine.length > 2, 'no fields');
+    const mids = mine.flatMap((r) => mine.filter((q) => q !== r && Math.abs(q.px - r.px) + Math.abs(q.pz - r.pz) === 1).map((q) => [(r.x + q.x) / 2, (r.z + q.z) / 2, r, q])); assert(mids.length > 3);
+    const over = (sec) => { let on = 0; for (let t = 0; t < sec; t += .25) for (const r of mine) for (const [c, s] of x.B.ways.near(r.x, r.z, 26, x.W.t + t)) if (!x.B.ways.animal(c) && 'csv'.includes(c.id[0]) && x.W.ownerAt(s.x, s.z) === A.p.id) on++; return on; };
+    x.run(1); const sides = mine.map((r) => x.B.own(r)); assert(sides.every((s) => s > 0), sides.join()); assert.deepEqual(mine.map((r) => x.B.yard(r).shut), sides); assert.equal(over(240), 0, 'a car drives on the ground of somebody who did not say yes');
+    // the others still drive, and with the yes the cars are back between the fields
+    A.make("({name:'Gate',rules:{name:'Yard',let:{cars:'all'}}})"); x.run(1); assert.deepEqual(mine.map((r) => x.B.yard(r).shut), mine.map(() => 0));
+    // a wall over the border: the road is none any more
+    const [mx, mz, r, q] = mids[0], ew = r.pz === q.pz, m = A.make(ew ? `({name:'Hall',build:[{wall:'stone',from:[${mx - h[0] - 6},${mz - h[1] - 9}],to:[${mx - h[0] + 6},${mz - h[1] - 9}]}]})` : `({name:'Hall',build:[{wall:'stone',from:[${mx - h[0] - 9},${mz - h[1] - 6}],to:[${mx - h[0] - 9},${mz - h[1] + 6}]}]})`); x.run(1); const bit = (a, b) => (b.pz < a.pz ? 1 : b.px > a.px ? 2 : b.pz > a.pz ? 4 : 8); assert(x.B.yard(r).shut & bit(r, q) && x.B.yard(q).shut & bit(q, r), 'a car would drive through the wall ' + JSON.stringify(m.notes));
+    // a field that goes gives the road back
+    const last = A.p.fields[A.p.fields.length - 1], lr = x.W.regs.get([...x.W.regs.values()].find((e) => e.fd === last.id).k); x.W.shed(A.p, last); assert.equal(x.B.own(lr), 0);
+  });
 }
 
 // with a running server: what the page asks and gets, what the AI reads, and that a stranger's site can do nothing

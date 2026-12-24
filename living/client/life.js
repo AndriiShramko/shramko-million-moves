@@ -45,7 +45,7 @@
     // ---------- who is here ----------
     const hero = () => { const me = app.me; return me && !me.guest ? A.get(me.hero) : null; }, who = (e) => () => { const a = A.get(e.by); return a && !a.lv ? { x: a.x, z: a.z, a: a.a } : null; };
     // the land as this page knows it: what it has not heard of yet has nobody
-    const land = (i, j) => { const ch = CH.get(app.numOf(i, j)); if (!ch) return null; if (ch.wild) return WILD; if (ch.trees) return FREE; return ch.d ? ch.d.lifeOf || (ch.d.lifeOf = { life: ch.d.life || [], cuts: ch.d.cuts || [] }) : null; };
+    const land = (i, j) => { const ch = CH.get(app.numOf(i, j)); if (!ch) return null; if (ch.wild) return WILD; if (ch.trees) return FREE; return ch.d ? ch.d.lifeOf || (ch.d.lifeOf = { life: ch.d.life || [], cuts: ch.d.cuts || [], shut: ch.d.shut || 0 }) : null; };
     async function start() { if (load) return; load = 1; try { const r = await app.get('life?lang=' + encodeURIComponent(S.tongue || 'en')); K = r.kinds; W = window.WAYS.make(K, land); pull = r.banner && !store() ? { b: r.banner, after: performance.now() + 25000 } : null; } catch (e) { load = 0; setTimeout(start, 20000); } }
     const eventOf = (id) => { const e = on.get(id); return e && e.to > clock ? e : null; };
     // the rows of the server: what somebody did to a creature. What I did myself has begun a moment earlier on this page

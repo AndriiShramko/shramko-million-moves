@@ -62,10 +62,13 @@
     // The land is laid out in blocks of two by two plots, and each block in one, two or four loops. A car drives round its own loop, always on the
     // right side of the road and always turning right, so it never meets another one and never enters a yard. The square with the well lies inside a big loop
     const LANE = 1.08, BEAT = 7;
+    // The road between two fields of one owner is their ground (shut in what land() says: 1 north, 2 east, 4 south, 8 west): nobody drives a loop that needs it
+    const closed = ([a, b, w, h]) => { const no = (i, j, side) => { const q = land(i, j); return !!q && (q.shut & side) > 0; }; for (let i = a; i < a + w; i++) if (no(i, b, 1) || no(i, b + h - 1, 4)) return true; for (let j = b; j < b + h; j++) if (no(a, j, 8) || no(a + w - 1, j, 2)) return true; return false; };
     function loops(u, v) {
-      if (u < 0 || v < 0 || u * 2 >= SIDE || v * 2 >= SIDE) return []; return keep('l' + u + ',' + v, () => {
+      if (u < 0 || v < 0 || u * 2 >= SIDE || v * 2 >= SIDE) return []; const all = keep('l' + u + ',' + v, () => {
         const h = roll(u, v, 80), a = u * 2, b = v * 2, l = (u === 1 && v === 1) || h < .4 ? [[a, b, 2, 2]] : h < .66 ? [[a, b, 1, 2], [a + 1, b, 1, 2]] : h < .92 ? [[a, b, 2, 1], [a, b + 1, 2, 1]] : [[a, b, 1, 1], [a + 1, b, 1, 1], [a, b + 1, 1, 1], [a + 1, b + 1, 1, 1]], o = [];
         l.forEach((q, k) => { const per = 2 * (q[2] + q[3]), r = roll(q[0], q[1], 81), n = per > 6 ? 2 : per > 4 ? (r < .35 ? 2 : 1) : r < .55 ? 1 : 0, ph = roll(q[0], q[1], 82) * per; for (let c = 0; c < n; c++) { const kind = pick(ROAD, roll(q[0], q[1], 83 + c), 'road'); if (kind) o.push({ id: `c:${u}:${v}:${k}:${c}`, kind, q, per, s0: ph + (per / n) * c, n: c }); } }); return o; });
+      return all.some((c) => closed(c.q)) ? all.filter((c) => !closed(c.q)) : all;
     }
     // where a wide car may leave the road over open land: past the trees of a plot where nobody lives, or where the owner of a world lets cars in. corner: 0 top left, then clockwise
     function cut(i, j, corner) {

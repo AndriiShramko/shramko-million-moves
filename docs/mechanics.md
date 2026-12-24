@@ -158,6 +158,7 @@ Hares, cats, dogs, birds, cars, planes and paragliders live in the game and belo
 |---|---|---|---|---|
 | Feed, pet, call or stop one of them | It answers you at once. No coins, no force, no fame. Up to 20 such things in a minute, and 3 of them busy with you at once | What is paid for is done for the pay, and the others want to play with them too | `beings.js: MINUTE = 20` `beings.js: HAND = 3` | Yes: a thing with `brings: 'cat'` makes one live at your place |
 | Ride along in a car or with a paraglider | Free. There is room for 3 people, and a paraglider takes you up for 150 seconds | The world looks different from there | `beings.js: SEATS = 3` `beings.js: FLIGHT = 150` | Yes: build your own thing with `speed`, and anybody can ride it |
+| Let cars into your world, `rules: {let: {cars: 'all'}}` | They cut your corners and drive between your fields. Without it none does, and never through what stands there | Your ground is yours, also the road between two of your fields | `beings.js: if (!cars) o.shut = own` | Yes: that is what it is for |
 | Want no animals around you | All of them keep away from you for 600 seconds, as often as you ask | Nobody has to like dogs | `beings.js: SHY = 600` | Yes: `animals: 'nobody'` shuts them out of your world for good |
 | Pet a dog | Once a day it may show you the way to somebody who waits for help, never farther than 120 steps, and you may just let it go | A real person with a real trouble should meet somebody who has a minute | `beings.js: d2(h.x - u.x, h.z - u.z) > 120` | No |
 

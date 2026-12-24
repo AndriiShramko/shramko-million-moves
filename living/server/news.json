@@ -202,6 +202,13 @@
   ],
   "words": [
     {
+      "at": "2026-12-24T20:54Z",
+      "why": "whose the road between two fields is, for the cars",
+      "parts": [
+        "mechanics"
+      ]
+    },
+    {
       "at": "2026-12-24T20:26Z",
       "why": "keeping animals away lasts ten minutes, where a ramp stands and that the newest laws are the whole law",
       "parts": [
@@ -262,7 +269,7 @@
   ],
   "seal": {
     "id": "2026-12-24-animals",
-    "n": 22,
+    "n": 24,
     "prints": {
       "play": "d7bdb6f856fe",
       "rules": "e15e36b9678a",
@@ -270,7 +277,7 @@
       "addresses": "47221aa4b41d",
       "hello": "cbb12ce3a7df",
       "library": "f6737f0079c6",
-      "mechanics": "d37b1a4cb281"
+      "mechanics": "1394ac7b7705"
     }
   }
 }
