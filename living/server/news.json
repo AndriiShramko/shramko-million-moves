@@ -157,6 +157,13 @@
   ],
   "words": [
     {
+      "at": "2026-12-24T18:34Z",
+      "why": "part 1 of the rules says a few things once instead of twice",
+      "parts": [
+        "rules"
+      ]
+    },
+    {
       "at": "2026-12-24T18:27Z",
       "why": "the animals have a section of their own in part 2 of the rules",
       "parts": [
@@ -180,10 +187,10 @@
   ],
   "seal": {
     "id": "2026-12-24-animals",
-    "n": 14,
+    "n": 15,
     "prints": {
       "play": "2467f2021a96",
-      "rules": "3a261c694852",
+      "rules": "915192f3c1da",
       "tools": "09a88d6ad64c",
       "addresses": "c399ba1a74b3",
       "hello": "cbb12ce3a7df",
