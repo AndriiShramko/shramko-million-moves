@@ -182,7 +182,7 @@
 
     // ---------- calling somebody to fly together ----------
     let called = null, asked = new Map(); const nearest = () => { let b = null, d = 30; for (const e of others.values()) if (!e.mate && e.at) { const f = Math.hypot(e.at[0] - pos[0], e.at[1] - pos[1], e.at[2] - pos[2]); if (f < d) { d = f; b = e; } } return b; };
-    function call(id) { ask = id; asked.set(id, performance.now()); toast(S.flCalled, 1800); } const fresh = (id) => performance.now() - (asked.get(id) || -1e9) > 20000; function callNear() { const e = nearest(); if (e && fresh(e.id)) call(e.id); }
+    function call(id) { ask = id; asked.set(id, performance.now()); toast(S.flCalled, 1800); } const fresh = (id) => performance.now() - (asked.get(id) || -1e9) > 20000; const hinted = new Map(); function callNear() { const e = nearest(); if (e && fresh(e.id)) call(e.id); }
     function accept() { if (!called || performance.now() > called.till) return; group = called.g; if (me) me.g = group; called = null; toast(S.flJoined, 2500); }
 
     // ---------- the instruments ----------
@@ -191,7 +191,7 @@
     function counts() { for (const i of [0, 1, 2]) txt(ui.querySelector('#fl-coins .k' + i), String(sum[i])); txt(ui.querySelector('#fl-coins span'), S.say('flPts', { n: points(sum) })); }
     function tip(now) {
       if (paused || st !== 'fly') return ''; if (called && now < called.till) return S.say(set.by === 'touch' ? 'flAskT' : 'flAsk', { name: called.who });
-      if (set.by === 'radio') { if (!R.dev) return S.flNone; if (R.silent) return S.flStale; if (!sim.armed && !crashAt) { if (R.centred()) return S.flPush; const b = R.block; return b === 'center' ? S.flCen : b === 'throttle' ? S.flThr : b === 'switch' && R.ch[4] > 0 ? S.flSw : R.ch[2] > -.9 ? S.flThr : R.armKey() ? S.flArmKey : S.flArm; } } else if (!sim.armed && !crashAt && now - startAt > 1500) return set.by === 'touch' ? S.flUpT : S.flUp; if (set.by === 'keys' && !locked && now - startAt < 15000) return S.flMouse; const n = nearest(); if (n && fresh(n.id) && set.by !== 'touch') return S.say('flCallNear', { name: n.who }); if (now - startAt < 14000) return set.by === 'touch' ? S.flTouchHelp : set.by === 'keys' ? S.flKeysHelp : ''; return '';
+      if (set.by === 'radio') { if (!R.dev) return S.flNone; if (R.silent) return S.flStale; if (!sim.armed && !crashAt) { if (R.centred()) return S.flPush; const b = R.block; return b === 'center' ? S.flCen : b === 'throttle' ? S.flThr : b === 'switch' && R.ch[4] > 0 ? S.flSw : R.ch[2] > -.9 ? S.flThr : R.armKey() ? S.flArmKey : S.flArm; } } else if (!sim.armed && !crashAt && now - startAt > 1500) return set.by === 'touch' ? S.flUpT : S.flUp; if (set.by === 'keys' && !locked && now - startAt < 15000) return S.flMouse; const n = nearest(); if (n && fresh(n.id) && set.by !== 'touch') { let t = hinted.get(n.id); if (!t || now - t > 90000) hinted.set(n.id, t = now); if (now - t < 7000) return S.say('flCallNear', { name: n.who }); } if (now - startAt < 14000) return set.by === 'touch' ? S.flTouchHelp : set.by === 'keys' ? S.flKeysHelp : ''; return '';
     }
     let hudAt = 0; function hud(now) {
       const g = next(), goal = $('fl-goal'); if (g && !paused) { mark(goal, g.x, g.y + (Math.hypot(g.x - pos[0], g.z - pos[2]) > 14 ? g.size * .5 + 1 : 0), g.z, true); if (!goal.classList.contains('out') && Math.hypot(g.x - pos[0], g.y - pos[1], g.z - pos[2]) < 14) goal.hidden = true; } else goal.hidden = true; if (now < hudAt) return; hudAt = now + 60;
