@@ -6,12 +6,14 @@
 // mixed with a random word of this day into a mark that lives in the memory only: it is never written, and at midnight, or when the server starts
 // anew, nobody can make it again.
 // Beside the new people stands from how many homes they came (one address of the net, or players who live together for fame.js): a crowd from one home is seen as one.
+// A player whose page was never opened has no home that we know (an AI comes from the address of its maker), and is counted as such. One home has 50 different guests
+// a day at most and all homes together 50,000: a program that calls itself another browser each time fills neither the numbers nor the memory.
 // Players of the keepers, players for tests and robots are not counted. What is counted costs the same for every request, however many people play.
 // The first steps of a player (STEPS) are remembered with the player, so that each is told once: a page whose person said yes to Google Analytics
 // asks for them (site/public/stat.js), and what leaves is only the name of the step and the kind of the AI.
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
-const SEC = 1000, GAP = 300 * SEC, KEEP = 760, SEEN = 5; // a silence of five minutes ends a visit; a page that is in front of somebody asks about 20 times in 10 seconds, a hidden one 2 or 3 times
+const SEC = 1000, GAP = 300 * SEC, KEEP = 760, SEEN = 5, HOME = 50, ALL = 50000; // a silence of five minutes ends a visit; a page that is in front of somebody asks about 20 times in 10 seconds, a hidden one 2 or 3 times
 const STEPS = ['ai_connected', 'first_build', 'first_flight', 'first_answer', 'field_gift', 'problem_help', 'world_saved', 'github_linked', 'pull_request', 'came_back'], BIT = Object.fromEntries(STEPS.map((s, i) => [s, 1 << i]));
 const EDGES = [1, 2, 3, 5, 7, 10, 15, 20, 30, 45, 60, 90, 120, 180, 300]; // minutes: a day of a person falls between two of them, and the middle of many people is found from that
 const DOORS = ['link', 'mcp', 'open', 'api'], AIS = ['Claude', 'ChatGPT', 'Gemini', 'Copilot', 'Cursor', 'Grok', 'Mistral', 'DeepSeek', 'Qwen', 'Kimi'];
@@ -23,6 +25,8 @@ const clock = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Warsaw', year
 const dayOf = (t) => clock.format(t), no = (d) => Math.round(Date.parse(d + 'T00:00:00Z') / 864e5), day = (n) => new Date(n * 864e5).toISOString().slice(0, 10);
 const inc = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; }, cell = (sec) => { const m = sec / 60; let i = 0; while (i < EDGES.length && m >= EDGES[i]) i++; return i; };
 const tally = (h, sec, n = 1) => { const i = cell(sec); while (h.length <= i) h.push(0); h[i] += n; };
+// one home of the net: an address, and of the new long addresses the half that a home gets as its own
+const net = (ip) => { const s = String(ip || ''); if (!s.includes(':')) return s; const v4 = /(\d+\.\d+\.\d+\.\d+)$/.exec(s); if (v4) return v4[1]; const [a, b] = s.split('%')[0].split('::'), l = a ? a.split(':') : [], r = b ? b.split(':') : []; if (b !== undefined) while (l.length + r.length < 8) l.push('0'); return [...l, ...r].slice(0, 4).map((x) => parseInt(x, 16).toString(16)).join(':'); };
 // the middle of many days of people: half of them stayed longer. In minutes, null for nobody
 function middle(h) { const all = h.reduce((a, b) => a + b, 0); if (!all) return null; let c = 0; for (let i = 0; i < h.length; i++) { if (c + h[i] >= all / 2) { const a = i ? EDGES[i - 1] : 0, b = i < EDGES.length ? EDGES[i] : a * 1.5; return a + (b - a) * ((all / 2 - c) / h[i]); } c += h[i]; } return null; }
 
@@ -35,34 +39,37 @@ class Stats {
   // ---------- the disk ----------
   file(n) { return path.join(this.dir, n); }
   load() {
-    const read = (n) => { try { return JSON.parse(fs.readFileSync(this.file(n), 'utf8')); } catch (e) { return null; } }, all = read('stats.json'), t = read('stats-day.json'), d = dayOf(this.now());
+    // a file that cannot be read is put aside, never written over: somebody may still mend it. The days have a second copy, one day older
+    const read = (n, right) => { let s = ''; try { s = fs.readFileSync(this.file(n), 'utf8'); } catch (e) { return null; } try { const o = JSON.parse(s); if (right(o)) return o; } catch (e) { /* half a file */ } const bad = `${n}.bad-${this.now()}`; try { fs.renameSync(this.file(n), this.file(bad)); } catch (e) { void e; } console.log('stats', n, 'cannot be read, it is kept as', bad); return null; };
+    const rows = (o) => !!o && Array.isArray(o.days) && o.days.every((r) => r && /^\d{4}-\d\d-\d\d$/.test(r.d)), all = read('stats.json', rows) || read('stats-before.json', rows), d = dayOf(this.now());
+    const t = read('stats-day.json', (o) => !!o && /^\d{4}-\d\d-\d\d$/.test(o.d) && !!o.D && typeof o.D === 'object' && Object.values(o.P || {}).every(Array.isArray) && (o.G || []).every(Array.isArray) && Array.isArray(o.b || []));
     this.from = (all && all.from) || this.now(); this.days = (all && all.days) || []; this.gone = (all && all.gone) || {}; const early = all ? null : this.past(); if (!all) this.write();
     // on its first day the count begins in the middle: whoever came or played since midnight is taken from the memory of the world as well
     this.open((t && t.d) || d); if (early && !t) { Object.assign(this.T.D, { born: early.born.length, steps: early.steps }); this.T.b = early.born; for (const id of early.act) this.T.P.set(id, { g: 0, c: 0, v: 1, at: 0, ct: 0 }); }
     if (t) { for (const [id, e] of Object.entries(t.P || {})) this.T.P.set(id, { g: e[0], c: e[1], v: e[2], at: 0, ct: 0 }); this.T.lost = t.G || []; this.T.site = t.site || 0; this.T.b = t.b || []; this.T.D = Object.assign(this.T.D, t.D); }
     if (this.T.d !== d) this.roll(d);
   }
-  open(d) { this.salt = crypto.randomBytes(16).toString('hex'); this.tags = new WeakMap(); this.T = { d, n: no(d), P: new Map(), G: new Map(), lost: [], site: 0, b: [], D: { d, born: 0, steps: {}, doors: {}, ai: {}, from: {} } }; }
+  open(d) { this.salt = crypto.randomBytes(16).toString('hex'); this.tags = new WeakMap(); this.T = { d, n: no(d), P: new Map(), G: new Map(), H: new Map(), lost: [], site: 0, b: [], D: { d, born: 0, steps: {}, doors: {}, ai: {}, from: {} } }; }
   safe(n, s) { fs.writeFileSync(this.file(n + '.new'), s); fs.renameSync(this.file(n + '.new'), this.file(n)); }
   write() { this.safe('stats.json', JSON.stringify({ v: 1, from: this.from, gone: this.gone, days: this.days.slice(-KEEP) })); }
   today() { const T = this.T, t = this.now(), H = new Map(), nth = (h) => { if (!H.has(h)) H.set(h, H.size); return H.get(h); }; for (const e of T.lost) nth('l' + e[4]); return JSON.stringify({ d: T.d, D: T.D, b: T.b, site: T.site + [...T.G.values()].filter((e) => !e.n).length, P: Object.fromEntries([...T.P].map(([id, e]) => [id, [Math.round(e.g), Math.round(e.c), e.v]])), G: [...T.lost.map((e) => [e[0], e[1], e[2], 0, nth('l' + e[4])]), ...[...T.G.values()].filter((e) => e.n).map((e) => [Math.round(e.s), e.n, e.conv, t - e.at < 3e4 ? 1 : 0, nth(e.h)])] }); }
   keep() { try { this.safe('stats-day.json', this.today()); } catch (e) { console.log('stats', e.message); } }
 
   // ---------- who is here ----------
-  home(ip) { return crypto.createHash('sha256').update(this.salt + ip).digest('hex').slice(0, 16); }
-  tag(p, ip, ua) { const c = p && this.tags.get(p); if (c && c.ip === ip && c.ua === ua) return c.t; const t = crypto.createHash('sha256').update(this.salt + ip + '|' + ua).digest('hex').slice(0, 16); if (p) this.tags.set(p, { ip, ua, t }); return t; }
-  // after a new start of the server the guests who were here a moment ago are still the same people
-  guest(tag, ip) { let e = this.T.G.get(tag); if (!e) { const i = this.now() - this.born0 < 12e4 ? this.T.lost.findIndex((x) => x[3]) : -1, l = i >= 0 ? this.T.lost.splice(i, 1)[0] : null; e = l ? { s: l[0], n: l[1], conv: l[2], at: this.now(), was: new Set() } : { s: 0, n: 0, conv: 0, at: 0, was: new Set() }; e.h = l ? 'l' + l[4] : this.home(ip); this.T.G.set(tag, e); } return e; }
+  home(ip) { return crypto.createHash('sha256').update(this.salt + net(ip)).digest('hex').slice(0, 16); }
+  tag(p, ip, ua) { const c = p && this.tags.get(p); if (c && c.ip === ip && c.ua === ua) return c.t; const t = crypto.createHash('sha256').update(this.salt + net(ip) + '|' + ua).digest('hex').slice(0, 16); if (p) this.tags.set(p, { ip, ua, t }); return t; }
+  // after a new start of the server the guests who were here a moment ago are still the same people. null: this home, or the whole day, is full
+  guest(tag, ip) { let e = this.T.G.get(tag); if (!e) { const H = this.T.H, h = this.home(ip), in1 = H.get(h) || 0; if (in1 >= HOME || this.T.G.size + this.T.lost.length >= ALL) { this.T.D.full = 1; return null; } H.set(h, in1 + 1); const i = this.now() - this.born0 < 12e4 ? this.T.lost.findIndex((x) => x[3]) : -1, l = i >= 0 ? this.T.lost.splice(i, 1)[0] : null; e = l ? { s: l[0], n: l[1], conv: l[2], at: this.now(), was: new Set() } : { s: 0, n: 0, conv: 0, at: 0, was: new Set() }; e.h = l ? 'l' + l[4] : h; this.T.G.set(tag, e); } return e; }
   // a page of the world asks what moves (server.js, live): that is all it takes to know that somebody looks at it
   page(p, ip, ua, h) {
-    if (!p || p.npc || !this.human(ua, h)) return; if (!p.guest && this.skip(p)) return; const t = this.tag(p, ip, ua), k = p.guest ? 'g' + t : p.id; let e = this.hot.get(k); if (!e) this.hot.set(k, (e = { t, guest: !!p.guest, ids: new Map(), chat: 0 })); e.ids.set(p.id, (e.ids.get(p.id) || 0) + 1); e.t = t;
-    if (p.guest) { const g = this.guest(t, ip); if (!g.n) g.n = 1; g.at = this.now(); }
+    if (!p || p.npc || !this.human(ua, h)) return; if (!p.guest && this.skip(p)) return; const t = this.tag(p, ip, ua), k = p.guest ? 'g' + t : p.id, g = p.guest ? this.guest(t, ip) : null; if (p.guest && !g) return; let e = this.hot.get(k); if (!e) this.hot.set(k, (e = { t, guest: !!p.guest, ids: new Map(), chat: 0 })); e.ids.set(p.id, (e.ids.get(p.id) || 0) + 1); e.t = t;
+    if (g) { if (!g.n) g.n = 1; g.at = this.now(); }
   }
   // an AI of a player asks for something
   chat(p) { if (!p || p.guest || this.skip(p)) return; const t = this.now(), e = this.one(p), d = t - e.ct; if (d < GAP) e.c += d / SEC; else if (t - e.at > GAP) e.v++; e.ct = t; if (!this.hot.has(p.id)) this.hot.set(p.id, { t: '', guest: false, ids: new Map(), chat: 1 }); }
   one(p) { let e = this.T.P.get(p.id); if (!e) { this.T.P.set(p.id, (e = { g: 0, c: 0, v: 0, at: 0, ct: 0 })); if (p.last !== this.T.n) { p.last = this.T.n; this.mark(p); } } return e; }
   // a page of the site or of the world was opened. known: somebody who has a world here already, they are no newcomer
-  came(ip, ua, h, known, b) { if (known || !this.human(ua, h)) return; const g = this.guest(this.tag(null, ip, ua), ip); g.site = 1; if (g.from) return; g.from = 1; inc(this.T.D.from, come(b && b.ref, b && b.utm)); }
+  came(ip, ua, h, known, b) { if (known || !this.human(ua, h)) return; const g = this.guest(this.tag(null, ip, ua), ip); if (!g) return; g.site = 1; if (g.from) return; g.from = 1; inc(this.T.D.from, come(b && b.ref, b && b.utm)); }
   // an AI has brought a new player, and through which door
   born(p, door, label) { if (!p || p.guest || p.npc || p.cnt) return; p.cnt = 1; p.st = [0, 0, 0]; this.mark(p); if (this.skip(p)) return; const D = this.T.D; D.born++; this.T.b.push(p.id); inc(D.doors, DOORS.includes(door) ? door : 'api'); inc(D.ai, this.ai(label)); }
   ai(label) { return AIS.find((a) => String(label || '').includes(a)) || 'other'; }
@@ -105,14 +112,14 @@ class Stats {
     const T = this.T, W = this.W(), D = JSON.parse(JSON.stringify(T.D)); Object.assign(D, { act: 0, ret: 0, page: 0, chat: 0, visits: 0, hp: [], hg: [], came: T.site, look: 0, guests: 0, stay: 0, gsec: 0 }); const homes = new Set();
     for (const [id, e] of T.P) { const p = W.players.get(id); if (p && this.skip(p)) continue; D.act++; if (p && dayOf(p.since) < T.d) D.ret++; D.page += e.g; D.chat += e.c; D.visits += e.v; if (e.g) tally(D.hp, e.g); }
     for (const [s, n, conv, , h] of [...T.lost.map((e) => [e[0], e[1], e[2], 0, 'l' + e[4]]), ...[...T.G.values()].map((e) => [e.s, e.n, e.conv, 0, e.h])]) { const left = n - conv; if (left > 0) homes.add(h); D.came += Math.max(1, n); D.look += n; if (left > 0) { D.guests += left; D.gsec += s; tally(D.hg, s / left, left); if (s / left >= 60) D.stay += left; } }
-    D.gh = homes.size; D.bh = new Set(T.b.map((id) => W.players.get(id)).filter((p) => p && !this.skip(p)).map((p) => (this.fame.roof ? this.fame.roof(p) : p.id))).size; for (const k of ['page', 'chat', 'gsec']) D[k] = Math.round(D[k]); return Object.assign(D, this.span());
+    D.gh = homes.size; const born = T.b.map((id) => W.players.get(id)).filter((p) => p && !this.skip(p)), housed = born.filter((p) => p.paged || p.clicked || (p.home || []).length || (p.crowd || []).length); D.bh = new Set(housed.map((p) => (this.fame.roof ? this.fame.roof(p) : p.id))).size; D.bq = born.length - housed.length; for (const k of ['page', 'chat', 'gsec']) D[k] = Math.round(D[k]); return Object.assign(D, this.span());
   }
   // different players of the last 7 and 30 days, today with them, and those of them who came back on another day than their first
   span() {
     const n = this.T.n, r = { a7: 0, a30: 0, r7: 0, r30: 0 }, add = (last, k, back) => { if (last > n - 7) { r.a7 += k; r.r7 += back; } if (last > n - 30) { r.a30 += k; r.r30 += back; } };
     for (const p of this.W().players.values()) if (p.last && p.last > n - 30 && !p.guest && !this.skip(p)) add(p.last, 1, p.last > no(dayOf(p.since)) ? 1 : 0); for (const [d, g] of Object.entries(this.gone)) if (Number(d) <= n) add(Number(d), g[0], g[1]); return r;
   }
-  roll(d) { const D = this.sum(); this.days.push(D); while (this.days.length > KEEP) this.days.shift(); const n = no(d); for (const k of Object.keys(this.gone)) if (Number(k) < n - 40) delete this.gone[k]; this.open(d); this.write(); this.keep(); }
+  roll(d) { const D = this.sum(); this.days.push(D); while (this.days.length > KEEP) this.days.shift(); const n = no(d); for (const k of Object.keys(this.gone)) if (Number(k) < n - 40) delete this.gone[k]; this.open(d); try { fs.copyFileSync(this.file('stats.json'), this.file('stats-before.json')); } catch (e) { void e; } this.write(); this.keep(); }
   // the days before this was counted, from what the world remembers of its players: who came and when, on which days they played, when they built for the first time. Guests and minutes were not kept then
   past() {
     const l = [...this.W().players.values()].filter((p) => !p.guest && !this.skip(p)), n1 = no(dayOf(this.now())), rows = new Map(), at = (n) => { if (!rows.has(n)) rows.set(n, { d: day(n), est: 1, born: 0, act: 0, ret: 0, steps: {} }); return rows.get(n); }, T = [], early = { born: [], act: [], steps: {} };
@@ -121,4 +128,4 @@ class Stats {
     this.days = [...rows.entries()].sort((a, b) => a[0] - b[0]).map((e) => e[1]).slice(-KEEP); return early;
   }
 }
-module.exports = { Stats, STEPS, EDGES, AIS, FROM: FROM.map((f) => f[0]), middle, dayOf, come };
+module.exports = { Stats, STEPS, EDGES, AIS, FROM: FROM.map((f) => f[0]), middle, dayOf, come, net };

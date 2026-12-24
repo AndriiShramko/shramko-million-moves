@@ -14,14 +14,18 @@
   var UTM = ['utm_source', 'utm_medium', 'utm_campaign'];
   var HERE = location.origin, has = function (l, v) { return typeof v === 'string' && l.indexOf(v) >= 0; };
 
-  // a word of a link that somebody made for a post: small letters, digits, dots and dashes. A long piece of letters and digits mixed is no
-  // word but a code, and stays here
-  function word(v) { v = String(v || ''); return v.length <= 40 && /^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/.test(v) && !v.split(/[._-]/).some(function (s) { return s.length > 9 && /[0-9]/.test(s); }) ? v : ''; }
+  // the words of a link that we made for a post. Where and how: only from these lists, everything else is "other". Which post: a word of ours
+  // begins with moves- and is short; anybody can write another word into a link, a name for example, and that stays here
+  var WORDS = {
+    utm_source: ['facebook', 'instagram', 'reddit', 'discord', 'telegram', 'youtube', 'tiktok', 'linkedin', 'x', 'devto', 'habr', 'hackernews', 'github', 'email', 'newsletter', 'goggles-link', 'gsfpv', 'flyreelstudio', 'mcp', 'glama', 'smithery', 'school', 'print', 'qr', 'chatgpt', 'claude', 'gemini'],
+    utm_medium: ['post', 'group', 'profile', 'page', 'comment', 'message', 'news', 'article', 'video', 'reel', 'story', 'email', 'button', 'readme', 'catalog', 'qr', 'social', 'referral', 'chat']
+  };
+  function word(k, v) { v = String(v || ''); if (!v) return ''; if (k !== 'utm_campaign') return has(WORDS[k], v) ? v : 'other'; return v.length <= 30 && /^moves(?:-[a-z]{2,14}|-[0-9]{1,4}){1,3}$/.test(v) ? v : 'other'; }
   // one of our pages, by the list; everything else of ours is "other", without its address
   function known(path) { var m = /^\/(en|es|pl|ru)\/((?:fpv|privacy)\/)?$/.exec(path); return m ? { path: path, title: TITLES['/' + (m[2] || '')] } : path === '/world' || path === '/world/' ? { path: '/world/', title: TITLES['/world/'] } : { path: '/other/', title: TITLES['/other/'] }; }
   function page(href) {
     var u, p, q = []; try { u = new URL(href); } catch (e) { return { href: HERE + '/other/', title: TITLES['/other/'] }; }
-    p = known(u.origin === HERE ? u.pathname : ''); UTM.forEach(function (k) { var v = word(u.searchParams.get(k)); if (v) q.push(k + '=' + v); });
+    p = known(u.origin === HERE ? u.pathname : ''); UTM.forEach(function (k) { var v = word(k, u.searchParams.get(k)); if (v) q.push(k + '=' + v); });
     return { href: HERE + p.path + (q.length ? '?' + q.join('&') : ''), title: p.title };
   }
   // where a person came from: of a foreign site only its name, never the page
