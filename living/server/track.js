@@ -15,10 +15,13 @@ function frame(y, size, n, last) {
 
 // what a move says about its track; home is the middle of the world where it stands, local turns world coordinates into places from there
 function read(t, home, text, local) {
-  if (!t || typeof t !== 'object') return null; const raw = Array.isArray(t) ? t : Array.isArray(t.gates) ? t.gates : [], l = [];
+  if (!t || typeof t !== 'object') return null; const raw = Array.isArray(t) ? t : Array.isArray(t.gates) ? t.gates : [], l = [], odd = new Set(), edge = new Set(), strange = (o, known) => { for (const k of Object.keys(o)) if (!known.includes(k)) odd.add(String(k).replace(/[^\w-]/g, '').slice(0, 20) || '?'); };
+  // a word that the game does not know is said to the chat: a gate made wider with "width" would stay as it was without a word
+  if (!Array.isArray(t)) strange(t, ['name', 'gates', 'line']);
   for (const g of raw.slice(0, GATES)) {
+    if (g && typeof g === 'object' && !Array.isArray(g)) strange(g, ['x', 'y', 'height', 'z', 'turn', 'size']);
     const a = Array.isArray(g) ? g : g && typeof g === 'object' ? [g.x, g.y !== undefined ? g.y : g.height, g.z, g.turn, g.size] : null; if (!a) continue; let x = num(a[0], NaN), z = num(a[2], NaN); if (!Number.isFinite(x) || !Number.isFinite(z)) continue; [x, z] = local([x, z], home);
-    const size = clamp(num(a[4], 3), 1.5, 8), turn = num(a[3], NaN); l.push({ x: clamp(x, -14, 14), y: clamp(num(a[1], 2.5), size / 2, 90), z: clamp(z, -14, 14), size: +size.toFixed(2), turn: Number.isFinite(turn) ? ((turn % 360) + 360) % 360 : null });
+    const size = clamp(num(a[4], 3), 1.5, 8), turn = num(a[3], NaN); if (Math.abs(x) > 14 || Math.abs(z) > 14) edge.add(l.length + 1); if (size !== num(a[4], 3)) edge.add(l.length + 1); l.push({ x: clamp(x, -14, 14), y: clamp(num(a[1], 2.5), size / 2, 90), z: clamp(z, -14, 14), size: +size.toFixed(2), turn: Number.isFinite(turn) ? ((turn % 360) + 360) % 360 : null });
   }
   if (l.length < 2) return null; const line = !Array.isArray(t) && !!t.line, n = l.length;
   // a gate that does not say which way it faces looks from the gate before it to the one after it
@@ -26,6 +29,7 @@ function read(t, home, text, local) {
   let way = 0; for (let i = line ? 1 : 0; i < n; i++) { const a = l[i ? i - 1 : n - 1], b = l[i]; way += Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z); }
   const things = {}; l.forEach((g, i) => { things['gate ' + (i + 1)] = { name: i ? 'Gate ' + (i + 1) : 'Start gate', solid: false, turn: g.turn, look: frame(g.y, g.size, i, line && i === n - 1), at: [[g.x, g.z]], count: 1 }; });
   const gates = l.map((g) => ({ x: +(home[0] + g.x).toFixed(2), y: +g.y.toFixed(2), z: +(home[1] + g.z).toFixed(2), size: g.size, turn: Math.round(g.turn) }));
-  return { name: (Array.isArray(t) ? '' : text(t.name, 40)) || 'Track', line, way: Math.round(way), gates, things, sig: gates.map((g) => [g.x, g.y, g.z, g.size, g.turn].join()).join(';') + (line ? '|' : '') };
+  return { name: (Array.isArray(t) ? '' : text(t.name, 40)) || 'Track', line, way: Math.round(way), gates, things, odd: [...odd].slice(0, 8), edge: [...edge], over: Math.max(0, raw.length - GATES), sig: gates.map((g) => [g.x, g.y, g.z, g.size, g.turn].join()).join(';') + (line ? '|' : '') };
 }
-module.exports = { read, frame, GATES };
+const HOW = 'track: { name, gates: [[x, height, z, turn, size], ...], line }, 2 to 30 gates; turn = the way one flies through in degrees, 0 is north, 90 to the right; size = width and height of the opening, 1.5 to 8, usual 3; line: true = from the start to a finish';
+module.exports = { read, frame, GATES, HOW };
