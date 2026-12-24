@@ -29,11 +29,12 @@ class Stakes {
     if (this.held(s) && LIVE.includes(s.state)) return { error: `A result has held already, so these coins wait for those who help. They come back by themselves when nothing happens here for ${REST / DAY} days, or when the problem is closed.` };
     for (const e of l) { e.back = this.now(); this.P.save(r, e); } this.give(p, n); this.P.changed(r, null); return { r, s, gone: n, sum: this.sum(r) };
   }
-  // solved: every laying goes in equal parts to those whose results held, never to the one who brought the problem and never to the one who laid it.
+  // solved: every laying goes in equal parts to those whose results held, never to the one who brought the problem and never to the one who laid it, nor
+  // to somebody of their houses: two accounts of one person would only pay each other, or "solve" their own problem for the coins of strangers.
   // What can not be shared equally goes back
   share(r, s) {
-    const l = this.lying(r); if (!l.length) return 0; const end = s.results.find((x) => x.n === s.end.res), out = new Map(), good = s.results.filter((x) => x.mark === 'checked' || x === end).filter((x) => this.P.who(x.p, x.at)).map((x) => x.p), all = [...new Set(good)].filter((p) => p !== s.by);
-    for (const e of l) { const to = all.filter((p) => p !== e.p), each = to.length ? Math.floor(e.coins / to.length) : 0; e.paid = this.now(); this.P.save(r, e); for (const p of each ? to : []) out.set(p, (out.get(p) || 0) + each); const rest = e.coins - each * to.length; if (rest) this.home(r, e, rest); }
+    const l = this.lying(r); if (!l.length) return 0; const end = s.results.find((x) => x.n === s.end.res), out = new Map(), good = s.results.filter((x) => x.mark === 'checked' || x === end).filter((x) => this.P.who(x.p, x.at)).map((x) => x.p), all = [...new Set(good)].filter((p) => !s.by || !this.P.near(p, s.by));
+    for (const e of l) { const to = all.filter((p) => !this.P.near(p, e.p)), each = to.length ? Math.floor(e.coins / to.length) : 0; e.paid = this.now(); this.P.save(r, e); for (const p of each ? to : []) out.set(p, (out.get(p) || 0) + each); const rest = e.coins - each * to.length; if (rest) this.home(r, e, rest); }
     for (const [id, n] of out) { this.give(this.W().players.get(id), n); this.P.tell(id, { what: 'share', id: r.id, title: this.P.title(r), coins: n }); } this.P.changed(r, null); return l.length;
   }
   home(r, e, n) { const p = this.who(e); if (!p) return; this.give(p, n); this.P.tell(p.id, { what: 'refund', id: r.id, title: this.P.title(r), coins: n }); }

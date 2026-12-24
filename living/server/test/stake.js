@@ -36,6 +36,10 @@ module.exports.pure = async (test) => {
       const b = ok(t.s.bring(t.p1, CARD({ title: 'Another trouble of the school' }))).r.id; S.lay(t.p2, b, 12); ok(t.s.still(t.p1, b, { answer: 'close' })); S.sweep(); assert.equal(t.p2.coins, 100); no(S.lay(t.p2, b, 5), /closed/); S.sweep(); assert.equal(t.all(), all);
       // nobody but who laid them had a result that held: all of it goes back
       const c = ok(t.s.bring(t.p1, CARD({ title: 'A third trouble of the school' }))).r.id; S.lay(t.p4, c, 9); const n = t.held(c, t.p4, t.p5); ok(t.s.solved(t.p1, c, { result: n })); assert.equal(t.p4.coins, 100); assert.equal(t.all(), all);
+      // two accounts of one house: they can not pay each other over a problem
+      const d = ok(t.s.bring(t.p1, CARD({ title: 'A fourth trouble of the school' }))).r.id; t.home.set('p6', 'p4'); S.lay(t.p6, d, 40); const k = t.held(d, t.p4, t.p5); ok(t.s.solved(t.p1, d, { result: k })); assert.deepEqual([t.p4.coins, t.p6.coins], [100, 100]); assert.equal(t.all(), all);
+      // the one who brought it says what solves it: neither they nor a second account of their house get the coins that others laid
+      t.p('p7', 'p1'); for (const who of ['p1', 'p7']) { const e = ok(t.s.bring(t.p1, CARD({ title: 'A trouble of the school, brought for ' + who }))).r.id; S.lay(t.p2, e, 40); const m = t.held(e, t[who], t.p5), was = t[who].coins; ok(t.s.solved(t.p1, e, { result: m })); assert.equal(t[who].coins, was, who + ' took the coins of a stranger'); assert.equal(t.p2.coins, 100); assert.equal(t.all(), all + 100); }
     } finally { t.end(); }
   });
 
