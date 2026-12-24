@@ -97,7 +97,8 @@ module.exports.server = async (test) => {
     const b = new Browser(base), chat = new Browser(base, 'curl/8'), i = (await b.ask('/api/world/invite', {})).j; assert.equal((await chat.ask(`/w/${i.key}/start`, 'Olga')).s, 200); assert.equal((await chat.ask(`/w/${i.key}/make`, "({name:'Lamp',things:{lamp:{look:[[0,0,0,1,1,1,'#ffcc00']]}}})")).s, 200);
     assert.equal((await b.ask('/api/world/came', { ref: 'www.reddit.com' })).j.ok, true); assert.equal((await b.ask('/api/world/came', {}, { origin: 'https://evil.example' })).s, 403); assert.equal((await b.ask('/api/world/step', {}, { origin: 'https://evil.example' })).s, 403);
     let me = {}; for (let k = 0; k < 60 && !me.steps; k++) { await b.ask('/api/world/live?x=96&z=96&r=40'); await sleep(250); me = await b.me(); } assert.equal(me.steps, 2, 'no step is waiting'); const r = (await b.ask('/api/world/step', {})).j; assert.deepEqual(r.steps, ['ai_connected', 'first_build']); assert.equal((await b.me()).steps, undefined); assert.deepEqual((await b.ask('/api/world/step', {})).j, { steps: [] });
-    const day = JSON.parse(fs.readFileSync(path.join(dir, 'stats-day.json'), 'utf8')); assert.equal(day.D.born, 1); assert.deepEqual(day.D.doors, { link: 1 }); assert(!JSON.stringify(day).includes('Olga')); assert(!/^(route|stats)/m.test(log), log);
+    // the day is written once a minute; on a busy computer the first time comes before the player
+    let day = { D: {} }; for (let k = 0; k < 150 && !day.D.born; k++) { if (k) await sleep(500); try { day = JSON.parse(fs.readFileSync(path.join(dir, 'stats-day.json'), 'utf8')); } catch (e) { void e; } } assert.equal(day.D.born, 1); assert.deepEqual(day.D.doors, { link: 1 }); assert(!JSON.stringify(day).includes('Olga')); assert(!/^(route|stats)/m.test(log), log);
   });
   srv.kill(); await sleep(300); fs.rmSync(dir, { recursive: true, force: true });
 };
