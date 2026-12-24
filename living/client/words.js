@@ -19,7 +19,9 @@
     const raw = (k, n) => { let v = D[k] || en[k] || ''; if (typeof v === 'object') v = v[rule.select(Number(n) || 0)] || v.other || en[k].other || ''; return v; };
     // a treasure that nobody has given a name has one in the language of the page
     const own = (x) => (x === 'treasure chest' ? raw('chest') : x);
-    const say = (k, v) => raw(k, v && v.n).replace(/\{([a-z]+)\}/g, (m, x) => (v && v[x] !== undefined ? own(v[x]) : '')), html = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    // a sentence for an AI: the names and titles in it are words of others, they stand in quotes and can not close them
+    const mild = (k, v) => (v && k.startsWith('c_') && k !== 'c_wish' ? Object.fromEntries(Object.entries(v).map(([x, s]) => [x, typeof s === 'string' ? s.replace(/["“”„«»]/g, '’').replace(/\s+/g, ' ') : s])) : v);
+    const say = (k, u) => { const v = mild(k, u); return raw(k, v && v.n).replace(/\{([a-z]+)\}/g, (m, x) => (v && v[x] !== undefined ? own(v[x]) : '')); }, html = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     // a line of the news: the values come already safe from the page, the sentence of the translator is made safe here
     const news = (k, v) => html(raw(k, v.n)).replace(/\{([a-z]+)\}/g, (m, x) => (x === 'who' ? `<i>${v.who}</i>` : v[x] !== undefined ? (own(v[x]) === v[x] ? v[x] : html(own(v[x]))) : ''));
     const S = {}, f = {}, mine = {}; for (const k of Object.keys(en)) if (typeof en[k] === 'string' && !k.startsWith('npc:')) S[k] = raw(k);
