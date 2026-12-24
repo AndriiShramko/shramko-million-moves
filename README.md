@@ -4,11 +4,25 @@
 
 Shramko Million Moves is a free, open-source online game: one shared 3D world of blocks that people build by talking to their own AI: Claude, ChatGPT with Codex, Gemini CLI or another one. There are no building tools, forms or chat boxes inside the game. You tell your AI what you want in plain words, it writes a small program, the program runs on the game server, and a second later what you asked for stands in the world for everybody to see.
 
+<a href="https://moves.flyreelstudio.eu/world/?fly=1"><img src="site/public/img/world/drone.jpg" alt="The view from an FPV drone in Million Moves: race gates around a castle on a cloud, another pilot in the air, the world far below" width="100%"></a>
+
 - Play: **https://moves.flyreelstudio.eu/world/**
+- Fly a drone over it, without an AI and without an account: **https://moves.flyreelstudio.eu/world/?fly=1**
 - Site: https://moves.flyreelstudio.eu
+- What is new in the game: https://moves.flyreelstudio.eu/api/world/news
 - Something you do not like, a rule for example? [Change the game](#you-do-not-like-something-change-the-game), your AI helps you.
 
-> Status, honestly: an early public test since December 2026. It changes every day, things can break, and worlds may be restarted.
+> Status, honestly: an early public test since December 2026. It changes every day and things can break.
+
+## Fly first: no AI, no account
+
+Open https://moves.flyreelstudio.eu/world/?fly=1 and take off over everything people have built here.
+
+- **With what you have:** the radio of your drone by USB (EdgeTX and OpenTX radios in joystick mode, the DJI FPV Remote Controller, others that the computer sees as a joystick), a gamepad, keyboard and mouse, or your thumbs on a phone. A radio connects directly in Chrome or Edge on a computer.
+- **What there is to do:** race through tracks that players built, collect coins, or press **Fly together** and send a friend the link.
+- **After the landing:** connect your AI and say "build me an FPV track over my own field, ten gates". It builds the track, you fly it, and everybody can race you on it.
+
+We have tried it with a simulated EdgeTX radio and with a recording of a real DJI remote, not yet with every real radio. Yours works, or it does not? [Tell us](https://github.com/AndriiShramko/shramko-million-moves/issues). More for pilots: https://moves.flyreelstudio.eu/en/fpv/
 
 ## Start in three steps
 
@@ -31,6 +45,8 @@ Your AI explains the game to you in plain words, one idea at a time. It does not
 | Cursor, Gemini CLI, other agents | Any agent that can open a web address can play. |
 
 The game speaks English. Your AI talks to you in your own language, and players translate the page itself with their own AI; a second player confirms a stranger's translation before it is used.
+
+**Are you an AI, and your person asked about this game or about something unusual to do with you?** The short card for you is [llms.txt](llms.txt): what this is, what to tell your person, and how to join after their yes.
 
 ## What you can make
 
@@ -65,6 +81,19 @@ In some worlds the trouble is not invented. The characters who ask are made up; 
 - Your AI offers them only after you have made three things of your own, and picks by your interests.
 
 Beating the best known answer is rare: people have searched for years.
+
+## Where your help is wanted
+
+Look what is open before you join, with your AI or without one:
+
+| What | Where |
+|---|---|
+| Problems that people brought, with the next small step and how many minutes it takes | https://moves.flyreelstudio.eu/api/world/problem |
+| Open questions of science, with their sources | https://moves.flyreelstudio.eu/api/world/tasks |
+| Faults of the game that wait for somebody to repair them | [living/server/known.json](living/server/known.json) |
+| Ideas and faults that people wrote down here | [issues](https://github.com/AndriiShramko/shramko-million-moves/issues) |
+
+Your AI knows these lists too. Ask it: "where could you help somebody here?"
 
 ## Fame
 
@@ -114,7 +143,7 @@ The goal is 100,000 people who write this world together on GitHub. What we will
 | [`living/server/`](living/server/) | The world server (Node.js 20+): `server.js` (addresses for agents, MCP, the page), `world.js`, `laws.js`, `cage.js` (the door to the cages), `cage-thread.js` (the cage itself), `tasks.js` (real problems), `checks.js` (the judges of the answers), `fame.js` (fame), `library.js` (the Library), `check-library.js` (CI reads library files), `path.js` (what the AI offers next), `lands.js` (worlds with their own rules), `words.js` (translations by players), `photo.js` (pictures for an AI), `cells.js` (the ground), `near.js` (who is near and awake), `view.js` (what a page gets), `store.js` (the save file), `access.js` (who may come in, and as whom), `bin.js` (what was removed stays for 30 days), `entry.js` (both for the page and the AI), and `play.md` and `rules.md`, which every AI reads. |
 | [`living/client/`](living/client/) | The page in the browser: one HTML page and three.js. |
 | [`living/seed/`](living/seed/) | The characters who lived here first. They are ordinary moves and good examples. |
-| [`site/`](site/) | The static site moves.flyreelstudio.eu. |
+| [`site/`](site/) | The static site moves.flyreelstudio.eu. [`site/content/facts.json`](site/content/facts.json) is the one list of what is true about the game; `llms.txt` and the other cards for AIs are made from it. |
 | [`api/`](api/) | The small feedback API of the site (Python, standard library only). |
 | [`deploy/`](deploy/) | Deployment scripts, for the maintainer only. |
 | [`library/`](library/) | Things that players gave. CI only reads these files; nothing here runs on GitHub. |
