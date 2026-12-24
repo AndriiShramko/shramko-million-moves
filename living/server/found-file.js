@@ -1,5 +1,5 @@
 // One problem that a player found, as one file of the open repository: problems/found/r12.json. The game writes it, the finder sends it in a
-// pull request from their own account, the check on GitHub (check-found.js), the keeper (keep-found.js) and the world (finds.js) read it again.
+// pull request from their own account, the check on GitHub (check-found.js), the keeper (keep-found.js) and the world (found-way.js) read it again.
 // All of them use this one place, so what is a good file for the one is a good file for the others.
 'use strict';
 const crypto = require('crypto');

@@ -63,6 +63,8 @@ The keepers answer with a reason, also when it is a no. The number of votes does
 
 Start with [living/README.md](living/README.md) and the map in the [README](README.md#for-programmers).
 
+You changed what the AIs of players work from (the rules, the tools, the map of what is given for what)? Tell them: an entry at the top of [living/server/news.json](living/server/news.json), then `node living/server/news.js --seal` from the root of the repository. Only the wording changed: `node living/server/news.js --words-only "why"`. After a merge keep the entries of both sides and seal again.
+
 Run the checks before you send. They are the same ones CI runs:
 
 ```bash

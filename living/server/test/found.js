@@ -2,7 +2,7 @@
 // and all of it over HTTP. pure(test) needs no server, server(test) starts its own. The pages named here are made up.
 'use strict';
 const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path'), { spawn } = require('child_process'), { Store } = require('../store.js'), P = require('../problems.js'), G = require('../gate.js'), { hunt } = require('../hunt.js'), { Desk } = require('../desk.js'), { STEPS } = require('../path.js'), { Browser } = require('./entry.js');
-const { Finds } = require('../finds.js');
+const { FoundWay } = require('../found-way.js');
 const HERE = path.join(__dirname, '..'), DAY = 864e5, FOUND = (o) => Object.assign({ title: 'The smallest grid without a straight line', wrong: 'For boards of eleven rows nobody has written down how many stones fit without three of them in one line. Up to ten it is known.', who: 'people who like puzzles', solved: 'a program that anybody can run counts the stones and finds no three in a line', by: 'count', found: { link: 'https://puzzling.stackexchange.com/questions/4711/no-three-in-a-line?utm_source=x', since: '2014-05' }, steps: [{ what: 'Draw a board of five rows and place as many stones as you can', by: 'a person', min: 10, out: 'a number and a picture' }] }, o);
 const ok = (r) => { assert(!r.error, r.error); return r; }, no = (r, re) => { assert(r.error, 'it was let through'); assert(re.test(r.error), r.error); };
 
@@ -23,7 +23,7 @@ async function pure(test) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-found-')), t = { now: Date.UTC(2026, 11, 24, 12), letters: [], players: new Map(), home: new Map(), hand: new Set() }, db = new Store(path.join(dir, 'w.jsonl')); db.load();
     t.p = (id, name, home) => { const p = { id, name, since: t.now }; t.players.set(id, p); t.home.set(id, home || id); return p; };
     t.strange = new Set(); // whose house the game does not know
-    t.f = new Finds({ P: () => t.s, now: () => t.now, hand: () => t.hand, placed: (id) => !t.strange.has(id) });
+    t.f = new FoundWay({ P: () => t.s, now: () => t.now, hand: () => t.hand, placed: (id) => !t.strange.has(id) });
     t.s = new P.Problems({ judges: (s, l) => t.f.judges(s, l), mayFind: (id) => t.f.full(id), shut: (s, o) => t.f.shut(s, o), changed: (r) => t.f.judged(r), db, known: () => known, W: () => ({ players: t.players, moves: new Map() }), now: () => t.now, act: (pid, o) => Object.assign({ n: ++t.n, pid }, o), home: (a, b) => t.home.get(a) === t.home.get(b), hand: () => t.hand, tell: (pid, o) => t.letters.push(Object.assign({ to: pid }, o)), limit: () => true, dir, base: 'https://game.test' }); t.n = 0; for (const [id, n, h] of [['p1', 'Vera'], ['p2', 'Emil'], ['p3', 'Sato'], ['p4', 'Lena', 'p2']]) t[id] = t.p(id, n, h); return t;
   };
   await test('found: the card says where, since when and where an answer goes; without them, or as their own trouble, it does not come in', () => {

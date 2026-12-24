@@ -1,5 +1,5 @@
-// What a chat hears about the problems that its person found somewhere (finds.js): the way of a find in plain sentences, each said where it
-// belongs. The laws are in finds.js. at: the address of the player, q: puts the words of a player into quotes.
+// What a chat hears about the problems that its person found somewhere (found-way.js): the way of a find in plain sentences, each said where it
+// belongs. The laws are in found-way.js. at: the address of the player, q: puts the words of a player into quotes.
 'use strict';
 const { TO } = require('./gate.js');
 const { JUDGE } = require('./problems.js');
@@ -65,7 +65,7 @@ function hint(stage, s, at) {
   if (stage === 'look') return '- Two players of two other houses have to look at it. Until then its words can still be changed, but then the looks begin anew.';
   return '';
 }
-// GET problem/r12/give of a find. g: the gift (finds.js), page: the page with the same steps, run: the commands for a chat with a terminal
+// GET problem/r12/give of a find. g: the gift (found-way.js), page: the page with the same steps, run: the commands for a chat with a terminal
 function give(stage, s, g, page, run, at, q, frame) {
   const url = `${at}/problem/${s.id}`;
   if (stage === 'look') return `NOT YET. Two players of two other houses look at ${s.id} first${s.yes ? ', one has said yes' : ''}. Then I tell you, and it goes on here. Meanwhile a first step helps: POST ${url}/take.`;
