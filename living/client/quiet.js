@@ -128,8 +128,9 @@ window.QUIET = function (app) {
   }
   // a tap on a text or on the mark of a treasure; false: the tap was meant for the world below. Whoever reads a bubble needs a moment to tap it,
   // so one that has just gone still counts; and the small sign over a head is as big as a finger
-  function tap(x, y) {
-    const inside = (q) => { const m = q.kind === 'help' ? 10 : 6; return x > q.x - m && x < q.x + q.w + m && y > q.y - m && y < q.y + q.h + m; }, r = shown.find(inside) || late.find((q) => now() < q.till && inside(q)), c = r && r.c; if (c) { if (c.voice && c.voice !== (app.me || {}).id) { const t = P.get(c.voice) && (P.get(c.voice).npc ? taskOf(c.voice) : null); if (t) { taskCard(t); point({ world: c.voice }); } else worldCard(c.voice); } else if (c.task) { taskCard(c.task); tapped = c.a.id; point({ id: c.a.id }); } else if (c.a) info(c.a); else if (c.world) worldCard(c.world); else return false; return true; }
+  // the name of the person themselves gives way to an animal that stands at their feet: `beast` is what life.js found under the finger
+  function tap(x, y, beast) {
+    const inside = (q) => { const m = q.kind === 'help' ? 10 : 6; return x > q.x - m && x < q.x + q.w + m && y > q.y - m && y < q.y + q.h + m; }, r = shown.find(inside) || late.find((q) => now() < q.till && inside(q)), c = r && r.c; if (beast && c && c.a && c.a.id === (app.me || {}).hero) return false; if (c) { if (c.voice && c.voice !== (app.me || {}).id) { const t = P.get(c.voice) && (P.get(c.voice).npc ? taskOf(c.voice) : null); if (t) { taskCard(t); point({ world: c.voice }); } else worldCard(c.voice); } else if (c.task) { taskCard(c.task); tapped = c.a.id; point({ id: c.a.id }); } else if (c.a) info(c.a); else if (c.world) worldCard(c.world); else return false; return true; }
     let best = 26, hit = null; const at = {}; for (const s of spots()) { if (!app.vis(s.lv)) continue; project(at, s.x, s.lv * LH + .1, s.z); const d = Math.hypot(at.x - x, at.y - y); if (d < best && !(hunted && s.l.some((e) => e.p === hunted))) { best = d; hit = s; } } if (hit) { chestCard(hit, 0); return true; } return false;
   }
   // the bare ground: who lives here, or that nobody does. A player walks there with the same tap, so the card comes only to a guest
