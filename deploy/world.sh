@@ -28,6 +28,8 @@ cp -R "$SRC/client" "$SRC/seed" "$SRC/server" "$WORK/living/"
 # the Library (things players gave to the open code) lies beside living/ in the repository; on the hub it goes into living/,
 # where server.js finds it (/app/library) when LIBRARY_DIR is not set. The facts of the checks travel inside server/facts/
 cp -R "$SRC/../library" "$WORK/living/library"
+# the open folder of the problems of people: the game reads only the names of the files, to show the links
+cp -R "$SRC/../problems" "$WORK/living/problems"
 for f in enigma nl16; do [ -s "$WORK/living/server/facts/$f.json" ] || die "living/server/facts/$f.json is missing; nothing was uploaded"; done
 rm -rf "$WORK/living/server/data" "$WORK/living/server/test"
 find "$WORK/living" -name '*.log' -delete
