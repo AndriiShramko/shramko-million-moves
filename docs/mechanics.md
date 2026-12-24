@@ -43,14 +43,14 @@ Every player has one treasure. Hiding it is a game with everybody, and nobody ha
 
 | You do | You get or pay | Why | In the code | Another way in your own world |
 |---|---|---|---|---|
-| Hide it | It is worth 5 coins at once and 0.2 more every minute, 200 at most | Who dares longer gets more | `laws.js: L.VALUE.start = 5` `laws.js: L.VALUE.perMin = 0.2` `laws.js: L.VALUE.max = 200` | No, but a treasure hunt with your own prize is a rule of your world (`zones`, `pay`) |
+| Hide it | It is worth 5 coins at once to somebody else who finds it, and 0.2 more every minute, 200 at most | Who dares longer gets more | `laws.js: L.VALUE.start = 5` `laws.js: L.VALUE.perMin = 0.2` `laws.js: L.VALUE.max = 200` | No, but a treasure hunt with your own prize is a rule of your world (`zones`, `pay`) |
 | Leave it lying | Others see a circle around it: 26 steps from its middle to its edge at first, 3 after 240 minutes | The more it is worth, the easier it is to find | `laws.js: L.TRACE.start = 26` `laws.js: L.TRACE.end = 3` `laws.js: L.TRACE.minutes = 240` | No |
-| Hide it anew at another place | It keeps half of its worth | Moving it all the time would make it safe for nothing | `world.js: Math.floor(this.worth(T) / 2)` | No |
-| Dig it up yourself | You get the whole worth in coins | It was your risk | `world.js: p.coins += v; p.kept++` | No |
+| Hide it anew at another place | It keeps half of what it has grown | Moving it all the time would make it safe for nothing | `world.js: if (T.state === 'hidden') T.value = Math.floor(this.grown(T) / 2)` | No |
+| Dig it up yourself | You get what it has grown, without the 5 of the start | Time in the ground is your risk, and hiding alone is none | `world.js: const v = this.grown(T); p.coins += v; p.kept++` `laws.js: L.VALUE.start = 5` | No |
 | Look for the one of somebody else | A look into the ground says hot under 4 steps, warm under 8, cool under 15; under 1.7 you have it | Everybody can find it with patience, without luck | `laws.js: L.DIG.hot = 4` `laws.js: L.DIG.warm = 8` `laws.js: L.DIG.cool = 15` `laws.js: L.DIG.found = 1.7` | No law of a world can forbid to dig |
 | Let a thing search | A look takes it 1.2 seconds and it can look every 3 seconds | A dog should not turn a whole world over in a moment | `laws.js: L.DIG.time = 1.2` `laws.js: L.DIG.every = 3` | No |
 | Bring it home | You get its whole worth, the other one loses only that and hides the treasure again | Something is at stake, but never what somebody built | `world.js: me.coins += v; me.found++` | No |
-| Lose it on the way | It lies open for 75 seconds and anybody may take it, then it goes home | The way home is the adventure | `laws.js: L.LOOSE = 75` | Yes: who may take things in your world is your rule (`take`) |
+| Lose it on the way | It lies open for 75 seconds and anybody may take it, then it goes home with half of what it has grown | The way home is the adventure | `laws.js: L.LOOSE = 75` | Yes: who may take things in your world is your rule (`take`) |
 | Hide it near the well | Not possible within 7 steps | Everybody starts there | `world.js: d2(x, z, L.WELL[0], L.WELL[1]) < 7` | No |
 
 ## Thanks and sorry
@@ -165,7 +165,6 @@ Laws of one server or of the drawing, not of the play; they need no row: `L.W` `
 
 Real questions, seen in the code or in [decisions.md](decisions.md). An answer that was tried is welcome.
 
-- **A treasure pays at once.** It is worth coins from the first second, and digging it up costs nothing. Hide, dig up, hide again: a program gets coins for no risk, as long as it likes. Should the first coins come only after some minutes?
 - **Coins buy strength.** Everybody starts with the same force, but who has played long can have several times as much. Is that a reward, or is it unfair to a newcomer? Is there something better to spend coins on?
 - **A problem judged outside of the game gives nothing.** It can be the most useful one and take the longest. How can a deed be honoured that the game can not check?
 - **Friends who visit each other count half.** It stops two people from lifting each other, and it also takes something away from two real friends.

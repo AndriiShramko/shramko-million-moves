@@ -17,7 +17,7 @@
 // after them stays. What an earlier "take back" sent away (things of others, a friend) returns only when that "take back" itself is undone, never
 // because a moment before it is chosen. What a guest had built here BEFORE they were let in by the stranger stays, and so does all they built elsewhere.
 'use strict';
-const { Bin, GAP } = require('./bin.js'), LOOKS = 20, FACES = ['f', 'c'], uniq = (l) => [...new Set(l)];
+const { L } = require('./laws.js'), { Bin, GAP } = require('./bin.js'), LOOKS = 20, FACES = ['f', 'c'], uniq = (l) => [...new Set(l)];
 
 class Acts {
   // E: the entry (entry.js) with bin, world(), row, restore, living, withdraw(p, act)
@@ -154,7 +154,7 @@ class Acts {
   before(p, me, a, u) {
     const W = this.E.world(), { bin } = this.E; for (const [id, to] of a.ties) this.set(p, me, id, to, u);
     // the treasure is home first: the thing that hides it now may go away in a moment
-    if (a.hid) { const T = p.treasure, was = this.place(p), o = a.hid; if (o.look !== undefined) { was.look = T.look || null; if (o.look) T.look = o.look; else delete T.look; } const had = p.coins; p.coins = Math.max(0, had - a.due); bin.act(p.id, Object.assign({ by: me, why: 'hid', name: o.name, was, coins: p.coins - had || undefined, home: o.s === 'hidden' ? undefined : 1 }, u)); W.safe(p); T.name = o.name; T.value = o.s === 'hidden' ? o.worth : o.value; W.marked.add(p.id); }
+    if (a.hid) { const T = p.treasure, was = this.place(p), o = a.hid; if (o.look !== undefined) { was.look = T.look || null; if (o.look) T.look = o.look; else delete T.look; } const had = p.coins; p.coins = Math.max(0, had - a.due); bin.act(p.id, Object.assign({ by: me, why: 'hid', name: o.name, was, coins: p.coins - had || undefined, home: o.s === 'hidden' ? undefined : 1 }, u)); W.safe(p); T.name = o.name; T.value = o.s === 'hidden' ? Math.max(0, o.worth - L.VALUE.start) : o.value; W.marked.add(p.id); }
     if (a.look !== undefined) this.wore(p, me, () => W.dress(p, a.look), u);
     for (const x of a.letters) { const e = W.players.get(x.who), i = e.inbox.findIndex((y) => y.act === x.n); if (i < 0) continue; if ((e.read || 0) > i) e.read--; e.inbox.splice(i, 1); W.marked.add(e.id); if (x.type === 'sorry' && p.sorry) delete p.sorry[e.id]; x.off = u.b; bin.keepAct(p.id, x); }
     for (const x of a.notes) { this.E.withdraw(p, x); x.off = u.b; bin.keepAct(p.id, x); }

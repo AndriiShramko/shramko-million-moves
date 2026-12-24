@@ -335,6 +335,7 @@
  "f_remove": "{who} took away: {what}",
  "f_hide": "{who} hid {what}",
  "f_cash": "{who} dug up their own {what}: +{coins}",
+ "f_cash_none": "{who} dug up their own {what}",
  "f_open": "{what} of {who} lies open!",
  "f_found": "{who} found {what} of {owner}",
  "f_finds": "{who} found {times} treasures, the last: {what}",

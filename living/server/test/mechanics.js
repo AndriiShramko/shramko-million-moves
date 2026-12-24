@@ -43,7 +43,7 @@ module.exports.pure = async (test) => {
     assert(front.length < 4500, 'the first page is long: ' + front.length); for (const p of map.parts) assert(front.includes(`- ${p.id}: `) && M.page(p.id, 'B').includes(p.rows[0].get), p.id); assert(/GET B\/mechanics\/change/.test(front) && /do not defend/i.test(front), front);
     for (const [ask, id] of [['coin', 'coins'], ['Thanks', 'thanks'], ['treasure', 'treasures'], ['drones', 'drones'], ['the bin', 'taking-back'], ['permissions', 'building']]) assert.equal((M.part(ask) || {}).id, id, ask); assert.equal(M.part('nonsense'), null); assert.equal(M.page('nonsense', 'B'), null); assert.equal(M.part('constructor'), null);
     assert(M.change('B').includes(body), 'the game says something else than the skill'); assert(/POST B\/wish\?part=/.test(M.change('B'))); for (const re of [/one sentence/, /who gives/i, /newcomer/, /child/, /alone/, /hunted by/, /greedy player who does only this/, /hundred made-up players/, /npm start/, /try-mechanics\.mjs/, /fails before/, /docs\/mechanics\.md/, /decisions\.md/, /own account/, /clear yes/, /own words/]) assert(re.test(body), 'the skill does not say ' + re);
-    assert(M.page('open', 'B').includes('A treasure pays at once') && M.page('fixed', 'B').includes('Nobody loses their world'));
+    assert(M.page('open', 'B').includes('Coins buy strength') && M.page('fixed', 'B').includes('Nobody loses their world'));
   });
   await test('mechanics: whoever works in the repository finds the way', () => {
     assert(read('AGENTS.md').includes('.claude/skills/change-the-mechanics/SKILL.md') && read('AGENTS.md').includes('docs/mechanics.md')); const c = read('CONTRIBUTING.md'), t = read('.github', 'PULL_REQUEST_TEMPLATE', 'mechanics.md'); assert(/docs\/mechanics\.md/.test(c) && /number of votes does not decide/.test(c) && /with a reason/.test(c)); for (const s of ['What for what now', 'What for what then', 'For whom', 'Who is worse off', 'What the test showed', 'What the try-out showed', 'own words']) assert(t.includes(s), s);
@@ -66,6 +66,16 @@ module.exports.pure = async (test) => {
   });
 };
 
+module.exports.treasure = async (test) => {
+  await test('mechanics: whoever digs up the own treasure gets what it has grown, and hiding it again and again pays nothing', () => {
+    const { World } = require('../world.js'), { L } = require('../laws.js'), MIN = 60000; let clock = 1e12; const w = new World({ now: () => clock }), A = w.join({ name: 'Anna' }), h = w.home(A), hide = (o) => { const r = w.hide(A, Object.assign({ x: h[0] + 5, z: h[1] + 5, name: 'Pie' }, o)); assert(!r.error, r.error); }, cash = () => { const r = w.cash(A); assert(!r.error, r.error); return r.got; }, had = A.coins;
+    let sum = 0; for (let i = 0; i < 20; i++) { hide(); sum += cash(); } assert.equal(sum, 0, `20 times hide and dig up gives ${sum} coins`); assert.equal(A.coins, had); hide(); hide(); hide(); assert.equal(cash(), 0, 'hide, hide, hide, dig up');
+    hide(); clock += 60 * MIN; assert.equal(w.worth(A.treasure), 17, 'for somebody else it is worth the start too'); assert.equal(cash(), 12, 'an hour of lying'); hide(); clock += 60 * MIN; hide(); assert.equal(w.worth(A.treasure), 6 + L.VALUE.start); assert.equal(cash(), 6, 'hidden anew it keeps half of what it has grown'); hide(); clock += 1e5 * MIN; assert.equal(cash(), L.VALUE.max - L.VALUE.start);
+    // the same through a box that is taken away: the treasure lies open, nobody takes it, it goes home
+    let got = 0; for (let i = 0; i < 6; i++) { const m = w.make(A, "({name:'Box',things:{box:{at:[4,4],look:[[0,0,0,1,1,1,'#8a5a3c']]}}})"), u = [...w.units.values()].find((e) => e.m === m.id || (e.T && e.T.name === 'box' && e.p === A.id)); assert(u, 'no box'); hide({ in: u.id }); w.remove(u.m); assert.equal(A.treasure.state, 'ground'); for (let k = 0; k < 5 * (L.LOOSE + 2) && A.treasure.state !== 'safe'; k++) w.step(); assert.equal(A.treasure.state, 'safe'); } hide(); got += cash(); assert.equal(got, 0, 'a box taken away again and again gives ' + got);
+    const B = w.join({ name: 'Boris' }), before = B.coins; hide(); const q = w.where(A.treasure), u = w.units.get(B.hero); w.jump(u, [q[0], q[1], 0]); assert.equal(w.dig(u), 'found'); w.arrive(u); assert.equal(B.coins - before, L.VALUE.start, 'the finder does not get the whole worth');
+  });
+};
 module.exports.server = async (test, req, { dir }) => {
   const join = async (name) => (await req('/api/world/join', { name })).j.key, mcp = async (k, name, a) => (await req('/mcp/' + k, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: a } })).j.result.content[0].text;
   await test('mechanics: the map over HTTP and as a tool, an idea with its part, and the word never is kept', async () => {
@@ -74,6 +84,7 @@ module.exports.server = async (test, req, { dir }) => {
     r = await req(b + '/wish?part=treasure', 'Treasures wait before they pay\nNow: 5 coins at once. Then: after ten minutes.'); assert(r.s === 200 && /^DONE/.test(r.t) && /mechanics\/change/.test(r.t), r.t); r = await req(b + '/wish?part=nonsense', 'Another title\nSome text here.'); assert(r.s === 400 && /- coins/.test(r.t), r.t); assert(/^DONE/.test(await mcp(k, 'wish', { title: 'Coins for the way', text: 'Now nothing. Then one coin.', part: 'coins' })));
     r = (await req(b + '/wish/1')).t; assert(/Part of the game: treasures/.test(r) && /WAY 2/.test(r), r.slice(0, 900)); assert(/Coins for the way/.test((await req(b + '/wish')).t) && /2, what for what \(coins\)/.test((await req(b + '/tell')).t), (await req(b + '/tell')).t); assert(/^Treasures wait before they pay\n\nPart of the game/.test((await req(b + '/wish/1?file=1')).t));
     const l = fs.readFileSync(path.join(dir, 'wishes.jsonl'), 'utf8').split('\n').filter(Boolean).map((s) => JSON.parse(s)).filter((e) => e.kind === 'mechanic'); assert(l.length === 2 && l[0].part === 'treasures' && l[1].part === 'coins', JSON.stringify(l)); assert(/WHAT FOR WHAT/.test(require('../inbox.js').report(dir, {})), 'the keepers do not see what it is');
+    const at = (await req(b + '/me')).j.yard; assert(/what it has grown/.test((await req(b + '/hide', { x: at[0] + 5, z: at[1] + 5, name: 'Pie' })).t)); r = (await req(b + '/do', [{ cash: true }])).t; assert(/not grown yet/.test(r) && /one coin in about 5 minutes/.test(r) && !/\+0/.test(r), r);
     assert(/kept/.test((await req(b + '/mechanics', 'never')).t)); const n = await join('Nina'); assert(/kept/.test(await mcp(n, 'mechanics', { answer: 'never' })));
   });
 };
