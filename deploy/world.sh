@@ -44,9 +44,8 @@ rm -rf living.new && mkdir living.new
 tar -xzf incoming/living.tgz -C living.new --no-same-owner --no-same-permissions
 rm -f incoming/living.tgz
 chmod -R u+rwX,go+rX,go-w living.new
-for f in server access bin story entry world laws kind lands cage cage-thread photo tasks checks fame path library check-library words cells near store view ideas pick tell shelf inbox; do
-  docker run --rm --network none --read-only -v "$BASE/living.new:/app:ro" node:20-alpine node --check "/app/server/$f.js" || { rm -rf living.new; echo "REFUSED: $f.js does not parse"; exit 1; }
-done
+# every file of the server, whatever is new in this release, in one container
+docker run --rm --network none --read-only -v "$BASE/living.new:/app:ro" node:20-alpine sh -c 'n=0; for f in /app/server/*.js; do node --check "$f" || exit 1; n=$((n+1)); done; echo "$n server files parse"' || { rm -rf living.new; echo "REFUSED: a file of the server does not parse"; exit 1; }
 mkdir -p data/world living
 if [ -f data/world/world.json ] || [ -f data/world/world.jsonl ]; then
   tar -czf "$BACKUPS/moves-world-$(date -u +%Y%m%dT%H%M%SZ).tgz" -C data world

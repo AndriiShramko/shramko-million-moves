@@ -24,6 +24,11 @@ function page(o = {}) {
 }
 
 async function pure(test) {
+  await test('limits: a school class of forty open pages behind one address plays without a refusal', () => {
+    // an open page asks "live" every 380 ms and "me" every 3 s: about 3.2 questions a second, and all pages of a class come from one address
+    const srv = fs.readFileSync(path.join(ROOT, 'living', 'server', 'server.js'), 'utf8'), ngx = fs.readFileSync(path.join(ROOT, 'deploy', 'nginx.conf'), 'utf8'), most = (w) => Number(new RegExp("limit\\('" + w + "', ip, (\\d+),").exec(srv)[1]), need = 40 * 3.2;
+    assert(most('all') >= need * 60, 'the server allows ' + most('all') + ' a minute'); assert(most('invite') >= 40 * 3, 'invitations: ' + most('invite')); assert(Number(/zone=moves_world:\w+ rate=(\d+)r\/s/.exec(ngx)[1]) >= need, 'nginx is stricter than a class needs');
+  });
   await test('tell: known.json is whole, its faults are open ones that a person can repair, and a wrong entry is refused in words', () => {
     const raw = JSON.parse(fs.readFileSync(path.join(HERE, 'known.json'), 'utf8')).entries, ok = readKnown(path.join(HERE, 'known.json')); for (const e of raw) assert.deepEqual(faultsOf(e), [], e.id); assert.equal(ok.length, raw.length); assert(raw.length >= 3 && raw.some((e) => e.state === 'open'));
     for (const e of raw) for (const w of e.where) assert(fs.existsSync(path.join(ROOT, w.file)), `${e.id}: there is no ${w.file}`); for (const e of raw) if (e.file) assert(fs.existsSync(path.join(ROOT, e.file)), e.file);
