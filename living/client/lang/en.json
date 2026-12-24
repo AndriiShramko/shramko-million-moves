@@ -1137,6 +1137,8 @@
  "pRes": "{name}: {text} ({mark})",
  "pResGone": "A player who left: {text} ({mark})",
  "pResBy": "Tried by {names}, the same.",
+ "pResNot": "{name} tried it, and something else came out: {text}",
+ "pLinkN": "(link {n})",
  "pChecked": "checked",
  "pUnchecked": "not checked yet",
  "pWrong": "it did not hold",

@@ -141,6 +141,8 @@ class Path {
     const own = this.probs.ask(p, base, this.askOn && !p.guest); if (own) { p.said = 'problem'; out.push('', 'ASK THIS, once, and offer nothing else in this message:', `- "${own.say}"`, `  how (for you): ${own.help}`); return out.join('\n'); }
     // a problem that they have just brought or worked on: how it stands there and the next small thing, before every other offer
     const on = this.probs.round ? this.probs.round(p, base, again && p.said === 'round') : null; if (on) { p.said = 'round'; out.push('', 'SAY THIS FIRST, in your own words, and offer nothing else in this message:', `- "${on.say}"`, `  how (for you): ${on.help}`); return out.join('\n'); }
+    // they have just taken a step of somebody's problem or came for one: that is the one thing to do now, an offer beside it only confuses
+    if (this.probs.busy && this.probs.busy(p)) { p.said = 'busy'; out.push('', 'OFFER NOTHING ELSE NOW: what they came for or have taken stands above. Do that with them first. After that call next again.'); return out.join('\n'); }
     // they built nothing and yet solved something: the name comes first, it stands under their answer
     if (!c.n && !c.last && NAME.due(c) && !this.heard(p, NAME, c)) { const o = (p.offer = p.offer || {}).name = (p.offer || {}).name || { n: 0 }; o.n++; o.k = 'name'; o.at = o.said = this.now(); o.s = p.sess || 1; p.said = 'name'; out.push('', 'NEXT STEP, ask this now, once:', `- "${NAME.say(c)}"`, `  how (for you): ${NAME.help(c, base)}`); return out.join('\n'); }
     // something they wanted and the game can not do yet: asked once, and then a day without the other question about GitHub
