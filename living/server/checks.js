@@ -8,7 +8,7 @@ const vec = (p, n) => isArr(p) && p.length === n && p.every((v) => Number.isFini
 const points = (a, min, max, dim) => isArr(a) && a.length >= min && a.length <= max && a.every((p) => vec(p, dim));
 
 // 1. LABS: a string of +1 / -1 (or 0 / 1). Energy E = sum over shifts k of (sum s[i]s[i+k])^2. Smaller E is better; merit F = N^2 / 2E.
-const LABS_BEST = { 101: 578, 121: 844, 141: 1126, 201: 2220, 241: 3600, 303: 6335 };
+const LABS_BEST = { 101: 578, 121: 844, 141: 1126, 201: 2220, 241: 3216, 303: 5623 };
 function labs(b) {
   const s = b && b.s;
   if (typeof s !== 'string' || !/^[01]{3,600}$/.test(s)) return { error: 'Send s: a string of 0 and 1, 3 to 600 long.' };
@@ -142,7 +142,7 @@ function enigma(b) {
 }
 
 // 7. Kissing number: integer vectors (numbers or digit strings) in dimension d. All angles between them must be 60 degrees or more. Score = how many.
-const KISS_BEST = { 3: 12, 4: 24, 8: 240, 11: 593, 12: 840 }; // 11: 604 is claimed (arXiv 2606.10402)
+const KISS_BEST = { 3: 12, 4: 24, 8: 240, 11: 604, 12: 841 }; // https://cohn.mit.edu/kissing-numbers/, read on 2026-12-24
 function kissing(b) {
   const p = b && b.points;
   if (!isArr(p) || p.length < 2 || p.length > 900 || !isArr(p[0])) return { error: 'Send points: 2 to 900 vectors of whole numbers.' };
@@ -304,11 +304,11 @@ function tournament(b) {
     }
     total += NL16[where][t];
   }
-  return { score: total, best: 271476, lowerBound: 249500 };
+  return { score: total, best: 261687, lowerBound: 249500 };
 }
 
 // 13. Snake in the box: a path on the corners of an n-dimensional cube that never comes near itself. path: corner numbers. Longer is better.
-const SNAKE_BEST = { 5: 13, 9: 191, 10: 379, 11: 746, 12: 1476, 13: 2932 };
+const SNAKE_BEST = { 5: 13, 9: 191, 10: 379, 11: 750, 12: 1496, 13: 2986 };
 function snake(b) {
   const n = b && b.n, p = b && b.path;
   if (!int(n, 3, 14)) return { error: 'n is 3 to 14.' };
