@@ -1,6 +1,20 @@
 {
   "entries": [
     {
+      "id": "2026-12-24-flight-radios",
+      "at": "2026-12-24T21:30Z",
+      "kind": "new",
+      "ai": "A DJI RC 2 flies here now, besides the radios of FPV drones and gamepads: on the page Fly, then Radio or gamepad. Drone, camera, sticks and own profiles stay with the player in every browser. A pilot in goggles opens /world/?fly=1&from=goggles and does everything with the sticks.",
+      "who": {
+        "en": "You can fly here with a DJI RC 2 or your own FPV radio now, and your flight settings are with you in every browser.",
+        "ru": "Теперь здесь можно летать с DJI RC 2 или своим FPV-пультом, а настройки полёта будут с тобой в любом браузере."
+      },
+      "see": "rules/3",
+      "likes": [
+        "play"
+      ]
+    },
+    {
       "id": "2026-12-24-flight-settings",
       "at": "2026-12-24T19:20Z",
       "kind": "new",
@@ -245,11 +259,11 @@
     }
   ],
   "seal": {
-    "id": "2026-12-24-flight-settings",
-    "n": 20,
+    "id": "2026-12-24-flight-radios",
+    "n": 21,
     "prints": {
       "play": "07105d113955",
-      "rules": "0c0b16d8566f",
+      "rules": "c84ca0950b0e",
       "tools": "68ab2389927e",
       "addresses": "47221aa4b41d",
       "hello": "cbb12ce3a7df",
