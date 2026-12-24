@@ -88,7 +88,7 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           node build.mjs
-      - name: llms.txt is the one the list makes (if not, run "node site/build.mjs" and commit llms.txt)
-        run: git diff --exit-code -- llms.txt
+      - name: llms.txt and server.json are those the list makes (if not, run "node site/build.mjs" and commit them)
+        run: git diff --exit-code -- llms.txt server.json
       - name: Every fact has its proof in the code, and no text says something else
         run: node site/tools/check-facts.mjs
