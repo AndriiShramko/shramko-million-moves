@@ -47,22 +47,22 @@ Order: what most people touch comes first. Sizes are of today, in KB.
 
 | # | From | To | What goes |
 |---|---|---|---|
-| 1 | `server.js` 143 | `doors/tools.js` | one table of all words of an AI: name, what is said about it, its fields, whether it reads or does, the function. MCP and addresses are made from it; `TOOLS`, `QUIET`, `READS`, `DEEDS` and the long pattern go |
+| 1 | `server.js` 155 | `doors/tools.js` | one table of all words of an AI: name, what is said about it, its fields, whether it reads or does, the function. MCP and addresses are made from it; `TOOLS`, `QUIET`, `READS`, `DEEDS` and the long pattern go |
 | 2 | | `doors/mcp.js`, `doors/http.js` | `mcp`; `route` as a table of addresses, `send`, the files of the page, limits per address |
 | 3 | | `save.js` | what is a row, `playerRow`, `moveRow`, `load`, the open list |
 | 4 | | `look.js` | `places`, `realm`, `look`, around |
 | 5 | | `deeds.js` | `doit`, `made`, `gone`, `solve` |
 | 6 | | `giving.js`, `villagers.js` | the way into the library; the villagers and the barrels of the cellar as a field of their task |
 | | what stays | `server.js` | start, clock, stop, who is connected with whom, under 300 lines |
-| 7 | `world.js` 96 | `world/paths.js` | `seek`, `walk`, `route` and the three tables: one path finder for all worlds |
+| 7 | `world.js` 101 | `world/paths.js` | `seek`, `walk`, `route` and the three tables: one path finder for all worlds |
 | 8 | | `world/build.js` | `make`, `trim`, `lay`, `place`, `hide`, `dig` |
 | 9 | | `world/minds.js`, `world/orders.js` | `ask`, `think`, `once`, `will`, `tell`; `act`, `labour`, `orders` |
-| 10 | `client/app.js` 68 | `ground.js`, `show.js`, `frame.js` | `paint`, `raise`, `stills`, `flowers`, `rings`; `happen`; the parts of `frame` |
+| 10 | `client/app.js` 70 | `ground.js`, `show.js`, `frame.js` | `paint`, `raise`, `stills`, `flowers`, `rings`; `happen`; the parts of `frame` |
 | 11 | `client/fly.js` 45, `entry.js` 42, `quiet.js` 36 | two or three each | the wizard of the radio, the race, the hits; the door, the pages of the key, giving; the list of what a card says |
 | 12 | all of `client/` | modules of the browser | `import` instead of `window` and the order in `index.html` |
-| 13 | `problems.js` 73 | `problems/` | the class, reading what a person writes, the page of a card |
+| 13 | `problems.js` 81 | `problems/` | the class, reading what a person writes, the page of a card |
 | 14 | `access.js` 37 | `access/` | one function of 30 KB: codes, guests, the shut door |
-| 15 | `tasks.js` 62, `tell.js` 52, `desk.js` 37 | texts beside them | sentences go into a file for their subject |
+| 15 | `tasks.js` 71, `tell.js` 52, `desk.js` 37 | texts beside them | sentences go into a file for their subject |
 | 16 | `test/run.js` | one file for one subject | with the subject that was cut |
 | 17 | `client/three.min.js` and all files of the page | version in the address | kept by the browser for a year; the only commit here that a visitor can feel |
 

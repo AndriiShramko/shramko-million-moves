@@ -1,6 +1,6 @@
 # What is built badly today
 
-An honest list of makeshift places in `living/`, measured on 24.12.2026 at 8296167. Each has the structure that should replace it and its turn. When one is gone, its row goes too. Where things are: [architecture.md](architecture.md). How the big files are cut: [cutting-plan.md](cutting-plan.md).
+An honest list of makeshift places in `living/`, measured on 24.12.2026 (8296167; sizes of files at 1740675, two hours later). Each has the structure that should replace it and its turn. When one is gone, its row goes too. Where things are: [architecture.md](architecture.md). How the big files are cut: [cutting-plan.md](cutting-plan.md).
 
 "Copy" below is a copy of the live world of that evening: 14 players, 25 moves of players.
 
@@ -10,7 +10,7 @@ An honest list of makeshift places in `living/`, measured on 24.12.2026 at 82961
 |---|---|---|---|---|---|
 | 1 | everything | Lines of up to 3,800 signs. Two people who touch one line fight over the whole line | 5 open branches, each pair merged on trial: 69 places of conflict, 128 KB to read by hand. The same branches after a formatter: 30 places, 19 KB | a formatter, checked by CI | step 2, first |
 | 2 | `news.js:texts`, tests | The fingerprint of the news cuts the tools out of the text of `server.js` with patterns. Six test files look for words in the text of the code | the fingerprint and those tests turn red when code only moves | the words of the AI are data that both read; tests call functions | step 2, before the cut |
-| 3 | `server.js` | Knows everything: HTTP, MCP, orders, giving, names, villagers, save, start, 25 % sentences | 142 KB. 92 of the 199 commits of the last week touched it. 25 of the 69 conflicts are here | one file for one thing, `server.js` only wires them | step 2 |
+| 3 | `server.js` | Knows everything: HTTP, MCP, orders, giving, names, villagers, save, start, 25 % sentences | 155 KB, 12 of them came in one evening. 93 of the 209 commits of the last week touched it. 25 of the 69 conflicts are here | one file for one thing, `server.js` only wires them | step 2 |
 | 4 | `server.js:tool`, `server.js:route` | Every word of an AI is written twice, for MCP and for HTTP, and stands by hand in up to five lists (`TOOLS`, the pattern of addresses, `QUIET`, `READS`, `DEEDS`) | 28 tools and 31 words in addresses, each door reads its arguments in its own way | one table of words; both doors are made from it | step 2 |
 | 5 | `server.js`, `tasks.js` | One villager is special: `cellar` and `npc-cooper` stand in the code of the server | 9 lines | a field of the task says who asks and what is drawn anew | step 2 |
 | 6 | `server.js:begin` | A loop stands behind `//` in the middle of a line and never runs: broken files of the library are never reported. 18 of 58 `catch` say nothing | a broken file of a player just is not there, nobody hears why | the loop back; a `catch` says why it may be silent | step 2 |
