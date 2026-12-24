@@ -18,7 +18,7 @@
     const lit = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), bright = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), add = (h, mat, shade) => { const m = new T.Mesh(geo(h), mat); m.castShadow = !!shade; m.receiveShadow = mat !== bright; group.add(m); return m; };
 
     // ---------- all that stands still ----------
-    const movers = [], signs = []; let built = false, water = null, hoops = null, coins = null, wheel = null;
+    const movers = [], signs = []; let built = false, water = null, hoops = null, aim = null, coins = null, wheel = null;
     function build() {
       built = true; const road = heap(), earth = heap(), dark = heap(), shine = heap(), A = {}, B = {};
       // a place beside the middle of the road and over it
@@ -60,7 +60,7 @@
       const cut = [...R.fl.keys()].filter((i) => R.fl[i] & CUT), side = (i, q) => { const e = {}; R.at(i * R.step, (R.hw[i] + .3) * q, e); return [e.x - CX, e.z - CZ]; }; cut.push(cut[cut.length - 1] + 1); hole([...cut.map((i) => side(i, -1)), ...cut.reverse().map((i) => side(i, 1))]);
       const g = new T.ShapeGeometry(shape); g.rotateX(-Math.PI / 2); g.translate(CX, 0, CZ); { const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) - CX + HALF) / (2 * HALF), 1 - (p.getZ(i) - CZ + HALF) / (2 * HALF)); } const field = new T.Mesh(g, new T.MeshLambertMaterial({ map: meadow() })); field.receiveShadow = true; field.position.y = -.06; group.add(field); // a little lower than the asphalt, so that they never flicker through each other
       water = new T.Mesh(new T.CircleGeometry(19, 40), new T.MeshBasicMaterial({ color: new T.Color('#25c4c9').convertSRGBToLinear() })); water.rotation.x = -Math.PI / 2; water.position.set(CX + BED.x, LAKE + .35, CZ + BED.z); group.add(water);
-      things(); hoops = frames(); group.add(hoops); coins = purse(); movers.push((t) => { water.position.y = LAKE + .35 + Math.sin(t * .8) * .06; });
+      things(); hoops = frames(); aim = next1(); group.add(hoops, aim); coins = purse(); movers.push((t) => { water.position.y = LAKE + .35 + Math.sin(t * .8) * .06; });
     }
     // grass, the sand of the streets at the border, and the grey yard beside the start
     function meadow() {
@@ -87,10 +87,13 @@
     // the gates for the drones: frames of light, seen only by those who fly
     function frames() { const h = heap(); for (const q of KART.track().gates) { const t = q.turn * Math.PI / 180, s = q.size / 2, w = .28, c = col('#6fe3ff'); for (const [x, y, a, b] of [[-s, -s, w, q.size], [s, -s, w, q.size]]) block(h, q.x + Math.cos(t) * x, q.y + y, q.z + Math.sin(t) * x, a, b, w, t, c); for (const y of [-s, s]) block(h, q.x, q.y + y - .14, q.z, q.size, w, w, t, c); } const m = new T.Mesh(geo(h), bright); m.visible = false; return m; }
 
+    // the gate that a drone has to pass next shines yellow over the blue ones
+    function next1() { const h = heap(), c = col('#ffe14d'); for (const x of [-.5, .5]) block(h, x, -.5, 0, .1, 1, .5, 0, c); for (const y of [-.55, .45]) block(h, 0, y, 0, 1.1, .1, .5, 0, c); const m = new T.Mesh(geo(h), bright); m.visible = false; return m; }
+
     // ---------- coins ----------
     const m4 = new T.Matrix4(), q4 = new T.Quaternion(), v4 = new T.Vector3(), one = new T.Vector3(1, 1, 1), up = new T.Vector3(0, 1, 0), gone = new Map();
     function purse() { return [['#e39a4f', .5], ['#eef3f8', .62]].map(([c, r]) => { const g = new T.CylinderGeometry(r, r, r * .24, 18); g.rotateX(Math.PI / 2); const k = new T.Color(c).convertSRGBToLinear(), m = new T.InstancedMesh(g, new T.MeshLambertMaterial({ color: k, emissive: k.clone().multiplyScalar(.45) }), K.coins.length); m.count = 0; m.frustumCulled = false; group.add(m); return m; }); }
-    function shine1(now) { const n = [0, 0], a = now / 620; K.coins.forEach((c, i) => { if ((gone.get(i) || 0) > now) return; q4.setFromAxisAngle(up, a + i * .4); coins[c[3]].setMatrixAt(n[c[3]]++, m4.compose(v4.set(c[0], c[1] + Math.sin(a * 1.6 + i) * .08, c[2]), q4, one)); }); coins.forEach((m, i) => { m.count = n[i]; m.instanceMatrix.needsUpdate = true; }); }
+    function shine1(now, eye) { const n = [0, 0], a = now / 620; K.coins.forEach((c, i) => { if ((gone.get(i) || 0) > now || (Math.abs(c[0] - eye.x) < 3.2 && Math.abs(c[2] - eye.z) < 3.2 && Math.abs(c[1] - eye.y) < 3)) return; q4.setFromAxisAngle(up, a + i * .4); coins[c[3]].setMatrixAt(n[c[3]]++, m4.compose(v4.set(c[0], c[1] + Math.sin(a * 1.6 + i) * .08, c[2]), q4, one)); }); coins.forEach((m, i) => { m.count = n[i]; m.instanceMatrix.needsUpdate = true; }); }
 
     // ---------- the cars ----------
     const tyre = () => wheel || (wheel = (() => { const h = heap(), n = 12; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, b = (i + 1) / n * Math.PI * 2, p = (t, r, x) => [x, Math.sin(t) * r, Math.cos(t) * r]; quad(h, p(a, 1, -.5), p(b, 1, -.5), p(b, 1, .5), p(a, 1, .5), col('#1a1c21')); for (const x of [-.5, .5]) { quad(h, p(a, .55, x), p(b, .55, x), p(b, 1, x), p(a, 1, x), col('#23262e')); tri(h, p(a, .55, x), p(b, .55, x), [x, 0, 0], col(i % 4 < 2 ? '#e9ecf1' : '#8b93a1')); } } return geo(h); })());
@@ -107,15 +110,19 @@
     function pose(g, x, y, z, yaw, sl, v, steer, slide, dt) { const u = g.userData; g.position.set(x, y, z); g.rotation.set(0, -yaw - (slide || 0) * .34, 0, 'YXZ'); g.rotation.order = 'YXZ'; g.rotation.x = Math.atan(sl || 0); u.b.rotation.z = -(steer || 0) * Math.min(1, v / 14) * .07; u.roll -= v * dt * 3.2; for (let i = 0; i < 4; i++) { u.ws[i].m.rotation.x = u.roll; if (i < 2) u.ws[i].t.rotation.y = -(steer || 0) * .42; } }
     function shadow() { const g = kart('#bfe6ff'); g.remove(g.userData.sh); const m = new T.MeshBasicMaterial({ color: new T.Color('#c9ecff').convertSRGBToLinear(), transparent: true, opacity: .34, depthWrite: false }); g.traverse((o) => { if (o.isMesh) { o.material = m; o.castShadow = o.receiveShadow = false; o.renderOrder = 2; } }); g.visible = false; return g; }
 
+    // a car that one drives through is see-through for that moment
+    const glass = new Map(), clear = (m) => { let k = glass.get(m); if (!k) { k = m.clone(); k.transparent = true; k.opacity = .32; k.depthWrite = false; glass.set(m, k); } return k; };
+    function thin(g, on) { const u = g.userData; if (!!u.thin === on) return; u.thin = on; if (!u.skin) { u.skin = []; g.traverse((o) => { if (o.isMesh && o !== u.sh) u.skin.push([o, o.material]); }); } for (const [o, m] of u.skin) o.material = on ? clear(m) : m; if (u.sh) u.sh.visible = !on; }
+
     // the cars that wait in the yard for somebody to sit down
     const yard = [], YARD = ['#d8412f', '#ffd23f', '#2f7dd1', '#2a9d6f', '#b05bd0', '#ff8f3f'], place = (i) => [CX - 45.5 + (i % 2) * 4.4, CZ + 15 - Math.floor(i / 2) * 4.2, -Math.PI / 2 - .35]; function park() { YARD.forEach((c, i) => { const g = kart(c, null), [x, z, y] = place(i); pose(g, x, .02, z, y, 0, 0, 0, 0, 0); group.add(g); yard.push(g); }); }
 
     // ---------- the land around: the big meadow has to stay away from the crater ----------
     function open(far) { const v = (x, z) => new T.Vector3(x, 0, z), e = HALF - .02; far.material.clippingPlanes = [new T.Plane(v(1, 0), -(CX + e)), new T.Plane(v(-1, 0), CX - e), new T.Plane(v(0, 1), -(CZ + e)), new T.Plane(v(0, -1), CZ - e)]; far.material.clipIntersection = true; gl.localClippingEnabled = true; }
-    // before every picture. eye: who looks, flying: with the gates of the drones. True: the place is in sight
-    function frame(now, seen, eye, flying) {
-      const near = seen && Math.abs(eye.x - CX) < 330 && Math.abs(eye.z - CZ) < 330; if (near && !built) { build(); park(); } group.visible = near; if (!near) return false; const t = now / 1000; for (const f of movers) f(t); shine1(now); hoops.visible = !!flying; return true;
+    // before every picture. eye: who looks, flying: with the gates of the drones, goal: the gate that a drone has to pass next. True: the place is in sight
+    function frame(now, seen, eye, flying, goal) {
+      const near = seen && Math.abs(eye.x - CX) < 330 && Math.abs(eye.z - CZ) < 330; if (near && !built) { build(); park(); } group.visible = near; if (!near) return false; const t = now / 1000; for (const f of movers) f(t); shine1(now, eye); hoops.visible = !!flying; const lit1 = flying && goal && KART.inside(goal.x, goal.z); aim.visible = !!lit1; if (lit1) { const k = goal.size * (1.03 + .03 * Math.sin(now / 160)); aim.position.set(goal.x, goal.y, goal.z); aim.rotation.y = -goal.turn * Math.PI / 180; aim.scale.set(k, k, 1); } return true;
     }
-    return { K, group, yard, kart, pose, shadow, frame, open, gone, get built() { return built; } };
+    return { K, group, yard, kart, pose, shadow, thin, frame, open, gone, get built() { return built; } };
   };
 })();

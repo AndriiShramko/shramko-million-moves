@@ -102,6 +102,20 @@
   // the last gate somebody has passed: its number counted over all laps, and its place in metres since the line
   const passed = (K, top) => { const L = K.main.len, lap = Math.max(0, Math.floor(top / L)), r = Math.max(0, top) - lap * L; let i = 0; while (i + 1 < K.gates.length && K.gates[i + 1] <= r) i++; return { n: lap * K.gates.length + i, far: lap * L + K.gates[i] }; };
 
+  // ---------- one race, driven twice: by the page, and once more by the server ----------
+  // The page says what was pressed and for how many steps; the server drives the same car over the same road and so knows where it is. Nobody can claim to have been
+  // somewhere: one has to drive there. r: { slot: the place on the grid, c: the car, g: how far it is }
+  const STEP = 1 / 120, PART = ['x', 'y', 'z', 'yaw', 'vx', 'vz', 'vy', 'w', 'air', 'i', 's', 'lat', 'fl', 'hw', 'sl', 'k', 'tx', 'tz', 'slide', 'charge', 'boost'];
+  const stand = (K, slot) => { const q = K.slots[slot], o = K.main.at(-q.back, q.lat, {}); return { slot, c: car({ x: o.x, y: o.y, z: o.z, yaw: o.yaw }), g: { far: -q.back, top: -q.back, way: 0 } }; };
+  // back to the last gate that was passed, rolling; before the line to the own place on the grid
+  function back(K, r) { if (r.g.top < 0) { const n = stand(K, r.slot); r.c = n.c; Object.assign(r.g, n.g, { top: r.g.top }); return; } const q = passed(K, r.g.top), L = K.main.len, o = K.main.at(q.far - Math.floor(q.far / L) * L, 0, {}); r.g.far = q.far; r.g.way = 0; r.c = car({ x: o.x, y: o.y, z: o.z, yaw: o.yaw, vx: Math.sin(o.yaw) * 9, vz: -Math.cos(o.yaw) * 9 }); }
+  // one step. True: the car has fallen and stands on the road again
+  function step(K, r, u, C, deep) { const c = r.c, x = c.x, y = c.y, z = c.z; drive(c, u, STEP, K.ways, C, deep); gone(r.g, Math.hypot(c.x - x, c.y - y, c.z - z)); if (!c.air && !follow(K, r.g, c.on, c.s)) c.out = true; if (!c.out) return false; back(K, r); return true; }
+  // what is pressed, in whole hundredths, so that both sides reckon with the same numbers
+  const press = (u) => [Math.round(clamp(u.gas, 0, 1) * 100), Math.round(clamp(u.brake, 0, 1) * 100), Math.round(clamp(u.steer, -1, 1) * 100), u.slide ? 1 : 0], keys = (a) => ({ gas: a[0] / 100, brake: a[1] / 100, steer: a[2] / 100, slide: a[3] });
+  // everything about such a car as a row of numbers, and back
+  const pack = (K, r) => [...PART.map((k) => r.c[k]), K.ways.indexOf(r.c.on), r.g.far, r.g.top, r.g.way || 0], unpack = (K, slot, a) => { const c = car({}), n = PART.length; PART.forEach((k, i) => { c[k] = a[i]; }); c.on = K.ways[a[n]] || null; return { slot, c, g: { far: a[n + 1], top: a[n + 2], way: a[n + 3] } }; };
+
   // ---------- drivers that nobody is ----------
   // Where a virtual driver is, only from the clock: every page and the server get the same answer without a word between them. P: the pace of the road, level: how good
   // (1 = as the pace), seed and no: who it is, t: seconds since the start, from: where it stood on the grid (metres before the line). Gives the way since the line and the side
@@ -116,6 +130,6 @@
   // when such a driver has come this far (metres since the line), in seconds since the start
   function arrives(R, P, level, seed, no, from, far) { let a = 0, b = 2 * far / Math.max(4, R.len / P.lap * level) + 30; const o = {}; for (let q = 0; q < 40; q++) { const m = (a + b) / 2; if (robot(R, P, level, seed, no, from, m, o).s < far) a = m; else b = m; } return b; }
 
-  const X = { Ribbon, pace, drive, car, speed, share, join, gone, follow, passed, CAR, robot, arrives, hash, TUNNEL, GAP, LEFT, RIGHT, CUT };
+  const X = { Ribbon, pace, drive, car, speed, share, join, gone, follow, passed, STEP, stand, back, step, press, keys, pack, unpack, CAR, robot, arrives, hash, TUNNEL, GAP, LEFT, RIGHT, CUT };
   if (typeof module === 'object' && module.exports) module.exports = X; else root.MMRibbon = X;
 })(typeof window === 'undefined' ? globalThis : window);
