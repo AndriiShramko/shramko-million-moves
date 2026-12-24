@@ -94,5 +94,6 @@ async function whole() { // a yes, the way from a post through the site into the
     await click(p, 'main [data-consent] button'); ok('and can switch it on again', await until(() => V.google.length > n)); await V.ctx.close();
 }
 
-try { const l = await Promise.allSettled([silent(), whole(), fits()]); for (const r of l) if (r.status === 'rejected') ok('the check ran to its end', false, r.reason.stack.split('\n').slice(0, 4).join('\n')); ok('nothing was blocked, nothing foreign was asked for', !problems.length, [...new Set(problems)].slice(0, 6).join('\n')); } finally { await browser.close(); for (const k of kids) k.kill(); await sleep(400); rmSync(dir, { recursive: true, force: true }); }
+try { const l = await Promise.allSettled([silent(), whole(), fits()]); for (const r of l) if (r.status === 'rejected') ok('the check ran to its end', false, r.reason.stack.split('\n').slice(0, 4).join('\n')); // now and then Google's script wants to tell Google about itself with a picture (googletagmanager.com/td): our rules for that page forbid pictures, so it stays here, and that is right
+    const odd = problems.filter((x) => !/^Loading the image 'https:\/\/www\.googletagmanager\.com\/(td|a)\?/.test(x)); ok('nothing else was blocked, nothing foreign was asked for', !odd.length, [...new Set(odd)].slice(0, 6).join('\n')); } finally { await browser.close(); for (const k of kids) k.kill(); await sleep(400); rmSync(dir, { recursive: true, force: true }); }
 console.log(`statistics: ${good} passed, ${bad} failed`); process.exit(bad ? 1 : 0);

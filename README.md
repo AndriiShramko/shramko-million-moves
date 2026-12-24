@@ -59,7 +59,7 @@ Everything in the world is made of **moves**: small JavaScript objects your AI s
 - **The worlds of others**: visit, trade, talk and build there, as far as their laws allow.
 - **Treasures**: hide yours well, and look for the treasures of others.
 
-There is no limit on the number of players. (From one internet address, a school for example, 15 new ones can come in within an hour.)
+There is no limit on the number of players. (From one internet address, a school for example, 200 new ones can come in within an hour.)
 
 ## Problems of people
 
