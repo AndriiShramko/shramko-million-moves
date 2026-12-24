@@ -14,6 +14,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await require('./fields.js').pure(test); await require('./finds.js').pure(test); await require('./names.js').pure(test);
   await require('./mechanics.js').pure(test); await require('./mechanics.js').treasure(test);
   await require('./fly.js').pure(test);
+  await require('./pilots.js').pure(test);
   await require('./problems.js').pure(test); await require('./stake.js').pure(test); await require('./lead.js').pure(test); await require('./prizes.js').pure(test); await require('./greedy.js').pure(test);
   await require('./news.js').pure(test); await require('./stats.js').pure(test);
 
@@ -644,6 +645,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   const fresh = async () => { srv.kill(); await sleep(500); await start(); };
   await fresh(); await require('./life.js')(test, req, base); await fresh();
   await require('./fly.js').server(test, req);
+  await require('./pilots.js').server(test, Object.assign(req, { base }));
   await require('./tell.js').server(test, req, { dir, base, fresh });
   await fresh(); await require('./mechanics.js').server(test, req, { dir }); await require('./mechanics.js').tried(test);
   const logs = await Promise.all([require('./far.js')(test), require('./entry.js')(test), require('./story.js')(test), require('./after.js')(test), require('./fields.js').server(test), require('./finds.js').server(test), require('./names.js').server(test), require('./problems.js').server(test), require('./stake.js').server(test), require('./prizes.js').server(test), require('./stats.js').server(test), require('./news.js').server(test)]); log += logs.join('\n');
