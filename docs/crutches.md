@@ -27,6 +27,7 @@ An honest list of makeshift places in `living/`, measured on 24.12.2026 (8296167
 | 17 | `cage.js` | One thread for the programs of all players. When it hangs, all cages are thrown away and built again | all awake worlds load their programs again: 90 ms for 64 KB, 200 ms for 256 KB each; how often it happens is counted nowhere | several threads, a space belongs to one; a counter in `health` | after step 3 |
 | 18 | `tasks.js` and others | Sentences for people inside the code | 178 of 911 KB, 60 % of `tasks.js` | texts beside the code, one file for one subject | when a file is cut anyway |
 | 19 | `server.js:load` | The way in for the save of an older version, and the repair of names, run at every start | 12 lines nobody can test on the live world | goes when a copy of the live save starts without it | step 4 |
+| 20 | `fly.js`, `client/solid.js` | Flying knows only the common land: positions are cut to its size, walls and coins hang on numbers of plots, the ground is `y = 0`, water is not known | with inner worlds, pilots at the same numbers in two worlds would meet; 300 pilots in 30 worlds cost 3,448 ms of a second in one list and 598 ms in a list for each world | the cockpit asks the place, each space has its own list ([inner-worlds.md](inner-worlds.md), section 7) | with the cockpit of the flight line, before inner worlds open |
 
 ## What was said and is not so
 
