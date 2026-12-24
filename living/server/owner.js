@@ -6,7 +6,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const MIN = 6e4, DAY = 864e5, ONCE = 15 * MIN, STAY = 180 * DAY, COOKIE = '__Secure-mm-owner', KEY = /^[\w-]{43}$/, MUCH = 1e6;
-const GA = 'https://analytics.google.com/analytics/web/#/p571535075/reports/intelligenthome';
+const GA = 'https://analytics.google.com/analytics/web/#/p571535075/reports/reportinghub', STEPS = 'https://analytics.google.com/analytics/web/#/analysis/p571535075';
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex'), fresh = () => crypto.randomBytes(32).toString('base64url');
 
 // ---------- links and browsers: files only, so that the command and the server never write the same one ----------
@@ -45,7 +45,7 @@ class Owner {
   // what is not in the sums of days. It goes through all players and the letters, so it is done anew every five minutes at most
   rest() {
     const t = this.now(); if (!this.kept || t - this.kept.t > 5 * MIN) { let sent = 0; for (const p of this.W().players.values()) if (p.given > 0 && !p.guest && !this.stats.skip(p)) sent++; this.kept = { t, sent, work: waiting(this.dir, { P: this.P && this.P(), moves: this.W().moves, now: t }) }; }
-    return { sent: this.kept.sent, work: this.kept.work, health: this.health(), ga: GA, at: new Intl.DateTimeFormat('ru-RU', { timeZone: 'Europe/Warsaw', hour: '2-digit', minute: '2-digit' }).format(t) };
+    return { sent: this.kept.sent, work: this.kept.work, health: this.health(), ga: GA, steps: STEPS, at: new Intl.DateTimeFormat('ru-RU', { timeZone: 'Europe/Warsaw', hour: '2-digit', minute: '2-digit' }).format(t) };
   }
 }
 
