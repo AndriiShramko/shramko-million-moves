@@ -201,6 +201,11 @@ export function homePage(ctx) {
     ${level(c, 'u1')}
     <h2 id="problems-title">${esc(c.problems.title)}</h2>
     <p class="lead">${F.fmt(c.problems.lead)}</p>
+    <ol class="steps">${c.problems.people.steps.map((s) => `<li><h3>${esc(s.t)}</h3><p>${F.fmt(s.d)}</p></li>`).join('')}</ol>
+    <p class="doors">${world(ctx, 'problems', 'btn btn-big btn-clear', c.problems.people.open, '#help')}</p>
+    <p class="after">${F.fmt(c.problems.people.after)}</p>
+    <h3 class="sub" id="science">${esc(c.problems.science)}</h3>
+    <p class="lead">${F.fmt(c.problems.scienceLead)}</p>
     <ul class="finds">${c.problems.items.map((t) => `<li><h3>${esc(t.t)}</h3><p>${F.fmt(t.d)}</p><p class="judge">${esc(t.judge)}</p></li>`).join('')}</ul>
     <p class="after">${F.fmt(c.problems.after)}</p>
   </div>
@@ -282,7 +287,7 @@ export function homeMd(ctx) {
     const list = (l) => l.map((x) => `- ${F.md(x)}`), pairs = (l) => l.map((x) => `- **${x.t}**: ${F.md(x.d)}${x.judge ? ` ${x.judge}` : ''}`);
     return [`# ${c.meta.siteName}`, '', `**${c.hero.title}**`, '', c.hero.sub, '', `${c.hero.open}: ${site}/world/`, '', `## ${c.said.title}`, '', c.said.lead, '', ...c.said.items.map((s) => `- “${s.say}” ${s.then}`), '', F.md(c.said.after), '',
         `## ${c.start.title}`, '', ...c.start.steps.map((s, i) => `${i + 1}. **${s.t}** ${F.md(s.d)}`), '', `### ${c.start.chatsTitle}`, '', ...list(c.start.chats), '', `### ${c.start.limitsTitle}`, '', ...list(c.start.limits), '',
-        `## ${c.problems.title}`, '', F.md(c.problems.lead), '', ...pairs(c.problems.items), '', F.md(c.problems.after), '', `## ${c.score.title}`, '', F.md(c.score.lead), '', ...pairs(c.score.sides), '', F.md(c.score.after), '',
+        `## ${c.problems.title}`, '', F.md(c.problems.lead), '', ...c.problems.people.steps.map((s, i) => `${i + 1}. **${s.t}** ${F.md(s.d)}`), '', F.md(c.problems.people.after), '', `### ${c.problems.science}`, '', F.md(c.problems.scienceLead), '', ...pairs(c.problems.items), '', F.md(c.problems.after), '', `## ${c.score.title}`, '', F.md(c.score.lead), '', ...pairs(c.score.sides), '', F.md(c.score.after), '',
         `## ${c.code.title}`, '', F.md(c.code.lead), '', ...c.code.steps.map((s, i) => `${i + 1}. **${s.t}** ${F.md(s.d)}`), '', F.md(c.code.after), '', `${c.code.repo}: ${links.repo}`, '',
         `## ${c.people.title}`, '', ...c.people.body.flatMap((p) => [F.md(p), '']), `${c.people.call}: ${links.calendar} · LinkedIn: ${links.linkedin} · ${links.email}`, '', `## ${c.faq.title}`, '', ...c.faq.items.flatMap((q) => [`### ${q.q}`, '', F.md(q.a), ''])].join('\n');
 }
