@@ -18,7 +18,8 @@ const HEX = /^#[0-9a-f]{6}$/i, color = (c, d) => (typeof c === 'string' && HEX.t
 // text of one player is seen by other players and read by their agents: short, one line, no links, no markup
 const odd = (c) => c < 32 || c === 127 || (c >= 0x200b && c <= 0x200f) || (c >= 0x2028 && c <= 0x202e) || (c >= 0x2060 && c <= 0x206f) || c === 0xfeff;
 const BAD = new Set('<>`$' + String.fromCharCode(92) + '{}[]|');
-const text = (s, n) => [...String(s === undefined || s === null ? '' : s).slice(0, 4000)].map((c) => (odd(c.codePointAt(0)) ? ' ' : BAD.has(c) ? '' : c)).join('').replace(/(?:https?:|www[.])[^ ]*/gi, '(link)').replace(/ +/g, ' ').trim().slice(0, n);
+// keep: signs that may stay in this one text (a note for the makers may hold a line of code)
+const text = (s, n, keep) => [...String(s === undefined || s === null ? '' : s).slice(0, 4000)].map((c) => (odd(c.codePointAt(0)) ? ' ' : BAD.has(c) && !(typeof keep === 'string' && keep.includes(c)) ? '' : c)).join('').replace(/(?:https?:|www[.])[^ ]*/gi, '(link)').replace(/ +/g, ' ').trim().slice(0, n);
 const MOTION = { spin: 1, bob: 1, glow: 1, blink: 1, step: 1, flap: 1, words: 1 };
 // a box may carry words (the ninth value): the page writes them on it with a real font; with the motion 'words' only the letters are seen
 // a melody is plain data: notes a to g with # or b and an octave 1 to 7, - is a pause, :2 makes a note two beats long

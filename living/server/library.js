@@ -8,6 +8,7 @@ const REPO = 'https://github.com/AndriiShramko/shramko-million-moves', PID = /^p
 const BY = /^\/\/ by (.{1,60}) \(player (p\d{1,9}), code ([0-9a-f]{10})\) for Shramko Million Moves$/, LINK = 6000;
 // who the commits belong to: the person who signed in, with the address GitHub keeps private
 const ME = ['git config user.name "$(gh api user --jq .login)"', 'git config user.email "$(gh api user --jq \'"\\(.id)+\\(.login)@users.noreply.github.com"\')"'];
+const LOGIN = 'gh auth status || gh auth login --web --clipboard --git-protocol https';
 const line = (s, n) => text(s, n).replace(/[\r\n\u2028\u2029]/g, ' ');
 // a short English name for the file; other letters can not stand in it, then the chat gives one with ?name=
 const slug = (s) => String(s || '').normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '');
@@ -33,12 +34,14 @@ class Library {
     const name = slug(want) || slug(m.name) || 'thing-' + m.id, file = Library.file(p, m, name), at = place(p.id, NAME.test(name) ? name : 'thing-' + m.id), bare = `${REPO}/new/main?filename=${encodeURIComponent(at)}`, whole = bare + '&value=' + encodeURIComponent(file), fits = whole.length <= LINK;
     return { move: m.id, title: line(m.name, 60), said: line(m.words, 300), name, path: at, file, fits, link: fits ? whole : bare };
   }
-  // a copy of the whole game under the person's own account, as new as the game itself, on a branch of its own
-  static fork(branch) { const mine = '"$(gh api user --jq .login)/shramko-million-moves"'; return ['gh auth status || gh auth login --web --clipboard --git-protocol https', 'gh repo fork AndriiShramko/shramko-million-moves --clone=false', `gh repo sync ${mine}`, `gh repo clone ${mine} -- --depth 1`, 'cd shramko-million-moves', ...ME, `git switch -c ${branch}`]; }
+  // a copy of the whole game on the computer of the person, on a branch of its own. It needs no account and nobody sees it
+  static copy(branch) { return [`git clone --depth 1 ${REPO}`, 'cd shramko-million-moves', `git switch -c ${branch}`]; }
+  // and its way out, after a second yes: the account, a public copy under their name as new as the game itself, the commit, the request
+  static send(branch, what, title, file) { const me = '$(gh api user --jq .login)'; return [LOGIN, 'gh repo fork --remote', `gh repo sync "${me}/shramko-million-moves"`, ...ME, `git add ${what}`, `git commit -s -m "${title}"`, `git push -u origin ${branch}`, `gh pr create --repo AndriiShramko/shramko-million-moves --head "${me}:${branch}" --title "${title}" --body-file ${file}`]; }
   // everything a chat with a terminal does by itself; the human only signs in
   static commands(g, base) {
     const dir = g.path.replace(/\/[^/]+$/, ''), t = `library: ${g.title.replace(/[^\p{L}\p{N} ,.'-]/gu, '').replace(/'/g, '').slice(0, 60)}`;
-    return ['gh auth status || gh auth login --web --clipboard --git-protocol https', 'gh repo fork AndriiShramko/shramko-million-moves --clone -- --depth 1', 'cd shramko-million-moves', ...ME, `git switch -c ${g.name}`, `mkdir -p ${dir}`, `curl -s "${base}/give/${g.move}?file=1&name=${g.name}" -o ${g.path}`, `git add ${g.path}`, `git commit -s -m '${t}'`, `git push -u origin ${g.name}`, `gh pr create --repo AndriiShramko/shramko-million-moves --title '${t}' --body 'My thing from the game.'`];
+    return [LOGIN, 'gh repo fork AndriiShramko/shramko-million-moves --clone -- --depth 1', 'cd shramko-million-moves', ...ME, `git switch -c ${g.name}`, `mkdir -p ${dir}`, `curl -s "${base}/give/${g.move}?file=1&name=${g.name}" -o ${g.path}`, `git add ${g.path}`, `git commit -s -m '${t}'`, `git push -u origin ${g.name}`, `gh pr create --repo AndriiShramko/shramko-million-moves --title '${t}' --body 'My thing from the game.'`];
   }
 }
 module.exports = { Library, slug, place, REPO };
