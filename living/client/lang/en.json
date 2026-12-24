@@ -1094,6 +1094,7 @@
  "pJudgeOfficial": "A place outside the game says so, with a link.",
  "pBoard": "Go to its board",
  "pShare": "Copy a link for somebody who knows about this",
+ "pThing": "Come in and see: {what}",
  "pTill": "The step is yours for three days.",
  "pTook": "Your step: {what}",
  "pCame": "You came for this: {what}",
