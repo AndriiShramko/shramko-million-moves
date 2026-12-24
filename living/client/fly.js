@@ -49,7 +49,8 @@
     function land() { if (!on) return; const k = me && me.k; on = false; st = ''; paused = false; $('hangar').hidden = true; unlock(); document.body.classList.remove('flying'); $('fly-ui').hidden = true; if (R && !R.busy) R.reset(); hum(false); dear(); undo(pos[0] || from.x, pos[2] || from.z); for (const k2 of [...had.keys()]) { space.drop(k2); had.delete(k2); } coins.clear(); for (const m of heap) m.count = 0; glowGate.visible = false; for (const o of others.values()) o.keep = 0; if (k) post('fly', { k, bye: 1 }).catch(() => {}); me = null; }
     addEventListener('pagehide', () => { if (me) try { navigator.sendBeacon(app.API + 'fly', new Blob([JSON.stringify({ k: me.k, bye: 1 })], { type: 'application/json' })); } catch (e) { /* it leaves by itself after some seconds */ } });
     function pause() { if (!on || paused) return; paused = true; hum(false); unlock(); open(); }
-    function resume() { paused = false; ui.classList.toggle('touch', set.by === 'touch'); $('hangar').hidden = true; down.clear(); for (const s of [stickL, stickR]) s.free(); if (set.by === 'keys') lock(); if (R) { R.show(null); if (R.busy) R.finish(false); if (set.by === 'radio') R.reset(); } }
+    let lapOff = false; // the lap ended while the window of the pause lay over the sky: it is said afterwards
+    function resume() { paused = false; if (lapOff) { lapOff = false; big(S.flLapOff, 2600); } ui.classList.toggle('touch', set.by === 'touch'); $('hangar').hidden = true; down.clear(); for (const s of [stickL, stickR]) s.free(); if (set.by === 'keys') lock(); if (R) { R.show(null); if (R.busy) R.finish(false); if (set.by === 'radio') R.reset(); } }
 
     // ---------- keys, mouse, fingers ----------
     const down = new Set(), has = (...l) => l.some((c) => down.has(c)), ax = (a, b) => (a ? 1 : 0) - (b ? 1 : 0), ui = $('fly-ui'); let locked = false, held = null;
@@ -136,7 +137,7 @@
       if (r.ask) { const [id, name, no, g] = r.ask[r.ask.length - 1]; called = { id, g, who: nameOf(name, no), till: now + 20000 }; app.tune('g5 c6', 300, 'triangle', .08); }
       if (r.done) { const [, ms, best, rank] = r.done; last = { ms, best, rank }; big(S.say(best === ms ? 'flBest' : 'flDone', { time: time(ms) }) + (rank ? ' ' + S.say('flRank', { n: rank }) : ''), 4000); }
       // the server lost the lap (a jump, a long silence): so does the page
-      if (lap && !r.lap && now - lap.t0 > 1500) { if (++silentLap > 5) { lap = null; silentLap = 0; big(S.flLapOff, 2600); lead(); } } else silentLap = 0;
+      if (lap && !r.lap && now - lap.t0 > 1500) { if (++silentLap > 5) { lap = null; silentLap = 0; lead(); if (paused) lapOff = true; else big(S.flLapOff, 2600); } } else silentLap = 0;
     }
 
     // ---------- coins ----------
