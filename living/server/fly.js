@@ -1,0 +1,112 @@
+// People who fly drones over the world. The model of the drone runs on the page of the pilot; the page says about ten times a second
+// where the drone was, and hears where the others are, which coins hang around and how the lap goes. Coins and laps are judged here,
+// from the way the drone really went. Flying changes nothing in anybody's world.
+'use strict';
+const crypto = require('crypto'), M = require('../client/solid.js'), { L, clamp } = require('./laws.js'), { SIDE } = require('./cells.js');
+const VALUE = [1, 3, 10], KINDS = [0, 0, 0, 0, 0, 1, 1, 2], SLOTS = KINDS.length, BACK = 90000, GRAB = 1.5; // a coin comes back at another place after a minute and a half
+const FAST = 75, SEE = 260, AREA = 100, NEW = 8, GONE = 7000, MOST = 60, GROUP = 30, TOP = 10, CEIL = 170, LONG = 600000;
+const f2 = (v) => +(+v).toFixed(2), id6 = () => crypto.randomBytes(5).toString('hex').slice(0, 8), CODE = /^[a-z0-9]{6,12}$/;
+const DRONES = ['whoop', 'cine', 'five', 'race'];
+
+class Fly {
+  constructor({ world, db, now, limit }) { this.world = world; this.db = db; this.now = now || (() => Date.now()); this.limit = limit || (() => true); this.pilots = new Map(); this.byId = new Map(); this.turns = new Map(); this.lands = new Map(); this.sums = new Map(); this.laps = new Map(); this.seq = 0; this.guests = 0; this.listed = null; }
+  // what was kept on the disk: the coins of the players and the best laps
+  load() { if (!this.db) return; for (const k of this.db.keys('f:')) { const v = this.db.get(k); if (Array.isArray(v)) this.sums.set(k.slice(2), v.slice(0, 3).map((n) => Math.max(0, Math.round(+n || 0)))); } for (const k of this.db.keys('t:')) { const v = this.db.get(k); if (v && Array.isArray(v.top)) this.laps.set(k.slice(2), v); } }
+  keep(kind, id, v) { if (this.db) this.db.put(kind + id, 0, () => JSON.stringify(v())); }
+
+  // ---------- where the coins hang ----------
+  // the ground of one plot: its boxes, made anew only when something was built there
+  land(k) {
+    const W = this.world(), r = W.regs.get(k), cv = r ? r.cv : -1, old = this.lands.get(k); if (old && old.cv === cv) { this.lands.delete(k); this.lands.set(k, old); return old; }
+    const i = k % SIDE, j = (k / SIDE) | 0, ox = i * L.PLOT, oz = j * L.PLOT, free = !r || (!r.owner && !r.moves.length); let d = null; if (r) try { d = JSON.parse('{' + W.heavy(r) + '}'); } catch (e) { d = null; }
+    const boxes = M.plot(ox, oz, d, (n) => W.defs[n], free ? M.woods(i, j, false) : []), sp = new M.Space(); sp.put(k, boxes); let top = 0; for (const b of boxes) top = Math.max(top, b.y + b.h);
+    const g = { k, cv, ox, oz, sp, top, bare: free, coins: new Array(SLOTS).fill(undefined) }; this.lands.set(k, g); if (this.lands.size > 400) this.lands.delete(this.lands.keys().next().value); return g;
+  }
+  spot(g, s, n) {
+    const kind = KINDS[s], h = (q) => M.hash(g.k * SLOTS + s, n * 131 + q), at = (q, y) => [f2(g.ox + 1.5 + h(q) * 29), f2(y), f2(g.oz + 1.5 + h(q + 1) * 29)];
+    // over empty land there are fewer: two low ones, one in the middle, and here and there a golden one high up
+    if (g.bare && (s === 2 || s === 3 || s === 4 || s === 6 || (s === 7 && h(99) > .16))) return null;
+    if (kind === 2) { let best = null, tight = 9; for (let q = 0; q < 36; q += 3) { const p = at(q, g.bare ? 22 + h(q + 2) * 40 : 1 + h(q + 2) * Math.min(90, g.top + 1)), d = g.sp.dist(p[0], p[1], p[2]); if (d < .75 || d >= tight || !g.sp.open(...p)) continue; tight = d; best = p; if (d < 1.4) break; } return best; }
+    for (let q = 0; q < 24; q += 3) { const p = at(q, kind ? 5 + h(q + 2) * 16 : 1.3 + h(q + 2) * 2.8); if (g.sp.dist(p[0], p[1], p[2]) >= 1.1 && g.sp.open(...p)) return p; } return null;
+  }
+  turn(k, s) { const t = this.turns.get(k * SLOTS + s); return t && t.back > this.now() ? -1 : t ? t.n : 0; }
+  // the coins of a plot that can be taken now: [slot, kind, x, y, z]
+  coins(k) { const g = this.land(k), o = []; for (let s = 0; s < SLOTS; s++) { const n = this.turn(k, s); if (n < 0) continue; let c = g.coins[s]; if (!c || c.n !== n) c = g.coins[s] = { n, at: this.spot(g, s, n) }; if (c.at) o.push([s, KINDS[s], ...c.at]); } return o; }
+  sign(k) { const r = this.world().regs.get(k); let s = String(r ? r.cv : -1); for (let i = 0; i < SLOTS; i++) s += ',' + this.turn(k, i); return s; }
+  take(P, k, s) { const id = k * SLOTS + s, t = this.turns.get(id), n = (t ? t.n : 0) + 1; this.turns.delete(id); this.turns.set(id, { n, back: this.now() + BACK }); if (this.turns.size > 200000) this.turns.delete(this.turns.keys().next().value); const kind = KINDS[s]; P.sum[kind]++; P.trip[kind]++; if (P.who) this.keep('f:', P.who, () => P.sum); }
+
+  // ---------- pilots ----------
+  // me: the player of the world this page belongs to, or null: then the pilot has only a number
+  go(me, o = {}) {
+    this.sweep(); if (this.pilots.size >= 2000) return { error: 'full' }; const who = me && !me.guest ? me.id : '', key = crypto.randomBytes(12).toString('hex'), P = { key, id: ++this.seq, who, pid: me ? me.id : '', name: who ? me.name : '', no: who ? 0 : ++this.guests, color: me && me.color ? me.color : '#ffd23f', group: CODE.test(o.g || '') && this.mates(o.g).length < GROUP ? o.g : id6(), drone: DRONES.includes(o.d) ? o.d : 'five', armed: 0, at: null, q: [1, 0, 0, 0], v: [0, 0, 0], last: null, seen: this.now(), credit: 1500, mute: 0, has: new Map(), sum: [0, 0, 0], trip: [0, 0, 0], lap: null, asks: [], done: null, best: new Map() };
+    if (who) { const s = this.sums.get(who); if (s) P.sum = s; else this.sums.set(who, P.sum); } this.pilots.set(key, P); this.byId.set(P.id, P); return { k: key, id: P.id, g: P.group, name: P.name, no: P.no, sum: P.sum, air: this.air(P) };
+  }
+  bye(key) { const P = this.pilots.get(key); if (P) { this.pilots.delete(key); this.byId.delete(P.id); } return { ok: true }; }
+  sweep() { const t = this.now(); for (const P of this.pilots.values()) if (t - P.seen > GONE) this.bye(P.key); }
+  mates(g) { return [...this.pilots.values()].filter((P) => P.group === g); }
+  // the owner of a world who shut somebody out does not meet that person in the air either
+  apart(A, B) { const W = this.world(); return !!A.pid && !!B.pid && (W.closed(A.pid, B.pid) || W.closed(B.pid, A.pid)); }
+  face(P) { return [P.id, P.name, P.no, P.color, P.drone]; }
+  // who is in the air: for the list from which one flies to somebody
+  air(me) { const o = []; for (const P of this.pilots.values()) if (P.at && P !== me && !(me && this.apart(P, me))) { o.push({ id: P.id, name: P.name, no: P.no, color: P.color, x: Math.round(P.at[0]), z: Math.round(P.at[2]), y: Math.round(P.at[1]), mate: me && P.group === me.group ? 1 : undefined }); if (o.length >= 40) break; } return o; }
+  // for those who only look at the world: the drones over the land they see
+  shown(v) { const o = [], t = this.now(); for (const P of this.pilots.values()) { if (!P.at || t - P.seen > 3000 || Math.abs(P.at[0] - v.x) > v.r || Math.abs(P.at[2] - v.z) > v.r) continue; o.push([...this.face(P), ...P.at, ...P.q, ...P.v]); if (o.length >= MOST) break; } return o; }
+
+  // one message of a page: b.p are the points [ms of the page, x, y, z, 1 when the drone was put there anew]
+  tick(b) {
+    const P = this.pilots.get(b.k), t = this.now(); if (!P) return { error: 'gone' }; P.credit = Math.min(4000, P.credit + (t - P.seen) * 1.1); P.seen = t; if (this.byId.size > 1 && (this.swept || 0) < t - 2000) { this.swept = t; this.sweep(); }
+    if (DRONES.includes(b.d)) P.drone = b.d; P.armed = b.a ? 1 : 0; const three = (a, m) => (Array.isArray(a) && a.length === m && a.every((n) => Number.isFinite(n)) ? a : null), q = three(b.q, 4), v = three(b.v, 3); if (q) P.q = q.map((n) => +clamp(n, -1, 1).toFixed(3)); if (v) P.v = v.map((n) => f2(clamp(n, -90, 90)));
+    if (typeof b.g === 'string' && CODE.test(b.g) && b.g !== P.group && this.mates(b.g).length < GROUP) P.group = b.g;
+    if (Number.isInteger(b.ask)) { const T = this.byId.get(b.ask); if (T && T !== P && !this.apart(P, T) && this.limit('flyask', P.id, 12, 60) && T.asks.length < 4) T.asks.push([P.id, P.name, P.no, P.group]); }
+    const got = []; P.done = null; for (const e of Array.isArray(b.p) ? b.p.slice(0, 40) : []) this.point(P, e, t, got);
+    const r = { t, o: this.others(P), sum: P.sum, got, c: this.around(P) }; if (P.asks.length) { r.ask = P.asks; P.asks = []; } if (P.lap) r.lap = [P.lap.m, P.lap.i]; if (P.done) r.done = P.done; return r;
+  }
+  point(P, e, t, got) {
+    if (!Array.isArray(e) || e.length < 4 || !e.slice(0, 4).every((n) => Number.isFinite(n))) return; const a = P.last, b = [clamp(e[1], 1, L.W - 1), clamp(e[2], -2, CEIL + 30), clamp(e[3], 1, L.H - 1)], ms = e[0]; P.at = b.map(f2); P.last = { ms, at: b };
+    if (e[4] || !a) { P.mute = t + 500; if (!this.limit('flyjump', P.id, 40, 60)) P.mute = t + 5000; if (P.lap && e[4]) { const g = P.lap.gates[P.lap.i - 1]; if (!g || Math.hypot(b[0] - g.x, b[1] - g.y, b[2] - g.z) > 25) P.lap = null; } return; }
+    const dt = ms - a.ms; if (!(dt > 0)) return; const far = Math.hypot(b[0] - a.at[0], b[1] - a.at[1], b[2] - a.at[2]);
+    // nobody flies faster than a drone can, and the clock of the page does not run ahead of ours
+    if (dt > P.credit || far > FAST * dt / 1000 + 1.5) { P.lap = null; P.mute = t + 1500; return; } P.credit -= dt; if (dt > 1500) { P.lap = null; return; } if (t < P.mute && !P.lap) return; if (t >= P.mute) this.catch(P, a.at, b, got); this.gates(P, a, { ms, at: b });
+  }
+  catch(P, a, b, got) {
+    const x0 = Math.min(a[0], b[0]) - GRAB, x1 = Math.max(a[0], b[0]) + GRAB, z0 = Math.min(a[2], b[2]) - GRAB, z1 = Math.max(a[2], b[2]) + GRAB; if (x1 - x0 > 200 || z1 - z0 > 200) return;
+    for (let j = Math.max(0, Math.floor(z0) >> 5); j <= Math.min(SIDE - 1, Math.floor(z1) >> 5); j++) for (let i = Math.max(0, Math.floor(x0) >> 5); i <= Math.min(SIDE - 1, Math.floor(x1) >> 5); i++) { const k = j * SIDE + i; for (const c of this.coins(k)) if (M.passed(a, b, [c[2], c[3], c[4]]) <= GRAB) { this.take(P, k, c[0]); got.push([k, c[0], c[1]]); } }
+  }
+
+  // ---------- laps ----------
+  tracks(x, z) { const W = this.world(), o = [], i0 = Math.floor(x) >> 5, j0 = Math.floor(z) >> 5; for (let j = Math.max(0, j0 - 1); j <= Math.min(SIDE - 1, j0 + 1); j++) for (let i = Math.max(0, i0 - 1); i <= Math.min(SIDE - 1, i0 + 1); i++) { const r = W.regs.get(j * SIDE + i); if (r) for (const m of r.moves) if (m.track) o.push(m); } return o; }
+  gates(P, a, b) {
+    const near = this.tracks(b.at[0], b.at[2]); if (P.lap) { const m = this.world().moves.get(P.lap.m); if (!m || !m.track || m.track.sig !== P.lap.sig || b.ms - P.lap.t0 > LONG) P.lap = null; }
+    for (let g = 0, from = -1; g < 6; g++) {
+      // the first gate that this piece of the way goes through after the one before
+      let k = 2, m = null, i = -1; const look = (mv, n) => { const h = M.through(mv.track.gates[n], a.at, b.at, .15); if (h >= 0 && h > from && h < k) { k = h; m = mv; i = n; } };
+      const lap = P.lap, own = lap && near.find((e) => e.id === lap.m); if (own && lap.i < lap.gates.length) look(own, lap.i); for (const e of near) if (!(e === own && lap.i === 0)) look(e, 0); if (!m) return; from = k;
+      const at = a.ms + (b.ms - a.ms) * k, n = m.track.gates.length; if (lap && m.id === lap.m && i === lap.i && i > 0) { lap.i++; if (m.track.line && lap.i === n) { this.finish(P, m, at - lap.t0, lap); P.lap = null; } continue; }
+      if (lap && m.id === lap.m && lap.i === n) this.finish(P, m, at - lap.t0, lap); P.lap = { m: m.id, sig: m.track.sig, gates: m.track.gates, i: 1, t0: at, since: this.now() };
+    }
+  }
+  finish(P, m, ms, lap) {
+    ms = Math.round(Math.max(ms, (this.now() - lap.since) * .8 - 1500)); if (!(ms > 500)) return; const mine = P.best.get(m.id), sig = m.track.sig, own = mine && mine.sig === sig ? mine.ms : 0; if (!own || ms < own) P.best.set(m.id, { sig, ms }); let rank = 0, T = this.laps.get(m.id);
+    // the table keeps the best lap of every player; who has no name yet flies for the clock only
+    if (P.who) { if (!T || T.sig !== sig) this.laps.set(m.id, T = { sig, top: [] }); const was = T.top.find((e) => e[0] === P.who); if (!was || ms < was[2]) { T.top = T.top.filter((e) => e !== was); T.top.push([P.who, P.name, ms, this.now()]); T.top.sort((a, b) => a[2] - b[2]); T.top.length = Math.min(T.top.length, TOP); this.listed = null; this.keep('t:', m.id, () => T); } rank = T.top.findIndex((e) => e[0] === P.who && e[2] === ms) + 1; }
+    P.done = [m.id, ms, own && own < ms ? own : ms, rank];
+  }
+  best(id, sig) { const T = this.laps.get(id); return T && T.sig === sig ? T.top : []; }
+
+  // ---------- what a pilot sees ----------
+  others(P) { const o = [], t = this.now(); if (!P.at) return o; for (const Q of this.pilots.values()) { if (Q === P || !Q.at || this.apart(P, Q)) continue; const far = Math.hypot(Q.at[0] - P.at[0], Q.at[2] - P.at[2]), mate = Q.group === P.group; if (far > SEE && !mate) continue; o.push([far - (mate ? 1e6 : 0), [...this.face(Q), ...Q.at, ...Q.q, ...Q.v, mate ? 1 : 0, t - Q.seen, Q.armed, Q.trip[0] * VALUE[0] + Q.trip[1] * VALUE[1] + Q.trip[2] * VALUE[2]]]); } return o.sort((a, b) => a[0] - b[0]).slice(0, MOST).map((e) => e[1]); }
+  // the plots around whose coins the page does not know yet, the nearest first and a few at a time
+  around(P) {
+    if (!P.at) return []; const [x, , z] = P.at, l = []; for (let j = Math.max(0, Math.floor(z - AREA) >> 5); j <= Math.min(SIDE - 1, Math.floor(z + AREA) >> 5); j++) for (let i = Math.max(0, Math.floor(x - AREA) >> 5); i <= Math.min(SIDE - 1, Math.floor(x + AREA) >> 5); i++) l.push([Math.hypot(i * 32 + 16 - x, j * 32 + 16 - z), j * SIDE + i]);
+    const here = new Set(l.map((e) => e[1])), o = []; for (const k of P.has.keys()) if (!here.has(k)) { const i = k % SIDE, j = (k / SIDE) | 0; if (Math.hypot(i * 32 + 16 - x, j * 32 + 16 - z) > AREA + 70) P.has.delete(k); }
+    for (const [, k] of l.sort((a, b) => a[0] - b[0])) { const s = this.sign(k); if (P.has.get(k) === s) continue; P.has.set(k, s); o.push([k, this.coins(k)]); if (o.length >= NEW) break; } return o;
+  }
+
+  // ---------- lists for the window before the flight ----------
+  list(x, z, me) {
+    const W = this.world(), t = this.now(); this.sweep(); if (!this.listed || t - this.listed.at > 15000) { const tr = []; for (const m of W.moves.values()) if (m.track) { const p = W.players.get(m.p), h = W.players.get(m.in || m.p), g = m.track.gates[0]; if (p && h) tr.push({ m: m.id, name: m.track.name, by: p.name, n: h.plot + 1, x: g.x, y: g.y, z: g.z, turn: g.turn, gates: m.track.gates.length, way: m.track.way, best: this.best(m.id, m.track.sig).slice(0, 3).map((e) => [e[1], e[2]]) }); }
+      const top = [...this.sums].map(([p, s]) => [p, s[0] * VALUE[0] + s[1] * VALUE[1] + s[2] * VALUE[2]]).filter((e) => e[1] > 0 && W.players.has(e[0])).sort((a, b) => b[1] - a[1]).slice(0, TOP).map(([p, n]) => [W.players.get(p).name, n]); this.listed = { at: t, tr, top }; }
+    const far = (e) => Math.hypot(e.x - x, e.z - z); return { air: this.air(me ? { pid: me.id } : null), top: this.listed.top, tracks: [...this.listed.tr].sort((a, b) => far(a) - far(b)).slice(0, 30), sum: me && !me.guest ? this.sums.get(me.id) || [0, 0, 0] : undefined };
+  }
+}
+module.exports = { Fly, VALUE, BACK };
