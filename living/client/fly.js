@@ -39,13 +39,15 @@
     function back() { if (cfg.start) return restart(); const g = lap && lap.t.gates[(lap.i || lap.t.gates.length) - 1]; if (g && space.clear(g.x, g.y, g.z, .5)) return place({ x: g.x, y: g.y, z: g.z, turn: g.turn }); const old = trail[Math.max(0, trail.length - Math.round(cfg.back * 2))]; if (old && space.clear(old.x, old.y, old.z, .8)) return place(old); place(free(pos[0], pos[2])); }
 
     // ---------- taking off, moving to another place, landing ----------
+    // where the pilot came from: one word of a list that the server knows, only counted
+    const cameFrom = new URLSearchParams(location.search).get('from') || undefined;
     const physics = () => { const o = P.overrides(); delete o.fovDeg; delete o.uptiltDeg; return set.drone + JSON.stringify(o); };
     const compile = () => { par = G.compileParams(G.drones[set.drone] || G.drones.five, P.overrides()); stamp = physics(); cfg.own = P.own(); view1 = new G.PoseDelay(); sim = new G.Sim(par, space); easy = new G.GameAssist(); arm = new G.AutoArm(); gc = new G.GroundCache(); };
     async function take(p) {
       if (loading === null || !G) { status(S.flWait); } try { await load(); } catch (e) { status(S.lost); return; }
       if (set.by === 'radio' && !(R.dev && R.dev.prof) && !(await R.again())) { how(); status(S.flNone); const h = $('fl-how'); if (h) h.scrollIntoView({ block: 'center' }); return; }
       if (on) { goTo(p); resume(); return; }
-      let r; try { r = await post('fly', { go: 1, d: set.drone, u: P.own() ? 1 : 0, g: group || undefined }); } catch (e) { status(S.lost); return; } if (!r.k) { status(S.lost); return; } me = r; group = r.g; sum = r.sum.slice(); if (!p) { const m = r.air.find((e) => e.mate); p = m ? { x: m.x, z: m.z } : (mateLink && mateAt) || app.place(); }
+      let r; try { r = await post('fly', { go: 1, d: set.drone, u: P.own() ? 1 : 0, g: group || undefined, from: cameFrom }); } catch (e) { status(S.lost); return; } if (!r.k) { status(S.lost); return; } me = r; group = r.g; sum = r.sum.slice(); if (!p) { const m = r.air.find((e) => e.mate); p = m ? { x: m.x, z: m.z } : (mateLink && mateAt) || app.place(); }
       status(''); on = true; undo = app.hold(p.x, p.z); usual = gl.getPixelRatio(); best = 0; quality(looks); document.body.classList.add('flying'); $('fly-ui').hidden = false; $('hangar').hidden = true; mateLink = false; compile(); dress(); pts.length = 0; startAt = performance.now(); behind = false; goTo(p); resume(); counts(); chosen = p.gate ? p.m : '';
     }
     function goTo(p) { from = p; st = 'wait'; waitTill = performance.now() + 9000; target.set(clamp(p.x, 4, EDGE - 4), 0, clamp(p.z, 4, EDGE - 4)); lap = null; chosen = p.gate ? p.m : ''; big(S.flWait); eye.position.set(p.x, 60, p.z + 60); eye.lookAt(p.x, 0, p.z); app.near(); }
@@ -230,7 +232,7 @@
       box.append(chips(S.flHow, [['keys', S.flKeys], ['radio', S.flRadio], ['touch', S.flTouch]].filter((e) => e[0] !== 'touch' || touchy || set.by === 'touch'), set.by, (v) => { set.by = v; if (v === 'radio') load().then(() => R.again()).then(redo, () => {}); redo(); }, set.by === 'keys' ? keysHelp() : set.by === 'touch' ? S.flTouchHelp : ''));
       if (set.by === 'radio') {
         if (!R) { load().then(redo, () => status(S.lost)); return; } const d = R.dev && R.dev.prof ? R.dev : null, box2 = el('div', 'fl-dev'), note = el('p', 'dim'), say = (t) => { note.textContent = t; }; if (d) { box2.append(el('p', 'fact', S.say('flDev', { name: d.name })), (() => { const r = el('div', 'row'); r.append(btn(S.flCheckIt, () => R.check()), btn(S.flAgain, () => R.anew()), btn(S.flOther, () => { R.drop(); how(); })); return r; })()); }
-        else { const r = el('div', 'row'); if (G.HidSource.supported()) r.append(btn(S.flHid, () => R.cable(say), 'big')); r.append(btn(S.flPad, () => R.gamepad(say), 'big')); if (G.usbApi()) r.append(btn(S.rcBtn, () => R.dji(say), 'big')); box2.append(el('p', '', G.HidSource.supported() ? S.flHidHelp : S.flHidNo), r); if (G.usbApi()) box2.append(el('p', 'dim', S.rcHint)); } box2.append(note); box.append(box2, chips(S.flMode, [['angle', S.flAngle], ['horizon', S.flHorizon], ['acro', S.flAcro]], set.mode, (v) => { set.mode = v; redo(); }));
+        else { const r = el('div', 'row'); if (G.HidSource.supported()) r.append(btn(S.flHid, () => R.cable(say), 'big')); r.append(btn(S.flPad, () => R.gamepad(say), 'big')); if (G.usbApi()) r.append(btn(S.rcBtn, () => R.dji(say), 'big')); box2.append(el('p', '', G.HidSource.supported() ? S.flHidHelp : S.flHidNo), r); if (G.usbApi()) box2.append(el('p', 'dim', S.rcHint)); } if (d) box2.append(el('p', 'dim', S.ggMenu)); box2.append(note); box.append(box2, chips(S.flMode, [['angle', S.flAngle], ['horizon', S.flHorizon], ['acro', S.flAcro]], set.mode, (v) => { set.mode = v; redo(); }));
       } strong();
     }
     // how strong: for keys, fingers and a remote with a springing throttle how fast it goes, for a radio how hard the motors pull
@@ -259,8 +261,18 @@
     async function mates() { if (!mateLink || on || $('hangar').hidden || document.hidden || !list) return; const p = app.place(); try { const l = await get('fly?x=' + Math.round(p.x) + '&z=' + Math.round(p.z) + '&g=' + group), sig = (q) => q.air.map((e) => e.id + (e.mate ? '+' : '')).join(); if (on || !list) return; const same = sig(l) === sig(list); list = l; lead(); if (!same) tell(); } catch (e) { /* the next time */ } }
     let mateLink = false, mateAt = null; function start() { setInterval(mates, 4000); const b = $('fly'); b.textContent = S.flBtn; b.onclick = () => (on ? pause() : open()); const x = $('hangar').querySelector('.x'); x.onclick = () => { if (on) resume(); else { $('hangar').hidden = true; if (R && R.busy) R.finish(false); } }; }
     // the link of a friend: /world/?fly=code&at=x-z, the place where the friend was then
-    function invited() { const c = new URLSearchParams(location.search).get('fly'); if (c === null) return false; if (/^[a-z0-9]{6,12}$/.test(c)) { group = c; mateLink = true; const a = /^(\d{1,5})-(\d{1,5})$/.exec(new URLSearchParams(location.search).get('at') || ''); if (a) mateAt = { x: clamp(+a[1], 4, EDGE - 4), z: clamp(+a[2], 4, EDGE - 4) }; } open(); return true; }
+    function invited() { const c = new URLSearchParams(location.search).get('fly'); if (c === null) return false; const goggles = window.MMGoggles({ S, F: api, el, aiButton: () => S.ai }); if (goggles) { goggles.start(); return true; } if (/^[a-z0-9]{6,12}$/.test(c)) { group = c; mateLink = true; const a = /^(\d{1,5})-(\d{1,5})$/.exec(new URLSearchParams(location.search).get('at') || ''); if (a) mateAt = { x: clamp(+a[1], 4, EDGE - 4), z: clamp(+a[2], 4, EDGE - 4) }; } open(); return true; }
+    // the window with the sticks of the radio (sticks-menu.js): a pilot in goggles has no mouse in the hand
+    const stickMenu = window.MMSticksMenu({
+      sticks: () => { const s = R && R.dev && R.dev.prof && !R.busy && set.by === 'radio' ? R.sticks() : null; return s && s.live ? s : null; },
+      box: () => ($('hangar').hidden ? null : $('hangar-in')),
+      back: () => { if ($('fl-set')) draw(); else if (on) resume(); else $('hangar').hidden = true; },
+      idle: () => on && !paused && st === 'fly' && set.by === 'radio' && !sim.armed,
+      open: () => pause(),
+    });
+    setInterval(stickMenu.step, 45);
     start(); addEventListener('resize', () => { if (on) dress(); });
-    return { get on() { return on; }, eye, radio: () => load().then(() => R), all, frame, live, open, invited, get state() { return { gl, st, P, cfg, par, home, easy, looks, paused, pos, sum, lap, coins, others, sim, space, group, R, G, set, list, locked, near: tracks(), arm, trail }; }, take, land, pause, resume, back: () => back(), down };
+    const api = { get on() { return on; }, eye, radio: () => load().then(() => R), all, frame, live, open, invited, get state() { return { gl, st, P, cfg, par, home, easy, looks, paused, pos, sum, lap, coins, others, sim, space, group, R, G, set, list, locked, near: tracks(), arm, trail }; }, take, land, pause, resume, back: () => back(), down };
+    return api;
   };
 })();
