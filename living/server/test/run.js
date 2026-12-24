@@ -181,7 +181,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     const whale = [...w.units.values()].find((u) => u.T.kind === 'whale'); w.fits(); assert(!whale.fit, 'a giant is made smaller at home');
     run(w, 25); assert(Math.hypot(whale.x - hb[0] - .5, whale.z - hb[1] - .5) < 3, 'the whale did not come: ' + [whale.x, whale.z]); assert(whale.fit > 0 && whale.fit <= .35, 'a giant covers the world of a neighbour: ' + whale.fit);
     const row = w.row(whale); assert.equal(row[11], 3, 'the page draws it at ' + row[11]); assert.equal(row[3], Math.round(1.571 * 20), 'face east is not kept');
-    const s = shot(w, base, { x: hb[0], z: hb[1] }); assert(/"КИТ" on whale #/.test(s.text), s.text);
+    const s = shot(w, base, { x: hb[0], z: hb[1] }); assert(/"КИТ" on "whale" #/.test(s.text), s.text);
     assert(!w.wear(A, [[0, 0, 0, 16, 30, 16, '#ff00ff']]).error); w.jump(a, [hb[0] + 4.5, hb[1] + 4.5, 0]); w.fits(); assert(a.fit > .3 && a.fit < .45, 'a giant person in the world of another: ' + a.fit); assert.equal(a.fitBy, B.id);
     w.jump(a, [ha[0] + 4.5, ha[1] + 4.5, 0]); w.fits(); assert(!a.fit, 'a giant person is made smaller at home'); w.jump(a, [hb[0] + 4.5, hb[1] + 4.5, 0]);
     const o = w.make(B, "({name:'Open',rules:{let:{giants:'all'}}})"); assert(!o.error, o.error); w.fits(); assert(!whale.fit && !a.fit, 'giants are let in, but ' + [whale.fit, a.fit]);
@@ -352,7 +352,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   });
   await test('the picture tells which things in it belong to other players', () => {
     const { shot } = require('../photo.js'), { base } = require('../world.js'), { w, A, B, ha } = two(), r = w.make(B, "({name:'Sparks',things:{spark:{at:[0,0],look:[[0,0,0,.4,.4,.4,'#ff0000']]}}})"); assert(!r.error, r.error); const sp = [...w.units.values()].find((u) => u.m === r.move.id); assert(sp, 'no spark'); sp.x = ha[0] + 5.5; sp.z = ha[1] + 5.5; w.settle(sp);
-    const s = shot(w, base, { x: ha[0], z: ha[1], r: 15 }); assert(/things of other players too/.test(s.text) && /"spark" of Boris/.test(s.text), 'no word about the guest thing: ' + s.text.slice(-300));
+    const s = shot(w, base, { x: ha[0], z: ha[1], r: 15 }); assert(/things of other players too/.test(s.text) && /"spark" of "Boris"/.test(s.text), 'no word about the guest thing: ' + s.text.slice(-300));
     sp.x = ha[0] + 100; w.settle(sp); const s2 = shot(w, base, { x: ha[0], z: ha[1], r: 15 }); assert(!/things of other players too/.test(s2.text), 'a word about nobody');
   });
   await test('a hedge is a free wall that shuts the way and never closes a place', () => {
