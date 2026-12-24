@@ -18,6 +18,6 @@
   },
   "words": {
     "en": { "name": "hare", "feed": "The hare hops up to you and nibbles the carrot.", "pet": "The hare is too shy to be petted: it jumps away and watches you from there. Food works better.", "shoo": "The hare pricks up its ears and is gone in three jumps." },
-    "ru": { "name": "заяц", "feed": "Заяц подскакал к вам и грызёт морковку.", "pet": "Заяц слишком пуглив, чтобы его гладили: отпрыгнул и смотрит издали. Лучше угостить.", "shoo": "Заяц навострил уши и ускакал в три прыжка." }
+    "ru": { "name": "заяц", "feed": "Заяц подскакал к тебе и грызёт морковку.", "pet": "Заяц слишком пуглив, чтобы его гладили: отпрыгнул и смотрит издали. Лучше угостить.", "shoo": "Заяц навострил уши и ускакал в три прыжка." }
   }
 }

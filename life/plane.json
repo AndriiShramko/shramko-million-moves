@@ -13,6 +13,6 @@
   },
   "words": {
     "en": { "name": "plane", "wave": "The pilot has seen you: the plane tips its wings, left and right." },
-    "ru": { "name": "самолёт", "wave": "Пилот вас заметил: самолёт покачал крыльями, влево и вправо." }
+    "ru": { "name": "самолёт", "wave": "Пилот тебя заметил: самолёт покачал крыльями, влево и вправо." }
   }
 }

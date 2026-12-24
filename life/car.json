@@ -15,6 +15,6 @@
   },
   "words": {
     "en": { "name": "car", "wave": "The car stops for you, blinks its lights and then drives on.", "ride": "The driver waits for you. Get in: the car takes you along." },
-    "ru": { "name": "машина", "wave": "Машина остановилась, мигнула фарами и поедет дальше.", "ride": "Водитель ждёт вас. Садитесь: машина повезёт вас с собой." }
+    "ru": { "name": "машина", "wave": "Машина остановилась, мигнула фарами и поедет дальше.", "ride": "Водитель ждёт. Садись: машина повезёт тебя с собой." }
   }
 }

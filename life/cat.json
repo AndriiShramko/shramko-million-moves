@@ -19,6 +19,6 @@
   },
   "words": {
     "en": { "name": "cat", "pet": "The cat comes, rubs against your legs and purrs.", "feed": "The cat trots up and empties the bowl to the last drop.", "call": "The cat thinks about it for a moment, then comes to you after all.", "shoo": "The cat gives you a long look and walks off with its tail up." },
-    "ru": { "name": "кот", "pet": "Кот подошёл, трётся о ноги и мурлычет.", "feed": "Кот прибежал и вылизал миску до дна.", "call": "Кот немного подумал и всё-таки пришёл.", "shoo": "Кот посмотрел на вас долгим взглядом и ушёл, задрав хвост." }
+    "ru": { "name": "кот", "pet": "Кот подошёл, трётся о ноги и мурлычет.", "feed": "Кот прибежал и вылизал миску до дна.", "call": "Кот немного подумал и всё-таки пришёл.", "shoo": "Кот посмотрел на тебя долгим взглядом и ушёл, задрав хвост." }
   }
 }

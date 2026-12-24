@@ -13,6 +13,6 @@
   },
   "words": {
     "en": { "name": "birds", "feed": "The whole flock comes down around you and picks up the crumbs.", "shoo": "The flock flies up all at once and settles farther away." },
-    "ru": { "name": "птицы", "feed": "Вся стая слетелась к вам и подбирает крошки.", "shoo": "Стая разом вспорхнула и села подальше." }
+    "ru": { "name": "птицы", "feed": "Вся стая слетелась к тебе и подбирает крошки.", "shoo": "Стая разом вспорхнула и села подальше." }
   }
 }

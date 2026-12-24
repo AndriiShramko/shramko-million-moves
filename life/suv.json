@@ -16,6 +16,6 @@
   },
   "words": {
     "en": { "name": "off-road car", "wave": "The off-road car stops in a cloud of dust, toots and rolls on.", "ride": "The off-road car waits for you. Hold on tight: it also drives where there is no road." },
-    "ru": { "name": "внедорожник", "wave": "Внедорожник встал в облаке пыли, посигналил и покатит дальше.", "ride": "Внедорожник ждёт вас. Держитесь крепче: он ездит и там, где нет дороги." }
+    "ru": { "name": "внедорожник", "wave": "Внедорожник встал в облаке пыли, посигналил и покатит дальше.", "ride": "Внедорожник ждёт. Держись крепче: он ездит и там, где нет дороги." }
   }
 }

@@ -1197,7 +1197,7 @@
  "yBanner": "People here solved: {what}",
  "yShow": "Show me",
  "yOff": "Get off",
- "yLead": "It pulls at your sleeve: {who} waits for help with “{what}”. It knows the way.",
+ "yLead": "It pulls at your sleeve: somebody not far away waits for help. {who}: “{what}”. It knows the way.",
  "yAboard": "You are riding along. Get off wherever you like.",
  "yNo_aboard": "You ride along already. Get off first.",
  "yFar": "It is far away, so it only greets. Go nearer and it comes to you.",
