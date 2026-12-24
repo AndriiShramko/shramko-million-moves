@@ -87,6 +87,25 @@ function village(names, home = {}) {
 }
 
 async function pure(test) {
+  await test('finder: a keeper sends a find back: they hear why, once, and with other words two look anew, but the first coins do not come a second time', () => {
+    const t = village(['Vera', 'Emil', 'Sato', 'Lena']), id = t.bring(t.Vera, 0), state = () => t.P.state(t.P.get(id)).state, stage = () => t.way.stage(t.P.state(t.P.get(id)));
+    t.look(t.Emil, id); t.look(t.Sato, id);
+    assert.equal(stage(), 'ready');
+    t.now += 1000;
+    const why = 'The table on that page has the answer in its last row', at = new Date(t.now).toISOString();
+    t.word(id, { do: 'back', why, at });
+    assert.deepEqual([state(), stage()], ['back', 'back']);
+    const heard = () => t.got(t.Vera, 'back').map((l) => l.text);
+    assert.deepEqual(heard(), [why]);
+    t.word(id, { do: 'back', why, at, note: 'the list was saved once more' });
+    assert.deepEqual(heard(), [why], 'said twice');
+    t.now += 1000;
+    ok(t.P.change(t.Vera, id, { wrong: 'The table goes up to ten, and for eleven nobody has written down a number so far.' }));
+    assert.deepEqual([state(), stage()], ['new', 'look'], 'the old looks were for other words');
+    t.look(t.Emil, id); t.look(t.Lena, id); t.sweep();
+    assert.equal(stage(), 'ready');
+    assert.equal(t.Vera.coins, F.ready, 'paid twice');
+  });
   await test('finder: a little when two others say yes, the rest when it is taken in, and each of it once', () => {
     const t = village(['Vera', 'Emil', 'Sato', 'Lena']), id = t.bring(t.Vera, 0);
     t.look(t.Emil, id);
