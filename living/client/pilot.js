@@ -13,16 +13,25 @@
     ['cam', 'camera.fovDeg camera.uptiltDeg camera.fpvLink camera.linkVideoMs camera.linkControlMs screen.noise'],
     ['drone', 'physics.twr physics.tauMs physics.dragScale physics.ductDrag physics.propInertia physics.propWash physics.idlePct drone.payload battery.drain physics.gravity physics.gravityMode'],
     ['wind', 'wind.mode wind.fromDeg wind.speed wind.gust'], ['crash', 'crash.enabled physics.vCrash physics.vCrashGround respawn.auto respawn.delayS respawn.target respawn.rewindS respawn.unstuck'],
-    ['sticks', 'input.stickMode input.throttleStyle input.deadband input.mouseSensitivity input.mouseInvertY'], ['screen', 'screen.speed screen.coins screen.lap screen.goal screen.names screen.tips screen.units crosshair.shape crosshair.size crosshair.color crosshair.opacity'],
+    ['sticks', 'input.thumbs input.stickMode input.throttleStyle input.deadband input.mouseSensitivity input.mouseInvertY'], ['screen', 'screen.big screen.speed screen.coins screen.lap screen.goal screen.names screen.tips screen.units crosshair.shape crosshair.size crosshair.color crosshair.opacity'],
     ['sound', 'sound.motors sound.volume']].map(([n, l]) => [n, l.split(' ')]);
   const num = (min, max, step, first, unit) => ({ type: 'number', scope: 'global', min, max, step, default: first, unit }), yes = (first) => ({ type: 'bool', scope: 'global', default: first });
-  const OURS = { 'screen.noise': num(0, 100, 5, 0, 'pct'), 'battery.drain': yes(false), 'input.deadband': num(0, 25, 1, 0, 'pct'), 'screen.speed': yes(true), 'screen.coins': yes(true), 'screen.lap': yes(true), 'screen.goal': yes(true), 'screen.names': yes(true), 'screen.tips': yes(true), 'screen.units': { type: 'enum', scope: 'global', options: ['metric', 'imperial'], default: 'metric' } };
+  const OURS = { 'screen.noise': num(0, 100, 5, 0, 'pct'), 'battery.drain': yes(false), 'input.deadband': num(0, 25, 1, 0, 'pct'), 'input.thumbs': yes(false), 'screen.big': yes(false), 'screen.speed': yes(true), 'screen.coins': yes(true), 'screen.lap': yes(true), 'screen.goal': yes(true), 'screen.names': yes(true), 'screen.tips': yes(true), 'screen.units': { type: 'enum', scope: 'global', options: ['metric', 'imperial'], default: 'metric' } };
   // where the world begins with another value than the simulator, or offers less of it
   const OTHER = { 'wind.mode': { options: ['off', 'custom'], default: 'off', scope: 'global' }, 'wind.fromDeg': { scope: 'global' }, 'wind.speed': { scope: 'global' }, 'wind.gust': { scope: 'global' }, 'respawn.delayS': { default: 1.5 }, 'respawn.rewindS': { default: 2 }, 'crosshair.shape': { default: 'dot' }, 'crosshair.color': { default: 'white' }, 'crosshair.size': { default: 1 }, 'sound.volume': { default: 50 } };
   // these were settings of the flight before, and stay where they were kept
   const FIELD = { 'flight.mode': 'mode', 'input.gameSpeed': 'speed', 'input.stickMode': 'sticks' };
-  // the hands, the ears and the computer of a pilot do not travel with a profile
-  const HIS = (id) => /^(input\.(?!gameSpeed)|sound\.)/.test(id);
+  // the hands, the eyes, the ears and the computer of a pilot do not travel with a profile
+  const HIS = (id) => /^(input\.(?!gameSpeed)|sound\.|screen\.(units|big)$)/.test(id);
+  // what does its work only with one way of steering; all the rest works with every way
+  const WITH = [['radio', /^(flight\.mode|level\.|tune\.|camera\.(uptilt|fpvLink|link)|input\.(stickMode|throttleStyle|deadband))/],
+    ['keys', /^input\.mouse/], ['touch', /^input\.thumbs/]];
+  // the few that most people look for, by the way they steer: they stand first and open
+  const OFTEN = {
+    keys: ['input.gameSpeed', 'crash.enabled', 'input.mouseSensitivity', 'screen.big', 'sound.motors'],
+    touch: ['input.gameSpeed', 'crash.enabled', 'input.thumbs', 'screen.big', 'sound.motors'],
+    radio: ['flight.mode', 'camera.uptiltDeg', 'camera.fovDeg', 'crash.enabled', 'screen.big'],
+  };
   // whoever changes the drone itself or its air flies an own build: such laps stand in a table of their own
   const BUILD = ['physics.twr', 'physics.tauMs', 'physics.dragScale', 'physics.ductDrag', 'physics.propInertia', 'physics.propWash', 'physics.idlePct', 'physics.gravity', 'physics.gravityMode', 'physics.vCrash', 'physics.vCrashGround', 'crash.enabled', 'drone.payload', 'wind.mode'];
   // the first key of every action; the arrows and the right Shift do the same as before beside them. F, G, Esc and Tab have their fixed work
@@ -45,6 +54,10 @@
     }
     function drop(id) { if (FIELD[id]) set[FIELD[id]] = id === 'input.stickMode' ? 2 : D[id].default; else { const b = box(id); if (b) delete b[id]; } } const reset = (...ids) => { for (const id of ids) drop(id); keep(); };
     const changed = (id) => (/^camera\.link/.test(id) ? link() === 'custom' : !same(get(id), first(id)) && !(id === 'physics.gravityMode' && !changed('physics.gravity'))), group = (n) => GROUPS.find((g) => g[0] === n)[1], shown = (id) => (id === 'drone.payload' ? set.drone === 'taurusx8' : /^wind\.(?!mode)/.test(id) ? get('wind.mode') === 'custom' : true);
+    const only = (id) => { const w = WITH.find((e) => e[1].test(id)); return w ? w[0] : ''; }, works = (id) => !only(id) || only(id) === set.by, often = () => OFTEN[set.by] || OFTEN.keys;
+    const count = () => Object.keys(D).filter((id) => shown(id) && changed(id)).length + (keysChanged() ? 1 : 0);
+    // everything as on the first day: the drone stays, the profiles stay, and "as it was before" still works
+    function fresh() { apply({ v: {} }); set.keys = {}; reset(...Object.keys(D).filter(HIS)); }
     const own = () => BUILD.some((id) => shown(id) && changed(id));
 
     // what the model of the drone is told: only what differs from its sheet, except the soft touch of the ground, which holds for everybody
@@ -76,8 +89,8 @@
     const line = (name) => [HEAD, 'drone=' + set.drone, ...(tidy(name) ? ['name=' + tidy(name).replace(/[%\s]/g, encodeURIComponent)] : []), ...SHARED.filter((id) => shown(id) && changed(id) && !(/^camera\.link/.test(id) && link() !== 'custom')).map((id) => id + '=' + say(id))].join(' ');
     // what a pasted text holds: known settings, how many words were left out, how many values were brought into their range
     function read(text) {
-      const s = String(text || '').slice(0, LONG), i = s.indexOf(HEAD); if (i < 0) return null; const o = { drone: '', name: '', v: {}, left: 0, fit: 0, n: 0 };
-      for (const w of s.slice(i + HEAD.length).trim().split(/\s+/).slice(0, 120)) { const m = /^([A-Za-z.]{2,40})=(\S{1,400})$/.exec(w); if (!m) { if (w) o.left++; continue; } const [, k, t] = m; if (k === 'drone') { if (has(G.drones, t)) o.drone = t; else o.left++; continue; } if (k === 'name') { try { o.name = tidy(decodeURIComponent(t)); } catch (e) { o.left++; } continue; } if (!SHARED.includes(k)) { o.left++; continue; } const v = hear(k, t), c = v === undefined ? undefined : clean(k, v); if (c === undefined) { o.left++; continue; } if (!same(c, v)) o.fit++; o.v[k] = c; o.n++; } return o;
+      const s = String(text || '').slice(0, LONG), i = s.indexOf(HEAD); if (i < 0) return null; const o = { drone: '', name: '', v: {}, left: 0, fit: 0, n: 0, odd: [], bent: [] }, skip = (k) => { o.left++; o.odd.push(tidy(k)); };
+      for (const w of s.slice(i + HEAD.length).trim().split(/\s+/).slice(0, 120)) { const m = /^([A-Za-z.]{2,40})=(\S{1,400})$/.exec(w); if (!m) { if (w) skip(w); continue; } const [, k, t] = m; if (k === 'drone') { if (has(G.drones, t)) o.drone = t; else skip(w); continue; } if (k === 'name') { try { o.name = tidy(decodeURIComponent(t)); } catch (e) { o.left++; } continue; } if (!SHARED.includes(k)) { skip(w); continue; } const v = hear(k, t), c = v === undefined ? undefined : clean(k, v); if (c === undefined) { skip(w); continue; } if (!same(c, v)) { o.fit++; o.bent.push(k); } o.v[k] = c; o.n++; } return o;
     }
     function apply(o, quiet) { if (!o) return false; if (!quiet) set.before = line(''); if (o.drone) set.drone = o.drone; for (const id of SHARED) drop(id); const v = o.v; for (const id of Object.keys(v)) if (!/^camera\.link/.test(id)) put(id, v[id]); if (v['camera.fpvLink'] === 'custom') for (const id of ['camera.linkVideoMs', 'camera.linkControlMs']) set.own[id] = v[id] === undefined ? 0 : v[id]; keep(); return true; }
     function undo() { const o = read(set.before); if (!o) return false; const now = line(''); apply(o, true); set.before = now; keep(); return true; }
@@ -85,6 +98,6 @@
 
     // a text from the command line of Betaflight: its rates, throttle, PID and idle; its switches are for the radio
     function betaflight(text) { let r; try { r = G.parseBetaflightDiff(String(text || '').slice(0, 200000)); } catch (e) { return null; } const got = []; if (r.rates && put('tune.rates', r.rates)) got.push('rates'); if (r.throttle && put('tune.throttle', { mid: r.throttle.mid, expo: r.throttle.expo })) got.push('throttle'); if (r.pid && put('tune.pid', r.pid)) got.push('pid'); if (r.idle && put('physics.idlePct', r.idle.fraction * 100)) got.push('idle'); return { got, aux: r.aux || [] }; }
-    return { D, GROUPS, KEYS, get, put, reset, first, changed, shown, group, own, overrides, delay, power, setPower, key, setKey, keyName, keysChanged, action, line, read, apply, undo, save, forget, betaflight, base, clean, tidy, HIS };
+    return { D, GROUPS, KEYS, with: only, works, often, count, fresh, get, put, reset, first, changed, shown, group, own, overrides, delay, power, setPower, key, setKey, keyName, keysChanged, action, line, read, apply, undo, save, forget, betaflight, base, clean, tidy, HIS };
   };
 })();

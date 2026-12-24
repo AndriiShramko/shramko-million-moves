@@ -105,6 +105,16 @@ async function pure(test) {
     // keys: a busy one changes places, and a key that belongs to the browser is refused
     assert(Q.setKey('up', 'KeyW')); assert.equal(Q.key('fwd'), 'Space'); for (const k of ['ControlLeft', 'AltLeft', 'MetaLeft', 'F5', 'F1', 'Escape', 'Tab', 'KeyF', 'ArrowUp', '<b>']) assert.equal(Q.setKey('up', k), false, k + ' was taken');
   });
+  await test('flying: the few wanted settings fit the way of steering, one press brings the first day back, and "as it was" still works', () => {
+    const G = simulator(), set = { by: 'touch' }, P = pilotOf(G, set);
+    for (const by of ['touch', 'keys', 'radio']) {
+      set.by = by; assert(P.often().length >= 4 && P.often().every((id) => P.D[id] && P.works(id)), by);
+    }
+    set.by = 'touch'; assert(P.works('input.thumbs') && P.works('crash.enabled') && !P.works('tune.rates') && !P.works('input.mouseSensitivity'));
+    assert.equal(P.count(), 0); P.put('camera.fovDeg', 150); P.put('input.thumbs', true); P.put('screen.units', 'imperial'); P.setKey('home', 'KeyB'); P.save('Mine'); assert.equal(P.count(), 4);
+    assert(!/screen.units|thumbs/.test(P.line('x')), 'the habits of a person travel with a line'); P.fresh(); assert.equal(P.count(), 0); assert.equal(set.saved.length, 1); assert.equal(set.drone, 'five');
+    assert(P.undo()); assert.equal(P.get('camera.fovDeg'), 150); const o = P.read('moves-pilot/1 drone=whoop hello=1 camera.fovDeg=900'); assert.deepEqual([...o.odd], ['hello=1']); assert.deepEqual([...o.bent], ['camera.fovDeg']);
+  });
   await test('flying: laps of changed drones stand in a table of their own, and the table says which drone it was', () => {
     const x = sky(), A = x.w.join({ name: 'Anna' }), B = x.w.join({ name: 'Boris' }); assert(!x.w.make(A, RING).error); const [hx, hz] = x.w.home(A), at = (a, z) => [hx + a, 3, hz + z], lap = [at(-10, 8), at(-10, -8), at(-10, -13), at(10, -13), at(10, -8), at(10, 8), at(10, 13), at(-10, 13), at(-10, 6)], sig = [...x.w.moves.values()].find((m) => m.track).track.sig;
     const fly = (who, o, during) => { const p = pilot(x, who, o); p.put(at(-10, 13)); p.to(...lap.slice(0, 4)); if (during) p.say([x.c.t, ...p.at], during); p.to(...lap.slice(4)); return p.done; };
