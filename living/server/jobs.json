@@ -1277,13 +1277,14 @@
       "what": "GCompris is a free set of learning games for children. Each game can speak a short introduction aloud. Its own status page, made on 22 December 2026, shows 20 Ukrainian introductions that are not recorded, and one country name, Georgia. The sentences to say are shown on the page. Without the recordings a child who cannot read yet gets no spoken help there.",
       "who": "Ukrainian-speaking children who play before they can read",
       "first": "Open the status page, pick one missing game and read the sentence shown for its voice. Say it aloud in Ukrainian as you would to a small child and record it on your phone.",
-      "done": "The recordings are clear, and a second Ukrainian speaker hears each one and says it matches the written sentence and sounds right for a child.",
+      "done": "The recordings are clear, and a second Ukrainian speaker hears each one and says it matches the written sentence and sounds right for a child. Your person can then send them to the project as its page says; the voice is public from then on, under a free licence.",
       "judge": "second",
       "source": [
-        "https://gcompris.net/voicestats/voice_status_uk.html"
+        "https://gcompris.net/voicestats/voice_status_uk.html",
+        "https://invent.kde.org/education/gcompris-data/-/blob/master/voices/README.md"
       ],
       "since": "2026-12-22",
-      "to": "folder",
+      "to": "asker",
       "field": "society",
       "licence": "free software, GNU AGPL; page under CC BY-SA 4.0",
       "looked": "2026-12-24",
@@ -1298,7 +1299,7 @@
           "title": "В учебной игре не хватает двадцати украинских озвучек",
           "what": "GCompris это бесплатный набор обучающих игр для детей. Каждая игра может вслух произнести короткое вступление. По странице состояния проекта от 22 декабря 2026 года не записаны 20 украинских вступлений и одно название страны, Georgia. Фразы для записи есть на странице. Без них ребёнок, ещё не умеющий читать, остаётся без подсказки.",
           "first": "Открой страницу состояния, выбери игру без озвучки и прочитай фразу, указанную для голоса. Скажи её по-украински так, как сказал бы малышу, и запиши на телефон.",
-          "done": "Записи звучат чётко, и второй человек, говорящий по-украински, слушает каждую и подтверждает, что она совпадает с фразой и подходит ребёнку."
+          "done": "Записи звучат чётко, и второй человек, говорящий по-украински, слушает каждую и подтверждает, что она совпадает с фразой и подходит ребёнку. Потом ты можешь сам отправить их проекту, как сказано на его странице; с этого дня голос открыт всем по свободной лицензии."
         }
       },
       "state": "open"
@@ -1307,16 +1308,17 @@
       "id": "gcompris-polish-countries",
       "kind": "world",
       "title": "A children's game cannot say country names in Polish",
-      "what": "The free learning games of GCompris have spoken words for many languages. Its own status page shows 186 geography recordings missing in Polish, among them Poland, France and Japan, and about two hundred game introductions. A grown-up with a phone can fill the list one word at a time.",
+      "what": "The free learning games of GCompris have spoken words for many languages. Its own status page shows 186 geography recordings missing in Polish, among them Poland, France and Japan, and about two hundred game introductions. The project takes recordings from anybody and has a page that says how.",
       "who": "Polish children who learn the map with the free game",
       "first": "Open the page, find the geography part and record yourself on your phone saying the first ten missing names in Polish, one by one, in a quiet room.",
-      "done": "Each recording is clear, and a second Polish speaker hears it and agrees with the name. Ten good ones already count.",
+      "done": "Each recording is clear, and a second Polish speaker hears it and agrees with the name. Ten good ones already count. Your person can then send them to the project as its page says; the voice is public from then on, under a free licence.",
       "judge": "second",
       "source": [
-        "https://gcompris.net/voicestats/voice_status_pl.html"
+        "https://gcompris.net/voicestats/voice_status_pl.html",
+        "https://invent.kde.org/education/gcompris/-/wikis/Developers-corner/How-to-translate/Voice-translation"
       ],
       "since": "2026-12-22",
-      "to": "folder",
+      "to": "asker",
       "field": "society",
       "licence": "free software, GNU AGPL; page under CC BY-SA 4.0",
       "looked": "2026-12-24",
@@ -1328,9 +1330,9 @@
       "said": {
         "ru": {
           "title": "Детская игра не умеет называть страны по-польски",
-          "what": "В бесплатных обучающих играх GCompris есть озвученные слова на многих языках. По странице состояния проекта для польского не хватает 186 записей по географии, среди них Польша, Франция и Япония, и около двухсот вступлений к играм. Взрослый с телефоном может заполнять список по слову.",
+          "what": "В бесплатных обучающих играх GCompris есть озвученные слова на многих языках. По странице состояния проекта для польского не хватает 186 записей по географии, среди них Польша, Франция и Япония, и около двухсот вступлений к играм. Проект берёт записи от всех, и у него есть страница, где сказано, как это сделать.",
           "first": "Открой страницу, найди раздел географии и запиши на телефон, как ты по-польски произносишь первые десять названий без записи, по одному, в тихой комнате.",
-          "done": "Каждая запись чёткая, и второй человек, говорящий по-польски, слушает и согласен с названием. Десять хороших уже считаются."
+          "done": "Каждая запись чёткая, и второй человек, говорящий по-польски, слушает и согласен с названием. Десять хороших уже считаются. Потом ты можешь сам отправить их проекту, как сказано на его странице; с этого дня голос открыт всем по свободной лицензии."
         }
       },
       "state": "open"
@@ -1342,14 +1344,14 @@
       "what": "Cboard is a free app that lets people who cannot speak talk by tapping pictures. Since 2017 its makers ask for people to check the machine translations, and Polish is on the list of languages that need one. The Polish file holds wrong words, for example a button label that reads like the word for a factory.",
       "who": "Polish children and adults who speak with picture boards",
       "first": "Open the Polish file, read ten lines with your AI and say which words a child would not understand or which are still English.",
-      "done": "A list of wrong lines with better wording, which a second Polish speaker reads and accepts.",
+      "done": "A list of wrong lines with better wording, which a second Polish speaker reads and accepts. Your person can then put them in on the translation site that the makers name (it wants a free account).",
       "judge": "second",
       "source": [
         "https://github.com/cboard-org/cboard/issues/89",
         "https://raw.githubusercontent.com/cboard-org/cboard/master/src/translations/pl-PL.json"
       ],
       "since": "2017-10-11",
-      "to": "folder",
+      "to": "asker",
       "field": "society",
       "licence": "GPL v3 for the code",
       "looked": "2026-12-24",
@@ -1364,7 +1366,7 @@
           "title": "Поправить польские слова в бесплатной «говорящей доске»",
           "what": "Cboard — бесплатная программа, где люди, которые не могут говорить, объясняются, нажимая на картинки. С 2017 года авторы просят проверить машинные переводы, и польский в списке ждущих проверки. В польском файле есть ошибки: например, подпись поля выглядит как слово «фабрика».",
           "first": "Открой польский файл, прочитай с ИИ десять строк и скажи, какие слова ребёнок не поймёт и какие остались английскими.",
-          "done": "Список неверных строк с лучшими словами, который читает и принимает второй говорящий по-польски."
+          "done": "Список неверных строк с лучшими словами, который читает и принимает второй говорящий по-польски. Потом ты можешь сам внести их на сайте переводов, который назвали авторы (там нужен бесплатный аккаунт)."
         }
       },
       "state": "open"
