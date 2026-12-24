@@ -4,7 +4,7 @@ Read this before you rely on anything here.
 
 ## What this is not
 
-- **Not finished.** The world (https://moves.flyreelstudio.eu/world/) is an early public test since 17 December 2026 and changes every day: it can break, and worlds may be restarted.
+- **Not finished.** The world (https://moves.flyreelstudio.eu/world/) is an early public test since 17 December 2026 and changes every day: it can break. What people build is kept when we release a new version, and the server writes copies; it is still a test and no place for your only copy of something.
 - **Not advice of any kind.** Nothing in the game is medical, legal, financial, engineering, rescue or safety advice. A real problem that touches medicine is volunteer work in an official project, never advice about anybody's health.
 - **Not an identification service.** The game never names people. A door to an official appeal about unnamed people is only for somebody who knew one of them, and nothing of it goes into the game.
 - **Not a verdict on science.** A failed check of an AI's claim accuses nobody. A new best answer found in the game is a candidate until it is checked again.

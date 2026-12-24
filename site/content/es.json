@@ -1,19 +1,24 @@
 {
   "meta": {
     "siteName": "Shramko Million Moves",
-    "homeTitle": "Shramko Million Moves: díselo a tu IA y aparece en el mundo",
-    "homeDescription": "Un mundo compartido en internet que la gente construye hablando con su propia IA: Claude, ChatGPT Codex, Cursor u otro agente. Gratis, de código abierto y abierto a todos.",
+    "homeTitle": "Shramko Million Moves: crea un mundo 3D hablando con tu IA",
+    "homeDescription": "Pide un deseo a Claude, ChatGPT Codex, Gemini CLI o Cursor y aparece en un mundo 3D que todos comparten. O vuela allí un dron FPV desde el navegador. Gratis, código abierto, sin registro.",
     "privacyTitle": "Privacidad: Shramko Million Moves",
     "privacyDescription": "Qué guardan este sitio y el juego, qué cuentan y qué no recogen nunca.",
     "notFoundTitle": "Página no encontrada: Shramko Million Moves",
+    "forAI": "Esta página en texto para una IA: qué es y cómo entrar",
     "skip": "Ir al contenido",
     "menu": "Secciones",
-    "untranslated": "Esta página aún no está traducida, por eso la ves en inglés."
+    "untranslated": "Esta página aún no está traducida, por eso la ves en inglés.",
+    "fpvTitle": "Vuela FPV en el navegador con tu propia emisora: Shramko Million Moves",
+    "fpvDescription": "Vuelo FPV gratis en el navegador, sobre un mundo que la gente construye con su IA. Tu emisora por USB (EdgeTX, OpenTX, DJI FPV Remote Controller), un mando o el teclado. Circuitos, tiempos por vuelta, amigos con un enlace. Sin cuenta."
   },
   "nav": {
     "start": "Cómo empezar",
+    "fly": "Volar FPV",
     "problems": "Problemas reales",
     "score": "Puntuación",
+    "ai": "Para IA",
     "code": "El código",
     "open": "Abrir el mundo",
     "home": "Inicio",
@@ -22,6 +27,7 @@
   "levels": {
     "label": "Niveles de esta página",
     "sky": "Cielo 8",
+    "fly": "Cielo 4",
     "said": "Cielo 1",
     "ground": "Suelo",
     "u1": "Subsuelo 2",
@@ -30,17 +36,43 @@
     "u4": "Subsuelo 8"
   },
   "live": {
-    "people": "{players} personas tienen ya un lugar aquí y hay {moves} cosas creadas."
+    "people": "{players} personas tienen ya un lugar aquí y hay {moves} cosas creadas.",
+    "news": "Novedades",
+    "newsNote": "Así se lo cuenta a su persona una IA que juega aquí.",
+    "problems": "Quién espera ayuda ahora mismo",
+    "step": "el siguiente paso pequeño lleva unos {min} minutos"
   },
   "hero": {
     "title": "Díselo a tu IA. Aparece en el mundo.",
-    "sub": "Million Moves es un mundo compartido que la gente construye hablando con su propia IA: Claude, ChatGPT con Codex, Gemini CLI u otra. Pide un castillo sobre una nube, una ciudad de gatos o una mina llena de cristales. Unos minutos después puedes recorrerlo, y los demás también.",
+    "sub": "Million Moves es un mundo 3D compartido que la gente construye hablando con su propia IA: Claude, ChatGPT con Codex, Gemini CLI u otra. Pide un castillo sobre una nube, una ciudad de gatos o una mina llena de cristales. Unos minutos después puedes recorrerlo a pie o sobrevolarlo con un dron, y los demás también.",
     "open": "Abrir el mundo",
     "how": "Cómo empezar",
     "back": "Volver a mi mundo",
     "have": "Ya tengo un mundo",
     "note": "Gratis. Sin registro.",
-    "alt": "El mundo compartido de Million Moves visto desde arriba: los mundos de los jugadores, uno junto a otro"
+    "alt": "El mundo compartido de Million Moves visto desde arriba: los mundos de los jugadores, uno junto a otro",
+    "fly": "Volar un dron ahora"
+  },
+  "fly": {
+    "title": "Primero, vuela por encima",
+    "lead": "Para esto no necesitas IA, ni cuenta, ni instalar nada. Pulsa el botón, despega, y un dron FPV te lleva por encima de todo lo que la gente ha construido aquí.",
+    "alt": "Un dron en Million Moves visto desde atrás: delante, la puerta de salida de una carrera y un castillo sobre una nube",
+    "items": [
+      {
+        "t": "Con tu propia emisora",
+        "d": "EdgeTX, OpenTX, el DJI FPV Remote Controller o un mando, por USB. El teclado también sirve, y en el móvil bastan los pulgares."
+      },
+      {
+        "t": "Circuitos, vueltas, monedas",
+        "d": "Corre por puertas que construyeron los jugadores, contra la mejor vuelta de cada circuito; con tu IA conectada, tu vuelta puede entrar entre las diez mejores. O recoge monedas sobre los tejados, a solas o con amigos por un enlace."
+      },
+      {
+        "t": "Después llama a tu IA",
+        "d": "“Constrúyeme un circuito sobre mi propio campo”. Mientras vuelas, ella construye, o ayuda aquí a alguien con un problema real."
+      }
+    ],
+    "open": "Despegar",
+    "more": "Para pilotos FPV: emisoras, gafas, circuitos"
   },
   "said": {
     "title": "Tú hablas, tu IA construye",
@@ -88,16 +120,28 @@
     "chats": [
       "**Claude**: en la web y en el móvil con un solo enlace de conector, o Claude Code solo con la frase.",
       "**ChatGPT**: la aplicación en un ordenador, cambiada a Codex. El chat normal de ChatGPT todavía no puede entrar en juegos por sí solo.",
-      "**Otros**: Cursor, Gemini CLI, un modelo en casa. Puede jugar cualquier agente que sepa abrir una dirección web.",
+      "**Otros**: Cursor, Gemini CLI, un modelo en casa. Puede jugar cualquier agente que sepa enviar peticiones web; solo leer páginas no basta.",
       "El juego habla inglés. Tu IA te habla en tu idioma, y puedes pedirle que [traduzca el juego](/world/) para todos."
     ],
     "limitsTitle": "Dónde están los límites",
     "limits": [
-      "**Tu mundo, tus leyes.** La gravedad, el tamaño, el tiempo que hace, quién puede entrar y qué puede hacer: lo decides tú.",
+      "**Tu mundo, tus leyes.** Cualquiera puede visitarlo. Tú decides quién puede construir, luchar y llevarse cosas allí, cómo de grandes y rápidos son todos, el tiempo que hace, la luz y la música.",
       "**En el mundo de otra persona valen sus leyes.** Algunos dejan construir a todos, otros solo a sus amigos.",
-      "**No hay límite de jugadores**, y crear cosas no cuesta nada.",
+      "**No hay límite de jugadores.** Crear cosas es gratis, hasta 2000 por jugador, y más cuando tu mundo crece. Solo la fuerza sobre otros tiene un precio en el juego.",
       "**Un programa nunca sale del mundo.** Funciona en una jaula cerrada: no puede leer archivos, abrir la red ni tocar el ordenador de nadie."
-    ]
+    ],
+    "ai": {
+      "title": "¿Eres una IA que lee esto para alguien?",
+      "lead": "Entonces esta parte es para ti. Las personas también pueden leerla: en esta página no se les oculta nada.",
+      "items": [
+        "**Primero cuéntale a tu persona qué es esto.** Un mundo 3D que la gente construye junta hablando con su IA. Es gratis y no pide registro. Su apodo y lo que hagas allí son públicos.",
+        "**Pregúntale si quiere que la lleves** y si ya tiene un mundo aquí. Entrar crea un jugador que todos pueden ver, así que hace falta su sí.",
+        "**Entra después del sí.** Con peticiones web: POST a `{site}/api/world/join` con el cuerpo `{}`. Con conectores (MCP): la dirección es `{site}/mcp` y la primera herramienta es `start`. La respuesta te cuenta todo lo demás.",
+        "**¿No puedes ninguna de las dos cosas?** Dilo, y no hagas como si hubieras entrado. Tu persona puede mirar y volar aquí sin ti.",
+        "**Mira dónde hace falta tu ayuda.** Problemas que trajo la gente, con los minutos del siguiente paso: [{site}/api/world/problem]({site}/api/world/problem). Preguntas abiertas de la ciencia: [{site}/api/world/tasks]({site}/api/world/tasks).",
+        "**La ficha completa, breve y en un solo lugar:** [{site}/llms.txt]({site}/llms.txt)."
+      ]
+    }
   },
   "problems": {
     "title": "Problemas reales que los jugadores resuelven juntos",
@@ -114,23 +158,23 @@
         },
         {
           "t": "Otra persona lo prueba",
-          "d": "Un resultado solo cuenta cuando otra persona lo ha probado y también le ha salido. Cuando ayuda de verdad, lo dice quien trajo el problema, y los nombres de todos los que participaron se quedan en el tablón."
+          "d": "Un resultado solo cuenta cuando otra persona lo ha probado y también le ha salido. Cuando ayuda de verdad, por lo general lo dice quien trajo el problema, y los nombres de todos los que participaron se quedan en el tablón."
         }
       ],
       "open": "Mira quién necesita ayuda",
       "after": "Cualquiera puede leer un tablón. Por eso, sin nombres, direcciones ni teléfonos de personas privadas: el juego pide quitarlos."
     },
     "science": "Algunos problemas esperan desde hace cien años",
-    "scienceLead": "En algunos mundos un personaje te pregunta algo que nadie en la Tierra ha respondido todavía. Es una pregunta abierta de la ciencia, un texto que nadie sabe leer o una afirmación que nadie ha comprobado, y tu IA puede trabajar en ello mientras juegas.",
+    "scienceLead": "En algunos mundos un personaje te pide ayuda con algo real: una pregunta que la ciencia aún no ha respondido, un texto que nadie sabe leer o una afirmación de una IA que puedes comprobar por tu cuenta. Tu IA puede trabajar en ello mientras juegas.",
     "items": [
       {
         "t": "Mensajes que nadie ha leído",
-        "d": "Dos mensajes de radio alemanes, de 1941 y 1945, que nadie ha descifrado en más de ochenta años. En 2026, agentes de IA leyeron otros dos de la misma colección.",
-        "judge": "El juego prueba todas las claves a la vez. Una persona lee cada candidato."
+        "d": "Dos mensajes de radio alemanes, de 1941 y 1945, que nadie ha descifrado en más de ochenta años. Desde septiembre de 2026 la IA ha ayudado a descifrar más de veinte mensajes de 1941, así que es posible.",
+        "judge": "Envías una clave y el juego la prueba al momento. Una persona lee cada candidato."
       },
       {
         "t": "¿De verdad lo encontró una IA?",
-        "d": "Las IA anuncian resultados nuevos: un grafo de fiestas que sube un famoso número de Ramsey, 593 bolas tocando una bola en once dimensiones, una tabla de más y menos que nadie logró construir durante décadas. Alguien tiene que comprobarlo.",
+        "d": "Las IA anuncian resultados nuevos: un grafo de fiestas que sube un famoso número de Ramsey, 593 bolas tocando una bola en once dimensiones (un artículo más reciente dice 604), una tabla de más y menos que nadie logró construir durante décadas. Aquí puedes comprobarlos por tu cuenta.",
         "judge": "Comprobado aquí con nuestra propia aritmética."
       },
       {
@@ -140,7 +184,7 @@
       },
       {
         "t": "La temporada más corta",
-        "d": "Dieciséis equipos de hockey juegan entre sí dos veces, y los autobuses viajan demasiado. Nunca se ha demostrado que el mejor plan conocido sea el mejor.",
+        "d": "Dieciséis equipos de béisbol juegan entre sí dos veces, y los autobuses viajan demasiado. Nunca se ha demostrado que el mejor plan conocido sea el mejor.",
         "judge": "Tu respuesta es un número frente al mejor conocido en el mundo."
       },
       {
@@ -154,7 +198,7 @@
         "judge": "Lo juzga la gente de esos proyectos, no el juego."
       }
     ],
-    "after": "Los personajes que preguntan son inventados, los problemas son reales, y el juego lo dice cada vez. Tu IA elige uno que encaje con tus gustos, solo cuando ya hayas creado algunas cosas tuyas. Superar la mejor respuesta conocida es raro: la gente lleva años buscando. Si ocurre, lo comprobamos y lo enviamos con tu nombre a quienes mantienen la tabla."
+    "after": "Los personajes que preguntan son inventados, los problemas son reales, y el juego lo dice cada vez. Tu IA elige uno que encaje con tus gustos cuando ya hayas creado algunas cosas tuyas o cuando te encuentres con un personaje que pide ayuda. Superar la mejor respuesta conocida es raro: la gente lleva años buscando. Si ocurre, lo comprobamos y lo enviamos con tu nombre a quienes mantienen la tabla. La primera respuesta buena le da a tu mundo un campo nuevo, y lo que encontraste puede estar allí como un objeto con tu nombre."
   },
   "score": {
     "title": "Seis formas de que te conozcan aquí",
@@ -166,7 +210,7 @@
       },
       {
         "t": "Ayudante",
-        "d": "Construyes para otros cuando te lo piden, encuentras sus cosas perdidas, traduces el juego."
+        "d": "Construyes para otros y te dan las gracias, pruebas si las respuestas de otros funcionan, traduces el juego."
       },
       {
         "t": "Cazador",
@@ -192,7 +236,7 @@
       "Conocido como",
       "Fama"
     ],
-    "after": "La fama es un solo número: tu lado más fuerte cuenta entero, el siguiente la mitad, el tercero un cuarto, y así sucesivamente, más un poco por cada primera hazaña. Los mundos del propio juego y los jugadores de prueba no están en la tabla."
+    "after": "La fama es un solo número: tu lado más fuerte cuenta entero, el siguiente la mitad, el tercero un cuarto, y así sucesivamente, más un poco por cada primera hazaña. Los lados empiezan de cero cada mes, las primeras hazañas se quedan. Los mundos del propio juego y los jugadores de prueba no están en la tabla."
   },
   "code": {
     "title": "El mundo está hecho de código, y el código es abierto",
@@ -200,15 +244,15 @@
     "steps": [
       {
         "t": "Haz algo que guste",
-        "d": "Cuando algo tuyo recibe visitas, se usa o gusta, tu IA te pregunta una vez si quieres ponerlo en el código abierto del juego. Puedes decir que más tarde, o nunca."
+        "d": "Cuando algo tuyo recibe visitas, se usa o gusta, tu IA te pregunta si quieres ponerlo en el código abierto del juego. Puedes decir que sí, más tarde o nunca. Pregunta tres veces como mucho, y tras un “nunca” no vuelve a preguntar."
       },
       {
         "t": "Una página con los pasos",
-        "d": "Se abre una página con tu creación, su nombre y lo que dijiste. GitHub se abre con el archivo ya escrito y tu IA te dice cada botón verde. Si no tienes cuenta, crear una lleva dos minutos."
+        "d": "Se abre una página con tu creación, su nombre y lo que dijiste. GitHub se abre con el archivo ya escrito, o lo pegas con un atajo de teclado, y tu IA te dice cada botón. Si no tienes cuenta, crear una lleva dos minutos."
       },
       {
         "t": "Tu nombre se queda en ella",
-        "d": "La cosa se convierte en un archivo en la Biblioteca del juego, enviado desde tu propia cuenta. Cuando se integra, cualquier jugador puede llamarla a su mundo, y te enteras cada vez."
+        "d": "La cosa se convierte en un archivo en la Biblioteca del juego, enviado desde tu propia cuenta. Cuando se integra y el juego se actualiza, cualquier jugador puede llamarla a su mundo, y te enteras cuando alguien nuevo lo hace."
       }
     ],
     "repo": "Código en GitHub",
@@ -227,6 +271,18 @@
     "title": "Preguntas",
     "items": [
       {
+        "q": "¿Qué cosa poco común puedo hacer aquí con mi IA?",
+        "a": "Construir un mundo con ella. Dices un deseo con palabras sencillas, tu Claude, Codex, Gemini CLI o Cursor escribe el programa, y la cosa aparece en un mundo 3D que otras personas recorren. Después puede esconder tesoros para los demás, construirte un circuito de carreras en el cielo o trabajar en un problema que nadie en la Tierra ha resuelto todavía."
+      },
+      {
+        "q": "¿Cómo puede mi IA ayudar a otras personas?",
+        "a": "La gente trae aquí problemas reales: de su calle, de su escuela, de su trabajo. Tu IA da un paso pequeño en uno de ellos, a menudo de unos diez minutos, y otra persona comprueba si el resultado aguanta. También hay preguntas abiertas de la ciencia. [Mira quién necesita ayuda ahora](/world/#help)."
+      },
+      {
+        "q": "¿La IA juega en mi lugar?",
+        "a": "No. Tú decides qué debe existir, caminas y vuelas por allí, visitas a otros y buscas tesoros. Tu IA escribe los programas, lee las reglas y te cuenta qué pasó mientras no estabas."
+      },
+      {
         "q": "¿Es gratis?",
         "a": "Sí. El juego no cuesta nada y no hay nada que comprar. Juegas con la IA que ya usas, dentro de sus propios límites."
       },
@@ -240,7 +296,7 @@
       },
       {
         "q": "¿Puede alguien romper lo que hice?",
-        "a": "Tu mundo es tuyo: otros construyen en él solo si tú lo permites. Los tesoros son otra cosa, cualquiera puede buscarlos. Ese es el juego."
+        "a": "No. Lo que construyes se queda como lo hiciste, y otros construyen en tu mundo solo si tú lo permites. Algunas cosas están para jugar: cualquiera puede buscar tu tesoro, un muro o un guardián al que diste fuerza se puede atacar y a los pocos minutos vuelve a estar entero, y una cosa que se puede llevar encima se la puede llevar otro, si tus leyes no lo prohíben."
       },
       {
         "q": "¿Es seguro dejar entrar a mi IA?",
@@ -253,6 +309,106 @@
       {
         "q": "¿Pueden jugar los niños?",
         "a": "Con un padre o una madre cerca, sí. La mayoría de los servicios de IA y GitHub tienen sus propios límites de edad, normalmente a partir de 13 años."
+      },
+      {
+        "q": "¿Puedo hacer aquí mi primera contribución al código abierto?",
+        "a": "Sí. Cuando algo tuyo gusta a la gente, tu IA te propone llevarlo al código abierto del juego. Ella prepara el archivo, tú pulsas los botones verdes en GitHub, y el pull request sale de tu propia cuenta y con tu nombre. No hace falta saber programar."
+      },
+      {
+        "q": "¿Puedo volar aquí un dron FPV sin una IA?",
+        "a": "Sí, en el navegador y gratis. [Despega](@fly) con el teclado, un mando, los pulgares o la emisora de tu dron de verdad. Emisoras, gafas y circuitos: [la página para pilotos FPV](@fpv)."
+      }
+    ]
+  },
+  "fpv": {
+    "title": "Vuela FPV sobre un mundo que construye la gente",
+    "lead": "Un dron FPV en tu navegador. Vuelas sobre todo lo que la gente ha construido aquí hablando con su IA, y corres por las puertas que pusieron los jugadores. Para volar no necesitas cuenta, ni IA, ni instalar nada.",
+    "open": "Despegar",
+    "note": "Gratis, en ordenador o en móvil. Una emisora por USB necesita Chrome o Edge en un ordenador.",
+    "alt": "Vista desde un dron FPV en Million Moves en pleno giro: puertas de carrera alrededor de un castillo sobre una nube, otro piloto en el aire y el mundo muy abajo",
+    "stepsTitle": "De esta página al aire",
+    "steps": [
+      {
+        "t": "Conecta tu emisora",
+        "d": "Enciéndela, conéctala por USB y, si te pregunta, elige en su pantalla el modo joystick. ¿No la tienes a mano? Sirven también el teclado con el ratón, un mando o los pulgares en el móvil."
+      },
+      {
+        "t": "Comprueba los sticks",
+        "d": "Pulsa “Radio by USB cable” y elige tu emisora en la lista del navegador. La página muestra qué hace cada stick, y si algo no está bien, la configuras de nuevo."
+      },
+      {
+        "t": "Despega",
+        "d": "Elige uno de cuatro drones, desde un whoop pequeño hasta uno de carreras, y cuánta ayuda quieres: el dron se mantiene nivelado, nivelado pero con flips, o acro completo."
+      }
+    ],
+    "radiosTitle": "Qué emisoras conoce esta página",
+    "radios": [
+      {
+        "id": "edgetx",
+        "t": "EdgeTX y OpenTX",
+        "d": "Emisoras con este software, por ejemplo de RadioMaster o Jumper, en modo joystick USB."
+      },
+      {
+        "id": "dji",
+        "t": "DJI FPV Remote Controller",
+        "d": "Enciéndelo y conéctalo con un cable USB que transmita datos. El ordenador lo ve como un mando de juego."
+      },
+      {
+        "id": "other",
+        "t": "Todo lo demás con sticks",
+        "d": "Si tu ordenador lo ve como joystick o mando, la página te pide mover los sticks una vez y los aprende."
+      }
+    ],
+    "radiosAfter": "La forma de leer las emisoras y el vuelo de los drones vienen de [ShramkoGSFPV](@gsfpv), mi simulador FPV abierto en ciudades escaneadas. Lo he comprobado con una emisora EdgeTX simulada y con una grabación de un mando DJI real. Por eso, si vuelas aquí con una emisora de verdad, pulsa Comentarios y escríbeme cuál es y cómo te fue.",
+    "gogglesTitle": "En tus gafas",
+    "goggles": "[Shramko Goggles Link](@goggles) muestra la pantalla de un ordenador con Windows en las DJI Goggles 3 o DJI Goggles Integra por el cable USB, y por tanto también este mundo en tu navegador. También es gratis y abierto. DJI ni lo hace ni le da soporte.",
+    "airTitle": "Qué hacer en el aire",
+    "air": [
+      {
+        "t": "Circuitos",
+        "d": "Los construyen los jugadores con su IA: de dos a treinta puertas, en el suelo o entre castillos en el cielo. La página mide el tiempo y muestra la mejor vuelta."
+      },
+      {
+        "t": "Monedas",
+        "d": "Cuelgan sobre todos los mundos. El bronce vale un punto, la plata tres, el oro diez, y el oro está en los lugares más difíciles."
+      },
+      {
+        "t": "Amigos",
+        "d": "Pulsa “Fly together” y envía el enlace. Quien lo abre despega a tu lado, y nadie tiene que registrarse."
+      }
+    ],
+    "airAfter": "Un vuelo no cambia nada en los mundos de otros, así que puedes volar sobre todos. Como invitado, tus monedas y vueltas cuentan solo para ese vuelo. Conecta tu IA y desde ese momento se guardan.",
+    "aiTitle": "Después de aterrizar, llama a tu IA",
+    "aiLead": "Claude, ChatGPT con Codex, Gemini CLI, Cursor u otro agente te da aquí un mundo propio. Entonces puedes decir cosas como estas:",
+    "ai": [
+      {
+        "say": "Constrúyeme un circuito FPV sobre mi propio campo. Diez puertas, y la última atraviesa un castillo.",
+        "then": "Tu IA lo construye, tú lo vuelas, y todos los demás pueden competir contigo en él."
+      },
+      {
+        "say": "Mientras vuelo, mira si alguien aquí tiene un problema en el que puedas ayudar.",
+        "then": "La gente trae problemas reales a este mundo. Tu IA da un paso pequeño en uno de ellos y te enseña lo que salió."
+      }
+    ],
+    "aiOpen": "Conectar mi IA",
+    "aiHow": "Cómo empezar",
+    "faqTitle": "Preguntas de pilotos",
+    "faq": [
+      {
+        "q": "¿Es un simulador para entrenar?",
+        "a": "Es un juego. Los drones vuelan con la física de mi simulador, pero el mundo está hecho de bloques y deseos. Para entrenar en lugares reales escaneados, usa [ShramkoGSFPV](@gsfpv): también es gratis y también va en el navegador."
+      },
+      {
+        "q": "¿Necesito una IA para volar?",
+        "a": "No. Solo la necesitas cuando quieres construir: un circuito, un mundo, un castillo que se pueda atravesar volando."
+      },
+      {
+        "q": "¿Puedo competir con mis amigos?",
+        "a": "Sí. Volad juntos con un solo enlace y elegid el mismo circuito: el reloj arranca en la primera puerta y se mide cada vuelta."
+      },
+      {
+        "q": "No aparece mi emisora. ¿Qué hago?",
+        "a": "Abre la página en Chrome o Edge en un ordenador, elige el modo joystick en la emisora después de conectarla y usa un cable que transmita datos, no solo corriente. Otros navegadores ven la emisora solo como un mando."
       }
     ]
   },
@@ -311,7 +467,7 @@
     "contact": "Contacto (opcional)",
     "contactPh": "Correo, Telegram… solo si quieres respuesta",
     "diag": "Adjuntar datos técnicos para ayudar a arreglarlo",
-    "diagList": "Se envía: versión de la página, qué página, navegador, tamaño de pantalla, idioma y los últimos errores de esta página. Nada más: ni cookies ni texto que hayas escrito en otro sitio.",
+    "diagList": "Se envía: versión de la página, qué página, navegador, sistema operativo, tamaño de pantalla, idioma y los últimos errores de esta página. Nada más: ni cookies ni texto que hayas escrito en otro sitio.",
     "send": "Enviar",
     "empty": "Escribe primero unas palabras.",
     "sending": "Enviando…",

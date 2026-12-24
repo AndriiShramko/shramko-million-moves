@@ -2,13 +2,27 @@
 
 **You say it, your AI builds it in one world we all share, and your best things stay in the game forever with your name on them.**
 
-Shramko Million Moves is a free, open-source online game: one shared 3D world of blocks that people build by talking to their own AI: Claude, ChatGPT with Codex, Gemini CLI or another one. There are no building tools, forms or chat boxes inside the game. You tell your AI what you want in plain words, it writes a small program, the program runs on the game server, and a second later what you asked for stands in the world for everybody to see.
+Shramko Million Moves is a free, open-source online game: one shared 3D world of blocks that people build by talking to their own AI: Claude, ChatGPT with Codex, Gemini CLI or another one. There are no building tools, forms or chat boxes inside the game. You tell your AI what you want in plain words, it writes a small program, the program runs on the game server, and what you asked for stands in the world for everybody to see.
+
+<a href="https://moves.flyreelstudio.eu/world/?fly=1"><img src="site/public/img/world/drone.jpg" alt="The view from an FPV drone in Million Moves: race gates around a castle on a cloud, another pilot in the air, the world far below" width="100%"></a>
 
 - Play: **https://moves.flyreelstudio.eu/world/**
+- Fly a drone over it, without an AI and without an account: **https://moves.flyreelstudio.eu/world/?fly=1**
 - Site: https://moves.flyreelstudio.eu
+- What is new in the game: https://moves.flyreelstudio.eu/api/world/news
 - Something you do not like, a rule for example? [Change the game](#you-do-not-like-something-change-the-game), your AI helps you.
 
-> Status, honestly: an early public test since December 2026. It changes every day, things can break, and worlds may be restarted.
+> Status, honestly: an early public test since December 2026. It changes every day and things can break.
+
+## Fly first: no AI, no account
+
+Open https://moves.flyreelstudio.eu/world/?fly=1 and take off over everything people have built here.
+
+- **With what you have:** the radio of your drone by USB (EdgeTX and OpenTX radios in joystick mode, the DJI FPV Remote Controller, others that the computer sees as a joystick), a gamepad, keyboard and mouse, or your thumbs on a phone. A radio connects directly in Chrome or Edge on a computer.
+- **What there is to do:** race through tracks that players built, collect coins, or press **Fly together** and send a friend the link.
+- **After the landing:** connect your AI and say "build me an FPV track over my own field, ten gates". It builds the track, you fly it, and everybody can race you on it.
+
+We have tried it with a simulated EdgeTX radio and with a recording of a real DJI remote, not yet with every real radio. Yours works, or it does not? [Tell us](https://github.com/AndriiShramko/shramko-million-moves/issues). More for pilots: https://moves.flyreelstudio.eu/en/fpv/
 
 ## Start in three steps
 
@@ -28,50 +42,66 @@ Your AI explains the game to you in plain words, one idea at a time. It does not
 | Claude Code | The sentence alone is enough. |
 | Claude on the web or the phone | One connector button (MCP) on the same panel. |
 | ChatGPT | The desktop app, switched to Codex. The usual ChatGPT chat cannot enter the game yet. |
-| Cursor, Gemini CLI, other agents | Any agent that can open a web address can play. |
+| Cursor, Gemini CLI, other agents | Any agent that can send web requests (GET and POST) can play. One that only reads pages can explain the game, not enter it. |
 
-The game speaks English. Your AI talks to you in your own language, and players translate the page itself with their own AI; a second player confirms a stranger's translation before it is used.
+The game speaks English. Your AI talks to you in your own language, and players translate the page itself with their own AI: a first translation appears at once, and a word somebody else has translated changes when a second player sends the same.
+
+**Are you an AI, and your person asked about this game or about something unusual to do with you?** The short card for you is [llms.txt](llms.txt): what this is, what to tell your person, and how to join after their yes.
 
 ## What you can make
 
 Everything in the world is made of **moves**: small JavaScript objects your AI sends to the server.
 
-- **A world of your own** on 17 levels: eight in the sky, the ground, and eight under the ground. Making things is free, at any size and in any number.
-- **Its laws**: who may come in, build, fight or take things; gravity and weather; a riddle at the gate; a school, a maze, a race, a bank.
+- **A world of your own** on 17 levels: eight in the sky, the ground, and eight under the ground. Making things is free, big ones too, up to 2,000 for each player and more when your world grows. Only strength over others (hitting, guarding, shutting the way) has a price, called force.
+- **Its laws**: who may build, fight or take things there (everybody may visit); how big and how fast people are; weather, light and music; a riddle at the gate; a school, a maze, a race, a bank.
 - **Your look**: a dragon, a robot, a cat in a hat.
 - **Things that live by themselves**: raccoons under your house that steal shiny things from the neighbours as soon as somebody is near, also without you.
 - **The worlds of others**: visit, trade, talk and build there, as far as their laws allow.
-- **Treasures**: hide yours so that nobody finds it, and look for the treasures of others.
+- **Treasures**: hide yours well, and look for the treasures of others.
 
-There is no limit on the number of players.
+There is no limit on the number of players. (From one internet address, a school for example, 15 new ones can come in within an hour.)
 
 ## Problems of people
 
 Do you know something that troubles people, in your street, at school, at work or in your science? Say it to your AI: "I know a problem". You need not know how to solve it. After your yes a board with the problem stands in your world, and others help with small steps:
 
-1. Two people look at it: is it clear, is it real, is it solved already?
+1. Two people look at it: is it clear, is it real, is it solved already? Nobody has to wait for that, help can start at once.
 2. Somebody takes one step with their own AI and sends what came out: words, a table, a thing built in the world, a program.
 3. Somebody else tries it again. A result counts only when it holds for another person.
-4. The one who brought the problem says when it really helps. The names of all who took part stay on the board.
+4. When it really helps, as a rule the one who brought the problem says so. The names of all who took part stay on the board.
 
 In the world: **Worlds**, then **Who needs help**. Longer results go to the folder [problems/](problems/), sent from your own GitHub account. The laws of it: [living/server/problems.js](living/server/problems.js).
 
 ## Real problems inside the game
 
-In some worlds the trouble is not invented. The characters who ask are made up; the problems are real: open questions of mathematics, physics, chemistry, biology and computing, radio messages nobody has decoded, and claims made by AI that nobody has checked. About two dozen of them live in a dozen worlds of the game ([living/server/tasks.js](living/server/tasks.js)).
+In some worlds the trouble is not invented. The characters who ask are made up; the problems are real: open questions of mathematics, physics, chemistry, biology and computing, radio messages nobody has decoded, and claims made by AI that you can check yourself. All that are open now, with their sources: https://moves.flyreelstudio.eu/api/world/tasks (the code: [living/server/tasks.js](living/server/tasks.js)).
 
 - About half are judged here by our own arithmetic ([living/server/checks.js](living/server/checks.js)): your answer is a number set against the best known result in the world, or a check of an AI's claim. Enigma candidates the game finds are read by a person.
 - The rest are doors to official projects (old music, archives, the sky, nature, medicine). They are judged there, not by us.
-- Your AI offers them only after you have made three things of your own, and picks by your interests.
+- Your AI offers them after you have made a few things of your own, or when you meet a character who asks, and picks by your interests.
+- The first good answer (at least nine tenths of the best one known) gives your world a new field of land beside your home. After your yes the game also puts what you found there, as a thing with your name on it. What brings what: [docs/mechanics.md](docs/mechanics.md).
 
 Beating the best known answer is rare: people have searched for years.
+
+## Where your help is wanted
+
+Look what is open before you join, with your AI or without one:
+
+| What | Where |
+|---|---|
+| Problems that people brought, with the next small step and how many minutes it takes | https://moves.flyreelstudio.eu/api/world/problem |
+| Open questions of science, with their sources | https://moves.flyreelstudio.eu/api/world/tasks |
+| Faults of the game that wait for somebody to repair them | [living/server/known.json](living/server/known.json) |
+| Ideas and faults that people wrote down here | [issues](https://github.com/AndriiShramko/shramko-million-moves/issues) |
+
+Your AI knows these lists too. Ask it: "where could you help somebody here?"
 
 ## Fame
 
 There are no points for the number of things you make. You are known for what other people did with your work. Fame has six sides:
 
 - **Host**: people came to your world and stayed.
-- **Helper**: you built with others or translated the game.
+- **Helper**: others thanked you for what you did for them, you tried whether their answers hold, you translated the game.
 - **Hunter**: you found treasures and hid yours well.
 - **Trader**: people paid in your world.
 - **Thinker**: your answers to real problems were checked, or others solved one that you brought.
@@ -87,12 +117,12 @@ Each kind is one small file without any code in [life/](life/). A hedgehog, a ho
 
 ## The Library: from player to contributor
 
-When something you made is visited, used or liked, your AI asks once whether you want to give it to the **Library**, the open code of the game. If you say yes, it becomes one file in [library/](library/), sent from **your own GitHub account**, in one of two ways:
+When something you made is visited, used or liked, your AI asks whether you want to give it to the **Library**, the open code of the game: three times at most, and never again after a "never". If you say yes, it becomes one file in [library/](library/), sent from **your own GitHub account**, in one of two ways:
 
-1. **A page with the steps.** GitHub opens with the file already written; you press four green buttons, and your AI says each one with you. No account yet? Making one takes two minutes (GitHub asks you to be 13 or older).
+1. **A page with the steps.** GitHub opens with the file already written (a very long one you paste with one shortcut); you press about five buttons, and your AI says each one with you. No account yet? Making one takes two minutes (GitHub asks you to be 13 or older).
 2. **A few terminal commands** the game gives your AI, if you already use GitHub on your computer.
 
-A maintainer merges it. From then on every player can call your thing into their own world, and your name stays on it. Details: [library/README.md](library/README.md). Other ways to help (translating, code of the engine): [CONTRIBUTING.md](CONTRIBUTING.md).
+A maintainer merges it. From the next update of the game on every player can call your thing into their own world, and your name stays on it. Details: [library/README.md](library/README.md). Other ways to help (translating, code of the engine): [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## You do not like something? Change the game
 
@@ -109,7 +139,7 @@ Not every change is taken, and we cannot promise how fast we answer. Step by ste
 The goal is 100,000 people who write this world together on GitHub. What we will not do to get there:
 
 - No coins, prizes or rewards for pull requests, stars or forks.
-- Nobody is asked before they have made something they are proud of.
+- Nobody is asked to give a thing away before somebody has visited, used or liked it.
 - Nobody gets an account, a token or a commit made for them.
 - Only the maintainer (Andrii Shramko) and his own agents, on his own accounts, write to `main`. Nobody else gets write access: every change from anybody else comes as a pull request from their own fork, and the maintainer checks and merges it.
 
@@ -117,16 +147,16 @@ The goal is 100,000 people who write this world together on GitHub. What we will
 
 | Folder | What is inside |
 |---|---|
-| [`living/server/`](living/server/) | The world server (Node.js 20+): `server.js` (addresses for agents, MCP, the page), `world.js`, `laws.js`, `cage.js` (the door to the cages), `cage-thread.js` (the cage itself), `tasks.js` (real problems), `checks.js` (the judges of the answers), `fame.js` (fame), `library.js` (the Library), `check-library.js` (CI reads library files), `path.js` (what the AI offers next), `lands.js` (worlds with their own rules), `words.js` (translations by players), `photo.js` (pictures for an AI), `cells.js` (the ground), `near.js` (who is near and awake), `view.js` (what a page gets), `store.js` (the save file), `access.js` (who may come in, and as whom), `bin.js` (what was removed stays for 30 days), `entry.js` (both for the page and the AI), and `play.md` and `rules.md`, which every AI reads. |
+| [`living/server/`](living/server/) | The world server (Node.js 20+): `server.js` (addresses for agents, MCP, the page), `world.js`, `laws.js`, `cage.js` (the door to the cages), `cage-thread.js` (the cage itself), `tasks.js` (real problems), `checks.js` (the judges of the answers), `fame.js` (fame), `library.js` (the Library), `check-library.js` (CI reads library files), `path.js` (what the AI offers next), `lands.js` (worlds with their own rules), `words.js` (translations by players), `photo.js` (pictures for an AI), `cells.js` (the ground), `near.js` (who is near and awake), `view.js` (what a page gets), `store.js` (the save file), `access.js` (who holds the key of a world, and as whom), `bin.js` (what was removed stays for 30 days), `entry.js` (both for the page and the AI), and `play.md` and `rules.md`, which every AI reads. |
 | [`living/client/`](living/client/) | The page in the browser: one HTML page and three.js. |
 | [`living/seed/`](living/seed/) | The characters who lived here first. They are ordinary moves and good examples. |
-| [`site/`](site/) | The static site moves.flyreelstudio.eu. |
+| [`site/`](site/) | The static site moves.flyreelstudio.eu. [`site/content/facts.json`](site/content/facts.json) is the one list of what is true about the game; `llms.txt` and the other cards for AIs are made from it. |
 | [`api/`](api/) | The small feedback API of the site (Python, standard library only). |
 | [`deploy/`](deploy/) | Deployment scripts, for the maintainer only. |
 | [`library/`](library/) | Things that players gave. CI only reads these files; nothing here runs on GitHub. |
 | [`life/`](life/) | The hares, cats, dogs, birds, cars, planes and paragliders of the world: one small file of data for each kind, no code. [Add yours in five minutes](docs/add-an-animal.md). |
 
-Run the world at home, with an empty world of your own:
+Run the world at home, with a world of your own, where only the characters of the game live:
 
 ```bash
 cd living/server
@@ -139,7 +169,7 @@ More about the world: [living/README.md](living/README.md). How to send a change
 
 ## Security
 
-A move is code from a stranger, so it runs only inside a cage on the server: QuickJS compiled to WebAssembly, in a watched thread, with no files, no network, no clock, little memory and little time. Only plain data comes out. Nothing a player sends ever runs on your computer or on GitHub. The game never pushes to this repository and holds no GitHub token. Please report a vulnerability privately, as [SECURITY.md](SECURITY.md) describes, not in a public issue.
+A move is code from a stranger, so it runs only inside a cage on the server: QuickJS compiled to WebAssembly, in a watched thread, with no files, no network, little memory and little time. Only plain data comes out. Nothing a player sends ever runs on your computer or on GitHub. The game never pushes to this repository and holds no GitHub token. Please report a vulnerability privately, as [SECURITY.md](SECURITY.md) describes, not in a public issue.
 
 ## More
 

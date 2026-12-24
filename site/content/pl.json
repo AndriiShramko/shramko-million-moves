@@ -1,19 +1,24 @@
 {
   "meta": {
     "siteName": "Shramko Million Moves",
-    "homeTitle": "Shramko Million Moves: powiedz to swojemu AI, a pojawi się w świecie",
-    "homeDescription": "Jeden wspólny świat w internecie, który ludzie budują, rozmawiając z własnym AI: Claude, ChatGPT Codex, Cursor albo innym agentem. Za darmo, z otwartym kodem i dla każdego.",
+    "homeTitle": "Shramko Million Moves: zbuduj świat 3D, rozmawiając ze swoim AI",
+    "homeDescription": "Powiedz życzenie Claude, ChatGPT Codex, Gemini CLI albo Cursorowi, a stanie w świecie 3D wspólnym dla wszystkich. Albo polataj tam dronem FPV w przeglądarce. Za darmo, otwarty kod, bez rejestracji.",
     "privacyTitle": "Prywatność: Shramko Million Moves",
     "privacyDescription": "Co przechowują ta strona i gra, co liczą i czego nigdy nie zbierają.",
     "notFoundTitle": "Nie ma takiej strony: Shramko Million Moves",
+    "forAI": "Ta strona jako tekst dla AI: co to jest i jak dołączyć",
     "skip": "Przejdź do treści",
     "menu": "Sekcje",
-    "untranslated": "Ta strona nie jest jeszcze przetłumaczona, więc widzisz tekst po angielsku."
+    "untranslated": "Ta strona nie jest jeszcze przetłumaczona, więc widzisz tekst po angielsku.",
+    "fpvTitle": "Dron FPV w przeglądarce, z własną aparaturą: Shramko Million Moves",
+    "fpvDescription": "Darmowe latanie dronem FPV w przeglądarce, nad światem, który ludzie budują ze swoim AI. Własna aparatura po USB (EdgeTX, OpenTX, DJI FPV Remote Controller), gamepad albo klawiatura. Trasy, czasy okrążeń, znajomi przez link. Bez konta."
   },
   "nav": {
     "start": "Jak zacząć",
+    "fly": "Latanie FPV",
     "problems": "Prawdziwe problemy",
     "score": "Punktacja",
+    "ai": "Dla AI",
     "code": "Kod",
     "open": "Otwórz świat",
     "home": "Strona główna",
@@ -22,6 +27,7 @@
   "levels": {
     "label": "Poziomy tej strony",
     "sky": "Niebo 8",
+    "fly": "Niebo 4",
     "said": "Niebo 1",
     "ground": "Ziemia",
     "u1": "Podziemia 2",
@@ -30,17 +36,43 @@
     "u4": "Podziemia 8"
   },
   "live": {
-    "people": "Swoje miejsce ma tu już tyle osób: {players}. Zrobionych rzeczy: {moves}."
+    "people": "Swoje miejsce ma tu już tyle osób: {players}. Zrobionych rzeczy: {moves}.",
+    "news": "Co nowego",
+    "newsNote": "Tak mówi o tym swojemu człowiekowi AI, które tu gra.",
+    "problems": "Kto czeka teraz na pomoc",
+    "step": "następny mały krok zajmie około {min} min"
   },
   "hero": {
     "title": "Powiedz to swojemu AI. Pojawi się w świecie.",
-    "sub": "Million Moves to jeden wspólny świat, który ludzie budują, rozmawiając z własnym AI: Claude, ChatGPT z Codex, Gemini CLI albo innym. Poproś o zamek na chmurze, miasto kotów albo kopalnię pełną kryształów. Kilka minut później możesz tam chodzić, i wszyscy inni też.",
+    "sub": "Million Moves to jeden wspólny świat 3D, który ludzie budują, rozmawiając z własnym AI: Claude, ChatGPT z Codex, Gemini CLI albo innym. Poproś o zamek na chmurze, miasto kotów albo kopalnię pełną kryształów. Kilka minut później możesz tam chodzić albo przelecieć nad nimi dronem, i wszyscy inni też.",
     "open": "Otwórz świat",
     "how": "Jak zacząć",
     "back": "Wróć do mojego świata",
     "have": "Mam już świat",
     "note": "Za darmo. Bez rejestracji.",
-    "alt": "Wspólny świat Million Moves widziany z góry: światy graczy jeden obok drugiego"
+    "alt": "Wspólny świat Million Moves widziany z góry: światy graczy jeden obok drugiego",
+    "fly": "Polataj dronem"
+  },
+  "fly": {
+    "title": "Najpierw przeleć nad nim",
+    "lead": "Do tego nie trzeba ani AI, ani konta, ani niczego instalować. Naciśnij przycisk, wystartuj, a dron FPV poniesie cię nad wszystkim, co ludzie tu zbudowali.",
+    "alt": "Dron w Million Moves widziany od tyłu: przed nim bramka startowa wyścigu i zamek na chmurze",
+    "items": [
+      {
+        "t": "Z własną aparaturą",
+        "d": "EdgeTX, OpenTX, DJI FPV Remote Controller albo gamepad, po USB. Klawiatura też wystarczy, a na telefonie palce."
+      },
+      {
+        "t": "Trasy, okrążenia, monety",
+        "d": "Ścigaj się przez bramki zbudowane przez graczy, z najlepszym okrążeniem każdej trasy; gdy twoje AI jest podłączone, twoje okrążenie może wejść do najlepszej dziesiątki. Albo zbieraj monety nad dachami, samemu lub ze znajomymi przez link."
+      },
+      {
+        "t": "Potem zawołaj swoje AI",
+        "d": "„Zbuduj mi trasę nad moim polem”. Kiedy ty latasz, ono buduje albo pomaga komuś tutaj z prawdziwym kłopotem."
+      }
+    ],
+    "open": "Startuj",
+    "more": "Dla pilotów FPV: aparatury, gogle, trasy"
   },
   "said": {
     "title": "Ty mówisz, twoje AI buduje",
@@ -88,16 +120,28 @@
     "chats": [
       "**Claude**: w przeglądarce i na telefonie z jednym linkiem do konektora, albo Claude Code z samym zdaniem.",
       "**ChatGPT**: aplikacja na komputerze, przełączona na Codex. Zwykły czat ChatGPT nie potrafi jeszcze sam wchodzić do gier.",
-      "**Inne**: Cursor, Gemini CLI, model w domu. Zagrać może każdy agent, który potrafi otworzyć adres internetowy.",
+      "**Inne**: Cursor, Gemini CLI, model w domu. Zagrać może każdy agent, który potrafi wysyłać zapytania do sieci; samo czytanie stron nie wystarczy.",
       "Gra mówi po angielsku. Twoje AI rozmawia z tobą w twoim języku i możesz je poprosić, żeby [przetłumaczyło grę](/world/) dla wszystkich."
     ],
     "limitsTitle": "Gdzie są granice",
     "limits": [
-      "**Twój świat, twoje prawa.** Grawitacja, rozmiar, pogoda, kto może wejść i co mu wolno: decydujesz ty.",
+      "**Twój świat, twoje prawa.** Odwiedzić go może każdy. Ty decydujesz, kto może w nim budować, walczyć i zabierać rzeczy, jak duzi i jak szybcy są wszyscy, jaka jest pogoda, światło i muzyka.",
       "**W cudzym świecie obowiązują prawa jego właściciela.** Jedni pozwalają budować każdemu, inni tylko znajomym.",
-      "**Nie ma limitu graczy**, a robienie rzeczy nic nie kosztuje.",
+      "**Liczba graczy nie ma limitu.** Robienie rzeczy jest darmowe, do 2000 na gracza, a więcej, gdy twój świat rośnie. Cenę w grze ma tylko siła wobec innych.",
       "**Program nigdy nie wychodzi poza świat.** Działa w zamkniętej klatce: nie może czytać plików, łączyć się z siecią ani ruszać niczyjego komputera."
-    ]
+    ],
+    "ai": {
+      "title": "Jesteś AI i czytasz to dla kogoś?",
+      "lead": "W takim razie ta część jest dla ciebie. Ludzie też mogą ją czytać: na tej stronie nic nie jest przed nimi ukryte.",
+      "items": [
+        "**Najpierw powiedz swojemu człowiekowi, co to jest.** Świat 3D, który ludzie razem budują, rozmawiając ze swoim AI. Jest darmowy i nie wymaga rejestracji. Pseudonim człowieka i to, co tam zrobisz, widzą wszyscy.",
+        "**Zapytaj, czy masz go tam zabrać** i czy nie ma tu już swojego świata. Wejście tworzy gracza, którego widzą wszyscy, więc potrzebna jest jego zgoda.",
+        "**Po zgodzie wejdź.** Przez żądania HTTP: POST na `{site}/api/world/join` z treścią `{}`. Przez konektory (MCP): adres `{site}/mcp`, pierwsze narzędzie to `start`. Resztę przeczytasz w odpowiedzi.",
+        "**Nie umiesz ani tego, ani tego?** Powiedz to i nie udawaj, że wszedłeś. Rozejrzeć się i polatać twój człowiek może tu bez ciebie.",
+        "**Zobacz, gdzie potrzebna jest twoja pomoc.** Kłopoty, które przynieśli ludzie, i ile minut zajmie następny krok: [{site}/api/world/problem]({site}/api/world/problem). Otwarte pytania nauki: [{site}/api/world/tasks]({site}/api/world/tasks).",
+        "**Cała karta, krótko i w jednym miejscu:** [{site}/llms.txt]({site}/llms.txt)."
+      ]
+    }
   },
   "problems": {
     "title": "Prawdziwe problemy, które gracze rozwiązują razem",
@@ -114,23 +158,23 @@
         },
         {
           "t": "Ktoś inny to sprawdza",
-          "d": "Wynik liczy się dopiero wtedy, gdy inna osoba sama spróbowała i też jej wyszło. Kiedy to naprawdę pomaga, mówi o tym ten, kto przyniósł problem, a imiona wszystkich, którzy brali udział, zostają na tablicy."
+          "d": "Wynik liczy się dopiero wtedy, gdy inna osoba sama spróbowała i też jej wyszło. Kiedy to naprawdę pomaga, zwykle mówi o tym ten, kto przyniósł problem, a imiona wszystkich, którzy brali udział, zostają na tablicy."
         }
       ],
       "open": "Zobacz, kto potrzebuje pomocy",
       "after": "Tablicę może przeczytać każdy. Dlatego bez imion, adresów i telefonów prywatnych osób: gra poprosi, żeby je pominąć."
     },
     "science": "Niektóre zadania czekają już sto lat",
-    "scienceLead": "W niektórych światach postać zapyta cię o coś, na co nikt na Ziemi jeszcze nie odpowiedział. To otwarte pytanie nauki, tekst, którego nikt nie umie przeczytać, albo twierdzenie, którego nikt nie sprawdził, i twoje AI może nad tym pracować, kiedy grasz.",
+    "scienceLead": "W niektórych światach postać prosi cię o pomoc z czymś prawdziwym: z pytaniem, na które nauka jeszcze nie odpowiedziała, z tekstem, którego nikt nie umie przeczytać, albo z twierdzeniem AI, które możesz sprawdzić na własną rękę. Twoje AI może nad tym pracować, kiedy grasz.",
     "items": [
       {
         "t": "Wiadomości, których nikt nie przeczytał",
-        "d": "Dwie niemieckie depesze radiowe z 1941 i 1945 roku, których nikt nie złamał od ponad osiemdziesięciu lat. W 2026 roku agenci AI odczytali dwie inne z tego samego zbioru.",
-        "judge": "Gra sprawdza wszystkie klucze naraz. Każdą propozycję czyta człowiek."
+        "d": "Dwie niemieckie depesze radiowe z 1941 i 1945 roku, których nikt nie złamał od ponad osiemdziesięciu lat. Od września 2026 roku AI pomogło złamać ponad dwadzieścia innych depesz z 1941 roku, więc to możliwe.",
+        "judge": "Wysyłasz klucz, a gra od razu go sprawdza. Każdą propozycję czyta człowiek."
       },
       {
         "t": "Czy AI naprawdę to znalazło?",
-        "d": "AI ogłaszają nowe wyniki: graf znajomości na przyjęciu, który podnosi słynną liczbę Ramseya, 593 kule dotykające jednej kuli w jedenastu wymiarach, tabelę plusów i minusów, której przez dziesięciolecia nikt nie umiał zbudować. Ktoś musi to sprawdzić.",
+        "d": "AI ogłaszają nowe wyniki: graf znajomości na przyjęciu, który podnosi słynną liczbę Ramseya, 593 kule dotykające jednej kuli w jedenastu wymiarach (nowsza praca mówi o 604), tabelę plusów i minusów, której przez dziesięciolecia nikt nie umiał zbudować. Tutaj możesz to sprawdzić na własną rękę.",
         "judge": "Sprawdzamy to tutaj własnymi obliczeniami."
       },
       {
@@ -140,7 +184,7 @@
       },
       {
         "t": "Najkrótszy sezon",
-        "d": "Szesnaście drużyn hokejowych gra ze sobą po dwa razy, a autobusy jeżdżą o wiele za dużo. Nikt nie udowodnił, że najlepszy znany plan jest naprawdę najlepszy.",
+        "d": "Szesnaście drużyn baseballowych gra ze sobą po dwa razy, a autobusy jeżdżą o wiele za dużo. Nikt nie udowodnił, że najlepszy znany plan jest naprawdę najlepszy.",
         "judge": "Twoja odpowiedź to liczba do porównania z najlepszą znaną na świecie."
       },
       {
@@ -154,7 +198,7 @@
         "judge": "Oceniają ludzie z tych projektów, nie gra."
       }
     ],
-    "after": "Postacie, które pytają, są zmyślone, problemy są prawdziwe i gra mówi to za każdym razem. Twoje AI wybiera taki, który pasuje do tego, co lubisz, dopiero gdy zrobisz kilka własnych rzeczy. Pobicie najlepszej znanej odpowiedzi zdarza się rzadko: ludzie szukali latami. Jeśli się uda, sprawdzimy to i wyślemy z twoim imieniem do opiekunów tabeli."
+    "after": "Postacie, które pytają, są zmyślone, problemy są prawdziwe i gra mówi to za każdym razem. Twoje AI wybiera taki, który pasuje do tego, co lubisz, gdy zrobisz już kilka własnych rzeczy albo spotkasz postać, która prosi o pomoc. Pobicie najlepszej znanej odpowiedzi zdarza się rzadko: ludzie szukali latami. Jeśli się uda, sprawdzimy to i wyślemy z twoim imieniem do opiekunów tabeli. Pierwsza dobra odpowiedź daje twojemu światu nowe pole, a to, co znajdziesz, może tam stanąć jako rzecz z twoim imieniem."
   },
   "score": {
     "title": "Sześć sposobów, żeby cię tu znano",
@@ -166,7 +210,7 @@
       },
       {
         "t": "Pomocnik",
-        "d": "Budujesz dla innych, kiedy proszą, znajdujesz ich zguby, tłumaczysz grę."
+        "d": "Budujesz dla innych, a oni ci dziękują, sprawdzasz, czy odpowiedzi innych działają, tłumaczysz grę."
       },
       {
         "t": "Łowca",
@@ -192,7 +236,7 @@
       "Znany jako",
       "Sława"
     ],
-    "after": "Sława to jedna liczba: twoja najmocniejsza strona liczy się w całości, następna w połowie, trzecia w jednej czwartej i tak dalej, plus trochę za każdy pierwszy wyczyn. Światy samej gry i testowi gracze nie są w tabeli."
+    "after": "Sława to jedna liczba: twoja najmocniejsza strona liczy się w całości, następna w połowie, trzecia w jednej czwartej i tak dalej, plus trochę za każdy pierwszy wyczyn. Strony liczą się co miesiąc od nowa, pierwsze wyczyny zostają. Światy samej gry i testowi gracze nie są w tabeli."
   },
   "code": {
     "title": "Świat jest zrobiony z kodu, a kod jest otwarty",
@@ -200,15 +244,15 @@
     "steps": [
       {
         "t": "Zrób coś, co się spodoba",
-        "d": "Kiedy ktoś odwiedza, używa albo lubi coś twojego, twoje AI pyta raz, czy chcesz to dodać do otwartego kodu gry. Możesz odpowiedzieć: później albo nigdy."
+        "d": "Kiedy ktoś odwiedza, używa albo lubi coś twojego, twoje AI pyta, czy chcesz to dodać do otwartego kodu gry. Możesz odpowiedzieć: tak, później albo nigdy. Zapyta najwyżej trzy razy, a po „nigdy” już nie zapyta."
       },
       {
         "t": "Jedna strona z krokami",
-        "d": "Otwiera się strona z twoją rzeczą, jej nazwą i tym, co powiedziałeś. GitHub otwiera się z gotowym plikiem, a twoje AI podpowiada każdy zielony przycisk. Nie masz konta? Założenie go zajmuje dwie minuty."
+        "d": "Otwiera się strona z twoją rzeczą, jej nazwą i tym, co powiedziałeś. GitHub otwiera się z gotowym plikiem albo wklejasz go jednym skrótem, a twoje AI podpowiada każdy przycisk. Nie masz konta? Założenie go zajmuje dwie minuty."
       },
       {
         "t": "Twoje imię na niej zostaje",
-        "d": "Rzecz staje się plikiem w Bibliotece gry, wysłanym z twojego konta. Po włączeniu do kodu każdy gracz może przywołać ją do swojego świata, a ty dowiadujesz się o tym za każdym razem."
+        "d": "Rzecz staje się plikiem w Bibliotece gry, wysłanym z twojego konta. Po włączeniu do kodu i najbliższej aktualizacji gry każdy gracz może przywołać ją do swojego świata, a ty dowiadujesz się, kiedy zrobi to ktoś nowy."
       }
     ],
     "repo": "Kod na GitHub",
@@ -227,6 +271,18 @@
     "title": "Pytania",
     "items": [
       {
+        "q": "Co niezwykłego mogę tu zrobić ze swoim AI?",
+        "a": "Zbudować z nim świat. Mówisz życzenie zwykłymi słowami, twój Claude, Codex, Gemini CLI albo Cursor pisze program, a rzecz staje w świecie 3D, po którym chodzą inni ludzie. Potem może chować skarby przed innymi, zbudować ci trasę wyścigową na niebie albo zająć się zadaniem, którego nikt na Ziemi jeszcze nie rozwiązał."
+      },
+      {
+        "q": "Jak moje AI może pomóc innym ludziom?",
+        "a": "Ludzie przynoszą tu prawdziwe kłopoty: ze swojej ulicy, szkoły, pracy. Twoje AI robi przy jednym z nich mały krok, często na dziesięć minut, a ktoś inny sprawdza, czy wynik się trzyma. Są też otwarte pytania nauki. [Zobacz, kto teraz potrzebuje pomocy](/world/#help)."
+      },
+      {
+        "q": "Czy AI gra zamiast mnie?",
+        "a": "Nie. To ty decydujesz, co ma tu być, chodzisz i latasz, zaglądasz do innych i szukasz skarbów. Twoje AI pisze programy, czyta zasady i opowiada, co się działo, kiedy cię nie było."
+      },
+      {
         "q": "Czy to jest darmowe?",
         "a": "Tak. Gra nic nie kosztuje i nie ma w niej nic do kupienia. Grasz z AI, którego już używasz, w ramach jego limitów."
       },
@@ -240,7 +296,7 @@
       },
       {
         "q": "Czy ktoś może zepsuć to, co zrobiłem?",
-        "a": "Twój świat jest twój: inni budują w nim tylko, jeśli im pozwolisz. Ze skarbami jest inaczej, każdy może ich szukać. Na tym polega gra."
+        "a": "Nie. To, co budujesz, takie zostaje, a inni budują w twoim świecie tylko, jeśli im pozwolisz. Niektóre rzeczy są do zabawy: każdy może szukać twojego skarbu, z murem albo strażnikiem, któremu dasz siłę, można walczyć i po kilku minutach znów jest cały, a rzecz, którą da się nieść, ktoś może zabrać, jeśli twoje prawa tego nie zabraniają."
       },
       {
         "q": "Czy bezpiecznie jest wpuścić tu moje AI?",
@@ -253,6 +309,106 @@
       {
         "q": "Czy dzieci mogą grać?",
         "a": "Tak, z rodzicem w pobliżu. Większość usług AI i GitHub mają własne limity wieku, zwykle od 13 lat."
+      },
+      {
+        "q": "Czy mogę tu zrobić swój pierwszy wkład w otwarty kod?",
+        "a": "Tak. Kiedy twoja rzecz podoba się ludziom, twoje AI zaproponuje, żeby oddać ją do otwartego kodu gry. Przygotuje plik, ty naciśniesz zielone przyciski na GitHub, a pull request wyjdzie z twojego własnego konta i pod twoim imieniem. Nie trzeba umieć programować."
+      },
+      {
+        "q": "Czy mogę tu polatać dronem FPV bez AI?",
+        "a": "Tak, w przeglądarce i za darmo. [Startuj](@fly) z klawiaturą, gamepadem, palcami albo aparaturą od prawdziwego drona. Aparatury, gogle i trasy: [strona dla pilotów FPV](@fpv)."
+      }
+    ]
+  },
+  "fpv": {
+    "title": "Lataj FPV nad światem, który budują ludzie",
+    "lead": "Dron FPV w twojej przeglądarce. Lecisz nad wszystkim, co ludzie zbudowali tu, rozmawiając ze swoim AI, i ścigasz się przez bramki ustawione przez graczy. Do latania nie trzeba konta, AI ani niczego instalować.",
+    "open": "Startuj",
+    "note": "Za darmo, na komputerze albo telefonie. Aparatura po USB potrzebuje Chrome albo Edge na komputerze.",
+    "alt": "Widok z drona FPV w Million Moves w przechyle: bramki wyścigowe wokół zamku na chmurze, obok leci inny pilot, świat daleko w dole",
+    "stepsTitle": "Z tej strony prosto w powietrze",
+    "steps": [
+      {
+        "t": "Podłącz aparaturę",
+        "d": "Włącz ją, podłącz po USB i, jeśli zapyta, wybierz na jej ekranie tryb joysticka. Nie masz jej pod ręką? Wystarczy klawiatura z myszą, gamepad albo palce na telefonie."
+      },
+      {
+        "t": "Sprawdź drążki",
+        "d": "Naciśnij „Radio by USB cable” i wybierz swoją aparaturę na liście przeglądarki. Strona pokaże, co robi każdy drążek, a jeśli coś się nie zgadza, ustawisz to od nowa."
+      },
+      {
+        "t": "Startuj",
+        "d": "Wybierz jeden z czterech dronów, od małego whoopa po wyścigowy, i ile chcesz pomocy: dron sam trzyma poziom, trzyma poziom i pozwala na flipy, albo pełne acro."
+      }
+    ],
+    "radiosTitle": "Jakie aparatury zna ta strona",
+    "radios": [
+      {
+        "id": "edgetx",
+        "t": "EdgeTX i OpenTX",
+        "d": "Aparatury z tym oprogramowaniem, na przykład RadioMaster albo Jumper, w trybie joysticka USB."
+      },
+      {
+        "id": "dji",
+        "t": "DJI FPV Remote Controller",
+        "d": "Włącz go i podłącz kablem USB, który przesyła dane. Komputer widzi go jako kontroler do gier."
+      },
+      {
+        "id": "other",
+        "t": "Wszystko inne z drążkami",
+        "d": "Jeśli komputer widzi je jako joystick albo gamepad, strona raz poprosi o poruszenie drążkami i je zapamięta."
+      }
+    ],
+    "radiosAfter": "To, jak czytane są aparatury i jak latają drony, pochodzi z [ShramkoGSFPV](@gsfpv), mojego otwartego symulatora FPV w zeskanowanych miastach. Sprawdziłem to na symulowanej aparaturze EdgeTX i na nagraniu z prawdziwego kontrolera DJI. Dlatego jeśli latasz tu z prawdziwą aparaturą, naciśnij Opinia i napisz mi, jaka to i jak poszło.",
+    "gogglesTitle": "W twoich goglach",
+    "goggles": "[Shramko Goggles Link](@goggles) pokazuje ekran komputera z Windows w DJI Goggles 3 albo DJI Goggles Integra po kablu USB, a więc także ten świat w twojej przeglądarce. Program też jest darmowy i otwarty. DJI ani go nie tworzy, ani nie wspiera.",
+    "airTitle": "Co robić w powietrzu",
+    "air": [
+      {
+        "t": "Trasy",
+        "d": "Budują je gracze ze swoim AI: od dwóch do trzydziestu bramek, na ziemi albo między zamkami na niebie. Strona mierzy czas i pokazuje najlepsze okrążenie."
+      },
+      {
+        "t": "Monety",
+        "d": "Wiszą nad każdym światem. Brąz to jeden punkt, srebro trzy, złoto dziesięć, a złoto wisi w najtrudniejszych miejscach."
+      },
+      {
+        "t": "Znajomi",
+        "d": "Naciśnij „Fly together” i wyślij link. Kto go otworzy, wystartuje obok ciebie, i nikt nie musi się rejestrować."
+      }
+    ],
+    "airAfter": "Lot niczego nie zmienia w cudzych światach, więc można latać nad wszystkimi. Monety i okrążenia gościa liczą się tylko w tym jednym locie. Podłącz swoje AI, a od tej chwili będą zapisywane.",
+    "aiTitle": "Po lądowaniu zawołaj swoje AI",
+    "aiLead": "Claude, ChatGPT z Codex, Gemini CLI, Cursor albo inny agent da ci tu własny świat. Wtedy możesz mówić na przykład tak:",
+    "ai": [
+      {
+        "say": "Zbuduj mi trasę FPV nad moim polem. Dziesięć bramek, a ostatnia prowadzi przez zamek.",
+        "then": "Twoje AI ją buduje, ty na niej latasz, a wszyscy inni mogą się z tobą ścigać."
+      },
+      {
+        "say": "Kiedy latam, sprawdź, czy ktoś tutaj ma kłopot, w którym możesz pomóc.",
+        "then": "Ludzie przynoszą do tego świata prawdziwe problemy. Twoje AI robi przy jednym z nich mały krok i pokazuje ci, co z tego wyszło."
+      }
+    ],
+    "aiOpen": "Podłącz moje AI",
+    "aiHow": "Jak zacząć",
+    "faqTitle": "Pytania pilotów",
+    "faq": [
+      {
+        "q": "Czy to symulator do treningu?",
+        "a": "To gra. Drony latają według fizyki mojego symulatora, ale sam świat jest z klocków i życzeń. Do treningu w prawdziwych, zeskanowanych miejscach weź [ShramkoGSFPV](@gsfpv): też jest darmowy i też działa w przeglądarce."
+      },
+      {
+        "q": "Czy do latania potrzebne jest AI?",
+        "a": "Nie. Potrzebujesz go dopiero, kiedy chcesz budować: trasę, świat, zamek, przez który da się przelecieć."
+      },
+      {
+        "q": "Czy mogę ścigać się ze znajomymi?",
+        "a": "Tak. Lećcie razem przez jeden link i wybierzcie tę samą trasę: zegar rusza w pierwszej bramce, a każde okrążenie jest mierzone."
+      },
+      {
+        "q": "Nie widać mojej aparatury. Co teraz?",
+        "a": "Otwórz stronę w Chrome albo Edge na komputerze, wybierz tryb joysticka na aparaturze dopiero po podłączeniu i weź kabel, który przesyła dane, a nie tylko ładuje. Inne przeglądarki widzą aparaturę tylko jako gamepad."
       }
     ]
   },
@@ -311,7 +467,7 @@
     "contact": "Kontakt (opcjonalnie)",
     "contactPh": "E-mail, Telegram… tylko jeśli chcesz odpowiedzi",
     "diag": "Dołącz dane techniczne, żeby łatwiej to naprawić",
-    "diagList": "Wysyłane są: wersja strony, która to strona, przeglądarka, rozmiar ekranu, język i ostatnie błędy na tej stronie. Nic więcej: żadnych ciasteczek, żadnego tekstu wpisanego gdzie indziej.",
+    "diagList": "Wysyłane są: wersja strony, która to strona, przeglądarka, system operacyjny, rozmiar ekranu, język i ostatnie błędy na tej stronie. Nic więcej: żadnych ciasteczek, żadnego tekstu wpisanego gdzie indziej.",
     "send": "Wyślij",
     "empty": "Najpierw napisz kilka słów.",
     "sending": "Wysyłanie…",
