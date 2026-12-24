@@ -1340,5 +1340,10 @@
  "fs_input_stickModeH": "What each stick does. Mode 2, the most common one: throttle and turn on the left, tilt on the right. A radio already sends by its own mode; this is for a gamepad and for the pictures of the setup.",
  "fs_input_mouseInvertYH": "Off: push the mouse away and you look up. On: you look down, as with the stick of a plane.",
  "fs_input_gameSpeedH": "How fast the keys and the fingers fly: slow 4 m/s, normal 8, fast 14. A small drone may not reach the fast one.",
- "fkSpace": "Space"
+ "fkSpace": "Space",
+ "fs_physics_gravityH": "Earth 9.81, Moon 1.62, Mars 3.72. 0: no weight at all, then the drone keeps going where it was pushed and does not come down by itself.",
+ "fs_physics_gravityModeH": "Honest: the same motors as on Earth. Or the thrust fits the weight as on Earth, or the middle of the stick always holds the height.",
+ "fsAssign": "Assign",
+ "fsFlip": "Flip it now…",
+ "fsSwBack": "Back to the switches of the setup"
 }
