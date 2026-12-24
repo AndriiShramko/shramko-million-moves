@@ -18,6 +18,8 @@ const PAUSE = 7 * DAY;
 const DRAFTS = 5;
 const DRAFT = 8000; // letters of one draft
 const MANY = 5000; // files that are read from the main line at most
+const SAID = 160; // letters of a look that a keeper reads
+const QUICK = 5 * 60e3; // nobody opens the page and thinks about it so fast
 const FITS = 6000; // a longer address does not open on GitHub
 
 class FoundWay {
@@ -67,11 +69,25 @@ class FoundWay {
     return `${s.id} is in the open collection of the game, and its words stay as two players and a keeper have read them. Something new about it is a step (POST problem/${s.id}/step) or a result.`;
   }
   hint(s, at) { return hint(this.stage(s), s, at); }
-  // for the check on GitHub, which knows no key and asks with a number only (GET /api/world/found?id=r12)
+  // for the check on GitHub and the keeper, who know no key and ask with a number only (GET /api/world/found?id=r12). code: the public sign
+  // of the finder, said: what those wrote whose look counts, doubts: what a person should think about. No name of a player in it
   fact(id) {
     const r = this.P().get(id), s = r && this.P().state(r), stage = this.stage(s);
     if (!stage) return null;
-    return { id: r.id, stage, ready: stage === 'ready' || stage === 'main', looks: s.yes, sum: F.sum(s.card) };
+    const finder = this.W().players.get(s.finder), said = s.ayes.map((e) => this.clean(String(e.why || '')).slice(0, SAID));
+    return { id: r.id, stage, ready: stage === 'ready' || stage === 'main', looks: s.yes, sum: F.sum(s.card), code: finder ? this.sign(finder) : '', said, doubts: this.doubts(r, s, s.ayes) };
+  }
+  // nothing of it is forbidden, all of it is how somebody would do it who says yes to their own find
+  doubts(r, s, yes) {
+    const W = this.W(), P = this.P(), out = [], brought = r.ev.find((e) => e.k === 'brought'), l = this.verdicts(s.finder);
+    const young = yes.filter((e) => { const p = W.players.get(e.p); return !p || e.at - (p.since || 0) < DAY; }).length;
+    const back = yes.filter((e) => (P.of.get(e.p) || new Set()).size && [...P.of.get(e.p)].some((x) => { const t = P.state(P.all.get(x)); return t.by === e.p && t.looks.has(s.finder); })).length;
+    if (young) out.push(`${young} of those who said yes ${young > 1 ? 'were' : 'was'} new in the game on that day`);
+    if (brought && yes.some((e) => e.at - brought.at < QUICK)) out.push('a yes came within five minutes');
+    if (back) out.push('the finder has looked at a find of theirs too');
+    if (yes.some((e) => !e.why)) out.push('a yes came without a word');
+    if (l.length && !l[0].ok) out.push('the last one of this finder was not taken');
+    return out;
   }
 
   // ---------- how many at a time ----------

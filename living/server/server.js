@@ -497,6 +497,7 @@ async function route(req, res) {
   // problems of people for the page: all of them, or the card of one
   if (P === '/api/world/problem') { const w = entry.viewer(req), p = seen(w), id = par.get('id'), c = id ? desk.card(id, p) : desk.list(p, par.get('lang')); return c ? send(res, 200, c) : send(res, 404, { error: 'there is no such problem' }); }
   // tasks of the one list: for the page, and for the robot that writes them on GitHub, which may know that somebody is at one and never who
+  if (P === '/api/world/found') { if (!limit('found', ip, 240, 3600)) return send(res, 429, { error: 'slow down' }); const f = desk.foundWay.fact(par.get('id')); return f ? send(res, 200, f) : send(res, 404, { error: 'there is no such find' }); }
   if (P === '/api/world/jobs') return send(res, 200, works.list(seen(entry.viewer(req)))); if (P === '/api/world/jobs/state') return send(res, 200, works.state());
   if (P === '/api/world/job') { const c = works.card(par.get('id'), seen(entry.viewer(req))); return c ? send(res, 200, c) : send(res, 404, { error: 'there is no such task' }); }
   if (P === '/api/world/jobs/mark') return limit('mark', ip, 30, 3600) ? send(res, 200, { ok: works.proof(par.get('player'), par.get('code')) }) : send(res, 429, { error: 'slow down' });

@@ -23,7 +23,7 @@ async function pure(test) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-found-')), t = { now: Date.UTC(2026, 11, 24, 12), letters: [], players: new Map(), home: new Map(), hand: new Set() }, db = new Store(path.join(dir, 'w.jsonl')); db.load();
     t.p = (id, name, home) => { const p = { id, name, since: t.now }; t.players.set(id, p); t.home.set(id, home || id); return p; };
     t.strange = new Set(); // whose house the game does not know
-    t.f = new FoundWay({ P: () => t.s, now: () => t.now, hand: () => t.hand, placed: (id) => !t.strange.has(id) });
+    t.f = new FoundWay({ P: () => t.s, W: () => ({ players: t.players }), sign: (p) => p.id.replace('p', '').padStart(10, '0'), now: () => t.now, hand: () => t.hand, placed: (id) => !t.strange.has(id) });
     t.s = new P.Problems({ judges: (s, l) => t.f.judges(s, l), mayFind: (id) => t.f.full(id), shut: (s, o) => t.f.shut(s, o), changed: (r) => t.f.judged(r), db, known: () => known, W: () => ({ players: t.players, moves: new Map() }), now: () => t.now, act: (pid, o) => Object.assign({ n: ++t.n, pid }, o), home: (a, b) => t.home.get(a) === t.home.get(b), hand: () => t.hand, tell: (pid, o) => t.letters.push(Object.assign({ to: pid }, o)), limit: () => true, dir, base: 'https://game.test' }); t.n = 0; for (const [id, n, h] of [['p1', 'Vera'], ['p2', 'Emil'], ['p3', 'Sato'], ['p4', 'Lena', 'p2']]) t[id] = t.p(id, n, h); return t;
   };
   await test('found: the card says where, since when and where an answer goes; without them, or as their own trouble, it does not come in', () => {
@@ -84,6 +84,25 @@ async function pure(test) {
     t.home.set('p4', 'p4');
     ok(t.s.look(t.p4, id, { ok: true }));
     assert.equal(at(), 'ready');
+  });
+  await test('finds: what the check on GitHub is told: the words by a number, whose it is, what those said who count, and what looks strange', () => {
+    const t = small(), fact = () => t.f.fact('r1');
+    ok(t.s.bring(t.p1, FOUND(), 'k', 'a'));
+    assert.deepEqual([fact().stage, fact().ready, fact().looks, fact().said], ['look', false, 0, []]);
+    assert.equal(t.f.fact('r9'), null);
+    const sum = fact().sum;
+    t.now += 60e3;
+    ok(t.s.look(t.p2, 'r1', { ok: true, why: 'I have opened the page, nobody has answered.' }));
+    t.now += 3 * 864e5;
+    ok(t.s.look(t.p3, 'r1', { ok: true }));
+    const f = fact();
+    assert.deepEqual([f.stage, f.ready, f.looks, f.code, f.sum], ['ready', true, 2, '0000000001', sum]);
+    assert.deepEqual(f.said, ['I have opened the page, nobody has answered.', '']);
+    assert(!/Vera|Emil|Sato|p[1-4]/.test(JSON.stringify(Object.assign({}, f, { said: [] }))), 'a name in it');
+    assert.deepEqual(f.doubts, ['1 of those who said yes was new in the game on that day', 'a yes came within five minutes', 'a yes came without a word']);
+    ok(t.s.change(t.p1, 'r1', { wrong: 'For a board of eleven rows nobody has written down how many stones fit, and I have changed a word.' }, 'k'));
+    assert.notEqual(fact().sum, sum);
+    assert.equal(fact().ready, false, 'other words, and the old yes counts');
   });
   await test('finds: three in a row that were not taken bring a pause of a week, and what was refused stays as a draft', () => {
     const t = small(), more = (n) => FOUND({ title: `Another open question number ${n}`, wrong: `Something quite different that nobody has counted, case ${n}.`, found: { link: `https://example.org/q/${n}`, since: '2020' } });

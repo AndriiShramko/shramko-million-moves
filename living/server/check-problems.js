@@ -6,6 +6,7 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const DIR = /^r(\d{1,9})-[a-z0-9](?:[a-z0-9-]{0,48}[a-z0-9])?$/, FILE = /^(p\d{1,9})-(\d{1,6})\.(md|txt|csv|js|py)$/, BIG = 200 * 1024, CARD = 20 * 1024, MANY = 300;
+const FOUND = /^r\d{1,9}\.json$/;
 // the sign in front of the first line, and the licence: words and numbers are CC0, a program is MIT
 const KINDS = { md: ['', 'CC0'], txt: ['', 'CC0'], csv: ['# ', 'CC0'], js: ['// ', 'MIT'], py: ['# ', 'MIT'] };
 const GIVE = { CC0: 'I give it to everybody under CC0.', MIT: 'I give it under the MIT licence.' };
@@ -32,9 +33,17 @@ function check(root) {
       if (!answerRe(d.name, m[1]).test(t[0])) say(r, 'the first line has to say: ' + answerOf('', d.name, m[1], { name: 'NAME' })); else if (!t.slice(1).join('').trim()) say(r, 'nothing stands under the first line');
     }
   }
+  // problems/found/r12.json: what players found somewhere. What stands in them is read by check-found.js
+  const finds = (at) => {
+    for (const d of fs.readdirSync(at, { withFileTypes: true })) {
+      const rel = 'problems/found/' + d.name;
+      if (FOUND.test(d.name)) read(path.join(at, d.name), rel, CARD);
+      else say(rel, 'in problems/found/ there are only files that the game wrote: r12.json');
+    }
+  };
   if (!fs.existsSync(dir)) return { cards, results, answers, out, none: !answers };
   for (const d of fs.readdirSync(dir, { withFileTypes: true })) {
-    const rel = 'problems/' + d.name, at = path.join(dir, d.name); if (d.name === 'README.md') { read(at, rel, BIG); continue; } const m = DIR.exec(d.name); if (d.isSymbolicLink() || !d.isDirectory() || !m) { say(rel, 'in problems/ there are only folders like r12-which-day-are-the-bins (the number of the problem and a short name in small English letters)'); continue; }
+    const rel = 'problems/' + d.name, at = path.join(dir, d.name); if (d.name === 'README.md') { read(at, rel, BIG); continue; } if (d.name === 'found' && d.isDirectory()) { finds(at); continue; } const m = DIR.exec(d.name); if (d.isSymbolicLink() || !d.isDirectory() || !m) { say(rel, 'in problems/ there are only folders like r12-which-day-are-the-bins (the number of the problem and a short name in small English letters)'); continue; }
     const l = fs.readdirSync(at, { withFileTypes: true }); if (l.length > MANY) say(rel, `more than ${MANY} files`); for (const f of l.slice(0, MANY + 1)) {
       const r = `${rel}/${f.name}`, file = path.join(at, f.name); if (f.name === 'README.md') { const t = read(file, r, CARD); if (!t) continue; cards++; const h = cardRe.exec(t[2] || ''); if (!/^# \S/.test(t[0]) || !h || h[1] !== 'r' + m[1]) say(r, `the first line is "# " and the title, the third line says: The problem r${m[1]} of Shramko Million Moves, brought by NAME (player p7, code 0123456789). ${GIVE.CC0}`); continue; }
       const n = FILE.exec(f.name); if (!n) { say(r, 'files here are README.md or p7-15.md: the number of the player, the number of the result, and md, txt, csv, js or py'); continue; } const t = read(file, r, BIG); if (!t) continue; results++; const h = headRe(n[3]).exec(t[0]);
