@@ -36,7 +36,7 @@ class Entry {
   }
   // What the accesses did that were just disconnected, and what happens when it is taken back. strange: those of them that are new and that the person
   // calls "not me". The first offer begins when the first of them came in; what an older line did before that was not the stranger
-  did(p, me, ids, strange) { const came = this.A.hands(p.id, me).filter((h) => (strange || []).includes(h.id) && h.came).map((h) => h.came), s = this.story.stretch(p, ids, came.length ? Math.min(...came) : undefined); return s ? Object.assign(s, { plan: this.story.plan(p, me, s).show }) : undefined; }
+  did(p, me, ids, strange) { const came = this.A.hands(p.id, me).filter((h) => (strange || []).includes(h.id) && h.came).map((h) => h.came), s = this.story.stretch(p, ids, came.length ? Math.min(...came) : undefined); if (!s) return undefined; const loose = this.story.loose(p, me); for (const x of s.lines) if (x.e && !(x.what === 'short' && loose(x.e))) x.e = undefined; return Object.assign(s, { plan: this.story.plan(p, me, s).show }); }
 
   // ---------- words for the chat ----------
   link(p, by, o) { const d = this.A.door(p.id, by, o); return d ? `${this.base}/world/#in=${d.code}` : `${this.base}/world/`; }

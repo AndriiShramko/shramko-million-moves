@@ -9,6 +9,13 @@
 .en-face { flex: none; width: 30px; height: 30px; border-radius: 9px; color: #fff; font-weight: 700; font-size: 15px; line-height: 30px; text-align: center; } .en-face.chat { border-radius: 50%; } .en-what { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 #panel h4 { margin: 18px 0 6px; font-size: 15px; color: var(--dim, #5d6672); } #panel .en-line { display: flex; gap: 10px; align-items: baseline; justify-content: space-between; } #panel .en-line button { display: none; flex: none; padding: 4px 10px; font-size: 14px; } #panel .en-g.fine .en-line button { display: block; }
 .en-act { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; margin-top: 8px; } .en-act button.as-link { margin: 0; } #panel :is(.en-act, .en-line) button:not(.as-link) { background: #fff; color: var(--ink); }
+/* the buttons stay at the lower edge of the window and the heading with the cross at the upper one; what lies between them scrolls */
+#panel.en-fix { display: flex; flex-direction: column; padding-bottom: 0; } #panel.en-fix[hidden] { display: none; } #panel.en-fix > * { flex: none; }
+#panel.en-fix > h2 { position: sticky; top: -20px; z-index: 1; margin: -20px -22px 0; padding: 18px 52px 8px 22px; background: var(--paper); } #panel.en-fix > .x { position: sticky; top: -12px; right: auto; z-index: 2; align-self: flex-end; margin: -12px -14px -24px 0; }
+#panel .en-stay { position: sticky; bottom: 0; z-index: 1; order: 1; margin: 12px -22px 0; padding: 10px 22px 14px; background: var(--paper); border-top: 1px solid var(--line); } #panel.en-fix > .tell { margin-bottom: 12px; } .en-stay #en-s { flex: 1 0 100%; margin: 0; }
+#panel .en-g .en-act { position: sticky; bottom: 0; padding: 6px 0; background: var(--paper); }
+#panel .en-warn { background: #fff4d6; border-radius: 10px; padding: 8px 12px; font-weight: 600; }
+#panel button.en-one { display: inline-block; flex: none; padding: 4px 10px; font-size: 14px; margin-left: 8px; background: #fff; color: var(--ink); }
 #panel .en-lines { border-left: 3px solid var(--line); padding-left: 12px; margin: 8px 0 12px; } #panel .en-lines p { margin: 4px 0; } #panel .en-has { font-weight: 600; }
 #n-in time { color: #5d6672; font-size: 14px; } #n-in li.en-first { cursor: default; }
 .en-do { display: flex; flex-direction: column; gap: 6px; flex: none; } #panel .en-do button:not(.hot) { background: #fff; color: var(--ink); }
@@ -32,5 +39,5 @@ body:has(#panel:not([hidden]), #worlds:not([hidden]), #give:not([hidden]), #lang
   body:has(#card:not([hidden])) :is(#hint, #en-bar), body:has(#news:not([hidden])) :is(#me, #busy, #took, #lv) { visibility: hidden; } #news { top: 82px; }
   /* on a phone a window needs the whole height: buttons cut in half above and below it are only in the way */
   body:has(#panel:not([hidden]), #worlds:not([hidden]), #give:not([hidden]), #langs:not([hidden])) :is(#top, #bell, #feed, #lv, #bar .row) { visibility: hidden; }
-  #panel, #worlds, #give { max-height: 94vh; max-height: 94dvh; }
+  #panel, #worlds, #give { max-height: 94vh; max-height: 94dvh; } #panel .en-stay { gap: 6px; } #panel .en-stay button { padding: 9px 13px; font-size: 16px; }
 }

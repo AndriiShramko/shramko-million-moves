@@ -28,13 +28,13 @@ class Story {
     }
     return out;
   }
-  // The changes of a group in short: what became of every thing between its beginning and its end
-  lines(l) {
+  // The changes of a group in short: what became of every thing between its beginning and its end. hand: every line says whose it was, the last one of them
+  lines(l, hand) {
     const by = new Map(), out = []; let idle = null; for (const e of l) { const k = e.why === 'name' ? 'name' : thing(e) ? e.ord : Acts.key(e); if (by.has(k)) by.get(k).push(e); else by.set(k, [e]); }
     for (const q of by.values()) {
-      const a = q[0], z = q[q.length - 1], o = { n: a.n, at: a.at }; if (a.why !== 'name' && !thing(a)) { out.push(Acts.line(q)); continue; } if (a.why === 'name') { out.push(Object.assign(o, { what: 'name', name: a.was, to: z.to })); continue; }
+      const a = q[0], z = q[q.length - 1], o = { n: a.n, at: a.at }; if (hand) o.by = z.by; if (a.why !== 'name' && !thing(a)) { out.push(Object.assign(o, Acts.line(q))); continue; } if (a.why === 'name') { out.push(Object.assign(o, { what: 'name', name: a.was, to: z.to })); continue; }
       const was = !fresh(a), is = fresh(z) || soft(z.why) || !!z.to, to = fresh(z) ? z.name : z.to; if (!was && !is && z.why === 'removed') { out.push(Object.assign(o, { what: 'short', name: z.name, til: z.at, e: z.n })); continue; } if (!was && !is) { idle = idle || Object.assign(o, { what: 'tried', name: a.name }); continue; }
-      out.push(Object.assign(o, { what: !was ? a.why : !is ? 'removed' : q.every((e) => e.why === 'painted') ? 'painted' : 'changed', name: was ? a.name : to, to: was && is && to !== a.name ? to : undefined }));
+      out.push(Object.assign(o, { what: !was ? a.why : !is ? 'removed' : q.every((e) => e.why === 'painted') ? 'painted' : 'changed', name: was ? a.name : to, to: was && is && to !== a.name ? to : undefined, e: !is && z.why === 'removed' ? z.n : undefined }));
     }
     return out.length || !idle ? out : [idle];
   }
@@ -44,7 +44,7 @@ class Story {
     const after = (at) => (l.find((e) => e.at >= at) || {}).n; for (const h of hands) { if (h.came) out.push({ n: after(h.came), at: h.came, by: h.id, came: 1, from: h.from, can: (!!h.from && h.kind !== 'pass' && h.kind !== 'code' && A.above(p.id, me, h.id)) || undefined, lines: [] }); if (h.out && h.why !== 'used' && h.why !== 'idle') out.push({ at: h.out, by: h.id, gone: h.by || 1, lines: [] }); }
     // what was taken back already is not offered again
     const over = this.acts.covered(p); for (const g of out) if (g.can && over(g)) { g.can = undefined; g.over = 1; }
-    const t = Date.now() - 30 * 864e5, list = out.filter((g) => g.at > t).sort((a, b) => b.at - a.at || (b.n || 0) - (a.n || 0)), part = list.slice(skip, skip + PAGE); for (const g of part) { for (const x of g.lines) if (x.e && !loose(x.e)) x.e = undefined; if (g.lines.length > LINES) { g.more = g.lines.length - LINES; g.lines.length = LINES; } for (const id of [g.by, g.from, g.gone]) if (typeof id === 'string' && !H[id]) { const h = hands.find((x) => x.id === id); if (h) H[id] = { kind: h.kind, no: h.no, label: h.label, me: h.me }; } }
+    const t = Date.now() - 30 * 864e5, list = out.filter((g) => g.at > t).sort((a, b) => b.at - a.at || (b.n || 0) - (a.n || 0)), part = list.slice(skip, skip + PAGE); for (const g of part) { /* what is taken back already has no button of its own any more: a thing that did not come back with it has one */ for (const x of g.lines) if (x.e && !((x.what === 'short' || g.over) && loose(x.e))) x.e = undefined; if (g.lines.length > LINES) { g.more = g.lines.length - LINES; g.lines.length = LINES; } for (const id of [g.by, g.from, g.gone]) if (typeof id === 'string' && !H[id]) { const h = hands.find((x) => x.id === id); if (h) H[id] = { kind: h.kind, no: h.no, label: h.label, me: h.me }; } }
     return { groups: part, hands: H, more: list.length > skip + PAGE };
   }
   // the last thing that each access did
@@ -65,7 +65,7 @@ class Story {
   // The last work of somebody who was just disconnected: back to the last silence of half an hour. When that work begins with building or
   // repairing, and the same hand then destroyed that, the beginning was the owner with the same line: it is left out
   stretch(p, ids, since) {
-    const D = new Set(ids), l = this.all(p).filter((e) => D.has(e.by) && (!since || e.at >= since)), end = (g) => ({ n: g[0].n, at: g[0].at, since, who: [...new Set(l.map((e) => e.by))], lines: g.flatMap((q) => this.lines(q.l).map((x) => Object.assign(x, { by: q.by }))).slice(-LINES) }); if (!l.length) return null; if (since) return end(this.groups(l)); let i = l.length - 1; while (i > 0 && l[i].at - (l[i - 1].til || l[i - 1].at) < CHAIN) i--;
+    const D = new Set(ids), l = this.all(p).filter((e) => D.has(e.by) && (!since || e.at >= since)), end = (g) => ({ n: g[0].n, at: g[0].at, since, who: [...new Set(l.map((e) => e.by))], /* all of them together: what one hand built and another one took away is one line */ lines: this.lines(g.flatMap((q) => q.l), true).slice(-LINES) }); if (!l.length) return null; if (since) return end(this.groups(l)); let i = l.length - 1; while (i > 0 && l[i].at - (l[i - 1].til || l[i - 1].at) < CHAIN) i--;
     const g = this.groups(l.slice(i)), good = (q) => { const own = new Set(); let back = false; for (const e of q.l) { if (e.why === 'back') back = true; if (fresh(e)) own.add(e.ord); } return back || q.l.every((e) => fresh(e) || own.has(e.ord) || (!thing(e) && e.why !== 'name') || (e.why === 'name' && /^newcomer \d+$/i.test(e.was))); };
     let from = 0; for (let k = 0; k < g.length - 1 && good(g[k]); k++) { const own = new Set(g.slice(0, k + 1).flatMap((q) => q.l.filter(fresh).map((e) => e.ord))); if (g.slice(k + 1).some((q) => q.l.some((e) => hurts(e) && own.has(e.ord)))) from = k + 1; }
     return end(g.slice(from));
