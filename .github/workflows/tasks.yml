@@ -1,0 +1,45 @@
+# The tasks of the game are issues here, and the issues are tasks of the game: one list, two doors.
+# - Starts only from main: when the list changes there, four times a day, or by hand of a maintainer.
+#   Nothing that somebody from outside does (a pull request, a comment, an issue) starts it.
+# - The token of this run can write issues and nothing else. No secrets.
+# - The words come from files that a maintainer has merged. What the game says about who is at a task is read
+#   from its public page; only numbers of the list, two fixed words and days come through (issues.js, stateOf).
+# - At most 10 new issues a day, one a minute; it stops at the first refusal of GitHub (issues.js, LIMITS).
+name: tasks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - living/server/known.json
+      - living/server/jobs.json
+      - living/server/tasks.js
+      - living/server/jobs.js
+      - living/server/issues.js
+      - 'problems/**'
+      - .github/workflows/tasks.yml
+  schedule:
+    - cron: '23 4,10,16,22 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: tasks
+  cancel-in-progress: false
+
+jobs:
+  tasks:
+    if: github.repository == 'AndriiShramko/shramko-million-moves' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: The list and the issues say the same
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node living/server/issues.js
