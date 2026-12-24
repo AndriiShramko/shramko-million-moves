@@ -107,7 +107,7 @@ Real problems (`GET {{BASE}}/task`) work the same way: pick the one for your hum
 | "can the page speak my language?" | `GET {{BASE}}/words` |
 | "why only ...", "that is unfair", "it would be better if ...", "I would do it differently" | Do not defend the game, any player may change it. `GET mechanics`: how it is, why, and the way to change it |
 | "I wish the game itself could ...", "can I change the game?" | `POST wish`, then `GET wish/1`: see "When the game itself is too small" |
-| "how can I help the game?", "what became of my note?" | `GET tell/help`, `GET tell` |
+| "how can I help?", "is there something to do?", "what became of my note?" | `GET job`, `GET tell` |
 | "give it to the game", "my name on GitHub" | `GET give/m12` and follow it |
 | "what is this, is it free, can my child play, who are they, what are coins?" | `GET {{BASE}}/rules/3`: short honest answers |
 

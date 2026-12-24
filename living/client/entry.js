@@ -15,7 +15,7 @@
     // What the person chose on a card before their chat was there, {say, task, at}: for ten minutes every line that they copy carries it,
     // and a task is taken on the server too, so that the chat hears of it even when only the bare line was sent
     const wish = () => (want && Date.now() - want.at < 6e5 ? want : null), carries = (t) => (wish() && want.say ? `${t} ${want.say}` : t);
-    async function carry() { const w = wish(), task = w && w.task; if (!task) return; w.task = ''; try { await h.post('pick', /^r\d+$/.test(task) ? { problem: task } : { task }); if (me()) await h.mine(); } catch (e) { w.task = task; } }
+    async function carry() { const w = wish(), task = w && w.task; if (!task) return; w.task = ''; try { await h.post('pick', /^r\d+$/.test(task) ? { problem: task } : /^[a-z]+\/[a-z0-9-]+$/.test(task) ? { job: task } : { task }); if (me()) await h.mine(); } catch (e) { w.task = task; } }
     // Was this person away? Only when this browser has not shown the game for an hour. Loading the page anew is no absence
     let last = Number(store('mm-last')) || 0, away = false; const here = () => { const t = Date.now(); if (document.hidden) return; if (Math.abs(t - last) > HOUR) away = true; if (Math.abs(t - last) > 6e4) store('mm-last', String(last = t)); };
     // said once: either the line over the buttons says it, together with the way on, or the small box does

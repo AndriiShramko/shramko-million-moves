@@ -10,6 +10,11 @@ const has = (o, k) => Object.prototype.hasOwnProperty.call(o || {}, k), q = (s) 
 const ago = (ms) => (ms < 90000 ? Math.max(1, Math.round(ms / 1000)) + ' seconds ago' : Math.round(ms / MIN) + ' minutes ago');
 const FILE = { broken: 'notes.jsonl', opinion: 'notes.jsonl', private: 'private.jsonl', wish: 'wishes.jsonl', mechanic: 'wishes.jsonl' };
 
+// how a finished change comes to the keepers without an account anywhere (works.js keeps it)
+const HAND = (at, ref) => `POST ${at}/job/${ref}/change with JSON:
+{"note":"what was wrong and what is different now","tested":"what you tried afterwards and what came out","files":[{"file":"living/client/app.js","old":"the exact lines as they stand there now, once in the file","new":"the lines that shall stand there"}]}
+A new file: {"file":"...","text":"all of it"}. At most 8 files and 40000 letters. A keeper of the game reads it, tries it and puts it in, with the name your person has in the game; nothing of it runs before that. When it is in, next tells them, it counts for their Fame like any other, and a sign with it stands in their world.`;
+
 // ---------- texts of strangers ----------
 // what nobody should ever write down: keys, tokens, addresses. isKey says whether a word is the key of some player. Returns the text and whether there was something in it
 const SECRET = /\b(?:gh[pousr]_|github_pat_|sk-|xox[abp]-|AKIA)[\w-]{8,}/g;
@@ -68,6 +73,7 @@ const MAP = `- a word or a sentence on the page: living/client/lang/en.json, and
 class Tell {
   // o: W() the world, limit(name, who, max, seconds), dir where the files lie, known the file known.json, base the address of the game, version, isKey(word), pointed(p) the thing the person points at, kind (kind.js), mark(p), now, ask false: no questions about GitHub
   constructor(o) {
+    this.line = o.line || (() => '');
     this.W = o.W; this.limit = o.limit; this.dir = o.dir || ''; this.file = o.known || path.join(__dirname, 'known.json'); this.base = o.base || ''; this.v = o.version || 'unknown'; this.isKey = o.isKey || (() => false); this.pointed = o.pointed || (() => null); this.kind = o.kind || null; this.mark = o.mark || (() => {}); this.now = o.now || Date.now; this.askOn = o.ask !== false;
     this.began = this.now(); this.pages = new Map(); this.calls = new Map(); this.faults = new Map(); this.stale = false; this.read();
     if (this.dir) try { for (const r of JSON.parse(fs.readFileSync(path.join(this.dir, 'faults.json'), 'utf8'))) this.faults.set(r.key, r); } catch (e) { /* the first start */ }
@@ -218,21 +224,22 @@ They want to help and have nothing of their own to tell: GET ${base}/tell/help .
   page(p, n, base, terminal) {
     const i = Ideas.get(p, n); if (!i) return null; if (!i.kind || i.kind === 'mechanic') return Ideas.page(p, i, base, q); const e = this.entry(p, i.n);
     if (i.kind === 'private') return `# Number ${i.n}: ${q(i.title)}, for the keepers only\n${this.state(p, i)}.\n---\n${i.text}\n---\nThis one goes no other way: no issue, no pull request, no word about it to anybody until the keepers have closed it. More to say: POST ${base}/tell/${i.n} with the whole text anew, or by e-mail to the address in SECURITY.md in the open code of the game.`;
-    return this.ways({ title: i.title, head: `number ${i.n}, ${i.kind === 'opinion' ? 'an opinion' : 'something that does not work'}. State: ${this.state(p, i)}`, body: Tell.public(p, i), at: `tell/${i.n}`, name: `fix-${i.n}`, branch: 'fix-' + (slug(i.title) || i.n), where: e ? e.where : null, file: e && e.file, issue: Tell.link(p, i), phone: this.phone(p), short: 'number ' + i.n, better: `Is it right and clear for somebody who did not see your talk? If not, POST ${base}/tell/${i.n} with a better text.`, game: e && e.game }, base, terminal);
+    return this.ways({ title: i.title, head: `number ${i.n}, ${i.kind === 'opinion' ? 'an opinion' : 'something that does not work'}. State: ${this.state(p, i)}`, body: Tell.public(p, i), ref: 'note/' + i.n, at: `tell/${i.n}`, name: `fix-${i.n}`, branch: 'fix-' + (slug(i.title) || i.n), where: e ? e.where : null, file: e && e.file, issue: Tell.link(p, i), phone: this.phone(p), short: 'number ' + i.n, better: `Is it right and clear for somebody who did not see your talk? If not, POST ${base}/tell/${i.n} with a better text.`, game: e && e.game }, base, terminal);
   }
   static link(p, i) { const bare = `${REPO}/issues/new?title=${encodeURIComponent((i.kind === 'opinion' ? 'Opinion: ' : 'Bug: ') + i.title)}`, whole = bare + '&body=' + encodeURIComponent(Tell.public(p, i)); return whole.length <= 6000 ? { url: whole, fits: true } : { url: bare, fits: false }; }
 
   // ---------- "How can I help the game?" ----------
   open(p, terminal) { const L = p.like || {}, H = p.helped || {}, like = (e) => Math.max(0, ...(e.likes || []).map((k) => L[k] || 0)); return this.known.filter((e) => e.state === 'open' && !H[e.id] && (terminal || e.file || e.game)).sort((a, b) => like(b) - like(a) || HARD.indexOf(a.hard) - HARD.indexOf(b.hard)); }
   help(p, id, base, terminal) {
-    if (id) { const e = this.known.find((k) => k.id === id); if (!e) return null; const n = this.people(e); if (e.state !== 'open') return `${q(e.title)}: ${e.state === 'repaired' ? `repaired on ${e.when}${e.by ? ' by ' + q(e.by) : ''}, nothing is left to do` : 'it stays as it is: ' + e.why}. GET ${base}/tell/help shows another one.`; return this.ways({ title: e.title, head: `something the makers of the game know of${n ? `, ${n} ${n > 1 ? 'people' : 'person'} told about it` : ''}`, body: Tell.known(p, e), at: `tell/help/${e.id}`, name: 'fix-' + e.id, branch: 'fix-' + e.id, where: e.where, file: e.file, game: e.game, phone: this.phone(p) }, base, terminal); }
+    if (id) { const e = this.known.find((k) => k.id === id); if (!e) return null; const n = this.people(e); if (e.state !== 'open') return `${q(e.title)}: ${e.state === 'repaired' ? `repaired on ${e.when}${e.by ? ' by ' + q(e.by) : ''}, nothing is left to do` : 'it stays as it is: ' + e.why}. GET ${base}/tell/help shows another one.`; return this.ways({ title: e.title, head: `something the makers of the game know of${n ? `, ${n} ${n > 1 ? 'people' : 'person'} told about it` : ''}`, body: Tell.known(p, e, this.line(p, 'known/' + e.id)), ref: 'known/' + e.id, at: `tell/help/${e.id}`, name: 'fix-' + e.id, branch: 'fix-' + e.id, where: e.where, file: e.file, game: e.game, phone: this.phone(p) }, base, terminal); }
     const l = this.open(p, terminal), e = l[0]; if (!e) return `${terminal ? 'There is nothing open that your person has not seen yet' : `Nothing small is open now. You can run commands on their computer? Then GET ${base}/tell/help?terminal=1 knows more`}. Other ways to help: a thing of theirs for every world (GET ${base}/give), a wish that they build with you (GET ${base}/wish), words in their language (GET ${base}/words).`;
     return `ONE THING THAT YOUR PERSON COULD PUT RIGHT IN THE GAME ITSELF, with you. Offer only this one, in your own words, and end so that "yes" is enough:
 - ${q(e.title)}. How one sees it: ${q(e.see)} ${{ easy: 'Easy, about a quarter of an hour.', middle: 'Middle, about an hour.', hard: 'Hard, an evening.' }[e.hard]}
 - Say why it is worth it: everybody who plays sees it afterwards, and ${e.game ? 'their name stands with it' : 'their name stays in the open code of the game'}. They need not know how to program, you do that part.
 Yes: GET ${base}/tell/help/${e.id}?terminal=${terminal ? 1 : 0} . Not this one: POST ${base}/tell/help/${e.id}/no, then GET ${base}/tell/help${terminal ? '?terminal=1' : ''} shows another (${l.length - 1} more). No at all: fine, leave it.${terminal ? '' : `\nYou can run commands on their computer? GET ${base}/tell/help?terminal=1 knows more.`}`;
   }
-  static known(p, e) { return `${e.title}\n\nHow to see it: ${e.see}\n\nKnown to the keepers as ${e.id}. From the game: repaired by player ${p.id} with their AI.\n`; }
+  // line: the mark by which a keeper finds the player again whose change it is (works.js)
+  static known(p, e, line) { return `${e.title}\n\nHow to see it: ${e.see}\n\nKnown to the keepers as ${e.id}. From the game: repaired by player ${p.id} with their AI.\n${line ? '\n' + line + '\n' : ''}`; }
   skip(p, id) { const e = this.known.find((k) => k.id === id); if (!e) return 'NOT DONE. There is no such thing. GET tell/help shows one.'; p.helped = p.helped || {}; p.helped[id] = 1; this.mark(p); return 'DONE. It is not offered again. GET tell/help shows another one, if they want one.'; }
 
   // ---------- the ways into the open code ----------
@@ -254,7 +261,7 @@ ${cmd.join('\n')}
 ${Library.send(s.branch, 'FILES', 'Fix: TITLE', `../${s.name}.md`).join('\n')}
 \`\`\`
 Give them the link it prints. The keepers look at it and answer there; when it is in the game, next tells your person.
-IT WORKS, BUT THEY WANT NO ACCOUNT, or not today? Fine, the work is not lost: POST ${base}/${/help/.test(s.at) ? 'tell/broken' : s.at} with the same first line, below it the file, the line, what stood there and what stands there now. The keepers can take it in from that. Say honestly that their name then stands in the notes of the keepers and not on the change.
+IT WORKS, BUT THEY WANT NO ACCOUNT, or not today? Then the change goes in without one, through the game: ${HAND(base, s.ref)}
 IT DID NOT WORK OUT after an honest try? Send nothing. Write down what you found: POST ${base}/${/help/.test(s.at) ? 'tell/broken' : s.at}, the whole text anew, with the file, the line and what you tried. That shortens the way for the next one: say that to your person, it is true.`;
     const B = `WAY ${t === '0' ? 1 : 2}, WITHOUT A TERMINAL: a small change in ONE file, on the website of GitHub. For a word, a translation, a number, a line of style. GitHub makes the copy and the request by itself.
 You prepare everything, they only press. Which file? ${where}
@@ -298,4 +305,4 @@ OR NOTHING MORE. It has arrived anyway, and nobody loses anything.`;
     if (o && i) { for (const k of Object.keys(i)) delete i[k]; Object.assign(i, o, K === 'private' ? { kind: K } : null); } else p.ideas = (p.ideas || []).filter((x) => x !== i); if (p.wished && p.wished.text === text(i ? (o ? a.name : i.title) : a.name, 160)) delete p.wished; this.mark(p);
   }
 }
-module.exports = { Tell, readKnown, faultsOf, version, browser, scrub, tame, stems, alike, KINDS, FILE };
+module.exports = { HAND, Tell, readKnown, faultsOf, version, browser, scrub, tame, stems, alike, KINDS, FILE };
