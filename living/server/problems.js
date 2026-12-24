@@ -7,6 +7,7 @@
 // for a chat says before and after it that it is data (frame). Nothing that players wrote is ever run by the game.
 'use strict';
 const fs = require('fs'), path = require('path'), shelf = require('./shelf.js'), { text } = require('./laws.js');
+const { votes } = require('./votes.js');
 const DAY = 864e5, HOLD = 3 * DAY, STILL = 14 * DAY, SLEEP = 21 * DAY, OPEN = 3, NEW = 5, RESULTS = 20, UNCHECKED = 3, LINKS = 5, LONG = 4000, ROWS = 40, SIZE = { title: 80, wrong: 800, who: 120, known: 600, solved: 300, own: 200, what: 200, out: 160, by: 60, why: 200, how: 600, result: 3000 };
 const { manners, tale } = require('./manners.js'), gate = require('./gate.js'), { odd } = require('./shape.js'), { asks } = require('./asks.js');
 const JUDGE = { count: 'a program can count it: one more player has to get the same', asker: 'the one who brought it tries it and says "this helps"', repeat: 'two other players have to get the same', official: 'a place outside the game says so, with a link' };
@@ -227,8 +228,8 @@ class Problems {
     // Whoever sent a result or tried one has understood it: that is a yes too, one for each house, as long as nobody of that house has looked and said something else
     const hand = this.hand(), looks = [...s.looks.values()]; for (const e of s.work.values()) if (e.p !== s.by && !(s.by && this.near(s.by, e.p)) && !looks.some((x) => this.near(x.p, e.p))) looks.push({ p: e.p, ok: true, at: e.at }); if (s.card.found) looks.splice(0, looks.length, ...this.judges(s, looks)); s.house = !!s.by && s.helpers.length > 0 && s.helpers.every((h) => this.near(s.by, h.p));
     const yes = looks.filter((e) => e.ok), no = looks.filter((e) => !e.ok && !e.link), told = looks.filter((e) => e.link); s.ayes = yes; s.nays = no; s.told = told; s.yes = yes.length; s.no = no.length; s.why = [...no].reverse().map((e) => e.why).filter(Boolean)[0] || '';
-    if (yes.some((e) => hand.has(e.p)) || (yes.length > 1 && yes.length > no.length)) s.state = 'open'; else if (no.some((e) => hand.has(e.p)) || (no.length > 1 && no.length >= yes.length)) s.state = 'back'; s.good = s.state === 'open';
-    s.idle = now - since; s.since = since; if (rest || s.idle > SLEEP) s.state = 'sleeping'; const link1 = known ? known.link : told.length > 1 || told.some((e) => hand.has(e.p)) ? told[told.length - 1].link : null; if (link1) { s.state = 'known'; s.link = link1; }
+    const v = votes({ yes, no, told, boss: (e) => hand.has(e.p) }); if (v.state) s.state = v.state; s.good = s.state === 'open';
+    s.idle = now - since; s.since = since; if (rest || s.idle > SLEEP) s.state = 'sleeping'; const link1 = known ? known.link : v.link; if (link1) { s.state = 'known'; s.link = link1; }
     if (solved) { const x = s.results.find((e) => e.n === solved.res), need = this.lacks(s, x, solved, wait); if (!need) { s.state = 'solved'; s.end = { n: solved.n, p: solved.p, at: solved.at, res: solved.res, text: solved.text, link: solved.link, word: solved.word, team: solved.team, class: solved.class }; } } s.again = again.size > 0;
     if (done) { s.state = 'closed'; s.why = done.why || ''; } const fresh = [...reports.values()].filter((e) => !this.read(r, e)); s.reports = fresh.length; const two = fresh.some((a) => fresh.some((b) => !this.near(a.p, b.p)));
     if (two || K.do === 'hide') { s.state = 'hidden'; s.why = K.why || ''; } if (K.do === 'open' && s.state === 'new') s.state = 'open'; if (K.do === 'back' && !(s.fresh > moment(K.at)) && ['new', 'open'].includes(s.state)) { s.state = 'back'; s.why = K.why || s.why; } if (K.do === 'close') { s.state = 'closed'; s.why = K.why || ''; } return s;
