@@ -637,7 +637,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   const fresh = async () => { srv.kill(); await sleep(500); await start(); };
   await fresh(); await require('./life.js')(test, req, base); await fresh();
   await require('./fly.js').server(test, req);
-  await fresh(); await require('./creatures.js').server(test, req, { dir }); await fresh();
+  await fresh(); await require('./creatures.js').server(test, req, { dir, base }); await fresh();
   await require('./tell.js').server(test, req, { dir, base, fresh });
   await fresh(); await require('./mechanics.js').server(test, req, { dir }); await require('./mechanics.js').tried(test);
   const logs = await Promise.all([require('./far.js')(test), require('./entry.js')(test), require('./story.js')(test), require('./after.js')(test), require('./problems.js').server(test)]); log += logs.join('\n');

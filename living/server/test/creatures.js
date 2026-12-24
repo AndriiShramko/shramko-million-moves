@@ -1,7 +1,7 @@
 // Checks of the animals, cars and things in the sky (life/, client/ways.js, beings.js): everybody sees the same without a word over the net, the owner
 // of a world decides who comes in, nobody can use one of them against somebody else, there is nothing to win, and nothing of it is ever saved.
 'use strict';
-const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path'), vm = require('vm'), { spawnSync } = require('child_process');
+const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path'), vm = require('vm'), { spawnSync } = require('child_process'), { Browser } = require('./entry.js');
 const { World } = require('../world.js'), { Beings, WAYS, waiting, pulled } = require('../beings.js'), LIFE = require('../check-life.js'), ROOT = path.join(__dirname, '..', '..', '..'), CLIENT = path.join(__dirname, '..', '..', 'client');
 const KINDS = LIFE.read(path.join(ROOT, 'life')).kinds, d2 = Math.hypot, copy = (o) => JSON.parse(JSON.stringify(o));
 
@@ -66,8 +66,8 @@ async function pure(test) {
     A.to(A.home[0] + 5, A.home[1] + 5); x.run(.4); for (const [v, k] of [['call', 'dog'], ['pet', 'cat'], ['feed', 'hare']]) { const e = x.find(A.u, k, 300), q = A.do(v, undefined, e.c.id); assert(!q.ok && /lets no animals in/.test(q.text), `${v} ${k}: ${q.text}`); }
     // a dog that runs along with somebody waits outside: it stops following when the person goes into that world
     x.meet(B, 'dog'); const e = x.find(B.u, 'dog', 60); assert(B.do('call', undefined, e.c.id).ok); x.run(3); B.to(A.home[0] + 6, A.home[1] + 6); x.run(6); for (let i = 0; i < 40; i++) { x.W.step(); assert(!inside(A.home, x.B.where(e.c), -1), 'the dog went in'); }
-    // and whoever is sent away never flees into such a world
-    B.to(A.home[0] + 18, A.home[1]); x.run(.4); for (const n of x.B.near(B.u.x, B.u.z, 60).filter((q) => x.B.ways.animal(q.c)).slice(0, 4)) { const q = B.do('shoo', undefined, n.c.id); if (q.ok) assert(x.W.ownerAt(q.e.x, q.e.z) !== A.p.id, 'it fled into the closed world'); }
+    // and whoever is sent away never flees into such a world, also when that is the straight way away from the person
+    B.to(A.home[0] + 19.5, A.home[1] + 6); const from = { x: A.home[0] + 16, z: A.home[1] + 6 }, s = x.B.away(B.u, from, 'hare'); assert(d2(s[0] - from.x, s[1] - from.z) > 5, 'it finds no way at all'); for (let k = 0; k <= 20; k++) assert(x.W.ownerAt(from.x + (s[0] - from.x) * k / 20, from.z + (s[1] - from.z) * k / 20) !== A.p.id, 'it fled into the closed world');
   });
   await test('animals: with each kind one can do what its file says, it answers at once, and a person who gets off stands on the road', () => {
     const x = land(), A = x.join('Anna'); for (const [k, K] of Object.entries(KINDS)) for (const v of Object.keys(K.can)) {
@@ -91,9 +91,8 @@ async function pure(test) {
     const x = land(), A = x.join('Anna'); x.meet(A, 'dog'); let ok = 0, slow = 0; for (let k = 0; k < 30; k++) { const l = x.B.near(A.u.x, A.u.z, 200).filter((q) => q.c.kind !== 'plane' && KINDS[q.c.kind].can.call), r = A.do('call', undefined, l[k % l.length].c.id); if (r.ok) ok++; else if (r.why === 'slow') slow++; const live = [...x.B.on.values()].filter((e) => e.by === A.u.id && e.to > x.W.t + 4.1); assert(live.length <= 3, live.length + ' at once'); }
     assert(ok >= 3 && slow === 10, `${ok} ${slow}`); x.run(200); assert.equal(x.B.on.size, 0, 'something is left after 200 seconds'); x.run(1); assert.equal(x.B.live({ x: A.u.x, z: A.u.z, r: 60 }), '', 'the net stays silent when nobody plays with them');
   });
-  await test('animals: there is nothing to win and nothing is saved: no coin, no force, no fame, no word in the file of the world', () => {
-    const x = land(), A = x.join('Anna'); x.run(1); const say = () => JSON.stringify([A.p.coins, x.W.left ? x.W.left(A.p) : 0, A.p.did, A.p.fame]), was = say(), file = () => JSON.stringify(x.W.save ? x.W.save() : x.W); x.meet(A, 'cat'); assert(A.do('pet', 'cat').ok); assert(A.do('ride', 'paraglider').ok || true); x.meet(A, 'paraglider'); assert(A.do('ride', 'paraglider').ok); x.run(3); assert(A.u.aboard); assert.equal(say(), was);
-    if (x.W.save) assert(!/aboard|"follow"|"shy"|paraglider/.test(file()), 'the file of the world knows of it');
+  await test('animals: there is nothing to win with them: no coin, no force, no fame', () => {
+    const x = land(), A = x.join('Anna'); x.run(1); const say = () => JSON.stringify([A.p.coins, x.W.left ? x.W.left(A.p) : 0, A.p.did, A.p.fame]), was = say(); x.meet(A, 'cat'); assert(A.do('pet', 'cat').ok); assert(A.do('ride', 'paraglider').ok || true); x.meet(A, 'paraglider'); assert(A.do('ride', 'paraglider').ok); x.run(3); assert(A.u.aboard); assert.equal(say(), was);
   });
 
   await test('animals: a dog shows the way only to an open card of somebody else, once a day, and a plane pulls only the title of a solved one', () => {
@@ -113,11 +112,12 @@ async function pure(test) {
 // with a running server: what the page asks and gets, what the AI reads, and that a stranger's site can do nothing
 async function server(test, req, o) {
   await test('animals: the page gets the kinds once and touches one of them, the AI reads who is near and does the same with do', async () => {
-    const k = (await req('/api/world/life')).j; assert(k.kinds.hare && k.kinds.car.look.length); const i = (await req('/api/world/invite', {})).j; assert(i && i.key); await req('/w/' + i.key + '/start', { name: 'Olha' }); const look = (await req('/w/' + i.key + '/look')).t; let said = look; const life = (b, h) => req('/api/world/life', Object.assign({ key: i.key }, b), h);
+    const k = (await req('/api/world/life')).j; assert(k.kinds.hare && k.kinds.car.look.length); const site = new Browser(o.base), i = (await site.ask('/api/world/invite', {})).j; assert(i && i.key); await req('/w/' + i.key + '/start', { name: 'Olha' }); const look = (await req('/w/' + i.key + '/look')).t; let said = look; const life = (b, h) => site.ask('/api/world/life', b, h);
     for (let n = 0; n < 6 && !/ANIMALS AND CARS NEAR/.test(said); n++) { await req('/w/' + i.key + '/do', [{ go: [96 + n * 9, 100] }]); said = (await req('/w/' + i.key + '/look')).t; } assert(/ANIMALS AND CARS NEAR YOUR PERSON \(they belong to nobody\): [a-z]+/.test(said), said.slice(0, 600));
-    let r = (await life({ do: 'shoo', all: 1 })).j; assert(r.ok && r.does === 'shy', JSON.stringify(r)); r = (await life({ do: 'bite', c: 'a:1:1:0' })).j; assert(!r.ok); r = (await life({ do: 'pet', c: '../../etc' })).j; assert(!r.ok && r.why === 'gone'); assert.equal((await req('/api/world/life', { key: 'nobody', do: 'pet' })).s, 404); const t = (await req('/w/' + i.key + '/do', [{ shoo: 'all' }])).t; assert(/keep a few steps away/.test(t), t);
+    let r = (await life({ do: 'shoo', all: 1 })).j; assert(r.ok && r.does === 'shy', JSON.stringify(r)); r = (await life({ do: 'bite', c: 'a:1:1:0' })).j; assert(!r.ok); r = (await life({ do: 'pet', c: '../../etc' })).j; assert(!r.ok && r.why === 'gone'); assert.equal((await req('/api/world/life', { key: 'nobody', do: 'pet' })).s, 404); assert.equal((await life({ do: 'pet' }, { origin: 'https://example.org' })).s, 403, 'the page of a stranger touches them for the player'); const t = (await req('/w/' + i.key + '/do', [{ shoo: 'all' }])).t; assert(/keep a few steps away/.test(t), t);
+    let near = ''; for (let n = 0; n < 8 && !/^Your person rides|gets off/.test(near); n++) near = (await req('/w/' + i.key + '/do', [{ go: [100 + n * 7, 96] }, { ride: n % 2 ? 'suv' : 'car' }])).t; assert(/gets off/.test(near), 'no car took it along: ' + near);
     let s = 0; for (let n = 0; n < 75; n++) s = (await life({ do: 'wave' })).s; assert.equal(s, 429, 'no end to it');
-    if (o && o.dir) { await new Promise((ok) => setTimeout(ok, 2500)); const f = ['world.jsonl', 'world.json'].map((n) => path.join(o.dir, n)).filter((n) => fs.existsSync(n)); assert(f.length, 'the world was not written'); for (const n of f) assert(!/"shy|"aboard"|"c":"a:/.test(fs.readFileSync(n, 'utf8')), 'an animal stands in the file of the world'); }
+    { await new Promise((ok) => setTimeout(ok, 2500)); const f = ['world.jsonl', 'world.json'].map((n) => path.join(o.dir, n)).filter((n) => fs.existsSync(n)); assert(f.length, 'the world was not written'); for (const n of f) assert(!/"shy|"aboard"|"[acpy]:-?\d+:-?\d+/.test(fs.readFileSync(n, 'utf8')), 'an animal stands in the file of the world'); }
   });
 }
 module.exports = { pure, server };
