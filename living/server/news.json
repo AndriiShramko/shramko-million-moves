@@ -186,6 +186,21 @@
   ],
   "words": [
     {
+      "at": "2026-12-24T20:22Z",
+      "why": "how a world grows and what a step on a problem brings, said more plainly",
+      "parts": [
+        "rules"
+      ]
+    },
+    {
+      "at": "2026-12-24T20:14Z",
+      "why": "Which part of the rules holds the laws is said where the parts are named",
+      "parts": [
+        "play",
+        "tools"
+      ]
+    },
+    {
       "at": "2026-12-24T20:03Z",
       "why": "The laws moved from part 1 to part 2 of the rules, so that each part stays short enough to be read at once",
       "parts": [
@@ -202,11 +217,11 @@
   ],
   "seal": {
     "id": "2026-12-24-land",
-    "n": 15,
+    "n": 17,
     "prints": {
-      "play": "822bf23126e8",
-      "rules": "f0a290f4894e",
-      "tools": "6d170c10338a",
+      "play": "9f20a1a147a2",
+      "rules": "0c0b16d8566f",
+      "tools": "68ab2389927e",
       "addresses": "47221aa4b41d",
       "hello": "cbb12ce3a7df",
       "library": "f6737f0079c6",

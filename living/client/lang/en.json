@@ -627,7 +627,7 @@
  "w_next": "The next field: {price}.",
  "w_gift": "The first field is a gift for your first real step.",
  "w_more": "More land comes from real problems.",
- "w_rule": "Your world grows from work on real problems. Known answers and coins bring a few fields. Whoever finds what nobody had found gets a whole land.",
+ "w_rule": "Your world grows from work on real problems. One good answer brings a field as a gift, and coins buy up to three more. Whoever finds what nobody had found gets a whole land.",
  "tPrize": {"one": "{n} field for your world, if it is better than all known ones.", "other": "{n} fields for your world, if it is better than all known ones."},
  "tPrizes": {"one": "Up to {n} field for your world, if it is better than all known ones.", "other": "Up to {n} fields for your world, if it is better than all known ones."},
  "tPrizeRead": {"one": "{n} field for your world, if you are the first who can read it.", "other": "{n} fields for your world, if you are the first who can read it."},

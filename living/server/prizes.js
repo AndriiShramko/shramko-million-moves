@@ -20,7 +20,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), { L, text } = require('./laws.js'), { spoken } = require('./problems.js'), R = L.PRIZE, LAND = [0, R.better, R.years, R.science], TEAM = { middle: R.middle, big: R.big };
 // what everybody reads about it, the same everywhere: the page of the land, the rules, the card of the own world (w_rule in client/lang)
-const SAY = 'Your world grows from work on real problems. Known answers and coins bring a few fields. Whoever finds what nobody had found gets a whole land.';
+const SAY = 'Your world grows from work on real problems. One good answer brings a field as a gift, and coins buy up to three more. Whoever finds what nobody had found gets a whole land.';
 const some = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, IF = 'if it is better than all known ones';
 // what a better answer to this size brings: { c, n, why }, or null when nobody can find a better one, or when it is judged elsewhere
 const prizeOf = (T, size) => { for (const [c, sizes, why] of (T && T.prize) || []) if (sizes.includes(String(size))) return { c, n: LAND[c], why }; return null; };
