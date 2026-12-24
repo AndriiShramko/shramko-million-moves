@@ -13,7 +13,7 @@ window.QUIET = function (app) {
   const sizes = new Map(), els = new Map(), mem = X.memory(), may = X.voices(), rule = document.createElement('div'); rule.style.visibility = 'hidden'; $('labels').append(rule);
   function size(cls, text) { const k = cls + '|' + text; let s = sizes.get(k); if (!s) { rule.className = 'tag ' + cls; rule.textContent = text; s = [rule.offsetWidth, rule.offsetHeight]; rule.className = ''; rule.textContent = ''; if (sizes.size > 1500) sizes.clear(); sizes.set(k, s); } return s; }
   const ink = (c) => { const v = parseInt(String(c || '#888888').slice(1), 16); return ((v >> 16) * .3 + ((v >> 8) & 255) * .59 + (v & 255) * .11) > 165 ? '#23262e' : '#ffffff'; };
-  let pool = [], blocks = [], walls = [], band = 0, slowAt = 0, shown = [], marks = [];
+  let pool = [], blocks = [], walls = [], band = 0, slowAt = 0, shown = [], late = [], marks = [];
   const put = (id, kind, cls, text, o) => { const s = size(cls, text), c = Object.assign({ id, kind, cls, text, w: s[0], h: s[1], x: -1, y: -1 }, o); pool.push(c); return c; };
   // the parts of a thing that are big enough to hide a person
   const solid = (d) => d.hides || (d.hides = d.solid ? d.look.filter((b) => !b[7] && b[3] > 1.4 && b[4] > 1.2 && b[5] > .8).sort((a, b) => b[3] * b[4] * b[5] - a[3] * a[4] * a[5]).slice(0, 6) : []);
@@ -29,7 +29,7 @@ window.QUIET = function (app) {
     if (app.seen(0)) for (const q of app.M.plots) { const p = P.get(q.p); if (!p || !close(q.x, q.z) || (q.p === herePlot && band < 2)) continue; plates.add(q.p); const g = asked(q.p).length ? C.sign(taskOf(q.p), life()) : null; put('w' + q.p, 'world', 'yard' + (g && g.cls === 'help' ? ' asks' : ''), nameOf(q.p), { plot: q, tint: p.color, world: q.p }); }
     for (const a of list) {
       const my = me && a.id === me.hero; if (!close(a.x, a.z) || !(my ? app.vis(a.lv) : app.seen(a.lv)) || (a.g && !a.g.visible)) continue; const p = P.get(a.p), group = 'a' + a.id; if (a.say && t > a.say.till) a.say = null;
-      if (a.say) put('s' + a.say.n, a.say.kind, 'say' + (a.say.voice ? ' voice' : ''), a.say.text, { a, group });
+      if (a.say) put('s' + a.say.n, a.say.kind, 'say' + (a.say.voice ? ' voice' : ''), a.say.text, { a, group, voice: a.say.from });
       if (tapped === a.id && card && card.kind === 'thing') put('t' + a.id, 'tap', 'lab', a.d.name, { a, group });
       if (a.d.kind === 'person') { if (my) put('me', 'me', 'who mine', S.you, { a, group }); else if (p && p.guest) { if (!band) put('n' + a.id, 'who', 'who', p.name, { a, group }); } else if (p && !(plates.has(a.p) && lordAt(a.x, a.z) === a.p)) put('n' + a.id, 'player', 'who', p.name, { a, group }); } else if (band < 2 && faceOf(a, p)) { const k = taskOf(a.p), g = C.sign(k, life()); if (g) put('h' + a.id, 'help', g.cls, g.text, { a, group: 'h' + a.id, task: k }); else if (!band) put('n' + a.id, 'who', 'who', a.d.name, { a, group }); }
       if (a.text && !band) put('l' + a.id, 'label', 'lab', a.text, { a, group });
@@ -40,7 +40,7 @@ window.QUIET = function (app) {
     const eye = [cam.position.x, cam.position.y, cam.position.z]; for (const c of pool) if (c.kind !== 'world' && !(c.kind === 'answer')) { const q = c.a ? [c.a.x, (c.a.g ? c.a.g.position.y : c.a.ly) + (c.a.tall || 1) * (c.a.size || 1) * .75, c.a.z] : c.at; c.hidden = c.kind !== 'me' && c.kind !== 'tap' && X.behind(eye, q, walls, c.a && c.a.id); }
     under();
   }
-  const COVER = ['brand', 'me', 'busy', 'took', 'bell', 'news', 'toast', 'en-bar', 'hint', 'dig', 'ai', 'wb', 'follow', 'lv-up', 'lv-n', 'lv-dn', 'lv-sky', 'snd', 'card', 'panel', 'worlds', 'give', 'langs'];
+  const COVER = ['brand', 'me', 'busy', 'took', 'bell', 'news', 'toast', 'en-bar', 'hint', 'dig', 'ai', 'wb', 'follow', 'en-mine', 'lv-up', 'lv-n', 'lv-dn', 'lv-sky', 'snd', 'card', 'panel', 'worlds', 'give', 'langs'];
   // nothing covers anything: a card ends below the lines at the top, the news of a phone begin below them, and the hint waits while something is open
   function room() {
     const top = $('top').getBoundingClientRect().bottom, phone = innerWidth <= 720, box = $('card'), open = ['card', 'panel', 'worlds', 'news', 'give', 'langs'].some((id) => $(id) && !$(id).hidden); document.body.classList.toggle('open', open); document.body.classList.toggle('carded', !box.hidden); $('feed').style.top = phone ? top + 8 + 'px' : '';
@@ -59,20 +59,21 @@ window.QUIET = function (app) {
         const q = c.plot; project(c, q.x + .5, 1.2, q.z + .5); if (c.x < 40 || c.x > w - 40 || c.y < 60 || c.y > h - 40) project(c, Math.min(q.x + 10, Math.max(q.x - 9, target.x)), 1.2, Math.min(q.z + 10, Math.max(q.z - 9, target.z)));
       }
     }
-    shown = X.layout(pool, { w, h, phone: w < 720, band, blocks }, mem, t); const on = new Map(shown.map((r) => [r.id, r]));
-    for (const c of pool) { const r = on.get(c.id); if (!r) continue; r.c = c; let q = els.get(c.id); if (!q || q.text !== c.text || q.cls !== c.cls) { if (q) q.e.remove(); const e = document.createElement('div'); e.className = 'tag ' + c.cls; e.textContent = c.text; e.style.opacity = 0; if (c.tint) { e.style.background = c.tint; e.style.color = ink(c.tint); } $('labels').append(e); q = { e, text: c.text, cls: c.cls, born: t }; els.set(c.id, q); } q.gone = 0; q.e.style.transform = `translate(${r.x.toFixed(1)}px,${r.y.toFixed(1)}px) scale(${r.s})`; if (t > q.born) q.e.style.opacity = r.a; q.e.style.zIndex = Math.round(r.k * 100); }
-    for (const [id, q] of els) if (!on.has(id)) { if (!q.gone) { q.gone = t + 170; q.e.style.opacity = 0; } else if (t > q.gone) { q.e.remove(); els.delete(id); } }
+    shown = X.layout(pool, { w, h, phone: w < 720, band, blocks }, mem, t); late = late.filter((r) => t < r.till); const on = new Map(shown.map((r) => [r.id, r]));
+    for (const c of pool) { const r = on.get(c.id); if (!r) continue; r.c = c; let q = els.get(c.id); if (!q || q.text !== c.text || q.cls !== c.cls) { if (q) q.e.remove(); const e = document.createElement('div'); e.className = 'tag ' + c.cls; e.textContent = c.text; e.style.opacity = 0; if (c.tint) { e.style.background = c.tint; e.style.color = ink(c.tint); } $('labels').append(e); q = { e, text: c.text, cls: c.cls, born: t }; els.set(c.id, q); } q.gone = 0; q.r = r; q.e.style.transform = `translate(${r.x.toFixed(1)}px,${r.y.toFixed(1)}px) scale(${r.s})`; if (t > q.born) q.e.style.opacity = r.a; q.e.style.zIndex = Math.round(r.k * 100); }
+    for (const [id, q] of els) if (!on.has(id)) { if (!q.gone) { if (['say', 'tome', 'talk', 'help'].includes(q.r.kind)) late.push(Object.assign({}, q.r, { till: t + 1500 })); q.gone = t + 170; q.e.style.opacity = 0; } else if (t > q.gone) { q.e.remove(); els.delete(id); } }
   }
 
   // ---------- who speaks ----------
-  let nth = 0; const speak = (a, text, kind, voice) => { a.say = { n: ++nth, text, kind, voice, till: now() + 2600 + String(text).length * 60 }; slowAt = 0; };
+  let nth = 0; const speak = (a, text, kind, voice) => { a.say = { n: ++nth, text, kind, voice, from: voice || '', till: now() + 2600 + String(text).length * 60 }; slowAt = 0; };
   // a thing or a person says something: my own person always, others only what is new, a guard only to the one it means
   function talk(a, text) {
     const h = hero(), p = P.get(a.p); if (h && a.id === h.id) { spokeAt = now(); speak(a, text, 'me'); return; } if (a.d.kind === 'person') { speak(a, text, 'talk'); return; } const by = !!h && near(a, h, 12) && a.lv === h.lv;
     if (by && now() - spokeAt < 15000) { speak(a, text, 'answer'); return; } if (band || !near(a, target, app.dist * 1.2)) return; const guard = !a.d.soft && !(p && p.npc); if (may({ id: a.id, p: a.p, text, guard, mine: by }, now())) speak(a, text, guard ? 'tome' : 'say');
   }
   // the program of a world says something to one person
-  const voice = (a, text, my) => { const t = my && taskOf(lordAt(a.x, a.z)); if (t && (life().did || {})[t.id] && C.answered(t, life())) text = S.tMet; if (my) speak(a, text, 'tome', 1); else if (may({ id: a.id, p: 'voice', text }, now()) && !band) speak(a, text, 'say', 1); };
+  // from is the owner of the world that speaks: the person on the screen is still on its way there, so its place would name the neighbour
+  const voice = (a, text, my, from) => { from = from || lordAt(a.x, a.z); const t = my && taskOf(from); if (t && (life().did || {})[t.id] && C.answered(t, life())) text = S.tMet; if (my) speak(a, text, 'tome', from); else if (may({ id: a.id, p: 'voice', text }, now()) && !band) speak(a, text, 'say', from); };
   function dug(e, lv, my) { if (!my) return; dugAt = now(); store('mm-hunt', '1'); marks = [{ n: ++nth, text: S[e.a], at: [e.x, lv * LH + .9, e.z], lv, till: now() + 20000 }]; slowAt = 0; app.rings(); bar(); }
 
   // ---------- treasures are silent until somebody looks for one ----------
@@ -117,9 +118,10 @@ window.QUIET = function (app) {
     else if (id === 'report') window.TELL.report(e, x.a.id); else if (id === 'hunt') { store('mm-hunt', '1'); huntTill = now() + 10 * 60000; again(10 * 60000); $('card').hidden = true; card = null; app.look(x.c.x, x.c.z, Math.max(app.dist, Math.min(60, x.c.r * 2.4))); hint(S.trTip, 20000); bar(); app.rings(); } else if (id === 'another') chestCard(x.s, x.i + 1);
     else if (id === 'treasure') { ownTill = now() + M3; again(M3); close(); app.rings(); app.chests(); const at = app.me.treasure.at; if (at) app.look(at[0], at[1], 40, at[2]); } else if (['take', 'again', 'good', 'leave'].includes(id)) choose(id, x.task, e); else if (id === 'takeConnect') wish(say('c_took', { what: C.title(x.task) }), x.task.id);
   }
-  // a tap on a text or on the mark of a treasure; false: the tap was meant for the world below
+  // a tap on a text or on the mark of a treasure; false: the tap was meant for the world below. Whoever reads a bubble needs a moment to tap it,
+  // so one that has just gone still counts; and the small sign over a head is as big as a finger
   function tap(x, y) {
-    const r = shown.find((q) => x > q.x - 4 && x < q.x + q.w + 4 && y > q.y - 6 && y < q.y + q.h + 6), c = r && r.c; if (c) { if (c.task) { taskCard(c.task); tapped = c.a.id; point({ id: c.a.id }); } else if (c.a) info(c.a); else if (c.world) worldCard(c.world); else return false; return true; }
+    const inside = (q) => { const m = q.kind === 'help' ? 10 : 6; return x > q.x - m && x < q.x + q.w + m && y > q.y - m && y < q.y + q.h + m; }, r = shown.find(inside) || late.find((q) => now() < q.till && inside(q)), c = r && r.c; if (c) { if (c.voice && c.voice !== (app.me || {}).id) { const t = P.get(c.voice) && (P.get(c.voice).npc ? taskOf(c.voice) : null); if (t) { taskCard(t); point({ world: c.voice }); } else worldCard(c.voice); } else if (c.task) { taskCard(c.task); tapped = c.a.id; point({ id: c.a.id }); } else if (c.a) info(c.a); else if (c.world) worldCard(c.world); else return false; return true; }
     let best = 26, hit = null; const at = {}; for (const s of spots()) { if (!app.vis(s.lv)) continue; project(at, s.x, s.lv * LH + .1, s.z); const d = Math.hypot(at.x - x, at.y - y); if (d < best && !(hunted && s.l.some((e) => e.p === hunted))) { best = d; hit = s; } } if (hit) { chestCard(hit, 0); return true; } return false;
   }
   // the bare ground: who lives here, or that nobody does. A player walks there with the same tap, so the card comes only to a guest
