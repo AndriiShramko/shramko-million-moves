@@ -2,7 +2,7 @@
   "entries": [
     {
       "id": "2026-12-24-own-races",
-      "at": "2026-12-24T23:30Z",
+      "at": "2026-12-25T00:40Z",
       "kind": "new",
       "ai": "One wish makes a race of your person now: race: { ride: 'boat', road: [...] } in make. Cars, boats, space ships, submarines or drones, a start every day at 18:00 on their clock, who may come, a link for friends. GET library/boat-race, star-race, tower-climb: ready ones to change. Rules, A race.",
       "who": {
@@ -19,7 +19,7 @@
     },
     {
       "id": "2026-12-24-races",
-      "at": "2026-12-24T22:50Z",
+      "at": "2026-12-24T23:20Z",
       "kind": "new",
       "ai": "Your person can race a car now, button Races on the page or the address /world/?race. Alone, with friends or with robots; drones fly over the same track. A job of yours takes more than a minute? Offer a ride once: a lamp there shows that you work, one line says when the thing stands.",
       "who": {
@@ -264,11 +264,11 @@
   ],
   "words": [
     {
-      "at": "2026-12-24T22:37Z",
-      "why": "races of players: starts at an hour of the clock, 40 races for one player",
+      "at": "2026-12-24T20:55Z",
+      "why": "what visitors may carry off, how much room a land has",
       "parts": [
-        "rules",
-        "mechanics"
+        "play",
+        "library"
       ]
     },
     {
@@ -349,13 +349,21 @@
       "parts": [
         "play"
       ]
+    },
+    {
+      "at": "2026-12-24T22:37Z",
+      "why": "races of players: starts at an hour of the clock, 40 races for one player",
+      "parts": [
+        "rules",
+        "mechanics"
+      ]
     }
   ],
   "seal": {
     "id": "2026-12-24-own-races",
-    "n": 30,
+    "n": 31,
     "prints": {
-      "play": "c92fcb948d02",
+      "play": "dcb036b5eee0",
       "rules": "391331bdbdd1",
       "tools": "a3222e231b29",
       "addresses": "47221aa4b41d",

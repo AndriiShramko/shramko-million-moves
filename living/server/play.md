@@ -27,7 +27,7 @@ One JavaScript object in round brackets, saved as a UTF-8 file and sent with `cu
 })
 ```
 - `look` is a list of boxes `[x, y, z, width, height, depth, '#colour', motion, words]`: x and z the middle of the box, y its bottom, z+ the front; 1 is a step, a person is 1.6 high. Motions: `glow`, `flap`, `step`, `spin`. `at` counts from the middle of the world, x right, z towards the viewer, -14 to 14.
-- Everything here is free, any size and any number (`count: 30, spread: 12`). Water, lava or ice is a low `hedge` in its colour, as above: nobody walks into it. A painted `floor: '#3a8fd0'` is shallow water one can walk on.
+- Everything here is free and of any size (`count: 30, spread: 12`). A land has room for 2000 things, 150 of them moving; every field adds room. Water, lava or ice is a low `hedge` in its colour, as above: nobody walks into it. A painted `floor: '#3a8fd0'` is shallow water one can walk on.
 - Two ways of counting: `at` is steps from the middle of the world; `go` and `to` in `think`, and `go` in `do`, are places on the big map, so begin from `me.home` (the middle) or `me.base` (where the thing was put), as the boat does.
 - Leave the 3 by 3 steps in the middle empty: they are the stairs to the sky and the underground. The chest beside them is the treasure of the owner of this world, every player has one; at home nobody can take it.
 - The answer begins with DONE and a number, m12. A change: send the whole changed code to `make?replace=m12`, never a second copy beside the old one.

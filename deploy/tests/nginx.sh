@@ -55,6 +55,7 @@ yes "export const a = 1;" | head -n 400 > "$r/assets/app-1a2b3c.js"
 cp "$r/assets/app-1a2b3c.js" "$r/assets/worker-9f8e.mjs"
 echo "{\"sha\":\"aaaaaaaaaaaa\",\"built\":\"2026-10-02T00:00:00.000Z\"}" > "$r/release.json"
 echo "<!doctype html><title>404</title>" > "$r/404.html"
+echo "<!doctype html><title>Statistics</title>" > "$r/measure.html"
 echo "[core]" > "$r/.git/config"
 echo "SECRET=1" > "$r/.env"
 ln -sfn aaaaaaaaaaaa /srv/releases/current
@@ -132,6 +133,13 @@ check_headers "/missing (404)" "$URL/missing"
 check_headers "/api/nope (404)" "$URL/api/nope"
 check_headers "/api/stats (403)" "$URL/api/stats"
 check_headers "/api/report GET (403)" "$URL/api/report"
+# the one page that may talk to Google Analytics: only our own pages may frame it, and it names nobody where it stands
+h=$(curl -s -D - -o /dev/null "$URL/measure.html")
+expect "/measure.html status" "$(printf '%s' "$h" | head -n 1 | awk '{print $2}')" 200
+expect "/measure.html CSP (exact)" "$(hdr "$h" Content-Security-Policy)" "default-src 'none'; script-src 'self' https://www.googletagmanager.com; connect-src https://*.google-analytics.com; frame-ancestors 'self'; base-uri 'none'; form-action 'none'"
+expect "/measure.html X-Frame-Options" "$(hdr "$h" X-Frame-Options)" SAMEORIGIN
+expect "/measure.html Referrer-Policy" "$(hdr "$h" Referrer-Policy)" no-referrer
+expect "/measure.html is not for search engines" "$(hdr "$h" X-Robots-Tag)" noindex
 pp=$(hdr "$(curl -s -D - -o /dev/null "$URL/en/")" Permissions-Policy)
 has "Permissions-Policy denies camera" "$pp" "camera=()"
 has "Permissions-Policy denies microphone" "$pp" "microphone=()"

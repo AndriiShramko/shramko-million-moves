@@ -55,6 +55,7 @@
       row.append(...AIS.map(([id, name]) => btn(name, () => pick(id)))); pick(now); return [row, how];
     }
     async function chat(again) {
+      if (window.MMStat) window.MMStat.step('connect_shown');
       // the connector is there and nobody talks yet: only the words that are missing now, nothing to copy twice
       if (state === 'linked' && !me() && again !== true) { const t = carries(S.e_play); carry(); return show('chat', S.e_linked, p(S.e_linked_p), quote(t), copied(t), el('div', {}, link(S.oh, () => chat(true))), link(S.e_have, have)); }
       let k; try { k = await fresh(); } catch (e) { return show('chat', S.jh, p(S.e_x_net, 'err')); } const m = me(), t = carries(say(m ? 'e_ctext' : 'ctext', { url: `${location.origin}/play/${k}` })); carry();

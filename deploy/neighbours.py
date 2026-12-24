@@ -151,6 +151,9 @@ def diff(a_dir: str, b_dir: str, allow: set, stable_dirs: list, network_prefix: 
     stables = [load(d) for d in stable_dirs]
     problems = []
     ca, cb = rows(a['server']['containers.txt']), rows(b['server']['containers.txt'])
+    # the throwaway container of deploy/tests/doors.sh is ours and comes and goes
+    ours = {k for k in [*ca, *cb] if k.startswith('moves-doors-')}
+    ca, cb = ({k: v for k, v in c.items() if k not in ours} for c in (ca, cb))
     for k in sorted(set(ca) | set(cb)):
         if k in allow:
             continue
