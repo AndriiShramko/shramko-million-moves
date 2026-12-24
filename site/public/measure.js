@@ -7,7 +7,7 @@
   'use strict';
   var ID = 'G-TFLDN0T46P', COOKIE = 'mm', KEEP = 395 * 86400; // the cookies live 13 months and are not made longer by a visit
   var STEPS = ['open_world', 'connect_shown', 'ai_connected', 'first_build', 'first_flight', 'first_answer', 'field_gift', 'problem_help', 'world_saved', 'github_linked', 'pull_request', 'came_back'];
-  var CLICKS = ['world_open', 'repo_click', 'lang_switch', 'feedback_open', 'page_nav', 'world_connect', 'world_places', 'world_fly', 'world_news', 'world_language', 'world_sound', 'world_follow', 'world_dig', 'world_level'];
+  var CLICKS = ['world_open', 'repo_click', 'lang_switch', 'feedback_open', 'page_nav', 'world_connect', 'world_places', 'world_fly', 'world_race', 'world_news', 'world_language', 'world_sound', 'world_follow', 'world_dig', 'world_level'];
   var PLACES = ['header', 'hero', 'hero-fly', 'have', 'fly', 'start', 'problems', 'fpv', 'fpv-ai', 'fpv-end', 'footer', 'code', 'score', 'ai', 'privacy', 'up', 'down', 'sky', 'en', 'es', 'pl', 'ru'];
   var AIS = ['Claude', 'ChatGPT', 'Gemini', 'Copilot', 'Cursor', 'Grok', 'Mistral', 'DeepSeek', 'Qwen', 'Kimi'];
   var TITLES = { '/': 'Home', '/fpv/': 'FPV', '/privacy/': 'Privacy', '/world/': 'World', '/other/': 'Other' };

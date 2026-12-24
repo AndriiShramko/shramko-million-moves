@@ -14,12 +14,22 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await require('./fields.js').pure(test); await require('./finds.js').pure(test); await require('./names.js').pure(test);
   await require('./mechanics.js').pure(test); await require('./mechanics.js').treasure(test);
   await require('./fly.js').pure(test);
+  await require('./race.js').pure(test);
   await require('./pilots.js').pure(test);
   await require('./problems.js').pure(test); await require('./stake.js').pure(test); await require('./lead.js').pure(test); await require('./prizes.js').pure(test); await require('./greedy.js').pure(test);
   await require('./creatures.js').pure(test);
   await require('./news.js').pure(test); await require('./stats.js').pure(test);
   await require('./jobs.js').pure(test); await require('./issues.js').pure(test); await require('./workshop.js').pure(test); await require('./found.js').pure(test); await require('./found-file.js').pure(test); await require('./check-found.js').pure(test); await require('./keep-found.js').pure(test); await require('./standing.js').pure(test); await require('./found-jobs.js').pure(test); await require('./found-prize.js').pure(test); await require('./cheat.js').pure(test); await require('./house.js').pure(test); await require('./small.js').pure(test); await require('./shape.js').pure(test);
 
+  // the race track wrote its rows as r:..., which are the problems of people: the next problem of a player would have been number NaN (24.12.2026)
+  await test('store: two parts of the server never keep their rows under the same letters', () => {
+    const dir = path.join(__dirname, '..'), whose = new Map(), bad = []; for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.js') && f !== 'store.js')) for (const m of fs.readFileSync(path.join(dir, f), 'utf8').matchAll(/\bdb\.(?:put|get|del|keys)\((['`])([a-z]+:)/g)) { const w = whose.get(m[2]); if (!w) whose.set(m[2], f); else if (w !== f) bad.push(`${m[2]} in ${w} and ${f}`); }
+    assert(whose.size > 6, 'the rows were not found: ' + [...whose.keys()]); assert.deepEqual([...new Set(bad)], []);
+  });
+  await test('page: no word of the page stands twice in a language, the second one would silently take the place of the first', () => { // the button of a radio read "Race" for an hour (24.12.2026): two lines of work had chosen the same name
+    const twice = (t) => { const at = [], bad = []; for (let i = 0; i < t.length; i++) { const c = t[i]; if (c === '{' || c === '[') at.push(c === '{' ? new Set() : null); else if (c === '}' || c === ']') at.pop(); else if (c === '"') { let j = i + 1; while (t[j] !== '"') j += t[j] === '\\' ? 2 : 1; const k = t.slice(i + 1, j), o = at[at.length - 1]; i = j; if (o && /^\s*:/.test(t.slice(j + 1, j + 20))) { if (o.has(k)) bad.push(k); o.add(k); } } } return bad; };
+    assert.deepStrictEqual(twice('{"a":"x: \\"a\\"","b":{"a":1,"c":[{"a":2}]},"a":3}'), ['a']); const dir = path.join(__dirname, '..', '..', 'client', 'lang'); for (const f of fs.readdirSync(dir)) if (f.endsWith('.json')) assert.deepStrictEqual(twice(fs.readFileSync(path.join(dir, f), 'utf8')), [], f);
+  });
   await test('the check of the library stands alone with the files that GitHub copies for it', () => { // the list in ci.yml once missed a file that laws.js had begun to read, and every pull request would have failed
     const root = path.join(__dirname, '..', '..', '..'), yml = fs.readFileSync(path.join(root, '.github', 'workflows', 'ci.yml'), 'utf8'), lists = [/for f in ([^;]+); do/, /cp (living\/server\/check-library\.js [^"]+)"/].map((r) => { const m = r.exec(yml); assert(m, 'ci.yml has no list ' + r); return m[1].trim().split(/\s+/).map((f) => path.basename(f)); });
     for (const l of lists) { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-lib-')); try { for (const f of l) fs.copyFileSync(path.join(__dirname, '..', f), path.join(dir, f)); const r = spawnSync(process.execPath, [path.join(dir, 'check-library.js'), root], { encoding: 'utf8' }); assert.strictEqual(r.status, 0, `with ${l.join(', ')}: ${(r.stderr || r.stdout).slice(0, 300)}`); } finally { fs.rmSync(dir, { recursive: true, force: true }); } }
@@ -652,7 +662,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   // an address may bring 15 new players an hour, and all checks come from one address: a fresh server counts from zero
   const fresh = async () => { srv.kill(); await sleep(500); await start(); };
   await fresh(); await require('./life.js')(test, req, base); await fresh();
-  await require('./fly.js').server(test, req);
+  await require('./fly.js').server(test, req); await require('./race.js').server(test, req);
   await require('./pilots.js').server(test, Object.assign(req, { base }));
   await fresh(); await require('./creatures.js').server(test, req, { dir, base }); await fresh();
   await require('./tell.js').server(test, req, { dir, base, fresh });

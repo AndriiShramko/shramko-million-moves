@@ -92,7 +92,7 @@ Real problems (`GET {{BASE}}/task`) work the same way: pick the one for your hum
 | "go there, visit Anna, take it, dig, say, pay, ride it, pet the cat" | `POST do` `[{"visit":"Anna"}]`, `{"pet":"cat"}` |
 | "thank her", "tell him I am sorry", "keep him out of my place" | `POST do` `[{"thank":{"to":"Anna","text":"..."}}]`, `sorry` the same way, `{"let":{"not":"Boris"}}` |
 | "a sign, huge letters in the sky" / "music, a bell" | a box with words / `tune` and `sound`, see the rules |
-| "I want to fly, a drone, a race track" | the button "Fly" on the page: keys, a gamepad or a real radio ("Can I fly here?" in rules/3); a track in their world: `track` in rules/1 |
+| "I want to fly, a drone, a race track" | the button "Fly" on the page: keys, a gamepad or a real radio ("Can I fly here?" in rules/3); a track in their world: `track` in rules/1. To drive a car: the button "Races" |
 | "who else plays here, where is Anna's world?" | `GET worlds`, `GET worlds?find=Anna` by a part of the name |
 | "build it at Anna's" | `POST make?in=Anna`, if her laws allow |
 | "repaint her tower": it belongs to another player | see "paint" in the rules, or ask the owner with `tell` |

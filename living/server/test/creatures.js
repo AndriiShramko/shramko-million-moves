@@ -17,7 +17,7 @@ function land(o = {}) {
 }
 // the page: the same file as the browser loads it, with the plots exactly as the server sends them
 function page(W, B) {
-  const w = {}; w.window = w.self = w; vm.createContext(w); vm.runInContext(fs.readFileSync(path.join(CLIENT, 'ways.js'), 'utf8'), w); const M = w.WAYS; assert(M && M.make, 'ways.js gives nothing to a browser');
+  const w = {}; w.window = w.self = w; vm.createContext(w); for (const f of ['ribbon.js', 'karting.js', 'ways.js']) vm.runInContext(fs.readFileSync(path.join(CLIENT, f), 'utf8'), w); const M = w.WAYS; assert(M && M.make, 'ways.js gives nothing to a browser');
   const plots = new Map(); for (const r of W.regs.values()) { const o = JSON.parse(W.plot(r, 0, new Set())); plots.set(Math.floor(o.x / 32) + ',' + Math.floor(o.z / 32), o); }
   const side = WAYS.SIDE; return { plots, ways: M.make(copy(B.open('en').kinds), (i, j) => { if (i < 0 || j < 0 || i >= side || j >= side) return { free: true, wild: true }; const o = plots.get(i + ',' + j); if (!o || (!o.p && !o.moves.length)) return { free: true }; return { life: o.life || [], cuts: o.cuts || [] }; }) };
 }
