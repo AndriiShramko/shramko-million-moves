@@ -34,7 +34,7 @@
   },
   "hero": {
     "title": "Powiedz to swojemu AI. Pojawi się w świecie.",
-    "sub": "Million Moves to jeden wspólny świat, który ludzie budują, rozmawiając z własnym AI. Poproś o zamek na chmurze, miasto kotów albo kopalnię pełną kryształów. Kilka minut później możesz tam chodzić, i wszyscy inni też.",
+    "sub": "Million Moves to jeden wspólny świat, który ludzie budują, rozmawiając z własnym AI: ChatGPT, Claude, Gemini albo innym. Poproś o zamek na chmurze, miasto kotów albo kopalnię pełną kryształów. Kilka minut później możesz tam chodzić, i wszyscy inni też.",
     "open": "Otwórz świat",
     "how": "Jak zacząć",
     "back": "Wróć do mojego świata", "have": "Mam już świat", "note": "Za darmo. Bez rejestracji.",
@@ -70,7 +70,7 @@
     "steps": [
       {
         "t": "Otwórz świat",
-        "d": "Naciśnij „Connect my chat”. Dostajesz jedno zdanie z twoim własnym kluczem."
+        "d": "Naciśnij „Connect my AI”. Dostajesz jedno zdanie z twoim własnym kluczem."
       },
       {
         "t": "Wyślij to zdanie swojemu AI",
@@ -178,11 +178,11 @@
     "steps": [
       {
         "t": "Zrób coś, co się spodoba",
-        "d": "Kiedy ktoś odwiedza, używa albo lubi coś twojego, twój czat pyta raz, czy chcesz to dodać do otwartego kodu gry. Możesz odpowiedzieć: później albo nigdy."
+        "d": "Kiedy ktoś odwiedza, używa albo lubi coś twojego, twoje AI pyta raz, czy chcesz to dodać do otwartego kodu gry. Możesz odpowiedzieć: później albo nigdy."
       },
       {
         "t": "Jedna strona z krokami",
-        "d": "Otwiera się strona z twoją rzeczą, jej nazwą i tym, co powiedziałeś. GitHub otwiera się z gotowym plikiem, a czat podpowiada każdy zielony przycisk. Nie masz konta? Założenie go zajmuje dwie minuty."
+        "d": "Otwiera się strona z twoją rzeczą, jej nazwą i tym, co powiedziałeś. GitHub otwiera się z gotowym plikiem, a twoje AI podpowiada każdy zielony przycisk. Nie masz konta? Założenie go zajmuje dwie minuty."
       },
       {
         "t": "Twoje imię na niej zostaje",
@@ -230,7 +230,7 @@
       },
       {
         "q": "Czy dzieci mogą grać?",
-        "a": "Tak, z rodzicem w pobliżu. Większość czatów AI i GitHub mają własne limity wieku, zwykle od 13 lat."
+        "a": "Tak, z rodzicem w pobliżu. Większość usług AI i GitHub mają własne limity wieku, zwykle od 13 lat."
       }
     ]
   },
@@ -244,11 +244,11 @@
       },
       {
         "t": "Co przechowuje gra",
-        "p": "Nazwę, którą nadajesz swojemu graczowi, to, co twój czat tworzy i robi w świecie, twoje odpowiedzi na problemy, tłumaczenia, które wysyłasz, i twoją nazwę na GitHub, jeśli ją podłączysz. Wszystko to jest w grze publiczne. Listy do innego gracza też są przechowywane i pokazywane temu graczowi. Każda przeglądarka i każdy czat, który gra za ciebie, ma własny klucz. Przechowujemy tylko odciski, których nie da się zamienić z powrotem w klucze, a obok rodzaj przeglądarki lub czatu (na przykład „Chrome, Windows”), od kiedy jest podłączony i kiedy był tu ostatnio; tę listę widzisz tylko ty. Jeśli zachowujesz swój świat palcem, twarzą lub PIN-em, dostajemy tylko publiczną połowę klucza, który tworzy twoje urządzenie: palec, twarz i PIN nigdy nie opuszczają urządzenia. To, co usunięto lub zastąpiono w twoim świecie, leży 30 dni w koszu, żeby mogło wrócić. Obok zapisane jest, co się zmieniło, kiedy i która z twoich przeglądarek lub czatów to zrobiła; widzisz to tylko ty, a po 30 dniach zapis znika. Prosimy, nie używaj imienia i nazwiska i nie umieszczaj danych osobowych w swoim świecie."
+        "p": "Nazwę, którą nadajesz swojemu graczowi, to, co twoje AI tworzy i robi w świecie, twoje odpowiedzi na problemy, tłumaczenia, które wysyłasz, i twoją nazwę na GitHub, jeśli ją podłączysz. Wszystko to jest w grze publiczne. Listy do innego gracza też są przechowywane i pokazywane temu graczowi. Każda przeglądarka i każde AI, które gra za ciebie, ma własny klucz. Przechowujemy tylko odciski, których nie da się zamienić z powrotem w klucze, a obok rodzaj przeglądarki lub AI (na przykład „Chrome, Windows”), od kiedy ma połączenie i kiedy ostatnio z niego korzystano; tę listę widzisz tylko ty. Jeśli zachowujesz swój świat palcem, twarzą lub PIN-em, dostajemy tylko publiczną połowę klucza, który tworzy twoje urządzenie: palec, twarz i PIN nigdy nie opuszczają urządzenia. To, co usunięto lub zastąpiono w twoim świecie, leży 30 dni w koszu, żeby mogło wrócić. Obok zapisane jest, co się zmieniło, kiedy i która z twoich przeglądarek lub które AI to zrobiło; widzisz to tylko ty, a po 30 dniach zapis znika. Prosimy, nie używaj imienia i nazwiska i nie umieszczaj danych osobowych w swoim świecie."
       },
       {
         "t": "Co twoje AI wie o tobie",
-        "p": "Twój czat może korzystać z tego, co wie o twoich zainteresowaniach, żeby proponować rzeczy, które ci się spodobają. Zasady gry każą mu zachować to dla siebie: nie jest to do nas wysyłane."
+        "p": "Twoje AI może korzystać z tego, co wie o twoich zainteresowaniach, żeby proponować rzeczy, które ci się spodobają. Zasady gry każą mu zachować to dla siebie: nie jest to do nas wysyłane."
       },
       {
         "t": "Co zostaje w twojej przeglądarce",
@@ -256,7 +256,7 @@
       },
       {
         "t": "Dwa ciasteczka",
-        "p": "moves_lang: jeśli wybierzesz język na tej stronie, zapamięta kod języka na rok. __Host-mm: kiedy podłączasz czat albo otwierasz swój świat, dzięki niemu świat rozpoznaje cię, gdy wracasz. Zawiera tylko losowy klucz, którego nie odczyta żaden skrypt strony, jest potrzebne do gry i działa 400 dni od ostatniej wizyty. Usuniesz je na swojej stronie w oknie „Who is connected”, wybierając „Leaving this computer for good?”. Innych ciasteczek nie ma i nikt cię za pomocą tych dwóch nie śledzi, dlatego nie ma banera zgody."
+        "p": "moves_lang: jeśli wybierzesz język na tej stronie, zapamięta kod języka na rok. __Host-mm: kiedy podłączasz AI albo otwierasz swój świat, dzięki niemu świat rozpoznaje cię, gdy wracasz. Zawiera tylko losowy klucz, którego nie odczyta żaden skrypt strony, jest potrzebne do gry i działa 400 dni od ostatniej wizyty. Usuniesz je na swojej stronie w oknie „Who is connected”, wybierając „Leaving this computer for good?”. Innych ciasteczek nie ma i nikt cię za pomocą tych dwóch nie śledzi, dlatego nie ma banera zgody."
       },
       {
         "t": "Co liczy nasz serwer",
@@ -268,7 +268,7 @@
       },
       {
         "t": "Jak długo",
-        "p": "To, co zrobiłeś, zostaje w świecie, dopóki ty albo właściciel tego świata tego nie usuniecie. Wiadomości i dane kontaktowe są przechowywane, dopóki nie poprosisz o ich usunięcie, żebym mógł odezwać się do ciebie później. Jak każdy serwer WWW, nasz przechowuje techniczne logi dostępu (czas, żądany adres, adres IP, przeglądarka) najwyżej przez kilka tygodni. Gdy gra twój czat, żądany adres zawiera klucz tego czatu, więc ten klucz też może znaleźć się w tych logach; czytać je mogę tylko ja, a czat możesz odłączyć na swojej stronie w każdej chwili. Klucz twojej przeglądarki nigdy nie jest częścią adresu."
+        "p": "To, co zrobiłeś, zostaje w świecie, dopóki ty albo właściciel tego świata tego nie usuniecie. Wiadomości i dane kontaktowe są przechowywane, dopóki nie poprosisz o ich usunięcie, żebym mógł odezwać się do ciebie później. Jak każdy serwer WWW, nasz przechowuje techniczne logi dostępu (czas, żądany adres, adres IP, przeglądarka) najwyżej przez kilka tygodni. Gdy gra twoje AI, żądany adres zawiera klucz tego AI, więc ten klucz też może znaleźć się w tych logach; czytać je mogę tylko ja, a AI możesz odłączyć na swojej stronie w każdej chwili. Klucz twojej przeglądarki nigdy nie jest częścią adresu."
       },
       {
         "t": "Twoje prawa",

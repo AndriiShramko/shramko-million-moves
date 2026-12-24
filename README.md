@@ -2,7 +2,7 @@
 
 **You say it, your AI builds it in one world we all share, and your best things stay in the game forever with your name on them.**
 
-Shramko Million Moves is a free, open-source online game: one shared 3D world of blocks that people build by talking to their own AI chat. There are no building tools, forms or chat boxes inside the game. You tell your AI what you want in plain words, it writes a small program, the program runs on the game server, and a second later what you asked for stands in the world for everybody to see.
+Shramko Million Moves is a free, open-source online game: one shared 3D world of blocks that people build by talking to their own AI: ChatGPT, Claude, Gemini or another one. There are no building tools, forms or chat boxes inside the game. You tell your AI what you want in plain words, it writes a small program, the program runs on the game server, and a second later what you asked for stands in the world for everybody to see.
 
 - Play: **https://moves.flyreelstudio.eu/world/**
 - Site: https://moves.flyreelstudio.eu
@@ -11,7 +11,7 @@ Shramko Million Moves is a free, open-source online game: one shared 3D world of
 
 ## Start in three steps
 
-1. Open https://moves.flyreelstudio.eu/world/ and press **Connect my chat**.
+1. Open https://moves.flyreelstudio.eu/world/ and press **Connect my AI**.
 2. Copy the one sentence you get and send it to your AI. It looks like this (`<key>` is your own key; show it to nobody else):
    ```text
    Let's play Million Moves. Read https://moves.flyreelstudio.eu/play/<key> with curl and play for me.
@@ -20,7 +20,7 @@ Shramko Million Moves is a free, open-source online game: one shared 3D world of
 
 Your AI explains the game to you in plain words, one idea at a time. It does not read rules or long lists to you.
 
-## Which AI chats can play
+## Which AI can play
 
 | Your AI | How it connects |
 |---|---|
@@ -76,7 +76,7 @@ When something you made is visited, used or liked, your AI asks once whether you
 
 A maintainer merges it. From then on every player can call your thing into their own world, and your name stays on it. Details: [library/README.md](library/README.md). Other ways to help (translating, code of the engine): [CONTRIBUTING.md](CONTRIBUTING.md).
 
-**Something is broken, or you miss something?** Tell your chat in your own words. It finds out what happened, writes it down for the makers of the game, and if you like, it [repairs the game itself with you](CONTRIBUTING.md#3-something-is-broken-your-ai-can-repair-it): the change carries your name.
+**Something is broken, or you miss something?** Tell your AI in your own words. It finds out what happened, writes it down for the makers of the game, and if you like, it [repairs the game itself with you](CONTRIBUTING.md#3-something-is-broken-your-ai-can-repair-it): the change carries your name.
 
 The goal is 100,000 people who write this world together on GitHub. What we will not do to get there:
 
@@ -89,7 +89,7 @@ The goal is 100,000 people who write this world together on GitHub. What we will
 
 | Folder | What is inside |
 |---|---|
-| [`living/server/`](living/server/) | The world server (Node.js 20+): `server.js` (addresses for agents, MCP, the page), `world.js`, `laws.js`, `cage.js` (the door to the cages), `cage-thread.js` (the cage itself), `tasks.js` (real problems), `checks.js` (the judges of the answers), `fame.js` (fame), `library.js` (the Library), `check-library.js` (CI reads library files), `path.js` (what the chat offers next), `lands.js` (worlds with their own rules), `words.js` (translations by players), `photo.js` (pictures for a chat), `cells.js` (the ground), `near.js` (who is near and awake), `view.js` (what a page gets), `store.js` (the save file), `access.js` (who may come in, and as whom), `bin.js` (what was removed stays for 30 days), `entry.js` (both for the page and the chat), and `play.md` and `rules.md`, which every AI reads. |
+| [`living/server/`](living/server/) | The world server (Node.js 20+): `server.js` (addresses for agents, MCP, the page), `world.js`, `laws.js`, `cage.js` (the door to the cages), `cage-thread.js` (the cage itself), `tasks.js` (real problems), `checks.js` (the judges of the answers), `fame.js` (fame), `library.js` (the Library), `check-library.js` (CI reads library files), `path.js` (what the AI offers next), `lands.js` (worlds with their own rules), `words.js` (translations by players), `photo.js` (pictures for an AI), `cells.js` (the ground), `near.js` (who is near and awake), `view.js` (what a page gets), `store.js` (the save file), `access.js` (who may come in, and as whom), `bin.js` (what was removed stays for 30 days), `entry.js` (both for the page and the AI), and `play.md` and `rules.md`, which every AI reads. |
 | [`living/client/`](living/client/) | The page in the browser: one HTML page and three.js. |
 | [`living/seed/`](living/seed/) | The characters who lived here first. They are ordinary moves and good examples. |
 | [`site/`](site/) | The static site moves.flyreelstudio.eu. |

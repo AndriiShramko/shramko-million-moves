@@ -283,6 +283,15 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     const one = w.make(B, "({name:'One',build:[{wall:'hedge',from:[-6,3],to:[6,3]}],things:{pup:{at:[0,-5],speed:3,look:[[0,0,0,.5,.5,.5,'#ff0000']],think(me){return {go:[me.home[0],me.home[1]+8]}}}}})"); assert(!one.error, one.error); run(w, 30);
     const pup = [...w.units.values()].find((u) => u.T.kind === 'pup'); assert(pup.z > hb[1] + 6, 'the newer walker stands at ' + (pup.z - hb[1]).toFixed(1) + ' steps from its middle: the old crowd took every search of a way');
   });
+  // One word for the helper: "your AI". "Chat" is only the place where one writes to it, and a part of a name (the usual ChatGPT chat)
+  await test('the helper is called the AI everywhere, a chat is only the place where one writes', async () => {
+    const root = path.join(__dirname, '..', '..', '..'), bad = [], place = /chats? with (your|their|the|an|its) (own )?AI|usual ChatGPT chat|\bin a chat\b|(chat normal|zwykły czat|обычный чат) (de )?ChatGPT|чат(е|у|а|ом)? со (своим|твоим) ИИ|или в чате/gi, word = /(?<![\p{L}-])(chats?|czat\p{L}*|чат(?!ь)\p{L}{0,3})(?![\p{L}])/iu;
+    const read = (file, v, at) => { if (typeof v === 'string') { if (word.test(v.replace(place, ' '))) bad.push(`${file} ${at}: ${v.slice(0, 160)}`); } else if (v && typeof v === 'object') for (const k of Object.keys(v)) read(file, v[k], at ? at + '.' + k : k); };
+    for (const dir of ['living/client/lang', 'site/content']) for (const f of fs.readdirSync(path.join(root, dir)).filter((f) => f.endsWith('.json'))) read(f, JSON.parse(fs.readFileSync(path.join(root, dir, f), 'utf8')), '');
+    // what a chat is told to say, and what stands on GitHub
+    for (const f of ['README.md', 'AGENTS.md', 'AGENT_SETUP.md', 'CONTRIBUTING.md', 'SECURITY.md', 'llms.txt', 'library/README.md', 'living/README.md', '.github/ISSUE_TEMPLATE/bug.yml', 'living/client/index.html', 'living/client/tell.js', ...['server.js', 'entry.js', 'path.js', 'tell.js', 'ideas.js', 'tasks.js', 'pick.js', 'play.md', 'rules.md'].map((f) => 'living/server/' + f)]) for (const l of fs.readFileSync(path.join(root, f), 'utf8').split('\n')) for (const m of (f.endsWith('.js') ? l.replace(/(^|\s)\/\/ .*$/, '') : l).matchAll(/.{0,60}(\b(my|your|their|this|old|new)( own)?( AI)? chats?\b(?! with)|(мо|тво|сво)[а-яё]{1,3} чат).{0,60}/gi)) bad.push(`${f}: ${m[0]}`);
+    assert(!bad.length, bad.length + ' sentences:\n' + bad.join('\n'));
+  });
   await test('a player translates the page: words are checked, marks are kept, a stranger needs a second voice', () => {
     const { Words } = require('../words.js'), dir = require('path').join(__dirname, '..', '..', 'client', 'lang'), w = new Words(dir), a = { id: 'p1', name: 'Ola' }, b = { id: 'p2', name: 'Jan' }, c = { id: 'p3', name: 'Ewa' };
     const r = w.put(a, 'pl', { dig: 'Kop tutaj', players: { one: '{n} gracz', few: '{n} gracze', many: '{n} graczy', other: '{n} gracza' }, f_make: '{who} zrobil: {what}', f_join: 'ktos przyszedl', nothing: 'x', copy: '<b>Kopiuj</b> $`' });
