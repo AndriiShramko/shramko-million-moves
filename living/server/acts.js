@@ -51,7 +51,11 @@ class Acts {
   // Which things carry the name of the player and are the work of the stranger: stands(m) for a move, lies(e) for an entry of the bin. Nothing of that is offered
   // as the own work. What the player brought back by hand is the player's from then on (entry.js, restore)
   theirs(p) {
-    const { bin } = this.E, bad = this.strange(p), out = new Set(this.E.A.hands(p.id, '').filter((a) => a.why === 'out').map((a) => a.id)); return { stands: (m) => m.p === p.id && out.has(m.by) && bad({ by: m.by, at: m.at }), lies: (e) => { if (!out.has(e.maker)) return false; const g = bin.get(p.id, e.n); return !!g && bad({ by: e.maker, at: g.row.at }); } };
+    const { bin } = this.E, bad = this.strange(p), out = new Set(this.E.A.hands(p.id, '').filter((a) => a.why === 'out').map((a) => a.id));
+    // A thing is there a few milliseconds before the diary writes it down, and the stranger's work begins with a line of the diary: so the time of that line counts. Without
+    // it (older than 30 days) the first thing of all would be the player's by these milliseconds
+    let made = null; const when = (ord, by, at) => { if (!made) { made = new Map(); for (const x of bin.events(p.id)) if ((x.why === 'made' || x.why === 'replaced') && !x.b) made.set(x.ord, (made.get(x.ord) || []).concat(x)); } const x = (made.get(ord) || []).find((y) => y.by === by && y.at >= at && y.at - at < 1e4); return x ? x.at : at + 2e3; };
+    return { stands: (m) => m.p === p.id && out.has(m.by) && bad({ by: m.by, at: when(m.ord, m.by, m.at) }), lies: (e) => { if (!out.has(e.maker)) return false; const g = bin.get(p.id, e.n); return !!g && bad({ by: e.maker, at: when(e.ord, e.maker, g.row.at) }); } };
   }
   // In the news of the others only the last state of a world that was put back and forth stands: the last line about the newest "take back" that still holds, or the
   // last line of all when none does. The older ones stay written down (old: 1), the owner reads all of them in "What changed"
