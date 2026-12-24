@@ -17,16 +17,16 @@ class Race {
   // a track with everything that is worked out from it once
   course(id) {
     let c = this.cs.get(id); if (id === 'karting') { if (!c) this.cs.set(id, c = { id, K: Object.assign(KART.road(), { id, frame: { x: 0, y: 0, z: 0, s: 1 } }), C: W.CAR, deep: KART.deep, name: 'Crater Ring', laps: LAPS, sig: sigOf('crater-ring-1'), x: KART.CX, z: KART.CZ, r: KART.EDGE, field: FIELD }); return c; }
-    // the race of a player is a move: when it was changed, its course is another one from that moment on, and what was removed is gone
-    const m = this.world().moves.get(id), d = m && m.race; if (!d || d.draft) { this.cs.delete(id); return null; } if (c && c.of === d) return c;
+    // the race of a player is a part of a move: when it was changed, its course is another one from that moment on, under the same address; what was removed is gone
+    const m = this.world().races.get(id), d = m && m.race; if (!d || d.draft) { this.cs.delete(id); return null; } if (c && c.of === d) return c;
     const K = Course.build(d), s = K.frame.s, R = K.main; K.id = id; c = { id, of: d, m, K, C: d.V, deep: K.deep, name: d.name, laps: d.laps, sig: d.sig, ver: Event.ver(d), x: K.frame.x + (R.x0 + R.x1) / 2 * s, z: K.frame.z + (R.z0 + R.z1) / 2 * s, r: Math.max(R.x1 - R.x0, R.z1 - R.z0) / 2 * s, field: d.robots + 1, limit: d.time * 1000, coins: d.win === 'coins' }; this.cs.delete(id); this.cs.set(id, c); if (this.cs.size > 200) for (const [k, e] of this.cs) if (k !== 'karting' && e !== c && ![...this.heats.values()].some((h) => h.c === e)) { this.cs.delete(k); break; } return c;
   }
   // may this person drive there: the maker of the race says who comes, and nobody meets somebody who was shut out. A visitor without a name comes where everybody may
   may(c, who) { const d = c.of; if (!d) return true; const W1 = this.world(), own = c.m.p; if (who === own) return true; if (W1.closed(own, who) || (c.m.in && W1.closed(c.m.in, who)) || this.fly.apart({ pid: who }, { pid: own })) return false; if (d.who === 'all') return true; if (!who || d.who === 'nobody') return false; if (d.who === 'friends') return W1.friendly(who, own); const p = W1.players.get(who); return !!p && d.who.includes(p.name.toLowerCase()); }
   // the races of players that somebody may join: where somebody drives now or a common start is near first, then those nearest to a place
   list(x, z, me) {
-    const t = this.now(), W1 = this.world(), run = new Map(); for (const D of this.drivers.values()) if (D.heat && !this.left(D, t)) run.set(D.heat.c.id, (run.get(D.heat.c.id) || 0) + 1); if (!this.all || t - this.all.t > 5000) this.all = { t, l: [...W1.moves.values()].filter((m) => m.race && !m.race.draft) };
-    const l = []; for (const m of this.all.l) { const d = m.race; if (W1.moves.get(m.id) !== m || !this.may({ of: d, m }, me)) continue; const p = W1.players.get(m.p), n = Event.next(d, t), a = d.road[0]; l.push({ id: m.id, name: d.name, by: p ? p.name : '', ride: d.ride, own: d.look.length ? 1 : undefined, at: [Math.round(a[0]), Math.round(a[2])], now: run.get(m.id) || 0, in: n ? Math.round((n - t) / 1000) : 0, w: (run.get(m.id) || 0) * 1e6 + (n && n - t < 6e5 ? 1e5 : 0) - Math.hypot(a[0] - x, a[2] - z) }); }
+    const t = this.now(), W1 = this.world(), run = new Map(); for (const D of this.drivers.values()) if (D.heat && !this.left(D, t)) run.set(D.heat.c.id, (run.get(D.heat.c.id) || 0) + 1);
+    const l = []; for (const m of W1.races.values()) { const d = m.race; if (d.draft || !this.may({ of: d, m }, me)) continue; const p = W1.players.get(m.p), n = Event.next(d, t), a = d.road[0]; l.push({ id: d.id, name: d.name, by: p ? p.name : '', ride: d.ride, own: d.look.length ? 1 : undefined, at: a.slice(0, 3).map(Math.round), now: run.get(d.id) || 0, in: n ? Math.round((n - t) / 1000) : 0, w: (run.get(d.id) || 0) * 1e6 + (n && n - t < 6e5 ? 1e5 : 0) - Math.hypot(a[0] - x, a[2] - z) }); }
     return l.sort((a, b) => b.w - a.w).slice(0, 12).map((e) => { delete e.w; return e; });
   }
   // the best times of one course, for the chat of its maker

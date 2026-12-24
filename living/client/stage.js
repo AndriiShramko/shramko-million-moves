@@ -82,7 +82,7 @@
     // ---------- one course ----------
     function put(m) { // what the page knows before it is near: where the road lies
       const d = m.race, l = d.road, X = l.map((p) => p[0]), Y = l.map((p) => p[1]), Z = l.map((p) => p[2]), x0 = Math.min(...X), x1 = Math.max(...X), z0 = Math.min(...Z), z1 = Math.max(...Z), y0 = Math.min(...Y);
-      return { id: m.id, ver: d.ver, sig: d.sig, d, V: d.V, laps: d.laps, name: d.name, limit: (d.time || 0) * 1000, win: d.win, robots: d.robots, air: m.track, level: Math.floor((y0 + .02) / LH), mid: [(x0 + x1) / 2, (y0 + Math.max(...Y)) / 2, (z0 + z1) / 2], r: Math.max(x1 - x0, z1 - z0) / 2 + 2, gone: new Map(), yard: [], built: false, near: false, busy: 0, root: null, hoops: null };
+      return { id: d.id, m: m.id, ver: d.ver, sig: d.sig, d, V: d.V, laps: d.laps, name: d.name, limit: (d.time || 0) * 1000, win: d.win, robots: d.robots, air: m.track, level: Math.floor((y0 + .02) / LH), mid: [(x0 + x1) / 2, (y0 + Math.max(...Y)) / 2, (z0 + z1) / 2], r: Math.max(x1 - x0, z1 - z0) / 2 + 2, gone: new Map(), yard: [], built: false, near: false, busy: 0, root: null, hoops: null };
     }
     function draw(z) {
       z.built = true; const d = z.d, K = (z.K = Course.build(d)), R = K.main, f = (z.frame = K.frame), g = (z.root = new T.Group()), h = heap(), way = z.V.way; z.deep = K.deep; g.position.set(f.x, 0, f.z); g.scale.setScalar(f.s); (way === 'ground' ? ground : way === 'water' ? water : space)(z, h);
@@ -95,7 +95,7 @@
     const out = (z, p) => [z.frame.x + p[0] * z.frame.s, p[1] * z.frame.s, z.frame.z + p[2] * z.frame.s];
     function drop(z) { list.delete(z.id); z.near = false; if (!z.built) return; scene.remove(z.root); if (z.hoops) { scene.remove(z.hoops); z.hoops.geometry.dispose(); } for (const m of z.root.children) if (m.isMesh) m.geometry.dispose(); }
     // the races on the land that the page has loaded. keep: somebody drives there, it stays until that one gets out
-    let syncAt = 0; function sync(now, keep) { if (now < syncAt) return; syncAt = now + 400; const here = new Map(); for (const c of app.CH.values()) for (const m of (c.d && c.d.moves) || []) if (m.race) here.set(m.id, m); for (const z of [...list.values()]) { const m = here.get(z.id); if (z === keep ? m && m.race.ver !== z.ver : !m || m.race.ver !== z.ver) drop(z); } for (const m of here.values()) if (!list.has(m.id)) list.set(m.id, put(m)); }
+    let syncAt = 0; function sync(now, keep) { if (now < syncAt) return; syncAt = now + 400; const here = new Map(); for (const c of app.CH.values()) for (const m of (c.d && c.d.moves) || []) if (m.race) here.set(m.race.id, m); for (const z of [...list.values()]) { const m = here.get(z.id); if (z === keep ? m && m.race.ver !== z.ver : !m || m.race.ver !== z.ver) drop(z); } for (const m of here.values()) if (!list.has(m.race.id)) list.set(m.race.id, put(m)); }
 
     const m4 = new T.Matrix4(), q4 = new T.Quaternion(), v4 = new T.Vector3(), one = new T.Vector3(1, 1, 1), up = new T.Vector3(0, 1, 0); let aim = null;
     // before every picture. eye: who looks, flying: with the gates of the drones, goal: the gate a drone has to pass next, keep: the course where this page drives
