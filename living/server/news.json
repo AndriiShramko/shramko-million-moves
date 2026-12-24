@@ -2,7 +2,7 @@
   "entries": [
     {
       "id": "2026-12-24-own-races",
-      "at": "2026-12-24T22:05Z",
+      "at": "2026-12-24T22:50Z",
       "kind": "new",
       "ai": "One wish makes a race of your person now: race: { ride: 'boat', road: [...] } in make. Cars, boats, space ships, submarines or drones, a common start, who may come, a link for friends. GET library/boat-race, star-race, tower-climb: ready races to take and change. rules/3, RACES.",
       "who": {
@@ -19,7 +19,7 @@
     },
     {
       "id": "2026-12-24-races",
-      "at": "2026-12-24T21:05Z",
+      "at": "2026-12-24T22:20Z",
       "kind": "new",
       "ai": "Your person can race a car now, button Races on the page or the address /world/?race. Alone, with friends or with robots; drones fly over the same track. A job of yours takes more than a minute? Offer a ride once: a lamp there shows that you work, one line says when the thing stands.",
       "who": {
@@ -33,6 +33,20 @@
         "dream"
       ],
       "big": true
+    },
+    {
+      "id": "2026-12-24-flight-radios",
+      "at": "2026-12-24T21:30Z",
+      "kind": "new",
+      "ai": "A DJI RC 2 flies here now, besides the radios of FPV drones and gamepads: on the page Fly, then Radio or gamepad. Drone, camera, sticks and own profiles stay with the player in every browser. A pilot in goggles opens /world/?fly=1&from=goggles and does everything with the sticks.",
+      "who": {
+        "en": "You can fly here with a DJI RC 2 or your own FPV radio now, and your flight settings are with you in every browser.",
+        "ru": "Теперь здесь можно летать с DJI RC 2 или своим FPV-пультом, а настройки полёта будут с тобой в любом браузере."
+      },
+      "see": "rules/3",
+      "likes": [
+        "play"
+      ]
     },
     {
       "id": "2026-12-24-flight-settings",
@@ -272,10 +286,10 @@
   ],
   "seal": {
     "id": "2026-12-24-own-races",
-    "n": 21,
+    "n": 22,
     "prints": {
       "play": "3f29d8f026fa",
-      "rules": "331864a312e0",
+      "rules": "74c754289641",
       "tools": "68ab2389927e",
       "addresses": "47221aa4b41d",
       "hello": "cbb12ce3a7df",
