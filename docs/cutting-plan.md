@@ -6,18 +6,19 @@ The plan for step 2 of the rebuilding: first the same code in short lines, then 
 
 ## 1. Before anything is formatted
 
-Each line is a commit of its own, small, with the whole suite green.
+The whole suite ran on a formatted copy on 24.12.2026: 336 checks green, 7 red, and none of the 7 is about the game. All of them read the code as text. So first, each a small commit of its own with the whole suite green:
 
-1. The fingerprint of the news (`news.js:texts`) takes the tools, the words of an address and the first instructions from data, not out of the text of `server.js`. The first seal with the new way is made in the same commit.
-2. Tests that search in the text of the code get what they need from a function or a list: `test/run.js` (names of cards and events, texts of the page), `test/life.js` (the list `PRETTY`, three functions of `app.js`), `test/tell.js` (limits of the server).
-3. The loop behind `//` in `server.js:begin` runs again and names broken files of the library.
+1. The fingerprint of the news (`news.js:texts`, 4 red checks) takes the tools, the words of an address and the first instructions from data, not out of the text of `server.js`. The first seal with the new way is made in the same commit.
+2. `docs/mechanics.md` names 199 places in the code (2 red checks): 54 are values such as `L.FORCE = 100` and stay right, 145 are pieces of a line, and 14 of those are not found after formatting. When the comparison leaves out spaces and line ends, 7 remain; when it also reads `.3` as `0.3`, 2 remain (the force of a thing that hits, the steps of a task). `test/mechanics.js` learns both, and the 2 get a name in `laws.js`.
+3. `test/life.js` (1 red check) takes three functions of `app.js` by the look of their first line; they move into a file that a test can load. `test/run.js` and `test/tell.js` stay green, but search in named files, so they are looked at again with every cut.
+4. The loop behind `//` in `server.js:begin` runs again and names broken files of the library.
 
 ## 2. One commit that only formats
 
 - Tool: prettier 3.10.3, 120 signs, single quotes, commas at the end. It lives in `living/tools/` with a `package.json` of its own; the server keeps its one dependency.
 - What: `living/server`, `living/client`, their tests and tools. **Never:** `three.min.js`, `gsfpv.js` (built or foreign), `library/` (files of players), `living/seed/` (the server reads them as text and looks for words in them).
 - Proof: the tree of every file before and after is compared without places and comments. Tried on 84 files: 84 equal. Three files (`server.js`, `problems.js`, `news.js`) are stable only after the second run, so the tool runs until nothing changes.
-- Size: 10,547 lines become 52,881, the page gets 14 % larger unpacked.
+- Size: 11,592 lines become 58,738, 13 % more bytes unpacked.
 - The number of this commit goes into `.git-blame-ignore-revs`, so `git blame` still shows who wrote a line.
 - CI then says no to a file that is not formatted, and prints the one command that repairs it.
 
@@ -76,15 +77,20 @@ Order: what most people touch comes first. Sizes are of today, in KB.
 
 Formatting both sides first takes away more than half of the trouble. Tried with the five branches that were open on 24.12.2026, each pair: 69 places of conflict fell to 30, 128 KB to read fell to 19 KB, `server.js` from 25 to 6. Only `mechanics.js` got worse, from 2 to 4.
 
-`F` is the commit that formats, `F^` the one before it.
+The order matters. Merging `main` first and formatting afterwards gives all the trouble of today. The place where the branch left `main` has to be formatted too, then git compares three texts of the same shape. `F` is the commit in `main` that formats, `format` the same tool in the same version, kept outside the folder because the old commits do not have it.
 
 ```
-git merge F^                         # as always, solve what there is
-node living/tools/format.mjs        # the same tool, the same result
-git commit -s -a -m "Format"
-git merge -s ours F                  # both sides are formatted now, nothing to compare
-git merge origin/main                # what came later
+git switch -c carry-base $(git merge-base <branch> F)
+format && git commit -s -a -m "Format"         # where the branch began, formatted
+git switch -c carry-main F
+git merge -s ours carry-base                    # main as it is, only knows the new beginning
+git switch <branch>
+format && git commit -s -a -m "Format"
+git merge -s ours carry-base
+git merge carry-main                            # the real merge: solve what there is
 ```
+
+Tried on copies on 24.12.2026 with two open branches, 3 to 4 minutes each. `issues`: no conflict in the code, and the result is the same in every file as merging first and formatting afterwards. `life`, the branch that clashes most: 9 places in the code became 5; the 8 in `news.json`, `rules.md` and `decisions.md` stay, they are texts and not formatted. The commit that formats brings these lines as a tool, `living/tools/carry.mjs`, so that nobody types them.
 
 - A file is cut only when no open branch of ours changes it: `git diff --name-only origin/main...<branch>`. If one does, that branch goes first or the cut waits; the next cut in the table can go ahead.
 - If a function moved while somebody changed it, the commit of the cut says from where to where. The change is put in by hand at the new place, and the test that came with it proves it.

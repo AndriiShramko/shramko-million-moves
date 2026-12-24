@@ -20,7 +20,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 
 | You want to change | Go to | Do not forget |
 |---|---|---|
-| a price, a limit, a ceiling | `laws.js` (the object `L`; `laws.js:price`, `laws.js:norm`) | the row in `docs/mechanics.md` |
+| a price, a limit, a ceiling | `laws.js` (the object `L`; `laws.js:price`, `laws.js:norm`); for flying at the top of `fly.js` | the row in `docs/mechanics.md` |
 | a new property of a thing (`look`, `speed`, `teeth`…) | `laws.js:norm` reads it, `world.js:def` sends it to the page, `client/app.js:shape` or `client/app.js:actor` draws it | `rules.md` tells the AI |
 | what the program of a thing can see | `world.js:ask`; is it night there: `lands.js:dark` | `rules.md` |
 | what the program of a thing can do | `world.js:once` | `rules.md` |
@@ -28,14 +28,14 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | walking, hitting, falling, healing | `world.js:act`, `world.js:route`, `world.js:hurt`, `world.js:mend`, `world.js:upkeep` | |
 | what a player can order their person to do | `server.js:doit` checks it, `world.js:orders` does it | `play.md`, tool `do` in `TOOLS` |
 | treasures | hide it: `world.js:hide`. Dig up the own one: `world.js:cash`. Somebody finds it: `world.js:dig`, carries it home: `world.js:arrive`. Its worth: `world.js:worth`. The circle around it: `near.js:hints` | `docs/mechanics.md`; both letters to the owner, next row but one |
-| the laws a player gives to their own world | `lands.js:rules` reads them, `lands.js:event` and `lands.js:obey` run them, `lands.js:may` is asked everywhere | `rules.md` |
+| the laws a player gives to their own world (who may build, how it feels, weather) | A law is a part of the code of a move and is kept with it. `lands.js:rules` reads it, `lands.js:relaw` picks the one in force, `lands.js:rule` gives it out, `lands.js:may` is asked everywhere, `lands.js:event` and `lands.js:obey` run what it wants to happen | `rules.md` |
 | who gets which place, who is awake | `near.js:freePlot`, `near.js:drowse`, `near.js:stow` | `test/far.js` |
 | floors, walls, water, levels | `cells.js` keeps them, `laws.js:plan` reads a move, `client/app.js:paint` draws | |
 | what the page hears | `view.js:frame` (moving things, events), `view.js:plot` (one place), `view.js:chart` (the big map), `view.js:face` (a person), `view.js:card` (a world in a list) | |
 | something visible that happens | `world.js:ev` sends it, `client/app.js:happen` shows it | |
 | a line in the news of the whole world | `world.js:news` sends it, `LINE` in `server.js` says it to an AI, `client/quiet.js:news` to a person | `client/lang/en.json` |
 | a letter to one player ("somebody found your treasure") | `world.js:inbox` sends it with a type. The sentences for that type stand in three places: `MINE` in `server.js` (AI), `mine_<type>` in `client/lang/en.json` (person), `path.js:news` (AI, when the player comes back) | other uses of the type: search `'found'` in `path.js`, `kind.js` |
-| a new word (tool) for the AI | `TOOLS` and `server.js:tool` for MCP, for plain HTTP the long pattern `start\|rules\|news\|…` in `server.js:route` and a branch below it. Both, they are two doors to one thing | `play.md` or `rules.md`, `news.json` |
+| a new word (tool) for the AI | `TOOLS` and `server.js:tool` for MCP, for plain HTTP the long pattern `start\|rules\|news\|…` in `server.js:route` and a branch below it. Both, they are two doors to one thing. Then the sets in `server.js`: `READS` or `DEEDS` (without it this word never brings the news of the game), `QUIET` when it only looks something up | `play.md` or `rules.md`, `news.json` |
 | what an AI reads first | `play.md`, `rules.md` (parts begin at `<<<PART n>>>`), `server.js:guide` | `news.json`, then `--seal` |
 | what the AI offers next | the list `STEPS` in `path.js` | `test/run.js` |
 | what an AI is told about news of the game | `news.json`, `news.js:greet` | `node living/server/news.js --seal` |
@@ -48,15 +48,15 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | coins laid on a problem | `stake.js` | `test/stake.js` |
 | problems that people bring | the laws `problems.js`, the sentences `desk.js`, the board in the world `board.js`, the folder on GitHub `folder.js`, the window `client/problems.js` | `test/problems.js` |
 | keys, browsers, who may come in | `access.js`, `entry.js`, `client/entry.js` | `test/access.js`, `test/entry.js` |
-| the bin, "What changed", back to a moment | `bin.js` keeps, `story.js:plan` decides, `acts.js` takes back what is no thing, `entry.js:restore` builds again | `test/story.js`, `test/after.js` |
+| the bin, "What changed", back to a moment | `bin.js` keeps, `story.js:plan` decides, `entry.js:restore` makes the old moves again, and with them the laws of the world. `acts.js` takes back the rest: friends, letters, coins, what strangers built under a law that is gone | `test/story.js`, `test/after.js` |
 | the picture an AI looks at | `photo.js:shot` | |
 | the library | `library.js`, `server.js:giving`, the check `check-library.js` | `library/README.md` |
 | faults and wishes that players tell | `tell.js`, `ideas.js`, `known.json`; from the page: `client/tell.js`; the keepers read them with `inbox.js` | |
 | a word on the page | `client/lang/en.json`, `client/lang/ru.json`; other languages come from players: `words.js` | no text inside the code |
 | which words may stand over the world | `client/texts.js:layout`, `client/quiet.js:gather` | `test/page.js` |
 | the card of a thing, the bar, the bell | `client/cards.js`, `client/quiet.js:open`, `client/quiet.js:bar`, `client/quiet.js:news` | `test/life.js` |
-| how the world is drawn, camera, sound, weather | `client/app.js`: `frame`, `refresh`, `paint`, `sheet`, `click`, `notes`, `weather` | |
-| flying | `client/fly.js`, `client/radio.js` (sticks), `client/solid.js` (walls, also used by the server), `fly.js` (laps, coins, others in the air), `track.js` (gates) | `test/fly.js` |
+| how the world is drawn, camera, sound, weather (which weather it is: the laws of that world, `feel.weather` in `lands.js:rules`) | `client/app.js`: `frame`, `refresh`, `paint`, `sheet`, `click`, `notes`, `weather` | |
+| flying | `client/fly.js`, `client/radio.js` (sticks), `client/solid.js` (walls, also used by the server), `fly.js` (times of laps, coins caught in the air, others in the air), `track.js` (gates). These coins are points of the pilots, not money of the purse, and a finished lap pays nothing. The sentences: `flBtn`, `flHead` and the like in `client/lang/en.json` | `docs/mechanics.md`, `test/fly.js` |
 | how often somebody may ask | calls of `server.js:limit`; the outer wall is `deploy/nginx.conf` | |
 | something new about a player | Put it on the player and call `mark(p)` (`server.js`; inside the world `this.marked.add(p.id)`). It is then saved and comes back by itself; `server.js:playerRow` lists only what is left out. **Who hears it:** nobody, until you add it: other people's pages get what `view.js:face` and `view.js:card` list, the own page `server.js:mine`, the own AI `server.js:look` | an old save must still load; `acts.js` when a stranger's change must be taken back |
 | something that keeps its own rows | its own prefix in the store, see "Where things are kept" | |
@@ -86,7 +86,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `track.js` | gates in the air: from a short line in a move to boxes | laws |
 | `cage.js`, `cage-thread.js` | the only place where code of players runs: one worker thread, QuickJS, limits of time and memory | |
 | `photo.js` | a PNG of a part of the world for an AI, without a graphics card | laws |
-| `fly.js` | flights: tracks, laps, coins, who is in the air | laws cells client/solid.js |
+| `fly.js` | flights: tracks, times of laps, points for coins in the air, who is in the air | laws cells client/solid.js |
 
 `cells.js` stands alone. `near.js`, `lands.js`, `view.js` and `Fields` of `fields.js` are methods of `World` in files of their own: inside them `this` is the world, so they see and change everything `world.js` has.
 
@@ -98,7 +98,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `entry.js` | what `access.js` and `bin.js` mean for the page and the chat; rebuilds a world | access bin story |
 | `bin.js` | the bin and the diary of 30 days | |
 | `story.js` | the diary as a person reads it; the plan to go back to a moment | bin acts |
-| `acts.js` | deeds that are no thing (friends, laws, letters, coins) and how they are taken back | laws bin |
+| `acts.js` | writes down deeds that build nothing (friends, letters, coins, a changed law) and takes back what followed from them | laws bin |
 
 **What a player gets out of it**
 
@@ -160,7 +160,7 @@ Styles: `client/app.css`, `client/entry.css`, `client/fly.css`. The page decides
 2. `server.js:route` is one long chain of `if`: first `/api/world/…` for the page, then `/play`, `/w/<key>/<word>` for an AI, `/mcp`, at last the files of the page.
 3. The key becomes a player: `access.js` (`who`) for an AI, `entry.js:viewer` for the cookie of a page. `server.js:limit` counts.
 4. The word is done: `server.js:make`, `server.js:look`, `server.js:doit`, `server.js:problem`… These return one text. A text that begins with `NOT DONE` is a refusal.
-5. `server.js:send` answers. For an AI, `server.js:aware` adds the news of the game: before what it reads, after what it did.
+5. `server.js:send` answers. For an AI, `server.js:aware` adds the news of the game: before what it reads (`READS`), after what it did (`DEEDS`).
 
 MCP takes the same way through other functions: `server.js:mcp`, `server.js:call`, `server.js:tool`. A word lives twice, in `tool` and in `route`.
 
@@ -195,7 +195,7 @@ All in `DATA_DIR` (on the server `data/world`). `server.js:save` runs every 5 se
 | `l:<n>` | the last 400 lines of the news | `server.js:gather` |
 | `b:` `d:` `n:` | the bin, the diary, former names of a world | `bin.js` |
 | `r:<problem>:<n>` | one deed around a problem of somebody | `problems.js` |
-| `t:` `f:` | laps on tracks, coins of flights | `fly.js` |
+| `t:` `f:` | times of laps, points of pilots | `fly.js` |
 | `i:` | invitations that wait for a chat | `access.js` through `server.js` |
 | `tasks` `words` `news` `problems` | answers to tasks, translations, news of the game, the counter of problems | `server.js`, `problems.js` |
 
