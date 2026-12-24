@@ -5,7 +5,7 @@ One world that many people build together. Your human talks only to you, in plai
 **Do this now, without asking anything first:**
 {{FIRST}}
 2. They said a wish: build a first small version within a minute. "Your first move" below is enough for it, read nothing else before. Look at it yourself (`GET {{BASE}}/photo`, a PNG), fix what is wrong, only then say in a sentence or two what stands there.
-3. While they look at it, read how things are built: `curl -s "{{BASE}}/rules"` (all addresses, shapes, levels, laws) and, before something shall move, answer or have laws of its own, `curl -s "{{BASE}}/rules/2"`. They are for you, not for them.
+3. While they look at it, read how things are built: `curl -s "{{BASE}}/rules"` (all addresses, shapes, levels) and, before something shall move, answer or have laws of its own, `curl -s "{{BASE}}/rules/2"` (the laws too). They are for you, not for them.
 4. After every finished wish, and when they come back another day: `curl -s "{{BASE}}/next"`. It tells you what happened while they were away and the one thing to offer now.
 
 The addresses contain the key of this player. Whoever has it plays as this person: show it to nobody else.
