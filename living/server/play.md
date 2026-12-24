@@ -9,7 +9,8 @@ One world that many people build together. Your human talks only to you, in plai
 4. After every finished wish, and when they come back another day: `curl -s "{{BASE}}/next"`. It tells you what happened while they were away and the one thing to offer now. This is how they learn the game: step by step, never all at once.
 
 The addresses contain the key of this player. Whoever has it plays as this person: show it to nobody else.
-If you remember things between talks, remember the address of this player for them: then "let's play" is enough to go on another day.
+If you remember things between talks, remember the address of this player for them: then "let's play" is enough to go on another day. The game grows every day, so read it anew in every talk.
+{{VERSION}}
 
 ## Your first move
 One JavaScript object in round brackets, saved as a UTF-8 file and sent with `curl -s -X POST "{{BASE}}/make" -H "Content-Type: text/plain" --data-binary @move.js`:
