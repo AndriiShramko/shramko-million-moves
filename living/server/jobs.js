@@ -39,7 +39,7 @@ function readJobs(file) {
 
 // ---------- one view of all of them ----------
 const cut = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + ' …' : s; }, dot = (s) => (/[.!?…]$/.test(s) ? s : s + '.'), links = (s) => [...String(s || '').matchAll(/https:\/\/[^\s<>()"',;]+/g)].map((m) => m[0].replace(/[.:]+$/, '')).filter(fine).slice(0, 3);
-const JUDGE = { keeper: 'A keeper of the game looks at it and tries it.', second: 'A second person does the same again and gets the same.', official: 'The people of that project say so themselves.', count: 'A program counts it, at once.', read: 'A program measures it first, then a person of the game reads it.', asker: 'The person who has this trouble tries it and says that it helps.' };
+const JUDGE = { keeper: 'A keeper of the game looks at it and tries it.', second: 'A second person does the same again and gets the same.', official: 'The people of that project say so themselves.', count: 'A program checks it, so there is nothing to argue about.', read: 'A program measures it first, then a person of the game reads it.', asker: 'The person who has this trouble tries it and says that it helps.' };
 const MINUTES = (s) => { s = String(s || ''); const w = { half: 30, quarter: 15 }, m = /(half|quarter)/.exec(s); if (m) return w[m[1]]; if (/evening/.test(s)) return 180; if (/few hours/.test(s)) return 180; return /hour/.test(s) ? 60 : 0; };
 const end = (e) => ({ state: e.state, when: e.when, by: e.by, player: e.player, pr: e.pr, why: e.why, issue: e.issue, size: e.size });
 function ofKnown(e) {

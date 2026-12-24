@@ -61,7 +61,7 @@ class Pick {
   now_(who) { const v = this.taken.get(who); return v && v.done && v.also && (v.told || this.now() - v.at > SHOWN) ? v.also[0] : v; }
   // everything in hand, the one touched last first: [{ at, words }]
   hands(who) { return [...this.all(who).filter((v) => !v.done).map((v) => ({ at: v.at, id: v.task, words: `task ${v.task}, ${this.q(this.TASKS[v.task].title)}` })), ...this.steps(who)].sort((a, b) => b.at - a.at); }
-  full(who) { return `Five things in hand are enough, so that others find something free too: ${this.hands(who).map((e) => e.words).join('; ')}. First send what came out of one of them, half a result counts too, or put one aside: POST task/ID/drop, POST problem/ID/drop.`; }
+  full(who) { return `Five things in hand are enough, so that others find something free too: ${this.hands(who).map((e) => e.words).join('; ')}. First send what came out of one of them, half a result counts too, or put one aside: POST task/ID/drop, POST problem/ID/drop, POST job/ID/drop.`; }
   // put aside: the one they speak of, or the one that is named
   leave(who, id) { const l = this.all(who), v = id ? l.find((e) => e.task === id) : l[0]; if (v) { const rest = l.filter((e) => e !== v); this.taken.delete(who); if (rest[0]) this.front(who, rest[0], rest.slice(1)); if (!v.done) this.aside(who, v.task); this.keep(); } return { ok: true, pick: this.of(who) }; }
   // the chat has come: what the page took before belongs to the new player

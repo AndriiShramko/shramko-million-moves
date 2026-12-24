@@ -14,7 +14,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await require('./mechanics.js').pure(test); await require('./mechanics.js').treasure(test);
   await require('./fly.js').pure(test);
   await require('./problems.js').pure(test);
-  await require('./jobs.js').pure(test); await require('./issues.js').pure(test);
+  await require('./jobs.js').pure(test); await require('./issues.js').pure(test); await require('./workshop.js').pure(test);
 
   await test('the check of the library stands alone with the files that GitHub copies for it', () => { // the list in ci.yml once missed a file that laws.js had begun to read, and every pull request would have failed
     const root = path.join(__dirname, '..', '..', '..'), yml = fs.readFileSync(path.join(root, '.github', 'workflows', 'ci.yml'), 'utf8'), lists = [/for f in ([^;]+); do/, /cp (living\/server\/check-library\.js [^"]+)"/].map((r) => { const m = r.exec(yml); assert(m, 'ci.yml has no list ' + r); return m[1].trim().split(/\s+/).map((f) => path.basename(f)); });

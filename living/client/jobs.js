@@ -19,16 +19,18 @@
     function card(o, s) {
       s = s || {}; o = local(o); const text = [{ clip: o.what }], more = [], l = [], buttons = [], links = [], game = o.kind === 'game', free = !over(o) && !o.mine && !o.sent;
       if (!over(o)) more.push(say('jFree')); if (o.done) more.push(say('jDone', { what: o.done })); if (JUDGE[o.judge]) more.push(say(JUDGE[o.judge])); if (!over(o)) more.push(say(game ? 'jGain' : 'jGainWorld'));
-      if (o.who) more.push(say('pWhose', { who: String(o.who).replace(/\.$/, '') })); if (!over(o) && o.hands - (o.mine ? 1 : 0) > 0) more.push(say('jHands', { n: o.hands - (o.mine ? 1 : 0) })); if (over(o) && o.why) more.push(o.why);
+      if (o.who) more.push(say('pWhose', { who: String(o.who).replace(/\.$/, '') })); if (!over(o) && o.hands - (o.mine ? 1 : 0) > 0) more.push(say('jHands', { n: o.hands - (o.mine ? 1 : 0) })); if (!over(o) && o.there) more.push(say('jThere', { n: o.there })); if (over(o) && o.why) more.push(o.why);
       for (const u of (o.source || []).slice(0, 3)) if (host(u)) more.push({ t: say('tSource') + ':', href: u, a: host(u) });
       if (!over(o)) { if (s.chat) { if (free) buttons.push({ id: 'take', t: say('tTake'), hot: 1 }); l.push(line(o.mine || o.sent ? 'c_j_go' : 'c_j_help', o)); } else buttons.push({ id: 'takeConnect', t: say('tTakeConnect'), hot: 1 }); if (o.mine && !o.sent) links.push({ id: 'leave', t: say('tLeave') }); }
       links.push({ id: 'link', t: say('jShare') });
       return { kind: 'job', fold: 1, over: over(o) ? 1 : 0, title: o.title, who: short(o) + en(o), fact: mark(o) || (o.first ? say('jFirst', { what: o.first }) : ''), text, quote: null, more, lines: l, buttons, links, or: s.chat && free ? say('tOr') : '' };
     }
+    // the board where everybody can say what is missing
+    const idea = (s) => ({ kind: 'job', title: say('jIdea'), who: '', fact: '', text: [say('jKnow')], quote: null, more: [], lines: s.chat ? [{ t: say('c_j_new') }] : [], buttons: s.chat ? [] : [{ id: 'tellConnect', t: say('tTakeConnect'), hot: 1 }], links: [] });
     const row = (o) => { o = local(o); return { ref: o.ref, title: o.title, who: short(o) + en(o), text: mark(o), dim: !o.mine && o.hands ? say('jHands', { n: o.hands }) : '', b: say(over(o) || o.sent ? 'pSee' : 'pOpen') }; };
     const taken = (o) => { o = local(o); return { kind: 'taken', title: say('tookHead'), who: '', text: [say('tookText') + ' ' + say('jTill')], lines: [line('c_j_go', o)], buttons: [], links: [{ id: 'leave', t: say('tLeave') }] }; };
     const chip = (o) => say('took', { what: local(o).title }), fits = (o, find) => { const t = near(o.said, S.tongue) || {}; return !find || find.toLowerCase().split(/\s+/).every((w) => [o.title, o.what, t.title, t.what, o.ref].filter(Boolean).join(' ').toLowerCase().includes(w)); };
-    return { card, row, taken, chip, fits, local };
+    return { card, row, taken, chip, fits, local, idea };
   }
 
   // o: { S, app, open(card, ctx), close(), wish(text, task), here(): is an AI connected }
@@ -37,7 +39,7 @@
     const get = (ref) => app.get('job?id=' + encodeURIComponent(ref)); let turnN = 0, kept = null, all = false, drawn = 0;
     async function open(ref) { const n = ++turnN; let j; try { j = await get(ref); } catch (e) { return null; } if (n === turnN) o.open(C.card(j, life()), { job: j }); return j; }
     // the buttons of the card (quiet.js, act)
-    async function act(id, e, x) { const j = x.job; if (id === 'link') app.copy(`${location.origin}/world/?job=${j.ref}`, e, S.jShare); else if (id === 'takeConnect') o.wish(S.say('c_j_came', { what: C.local(j).title, id: j.ref }), j.ref); else if (id === 'take' || id === 'leave') await choose(id, j, e); }
+    async function act(id, e, x) { const j = x.job; if (id === 'tellConnect') o.wish(S.say('c_j_new')); else if (id === 'link') app.copy(`${location.origin}/world/?job=${j.ref}`, e, S.jShare); else if (id === 'takeConnect') o.wish(S.say('c_j_came', { what: C.local(j).title, id: j.ref }), j.ref); else if (id === 'take' || id === 'leave') await choose(id, j, e); }
     async function choose(id, j, e) {
       if (e) e.disabled = true; let r; try { r = await app.post('pick', id === 'take' ? { job: j.ref } : { leave: 1, job: j.ref }); } catch (err) { if (e && err.status < 500) e.textContent = err.message; else if (e) e.disabled = false; return; } kept = null; await app.mine(); if (id === 'leave') { o.close(); return; }
       o.open(C.taken(j), { job: j });
@@ -45,9 +47,11 @@
     // the line at the top, when no problem stands there: what I took here, it leads back to its card
     function turn(j, box) { const t = el('button', 'what', C.chip(j)); t.type = 'button'; t.onclick = () => open(j.ref); box.className = ''; box.replaceChildren(t); box.hidden = false; }
 
+    // a board of the workshop was tapped (living/server/workshop.js); false: this thing is no board
+    function board(kind) { const n = /^job([1-9])$/.exec(kind); if (kind === 'idea') { turnN++; o.open(C.idea(life()), { job: { ref: '' } }); return true; } if (!n) return false; load().then((l) => { const ref = l.boards[n[1] - 1]; if (ref) open(ref); }); return true; }
     // the part "The game itself" of the window with the worlds
     // the troubles of people and of the characters have their own place above it (problems.js)
-    const ours = (l) => (l || []).filter((j) => /^(?:known|job)\//.test(j.ref)), load = async () => { try { const r = await app.get('jobs'); kept = { list: ours(r.list), done: ours(r.done) }; } catch (e) { kept = kept || { list: [], done: [] }; } return kept; };
+    const ours = (l) => (l || []).filter((j) => /^(?:known|job)\//.test(j.ref)), load = async () => { try { const r = await app.get('jobs'); kept = { list: ours(r.list), done: ours(r.done), boards: r.boards || [] }; } catch (e) { kept = kept || { list: [], done: [], boards: [] }; } return kept; };
     function put(box, j) { const r = C.row(j), d = el('div', 'w'), t = el('div'); t.append(el('h3', '', r.title), el('p', '', r.who)); if (r.text) t.append(el('p', 'now', r.text)); if (r.dim) t.append(el('p', 'dim', r.dim)); const b = el('button', '', r.b); b.type = 'button'; b.onclick = () => open(j.ref); d.append(t, b); box.append(d); }
     function draw(box, find) {
       box.textContent = ''; const L = kept || { list: [], done: [] }, whole = all || !!find, l = L.list.filter((j) => C.fits(j, find)).sort((a, b) => (b.mine || 0) - (a.mine || 0)), done = L.done.filter((j) => C.fits(j, find)), game = l.filter((j) => j.kind === 'game'), world = l.filter((j) => j.kind !== 'game'), head = (t) => box.append(el('h3', 'w-head', t)); if (!l.length && !(find && done.length)) return; let rest = 0;
@@ -59,7 +63,7 @@
 
     // /world/?job=known/old-name : the card for anybody, also without an AI; whoever connects one afterwards came for this
     async function came() { const m = /[?&]job=([^&]{1,120})/.exec(location.search), ref = m && decodeURIComponent(m[1]); if (!ref || !REF.test(ref)) return null; const j = await open(ref); return j; }
-    return { open, act, turn, list, came, C };
+    return { open, act, turn, list, came, board, C };
   }
   return { cards, page, near, REF };
 });

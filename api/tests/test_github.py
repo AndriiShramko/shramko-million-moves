@@ -37,6 +37,12 @@ class SortOut(unittest.TestCase):
         self.assertEqual(len(github.sort_out([issue(9, body, pull_request={})])), 0, "an empty mark of a pull request is none")
         self.assertEqual(len(github.sort_out([issue(9, body, pull_request={"url": "x"})])), 3)
 
+    def test_the_empty_form_of_a_pull_request_names_no_task(self):
+        root = Path(__file__).resolve().parents[2] / ".github"
+        forms = [root / "PULL_REQUEST_TEMPLATE.md", *sorted((root / "PULL_REQUEST_TEMPLATE").glob("*.md"))]
+        for f in forms:
+            self.assertEqual(github.sort_out([issue(9, f.read_text(encoding="utf-8"), pull_request={"url": "x"})]), {}, f.name)
+
     def test_the_first_issue_of_a_task_counts(self):
         body = "<!-- smm:job/old-cipher -->"
         self.assertEqual(github.sort_out([issue(8, body), issue(5, body)]), {"job/old-cipher": {"n": 5}})

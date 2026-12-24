@@ -105,6 +105,7 @@ window.QUIET = function (app) {
   // the thing one tapped: the card comes at once, what the server allows comes with its answer
   async function info(a) {
     const pr = asks(a); if (pr) { tapped = a.id; PB.open(pr, a); point({ id: a.id }); return; }
+    if (a.p === 'npc-workshop' && JB.board(a.d.kind)) { tapped = a.id; point({ id: a.id }); return; }
     const o = P.get(a.p), w0 = worldOf(lordAt(a.x, a.z)); tapped = a.id; if (o && o.npc && (faceOf(a, o) || (a.p === 'npc-cooper' && /^(cellar|barrels)/.test(a.d.kind)))) { const t = taskOf(a.p); if (t) { taskCard(t); tapped = a.id; point({ id: a.id }); return; } }
     if (a.d.kind === 'person' && o) { open(C.person(o, worldOf(o.id), app.me), { a }); if (o.id !== (app.me || {}).id) point({ id: a.id }); return; }
     const l = app.M.moves.filter((m) => m.p === a.p), q = l.find((m) => m.id === a.mid) || (l.length === 1 ? l[0] : null), t = { id: a.id, name: a.d.name, own: !!app.me && a.p === app.me.id, item: a.d.item, soft: a.d.soft, kind: a.d.kind, walks: a.d.walks, seat: a.d.seat, keeps: a.d.keeps, down: a.st === 1, words: q && q.words, says: q && app.own(q.say) };

@@ -38,6 +38,6 @@ fi
 if [ -n "$KEEP" ]; then mkdir -p "$KEEP"; COPY="$KEEP"; else COPY="$(mktemp -d)"; trap 'rm -rf "$COPY"' EXIT; fi
 chmod 700 "$COPY"
 # only the files that are there: a new server has none of them yet
-"${SSH[@]}" "cd $(rq "$BASE/data/world") && ls -1 | grep -E '^((notes|private|wishes|reports|problems|changes)[.]jsonl([.]old)?|(faults|answers)[.]json)\$' | tar -cf - -T -" | tar -xf - -C "$COPY"
+"${SSH[@]}" "cd $(rq "$BASE/data/world") && ls -1 | grep -E '^((notes|private|wishes|reports|changes|problems)[.]jsonl([.]old)?|(faults|answers)[.]json)\$' | tar -cf - -T -" | tar -xf - -C "$COPY"
 read_inbox "$COPY" "$@"
 node "$(native "$HERE/../living/server/take.js")" "$(native "$COPY")"

@@ -92,7 +92,7 @@ class Desk {
   // what they hold of problems, for the list of everything in hand (pick.js, hands)
   steps(pid) { return this.P.holds(pid).map((h) => ({ at: h.at, id: h.s.id, words: `step ${h.x.n} of problem ${h.s.id}, ${this.q(h.s.card.title)}, until ${day(h.x.taken.at + HOLD)}` })); }
   // "what am I working on?": everything in hand, on top of the lists of GET task and GET problem
-  doing(p, at) { const l = this.picks.hands(p.id); return l.length ? `YOUR PERSON IS WORKING ON ${l.length === 1 ? 'one thing' : l.length + ' things, the one touched last first'}:\n${l.map((e) => `- ${e.words}. Go on: POST ${at}/${/^r\d/.test(e.id) ? 'problem/' + e.id + '/take' : 'task/' + e.id}. Put aside: POST ${at}/${/^r\d/.test(e.id) ? 'problem' : 'task'}/${e.id}/drop`).join('\n')}\n\n` : ''; }
+  doing(p, at) { const l = this.picks.hands(p.id); return l.length ? `YOUR PERSON IS WORKING ON ${l.length === 1 ? 'one thing' : l.length + ' things, the one touched last first'}:\n${l.map((e) => { const kind = /\//.test(e.id) ? 'job' : /^r\d/.test(e.id) ? 'problem' : 'task'; return `- ${e.words}. Go on: ${kind === 'job' ? 'GET' : 'POST'} ${at}/${kind}/${e.id}${kind === 'problem' ? '/take' : ''}. Put aside: POST ${at}/${kind}/${e.id}/drop`; }).join('\n')}\n\n` : ''; }
   // there is always something: a harder size of what they did, a step or a look at a problem of somebody, and one of their own. harder: [{ id, title, size }] of tasks.js
   on(p, at, harder) {
     const o = this.P.offers(p), l = harder.slice(0, 2).map((t) => `  - the next size, ${t.size}, of ${this.q(t.title)}, which they have done smaller: POST ${at}/task/${t.id}`), look = o.find((e) => e.do === 'look'), step = o.find((e) => e.do !== 'look');
