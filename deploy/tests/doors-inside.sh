@@ -1,10 +1,10 @@
-# runs inside the container of doors.sh (busybox sh, curl). Without a number: all six parts side by side
+# runs inside the container of doors.sh (busybox sh, curl). Without a number: all seven parts side by side
 if [ -z "${1:-}" ]; then
-  for n in 1 2 3 4 5 6; do sh "$0" $n > /tmp/part$n 2>&1 & done
+  for n in 1 2 3 4 5 6 7; do sh "$0" $n > /tmp/part$n 2>&1 & done
   wait
   grep -h FAIL /tmp/part? || true
   grep -E '\[(emerg|crit|alert)\]' /var/log/nginx/error.log && exit 1
-  [ "$(grep -l '^RESULT' /tmp/part? | wc -l)" = 6 ] || { echo "a part did not finish"; cat /tmp/part?; exit 1; }
+  [ "$(grep -l '^RESULT' /tmp/part? | wc -l)" = 7 ] || { echo "a part did not finish"; cat /tmp/part?; exit 1; }
   awk '/^RESULT/ { p += $2; f += $4 } END { print "RESULT: " p " passed, " f " failed"; exit f > 0 }' /tmp/part?
   exit $?
 fi
@@ -79,14 +79,14 @@ want '404 for an AI is short' "$([ "$(curl -s -H "Accept: $MD" $U/nothing-here |
 fi
 
 if [ "$1" = 5 ]; then
-# 5. what must stay as it was: dotfiles, the world behind the proxy (not running here: 502 is the proxy asking for it)
+# 5. what must stay as it was: dotfiles, the world behind the proxy (a small one stands in for it, doors.sh: its answers say X-Was)
 want '/.git/config' "$(type_of $U/.git/config)" '404 *'
 want '/.well-known/.env' "$(type_of $U/.well-known/.env)" '404 *'
-want '/world/ for a browser goes to the world' "$(type_of -H "Accept: $WEB" $U/world/)" '502 *'
+want '/world/ for a browser goes to the world' "$(h "$(head_of -H "Accept: $WEB" $U/world/)" X-Was)" '*GET|'
 want '/world/ for an AI is the card' "$(type_of -H "Accept: $MD" "$U/world/?lang=ru")" '200 text/markdown*'
-want '/play for an AI goes to the world' "$(type_of -H "Accept: $MD" $U/play)" '502 *'
-want '/mcp goes to the world' "$(type_of -X POST $U/mcp)" '502 *'
-want '/api/world/health goes to the world' "$(type_of $U/api/world/health)" '502 *'
+want '/play for an AI goes to the world' "$(h "$(head_of -H "Accept: $MD" $U/play)" X-Was)" '*GET|'
+want '/mcp goes to the world' "$(h "$(head_of -X POST $U/mcp)" X-Was)" '*POST|'
+want '/api/world/health goes to the world' "$(h "$(head_of $U/api/world/health)" X-Was)" '*GET|'
 want '/api/nope' "$(type_of $U/api/nope)" '404 application/json*'
 fi
 
@@ -95,6 +95,27 @@ if [ "$1" = 6 ]; then
 for p in / /en/ /index.md /llms.txt /mcp/server-card /.well-known/ai-catalog.json /.well-known/api-catalog /AGENTS.md /skill.md /.well-known/mcp.json /nothing-here; do
   for w in "$MD" "$WEB"; do a=$(head_of -H "Accept: $w" $U$p); for k in X-Content-Type-Options Referrer-Policy X-Frame-Options Permissions-Policy Content-Security-Policy; do want "$k on $p" "$(h "$a" $k)" '?*'; done; done
 done
+fi
+
+if [ "$1" = 7 ]; then
+# 7. the page of the owner: whoever has no cookie of it hears the same as at any address that does not exist, word for word and header for header
+G=ggggggggggggggggggggggggggggggggggggggggggg
+same() { curl -s -D - "$@" | tr -d '\r' | grep -vi '^\(date\|etag\):' | sort | md5sum; }
+n=$(same -H "Accept: $WEB" $U/nothing-here)
+for p in /admin /admin/ /admin/in/$G /admin/page.js /admin/x; do want "$p for a stranger" "$(same -H "Accept: $WEB" $U$p)" "$n"; done
+want '/admin/ with the key of a player' "$(same -H "Accept: $WEB" -H "Cookie: __Host-mm=$G" $U/admin/)" "$n"
+want '/admin/ with a wrong cookie' "$(same -H "Accept: $WEB" -H "Cookie: __Secure-mm-owner=short" $U/admin/)" "$n"
+a=$(head_of -H "Cookie: __Host-mm=$G; __Secure-mm-owner=$G; moves_lang=ru" $U/admin/)
+want '/admin/ with its cookie' "$(st "$a") $(h "$a" X-Was)" "200 \[__Secure-mm-owner=$G\] GET|"
+want '/admin/ has the rules of the site' "$(h "$a" Content-Security-Policy)" "default-src 'self'; script-src 'self'*form-action 'self'|"
+want 'the world is not told about the owner' "$(h "$(head_of -H "Cookie: __Secure-mm-owner=$G" $U/api/world/health)" X-Was)" '\[\] GET|'
+want '/administrator is no page' "$(same -H "Accept: $WEB" $U/administrator)" "$n"
+i=0; k=0; while [ $i -lt 60 ]; do [ "$(curl -s -o /dev/null -w '%{http_code}' $U/admin/in/$G)" = 429 ] && k=$((k + 1)); i=$((i + 1)); done; want 'a guesser is slowed down' "$k" '[1-9]*'
+want 'no link of the owner in a log' "$(cat /var/log/nginx/*.log | grep -c "admin/in")" 0
+# the page that measures: the only one that may talk to Google
+a=$(head_of $U/measure.html); want '/measure.html' "$(st "$a") $(h "$a" X-Frame-Options)$(h "$a" X-Robots-Tag)$(h "$a" Referrer-Policy)" '200 SAMEORIGIN|noindex|no-referrer|'
+want '/measure.html may ask Google' "$(h "$a" Content-Security-Policy)" '*googletagmanager.com*google-analytics.com*'
+for p in / /en/ /world/ /admin/ /stat.js; do case "$(h "$(head_of $U$p)" Content-Security-Policy)" in *google*) want "$p may not" google none ;; esac; done
 fi
 
 echo "RESULT: $PASS passed, $FAIL failed"
