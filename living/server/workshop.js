@@ -6,9 +6,10 @@ const { lines } = require('./board.js');
 const WOOD = '#7a5634', DARK = '#4a3524', PAPER = '#fdf8ea', INK = '#2b2d42', BRASS = '#e0b84c', HEAD = { game: '#1f7a6d', world: '#1d4fa0', check: '#6b5b7a' }, LAMP = { easy: '#8be08b', middle: '#ffd34d', hard: '#ff9a5b' };
 // where they stand, counted from the middle of the yard: two rows along the way to the house, the easiest at the gate
 const SPOTS = [[-9, 9], [9, 9], [-9, 1], [9, 1], [-9, -7]], IDEA = [9, -7], MANY = SPOTS.length, WORLDS = 2, NAMES = 4, WAIT = 60000;
-// l: the open ones, the easiest first (works.js, sorted). At most two of them are problems of the world, so that the game itself has room, and the other way round
+// l: the open ones, the easiest first (works.js, sorted), without those that are never over: they lead to a page, not to a piece of work.
+// At most two of them are problems of the world, so that the game itself has room, and the other way round
 function pick(l) {
-  l = l.filter((j) => /^(?:known|job)\//.test(j.ref)); const world = l.filter((j) => j.kind !== 'game'), game = l.filter((j) => j.kind === 'game'), n = Math.min(world.length, Math.max(WORLDS, MANY - game.length)), put = new Set([...game.slice(0, MANY - n), ...world.slice(0, n)]); return l.filter((j) => put.has(j));
+  l = l.filter((j) => /^(?:known|job)\//.test(j.ref) && !j.go); const world = l.filter((j) => j.kind !== 'game'), game = l.filter((j) => j.kind === 'game'), n = Math.min(world.length, Math.max(WORLDS, MANY - game.length)), put = new Set([...game.slice(0, MANY - n), ...world.slice(0, n)]); return l.filter((j) => put.has(j));
 }
 const frame = (head, words) => [[-3.3, 0, 0, .3, 4.9, .3, DARK], [3.3, 0, 0, .3, 4.9, .3, DARK], [0, 1.1, 0, 6.9, 3.8, .22, WOOD], [0, 4.9, 0, 7.5, .26, 1, DARK], [0, 5.16, 0, 6.5, .2, .7, WOOD], [0, 1.35, .13, 6.4, 2.45, .05, PAPER], [0, 3.95, .14, 6.4, .8, .08, head], [0, 4.05, .2, 6, .58, .04, '#ffffff', 'words', words]];
 function board(j) {

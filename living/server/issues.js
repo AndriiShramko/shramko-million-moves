@@ -4,7 +4,7 @@
 // of somebody else that a keeper took into the list ("issue": 57) gets a label and is closed at the end; its words are never touched.
 // node living/server/issues.js --list prints the list, DRY=1 shows what it would do.
 'use strict';
-const { Jobs, FILES, MARK, REF, JUDGE, HARD } = require('./jobs.js');
+const { Jobs, FILES, MARK, REF, JUDGE, HARD } = require('./jobs.js'), { doors } = require('./standing.js');
 const REPO = 'AndriiShramko/shramko-million-moves', GAME = 'https://moves.flyreelstudio.eu', DAY = 864e5, WEEK = 7 * DAY;
 // new ones a day and a week, changed ones in one run, and the pause between two new ones. Everybody who writes in the name of the project shares one bigger
 // ceiling, 100 a day: four runs by the clock are 70 at most
@@ -17,11 +17,12 @@ const markOf = (i) => { const l = [...String(i.body || '').matchAll(MARK)]; retu
 
 // ---------- the text of one issue ----------
 const now_ = (s) => `<!-- now -->${!s ? 'Nobody is at it now.' : s.s === 'sent' ? `Something came in on ${date(s.day)} and is being checked. A better one is welcome all the same.` : `Somebody in the game is at it, until ${date(s.day).replace(/ \d{4}$/, '')} at the latest. You may begin all the same: the better one goes in.`}<!-- /now -->`;
-const GETS = (j) => (j.kind === 'game' ? 'When a keeper has taken your change in, your name stands on it, here and in the game, and everybody plays with it.' : j.judge === 'official' ? 'Your name in the game beside what you did, and there on the site of that project, if they show names.' : j.judge === 'count' || j.judge === 'read' ? `Your name in the game beside the answer, and on it in the open folder.${j.to === 'folder' ? '' : ' A result that is new for the world is one you can bring to those who keep the record.'}` : 'When a keeper has seen that somebody else gets the same, your name stands on it, here and in the game.');
+const GETS = (j) => (j.gain ? j.gain : j.kind === 'game' ? 'When a keeper has taken your change in, your name stands on it, here and in the game, and everybody plays with it.' : j.judge === 'official' ? 'Your name in the game beside what you did, and there on the site of that project, if they show names.' : j.judge === 'count' || j.judge === 'read' ? `Your name in the game beside the answer, and on it in the open folder.${j.to === 'folder' ? '' : ' A result that is new for the world is one you can bring to those who keep the record.'}` : 'When a keeper has seen that somebody else gets the same, your name stands on it, here and in the game.');
 // where an answer goes, for somebody who reads it on GitHub
 const TO_ = { asker: 'Somebody asked for it in public, at the place it comes from, and answers are welcome there: you can bring yours there yourself, in your own words. The game never writes there.', folder: 'Into the open folder of this repository, with the place it comes from named. Nobody there has asked for it, so please write to nobody.' };
 const month = (s) => { const [y, m] = s.split('-'); return m ? `${MONTHS[m - 1]} ${y}` : y; };
 function result(j) {
+  if (j.here) return j.here; // work that is never over says itself what one does here
   if (j.where) return `**Here, with a pull request.** Make your own copy (Fork), change it, send it: [how](https://github.com/${REPO}/blob/main/CONTRIBUTING.md) (CONTRIBUTING.md). You need not ask first. Write \`smm:${j.ref}\` into its text, then the game knows that it belongs here.`;
   if (j.judge === 'official') return '**Here.** Do it on the site of that project, as their rules say. Then write a comment in one sentence: what you did, and the page where one can see it.'; if (j.folder) return `**Here.** Write a comment with what came out and how somebody else can do the same again. The whole card with its small steps: [${j.folder}](https://github.com/${REPO}/tree/main/${j.folder}).`;
   return `**Here.** Write a comment with your answer and everything that somebody else needs to do the same again: the program, the numbers, the steps.${/^job\//.test(j.ref) ? ` Longer than a comment? A pull request with a file in \`answers/${j.ref.slice(4)}/\` ([how](https://github.com/${REPO}/blob/main/answers/README.md)).` : ''}${j.how ? ` The form of an answer: ${md(j.how)}` : ''}`;
@@ -71,6 +72,6 @@ async function run(env, o = {}) {
     if (!r.ok) return stop(`${a.do} ${a.ref}`, r); wrote++; log(`${a.do} ${a.ref} ${a.n ? '#' + a.n : '#' + (await r.json()).number}`);
   } return { code: 0, done: wrote };
 }
-const list = () => new Jobs({ known: FILES.known, jobs: FILES.jobs, TASKS: require('./tasks.js').TASKS, problems: require('path').join(__dirname, '..', '..', 'problems') }).all();
+const list = () => new Jobs({ known: FILES.known, jobs: FILES.jobs, TASKS: require('./tasks.js').TASKS, doors: doors(), problems: require('path').join(__dirname, '..', '..', 'problems') }).all();
 module.exports = { plan, body, run, stateOf, LIMITS };
 if (require.main === module) { if (process.argv.includes('--list')) for (const j of list()) console.log(`${j.ref}  ${j.state}  ${j.hard}  ${j.title}`); else run(process.env, { jobs: list() }).then((r) => { process.exitCode = r.code; }, (e) => { console.log('stopped:', e.message); process.exitCode = 1; }); }

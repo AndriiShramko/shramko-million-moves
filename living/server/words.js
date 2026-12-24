@@ -11,7 +11,7 @@ const clean = (s, n) => String(s).split(/(\{[a-z]+\})/).map((p) => (/^\{[a-z]+\}
 
 // What the page puts into the mouth of a person never comes from a player: the sentences that are copied to an AI, and the names that stand inside them
 // (a character, a place, a thing, a task of the game). They are the words of the repository, or English. test/run.js walks through the page and looks for one that is missing here
-const OURS = (k) => /^(?:c_.*|ctext|e_ctext|e_play|e_have_line|lang_add|oops|oopsSay|chest|task:[^:]+:title)$/.test(k) || (k.startsWith('npc:') && !/[.!?…]["”]?$/.test(k));
+const OURS = (k) => /^(?:c_.*|ctext|e_ctext|e_play|e_have_line|lang_add|oops|oopsSay|chest|(?:task|door):[^:]+:title)$/.test(k) || (k.startsWith('npc:') && !/[.!?…]["”]?$/.test(k));
 // an address or something like a key; nasty() (problems.js) sees the rest: commands, markup, words to an AI, words that hurt, asking for passwords
 const PLACE = /https?:|www\.|[\p{L}\d-]{2,}\.[a-z]{2,}(?![\p{L}])|[\p{L}\d]@[\p{L}\d]/iu, KEY = /(?=[a-z_-]*\d)[a-z\d_-]{16,}/i;
 // why a word of a player can not stand on the page, or ''

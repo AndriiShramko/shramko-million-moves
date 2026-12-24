@@ -1,6 +1,6 @@
 // One list of everything that somebody can take and do here, whoever wrote it down: faults of the game (known.json), wishes and problems of the
 // world that a keeper took into the list (jobs.json), the troubles of the characters (tasks.js), and problems of people whose card lies in
-// the open repository (problems/). Everything has ONE number in the game and on GitHub, for example known/two-equal-news. The game (works.js) and
+// the open repository (problems/), and work that is never over (standing.js). Everything has ONE number in the game and on GitHub, for example known/two-equal-news. The game (works.js) and
 // the robot that writes the issues (issues.js) read the same view from here, so what stands in the one stands in the other.
 // Nothing in here was written by a stranger just now: every file comes through a keeper. It is still cleaned like the words of anybody.
 'use strict';
@@ -49,7 +49,7 @@ function readJobs(file) {
 
 // ---------- one view of all of them ----------
 const cut = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + ' …' : s; }, dot = (s) => (/[.!?…]$/.test(s) ? s : s + '.'), links = (s) => [...String(s || '').matchAll(/https:\/\/[^\s<>()"',;]+/g)].map((m) => m[0].replace(/[.:]+$/, '')).filter(fine).slice(0, 3);
-const JUDGE = { keeper: 'A keeper of the game looks at it and tries it.', second: 'A second person does the same again and gets the same.', official: 'The people of that project say so themselves.', document: 'A document says so: an old map, a list, a page of a book. The answer names it, and a second person finds the same there.', count: 'A program does the same count or check again and gets the same.', read: 'A program measures it first, then a person of the game reads it.', asker: 'The person who has this trouble tries it and says that it helps.' };
+const JUDGE = { keeper: 'A keeper of the game looks at it and tries it.', second: 'A second person does the same again and gets the same.', official: 'The people of that project say so themselves.', looks: 'Two players who do not live with the finder open the page and say whether it is good.', document: 'A document says so: an old map, a list, a page of a book. The answer names it, and a second person finds the same there.', count: 'A program does the same count or check again and gets the same.', read: 'A program measures it first, then a person of the game reads it.', asker: 'The person who has this trouble tries it and says that it helps.' };
 const MINUTES = (s) => { s = String(s || ''); const w = { half: 30, quarter: 15 }, m = /(half|quarter)/.exec(s); if (m) return w[m[1]]; if (/evening/.test(s)) return 180; if (/few hours/.test(s)) return 180; return /hour/.test(s) ? 60 : 0; };
 const end = (e) => ({ state: e.state, when: e.when, by: e.by, player: e.player, pr: e.pr, why: e.why, issue: e.issue, size: e.size });
 function ofKnown(e) {
@@ -69,13 +69,13 @@ function ofCard(dir, name) {
 }
 
 class Jobs {
-  // o: known the file known.json or () => its entries, jobs the file jobs.json, TASKS, problems the folder problems/, alive(id) false: this problem of a person is over or hidden in the game
+  // o: known the file known.json or () => its entries, jobs the file jobs.json, TASKS, doors the entries of standing.js, problems the folder problems/, alive(id) false: this problem of a person is over or hidden in the game
   constructor(o = {}) { this.o = o; this.read(); }
   read() {
     const o = this.o; this.own = o.jobs ? readJobs(o.jobs) : []; this.tasks = Object.entries(o.TASKS || {}).filter(([, T]) => !T.quiet).map(([id, T]) => ofTask(id, T)); this.cards = [];
     if (o.problems) try { this.cards = fs.readdirSync(o.problems, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => ofCard(o.problems, d.name)).filter(Boolean); } catch (e) { /* no folder yet */ } if (typeof o.known === 'string') { const l = readKnown(o.known); this.faults = () => l; } else this.faults = o.known || (() => []);
   }
-  all() { return [...this.faults().map(ofKnown), ...this.own.map(ofJob), ...this.cards, ...this.tasks]; }
+  all() { return [...this.faults().map(ofKnown), ...this.own.map(ofJob), ...(this.o.doors || []), ...this.cards, ...this.tasks]; }
   get(ref) { ref = String(ref || ''); return REF.test(ref) ? this.all().find((j) => j.ref === ref) || null : null; }
   // what somebody means who names only the second half of the number, or forgot the stroke
   find(s) { s = String(s || '').trim().toLowerCase().replace(/^\/+|\/+$/g, ''); const l = this.all(); return l.find((j) => j.ref === s) || (l.filter((j) => j.ref.split('/')[1] === s).length === 1 ? l.find((j) => j.ref.split('/')[1] === s) : null); }
