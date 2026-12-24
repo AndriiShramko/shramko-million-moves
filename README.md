@@ -63,7 +63,7 @@ There are no points for the number of things you make. You are known for what ot
 - **Helper**: you built with others or translated the game.
 - **Hunter**: you found treasures and hid yours well.
 - **Trader**: people paid in your world.
-- **Thinker**: your answers to real problems were checked.
+- **Thinker**: your answers to real problems were checked, or others solved one that you brought.
 - **Author**: your things are in the open code of the game.
 
 How it is counted: [living/server/fame.js](living/server/fame.js). The table: https://moves.flyreelstudio.eu/api/world/fame

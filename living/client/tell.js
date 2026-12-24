@@ -67,7 +67,7 @@
     join(o) { q = o; o.COVER.push('oops'); hello(); for (const id of ['panel', 'news', 'worlds']) { foot(id); const box = document.getElementById(id); if (box) new MutationObserver(() => foot(id)).observe(box, { childList: true }); } if (why === 'picture' && !lost) calm(''); },
     // "Report" on the card of a thing: one tap more says what is wrong with it
     report(e, id) {
-      const S = q.S, box = el('span', 'why', S.repWhat); e.replaceWith(box); for (const [k, t] of [['rude', S.repRude], ['broken', S.repBroken], ['way', S.repWay]]) { const b = el('button', 'link', t); b.type = 'button'; b.onclick = async () => { for (const x of box.querySelectorAll('button')) x.disabled = true; try { await q.app.post('report', { id, why: k }); box.textContent = S.reported; } catch (err) { if (err.status < 500) box.textContent = err.message; else for (const x of box.querySelectorAll('button')) x.disabled = false; } }; box.append(' ', b); }
+      const S = q.S, box = el('span', 'why', S.repWhat); e.replaceWith(box); for (const [k, t] of [['rude', S.repRude], ['broken', S.repBroken], ['way', S.repWay]]) { const b = el('button', 'link', t); b.type = 'button'; b.onclick = async () => { for (const x of box.querySelectorAll('button')) x.disabled = true; try { await q.app.post('report', Object.assign({ why: k }, /^r\d+$/.test(String(id)) ? { problem: id } : { id })); box.textContent = S.reported; } catch (err) { if (err.status < 500) box.textContent = err.message; else for (const x of box.querySelectorAll('button')) x.disabled = false; } }; box.append(' ', b); }
     },
   };
 })();

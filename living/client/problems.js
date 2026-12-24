@@ -1,0 +1,84 @@
+// Problems that people have brought from their life, work or science. Two halves: cards(S) says what stands on the card of a problem and in
+// the list "Who needs help" (facts go in, words come out, no page in here, so that the checks can read it), and page(o) puts it on the
+// screen with the same card, the same line at the top and the same buttons that quiet.js has for the problems of the game's own characters.
+// Everything here was written by other players: it goes to the page as text, never as markup.
+(function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.PROBLEMS = make(); })(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  const SHOW = 4, NEW = 2, GAME = 3;
+
+  // S: the words of the page (S.say(key, values))
+  function cards(S) {
+    const say = (k, v) => S.say(k, v), line = (k, v, act) => ({ t: say(k, v), act }), some = (l, all) => { const n = (all || l.length) - Math.min(l.length, 6), names = l.slice(0, 6).map((x) => x.name).join(', '); return n > 0 ? say('e_and', { names, n }) : names; };
+    const hub = (u) => /^https:\/\/github\.com\//.test(u || ''), link = (l) => ({ t: say('pLink'), href: l.url, a: l.host }), step = (x) => (x.n === 0 ? say('pFirst') : x.what), brought = (o) => (o.mine ? say('pByMe') : o.finder ? say('pBy', { name: o.finder.name }) : say('pByGone'));
+    const mark = (x) => (x.mark === 'checked' ? say('pChecked') : x.mark === 'wrong' ? say('pWrong') : x.mark === 'known' ? say('pKnownYes') : x.kind === 'failed' ? say('pFailed') : x.kind === 'half' ? say('pHalf') : say('pUnchecked'));
+    const live = (o) => ['new', 'open', 'sleeping'].includes(o.state), what = (o) => ({ what: o.title, id: o.id });
+
+    // the one thing that a person can do here now, with its minutes. me: the id of the player, held: the step they have taken
+    function now(o, me, held) {
+      if (!live(o)) return ''; if (held) return say('pYours', { what: held.step === 0 ? say('pFirst') : held.what }); if (o.mine) return say('pMine');
+      const x = (o.results || []).find((r) => !r.checks.length && r.kind !== 'failed' && !(me && r.who && r.who.id === me)); if (x) return say('pNowCheck'); const f = (o.steps || []).find((s) => !s.done && !s.taken); return f ? say('pNow', { n: f.min || 10, what: step(f) }) : say('pBusy');
+    }
+    // o: what /api/world/problem?id=r12 says; s: { chat: an AI is connected, me: the id of the player, pick: what they have taken }
+    function card(o, s) {
+      s = s || {}; if (o.state === 'hidden' || o.state === 'gone') return { kind: 'problem', title: say('pRests'), who: '', text: [say('pHidden')], more: [], lines: [], buttons: [], links: [] };
+      const held = s.pick && s.pick.problem && s.pick.task === o.id && s.pick.step !== undefined ? s.pick : null, text = [], more = [], l = [], buttons = [], links = [], names = o.helpers || [], over = o.state === 'solved' || o.state === 'known', can = live(o) && !o.mine;
+      if (o.state === 'solved') { const e = o.end || {}; text.push(e.who ? say('pEnd', { name: e.who.name }) : say('pEndGone')); if (e.text) text.push(e.text); if (e.link) text.push(link(e.link)); } else if (o.state === 'known') { text.push(say('pKnown')); if (o.link) text.push(link(o.link)); } else if (o.state === 'new') text.push(o.looks ? say('pOneLooked') : say('pNoLook')); else if (o.state === 'back') text.push(o.why ? say('pBack', { text: o.why }) : say('pBackMe')); else if (o.state === 'closed') text.push(say('pClosed', { text: o.why || '' })); else if (o.state === 'sleeping') text.push(say('pSleep'));
+      text.push(o.wrong, say('pSolvedWhen', { what: o.solved })); if (o.working) text.push(say('pOn', { n: o.working })); if (names.length) text.push(say(over ? 'pDid' : 'pHelpers', { names: some(names) })); else if (can) text.push(say('pNobody')); if (!o.place && live(o)) text.push(say('pNoBoard'));
+      // under "More about it": the steps, what came out with the names of those who sent and tried it, what was known, who may say that it is solved
+      for (const x of o.steps || []) more.push(x.done ? say('pStepDone', { n: x.n, what: step(x) }) : x.taken ? (x.taken.name ? say('pStepTaken', { n: x.n, what: step(x), name: x.taken.name }) : say('pStep', { n: x.n, what: step(x) })) : say('pStep', { n: x.n, what: step(x) }));
+      for (const x of (o.results || []).slice(-12)) { const ok = x.checks.filter((c) => c.same && c.who).map((c) => c.who); more.push(say(x.who ? 'pRes' : 'pResGone', { name: x.who ? x.who.name : '', text: x.text, mark: mark(x) }) + (ok.length ? ' ' + say('pResBy', { names: some(ok) }) : '')); for (const e of (x.links || []).slice(0, 3)) more.push(link(e)); if (hub(x.git)) more.push({ t: say('pLink'), href: x.git, a: 'github.com' }); }
+      if (o.known) more.push(say('pKnew', { text: o.known })); for (const e of o.links || []) more.push(link(e)); if (JUDGE[o.by]) more.push(say(JUDGE[o.by])); if (hub(o.git)) more.push({ t: say('pLink'), href: o.git, a: 'github.com' });
+      if (held) { l.push(line('c_p_go', what(o), { problem: o.id })); links.push({ id: 'leave', t: say('tLeave') }); } else if (o.mine) l.push(line('c_p_mine', what(o), { problem: o.id })); else if (can && s.chat) { buttons.push({ id: 'take', t: say('tTake'), hot: 1 }); l.push(line('c_p_help', what(o), { problem: o.id })); if (o.state === 'new' && !o.looked) l.push(line('c_p_look', what(o), { problem: o.id })); } else if (can) buttons.push({ id: 'takeConnect', t: say('tTakeConnect'), hot: 1 });
+      if (o.place) buttons.push({ id: 'board', t: say('pBoard') }); for (const x of (o.results || []).filter((e) => e.thing).slice(-2)) links.push({ id: 'thing:' + x.n, t: say('pThing', { what: x.thing.name }) }); links.push({ id: 'link', t: say('pShare') }); if (s.chat && !o.mine) links.push({ id: 'report', t: say('report') });
+      return { kind: 'problem', over: over ? 1 : 0, title: o.title, who: say('pWhose', { who: o.who }) + ' ' + brought(o), fact: now(o, s.me, held), text, quote: o.own ? [o.mine || !o.finder ? say('pOwnWords') : say('pOwn', { name: o.finder.name }), o.own] : null, more, lines: l, buttons, links, or: can && s.chat && !held ? say('tOr') : '' };
+    }
+    // one row of the list: whose trouble, what one can do in ten minutes, who already helps
+    function row(o) {
+      const dim = [brought(o), o.helpers && o.helpers.length ? say(o.state === 'solved' ? 'pDid' : 'pHelpers', { names: some(o.helpers, o.helped) }) : '', o.working ? say('pOn', { n: o.working }) : ''].filter(Boolean).join(' ');
+      const p = o.state === 'solved' ? '' : o.state === 'new' && !o.mine ? say('pNoLook') : o.wait && !o.mine ? say('pNowCheck') : o.step ? say('pNow', { n: o.step.min || 10, what: step(o.step) }) : live(o) ? say('pBusy') : ''; return { id: o.id, title: o.title, who: say('pWhose', { who: o.who }), text: p, dim, b: say(live(o) && !o.mine ? 'pOpen' : 'pSee') };
+    }
+    // the card after "I take it", and the line at the top as long as the step is mine
+    const taken = (o) => ({ kind: 'taken', title: say('tookHead'), who: '', text: [say('tookText') + ' ' + say('pTill')], lines: [line('c_go', {}, { problem: o.id })], buttons: [], links: [{ id: 'leave', t: say('tLeave') }] }), chip = (p) => (p.step === undefined ? say('pCame', { what: p.title }) : say('pTook', { what: p.step === 0 ? say('pFirst') : p.what }));
+    // does a problem fit the words somebody typed into the search
+    const fits = (o, find) => !find || find.toLowerCase().split(/\s+/).every((w) => [o.title, o.who, o.finder && o.finder.name, o.step && o.step.what, o.id].filter(Boolean).join(' ').toLowerCase().includes(w));
+    return { card, row, taken, chip, fits, now };
+  }
+  const JUDGE = { count: 'pJudgeCount', asker: 'pJudgeAsker', repeat: 'pJudgeRepeat', official: 'pJudgeOfficial' };
+
+  // o: { S, app, open(card, ctx), close(), wish(text, task), hint(text, ms), here(): is an AI connected, tasks(): the problems of the game's own characters, task(t): their card, facts(t): what stands on it }
+  function page(o) {
+    const { S, app } = o, C = cards(S), $ = (id) => document.getElementById(id), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }, me = () => (app.me && !app.me.guest ? app.me : null);
+    const get = (id) => app.get('problem?id=' + encodeURIComponent(id)), life = () => ({ chat: o.here(), me: (me() || {}).id, pick: (app.me && app.me.pick) || null });
+    let turnN = 0; async function open(id, a) { const n = ++turnN; let c; try { c = await get(id); } catch (e) { return null; } if (n !== turnN) return c; o.open(C.card(c, life()), { prob: c, a }); return c; }
+    // the board with its tower: the taller it is, the further away the eye stands
+    const show = (c) => { const k = Math.min(12, (c.steps || []).length), tall = innerWidth < innerHeight; if (c.place) app.look(c.place.x + .5, c.place.z + (tall ? 3 : 2) - k * .55, (tall ? 28 : 23) + k * 1.4, c.place.lv); };
+    // the buttons of the card; true: it was one of ours
+    async function act(id, e, x) {
+      const c = x.prob, url = `${location.origin}/world/?problem=${c.id}`; if (id === 'board') { const at = c.place; if (innerWidth < 721) o.close(); if (at) show(c); } else if (id.startsWith('thing:')) { const r = c.results.find((q) => 'thing:' + q.n === id), t = r && r.thing; if (innerWidth < 721) o.close(); if (t) app.look(t.x + .5, t.z + 3, innerWidth < innerHeight ? 30 : 24, t.lv); } else if (id === 'link') app.copy(url, e, S.pShare); else if (id === 'report') window.TELL.report(e, c.id); else if (id === 'takeConnect') o.wish(S.say('c_p_came', { what: c.title, id: c.id }), c.id); else if (id === 'take' || id === 'leave') await choose(id, c, e);
+    }
+    async function choose(id, c, e) { if (e) e.disabled = true; let r; try { r = await app.post('pick', id === 'take' ? { problem: c.id } : { leave: 1 }); } catch (err) { if (e && err.status < 500) e.textContent = err.message; else if (e) e.disabled = false; return; } if (id === 'leave') { o.close(); return app.mine(); } await app.mine(); o.open(r && r.pick && r.pick.step === undefined && r.note ? Object.assign(C.taken(c), { text: [r.note] }) : C.taken(c), { prob: c }); return 0; }
+    // the line at the top: my step. It went away: a result was sent, or it was put aside, and the board says which
+    function turn(p, box) { const t = el('button', 'what', C.chip(p)); t.type = 'button'; t.onclick = () => open(p.task); box.className = ''; box.replaceChildren(t); box.hidden = false; }
+    async function ended(id) { let c; try { c = await get(id); } catch (e) { return; } const m = me(), sent = m && c.last && c.last.who && c.last.who.id === m.id && c.last.k === 'result'; o.hint(sent ? S.pSent : S.tAside, 8000); if (o.card() && o.card().ctx.prob && o.card().ctx.prob.id === id && sent) open(id); }
+
+    // ---------- the list "Who needs help" in the window of the worlds: problems of people and the problems the game's own characters ask about ----------
+    let kept = null, all = false; const load = async () => { try { kept = await app.get('problem'); } catch (e) { kept = kept || { list: [], solved: [] }; } return kept; };
+    function row(box, r, f, cls) { const d = el('div', 'w' + (cls ? ' ' + cls : '')), t = el('div'); t.append(el('h3', '', r.title)); if (r.who) t.append(el('p', '', r.who)); if (r.text) t.append(el('p', 'now', r.text)); if (r.dim) t.append(el('p', 'dim', r.dim)); const b = el('button', '', r.b); b.type = 'button'; b.onclick = f; d.append(t, b); box.append(d); }
+    const head = (box, t) => box.append(el('h3', 'w-head', t));
+    // the sentence for somebody who knows a problem: with an AI it is copied, without one it goes along with the line that connects it
+    function know(box) { const p = el('p', 'know', S.pKnow), l = el('div', 'line'), t = el('span', '', S.say('c_p_new')), b = el('button', '', o.here() ? S.copy : S.ask); b.type = 'button'; b.onclick = () => (o.here() ? app.copy(S.say('c_p_new'), b) : o.wish(S.say('c_p_new'))); l.append(t, b); box.append(p, l); }
+    function draw(box, find) {
+      box.textContent = ''; const L = kept || { list: [], solved: [] }, own = L.list.filter((e) => C.fits(e, find)), open1 = own.filter((e) => e.state !== 'new' && e.state !== 'back' && e.state !== 'known'), fresh = own.filter((e) => e.state === 'new' || (e.mine && e.state === 'back')), games = o.tasks().filter((t) => { const f = !t.quiet && o.facts(t); return f && !f.over && C.fits({ title: f.title, who: f.who }, find); }), done = [...L.solved.filter((e) => C.fits(e, find)), ...own.filter((e) => e.state === 'known')], whole = all || !!find, go = (e) => () => open(e.id);
+      const cut = (l, n) => (whole ? l : l.slice(0, n)), a = cut(open1, SHOW), b = cut(fresh, NEW), g = cut(games, open1.length ? 2 : GAME), rest = open1.length - a.length + fresh.length - b.length + games.length - g.length + (whole ? 0 : done.length); if (find && !open1.length && !fresh.length && !games.length && !done.length) return;
+      head(box, S.pHelp); for (const e of a) row(box, C.row(e), go(e)); for (const t of g) { const f = o.facts(t); row(box, { title: f.title, who: f.who, text: f.fact, b: S.pOpen }, () => o.task(t)); } if (b.length) { head(box, S.pNew); for (const e of b) row(box, C.row(e), go(e), 'fresh'); } if (whole && done.length) { head(box, S.pSolvedHead); for (const e of done) row(box, C.row(e), go(e)); }
+      if (rest > 0) { const m = el('button', 'link', S.say('pAll', { n: rest })); m.type = 'button'; m.onclick = () => { all = true; draw(box, find); }; box.append(m); } if (!find) know(box);
+    }
+    // box: a place in the window that belongs to this list alone; it is filled at once with what is known and again when the answer comes
+    let drawn = 0; async function list(box, find) { const n = ++drawn; if (!find) all = false; if (kept) draw(box, find); await load(); if (n === drawn && box.isConnected) draw(box, find); }
+
+    // /world/?problem=r12 : the board and the card for anybody, also without an AI. A visitor who connects one afterwards came for this
+    async function came() { const m = /[?&]problem=(r\d{1,9})(?:&|$)/.exec(location.search); if (!m) return null; let c; try { c = await get(m[1]); } catch (e) { return null; } show(c); o.open(C.card(c, life()), { prob: c }); return c; }
+    return { open, act, turn, ended, list, came, C };
+  }
+  return { cards, page };
+});

@@ -330,6 +330,8 @@ Read one: GET ${base}/task/ID . Your person wants it: POST ${base}/task/ID, thei
     const [id, T] = met[0];
     return { id, met: true, say: `${T.who[0].toUpperCase() + T.who.slice(1)}, in ${T.world}, has a trouble: "${T.asks}" The character is invented, the problem is real: ${T.short}. ${T.judge === 'door' ? `It takes ${T.time}, and one must be able to ${T.need}. The people of a real project check it, not this game. Shall we try the first step together?` : `Shall we try?${T.quick ? ' A first answer takes about five minutes.' : ''}`}` };
   }
+  // the problems with sizes that they did well, each with the next size they have not: there is always a harder one
+  harder(p) { const my = this.mine[p.id] || {}; return Object.entries(this.answered(p)).filter(([id, d]) => d.more && !TASKS[id].quiet).map(([id, d]) => { const l = Object.keys(TASKS[id].sizes), open = l.filter((n) => n !== d.size && !((my[id + n] || 0) >= .9999)); return { id, title: TASKS[id].title, size: open.find((n) => l.indexOf(n) > l.indexOf(d.size)) || open[0] }; }).filter((e) => e.size); }
   // "another one, easier": the machine does it alone in a minute or two. null when they had all of these
   easier(p) { const t = this.tried[p.id] || [], done = this.answered(p), id = EASY.find((k) => !t.includes(k) && !has(done, k)); return id ? Object.assign({ id }, TASKS[id]) : null; }
 }

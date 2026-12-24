@@ -18,7 +18,7 @@
 // What is pushed out keeps its note without the code: the diary still tells that it happened.
 'use strict';
 const zlib = require('zlib');
-const MIN = 6e4, HOUR = 36e5, DAY = 864e5, KEEP = 30 * DAY, GAP = 5 * MIN, OWN = { n: 40, size: 1 << 20 }, LONG = { n: 400, size: 3 << 20 }, BIG = { n: 200, size: 2 << 20 }, EACH = { n: 100, size: 1 << 20 }, SPENT = { n: 400, size: 3 << 20 }, NOTES = 1000, NAMES = 160, MAIL = 600, TIES = 1500, mail = (e) => e.why === 'letter' || e.why === 'paid' || e.why === 'noted' || e.why === 'dug';
+const MIN = 6e4, HOUR = 36e5, DAY = 864e5, KEEP = 30 * DAY, GAP = 5 * MIN, OWN = { n: 40, size: 1 << 20 }, LONG = { n: 400, size: 3 << 20 }, BIG = { n: 200, size: 2 << 20 }, EACH = { n: 100, size: 1 << 20 }, SPENT = { n: 400, size: 3 << 20 }, NOTES = 1000, NAMES = 160, MAIL = 600, TIES = 1500, mail = (e) => e.why === 'letter' || e.why === 'paid' || e.why === 'noted' || e.why === 'dug' || e.why === 'problem';
 const soft = (w) => w === 'trimmed' || w === 'painted', fresh = (w) => w === 'made' || w === 'back';
 
 // Names that look the same are the same: letters of other alphabets, spaces, signs, case, wide and ornamental letters

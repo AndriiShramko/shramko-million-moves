@@ -10,7 +10,7 @@ class Browser {
   ask(u, b, h) {
     const head = Object.assign({ 'user-agent': this.ua }, b === undefined ? {} : { origin: this.base }, this.cookie || this.was ? { cookie: [this.cookie && 'mm=' + this.cookie, this.was && 'mm-was=' + this.was].filter(Boolean).join('; ') } : {}, h); for (const k of Object.keys(head)) if (head[k] === null) delete head[k];
     return new Promise((ok, no) => {
-      const r = http.request({ host: '127.0.0.1', port: this.port, path: u, method: b === undefined ? 'GET' : 'POST', headers: head }, (res) => { const l = []; res.on('data', (d) => l.push(d)); res.on('end', () => { const t = Buffer.concat(l).toString('utf8'); let j = null; try { j = JSON.parse(t); } catch (e) { void e; } const sets = res.headers['set-cookie'] || [], set = String(sets[0] || ''); for (const c of sets) { const m = /^mm(-was)?=([^;]*)/.exec(c); if (m) this[m[1] ? 'was' : 'cookie'] = m[2]; } ok({ s: res.statusCode, t, j, set }); }); });
+      const r = http.request({ host: '127.0.0.1', localAddress: this.from, port: this.port, path: u, method: b === undefined ? 'GET' : 'POST', headers: head }, (res) => { const l = []; res.on('data', (d) => l.push(d)); res.on('end', () => { const t = Buffer.concat(l).toString('utf8'); let j = null; try { j = JSON.parse(t); } catch (e) { void e; } const sets = res.headers['set-cookie'] || [], set = String(sets[0] || ''); for (const c of sets) { const m = /^mm(-was)?=([^;]*)/.exec(c); if (m) this[m[1] ? 'was' : 'cookie'] = m[2]; } ok({ s: res.statusCode, t, j, set }); }); });
       r.on('error', no); r.end(b === undefined ? undefined : typeof b === 'string' ? b : JSON.stringify(b));
     });
   }

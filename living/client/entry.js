@@ -3,7 +3,7 @@
 // page (h) and asks: enter() at the start, open() for the button of the chat, tick() after every answer about the own player.
 (function () {
   'use strict';
-  const HOUR = 36e5, BESIDE = ['unfriend', 'friend', 'shut', 'open', 'leave', 'come', 'notes', 'home', 'hide', 'wore'], API = '/api/world/entry/', $ = (id) => document.getElementById(id);
+  const HOUR = 36e5, BESIDE = ['unfriend', 'friend', 'shut', 'open', 'leave', 'come', 'notes', 'home', 'hide', 'wore', 'probs', 'probsback'], API = '/api/world/entry/', $ = (id) => document.getElementById(id);
   const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* a private window: the page works without it */ } return ''; };
   // every step goes by POST; {s: status, ...answer}
   const go = async (word, b) => { try { const r = await fetch(API + word, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b || {}) }), j = await r.json().catch(() => ({})); return Object.assign({ error: r.ok ? undefined : 'net' }, j, { s: r.status }); } catch (e) { return { error: 'net', s: 0 }; } };
@@ -15,7 +15,7 @@
     // What the person chose on a card before their chat was there, {say, task, at}: for ten minutes every line that they copy carries it,
     // and a task is taken on the server too, so that the chat hears of it even when only the bare line was sent
     const wish = () => (want && Date.now() - want.at < 6e5 ? want : null), carries = (t) => (wish() && want.say ? `${t} ${want.say}` : t);
-    async function carry() { const w = wish(), task = w && w.task; if (!task) return; w.task = ''; try { await h.post('pick', { task }); if (me()) await h.mine(); } catch (e) { w.task = task; } }
+    async function carry() { const w = wish(), task = w && w.task; if (!task) return; w.task = ''; try { await h.post('pick', /^r\d+$/.test(task) ? { problem: task } : { task }); if (me()) await h.mine(); } catch (e) { w.task = task; } }
     // Was this person away? Only when this browser has not shown the game for an hour. Loading the page anew is no absence
     let last = Number(store('mm-last')) || 0, away = false; const here = () => { const t = Date.now(); if (document.hidden) return; if (Math.abs(t - last) > HOUR) away = true; if (Math.abs(t - last) > 6e4) store('mm-last', String(last = t)); };
     // said once: either the line over the buttons says it, together with the way on, or the small box does
@@ -149,7 +149,7 @@
     function fates(q) {
       const rest = Object.assign({}, q), thing = ['back', 'gone', 'same', 'left'], told = new Set(), nm = (x) => x.name || x, has = (k, n) => { const l = rest[k] || [], i = l.findIndex((x) => nm(x) === n); if (i < 0) return !thing.includes(k) && told.has(k + n); told.add(k + n); rest[k] = l.filter((x, j) => j !== i); if (!rest[k].length && !thing.includes(k)) delete rest[k]; return true; }, one = (k, n, w, o) => (has(k, n) ? say('e_f_' + w, o) : '');
       const old = (x) => (has('back', x.name) ? (has('gone', x.to || x.name), say('e_f_again', { name: x.name })) : one('same', x.name, 'same')), kept = (x) => { const e = rest.left.find((y) => y.name === (x.to || x.name) || y.name === x.name); return e ? one('left', e.name, e.lost || e.why ? 'lost' : 'left') : ''; }, chest = () => { const a = [one('home', (q.home || [])[0], 'home') || one('hide', (q.hide || [])[0], 'hide'), rest.found ? say('e_w_found', { names: rest.found.map((x) => `${x.name}, +${x.coins}`).join('; ') }) : ''].filter(Boolean); delete rest.found; return a.join(' '); };
-      const F = { made: (x) => one('gone', x.name, 'gone') || kept(x), back: (x) => one('gone', x.name, 'gone') || kept(x), removed: (x) => one('back', x.name, 'back') || kept(x), changed: (x) => old(x) || one('gone', x.to || x.name, 'gone') || kept(x), painted: (x) => one('same', x.name, 'same') || kept(x), name: () => { const n = rest.name; rest.name = undefined; return n ? say('e_f_again', { name: n }) : ''; }, friend: (x) => one('unfriend', x.name, 'unfriend'), unfriend: (x) => one('friend', x.name, 'friend'), shut: (x) => one('open', x.name, 'open'), open: (x) => one('shut', x.name, 'shut'), letter: (x) => one('letters', x.name, 'letter'), noted: (x) => one('notes', x.name, 'noted'), paid: (x) => { has('paid', x.name); return S.e_f_paid; }, grown: () => { delete rest.grown; return S.e_f_paid; }, wore: () => { const w = rest.wore; delete rest.wore; return w ? S.e_f_wore : ''; }, hid: chest, dug: () => { const g = (rest.dug || [])[0], t = chest(); delete rest.dug; return [t, g ? dug(g, 'e_w_') : ''].filter(Boolean).join(' '); } };
+      const F = { made: (x) => one('gone', x.name, 'gone') || kept(x), back: (x) => one('gone', x.name, 'gone') || kept(x), removed: (x) => one('back', x.name, 'back') || kept(x), changed: (x) => old(x) || one('gone', x.to || x.name, 'gone') || kept(x), painted: (x) => one('same', x.name, 'same') || kept(x), name: () => { const n = rest.name; rest.name = undefined; return n ? say('e_f_again', { name: n }) : ''; }, friend: (x) => one('unfriend', x.name, 'unfriend'), unfriend: (x) => one('friend', x.name, 'friend'), shut: (x) => one('open', x.name, 'open'), open: (x) => one('shut', x.name, 'shut'), letter: (x) => one('letters', x.name, 'letter'), noted: (x) => one('notes', x.name, 'noted'), paid: (x) => { has('paid', x.name); return S.e_f_paid; }, grown: () => { delete rest.grown; return S.e_f_paid; }, pnew: (x) => one('probs', x.name, 'noted'), pwork: (x) => one('probs', x.name, 'noted'), wore: () => { const w = rest.wore; delete rest.wore; return w ? S.e_f_wore : ''; }, hid: chest, dug: () => { const g = (rest.dug || [])[0], t = chest(); delete rest.dug; return [t, g ? dug(g, 'e_w_') : ''].filter(Boolean).join(' '); } };
       return { rest, of: (x) => (F[x.what] && !x.off ? F[x.what](x) : '') };
     }
     // the coins of a treasure that was dug out go off again, as far as they are there; an undo brings them back
@@ -222,6 +222,8 @@
     async function gone(dead) { if (dead && dead.back) { close(); const m = await be(''); if (m) { fell(dead); return hud(); } dead = null; } store('mm-home', null); state = ''; line = ''; hud(); await guest(); if (!dead) return; store('mm-dead', JSON.stringify({ at: dead.at, why: dead.why })); farewell(dead); }
     // it says so every time the page is opened, until the person has closed this window or is back
     function farewell(dead) { have(); view = 'dead'; const t = box.querySelector('h2'); t.textContent = S.e_dead; t.after(p(say(dead.why === 'idle' ? 'e_dead_idle' : 'e_dead_p', { when: when(dead.at, true) }), 'err'), p(S.e_dead_back)); }
-    return { enter, open, close, lost: gone, tick: hud, story, changed, when };
+    // a visitor who came through the link of a problem: the line for their AI carries it, whenever they take it
+    const came = (o) => { if (!me() && !want) want = Object.assign({ at: Infinity }, o); };
+    return { enter, open, came, close, lost: gone, tick: hud, story, changed, when };
   };
 })();
