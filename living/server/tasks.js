@@ -319,6 +319,8 @@ class Tasks {
   lift(k) { const b = this.best[k]; if (b) delete b.hide; return !!b; }
   // a keeper has refused it: it stays an answer like any other, and is nothing that the next one has to beat
   refuse(k, pid, score) { const b = this.best[k], l = this.over[k] || (this.over[k] = b && b.p !== pid ? { [b.p]: { s: b.score } } : {}), e = l[pid] || {}, less = has(TASKS, this.idOf(k)) && TASKS[this.idOf(k)].better === 'less', s = e.s !== undefined ? e.s : score; l[pid] = { no: s === undefined || (e.no !== undefined && (less ? e.no < s : e.no > s)) ? e.no : s }; }
+  // the coins of a record that had to wait for the keeper (hair, past): once for each size, like those that come at once
+  late300(pid, k) { const l = this.led[pid] = this.led[pid] || {}; if ((l[k] || 0) & 2) return 0; l[k] = (l[k] || 0) | 2; return 300; }
   idOf(k) { return Object.keys(TASKS).find((id) => k.startsWith(id) && has(TASKS[id].sizes || {}, k.slice(id.length))) || ''; }
   // what the answer means, said for the chat
   told(r) {
