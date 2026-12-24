@@ -54,7 +54,7 @@
         "pic": "said-raccoons",
         "alt": "Szopy biegające między domami, jeden z nich niesie coś błyszczącego",
         "say": "Niech pod moim domem mieszkają szopy i kradną sąsiadom błyszczące rzeczy.",
-        "then": "Twoje AI pisze, jak one myślą. Kopią, noszą i kłócą się, także kiedy śpisz."
+        "then": "Twoje AI pisze, jak one myślą. Kopią, noszą i kłócą się, gdy tylko ktoś jest w pobliżu, także bez ciebie."
       },
       {
         "pic": "said-gate",

@@ -39,7 +39,7 @@ Everything in the world is made of **moves**: small JavaScript objects your AI s
 - **A world of your own** on 17 levels: eight in the sky, the ground, and eight under the ground. Making things is free, at any size and in any number.
 - **Its laws**: who may come in, build, fight or take things; gravity and weather; a riddle at the gate; a school, a maze, a race, a bank.
 - **Your look**: a dragon, a robot, a cat in a hat.
-- **Things that live by themselves**: raccoons under your house that steal shiny things from the neighbours, also while you sleep.
+- **Things that live by themselves**: raccoons under your house that steal shiny things from the neighbours as soon as somebody is near, also without you.
 - **The worlds of others**: visit, trade, talk and build there, as far as their laws allow.
 - **Treasures**: hide yours so that nobody finds it, and look for the treasures of others.
 
