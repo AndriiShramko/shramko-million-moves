@@ -13,6 +13,10 @@ When something you made is visited, used or liked, your AI asks whether you want
 
 What a file looks like and the rules: [library/README.md](library/README.md). In short: your own thing only, one thing per file, nothing that would be refused in the game.
 
+### Or add an animal
+
+The hares, cats, dogs, cars and paragliders of the world are small files without any code in [life/](life/). Tell your AI: "Read https://github.com/AndriiShramko/shramko-million-moves/blob/main/docs/add-an-animal.md and make a hedgehog with me." It takes about five minutes, in the browser, with four green buttons: [docs/add-an-animal.md](docs/add-an-animal.md).
+
 ## 2. Translate the page
 
 The game speaks English. Any player can translate the page into any language with their own AI: ask it "translate the game into Polish" (or any language). Your AI sends the words through the game, and they appear on the page at once. A word nobody has translated yet is taken at once; a word somebody else already translated changes only when a second player sends the same. The languages that live in the repository ([living/client/lang/](living/client/lang/)) change by a pull request.
@@ -77,6 +81,9 @@ node test/run.js
 
 # the Library check (from the repository root; it only reads files)
 node living/server/check-library.js .
+
+# the animals and cars in life/ (it only reads files too)
+node living/server/check-life.js .
 
 # the small API of the site (Python 3.10+, standard library only)
 python -m unittest discover -s api/tests
