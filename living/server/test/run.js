@@ -12,6 +12,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await require('./page.js')(test);
   await require('./tell.js').pure(test);
   await require('./fly.js').pure(test);
+  await require('./problems.js').pure(test);
 
   await test('foreign code has no way out of the cage', () => {
     const secret = 'cage-secret'; process.env.MM_TEST = secret;
