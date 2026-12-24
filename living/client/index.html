@@ -9,10 +9,13 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="entry.css">
+<link rel="stylesheet" href="fly.css">
 </head>
 <body>
 <canvas id="c" aria-label="Million Moves"></canvas>
 <div id="labels" aria-hidden="true"></div>
+<div id="fly-names" aria-hidden="true"></div>
+<div id="fly-ui" hidden></div>
 
 <header id="top">
   <div id="brand"><b>Million Moves</b><button id="lang" type="button">EN</button><span id="here" role="status"></span></div>
@@ -40,6 +43,7 @@
     <button id="dig" class="big" type="button" hidden></button>
     <button id="ai" class="big hot" type="button"></button>
     <button id="wb" class="big" type="button"></button>
+    <button id="fly" class="big" type="button"></button>
     <button id="follow" type="button" hidden></button>
   </div>
 </div>
@@ -51,12 +55,16 @@
 <section id="worlds" hidden><button class="x" type="button" data-close="worlds" aria-label="Close">×</button><h2 id="w-h"></h2><p id="pop" class="dim"></p><input id="w-find" type="search" maxlength="40" autocomplete="off" spellcheck="false"><div id="w-in"></div></section>
 <section id="give" hidden><button class="x" type="button" data-close="give" aria-label="Close">×</button><div id="give-in"></div></section>
 <section id="langs" hidden><button class="x" type="button" data-close="langs" aria-label="Close">×</button><h2 id="langs-h"></h2><div id="langs-in"></div></section>
+<section id="hangar" role="dialog" aria-label="FPV" hidden><button class="x" type="button" aria-label="Close">×</button><div id="hangar-in"></div></section>
 <script src="tell.js"></script>
 <script src="three.min.js"></script>
 <script src="texts.js"></script>
 <script src="cards.js"></script>
 <script src="quiet.js"></script>
 <script src="entry.js"></script>
+<script src="solid.js"></script>
+<script src="radio.js"></script>
+<script src="fly.js"></script>
 <script src="words.js"></script>
 </body>
 </html>
