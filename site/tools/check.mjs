@@ -75,6 +75,8 @@ await each(['en', 'es', 'pl', 'ru'], async (lang) => {
     ok(`/${lang}/ has all sections`, sections === 'top,fly,said,start,problems,score,code,people', sections);
     ok(`/${lang}/ has the pictures of the world`, pics >= 3, String(pics));
     ok(`/${lang}/ opens the world`, worldLinks >= 2, String(worldLinks));
+    for (const w of [1101, 1281]) { await q.setViewport({ width: w, height: 700 }); const h = await q.evaluate(() => { const t = document.querySelector('.top'); return { h: Math.round(t.getBoundingClientRect().height), over: t.scrollWidth - t.clientWidth, links: [...document.querySelectorAll('.nav a')].filter((e) => e.offsetParent).length }; }); ok(`/${lang}/ the menu stands on one line at ${w}`, h.h < 74 && h.over <= 0 && h.links >= 6, JSON.stringify(h)); }
+    await q.setViewport({ width: 1200, height: 900 });
     if (LOCAL) ok(`/${lang}/ shows who waits for help and the news, as text`, await q.evaluate(() => { const [a, b] = ['open', 'news'].map((n) => document.querySelectorAll(`#${n}-rows li`)); return a.length === 2 && b.length === 1 && a[1].textContent.includes('<img src=x') && !document.querySelector('main ul img[src="x"]'); }));
     ok(`/${lang}/ speaks to an AI that reads it for somebody`, await q.$eval('#ai', (e) => getComputedStyle(e).display !== 'none' && e.innerText.length > 600 && !/\{site\}|`/.test(e.innerText)));
     await q.goto(`${BASE}/${lang}/fpv/`, { waitUntil: 'networkidle0' });
