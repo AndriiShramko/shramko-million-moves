@@ -1209,6 +1209,8 @@
  "e_w_probsback": "What was done for these problems will stand there again: {names}.",
  "e_r_probsback": "What was done for these problems stands there again: {names}.",
  "jHead": "The game itself: make it better",
+ "jShop": "The Open Workshop",
+ "jShopText": "These tasks stand there as boards. Walk up to one and tap it.",
  "jWorldHead": "Waits in the world outside",
  "jDoneHead": "In the game already, thanks to players",
  "jGame": {"one": "The game itself, about {n} minute.", "other": "The game itself, about {n} minutes."},

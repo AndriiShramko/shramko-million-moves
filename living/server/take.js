@@ -47,7 +47,7 @@ if (require.main === module) {
     const o = put(r, to); if (o.error) { console.log('NOT DONE. ' + o.error); process.exit(1); } console.log(`In ${branch}: ${o.files.join(', ')}. Nothing is committed.${flags(r).map((f) => '\nLOOK TWICE: ' + f).join('')}
 1. Read the whole diff: does it do what ${q(r.title, 100)} asks, and nothing else?
 2. Run the checks, then look at it in the game.
-3. In: commit with the name of the player in the text, then node living/server/accept.js ${r.ref} --player ${r.p} --code ${r.mark} --size 0
+3. In: commit with the name of the player in the text, then node living/server/accept.js ${r.ref} --player ${r.p} --code ${r.mark} --size 0 --inbox "${dir}"
 4. An answer to the player, who hears it within a minute: bash deploy/inbox.sh --answer ${r.n} in "one kind sentence" (or more, or no, with the reason)`);
   }
 }

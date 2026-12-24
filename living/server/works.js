@@ -17,7 +17,7 @@ class Works {
   // o: W() the world, jobs the list, dir the data folder, base the address, mark(p), limit, isKey(word), read(file) the text of a file of the game as it runs or null,
   // full(id) why this player can not take more, sign(p) their mark, tell (tell.js), made(p, by, move), last(id) when they took something else, hub what GitHub says about a task (hub.js)
   constructor(o) {
-    Object.assign(this, { now: Date.now, dir: '', base: '', mark: () => {}, limit: () => true, isKey: () => false, read: () => null, full: () => '', sign: () => '0000000000', tell: null, made: () => {}, boards: () => [], last: () => 0, hub: null, fame: null }, o); this.of = new Map(); this.sent = new Map(); this.sums = new Map(); this.wants = new Map(); this.kept = ''; this.top = 0;
+    Object.assign(this, { now: Date.now, dir: '', base: '', mark: () => {}, limit: () => true, isKey: () => false, read: () => null, full: () => '', sign: () => '0000000000', tell: null, made: () => {}, boards: () => [], last: () => 0, shop: () => undefined, hub: null, fame: null }, o); this.happy = new Set(); this.of = new Map(); this.sent = new Map(); this.sums = new Map(); this.wants = new Map(); this.kept = ''; this.top = 0;
     for (const p of this.W().players.values()) if (Array.isArray(p.jobs)) for (const h of p.jobs) this.index(p.id, h); if (this.dir) { for (const r of shelf.rows(this.file('changes.jsonl'))) this.learn(r); try { for (const [k, v] of JSON.parse(fs.readFileSync(this.file('job-wants.json'), 'utf8'))) this.wants.set(k, v); } catch (e) { /* the first start */ } } this.answers(); this.done();
   }
   file(n) { return path.join(this.dir, n); }
@@ -102,15 +102,17 @@ class Works {
   // for next (path.js): each thing once, the best first
   news(p) {
     const out = [], fresh = Object.entries(p.works || {}).filter(([, w]) => !w.told).map(([ref, w]) => [this.jobs.get(ref), w]).filter(([j]) => j);
-    if (fresh.length) { for (const [, w] of fresh) w.told = 1; const at = this.plaque(p); this.mark(p); out.push(`What your person worked on is IN THE GAME: ${fresh.map(([j]) => q(j.title)).join(', ')}. A keeper has checked it, and from now on everybody who plays has it. Tell them this first of all, as a feast: "Your change is in. Everybody in the world sees it from today." It counts for their Fame (Author).${at ? ` A sign with it stands in their world now, at ${at[0]},${at[1]}: offer to walk there and look.` : ''}`); }
+    if (fresh.length) { for (const [, w] of fresh) w.told = 1; const at = this.plaque(p); this.mark(p); this.happy.add(p.id); out.push(`What your person worked on is IN THE GAME: ${fresh.map(([j]) => q(j.title)).join(', ')}. A keeper has checked it, and from now on everybody who plays has it. Tell them this first of all, as a feast: "Your change is in. Everybody in the world sees it from today." It counts for their Fame (Author).${at ? ` A sign with their name and what they did stands in their world now, at ${at[0]},${at[1]} (its words are English, say what they mean): offer to walk there and look. They see it on their page, ${this.base}/world/ .` : ''}`); }
     for (const e of p.sent || []) { if (!e.do || e.told || out.length > 2) continue; e.told = 1; this.mark(p); const c = this.sent.get(e.n) || {}, it = q(c.title || e.ref); if (e.do === 'in' && own(p.works, e.ref)) continue; /* the better news was said just now */
       out.push(e.do === 'in' ? `A keeper of the game has read and tried what your person handed in for ${it} and said yes${e.why ? ': ' + q(e.why) : ''}. It comes to everybody with the next version of the game. Tell them so, warmly.` : e.do === 'more' ? `A keeper of the game has looked at what your person handed in for ${it}. One thing is still missing: ${q(e.why)}. That is good news, it is nearly there. Say what is missing in their words and offer to finish it now: GET job/${e.ref}, then send the whole change anew.` : `A keeper of the game has looked at what your person handed in for ${it} and did not take it in: ${q(e.why)}. Say it kindly and honestly, with the reason: the work was read by a person, and what they learned stays. Offer another task only if they ask.`); } return out;
   }
+  // the good news of news() were said in this very answer: nothing else goes in front of them (server.js, topped)
+  glad(p) { return this.happy.delete(p.id); }
   // the sign in their world: an ordinary thing of theirs that the game made. One for all of it; what they changed or took away stays as they want it
   plaque(p) {
     const W = this.W(), l = Object.keys(p.works || {}).map((r) => this.jobs.get(r)).filter(Boolean).sort((a, b) => (b.size || 0) - (a.size || 0) || String(b.when).localeCompare(String(a.when))), s = p.plaque, m = s && W.moves.get(s.m); if (!l.length) return null; if (m && hash(m.code) !== s.code) return null;
     const xz = s && m ? s.at : spot(W, p), code = sign(p.name, l.map((j) => j.title), xz), o = m ? { id: m.id, ord: m.ord, at: m.at, given: m.given, words: m.words, cut: m.cut, tints: m.tints, quiet: true, built: true } : { words: '' }; if (m) W.remove(m.id, true); const r = W.make(p, code, o); if (r.error) { console.log('sign', p.id, r.error); if (m) W.make(p, m.code, o); return null; }
-    p.plaque = { m: r.move.id, code: hash(r.move.code), at: xz }; if (!m) this.made(p, '', r.move); return [r.move.ox + xz[0], r.move.oz + xz[1]].map(Math.round);
+    p.plaque = { m: r.move.id, code: hash(r.move.code), at: xz }; if (!m) this.made(p, '', r.move); const h = W.home(p); return [h[0] + xz[0], h[1] + xz[1]].map(Math.round);
   }
 
   // ---------- for the robot that writes on GitHub (issues.js): numbers of the list, one word and a day, nobody's name ----------
@@ -125,8 +127,8 @@ class Works {
   card(id, p) { const j = this.jobs.find(id); if (!j) return null; const h = p && this.held(p.id, j.ref); return Object.assign(this.row(j, p), { what: j.what, game: j.game ? 1 : undefined, first: j.first, done: j.done, who: j.who, judge: j.judge, source: j.source, licence: j.licence, looked: j.looked, why: j.why, till: h ? h.at + HOLD : undefined }); }
   sorted() { const H = { easy: 0, middle: 1, hard: 2 }; return this.jobs.all().filter((j) => j.state === 'open').sort((a, b) => H[a.hard] - H[b.hard] || a.minutes - b.minutes); }
   finished() { return this.jobs.all().filter((j) => j.state === 'repaired').sort((a, b) => String(b.when).localeCompare(String(a.when))); }
-  // boards: what the boards of the workshop show, the first one first (workshop.js)
-  list(p) { return { list: this.sorted().slice(0, 200).map((j) => this.row(j, p)), done: this.finished().slice(0, 20).map((j) => this.row(j, p)), boards: this.boards() }; }
+  // boards: what the boards of the workshop show, the first one first (workshop.js); shop: where it stands, so that the page can lead there
+  list(p) { return { list: this.sorted().slice(0, 200).map((j) => this.row(j, p)), done: this.finished().slice(0, 20).map((j) => this.row(j, p)), boards: this.boards(), shop: this.shop() }; }
   mine(p) { const l = this.holds(p.id).map((e) => ({ ref: e.ref, title: e.j.title, said: e.j.said, till: e.at + HOLD })); return l.length ? l : null; }
   // who: the player, or the claim of a page whose chat has not come yet
   choose(who, p, id, leave) { if (leave) { if (p) this.drop(p, (this.jobs.find(id) || { ref: id }).ref); else this.unwant(who); return { ok: true }; } const r = p ? this.take(p, id, 1) : this.want(who, id); return r.error ? { error: r.error, code: 409 } : r.go ? { ok: true, go: r.go } : { ok: true, job: r.j.ref, till: r.till }; }
