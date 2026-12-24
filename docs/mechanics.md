@@ -194,7 +194,7 @@ Two kinds stand here. Troubles that players bring from their own life, work or s
 
 | You do | You get or pay | Why | In the code | Another way in your own world |
 |---|---|---|---|---|
-| Give a thing to the open code | Your name stays on it, and every player may use it. No coins | What is paid for is made for the pay | `path.js: your name stays on it` | Yes: tell people at your place to take a copy |
+| Give a thing to the open code | Your name stays on it, and every player may use it. No coins | What is paid for is made for the pay | `path.js: with your name on it` | Yes: tell people at your place to take a copy |
 | Take a thing out of it | Free, as often as you like | It was given to everybody | `library.js: class Library` | Yes: change it as you like |
 | Say "later" when you are asked to give | You are asked again after 7 days, then after 30, and 3 times in all; "never" is kept | A question is no pressure | `path.js: !(a.n && now - a.at < (a.n === 1 ? 7 : 30) * DAY)` `path.js: if (a.n && now - a.at < (a.n === 1 ? 7 : 30) * DAY) return null` `path.js: 0) >= 3` | No |
 

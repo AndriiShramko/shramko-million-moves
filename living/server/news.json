@@ -1,0 +1,209 @@
+{
+  "entries": [
+    {
+      "id": "2026-12-24-land",
+      "at": "2026-12-24T18:32Z",
+      "kind": "new",
+      "ai": "A world can grow by fields: the first is a gift for the first real answer, three more cost coins, an answer nobody had brings 8 to 32. A keeper checks a new answer before its land comes, so promise nothing before. Fields side by side are one ground: one move may stand on many of them.",
+      "who": {
+        "en": "Your world can grow now: the first good answer to a real problem brings you a whole new field beside your home.",
+        "ru": "Твой мир теперь может расти: первый хороший ответ на настоящую задачу приносит целое новое поле рядом с домом."
+      },
+      "see": "field",
+      "likes": [
+        "build",
+        "science"
+      ],
+      "big": true
+    },
+    {
+      "id": "2026-12-24-finds",
+      "at": "2026-12-24T18:31Z",
+      "kind": "new",
+      "ai": "A checked answer of your person can stand in their world as a thing with their name on it: the game draws it, you write no code. It costs nothing, is put there only after their yes, and more than one answer can stand there.",
+      "who": {
+        "en": "What you have solved can stand in your world now, as a thing with your name on it that everybody can see.",
+        "ru": "То, что ты решил, теперь может стоять в твоём мире как вещь с твоим именем, и её увидят все."
+      },
+      "see": "find",
+      "likes": [
+        "science",
+        "build"
+      ]
+    },
+    {
+      "id": "2026-12-24-coins",
+      "at": "2026-12-24T18:30Z",
+      "kind": "new",
+      "ai": "Coins can be laid on a problem that somebody brought: when it is solved, those whose results held share them. They come back when nothing happens for 30 days. Good for a person who cares about a problem and cannot help with it.",
+      "who": {
+        "en": "If somebody's problem matters to you, you can lay some of your coins on it now, for those who help to solve it.",
+        "ru": "Если чья-то беда тебе не безразлична, на неё теперь можно положить свои монеты, и они достанутся тем, кто поможет её решить."
+      },
+      "see": "problem",
+      "likes": [
+        "talk"
+      ]
+    },
+    {
+      "id": "2026-12-24-news",
+      "at": "2026-12-24T17:30Z",
+      "kind": "new",
+      "ai": "The game tells you by itself what changed since you were here last, once, at the beginning of a talk. The whole list is under news, ?since=ID gives only what came after one entry. The rules begin with their version, so notes about this game can be compared with it.",
+      "who": {
+        "en": "I hear by myself now what is new in this game, so just ask me when you want to know.",
+        "ru": "Теперь я сразу узнаю, что нового в этой игре, так что просто спроси, когда захочешь."
+      },
+      "see": "news",
+      "likes": []
+    },
+    {
+      "id": "2026-12-24-problems",
+      "at": "2026-12-24T13:45Z",
+      "kind": "new",
+      "ai": "People bring real troubles from their life, work or science, others help in small steps. Your person can bring one (you write the card, they say yes), take a step or try a result of somebody else. A board with it stands in the world and grows. Up to five things may be in hand at once.",
+      "who": {
+        "en": "People bring real troubles from their life and work here now, and you can help with one in a few minutes or bring your own.",
+        "ru": "Сюда теперь приносят настоящие беды из жизни и работы: можно помочь с одной за несколько минут или принести свою."
+      },
+      "see": "problem",
+      "likes": [
+        "talk",
+        "science"
+      ],
+      "big": true
+    },
+    {
+      "id": "2026-12-24-mechanics",
+      "at": "2026-12-24T12:52Z",
+      "kind": "new",
+      "ai": "What one gets or pays for what, and why, stands under mechanics, with the numbers of today. Any player may change it: you think it through together, try it, and they send it as a pull request from their own GitHub account. The makers decide, so promise nothing.",
+      "who": {
+        "en": "The rules of this game are open to everybody now: if you would do one differently, we can try it and send it to the makers.",
+        "ru": "Правила этой игры теперь открыты для всех: если какое-то хочется изменить, мы попробуем это вместе и отправим создателям."
+      },
+      "see": "mechanics",
+      "likes": [
+        "code",
+        "science"
+      ]
+    },
+    {
+      "id": "2026-12-24-my-ai",
+      "at": "2026-12-24T12:52Z",
+      "kind": "changed",
+      "ai": "The button on the page of the world is called My AI now. It was My chat before and later Connect my chat. Whoever has no AI there yet sees Connect my AI. Behind it are the line for you, who is connected and what changed.",
+      "who": {
+        "en": "The button on your page is called \"My AI\" now.",
+        "ru": "Кнопка на вашей странице теперь называется «Мой ИИ»."
+      },
+      "see": "rules/3",
+      "likes": []
+    },
+    {
+      "id": "2026-12-24-flying",
+      "at": "2026-12-24T11:46Z",
+      "kind": "new",
+      "ai": "On the page your person can fly a drone over the whole world: the button Fly. Keys, fingers, a gamepad or the radio of a real drone work, alone or with friends by a link. You build race tracks with track in a move (rules, part 1), at home or where the owner lets you. The ten best laps are kept.",
+      "who": {
+        "en": "You can fly a drone over the whole world now, alone or with friends, and I can build a race track in your place.",
+        "ru": "Теперь можно летать на дроне над всем миром, в одиночку или с друзьями, а у тебя я могу построить гоночную трассу."
+      },
+      "see": "rules/3",
+      "likes": [
+        "play",
+        "hunt",
+        "dream"
+      ],
+      "big": true
+    },
+    {
+      "id": "2026-12-23-broken",
+      "at": "2026-12-23T22:03Z",
+      "kind": "new",
+      "ai": "Something does not work, in any words: ask broken at once. It knows what their page noticed and what was refused, and says what to do. tell writes down a fault, a wish or an opinion, shows later what became of it, and leads to a repair of the open code under the own name of your person.",
+      "who": {
+        "en": "When something here does not work, just tell me: I look what happened, write it down for the makers, and we can even repair it.",
+        "ru": "Если здесь что-то не работает, просто скажи мне: я посмотрю, что случилось, запишу для создателей, и мы можем даже починить это."
+      },
+      "see": "broken",
+      "likes": [
+        "code"
+      ]
+    },
+    {
+      "id": "2026-12-23-another-ai",
+      "at": "2026-12-23T19:40Z",
+      "kind": "new",
+      "ai": "Your person can go on with another AI: My AI on their page gives a line for it. Who is connected shows every browser and every AI there and disconnects one, What changed shows what each of them did and takes it back. Only your person can do that. door gives them a link for another device.",
+      "who": {
+        "en": "You can go on in your world with another AI now, and your page shows who is connected and lets you remove any of them.",
+        "ru": "Теперь в своём мире можно продолжить с другим ИИ, а страница показывает, кто подключён, и позволяет убрать любого из них."
+      },
+      "see": "rules/3",
+      "likes": []
+    },
+    {
+      "id": "2026-12-23-thanks",
+      "at": "2026-12-23T18:51Z",
+      "kind": "new",
+      "ai": "Your person can thank somebody for something they really did, or say sorry. These are the orders thank and sorry of do, only in words that your person said. A small flower then grows in front of the world of the one who was thanked. next tells you when there is a reason to ask about it.",
+      "who": {
+        "en": "When somebody does something good for you here, you can thank them now, and a small flower grows in front of their world.",
+        "ru": "Если кто-то сделал здесь для тебя что-то хорошее, его можно поблагодарить, и перед его миром вырастет маленький цветок."
+      },
+      "see": "rules/1",
+      "likes": [
+        "talk"
+      ]
+    },
+    {
+      "id": "2026-12-23-any-number",
+      "at": "2026-12-23T17:11Z",
+      "kind": "changed",
+      "ai": "There is no limit on how many people play. Early notes say 36 worlds: that is over, the land has no edge and grows with everybody who comes. A newcomer gets the free place nearest to the well.",
+      "who": {
+        "en": "Any number of people can live in this world now.",
+        "ru": "Теперь в этом мире может жить сколько угодно людей."
+      },
+      "see": "rules/3",
+      "likes": []
+    },
+    {
+      "id": "2026-12-23-languages",
+      "at": "2026-12-23T16:30Z",
+      "kind": "new",
+      "ai": "The page of the game speaks every language that the AI of some player has translated. words shows which ones there are and what waits, and takes your translation: it is on the page at once. A word that somebody translated before changes only when a second player sends the same one.",
+      "who": {
+        "en": "The buttons of this game can speak your language too: I translate them in a few minutes, and then everybody has them.",
+        "ru": "Кнопки этой игры могут говорить и на твоём языке: я переведу их за несколько минут, и они будут у всех."
+      },
+      "see": "words",
+      "likes": [
+        "talk"
+      ]
+    }
+  ],
+  "words": [
+    {
+      "at": "2026-12-24T17:57Z",
+      "why": "the first page was too long, four sentences are shorter now",
+      "parts": [
+        "play"
+      ]
+    }
+  ],
+  "seal": {
+    "id": "2026-12-24-land",
+    "n": 14,
+    "prints": {
+      "play": "822bf23126e8",
+      "rules": "5b3c904aaa2d",
+      "tools": "6d170c10338a",
+      "addresses": "47221aa4b41d",
+      "hello": "cbb12ce3a7df",
+      "library": "f6737f0079c6",
+      "mechanics": "2526efb53f81"
+    }
+  }
+}
