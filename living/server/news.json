@@ -214,6 +214,13 @@
   ],
   "words": [
     {
+      "at": "2026-12-24T21:13Z",
+      "why": "the words of the Library are said more exactly",
+      "parts": [
+        "library"
+      ]
+    },
+    {
       "at": "2026-12-24T20:22Z",
       "why": "how a world grows and what a step on a problem brings, said more plainly",
       "parts": [
@@ -245,7 +252,7 @@
   ],
   "seal": {
     "id": "2026-12-24-flight-radios",
-    "n": 19,
+    "n": 20,
     "prints": {
       "play": "9f20a1a147a2",
       "rules": "c84ca0950b0e",
