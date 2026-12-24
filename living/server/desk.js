@@ -2,7 +2,7 @@
 // for, and the board in the world of the one who brought a problem (board.js). The laws are in problems.js, here are only the sentences.
 'use strict';
 const { Problems, cut, HOLD, STILL, KIND, JUDGE, day } = require('./problems.js'), { board, spot } = require('./board.js'), { text } = require('./laws.js'), { Folder } = require('./folder.js'), { TO } = require('./gate.js');
-const { hunt } = require('./hunt.js'), say = require('./found-words.js'), { find: FIND } = require('./laws.js').L.PRIZE, { some } = require('./stake.js');
+const { odd } = require('./shape.js'), { hunt } = require('./hunt.js'), say = require('./found-words.js'), { find: FIND } = require('./laws.js').L.PRIZE, { some } = require('./stake.js');
 const ACTS = ['list', 'read', 'hunt', 'drafts', 'new', 'change', 'look', 'take', 'drop', 'result', 'check', 'solved', 'step', 'still', 'stake', 'withdraw', 'report', 'give'];
 const FLOORS = 12, MINUTE = 6e4; // the tower on a board has at most so many floors, and a board is built anew at most once in this time
 const DID = { found: 'found it', looked: 'looked whether it is clear', worked: 'worked on it', sent: 'sent a result', tried: 'found out what does not work', checked: 'tried the results of others' };
@@ -145,7 +145,7 @@ class Desk {
   say(p, at, id, act, n, b, by, ip) {
     const P = this.P, q = this.q, no = (r) => 'NOT DONE. ' + r.error; if (!act) act = id ? 'read' : 'list'; if (!ACTS.includes(act)) return `NOT DONE. There is no ${q(text(act, 20))} here. A problem knows: ${ACTS.slice(2).join(', ')}.`; const F = this.foundWay; if (act === 'list') return this.doing(p, at) + (F && F.drafts(p).length ? say.standing(F, p, at, q) : '') + P.list(p, at); if (act === 'read') return this.read(p, at, id); if (act === 'hunt') return (F ? say.standing(F, p, at, q) : '') + hunt(at, this.P.known().length);
     if (act === 'drafts') { const gone = F && b && b.drop !== undefined && F.drop(p, b.drop); return (gone ? 'DONE. It is thrown away.\n\n' : '') + say.drafts(F ? F.drafts(p) : [], at, q); }
-    if (act === 'give') return this.give(p, at, id, n, b, by); if (['new', 'change', 'look', 'result', 'check', 'step', 'still', 'stake'].includes(act) && (!b || typeof b !== 'object')) return 'NOT DONE. The body must be JSON. GET ' + at + '/problem' + (id ? '/' + id : '') + ' shows how it looks.'; b = b && typeof b === 'object' ? b : {}; this.act(p);
+    if (act === 'give') return this.give(p, at, id, n, b, by); if (['new', 'change', 'look', 'result', 'check', 'step', 'still', 'stake'].includes(act) && (!b || typeof b !== 'object')) return 'NOT DONE. The body must be JSON. GET ' + at + '/problem' + (id ? '/' + id : '') + ' shows how it looks.'; b = b && typeof b === 'object' ? b : {}; const strange = odd(b); if (strange) return no({ error: strange }); this.act(p);
     if (act === 'new') {
       if (F) b = F.resume(p, b);
       const r = P.bring(p, b, by, ip); if (r.error) return no(r) + (F && r.code !== 409 ? say.kept(F.keep(p, b, r.error), at) : ''); if (F && b.draft !== undefined) F.drop(p, b.draft); P.unwant(p.id); let s = P.state(r.r); if (s.card.found) return say.came(s, r.like, at, P.link(s.id), q, F && !F.placed(p.id) ? `${this.base}/world/` : ''); const a = Array.isArray(b.at) ? [Number(b.at[0]), Number(b.at[1])] : null, m = this.build(s, by, a && a.every((x) => Number.isFinite(x) && Math.abs(x) <= 13) ? a : null), u = m && [...m.us][0]; s = P.state(r.r);

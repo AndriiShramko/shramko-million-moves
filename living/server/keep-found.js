@@ -64,7 +64,7 @@ class Keeper {
     this.g('fetch', '-q', '--no-tags', 'origin', '+refs/heads/main:refs/keep/main', ...prs.map((p) => `+refs/pull/${p.n}/head:refs/keep/${p.n}`));
     const list = [...(this.o.list || C.listed())];
     for (const p of prs) {
-      const sha = this.g('rev-parse', `refs/keep/${p.n}`).toString().trim(), f = await this.judge(p.n, sha, list);
+      const sha = this.g('rev-parse', `refs/keep/${p.n}`).toString().trim(), f = await this.tried(p.n, sha, list);
       if (!f) { other++; continue; }
       if (f.error) { held.push(`#${p.n}: ${cut(f.error, 140)}`); continue; }
       const k = (count.get(f.finder.id) || 0) + 1;
@@ -83,6 +83,10 @@ class Keeper {
       other ? `${other} other pull requests change something else: the ordinary way.` : '',
       good.length ? 'Is it a real question, clear and harmless, and can the first step be done? take 1 3 | no 2 "one friendly sentence why"' : '',
     ].filter(Boolean).join('\n\n');
+  }
+  // one that can not be read holds up nobody else
+  async tried(n, sha, list) {
+    try { return await this.judge(n, sha, list); } catch (e) { return { error: 'it can not be read: the ordinary way' }; }
   }
   // all questions about one pull request. null: it brings no find
   async judge(n, sha, list) {
@@ -130,7 +134,7 @@ class Keeper {
     this.g('worktree', 'add', '-q', '--detach', at, 'refs/keep/main');
     let n = 0;
     for (const [i, x] of l) {
-      const f = await this.judge(x.n, x.sha, had); // the very commit that stood on the sheet, whatever came after it
+      const f = await this.tried(x.n, x.sha, had); // the very commit that stood on the sheet, whatever came after it
       if (!f || f.error) { out.push(`${i}. ${x.id} NOT TAKEN: ${f ? f.error : 'it is no find any more'}`); continue; }
       try {
         work('merge', '-q', '--no-ff', '--signoff', '-m', `Merge pull request #${x.n}: ${x.id}, found by a player\n\n${cut(x.title, 100)}`, x.sha);

@@ -48,6 +48,9 @@ async function pure(test) {
     no(F.read('../r12.json', file()), /name of the file/);
     no(F.read('r12.json', Buffer.from([0xff, 0xfe, 0x7b])), /UTF-8/);
     no(F.read('r12.json', file() + ' '.repeat(F.BIG)), /bigger/);
+    // blanks and empty lines at the end carry something too
+    for (const s of [' ', '\n\n', ' \t \n', '\n '.repeat(40)]) no(F.read('r12.json', file() + s), /not as the game wrote it/);
+    no(put({ links: [{ toString: 1, valueOf: 1 }] }), /plain words/);
     no(F.read('r12.json', '[]'), /no card/);
     no(F.read('r12.json', '{'), /JSON/);
     no(put({ finder: { name: 'Vera', player: 'p7' } }), /Who found it/);

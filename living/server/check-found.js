@@ -13,6 +13,7 @@ const { readJobs, ground, FILES } = require('./jobs.js');
 const GAME = 'https://moves.flyreelstudio.eu';
 const PLAIN = '100644'; // an ordinary file: no link, no program, no other repository
 const WAIT = 20000;
+const AGAIN = 5000; // a game that is just being renewed answers a moment later
 
 const wrong = (error) => ({ error });
 const git = (repo) => (...a) => execFileSync('git', ['-C', repo, ...a], { maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'ignore'] });
@@ -55,6 +56,12 @@ function again(f, list) {
 // ---------- what the game says ----------
 // the game knows whether two players of two other houses said yes to exactly these words. ask(id) gives { status, body }
 async function ask(id, game = GAME) {
+  const first = await once(id, game);
+  if (first.status) return first;
+  await new Promise((r) => setTimeout(r, AGAIN));
+  return once(id, game);
+}
+async function once(id, game) {
   try {
     const r = await fetch(`${game}/api/world/found?id=${id}`, { redirect: 'error', signal: AbortSignal.timeout(WAIT) });
     const s = (await r.text()).slice(0, 20000);
@@ -116,6 +123,6 @@ if (require.main === module) {
       if (!r) return end('finds: this pull request brings none');
       if (r.error) return end(`finds: not yet. ${r.error}`, 1);
       return end(`finds: ${r.id} is good. One new file, two players from elsewhere said yes to these very words, and it is not here yet. A keeper takes it in.`);
-    });
+    }).catch(() => end('finds: not yet. This change can not be read. Take the file anew from the game: GET problem/ID/give.', 1));
   } else end('node check-found.js pull|folder REPO', 1);
 }

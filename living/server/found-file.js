@@ -5,6 +5,7 @@
 const crypto = require('crypto');
 const { readCard, nasty } = require('./problems.js');
 const { unseen } = require('./laws.js');
+const { odd } = require('./shape.js');
 
 const FOLDER = 'problems/found';
 const NAME = /^(r\d{1,9})\.json$/;
@@ -59,6 +60,7 @@ function read(name, raw) {
   let o;
   try { o = JSON.parse(text); } catch (e) { return wrong(`The file can not be read as JSON. ${ANEW}`); }
   if (!o || typeof o !== 'object' || Array.isArray(o)) return wrong(`The file holds no card. ${ANEW}`);
+  if (odd(o)) return wrong(`${odd(o)} ${ANEW}`);
   if (o.id !== m[1]) return wrong(`The file is called ${name}, and inside stands another number.`);
 
   const who = o.finder || {};
@@ -71,7 +73,7 @@ function read(name, raw) {
   if (r.error) return r;
   if (!r.card.found) return wrong(`Where it was found is missing. ${ANEW}`);
   const same = write(o.id, r.card, finder);
-  if (text.replace(/\r\n/g, '\n').trim() !== same.trim()) return wrong(`The file is not as the game wrote it. ${ANEW}`);
+  if (text.replace(/\r\n/g, '\n').replace(/\n?$/, '\n') !== same) return wrong(`The file is not as the game wrote it. ${ANEW}`);
   return { id: o.id, card: r.card, finder, sum: sum(r.card) };
 }
 

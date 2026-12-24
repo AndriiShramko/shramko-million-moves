@@ -52,6 +52,24 @@ async function pure(test) {
     } finally { t.end(); }
   });
 
+  await test('keeper: one that is broken holds up nobody else, neither on the sheets nor when they are taken in', async () => {
+    const t = place(), odd = JSON.parse(file('r13', card(1)));
+    try {
+      odd.links = [{ toString: 1, valueOf: 1 }];
+      const n = t.pr({ [at('r13')]: JSON.stringify(odd, null, 2) + '\n' });
+      t.find('r12', 0);
+      // and one where the question itself falls over
+      const fell = t.find('r15', 5, undefined, OTHER), k = t.k(), ask = k.o.ask;
+      k.o.ask = async (id) => { if (id === 'r15') throw new Error('the line is cut'); return ask(id); };
+      const s = await k.look();
+      assert(/^1 FINDS WAIT/.test(s) && /1\. r12/.test(s), s);
+      assert(new RegExp(`#${n}: `).test(s) && new RegExp(`#${fell}: it can not be read`).test(s), s);
+      const r = await k.take(['1']);
+      assert(!r.error, r.error);
+      k.g('worktree', 'remove', '--force', r.at);
+    } finally { t.end(); }
+  });
+
   await test('keeper: yes puts exactly what stood on the sheet into the main line, with the name of the one who found it, and nothing that came after', async () => {
     const t = place();
     try {

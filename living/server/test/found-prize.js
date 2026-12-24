@@ -287,4 +287,4 @@ async function pure(test) {
     for (const l of ['en', 'ru']) for (const k of ['mp_got', 'mp_land', 'mp_wait']) assert(page[l][k], `${l} has no ${k}`);
   });
 }
-module.exports = { pure };
+module.exports = { pure, village, find };
