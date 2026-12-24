@@ -12,7 +12,7 @@ class Hub {
   }
   of(ref) { this.read(); return (this.now() - this.at < OLD && this.tasks.get(ref)) || null; }
   issue(ref) { const e = this.of(ref); return e ? e.n : 0; }
-  // how many changes for this task lie on GitHub and wait for a keeper
+  // from how many people a change for this task came in over GitHub. What is in them nobody has looked at here: it is no word of a keeper
   sent(ref) { const e = this.of(ref); return e ? e.pr.length : 0; }
 }
 module.exports = { Hub };

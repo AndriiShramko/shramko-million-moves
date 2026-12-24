@@ -1228,7 +1228,7 @@
  "jSecond": "Somebody else has to try it too and get the same.",
  "jOfficial": "A place outside the game says whether it is right.",
  "jCount": "A program can count whether it is right.",
- "jThere": {"one": "{n} answer has come in already and is being read. A better one is welcome too.", "other": "{n} answers have come in already and are being read. A better one is welcome too."},
+ "jThere": {"one": "{n} answer has come in from outside the game. A better one is welcome too.", "other": "{n} answers have come in from outside the game. A better one is welcome too."},
  "jHands": {"one": "{n} person is at it now. Another good way is welcome too.", "other": "{n} people are at it now. Another good way is welcome too."},
  "jIn": "It is in the game now.",
  "jInBy": "It is in the game now. {who} did it.",

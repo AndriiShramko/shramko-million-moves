@@ -6,8 +6,9 @@
 'use strict';
 const { Jobs, FILES, MARK, REF, JUDGE, HARD } = require('./jobs.js');
 const REPO = 'AndriiShramko/shramko-million-moves', GAME = 'https://moves.flyreelstudio.eu', DAY = 864e5, WEEK = 7 * DAY;
-// new ones a day and a week, changed ones in one run, and the pause between two new ones. Everybody who writes in the name of the project shares one bigger ceiling
-const LIMITS = { day: 10, week: 40, edits: 30, pause: 65000, breath: 5000 };
+// new ones a day and a week, changed ones in one run, and the pause between two new ones. Everybody who writes in the name of the project shares one bigger
+// ceiling, 100 a day: four runs by the clock are 70 at most
+const LIMITS = { day: 10, week: 40, edits: 15, pause: 65000, breath: 5000 };
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], date = (s) => { const [y, m, d] = s.split('-').map(Number); return `${d} ${MONTHS[m - 1]} ${y}`; };
 // words from a list inside a page of GitHub stay words: no person is called, no number becomes a link, no markup works
 const md = (s) => String(s || '').replace(/\s+/g, ' ').replace(/@/g, '(at)').replace(/[\\`*_{}[\]<>#|!~]/g, '\\$&').trim(), flat = (s) => String(s || '').replace(/\s+/g, ' ').replace(/@/g, '(at)').trim(), dot = (s) => (/[.!?…]$/.test(s) ? s : s + '.');
@@ -15,7 +16,7 @@ const same = (s) => String(s || '').replace(/\r\n/g, '\n').trim(), NOWLINE = /<!
 const markOf = (i) => { const l = [...String(i.body || '').matchAll(MARK)]; return l.length && String(i.body).startsWith(l[0][0]) ? l[0][1] : ''; };
 
 // ---------- the text of one issue ----------
-const now_ = (s) => `<!-- now -->${!s ? 'Nobody is at it now.' : s.s === 'sent' ? `Something came in on ${date(s.day)} and is being checked. A better one is welcome all the same.` : `Somebody in the game is at it since ${date(s.day).replace(/ \d{4}$/, '')}, for three days at most. You may begin all the same: the better one goes in.`}<!-- /now -->`;
+const now_ = (s) => `<!-- now -->${!s ? 'Nobody is at it now.' : s.s === 'sent' ? `Something came in on ${date(s.day)} and is being checked. A better one is welcome all the same.` : `Somebody in the game is at it, until ${date(s.day).replace(/ \d{4}$/, '')} at the latest. You may begin all the same: the better one goes in.`}<!-- /now -->`;
 const GETS = (j) => (j.kind === 'game' ? 'When a keeper has taken your change in, your name stands on it, here and in the game, and everybody plays with it.' : j.judge === 'official' ? 'Your name in the game beside what you did, and there on the site of that project, if they show names.' : j.judge === 'count' || j.judge === 'read' ? 'Your name in the game beside the answer. A result that is new for the world is sent on to those who keep the record, with your name.' : 'When a keeper has seen that somebody else gets the same, your name stands on it, here and in the game.');
 function result(j) {
   if (j.where) return `**Here, with a pull request.** Make your own copy (Fork), change it, send it: [how](https://github.com/${REPO}/blob/main/CONTRIBUTING.md) (CONTRIBUTING.md). You need not ask first. Write \`smm:${j.ref}\` into its text, then the game knows that it belongs here.`;

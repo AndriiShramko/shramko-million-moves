@@ -19,27 +19,46 @@ URL = "https://api.github.com/repos/AndriiShramko/shramko-million-moves/issues?s
 EVERY = 900  # seconds between two looks; GitHub gives 60 an hour to somebody without a name
 REST = 6 * 3600  # it said "too much" or "not allowed": a long pause
 PAGES, MOST, WAIT = 6, 4_000_000, 15
+CHANGE = "https://api.github.com/repos/AndriiShramko/shramko-million-moves/pulls/%d"
+ASKS = 5  # so many changes are looked at more closely in one go: how many files do they touch
 REF = r"(?:known|job|task)/[a-z0-9][a-z0-9-]{0,39}|problem/r\d{1,9}"
 MARK = re.compile(rf"<!-- smm:({REF}) -->")
 LINE = re.compile(rf"(?<![\w/:-])smm:({REF})(?![\w/-])")
 
 
-def sort_out(rows: list) -> dict:
-    """The tasks out of what GitHub sent. Our own mark counts only in an issue of the robot or of the owner; a change names its task itself."""
+def named(row: dict) -> list:
+    """The tasks that a change says it is for: three at most."""
+    body = row.get("body")
+    return list(dict.fromkeys(LINE.findall(body)))[:3] if row.get("pull_request") and isinstance(body, str) else []
+
+
+def sort_out(rows: list, files: dict | None = None) -> dict:
+    """The tasks out of what GitHub sent. Our own mark counts only in an issue of the robot or of the owner; a change names its task itself.
+
+    Anybody can open ten empty changes. So one person counts once for a task, and only with a change that touches a file: files says
+    how many each number touches, and a change that nobody has asked about yet does not count.
+    """
     tasks: dict = {}
+    once = set()
     for row in rows:
         if not isinstance(row, dict) or not isinstance(row.get("number"), int) or row.get("state") != "open":
             continue
         n, body = row["number"], row.get("body")
         if not isinstance(body, str) or not 0 < n < 10**9:
             continue
+        user = row.get("user") if isinstance(row.get("user"), dict) else {}
         if row.get("pull_request"):
-            for ref in list(dict.fromkeys(LINE.findall(body)))[:3]:
+            who = str(user.get("login") or "").lower()
+            if not who or (files or {}).get(n, 0) < 1:
+                continue
+            for ref in named(row):
+                if (ref, who) in once:
+                    continue
+                once.add((ref, who))
                 prs = tasks.setdefault(ref, {}).setdefault("pr", [])
-                if n not in prs and len(prs) < 20:
+                if len(prs) < 20:
                     prs.append(n)
             continue
-        user = row.get("user") if isinstance(row.get("user"), dict) else {}
         if user.get("login") != "github-actions[bot]" and row.get("author_association") != "OWNER":
             continue
         m = MARK.match(body)
@@ -54,6 +73,7 @@ class Reader:
 
     def __init__(self, folder: Path, get=None, now=time.time):
         self.file, self.get, self.now, self.next, self.tag = Path(folder) / "github.json", get or self.fetch, now, 0.0, ""
+        self.files: dict = {}  # the number of a change: (when it was last touched, how many files are in it)
 
     @staticmethod
     def fetch(url: str, tag: str) -> tuple[int, bytes, str]:
@@ -88,12 +108,31 @@ class Reader:
                 first = tag if page == 1 else first
                 if len(part) < 50:
                     break
+            left = self.count(rows, now)
             # only one page: the next look may ask "has it changed?"; with more pages a change on the second one would stay unseen
-            self.write({"at": int(now), "tasks": sort_out(rows)})
-            self.tag = first if len(rows) < 50 else ""
+            self.write({"at": int(now), "tasks": sort_out(rows, {n: f for n, (_, f) in self.files.items()})})
+            self.tag = first if len(rows) < 50 and not left else ""
             return "read"
-        except (OSError, ValueError, RecursionError) as e:
+        except Exception as e:  # noqa: BLE001  the housekeeping of the site runs in the same thread: it has to go on
             return f"github: {type(e).__name__}"
+
+    def count(self, rows: list, now: float) -> int:
+        """How many files the changes for our tasks touch: the new ones first, then those that were changed since. Says how many are left."""
+        l = {r["number"]: str(r.get("updated_at")) for r in rows if isinstance(r, dict) and isinstance(r.get("number"), int) and named(r)}
+        self.files = {n: v for n, v in self.files.items() if n in l}
+        ask = sorted((n for n in l if self.files.get(n, ("",))[0] != l[n]), key=lambda n: n in self.files)
+        left = len(ask)
+        for n in ask[:ASKS]:
+            code, raw, _ = self.get(CHANGE % n, "")
+            if code in (403, 429):
+                self.next = now + REST
+                break
+            part = json.loads(raw) if code == 200 and len(raw) <= MOST else {}
+            many = part.get("changed_files") if isinstance(part, dict) else None
+            if isinstance(many, int):
+                self.files[n] = (l[n], many)
+                left -= 1
+        return left
 
     def same(self, now: float) -> str:
         try:
