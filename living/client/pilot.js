@@ -30,7 +30,10 @@
 
   window.MMPilot = function ({ G, S, set, keep }) {
     const D = {}, bases = new Map(), clamp = (v, a, b) => (v < a ? a : v > b ? b : v), same = (a, b) => JSON.stringify(a) === JSON.stringify(b), round = (v) => +v.toFixed(4), has = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
-    for (const [, ids] of GROUPS) for (const id of ids) D[id] = Object.assign({}, G.defs[id] || OURS[id], OTHER[id]); if (typeof set.own !== 'object' || !set.own) set.own = {}; if (typeof set.per !== 'object' || !set.per) set.per = {}; if (!Array.isArray(set.saved)) set.saved = []; if (typeof set.keys !== 'object' || !set.keys) set.keys = {}; if (!has(G.drones, set.drone)) set.drone = 'five';
+    for (const [, ids] of GROUPS) for (const id of ids) D[id] = Object.assign({}, G.defs[id] || OURS[id], OTHER[id]);
+    // whatever was kept is an object of the right shape before anybody reads it
+    function whole() { if (typeof set.own !== 'object' || !set.own) set.own = {}; if (typeof set.per !== 'object' || !set.per) set.per = {}; if (!Array.isArray(set.saved)) set.saved = []; if (typeof set.keys !== 'object' || !set.keys) set.keys = {}; if (!set.profiles || typeof set.profiles !== 'object') set.profiles = {}; if (!has(G.drones, set.drone)) set.drone = 'five'; }
+    whole();
     const base = (drone) => { let p = bases.get(drone); if (!p) bases.set(drone, p = G.compileParams(G.drones[drone])); return p; };
     // the first value; the rates, the throttle and the PID of a drone come from its own sheet
     const first = (id, drone = set.drone) => { const d = D[id], v = d.default; if (d.type === 'json') { const b = base(drone); return id === 'tune.rates' ? G.copyRates(b.rates) : id === 'tune.pid' ? { roll: [...b.pid.roll], pitch: [...b.pid.pitch], yaw: [...b.pid.yaw] } : { mid: b.throttle.mid, expo: b.throttle.expo }; } if (!v || typeof v !== 'object') return v; const f = G.drones[drone].fields[v.preset]; return f && typeof f.value === 'number' ? round(clamp(f.value * (v.scale || 1), d.min, d.max)) : v.fallback; };
@@ -85,6 +88,6 @@
 
     // a text from the command line of Betaflight: its rates, throttle, PID and idle; its switches are for the radio
     function betaflight(text) { let r; try { r = G.parseBetaflightDiff(String(text || '').slice(0, 200000)); } catch (e) { return null; } const got = []; if (r.rates && put('tune.rates', r.rates)) got.push('rates'); if (r.throttle && put('tune.throttle', { mid: r.throttle.mid, expo: r.throttle.expo })) got.push('throttle'); if (r.pid && put('tune.pid', r.pid)) got.push('pid'); if (r.idle && put('physics.idlePct', r.idle.fraction * 100)) got.push('idle'); return { got, aux: r.aux || [] }; }
-    return { D, GROUPS, KEYS, get, put, reset, first, changed, shown, group, own, overrides, delay, power, setPower, key, setKey, keyName, keysChanged, action, line, read, apply, undo, save, forget, betaflight, base, clean, tidy, HIS };
+    return { D, GROUPS, KEYS, whole, get, put, reset, first, changed, shown, group, own, overrides, delay, power, setPower, key, setKey, keyName, keysChanged, action, line, read, apply, undo, save, forget, betaflight, base, clean, tidy, HIS };
   };
 })();
