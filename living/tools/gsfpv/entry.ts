@@ -2,7 +2,7 @@
 // the model of the drone, the reading of radios and gamepads with the setup wizard, and the easy way to fly by keys, mouse and fingers.
 // build.mjs makes living/client/gsfpv.js out of this file. Nothing is changed on the way: a repair of the model belongs into the simulator.
 import { S, Sim, MODE_CHANNEL, SIM_CORE_VERSION, attitude, compileParams, hoverSolve, modeFromChannel } from '@gsfpv/sim-core';
-import { ArmGate, ArmLatch, CalibrationWizard, RestWatch, knownProfile, mapFrame, profileArmLevel, profileInMode, profileStyle, radioSetsMode, recognise, sideOf, STICK_LAYOUT, knobsFrom, hidDisplayName } from '@gsfpv/input';
+import { ArmGate, ArmLatch, CalibrationWizard, RestWatch, knownProfile, mapFrame, profileArmLevel, profileInMode, profileStyle, profileToSave, radioSetsMode, recognise, sideOf, STICK_LAYOUT, knobsFrom, hidDisplayName } from '@gsfpv/input';
 import { HidSource } from '@fly/devices/hid';
 import { GamepadSource } from '@fly/devices/gamepad';
 import { findSavedGamepad, findSavedHid } from '@fly/devices/reconnect';
@@ -22,7 +22,7 @@ declare const GSFPV_WORDS: Record<string, Record<string, string>>;
 (globalThis as Record<string, unknown>).GSFPV = {
     commit: GSFPV_COMMIT, model: SIM_CORE_VERSION, words: GSFPV_WORDS, drones: { whoop, cine, five, race },
     S, Sim, MODE_CHANNEL, attitude, compileParams, hoverSolve, modeFromChannel,
-    ArmGate, ArmLatch, CalibrationWizard, RestWatch, knownProfile, mapFrame, profileArmLevel, profileInMode, profileStyle, radioSetsMode, recognise, sideOf, STICK_LAYOUT, knobsFrom, hidDisplayName,
+    ArmGate, ArmLatch, CalibrationWizard, RestWatch, knownProfile, mapFrame, profileArmLevel, profileInMode, profileStyle, profileToSave, radioSetsMode, recognise, sideOf, STICK_LAYOUT, knobsFrom, hidDisplayName,
     HidSource, GamepadSource, findSavedHid, findSavedGamepad, recogniseSource,
     GameAssist, mouseToAim, AutoArm, CentrePilot, GroundCache, groundClearance,
 };

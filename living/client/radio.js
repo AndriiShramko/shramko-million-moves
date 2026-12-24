@@ -9,16 +9,18 @@
     const axes = () => (dev && dev.prof ? (now0 && now0.p === dev.prof && now0.s === set.sticks ? now0.v : (now0 = { p: dev.prof, s: set.sticks, v: G.profileInMode(dev.prof, set.sticks) }).v) : null);
     const mode = () => { const p = axes(); return p && G.radioSetsMode(p) ? G.modeFromChannel(ch[5]) : set.mode; };
     // a throttle that springs back to the middle (gamepads, the DJI remote) flies with the height held by itself
-    const centre = new G.CentrePilot({ sim: () => env.sim(), paused: () => env.paused(), ground: () => env.ground(), mode, speed: () => set.speed, toggleArm: () => !!(dev && dev.prof && dev.prof.arm && dev.prof.arm.kind === 'button' && dev.prof.arm.toggle) });
-    const centred = () => { const p = axes(); return !!p && G.profileStyle(p, rest.rest) === 'centred'; };
+    const centre = new G.CentrePilot({ sim: () => env.sim(), paused: () => env.paused(), ground: () => env.ground(), mode, speed: () => set.speed, toggleArm: () => { const a = dev && dev.prof && dev.prof.arm; return !!a && (a.kind === 'key' || (a.kind === 'button' && !!a.toggle)); } });
+    // where the stick rests is watched only until the motors run for the first time, and the style never changes in the air
+    let style = 'zero', flown = false; const centred = () => !!axes() && style === 'centred';
+    function settle(p) { if (gate.armed) { flown = true; return; } const s = G.profileStyle(p, rest.rest).style; if (s === style) return; style = s; centre.reset(); gate = new G.ArmGate({ keepArmedAfterCrash: true }); }
 
     // ---------- the sticks in flight ----------
     function push(t, age) {
-      const sim = env.sim(), p = axes(); if (!sim || !p) return; out.set(ch); if (!G.radioSetsMode(p)) out[5] = G.MODE_CHANNEL[set.mode]; const c = centred(); if (c) centre.apply(ch, out, t);
+      const sim = env.sim(), p = axes(); if (!sim || !p) return; settle(p); out.set(ch); if (!G.radioSetsMode(p)) out[5] = G.MODE_CHANNEL[set.mode]; const c = centred(); if (c) centre.apply(ch, out, t);
       out[4] = gate.update(p, c ? out : ch, age, document.visibilityState === 'visible', sim.crashed); const a = p.arm; if (latch.on && a && (a.kind === 'key' || (a.kind === 'button' && a.toggle)) && (gate.block === 'stale' || (gate.block !== 'crashed' && !gate.armed))) { latch.reset(); ch[4] = -1; } sim.setChannels(out);
     }
     function heard(f) {
-      at = performance.now(); if (wiz) { wiz.feed(f); return; } const p = axes(); if (!p) return; G.mapFrame(p, f, ch); rest.update(ch[2], f.t, dev.kind === 'gamepad'); ch[4] = G.profileArmLevel(p, f, latch) ? 1 : -1; push(f.t, 0);
+      at = performance.now(); if (wiz) { wiz.feed(f); return; } const p = axes(); if (!p) return; G.mapFrame(p, f, ch); if (!flown) rest.update(ch[2], f.t, dev.kind === 'gamepad'); ch[4] = G.profileArmLevel(p, f, latch) ? 1 : -1; push(f.t, 0);
     }
     // before every picture: the pad is read once more, and a radio that is silent for a tenth of a second stops the motors
     function step(now) { if (!dev) return; if (dev.kind === 'gamepad') dev.src.pollNow(); const late = now - tick0 > 80; tick0 = now; const age = late ? 0 : now - at; if (age > 100) push(now, age); }
@@ -27,8 +29,8 @@
     function toggle() { if (!armKey()) return; latch.toggle(); ch[4] = latch.on ? 1 : -1; push(performance.now(), 0); }
 
     // ---------- finding it ----------
-    function drop() { if (!dev) return; dev.src.onFrame = null; if (dev.kind === 'hid') dev.src.close(); else dev.src.stop(); dev = null; reset(); rest.reset(); }
-    function use(kind, src, name, prof) { if (dev && dev.src !== src) drop(); dev = { kind, src, name, prof, key: src.key }; src.onFrame = heard; at = performance.now(); reset(); rest.reset(); env.changed(); }
+    function drop() { if (!dev) return; dev.src.onFrame = null; if (dev.kind === 'hid') dev.src.close(); else dev.src.stop(); dev = null; reset(); rest.reset(); flown = false; }
+    function use(kind, src, name, prof) { if (dev && dev.src !== src) drop(); dev = { kind, src, name, prof, key: src.key }; src.onFrame = heard; at = performance.now(); reset(); rest.reset(); flown = false; env.changed(); }
     const lookup = (key) => (set.profiles || {})[key] || null; let looking = null;
     // a radio that was set up here before flies again without a question
     const again = () => looking || (looking = (async () => { try { if (dev && dev.prof) return true; const r = (await G.findSavedHid(lookup, set.last || null, 900)) || (await G.findSavedGamepad(lookup, 1200)); if (!r) return false; use(r.kind, r.hid || r.gamepad, r.profile.deviceName, r.profile); return true; } catch (e) { return false; } finally { looking = null; } })());
@@ -44,7 +46,7 @@
     }
     function check() { if (dev) setup(dev.kind, dev.src, dev.name, match); }
     function anew() { if (dev) setup(dev.kind, dev.src, dev.name, match, true); }
-    function finish(save) { const p = wiz && wiz.state.profile; wiz = null; clearInterval(timer); if (save && p) { const q = G.profileToSave(p, foundIn, set.sticks); set.profiles = Object.assign({}, set.profiles, { [q.deviceKey]: q }); set.last = q.deviceKey; keep(); dev.prof = q; reset(); } else if (dev) { dev.prof = lookup(dev.key); if (!dev.prof) drop(); } env.changed(); if (done) done(); }
+    function finish(save) { const p = wiz && wiz.state.profile; wiz = null; clearInterval(timer); if (save && p) { const q = G.profileToSave(p, foundIn, set.sticks); set.profiles = Object.assign({}, set.profiles, { [q.deviceKey]: q }); set.last = q.deviceKey; keep(); dev.prof = q; reset(); } else if (dev) { dev.prof = lookup(dev.key); if (!dev.prof) drop(); } env.changed(); if (done) done(!!(save && dev && dev.prof)); }
     const FN = ['throttle', 'yaw', 'pitch', 'roll'], pct = (v) => Math.max(0, Math.min(100, (v + 1) * 50));
     function sub(s) {
       const md = foundIn; if (s.id === 'connect') return w('hint.noData'); if (s.id === 'stir' || s.id === 'centre' || s.id === 'check') return w('sub.' + s.id); if (s.id === 'arm') return s.stage === 'ready' ? w('sub.arm.ready') : s.stage === 'active' ? w(s.armFlip && s.armFlip.phase === 'off' ? 'sub.arm.back' : 'sub.arm.on') : w(s.armSource && s.armSource.kind === 'key' ? 'sub.arm.key' : 'sub.arm.off');
@@ -73,6 +75,6 @@
       if (s.gauge && s.gauge.held > 0 || s.armFlip) { const q = s.gauge ? s.gauge.held : s.armFlip.held; box.style.setProperty('--held', Math.round(Math.min(1, q) * 100) + '%'); } else box.style.setProperty('--held', '0%');
     }
     const loop = () => { if (wiz && box && box.isConnected) draw(); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
-    return { w, step, reset, toggle, armKey, again, cable, gamepad, check, anew, drop, finish, mode, centred, flight: () => centre.resetFlight(), show: (b, f) => { box = b; done = f; shown = ''; draw(); }, get dev() { return dev; }, get busy() { return !!wiz; }, get block() { return gate.block; }, get silent() { return performance.now() - at > 400; }, get ch() { return ch; }, set ear(f) { ear = f; }, get ear() { return ear; } };
+    return { w, step, reset, toggle, armKey, again, cable, gamepad, check, anew, drop, finish, mode, centred, flight: () => centre.resetFlight(), show: (b, f) => { box = b; done = f; shown = ''; draw(); }, get dev() { return dev; }, get busy() { return !!wiz; }, get wiz() { return wiz; }, get block() { return gate.block; }, get silent() { return performance.now() - at > 400; }, get ch() { return ch; }, set ear(f) { ear = f; }, get ear() { return ear; } };
   };
 })();
