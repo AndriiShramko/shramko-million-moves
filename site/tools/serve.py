@@ -35,6 +35,8 @@ class H(SimpleHTTPRequestHandler):
                       ".js": "application/javascript", ".mjs": "application/javascript", ".woff2": "font/woff2",
                       ".svg": "image/svg+xml", ".txt": "text/plain; charset=utf-8", ".json": "application/json"}
 
+    server_version, sys_version = "trial", ""
+
     def __init__(self, *a, **k):
         super().__init__(*a, directory=str(DIST), **k)
 
@@ -82,7 +84,8 @@ class H(SimpleHTTPRequestHandler):
             return self._to_world()
         if path in CARDS:
             return self._file(DIST / ("mcp-server-card.json" if path == "/mcp/server-card" else path.lstrip("/")), CARDS[path])
-        if path == "/" and markdown:
+        terminal = self.headers.get("Accept", "*/*") == "*/*" and re.match(r"(curl|wget)/", self.headers.get("User-Agent", ""), re.I)
+        if path == "/" and (markdown or terminal) and (DIST / "index.md").is_file():
             return self._file(DIST / "llms.txt", "text/markdown; charset=utf-8")
         if path == "/":
             return self._redirect("/en/")

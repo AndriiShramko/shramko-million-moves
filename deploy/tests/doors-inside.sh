@@ -27,9 +27,13 @@ want '/ as Markdown, Vary' "$(h "$a" Vary)" '*Accept*'
 want '/ as Markdown is the card' "$(curl -s -H "Accept: $MD" $U/ | head -n 1)" '# Shramko Million Moves'
 a=$(head_of -H "Accept: $WEB" -H 'Accept-Language: pl' $U/)
 want '/ for a browser' "$(st "$a") $(h "$a" Location)" '302 /pl/|'
-want '/ Vary' "$(h "$a" Vary)" '*Accept, Accept-Language, Cookie*'
+want '/ Vary' "$(h "$a" Vary)" '*Accept, Accept-Language, User-Agent, Cookie*'
 want '/ names the doors' "$(h "$a" Link)" '*/llms.txt*ai-catalog*'
-want '/ for curl' "$(type_of $U/)" '302 *'
+want '/ for curl is the card' "$(type_of $U/)" '200 text/markdown; charset=utf-8'
+want '/ for wget is the card' "$(type_of -A 'Wget/1.21' $U/)" '200 text/markdown*'
+want '/ for curl that asks for the page' "$(type_of -H 'Accept: text/html' $U/)" '302 *'
+want '/ for a crawler' "$(type_of -A 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)' $U/)" '302 *'
+want '/ for another program' "$(type_of -A 'node' $U/)" '302 *'
 fi
 
 if [ "$1" = 2 ]; then

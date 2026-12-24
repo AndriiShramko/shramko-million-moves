@@ -41,7 +41,7 @@ function head(ctx, page) {
 ${translated ? '' : '<meta name="robots" content="noindex">\n'}<link rel="canonical" href="${site}/${lang}/${path}">
 ${alt}
 <link rel="alternate" hreflang="x-default" href="${path ? site + '/en/' + path : site + '/'}">
-${page === 'notFound' ? '' : `<link rel="alternate" type="text/markdown" href="${site}/${lang}/${path}index.md">\n`}<meta name="theme-color" content="#8fb7c9">
+${page === 'notFound' ? '' : `<link rel="alternate" type="text/markdown" href="${site}/${lang}/${path}index.md" title="${esc(c.meta.forAI)}">\n`}<meta name="theme-color" content="#8fb7c9">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="${esc(c.meta.siteName)}">
 <meta property="og:title" content="${esc(title)}">
@@ -75,7 +75,7 @@ function header(ctx, page) {
     return `<a class="skip" href="#main">${esc(c.meta.skip)}</a>
 <header class="top">
   <a class="mark" href="/${lang}/" aria-label="${esc(c.meta.siteName)}"><svg viewBox="0 0 20 20" width="22" height="22" aria-hidden="true"><path fill="#d8481f" d="M2 2h7v7H2z"/><path fill="#79b84a" d="M11 11h7v7h-7z"/><path fill="#ffd23f" d="M11 2h7v7h-7z"/><path fill="#6b4a2f" d="M2 11h7v7H2z"/></svg><span>Million&nbsp;Moves</span></a>
-  <nav class="nav" aria-label="${esc(c.meta.menu)}">${nav.map(([h, t]) => `<a href="/${lang}/${h}">${esc(t)}</a>`).join('')}</nav>
+  <nav class="nav" aria-label="${esc(c.meta.menu)}">${nav.map(([h, t]) => `<a href="/${lang}/${h}">${esc(t)}</a>`).join('')}<a href="/llms.txt">${esc(c.nav.ai)}</a></nav>
   ${langSwitch(ctx, page, 'top-lang')}
   ${world(ctx, 'header', 'btn btn-hot top-door', c.nav.open)}
 </header>`;
