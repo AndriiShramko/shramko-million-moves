@@ -77,7 +77,6 @@ ${host}. Collected ${OUTSIDE.at}, say "about". A page is free; a server for many
 - Whoever opens it, its server sees their internet address. The game says so to them first.
 
 ## Not possible, and what to offer
-- Pictures made on a server (pixel streaming): one graphics card holds a few people. Offer way 3 in the browser.
 - Upload of files to the game: only text lies here. Offer an address of their own.
 - Models, maps, sounds taken out of games that are sold: not allowed, also in a free game. Offer own, licensed or CC0 things.
 - Something else is missing: build the nearest thing, then POST ${base}/wish.

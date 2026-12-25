@@ -173,7 +173,11 @@ async function pure(test) {
       );
       if (name === 'numbers')
         assert(r.move.rules.feel.sky && r.move.rules.feel.style === 'real' && r.move.town, 'numbers');
-      if (name === 'models') assert(r.move.models && r.move.models.has('car'), 'models');
+      if (name === 'models')
+        assert(
+          r.move.models.has('car') && r.move.types.taxi.model && r.move.types.taxi.look[0][6] === '#d8b13a',
+          'models',
+        );
       if (name === 'elsewhere') assert.equal(r.move.elsewhere.host, 'name.github.io');
     }
   });
@@ -296,11 +300,12 @@ async function starters(test) {
           b = come(give({ sub: 'boris', name: 'Boris' }));
         await a.until((m) => m.t === 'in');
         await b.until((m) => m.t === 'in');
-        b.say({ at: [1, 2, 'x', 0] });
         b.say({ at: [1, 2, 3, 0.5] });
+        b.say({ at: [1, 2, 'x', 0] }); // no place, the one before stays
         a.say({ at: [0, 0, 0, 0] });
         const seen = await a.until((m) => m.t === 'around' && m.l.length);
-        assert.deepEqual(seen.l, [['boris', 'Boris', 1, 2, 3, 0.5]]);
+        await new Promise((r) => setTimeout(r, 250));
+        for (const m of [seen, a.got.at(-1)]) assert.deepEqual(m.l, [['boris', 'Boris', 1, 2, 3, 0.5]]);
         await come(give({ sub: 'carl' })).until((m) => m.t === 'full');
         await come(give({ origin: 'https://evil.example' })).until((m) => m.t === 'no');
         const evil = come(give({}), 'https://evil.example');
