@@ -219,13 +219,14 @@ function binned(p) {
     : '';
 }
 // the moves of a player, each with its things and the best of its race
-function moveLines(mine, out) {
+function moveLines(p, mine, out) {
+  const alien = entry.story.acts.theirs(p).stands;
   for (const m of mine) {
     const us = [...m.us],
       by = Object.create(null);
     for (const u of us) (by[u.T.kind] = by[u.T.kind] || []).push(u);
     out.push(
-      `- ${m.id} ${q(m.name)}${m.in ? ' in the world of ' + q((W.players.get(m.in) || {}).name) : ''}${m.fd && W.acres.has(m.fd) ? ', on field ' + W.acres.get(m.fd).no : ''}${m.cost >= 0.5 ? ', force ' + Math.round(m.cost) : ', free'}${strange(m) ? ', made by somebody else in the name of your person' : ''}${m.rules ? ', RULES OF YOUR WORLD' : ''}${m.err ? ', MISTAKE: ' + q(m.err) : ''}: ` +
+      `- ${m.id} ${q(m.name)}${m.in ? ' in the world of ' + q((W.players.get(m.in) || {}).name) : ''}${m.fd && W.acres.has(m.fd) ? ', on field ' + W.acres.get(m.fd).no : ''}${m.cost >= 0.5 ? ', force ' + Math.round(m.cost) : ', free'}${alien(m) ? ', made by somebody else in the name of your person' : ''}${m.rules ? ', RULES OF YOUR WORLD' : ''}${m.err ? ', MISTAKE: ' + q(m.err) : ''}: ` +
         Object.entries(by)
           .map(
             ([k, l]) =>
@@ -339,7 +340,6 @@ function look(p, o = {}) {
     out = [],
     used = Math.round(W.used(p)),
     mine = W.mine(p.id),
-    strange = entry.story.acts.theirs(p).stands,
     far = (at) => Math.hypot(at[0] - h[0], at[1] - h[1]),
     all = !!o.all && o.all !== '0',
     st = all ? 4 : way.stage(p);
@@ -368,7 +368,7 @@ function look(p, o = {}) {
       `Your treasure ${q(T.name)} is ${T.state === 'safe' ? 'safe at home. Hidden it grows in worth, but where and when is for the player to decide' : T.state === 'hand' ? 'being carried by somebody right now!' : `lying open at ${Math.round(T.x)},${Math.round(T.z)}${lvl(T.lv)}: send your person or things to take it`}.`,
     );
   out.push('', mine.length ? 'YOUR MOVES:' : binned(p) || 'YOU HAVE NO MOVES YET.');
-  moveLines(mine, out);
+  moveLines(p, mine, out);
   const small = [...W.book(p.id).units].filter((u) => u.fit && !u.hero);
   if (small.length)
     out.push(
