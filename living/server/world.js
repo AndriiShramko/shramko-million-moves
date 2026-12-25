@@ -682,8 +682,12 @@ class World {
       }
     }
   }
+  // the things of all places together
+  crowd() {
+    return this.spaces ? this.spaces.crowd() : this.units.size;
+  }
   room(pid) {
-    return this.units.size < L.MAX_THINGS && this.book(pid).alive < L.MAX_ALIVE;
+    return this.crowd() < L.MAX_THINGS && this.book(pid).alive < this.bounds(this.players.get(pid)).alive;
   }
   born(T, o, x, z, m, lv, by) {
     return this.put(T, o, x, z, m, lv, by);

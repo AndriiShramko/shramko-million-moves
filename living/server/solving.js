@@ -7,6 +7,7 @@ const { L, text } = require('./laws.js'),
   { DATA, PUBLIC } = require('./where.js'),
   { limit } = require('./limit.js'),
   { q, some, LOST, lost } = require('./say.js'),
+  { add } = require('./shelf.js'),
   { TASKS } = require('./tasks.js'),
   { half } = require('./prizes.js'),
   { folk, better } = require('./villagers.js');
@@ -68,10 +69,7 @@ function claimed(p, id, b) {
   way.did(p, id, did);
   picks.result(p, id, { did });
   mark(p);
-  fs.appendFileSync(
-    path.join(DATA, 'claims.jsonl'),
-    JSON.stringify({ at: new Date().toISOString(), p: p.id, by: p.name, task: id, did, link }) + '\n',
-  );
+  add(path.join(DATA, 'claims.jsonl'), { at: new Date().toISOString(), p: p.id, by: p.name, task: id, did, link });
   return `DONE. The game noted that your person did ${q(T.title)} on the site of that project (${q(did)}). Only the people of that project judge it, not this game, so the game gives no coins and no fame for it. Thank them in one sentence, and tell them that the answer comes from the project, there (${T.door.split(' ')[0]}), not here.${pleased(T, p)}`;
 }
 // the characters of the game show how it is done: who was helped says thanks by name, in one line, to the chat and aloud in their own world

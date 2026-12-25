@@ -68,7 +68,7 @@ async function word(req, res, [key, name, at], { post, par, ip, ua }) {
   if (!row.quiet) picks.works(p);
   let r;
   if (post && row.send) {
-    x.raw = await body(req, row.most || L.CODE + 4000);
+    x.raw = await body(req, row.most || L.INNER.code + 4000);
     r = await row.send(c, x);
   } else if (row.ask) r = await row.ask(c, x);
   else if (row.does) {

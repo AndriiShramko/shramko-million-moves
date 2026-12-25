@@ -70,6 +70,11 @@ class Spaces {
     for (const w of this.inner.values()) n += w.laid();
     return n;
   }
+  crowd() {
+    let n = this.common.units.size;
+    for (const w of this.inner.values()) n += w.units.size;
+    return n;
+  }
   // the place with this name, awake: the inner world of a player wakes when it slept. Nothing when nobody has this number
   open(id) {
     if (!id) return this.common;
@@ -172,6 +177,7 @@ class Spaces {
       open: l.length,
       things: l.reduce((n, w) => n + w.units.size, 0),
       cells: this.laid(),
+      text: this.folk.stock.all, // of the moves of all places, in bytes
       ms: +this.ms.toFixed(2),
     };
   }

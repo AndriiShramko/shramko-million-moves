@@ -253,6 +253,7 @@ function back() {
       cut: m.cut,
       tints: m.tints,
       data: m.data || undefined,
+      size: db.at.get(moveKey(m)).l,
       ord: m.ord,
     });
     if (r.error) {

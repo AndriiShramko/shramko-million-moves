@@ -248,7 +248,7 @@ const Orders = {
       for (const e of pool) {
         if (s.id !== undefined ? e.id !== id : e.T.kind !== kind || (n !== null && e.kn !== n)) continue;
         if (!e.live) {
-          if (this.book(u.p).alive >= L.MAX_ALIVE) continue;
+          if (this.book(u.p).alive >= this.bounds(this.players.get(u.p)).alive) continue;
           e.led = 1;
           this.enliven(e);
         }

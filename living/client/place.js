@@ -147,6 +147,9 @@ const inside = (p) =>
     },
     roads: false,
     // the colour of the land far away
+    get fog() {
+      return (((here.place && here.place.world) || {}).feel || {}).sky?.fog;
+    },
     get soil() {
       const c = new T.Color(colour());
       return [c.r, c.g, c.b];

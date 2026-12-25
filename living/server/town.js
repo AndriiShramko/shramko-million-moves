@@ -83,7 +83,7 @@ function read(o, at) {
         good = l.slice(0, MOST[k]).map(f).filter(Boolean);
       if (good.length < l.length)
         notes.push(
-          `town: ${l.length - good.length} of ${l.length} ${k} were left out (at most ${MOST[k]} in one move)`,
+          `town: ${l.length - good.length} of ${l.length} ${k} were left out (at most ${MOST[k]} in one move, the next move goes on)`,
         );
       return good;
     },

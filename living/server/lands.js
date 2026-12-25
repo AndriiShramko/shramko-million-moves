@@ -4,6 +4,7 @@
 'use strict';
 const { plain } = require('./cage.js');
 const { L, clamp, f1, num, color, lev, text, local, tune, who } = require('./laws.js');
+const Sky = require('./sky.js');
 const { LONG } = require('./vehicle.js'),
   { SIDE, ci } = require('./cells.js'),
   HALF = L.YARD + 0.5,
@@ -25,18 +26,27 @@ const DEF = {
   obj = (o) => (o && typeof o === 'object' ? o : {});
 
 // what a player wrote under "rules", as plain finite data
-function rules(r, on, home) {
+// open: the ground of an inner world (open.js); marked places may lie anywhere on it, be wider and more
+function rules(r, on, home, open) {
   if (!r || typeof r !== 'object') return null;
   const a = obj(r.let),
     f = obj(r.feel),
     zones = [];
-  for (const k of Object.keys(obj(r.zones)).slice(0, 24)) {
+  for (const k of Object.keys(obj(r.zones)).slice(0, open ? L.INNER.zones : 24)) {
     const z = r.zones[k],
-      n = (v) => clamp(num(v, 0), -L.YARD, L.YARD),
+      side = open ? open.x1 : L.YARD,
+      n = (v) => clamp(num(v, 0), -side, side),
       l = Array.isArray(z) ? z : [obj(z).x, obj(z).z, obj(z).r, obj(z).level];
     if (Number.isFinite(num(l[0], NaN)) && Number.isFinite(num(l[1], NaN))) {
-      const q = local([num(l[0], 0), num(l[1], 0)], home);
-      zones.push({ name: text(k, 24), x: n(q[0]), z: n(q[1]), r: clamp(num(l[2], 1.5), 0.8, 6), lv: lev(l[3], 0) });
+      const at = [num(l[0], 0), num(l[1], 0)],
+        q = open ? at : local(at, home);
+      zones.push({
+        name: text(k, 24),
+        x: n(q[0]),
+        z: n(q[1]),
+        r: clamp(num(l[2], 1.5), 0.8, open ? L.INNER.reach : 6),
+        lv: lev(l[3], 0),
+      });
     }
   }
   return {
@@ -58,6 +68,7 @@ function rules(r, on, home) {
       ground: color(f.ground, ''),
       light: color(f.light, ''),
       weather: SKY.includes(f.weather) ? f.weather : '',
+      sky: (open && Sky.read(f.sky).sky) || undefined, // only an inner world has one of its own
       style: ['real', 'clay'].includes(f.style) ? f.style : '',
       time: f.time === 'night' || f.time === 'day' ? f.time : '',
       tune: tune(f.tune, 96),
@@ -487,11 +498,13 @@ const Lands = {
         if (o && o.plot >= 0) at = this.front(o);
       } else {
         const k = Array.isArray(a.put) ? a.put : [obj(a.put).x, obj(a.put).z, obj(a.put).level],
-          g = local([num(k[0], NaN), num(k[1], NaN)], h),
+          spot = [num(k[0], NaN), num(k[1], NaN)],
+          g = this.id ? spot : local(spot, h),
+          far = this.side(),
           x = g[0],
           z = g[1];
         if (Number.isFinite(x) && Number.isFinite(z))
-          at = [h[0] + 0.5 + clamp(x, -L.YARD, L.YARD), h[1] + 0.5 + clamp(z, -L.YARD, L.YARD), lev(k[2], u.lv)];
+          at = [h[0] + 0.5 + clamp(x, -far, far), h[1] + 0.5 + clamp(z, -far, far), lev(k[2], u.lv)];
       }
       if (at && ((u.T.flies && at[2] >= 0) || this.free(at[0], at[1], at[2]))) {
         u.putAt = this.t;
@@ -529,7 +542,12 @@ const Lands = {
     if ((a.let || a.feel) && this.t - (m.lawAt || -99) > 10) {
       m.lawAt = this.t;
       const r = m.rules,
-        n = rules({ let: Object.assign({}, r.let, obj(a.let)), feel: Object.assign({}, r.feel, obj(a.feel)) });
+        n = rules(
+          { let: Object.assign({}, r.let, obj(a.let)), feel: Object.assign({}, r.feel, obj(a.feel)) },
+          false,
+          null,
+          this.id ? { x1: this.side() } : null,
+        );
       r.let = n.let;
       r.feel = n.feel;
       for (const g of this.lands(p)) {

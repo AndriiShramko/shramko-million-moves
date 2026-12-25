@@ -70,8 +70,9 @@ export function MMHorizon(T, scene) {
     dome.visible = far > 0;
     if (!(far > 0)) return;
     const smooth = T.MathUtils.smoothstep,
-      near = far * 0.42,
-      end = far * (1 + 1.2 * smooth(high, LOW, HIGH));
+      // a place may name its own fog (heaven.js)
+      near = place.fog ? place.fog * 0.12 : far * 0.42,
+      end = place.fog || far * (1 + 1.2 * smooth(high, LOW, HIGH));
     scene.fog.near = near;
     scene.fog.far = end;
     eye.far = far + 4;
