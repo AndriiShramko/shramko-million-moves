@@ -18,7 +18,7 @@ let aim = null;
 // the cars that wait in the yard for somebody to sit down
 const yard = [],
   YARD = ['#d8412f', '#ffd23f', '#2f7dd1', '#2a9d6f', '#b05bd0', '#ff8f3f'],
-  place = (i) => [CX - 45.5 + (i % 2) * 4.4, CZ + 15 - Math.floor(i / 2) * 4.2, -Math.PI / 2 - 0.35];
+  place = (i) => [CX - 48.4 + (i % 2) * 4.2, CZ + 8.6 - Math.floor(i / 2) * 4.2, -Math.PI / 2 - 0.35];
 
 function park() {
   YARD.forEach((c, i) => {
