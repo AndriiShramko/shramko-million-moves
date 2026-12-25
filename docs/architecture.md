@@ -26,7 +26,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | what the program of a thing can do | `world.js:once` | `rules.md` |
 | a helper inside the cage (`dist`, `nearest`…) | `PRELUDE` in `cage-thread.js` | `rules.md` |
 | walking, hitting, falling, healing | `world.js:act`, `world.js:route`, `world.js:hurt`, `world.js:mend`, `world.js:upkeep` | |
-| what a player can order their person to do | `server.js:doit` checks it, `world.js:orders` does it | `play.md`, tool `do` in `TOOLS` |
+| what a player can order their person to do | `server.js:doit` checks it, `world.js:orders` does it | `play.md`, tool `do` in `doors/tools.js` |
 | treasures | hide it: `world.js:hide`. Dig up the own one: `world.js:cash`. Somebody finds it: `world.js:dig`, carries it home: `world.js:arrive`. Its worth: `world.js:worth`. The circle around it: `near.js:hints` | `docs/mechanics.md`; both letters to the owner: see "a letter to one player" |
 | the laws a player gives to their own world (who may build, how it feels, weather) | A law is a part of the code of a move and is kept with it. `lands.js:rules` reads it, `lands.js:relaw` picks the one in force, `lands.js:rule` gives it out, `lands.js:may` is asked everywhere, `lands.js:event` and `lands.js:obey` run what it wants to happen | `rules.md` |
 | who gets which place, who is awake | `near.js:freePlot`, `near.js:drowse`, `near.js:stow` | `test/far.js` |
@@ -35,7 +35,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | something visible that happens | `world.js:ev` sends it, `client/app.js:happen` shows it | |
 | a line in the news of the whole world | `world.js:news` sends it, `LINE` in `server.js` says it to an AI, `client/quiet.js:news` to a person | `client/lang/en.json` |
 | a letter to one player ("somebody found your treasure") | `world.js:inbox` sends it with a type. The sentences for that type stand in three places: `MINE` in `server.js` (AI), `mine_<type>` in `client/lang/en.json` (person), `path.js:news` (AI, when the player comes back) | other uses of the type: search `'found'` in `path.js`, `kind.js` |
-| a new word (tool) for the AI | `TOOLS` and `server.js:tool` for MCP, for plain HTTP the long pattern `start\|rules\|news\|…` in `server.js:route` and a branch below it. Both, they are two doors to one thing. Then the sets in `server.js`: `READS` or `DEEDS` (without it this word never brings the news of the game), `QUIET` when it only looks something up | `play.md` or `rules.md`, `news.json` |
+| a new word (tool) for the AI | what is said about it: `doors/tools.js`, in `TOOLS` for a connector and in `WORDS` for an address. What it does: `server.js:tool` for a connector and a branch in `server.js:route` for an address. Both, they are two doors to one thing. Then the sets in `server.js`: `READS` or `DEEDS` (without it this word never brings the news of the game), `QUIET` when it only looks something up | `play.md` or `rules.md`, `news.json` |
 | what an AI reads first | `play.md`, `rules.md` (parts begin at `<<<PART n>>>`), `server.js:guide` | `news.json`, then `--seal` |
 | what the AI offers next | the list `STEPS` in `path.js` | `test/run.js` |
 | what an AI is told about news of the game | `news.json`, `news.js:greet` | `node living/server/news.js --seal` |
@@ -79,6 +79,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | File | What it does | needs |
 |---|---|---|
 | `server.js` | HTTP and MCP, the wiring of all parts, start, save, the clock; also most sentences an AI hears, orders, giving, names, villagers | almost all |
+| `doors/tools.js` | the words of an AI as data: tools of the connector, words of an address, the first instructions | desk |
 
 **The world: what happens**
 
@@ -252,14 +253,14 @@ Never kept: places and life of things, who is awake, guests, limits. After a sta
 These are the places where a change in one file breaks another without a word:
 
 - `World` calls out through fields that somebody sets later: `keep`, `lose`, `newer`, `reline`, `luck`, `slept`, `slip`, `kind`, `owner`. Set in `server.js:load`, `server.js:begin`, `kind.js`, `acts.js`. `W.news` is replaced in `begin` so that fame and kindness hear it.
-- `news.js:texts` reads `TOOLS`, the list of words and the greeting of `/mcp` out of the text of `server.js` with patterns.
+- `news.js:texts` takes a fingerprint of what the AIs work from: `play.md`, `rules.md`, the data in `doors/tools.js`, the words of the library, `docs/mechanics.md`.
 - `docs/mechanics.md` and `site/content/facts.json` quote pieces of the code with the name of the file. Move or rewrite such a line and `test/mechanics.js` or `site/tools/check-facts.mjs` turns red. **One part stays silent:** the list `cannot` in the facts holds until certain words appear in a certain file. Move that code to another file and nobody notices when the sentence stops being true.
 - Tests read the text of files too: `test/run.js`, `test/life.js`, `test/news.js`, `test/tell.js`, `test/fly.js` look for words and patterns in `client/*.js` and `server.js`.
 - `.github/workflows/ci.yml` takes the three checks of what strangers give from the main branch, with the whole folders `living/server` and `living/client`. If one of them needs a file outside of these two, the check of every pull request turns red.
 - Eight files of the page run on the server too: `client/solid.js`, `client/karting.js`, `client/ribbon.js`, `client/rides.js`, `client/course.js`, `client/starts.js`, `client/ways.js` and, in tests, `client/brake.js`. No `window` and no `THREE` in them. Even `laws.js` needs four of them, through `event.js`.
 - **The earth of the Crater Ring** goes down to 27 m below zero. `client/solid.js:dist` knows it, `client/brake.js` does not, and `near.js`, `world.js` and `client/ways.js` leave its sixteen places alone (`client/karting.js:kept`).
 - Lines are long here. A remark with `//` in the middle of one switches off all that stands behind it; `test/swallowed.js` looks for that.
-- `deploy/world.sh` checks and lays out files by name.
+- `deploy/world.sh` lays out folders by name; it parses every file of the server, in folders too.
 
 ## Tests
 

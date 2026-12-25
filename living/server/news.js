@@ -6,7 +6,7 @@
 //   node living/server/news.js --seal                after a new entry, and after a merge: puts the list in order and takes the fingerprint
 //   node living/server/news.js --words-only "why"    only the wording changed, no AI has to do anything differently
 'use strict';
-const fs = require('fs'), path = require('path'), crypto = require('crypto'), { REPO } = require('./library.js'), { LIKES } = require('./path.js');
+const fs = require('fs'), path = require('path'), crypto = require('crypto'), Module = require('module'), { REPO } = require('./library.js'), { LIKES } = require('./path.js');
 const FILE = path.join(__dirname, 'news.json'), ROOT = path.join(__dirname, '..', '..'), SITE = 'https://moves.flyreelstudio.eu', DAY = 864e5;
 const KINDS = ['new', 'changed', 'gone'], FIELDS = ['id', 'at', 'kind', 'ai', 'who', 'see', 'likes', 'big'], MAX = { entries: 300, words: 300, ai: 300, who: 160, lines: 3, first: 140, page: 40, open: 100, person: 14 * DAY };
 // the first sentence of an entry: what the greeting shows of it. HUB: it leads to GitHub, nothing to begin with for somebody who does not code
@@ -93,18 +93,21 @@ class News {
 // ---------- the guard: the fingerprint of the texts an AI works from ----------
 // They are taken from the files, before a key or an address is put into them. What players gave to the Library is no text of ours: its
 // list grows every day and is news in itself, so only the words around it count
+// the text of doors/tools.js as the data it makes: how its lines are broken is no matter of an AI. A file that cannot be read makes nothing
+const TOOLS = path.join(__dirname, 'doors', 'tools.js');
+function words(s) { const m = new Module(TOOLS); m.filename = TOOLS; try { m._compile(s, TOOLS); return m.exports; } catch (e) { return {}; } }
 function texts(root = ROOT) {
-  const file = (...f) => { try { return fs.readFileSync(path.join(root, ...f), 'utf8'); } catch (e) { return ''; } }, srv = file('living', 'server', 'server.js').replace(/\r\n/g, '\n'), cut = (re) => (re.exec(srv) || ['', ''])[1], M = require('./mechanics.js'), { Library } = require('./library.js'), map = M.parse(file('docs', 'mechanics.md').replace(/\r\n/g, '\n'));
+  const file = (...f) => { try { return fs.readFileSync(path.join(root, ...f), 'utf8'); } catch (e) { return ''; } }, A = words(file('living', 'server', 'doors', 'tools.js')), M = require('./mechanics.js'), { Library } = require('./library.js'), map = M.parse(file('docs', 'mechanics.md').replace(/\r\n/g, '\n'));
   return {
     play: file('living', 'server', 'play.md'), rules: file('living', 'server', 'rules.md'),
-    tools: cut(/\nconst TOOLS = \[\n([\s\S]*?)\n\];/), addresses: cut(/\/\^\\\/w\\\/\([^)]*\)\\\/\(([a-z?|]+)\)/), hello: cut(/instructions: '((?:[^'\\]|\\.)*)'/),
+    tools: A.TOOLS ? JSON.stringify(A.TOOLS) : '', addresses: (A.WORDS || []).join('|'), hello: A.HELLO || '',
     library: Library.prototype.page.call({ find: () => [], all: new Map() }, '', 'BASE', String) + file('library', 'README.md'),
     // where a number stands in the code is no matter of an AI, what one gets for what is
     mechanics: map.parts.length ? map.parts.map((p) => [p.name, p.about, ...p.rows.map((r) => [r.do, r.get, r.why, r.own].join(' | '))].join('\n')).join('\n') + map.open + map.fixed + file('.claude', 'skills', 'change-the-mechanics', 'SKILL.md') : '',
   };
 }
 const print = (s) => crypto.createHash('sha256').update(String(s).replace(/\s+/g, ' ').trim()).digest('hex').slice(0, 12);
-const NAME = { play: 'play.md', rules: 'rules.md', tools: 'the tools in server.js', addresses: 'the list of addresses in server.js', hello: 'the instructions for connectors in server.js', library: 'the words of the Library', mechanics: 'docs/mechanics.md or the skill change-the-mechanics' };
+const NAME = { play: 'play.md', rules: 'rules.md', tools: 'the tools in doors/tools.js', addresses: 'the words of addresses in doors/tools.js', hello: 'the first instructions for connectors in doors/tools.js', library: 'the words of the Library', mechanics: 'docs/mechanics.md or the skill change-the-mechanics' };
 const RUN = 'node living/server/news.js', SHAPE = `{ "id": "${day(Date.now())}-boats", "at": "${new Date().toISOString().slice(0, 16)}Z", "kind": "new", "ai": "what an AI can do now or does differently, at most ${MAX.ai} signs", "who": { "en": "one sentence for the person", "ru": "..." }, "see": "rules/2", "likes": ["build"] }`;
 // { ok, bad: what is wrong with the list, changed: parts whose text is not the sealed one, open: something new was written since the seal, say: what to do }
 function state(file = FILE, root = ROOT) {

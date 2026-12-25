@@ -25,7 +25,7 @@ for (const r of F.repo) ok(`${r.path} is in the repository`, existsSync(join(REP
 const { News, state } = createRequire(import.meta.url)('../../living/server/news.js');
 // the texts for the AIs of the players (library/README.md is one of them) carry a mark next to the news: without it the suite of the world is red
 { const n = state(); ok('the news know every change of the texts for AIs', n.ok, n.say); }
-const srv = [0, (/serverInfo: \{ name: '([^']+)', version: NEWS\.version \}/.exec(read(join(REPO, 'living/server/server.js'))) || [])[1], new News().version], cardFile = join(DIST, 'mcp-server-card.json');
+const srv = [0, createRequire(import.meta.url)('../../living/server/doors/tools.js').NAME, new News().version], cardFile = join(DIST, 'mcp-server-card.json');
 ok('the site is built', existsSync(cardFile), 'node build.mjs first');
 if (existsSync(cardFile)) { const c = JSON.parse(read(cardFile)); ok('the card of the connector has the name and version of the server', c.title === srv[1] && c.version === srv[2], `${c.title} ${c.version} against ${srv[1]} ${srv[2]}`); ok('its description fits', c.description.length <= 100, `${c.description.length} letters, 100 at most`); }
 ok('llms.txt of the repository is the one the build makes', existsSync(join(DIST, 'llms.txt')) && read(join(REPO, 'llms.txt')) === read(join(DIST, 'llms.txt')), 'node build.mjs writes it anew');
