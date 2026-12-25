@@ -1,5 +1,5 @@
-// The pass into a world on another server: a line that this game has signed, for one person, one address and five minutes (docs/beyond.md). The owner of
-// an expensive graphics card asks for it, so nobody can run up their bill by calling that server directly.
+// The pass into a world on another server: a line that this game has signed, for one person, one address and five minutes (docs/beyond.md). The server
+// with which a world connects its players asks for it, so it knows who comes and nobody uses it without the game.
 // The key is made once and lies in the folder of the world, readable for this program only. It is never in an answer and never in the log.
 'use strict';
 const crypto = require('crypto'),

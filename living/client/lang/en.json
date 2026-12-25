@@ -1908,7 +1908,6 @@
  "bwRuns": "This world runs on a server that is not ours: {host}. It is no page of the game.",
  "bwMb": {"one": "You download about {n} MB.", "other": "You download about {n} MB."},
  "bwMbNone": "Its owner has not said how much you download. On a phone it is better to wait for Wi-Fi.",
- "bwStream": "It comes as a video, as long as you are in: several gigabytes an hour. On a phone it is better to wait for Wi-Fi.",
  "bwSees": "That server sees your internet address, your name in the game and your language.",
  "bwKey": "It never needs a key or a password of the game. If it asks for one, go back and report it.",
  "bwGo": "Go in",

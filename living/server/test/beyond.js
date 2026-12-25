@@ -13,7 +13,7 @@ const Beyond = require('../beyond.js'),
   { inside, CLIENT } = require('./module.js'),
   { ownServer, ANNA, BORIS } = require('./own-server.js');
 const URL1 = 'https://name.github.io/my-city/',
-  CITY = { url: URL1 + '#top', name: 'Night city', kind: 'web', mb: 180, seats: 0 },
+  CITY = { url: URL1 + '#top', name: 'Night city', mb: 180, seats: 0 },
   read = (f) => fs.readFileSync(path.join(__dirname, '..', '..', '..', f), 'utf8');
 const temp = (f) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-beyond-'));
@@ -91,14 +91,13 @@ async function pure(test) {
   await test('beyond: the word of a move keeps six plain fields within limits, and says why it can not stand', () => {
     const { elsewhere: e, notes } = Beyond.read({ ...CITY, name: '<b>Night</b>\ncity', evil: 1, seats: 1e9 });
     assert.deepEqual(notes, []);
-    assert.deepEqual(Object.keys(e).sort(), ['host', 'kind', 'known', 'mb', 'name', 'origin', 'seats', 'url']);
+    assert.deepEqual(Object.keys(e).sort(), ['host', 'known', 'mb', 'name', 'origin', 'seats', 'url']);
     assert.equal(e.url, URL1);
     assert(!/[<>\n]/.test(e.name), e.name);
     assert.equal(e.seats, 1000);
     for (const [o, why] of [
       [{ url: 'http://a.com' }, /begins with https/],
-      [{ ...CITY, kind: 'evil' }, /kind is/],
-      [{ ...CITY, kind: 'stream' }, /needs seats/],
+      [{ ...CITY, kind: 'stream' }, /does not hold many people/],
       ['https://a.com', /written like this/],
       [[], /written like this/],
     ]) {
@@ -402,7 +401,6 @@ function madeUp() {
       host: 'name.github.io',
       url: URL1,
       origin: 'https://name.github.io',
-      kind: 'web',
       mb: 180,
     },
     beat: async () => {
@@ -500,7 +498,7 @@ async function whole(O) {
   const at = (await place(anna)).elsewhere;
   assert.deepEqual(at, {
     ...{ sig: id + '.1', name: 'Night city', host: 'name.github.io', url: URL1 },
-    ...{ origin: 'https://name.github.io', kind: 'web', mb: 180 },
+    ...{ origin: 'https://name.github.io', mb: 180 },
   });
   assert.match((await O.word(ANNA, 'look')).t, /THIS WORLD RUNS ELSEWHERE: "Night city" on name\.github\.io/);
 
@@ -553,7 +551,7 @@ async function whole(O) {
   await O.again();
   assert.deepEqual((await place(anna)).elsewhere, at);
   assert.deepEqual((await anna.ask('/api/world/pass/key')).j, key);
-  const anew = await done(ANNA, 'make?replace=' + id, code({ ...CITY, kind: 'stream', seats: 1 })),
+  const anew = await done(ANNA, 'make?replace=' + id, code({ ...CITY, seats: 1 })),
     next = /as move (m\d+)/.exec(anew)[1],
     now = (await place(anna)).elsewhere;
   assert(now.sig !== at.sig && now.seats === 1, JSON.stringify(now));

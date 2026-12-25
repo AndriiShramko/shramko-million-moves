@@ -1,5 +1,5 @@
-// Who is in a world that runs on another server (docs/beyond.md). A seat belongs to one player in one tab: a stream costs its owner money for every
-// picture, so the same person never holds two. It is free again when the page leaves, or when it has said nothing for SILENT. Only in memory: after a
+// Who is in a world that runs on another server (docs/beyond.md). A seat belongs to one player in one tab: the owner may set a ceiling for a server of
+// their own that holds only so many, and the same person never counts twice. It is free again when the page leaves, or when it has said nothing for SILENT. Only in memory: after a
 // restart every page that is still in asks for its seat again with its next word.
 'use strict';
 const { randomBytes } = require('crypto');

@@ -9,7 +9,7 @@ import { WORDS as S } from './words.js';
 
 const BEAT = 20000, // ms: so often the server hears that somebody still sits in there
   KNOWN = 'mm-beyond:'; // + the host: this browser has said yes to it, and to how many MB
-let at = null, // what the server says of the place: { sig, name, host, url, origin, kind, mb, seats }, or { sig, name, host, shut }
+let at = null, // what the server says of the place: { sig, name, host, url, origin, mb, seats }, or { sig, name, host, shut }
   open = null, // the frame that is there now: { box, frame, tab, hear, beat, whole }
   asking = false,
   moved = false; // the server has said that the address is another one now, and the new one is not here yet
@@ -69,7 +69,7 @@ function card(why) {
     c.append(el('p', '', S.say('bwRuns', { host: o.host })));
     const l = el('ul');
     l.append(
-      el('li', '', o.kind === 'stream' ? S.bwStream : o.mb ? S.say('bwMb', { n: o.mb }) : S.bwMbNone),
+      el('li', '', o.mb ? S.say('bwMb', { n: o.mb }) : S.bwMbNone),
       el('li', '', S.bwSees),
       el('li', '', S.bwKey),
     );
@@ -175,7 +175,7 @@ async function stay(me, o) {
   try {
     await post('seat', { sig: o.sig, tab: me.tab });
   } catch (e) {
-    if (open === me && e.status >= 400 && e.status < 500 && e.status !== 429) leave(e.message);
+    if (open === me && e.status < 500 && e.status !== 429) leave(e.message);
   }
 }
 const free = (tab) => post('seat', { tab, bye: 1 }).catch(() => {});

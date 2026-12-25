@@ -8,7 +8,7 @@ Our server has half a processor and no graphics card. It keeps text and numbers.
 |---|---|---|---|
 | 1. `look`, forms, `town`, styles | our page | our server, as text | nearly everything, stands in a second |
 | 2. `models` | our page | an address of the owner | things with real shape and skin: a car, a tree, a face |
-| 3. `elsewhere` | a sealed frame in our page | a server of the owner | a whole world with an engine of its own: Unity, Godot, PlayCanvas, splats in the browser, Unreal as a video stream |
+| 3. `elsewhere` | a sealed frame in our page | a server of the owner | a whole world with an engine of its own: Unity, Godot, PlayCanvas, three.js, all of it in the browser of the visitor, for many visitors at once |
 
 Ways 2 and 3 exist only in an inner world. **Our server never opens an address that a player gives**: only the browser of a visitor does. So nobody can use our server to reach into another network, and no file of a stranger lies with us.
 
@@ -19,10 +19,12 @@ This replaces the second step of the decision of 2026-12-24 about style (a progr
 In a move made in the own inner world:
 
 ```js
-elsewhere: { url: 'https://name.github.io/my-city/', name: 'Night city', kind: 'web', mb: 180, seats: 0 }
+elsewhere: { url: 'https://name.github.io/my-city/', name: 'Night city', mb: 180, seats: 0 }
 ```
 
-`kind`: `web` (runs in the browser of the visitor) or `stream` (a video from a graphics card of the owner). `mb`: what a visitor downloads, said to them before. `seats`: how many may be in at once, 0 is no limit; a stream has to say it (1 or more, else the word is refused), because every seat costs its owner money. `mb` is asked for too; without it the visitor reads that nobody has said it. Only the owner of the inner world can say it, not whoever may build there. One inner world has one; the newest move that has it counts, and removing that move removes it.
+The world runs in the browser of the visitor, like a professional browser game: the files come from any static host, and when its people are to see each other, its page connects to a server of its owner that passes on numbers and no pictures. Pictures made on a server (pixel streaming) are refused, also as `kind: 'stream'`: one graphics card holds one or a few people. That is a decision of the owner of the game, 25.12.2026.
+
+`mb`: what a visitor downloads, said to them before; without it the visitor reads that nobody has said it. `seats`: a ceiling for whoever has a server that holds only so many, 0 or nothing is no limit. Only the owner of the inner world can say it, not whoever may build there. One inner world has one; the newest move that has it counts, and removing that move removes it.
 
 **The address.** `https`, the usual port, a real name with a dot. Refused, each with a reason: numbers instead of a name, `localhost`, `.local`, `.internal`, `.test`, `.home.arpa` and other names that lead nowhere in public, names that stand for any number (`nip.io`), a dot at the end, a space or an invisible sign, a user or password in it, more than 300 signs, our own domain, everything under it and beside it (`*.flyreelstudio.eu`: a browser counts all of them as one site with ours). What stands behind `#` is cut off.
 
@@ -53,9 +55,9 @@ elsewhere: { url: 'https://name.github.io/my-city/', name: 'Night city', kind: '
 
 `you.id` is another one in every world (made from the player and the owner with a secret of the server), so it says nothing outside of that world. `you.name` is the public name in the game: two worlds that compare names can still guess that it is the same person, and a name can change. So a world knows people by `id`, and shows `name` as plain text, never as HTML. A key of a player is never in a message.
 
-**The pass** protects the owner. It is a signed line (Ed25519, form of a JWT, five minutes; `iss` the address of the game, `aud` the origin, `sub` the id, `world`, `name`, `iat`, `exp`; `alg` in its head is `EdDSA`). Whoever tries it checks the signature, `iss`, `aud` and `exp`. The public key: `GET /api/world/pass/key`, as JWK. A server with an expensive graphics card starts a picture only for a good pass, so nobody can run up its bill by calling it directly. The page gets one from `POST /api/world/pass`, and only a person who may be in that world and has a seat gets it. The pass can be used again until it ends, so a stream gives one `sub` one picture at a time.
+**The pass** protects the owner. It is a signed line (Ed25519, form of a JWT, five minutes; `iss` the address of the game, `aud` the origin, `sub` the id, `world`, `name`, `iat`, `exp`; `alg` in its head is `EdDSA`). Whoever tries it checks the signature, `iss`, `aud` and `exp`. The public key: `GET /api/world/pass/key`, as JWK. The server with which a world connects its players lets in only a good pass: so it knows who is who without an account of its own, and nobody uses it without the game. The page gets one from `POST /api/world/pass`, and only a person who may be in that world and has a seat gets it. The pass can be used again until it ends, so that server keeps one place for one `sub`.
 
-**A seat** (`POST /api/world/seat`) is counted by our server: one for each person, also with two tabs (the newer one has it). The page says every 20 seconds that it is there. The seat is free when it leaves, or after 90 silent seconds. A stream should end a picture by itself when its visitor is gone.
+**A seat** (`POST /api/world/seat`) is counted by our server: one for each person, also with two tabs (the newer one has it). The page says every 20 seconds that it is there. The seat is free when it leaves, or after 90 silent seconds.
 
 ## Way 2: `models`
 
@@ -73,6 +75,6 @@ things: { taxi: { name: 'Taxi', at: [0, 5], model: { name: 'car', size: 4.5, tur
 
 ## What an AI has to know
 
-One page, `GET /w/<key>/can` (tool `can`): what can be built, which way for which wish, the real limits with their reason, what each way costs its owner. `rules.md` names it in one line, and every refusal that comes from a limit names the way that is wider. `starters/` in the repository holds worlds that work and can be copied: `starters/web` (three.js, one folder, for a free static address) and `starters/stream` (what stands between an Unreal stream and the game: pass and seats).
+One page, `GET /w/<key>/can` (tool `can`): what can be built, which way for which wish, the real limits with their reason, what each way costs its owner. `rules.md` names it in one line, and every refusal that comes from a limit names the way that is wider. `starters/` in the repository holds worlds that work and can be copied: `starters/web` (three.js, one folder, for a free static address) and `starters/players` (a small server that connects the people of a world: it tries the pass and passes on where everybody is).
 
 Said honestly there: a photo-like square or a race track is within reach of one person with an AI; a game like the big studios make is years of many people. Files taken out of a game that is sold may not be used.

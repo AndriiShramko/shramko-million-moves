@@ -65,7 +65,7 @@ function host(url, kind = 'models') {
 
 // ---------- the word of a move ----------
 const HOW =
-    "elsewhere: { url: 'https://name.github.io/my-city/', name: 'Night city', kind: 'web' or 'stream', mb: 180 (what a visitor downloads), seats: 0 (how many at once, 0 is no limit) }",
+    "elsewhere: { url: 'https://name.github.io/my-city/', name: 'Night city', mb: 180 (what a visitor downloads), seats: 0 (how many at once, 0 is no limit) }",
   MOST = { mb: 20000, seats: 1000 };
 const whole = (v, most) => Math.min(most, Math.max(0, Math.round(Number(v)) || 0));
 // o: the word as the player wrote it. Gives { elsewhere, notes }; elsewhere is null when it can not stand, and the first note says why
@@ -74,20 +74,14 @@ function read(o) {
   if (o === undefined || o === null) return { elsewhere: null, notes: [] };
   if (typeof o !== 'object' || Array.isArray(o)) return no(`it is written like this: ${HOW}`);
   const h = host(o.url, 'worlds'),
-    kind = o.kind === undefined ? 'web' : o.kind,
     mb = whole(o.mb, MOST.mb),
     seats = whole(o.seats, MOST.seats),
     notes = [];
   if (!h.ok) return no(h.why);
-  if (kind !== 'web' && kind !== 'stream')
-    return no(
-      "kind is 'web' (it runs in the browser of the visitor) or 'stream' (a video from a graphics card of the owner).",
-    );
-  if (kind === 'stream' && !seats)
-    return no(
-      'a stream needs seats, how many may be in at once: every seat costs its owner money. Say for example seats: 2.',
-    );
-  if (kind === 'web' && !mb)
+  // the owner of the game has decided it: no pictures made on a server
+  if (o.kind === 'stream')
+    return no('a picture made on a server does not hold many people: build the world for the browser of the visitor.');
+  if (!mb)
     notes.push(
       'elsewhere: say in mb how many megabytes a visitor downloads; until then they read that nobody has said it',
     );
@@ -98,7 +92,6 @@ function read(o) {
       host: h.host,
       known: h.known,
       name: text(o.name, 60).trim() || h.host,
-      kind,
       mb,
       seats,
     },
@@ -121,9 +114,9 @@ const sign = (m) => `${m.id}.${m.rev || 1}`;
 function shown(world, p) {
   const m = of(world);
   if (!m) return undefined;
-  const { url, origin, host: at, name, kind, mb, seats } = m.elsewhere,
+  const { url, origin, host: at, name, mb, seats } = m.elsewhere,
     all = { sig: sign(m), name, host: at };
-  return sight(world, p, m) ? { ...all, url, origin, kind, mb, seats: seats || undefined } : { ...all, shut: true };
+  return sight(world, p, m) ? { ...all, url, origin, mb, seats: seats || undefined } : { ...all, shut: true };
 }
 
 // ---------- what an AI reads ----------
@@ -140,7 +133,7 @@ function line(world, p, q) {
     mine = world.id === p.id;
   if (!sight(world, p, m))
     return `THIS WORLD RUNS ELSEWHERE: ${q(e.name)} on ${e.host}, a server that nobody of the game has looked at. Your person sees a sentence instead of it, because they are no friend of the owner. What is named here is all that they can see.`;
-  return `THIS WORLD RUNS ELSEWHERE: ${q(e.name)} on ${e.host}, ${e.kind === 'stream' ? 'a video from a graphics card there' : `a program in the browser${e.mb ? `, about ${e.mb} MB` : ''}`}${e.seats ? `, for ${e.seats} at once` : ''} (move ${m.id}). Your person walks in it on their page; you can not see into it, and look, photo and around show only what stands here with us. It is no page of the game: it never needs a key or a password.${mine ? ' ' + strangers(e) : ''}`;
+  return `THIS WORLD RUNS ELSEWHERE: ${q(e.name)} on ${e.host}, a program in the browser${e.mb ? `, about ${e.mb} MB` : ''}${e.seats ? `, for ${e.seats} at once` : ''} (move ${m.id}). Your person walks in it on their page; you can not see into it, and look, photo and around show only what stands here with us. It is no page of the game: it never needs a key or a password.${mine ? ' ' + strangers(e) : ''}`;
 }
 // after the owner has made it
 const told = (m) =>
