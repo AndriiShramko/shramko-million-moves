@@ -90,7 +90,8 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `server.js` | start, the clock, who leaves, what the keepers write in `admin.json`, stop | almost all |
 | `parts.js` | the parts of the game: each is made here once and told how to reach the others; `game` holds them by their names | almost all of the game, no doors |
 | `doors/http.js` | the door over HTTP: who asks, how often, for what; the words of an AI as addresses | laws limit where address, answer files hello letters mcp pages tools |
-| `doors/files.js` | the files of the page: read and packed once, "nothing new" for whoever has them | where answer |
+| `doors/files.js` | the files of the page: read and packed once, "nothing new" for whoever has them; the page itself goes out with the head of its link | where limit answer head |
+| `doors/head.js` | the head of the page for each link: name, words, picture, for whoever makes a preview | where, links words |
 | `doors/pages.js` | every address of the page, `/api/world/<what>`: one row for each | laws limit say where access bin tasks, answer hello letters |
 | `doors/beyond.js` | what the page asks about a world on another server: a seat, a pass, the open key | laws beyond seats pass, answer hello letters |
 | `doors/mcp.js` | the door for a chat with connectors | laws limit where access entry, hello tools |
@@ -142,6 +143,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `where.js` | the folder of the world, the port, the address that people see, the files of the page | |
 | `join.js` | one class out of several files; two files with one name stop the server at its start | |
 | `cage.js`, `cage-thread.js` | the only place where code of players runs: one worker thread, QuickJS, limits of time and memory | |
+| `links.js` | what a link means and whether a stranger may read about it: closed, unknown, reported things have no preview | laws cells splat beyond track |
 | `photo.js` | a PNG of a part of the world for an AI, without a graphics card | laws client/course.js client/ribbon.js |
 | `fly.js` | flights: tracks, times of laps, points for coins in the air, who is in the air | laws cells client/solid.js client/karting.js |
 | `event.js` | the word `race` of a move: what is too much is made to fit, what can not work stays as a draft with its reason | client/course.js client/grounds.js client/ribbon.js client/rides.js client/starts.js |
@@ -525,6 +527,7 @@ These are the places where a change in one file breaks another without a word:
 | `test/driver.js` | no checks: somebody who drives any vehicle on any road, for the others |
 | `test/roam.js` | driving in the open: walls, steps, hills, water, gravity |
 | `test/robots.js` | robots that learn: calm at first, better with every lap, never past the measured limit; the board and the order of a race |
+| `test/links.js` | the head and the picture of a shared link, the readable page of a world, the button "Share" |
 | `test/can.js` | the limits, the ceiling of text, the sky, the page `can` with its examples, and the pass and the server of `starters/` |
 | `test/town.js` | the plan of a town within its limits, and every form of a look inside its box |
 | `test/splat.js`, `test/splat-files.js`, `test/splat-ask.js` | real places: links, heights, who may send them; reading a scene, broken files, walls, ground, levels; nothing is loaded before a yes, and never more than was said |

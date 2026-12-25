@@ -5,7 +5,9 @@ const fs = require('fs'),
   zlib = require('zlib'),
   crypto = require('crypto');
 const { CLIENT } = require('../where.js'),
-  { HEAD } = require('./answer.js');
+  { HEAD } = require('./answer.js'),
+  { limit } = require('../limit.js'),
+  { headed } = require('./head.js');
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -25,6 +27,8 @@ const COURIER = Object.assign({}, KEEP, {
   'Content-Security-Policy':
     "sandbox allow-scripts; default-src 'none'; script-src 'self'; connect-src https:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'",
 });
+const HEADS = 400; // so many pages with a head of their own are kept packed, the oldest go first
+const heads = new Map(); // the words of a page -> it packed, with its own mark
 const held = new Map(); // path -> the file as it was when it was read; there are only as many as the page has files
 function file(P) {
   const f = path.join(CLIENT, path.normalize(P.slice('/world'.length) || '/index.html'));
@@ -33,18 +37,36 @@ function file(P) {
   if (!s || !s.isFile()) return null;
   let h = held.get(f);
   if (!h || h.at !== s.mtimeMs || h.size !== s.size) {
-    const raw = fs.readFileSync(f),
-      tag = '"' + crypto.createHash('sha256').update(raw).digest('hex').slice(0, 20) + '"';
-    h = { at: s.mtimeMs, size: s.size, raw, zip: zlib.gzipSync(raw, { level: 9 }), tag, type: TYPES[path.extname(f)] };
+    h = ready({ at: s.mtimeMs, size: s.size, type: TYPES[path.extname(f)] }, fs.readFileSync(f), 9);
     h.courier = path.basename(f) === 'courier.html';
+    h.page = path.basename(f) === 'index.html';
+    if (h.page) heads.clear();
     held.set(f, h);
   }
   return h;
 }
-// answers when P is a file of the page, else says no
-function files(P, req, res) {
-  const h = file(P);
+// raw as it goes out, once more ready to be sent: packed, and with a mark that follows the words in it
+const ready = (h, raw, level) => ({
+  ...h,
+  raw,
+  zip: zlib.gzipSync(raw, { level }),
+  tag: '"' + crypto.createHash('sha256').update(raw).digest('hex').slice(0, 20) + '"',
+});
+// the page itself with the head of this link (head.js)
+function page(h, par, ip) {
+  const s = headed(h.raw.toString('utf8'), par, !limit('heads', ip, 1200, 60));
+  let o = heads.get(s);
+  if (!o) {
+    if (heads.size >= HEADS) heads.delete(heads.keys().next().value);
+    heads.set(s, (o = ready(h, Buffer.from(s), 6)));
+  }
+  return o;
+}
+// answers when P is a file of the page, else says no. par: what stands behind the question mark, ip: who asks
+function files(P, req, res, par, ip) {
+  let h = file(P);
   if (!h) return false;
+  if (h.page) h = page(h, par, ip);
   const head = Object.assign({ ETag: h.tag }, h.courier ? COURIER : KEEP);
   if (String(req.headers['if-none-match'] || '').includes(h.tag)) {
     res.writeHead(304, head);

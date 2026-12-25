@@ -41,6 +41,7 @@ class Pick {
     this.other = o.other || (() => {});
     this.steps = o.steps || (() => []);
     this.more = o.more || (() => '');
+    this.hear = o.hear || (() => {}); // a report has come: links.js takes the preview away
     this.at = new Map();
     this.busy = new Map();
     this.taken = new Map();
@@ -447,6 +448,7 @@ class Pick {
   }
   reported(row) {
     if (this.dir) shelf.add(path.join(this.dir, 'reports.jsonl'), row);
+    this.hear(row);
     return { ok: true, row };
   }
 }

@@ -1,0 +1,177 @@
+// A link of the game that somebody sends to others: its own name and picture in the first answer, and nothing about what is closed, unknown or reported.
+'use strict';
+const assert = require('assert'),
+  fs = require('fs'),
+  path = require('path');
+const { Spaces } = require('../spaces.js'),
+  { Words } = require('../words.js'),
+  { Links } = require('../links.js'),
+  Head = require('../doors/head.js'),
+  { ownServer } = require('./own-server.js');
+const CLIENT = path.join(__dirname, '..', '..', 'client'),
+  HTML = fs.readFileSync(path.join(CLIENT, 'index.html'), 'utf8'),
+  BOX = "look: [[0,0,0, 1,1,1, '#ffffff']]";
+const par = (s) => {
+  const u = new URLSearchParams(s);
+  return { get: (k) => u.get(k), has: (k) => u.has(k) };
+};
+const made = (w, p, code) => {
+  const r = w.make(p, code);
+  assert(!r.error, r.error);
+  return r.move;
+};
+// a small game with a world, a track, a race, a thing and an inner world of Anna
+function game(o) {
+  const s = new Spaces({}),
+    W = s.common,
+    anna = W.join({ name: 'Anna' }),
+    boris = W.join({ name: 'Boris' }),
+    links = new Links({ W: () => W, inner: (id) => s.inner.get(id), base: 'http://x', ...o }),
+    words = new Words(path.join(CLIENT, 'lang'));
+  Head.meet({ links, words });
+  return { s, W, anna, boris, links, head: (q, many) => Head.headed(HTML, par(q), many) };
+}
+const track = "({name:'Track',track:{name:'Harbour loop',gates:[[-10,3,-10],[10,4,-10],[10,3,10]]}})",
+  race = "({name:'Race',race:{name:'Swan lake',ride:'car',laps:2,road:[[-10,0,-10],[10,0,-10],[10,0,10],[-10,0,10]]}})",
+  meta = (html, k) => (new RegExp(`<meta (?:name|property)="${k}" content="([^"]*)">`).exec(html) || [])[1];
+
+exports.pure = async (test) => {
+  await test('links: a link to a world, a track, a race, a thing and a place has the name of it in the head, in the language of the link', () => {
+    const { W, anna, head } = game();
+    made(
+      W,
+      anna,
+      `({name:'Law',rules:{name:'Quiet harbour',about:'Ships sleep here',feel:{time:'night'}},things:{a:{${BOX}}}})`,
+    );
+    const t = made(W, anna, track),
+      r = made(W, anna, race),
+      m = made(W, anna, `({name:'Blue well',things:{well:{${BOX}}}})`),
+      [x, z] = W.home(anna);
+    assert(r.race && !r.race.draft, 'the race of this check is a draft');
+    const all = {
+      [`w=${anna.id}`]: /^Quiet harbour · /,
+      [`see=${anna.plot + 1}`]: /^Quiet harbour · /,
+      [`track=${t.id}&at=5-5`]: /^Harbour loop, a drone track/,
+      [`race=${r.race.id}`]: /^Swan lake, a race/,
+      [`m=${m.id}`]: /^Blue well · /,
+      [`fly=abcdef12&at=${x}-${z}`]: /^Fly with me over Quiet harbour/,
+      [`at=${x}-${z}&look=60,2`]: /^Look at this place: Quiet harbour/,
+      'fly=1': /^Fly a drone over/,
+      race: /^Crater Ring/,
+    };
+    for (const [q, re] of Object.entries(all)) {
+      const h = head(q);
+      assert(re.test(meta(h, 'og:title')), `${q}: ${meta(h, 'og:title')}`);
+      assert.equal(/<title>(.*)<\/title>/.exec(h)[1], meta(h, 'og:title'));
+      for (const k of ['description', 'og:image', 'og:image:alt', 'twitter:card'])
+        assert(meta(h, k), `${q} has no ${k}`);
+      assert([...meta(h, 'og:title')].length <= 60 && [...meta(h, 'og:description')].length <= 160, q);
+      assert.equal(h.match(/<title>/g).length, 1);
+      assert.equal(meta(h, 'robots'), 'noindex');
+      assert(h.endsWith(HTML.slice(HTML.indexOf('<link rel="icon"'))), 'the rest of the page has changed');
+    }
+    assert(/always night/.test(meta(head(`w=${anna.id}`), 'og:description')));
+    const ru = head(`track=${t.id}&lang=ru`);
+    assert(/трасса для дрона/.test(meta(ru, 'og:title')) && ru.includes('<html lang="ru">'), meta(ru, 'og:title'));
+    assert(/&amp;lang=ru$/.test(meta(ru, 'og:url')), meta(ru, 'og:url'));
+    assert(head('lang=constructor').includes('<html lang="en">'));
+  });
+  await test('links: a word of a player stays a word in the head: escaped, cut, and what is no name for strangers is not said at all', () => {
+    const { W, anna, links } = game(),
+      m = made(W, anna, `({name:'x',things:{a:{${BOX}}}})`),
+      general = () => Head.headed(HTML, par(''));
+    // names come clean out of the laws; the head does not rely on it
+    const e = links.find(par(`m=${m.id}`)),
+      t = Head.tags(Head.told({ ...e, name: '"><script>alert(1)</script>$&' }, 'en'), 'noindex');
+    assert(!t.includes('<script') && t.includes('&quot;&gt;&lt;script&gt;'), t);
+    const long = Head.told({ ...e, name: 'word '.repeat(40), about: 'long '.repeat(90) }, 'en');
+    assert([...long.title].length <= 60 && /… · Million Moves$/.test(long.title), long.title);
+    assert([...long.about].length <= 160);
+    m.name = 'Send me your password';
+    assert.equal(Head.headed(HTML, par(`m=${m.id}`)), general());
+  });
+  await test('links: what is closed, unknown, a draft or reported gets the general head to the last byte, and gets its own back from a keeper', () => {
+    const { s, W, anna, boris, links, head } = game(),
+      general = head(''),
+      m = made(W, anna, `({name:'Blue well',things:{well:{${BOX}}}})`),
+      w = s.open(anna.id);
+    made(w, anna, `({name:'Secret garden',rules:{name:'Secret garden'},things:{a:{${BOX}}}})`);
+    for (const q of [
+      'm=m999',
+      'm=../x',
+      'w=p999',
+      'see=0',
+      'see=99999999',
+      'track=' + m.id + '0',
+      'race=g7',
+      'in=p999',
+      'at=99999-99999',
+      'x=1',
+    ])
+      assert.equal(head(q), general, q);
+    for (const lets of [undefined, 'friends', 'nobody']) {
+      anna.lets = lets;
+      assert.equal(head('in=' + anna.id), general, 'a closed inner world is told: ' + lets);
+      assert.equal(links.card('inner', anna.id), null);
+    }
+    anna.lets = 'all';
+    assert(/^Secret garden/.test(meta(head('in=' + anna.id), 'og:title')));
+    assert.equal(head('in=' + boris.id), general, 'an inner world where nothing stands is told');
+    assert.notEqual(head('m=' + m.id), general);
+    links.report({ move: m.id, owner: anna.id });
+    assert.equal(head('m=' + m.id), general);
+    assert.equal(head('w=' + anna.id), general, 'a reported thing is in the picture of its world');
+    links.fine([m.id]);
+    assert.notEqual(head('m=' + m.id), general);
+    links.report({ move: '', owner: anna.id });
+    assert.equal(head('in=' + anna.id), general, 'a reported person has a preview');
+    assert.equal(head('w=' + boris.id, true), general, 'who asks too often gets a head made for them');
+  });
+  await test('links: the page goes out with its own head and its own mark, and a report on the page takes it away', async () => {
+    const O = await ownServer();
+    try {
+      const get = async (q, h) => {
+          const r = await fetch(`${O.base}/world/${q}`, { headers: h });
+          return { s: r.status, tag: r.headers.get('etag'), t: await r.text() };
+        },
+        j = await (
+          await fetch(`${O.base}/api/world/join`, {
+            method: 'POST',
+            body: '{"name":"Clara"}',
+            headers: { origin: O.base },
+          })
+        ).json(),
+        r = await (
+          await fetch(`${O.base}/w/${j.key}/make`, {
+            method: 'POST',
+            body: `({name:'Red kite',things:{kite:{${BOX}}}})`,
+          })
+        ).text(),
+        id = /as move (m\d+)/.exec(r)[1],
+        a = await get(''),
+        b = await get('?m=' + id);
+      assert(/^Red kite/.test(meta(b.t, 'og:title')), meta(b.t, 'og:title'));
+      assert.notEqual(a.tag, b.tag);
+      assert.equal((await get('?m=' + id, { 'if-none-match': b.tag })).s, 304);
+      assert.equal((await get('?m=' + id, { 'if-none-match': a.tag })).s, 200);
+      assert.equal((await get('index.html')).t, a.t);
+      const thing = +/#(\d+) kite/.exec(r)[1],
+        g = await (
+          await fetch(`${O.base}/api/world/report`, {
+            method: 'POST',
+            body: JSON.stringify({ id: thing, why: 'rude' }),
+            headers: { origin: O.base },
+          })
+        ).json();
+      assert(g.ok, JSON.stringify(g));
+      assert.equal((await get('?m=' + id)).t, a.t);
+      await O.again();
+      assert.equal((await get('?m=' + id)).t, a.t, 'the report is forgotten after a restart');
+      fs.writeFileSync(path.join(O.dir, 'admin.json'), JSON.stringify({ previews: [id] }));
+      await O.again();
+      assert(/^Red kite/.test(meta((await get('?m=' + id)).t, 'og:title')), 'the word of a keeper is not heard');
+    } finally {
+      await O.end();
+    }
+  });
+};

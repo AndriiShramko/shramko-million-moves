@@ -46,7 +46,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   // the order is the one in which they came
   const more =
     'greedy creatures doors news stats owner rows jobs issues workshop found ' +
-    'found-file check-found keep-found standing found-jobs found-prize cheat house';
+    'found-file check-found keep-found standing found-jobs found-prize cheat house links';
   for (const f of more.split(' ')) await require(`./${f}.js`).pure(test);
   for (const f of ['time', 'small', 'spaces', 'inside', 'door', 'shape', 'can']) await require(`./${f}.js`).pure(test);
 

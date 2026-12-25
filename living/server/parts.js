@@ -20,6 +20,8 @@ const { text } = require('./laws.js'),
   { Folder } = require('./folder.js'),
   { Kind } = require('./kind.js'),
   { Pick, HANDS } = require('./pick.js'),
+  { Links } = require('./links.js'),
+  shelf = require('./shelf.js'),
   { Fly } = require('./fly.js'),
   { Race } = require('./race.js'),
   { Ride } = require('./ride.js'),
@@ -85,6 +87,14 @@ function people() {
     },
     steps: (who) => [...desk.steps(who), ...works.steps(who)],
     more: (p, at) => desk.on(p, at, tasks.harder(p)),
+    hear: (row) => game.links.report(row),
+  });
+  game.links = new Links({
+    W: () => W,
+    inner: (id) => spaces.inner.get(id),
+    base: PUBLIC,
+    reports: shelf.rows(path.join(DATA, 'reports.jsonl')),
+    test: (p) => !!p.tst || fame.test.has(p.id),
   });
   tell = game.tell = new Tell({
     W: () => W,

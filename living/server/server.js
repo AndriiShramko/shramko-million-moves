@@ -42,6 +42,7 @@ const PARTS = [
     require('./doors/mcp.js'),
     require('./doors/pages.js'),
     require('./doors/beyond.js'),
+    require('./doors/head.js'),
     http,
   ],
 ];
@@ -191,6 +192,7 @@ function admin() {
       }
       owners(a);
       game.fame.hand = new Set(a.trusted || []);
+      game.links.fine(a.previews);
       game.fame.test = game.way.test = new Set(a.test || []);
     }
   } catch (e) {

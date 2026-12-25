@@ -150,13 +150,15 @@
       "works/page.js",
       "works/terms.js",
       "works/time.js",
-      "workshop.js"
+      "workshop.js",
+      "links.js"
     ],
     "save": [
       "save.js",
       "store.js"
     ],
     "doors": [
+      "doors/head.js",
       "access.js",
       "access/born.js",
       "access/codes.js",

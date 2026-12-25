@@ -93,7 +93,7 @@ async function route(req, res) {
     par = query(req.url, req);
   if (!post && req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Use GET or POST.');
   // one opening of the page asks for some 160 files at once, and a whole class opens it in the same minute behind one address
-  if (!post && P.startsWith('/world/') && limit('files', ip, 60000, 60) && files(P, req, res)) return;
+  if (!post && P.startsWith('/world/') && limit('files', ip, 60000, 60) && files(P, req, res, par, ip)) return;
   if (P.startsWith('/mcp') ? !limit('mcp', ip, 12000, 60) : !limit('all', ip, 12000, 60))
     return send(res, 429, 'Too many requests. Wait a minute.');
   const row = PAGES[P] || PAGES[BELOW.find((a) => P.startsWith(a))],
@@ -150,7 +150,7 @@ async function route(req, res) {
       res.writeHead(301, { Location: '/world/' });
       return res.end();
     }
-    if (!post && files(P, req, res)) return;
+    if (!post && files(P, req, res, par, ip)) return;
   }
   return send(res, 404, 'Nothing here. Agents: read ' + PUBLIC + '/play');
 }
