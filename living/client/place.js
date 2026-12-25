@@ -1,6 +1,8 @@
 // The places to fly and drive in: the common land, and the inner world in which the person is. Each answers what docs/cockpit.md, section 1, asks.
 // Their walls are made solid around the pilot a few at a time, while the page loads the plots.
 import * as KART from './karting.js';
+import * as Scan from './scan.js';
+import { lift, lifted } from './scan-lift.js';
 import { app, clamp, seat } from './seat.js';
 import { colour } from './soil.js';
 import * as M from './solid.js';
@@ -17,7 +19,7 @@ function place(crater, own) {
     had = new Map(),
     track = (c) => crater && KART.kept(c.i, c.j),
     wood = (c) => crater && c.trees,
-    sign = (c) => (track(c) ? 'race' : (c.d ? 'd' + c.d.cv : '') + (c.trees ? 't' : '')),
+    sign = (c) => (track(c) ? 'race' : (c.d ? 'd' + c.d.cv + lifted() : '') + (c.trees ? 't' : '')),
     known = (c) => c.wild || track(c) || c.trees || (c.d && (c.want === -1 || c.want === c.mv));
   let solidAt = 0,
     undo = null;
@@ -38,12 +40,17 @@ function place(crater, own) {
     for (const c of l) {
       space.put(
         c.k,
-        track(c) ? KART.boxes(c.k, 1024) : M.plot(c.ox, c.oz, c.d, app.def, wood(c) ? M.woods(c.i, c.j, c.wild) : []),
+        track(c)
+          ? KART.boxes(c.k, 1024)
+          : M.plot(c.ox, c.oz, c.d, app.def, wood(c) ? M.woods(c.i, c.j, c.wild) : [], lift),
       );
       had.set(c.k, sign(c));
       if (performance.now() - t0 > ms) return;
     }
-    if (!crater) Town.walls(space, x, z);
+    if (!crater) {
+      Town.walls(space, x, z);
+      Scan.harden(space);
+    }
     solidAt = now + 120;
   }
 
@@ -51,6 +58,8 @@ function place(crater, own) {
     solid: space,
     // beside the person whom the view follows, not inside their head
     start() {
+      const s = crater ? null : Scan.begin();
+      if (s) return s;
       const p = app.place();
       return { x: p.x, z: p.z - 2 };
     },
@@ -59,7 +68,7 @@ function place(crater, own) {
     may: () => true,
     stamp: 0,
     ready(x, z) {
-      if (!app.settled() || (!crater && !Town.stands(space, x, z))) return false;
+      if (!app.settled() || (!crater && !(Town.stands(space, x, z) && Scan.stands()))) return false;
       const l = [...CH.values()].filter((c) => Math.abs(c.x - x) < 50 && Math.abs(c.z - z) < 50);
       return l.length > 3 && l.every((c) => known(c) && had.get(c.k) === sign(c));
     },
@@ -151,7 +160,7 @@ const inside = (p) =>
       const c = new T.Color(colour());
       return [c.r, c.g, c.b];
     },
-    ground: () => 0,
+    ground: (x, z) => Scan.floor(x, z),
     get light() {
       return timeOf(p.world) === 'night' ? 'night' : 'day';
     },

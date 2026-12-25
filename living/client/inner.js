@@ -23,6 +23,7 @@ function learn(p) {
     name: p.name,
     empty: !!p.empty,
     towns: p.towns,
+    splat: p.splat,
     world: p.world ? own(p.world) : null,
   });
   if (look() === was) return;

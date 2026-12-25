@@ -1,4 +1,5 @@
 // The things of the server on the screen: each moving one by itself, the still ones of a plot together.
+import { lift } from './scan-lift.js';
 import { scene } from './scene.js';
 import { body, formOf, many, parts, tinted } from './shapes.js';
 import { A, here, LH, M } from './state.js';
@@ -38,7 +39,7 @@ function actor(u) {
       text: '',
       lv,
       lf,
-      ly: lf * LH,
+      ly: lf * LH + lift(u[1] / 20, u[2] / 20, lf),
       size: (u[11] || 10) / 10,
       x: u[1] / 20,
       z: u[2] / 20,
@@ -116,7 +117,7 @@ function stills(ch) {
         a.z = u[2] / 20;
         a.a = u[3] / 20;
         apply(a, u);
-        a.ly = a.lv * LH;
+        a.ly = a.lv * LH + lift(a.x, a.z, a.lv);
       }
       continue;
     }
@@ -132,7 +133,7 @@ function stills(ch) {
       x: u[1] / 20,
       z: u[2] / 20,
       lv,
-      ly: lv * LH + (d.up || 0),
+      ly: lv * LH + lift(u[1] / 20, u[2] / 20, lv) + (d.up || 0),
       p: u[9],
       st: u[6],
       fly: 0,
@@ -154,7 +155,7 @@ function stills(ch) {
           m.setMatrixAt(
             i,
             m4.compose(
-              P3.set(u[1] / 20 - ch.ox, lv * LH + (d.up || 0), u[2] / 20 - ch.oz),
+              P3.set(u[1] / 20 - ch.ox, lv * LH + lift(u[1] / 20, u[2] / 20, lv) + (d.up || 0), u[2] / 20 - ch.oz),
               qt.setFromAxisAngle(up, u[3] / 20),
               S3.set(k, k * (u[6] === 1 ? 0.25 : 1), k),
             ),

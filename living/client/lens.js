@@ -3,6 +3,7 @@
 import { step } from './fumes.js';
 import { looks } from './looks.js';
 import { gl, scene } from './scene.js';
+import * as Scan from './scan.js';
 import { seat } from './seat.js';
 import * as Clay from './clay-sky.js';
 import { evening } from './skins.js';
@@ -114,7 +115,7 @@ const size = new T.Vector2();
 function sheets() {
   gl.getDrawingBufferSize(size);
   const { x: w, y: h } = size,
-    many = looks < 3 ? 4 : 0,
+    many = looks < 3 && !Scan.up() ? 4 : 0, // splats are soft by themselves, and four times as many dots are dear for them
     key = [w, h, many].join();
   if (R && R.key === key) return;
   if (R) for (const t of R.all) t.dispose();
@@ -192,6 +193,7 @@ function bloom() {
 // once for every picture. False: this place has the usual style, and the page draws it as ever
 function picture(eye, dt, night, under) {
   tend(eye, night, SEES[looks]);
+  Scan.tend(eye);
   const w = landOf(target.x, target.z),
     want = here.place && !under && gl.capabilities.isWebGL2 ? styleOf(w) : '';
   if (change(want, scene)) {

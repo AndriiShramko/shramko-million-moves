@@ -1,5 +1,6 @@
 // The ground of a plot and what stands on it for good: grass, roads, floors, walls, water, stairs, trees, the well.
 import * as KART from './karting.js';
+import { lift } from './scan-lift.js';
 import { scene } from './scene.js';
 import { body, box, C, empty, lit, merged } from './shapes.js';
 import { soil } from './soil.js';
@@ -225,7 +226,7 @@ function raise(ch) {
       each(c[0], (x, z) => {
         const r = f(c, x, z);
         m4.makeScale(r[0], r[1], r[0]);
-        m4.setPosition(x + 0.5, r[2] + lv * LH, z + 0.5);
+        m4.setPosition(x + 0.5, r[2] + lv * LH + lift(ch.ox + x + 0.5, ch.oz + z + 0.5, lv), z + 0.5);
         m.setMatrixAt(i, m4);
         m.setColorAt(
           i++,

@@ -7,6 +7,8 @@ import * as KART from './karting.js';
 import { picture } from './lens.js';
 import { build, fit, todo } from './plots.js';
 import { chestG, ringG } from './rings.js';
+import { up } from './scan.js';
+import { lift } from './scan-lift.js';
 import { cam, gl, hemi, scene, sun } from './scene.js';
 import { C } from './shapes.js';
 import { bitM, bits, burst, tracers, weather } from './show.js';
@@ -44,8 +46,9 @@ function follow(h0, dt) {
     !h0.lv &&
     ((CH.get(plotOf(h0.x, h0.z)) || {}).roof || [])[(Math.floor(h0.z) & 31) * 32 + (Math.floor(h0.x) & 31)]
   );
-  here.ty += (here.VL * LH - here.ty) * Math.min(1, dt * 5);
-  plane.constant = -here.VL * LH;
+  const floor = here.VL * LH + lift(target.x, target.z, here.VL);
+  here.ty += (floor - here.ty) * Math.min(1, dt * 5);
+  plane.constant = -floor;
 }
 // what of the world is seen from this level
 function storey(under) {
@@ -58,7 +61,7 @@ function storey(under) {
   }
   if (++frames % 45 === 0) levels();
   woods.visible = well.visible = !under && !here.place;
-  far.visible = !under && !here.F.on;
+  far.visible = !under && !here.F.on && !up();
   /* a flight has a far land of its own (horizon.js) */ far.position.set(target.x, -0.12, target.z);
   rock.visible = under;
   if (under) rock.position.set(target.x, here.VL * LH - 0.34, target.z);
@@ -84,10 +87,10 @@ function ground(now, under) {
   eyes.setFromProjectionMatrix(eyeM.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse));
   for (const ch of CH.values()) {
     ch.ground.visible =
-      !under && (!!here.place || !KART.kept(ch.i, ch.j)) && !(paved() && ch.ground.material !== ch.mat);
+      !under && !up() && (!!here.place || !KART.kept(ch.i, ch.j)) && !(paved() && ch.ground.material !== ch.mat);
     ch.ground.position.y = paved() ? 0.06 : 0;
-    room.min.set(ch.x - 40, Math.min(0, here.VL * LH) - 2, ch.z - 40);
-    room.max.set(ch.x + 40, 9 * LH, ch.z + 40);
+    room.min.set(ch.x - 40, Math.min(0, here.VL * LH, lift(ch.x, ch.z) - 40) - 2, ch.z - 40);
+    room.max.set(ch.x + 40, 9 * LH + lift(ch.x, ch.z), ch.z + 40);
     if ((ch.g.visible = eyes.intersectsBox(room))) for (const c of ch.g.children) c.visible = vis(c.userData.lv);
   }
 }
@@ -174,7 +177,8 @@ function things(t, T0, dt) {
       a.a += da * Math.min(1, dt * 9);
       a.v = Math.hypot(a.x - ox, a.z - oz) / Math.max(dt, 0.001);
     }
-    a.ly += ((a.lf === undefined ? a.lv : a.lf) * LH - a.ly) * Math.min(1, dt * 4.5);
+    const lf = a.lf === undefined ? a.lv : a.lf;
+    a.ly += (lf * LH + lift(a.x, a.z, lf) - a.ly) * Math.min(1, dt * 4.5);
     const g = a.g,
       on = vis(a.lv) && a.id !== seated,
       walk = (a.v || 0) > 0.25 && a.st !== 1;

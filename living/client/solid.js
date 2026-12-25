@@ -77,7 +77,8 @@ function thing(out, look, x, y, z, turn, size, tall) {
   }
 }
 // the boxes of one plot from what the server tells about it; def(n) gives the description of the thing number n
-function plot(ox, oz, d, def, trees) {
+// lift(x, z): how high the ground of a real place is there (scan-lift.js); what stands on the ground stands on that
+function plot(ox, oz, d, def, trees, lift = () => 0) {
   const out = [],
     levels = new Set();
   for (const [lv, , runs] of d ? d.floor || [] : []) {
@@ -91,11 +92,12 @@ function plot(ox, oz, d, def, trees) {
     if (kind === 'moat') continue;
     for (let q = 0; q < runs.length; q += 2)
       row(runs[q], runs[q + 1], (x, z, n) => {
-        if (kind === 'bridge') out.push(box(ox + x + n / 2, lv * LH + 0.05, oz + z + 0.5, n, 0.14, 1));
+        const up = (i) => (lv ? 0 : lift(ox + x + i, oz + z + 0.5));
+        if (kind === 'bridge') out.push(box(ox + x + n / 2, lv * LH + 0.05 + up(n / 2), oz + z + 0.5, n, 0.14, 1));
         else
           for (let i = 0; i < n; i++) {
             const t = h + ((x + i + z) % 2 ? 0.25 : 0);
-            out.push(box(ox + x + i + 0.5, lv * LH + t / 2, oz + z + 0.5, 1, t, 1));
+            out.push(box(ox + x + i + 0.5, lv * LH + t / 2 + up(i + 0.5), oz + z + 0.5, 1, t, 1));
           }
       });
   }
@@ -107,7 +109,7 @@ function plot(ox, oz, d, def, trees) {
         out,
         D.look,
         u[1] / 20,
-        (u[10] || 0) * LH + (D.up || 0),
+        (u[10] || 0) * LH + (u[10] ? 0 : lift(u[1] / 20, u[2] / 20)) + (D.up || 0),
         u[2] / 20,
         u[3] / 20,
         (u[11] || 10) / 10,
@@ -144,6 +146,7 @@ class Space {
     this.hit = { b: null, x: 0, y: 1, z: 0 };
     this.lean = { d: 0, x: 0, y: 1, z: 0 };
     this.ground = null;
+    this.rock = null; // the walls of a real place (voxels.js), where one stands
   }
   // ---- the earth. A place with hills gives its heights: ground(x, z). Without them it is flat, on the common land but for the crater of the race track ----
   pit(x, z) {
@@ -267,6 +270,13 @@ class Space {
           if (l) f(l);
         }
     if (this.wide.size) f(this.wide);
+    if (this.rock) {
+      const d = this.rock.dist(x, y, z, m, off);
+      if (d < m) {
+        m = d;
+        at = this.rock.node;
+      }
+    }
     this.hit.b = at;
     return m;
   }
@@ -302,6 +312,8 @@ class Space {
       if (out.b && out.b.y + out.b.h >= j * CELL) break;
     }
     for (const b of this.wide) see(b);
+    const b = this.rock && this.rock.under(x, y + up, z, out.y);
+    if (b) see(b);
     return out;
   }
   // a disc on the ground against everything that stands between the heights y0 and y1: out.x, out.z is the way out of it, out.in: its middle is inside of something
@@ -358,6 +370,7 @@ class Space {
             if (l) for (const b of l) see(b);
           }
       for (const b of this.wide) see(b);
+      if (this.rock) this.rock.each(X, (y0 + y1) / 2, Z, Math.hypot(r * 1.5, (y1 - y0) / 2), see);
       if (best <= 1e-6) break;
       on = true;
       X += bx;

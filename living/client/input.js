@@ -2,6 +2,7 @@
 import { step } from './boarding.js';
 import { level, press } from './eye.js';
 import { order } from './net.js';
+import { lift } from './scan-lift.js';
 import { cam, canvas, scene } from './scene.js';
 import { $, A, EDGE, here, LH, M, target, vis } from './state.js';
 import { THREE as T } from './three.js';
@@ -97,7 +98,7 @@ function click(x, y) {
   press();
 }
 function mark(x, z) {
-  flag.position.set(x, here.VL * LH + 0.08, z);
+  flag.position.set(x, here.VL * LH + lift(x, z, here.VL) + 0.08, z);
   flag.visible = true;
   flag.userData.t = performance.now();
 }
