@@ -48,11 +48,11 @@ Hares, cats, dogs, birds, cars, planes and paragliders live in [the world of Mil
 | `often` | how often one meets it, 0 to 8. A hare has 6 on free land, the hedgehog here 0.7. Or a number for each place: `{ "free": 1, "world": 4 }` (free land, worlds of players) |
 | `speed` | steps in a second. A person walks 4, a hare hops 4.6, cars always drive 5 |
 | `rest` | how many seconds it stays at a place before it goes on, at least 3 on grass, so that people can look at it |
-| `size` | makes the whole look bigger or smaller, 0.3 to 3 |
+| `size` | makes the whole look bigger or smaller, 0.3 to 3. Nothing that drives has it |
 
 **What it looks like**
 
-`look` is a list of up to 26 boxes: `[x, y, z, wide, high, deep, colour, part]`. x is to its side, y is the bottom of the box above the ground, z is to its front (it looks toward +z). One is one step; a person is 1.6 high. The last word is only for a box that moves:
+`look` is a list of up to 26 boxes: `[x, y, z, wide, high, deep, colour, part]`. x is to its side, y is the bottom of the box above the ground, z is to its front (it looks toward +z). One is one step; a person is 1.6 high. What drives is at most 1.1 wide, 2.3 long and 1.6 high: two of them pass each other between two fences. The last word is only for a box that moves:
 
 | Part | What it does |
 |---|---|

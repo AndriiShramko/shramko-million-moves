@@ -114,6 +114,7 @@ see('what stands over the picture is there or not, bigger or smaller, as the pil
       return s;
     }, q);
   for (const [id, q] of [
+    ['screen.mode', '#fl-mark'],
     ['screen.speed', '#fl-air'],
     ['screen.coins', '#fl-coins'],
     ['screen.lap', '#fl-lap'],

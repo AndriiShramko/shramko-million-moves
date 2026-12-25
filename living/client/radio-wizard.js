@@ -1,19 +1,25 @@
-// The wizard that learns a radio: which stick is which, how far each goes, what starts the motors. The steps and their words come from the
-// simulator (G.CalibrationWizard, G.words).
+// The wizard that learns a remote. It asks for what the chosen vehicle needs and no more: for a drone which stick is which, how far each goes and
+// what starts the motors, with the steps and the words of the simulator (G.CalibrationWizard, G.words); for a car or a boat what steers, what gives
+// gas and what brakes (radio-wheel.js).
 import { G, keep } from './engine.js';
-import { dji, drop, lookup, title, use } from './radio-find.js';
+import * as Garage from './garage.js';
+import { pick } from './hangar.js';
+import { dji, drop, known, title, use } from './radio-find.js';
+import * as Wheel from './radio-wheel.js';
 import { el, set } from './seat.js';
-import { env, rc, reset } from './sticks.js';
+import { covers, env, rc, reset, rolls } from './sticks.js';
 import { WORDS as S } from './words.js';
 
 const lang = (document.documentElement.lang || 'en').split('-')[0],
   W = Object.assign({}, G.words.en, G.words[lang]),
   w = (k, o) => String(W[k] || '').replace(/\{(\w+)\}/g, (m, n) => (o && o[n] !== undefined ? o[n] : m));
 
-const CALM_MS = 9000;
+const CALM_MS = 9000,
+  STILL_MS = 2500; // nobody turns one stick for so long and forgets the other
 
 let stepId = '',
-  stepAt = 0; // nobody is told off for sticks that had no time to move yet
+  stepAt = 0, // nobody is told off for sticks that had no time to move yet
+  few = { n: 0, at: 0 }; // how many channels have moved, and when that changed
 
 let foundIn = 2,
   timer = 0,
@@ -22,50 +28,82 @@ let foundIn = 2,
 function setup(kind, src, name, m, fresh) {
   use(kind, src, name, null);
   match = m;
-  const own = fresh ? null : lookup(src.key),
-    known = m ? G.knownProfile(m, src.key, name) : null,
-    p = own ? G.profileInMode(own, set.sticks) : fresh ? null : known;
+  const own = fresh ? null : known(src),
+    drives = rolls(Garage.way()) && !(own && own.axes && !own.wheel);
+  rc.wiz = null;
+  rc.learn = drives ? new Wheel.Learn(own && own.wheel) : null;
+  if (!drives) four(src, name, m, own && own.axes ? own : null, fresh);
+  rc.shown = stepId = '';
+  few = { n: 0, at: performance.now() };
+  clearInterval(timer);
+  // some remotes say something only when they move, and the wizards count the time in which they rest
+  timer = setInterval(() => {
+    const now = performance.now();
+    if (rc.wiz) rc.wiz.tick(now);
+    if (rc.learn && rc.raw) rc.learn.feed(Wheel.seen(rc.dev, rc.raw), now);
+  }, 100);
+  draw();
+  env.changed();
+}
+
+// the four sticks. own: how they were set up here before
+function four(src, name, m, own, fresh) {
+  const sure = m ? G.knownProfile(m, src.key, name) : null,
+    p = own ? G.profileInMode(own, set.sticks) : fresh ? null : sure;
   foundIn = set.sticks;
   rc.wiz = p
     ? G.CalibrationWizard.resume(p)
     : new G.CalibrationWizard(
         src.key,
         name,
-        known && known.channels ? { channels: known.channels, known: known.known } : m ? { known: m.device.id } : {},
+        sure && sure.channels ? { channels: sure.channels, known: sure.known } : m ? { known: m.device.id } : {},
       );
   rc.wiz.auto = true;
   if (!p) rc.wiz.start(performance.now());
-  rc.shown = '';
-  clearInterval(timer);
-  timer = setInterval(() => {
-    if (rc.wiz) rc.wiz.tick(performance.now());
-  }, 250);
-  draw();
-  env.changed();
 }
 
-function check() {
-  if (rc.dev) setup(rc.dev.kind, rc.dev.src, rc.dev.name, match);
+function redo(fresh) {
+  if (!rc.dev) return;
+  const { kind, src, name } = rc.dev;
+  setup(kind, src, name, G.recogniseSource(kind, src), fresh);
+}
+const check = () => redo(false),
+  anew = () => redo(true);
+
+// another vehicle was chosen in the middle of the set-up: it goes on with what that one needs, or it ends when everything is known already
+function change() {
+  if (!rc.dev || !(rc.wiz || rc.learn)) return;
+  if (covers(known(rc.dev.src), Garage.way())) finish(false);
+  else if (!!rc.learn !== rolls(Garage.way())) check();
 }
 
-function anew() {
-  if (rc.dev) setup(rc.dev.kind, rc.dev.src, rc.dev.name, match, true);
+// what was learned now, as a part of the set-up of this device. The other part, for the other kind of vehicle, stays as it is
+function learned() {
+  const { key, src, name } = rc.dev,
+    had = known(src);
+  if (rc.learn)
+    return rc.learn.step === 'check'
+      ? { version: 1, deviceKey: key, deviceName: name, ...had, wheel: rc.learn.wheel }
+      : null;
+  const p = rc.wiz && rc.wiz.state.profile;
+  if (!p) return null;
+  const q = G.profileToSave(p, foundIn, set.sticks);
+  return had && had.wheel ? { ...q, wheel: had.wheel } : q;
 }
 
 function finish(save) {
   dji.leave();
-  const p = rc.wiz && rc.wiz.state.profile;
-  rc.wiz = null;
+  const q = save && rc.dev ? learned() : null;
+  rc.wiz = rc.learn = null;
   clearInterval(timer);
-  if (save && p) {
-    const q = G.profileToSave(p, foundIn, set.sticks);
-    set.profiles = Object.assign({}, set.profiles, { [q.deviceKey]: q });
-    set.last = q.deviceKey;
+  if (q) {
+    set.profiles = Object.assign({}, set.profiles, { [rc.dev.key]: q });
+    set.last = rc.dev.key;
     keep();
     rc.dev.prof = q;
     reset();
   } else if (rc.dev) {
-    rc.dev.prof = lookup(rc.dev.key);
+    rc.dev.prof = known(rc.dev.src);
     if (!rc.dev.prof) drop();
   }
   env.changed();
@@ -108,6 +146,41 @@ function sticks() {
   return o;
 }
 
+const button = (t, f, hot, off) => {
+  const b = el('button', hot ? 'big hot' : '', t);
+  b.type = 'button';
+  b.disabled = !!off;
+  b.onclick = () => {
+    f();
+    draw();
+  };
+  return b;
+};
+
+// How many channels of this remote move when they are too few for a drone, else 0. It is clear when it has no more of them, or when nothing new has
+// moved for a while
+function short(channels, now) {
+  const n = channels.filter((c) => c.hi - c.lo > 0.6).length;
+  if (n !== few.n) few = { n, at: now };
+  return n < 4 && (channels.length < 4 || now - few.at > STILL_MS) ? n : 0;
+}
+
+// that is said as soon as it is seen, with what this remote can do. Is it said now?
+function tooFew(s, now) {
+  const e = rc.box.querySelector('.fl-few');
+  if (!e) return false;
+  const n = short(s.channels, now);
+  e.hidden = !(n && rc.box.closest('#hangar'));
+  if (!e.hidden && e.dataset.n !== String(n)) {
+    e.dataset.n = n;
+    e.replaceChildren(el('p', '', S.say('whFew', { n })), ...rides());
+  }
+  return !e.hidden;
+}
+
+// what one can drive with a wheel and a trigger
+const rides = () => ['car', 'boat'].map((like) => button(S['fl_' + like], () => pick(like), like === 'car'));
+
 // the page of one step: buttons, bars, the choice of the mode
 function build(s) {
   if (s.id !== stepId) {
@@ -115,16 +188,7 @@ function build(s) {
     stepAt = performance.now();
     rc.box.dataset.step = s.id;
   }
-  const act = (t, f, hot, off) => {
-      const b = el('button', hot ? 'big hot' : '', t);
-      b.type = 'button';
-      b.disabled = !!off;
-      b.onclick = () => {
-        f();
-        draw();
-      };
-      return b;
-    },
+  const act = button,
     row = el('div', 'row'),
     t = () => performance.now();
   if (s.id === 'check') row.append(act(S.flSave, () => finish(true), true, !s.can.fly));
@@ -159,28 +223,31 @@ function build(s) {
       if (s.can.pick && s.id === 'arm') r.append(act(w('btn.pick'), () => rc.wiz.pick(i, t())));
       bars.append(r);
     });
-  const pick = el('select');
-  pick.setAttribute('aria-label', w('mode.change'));
+  const four = el('select');
+  four.setAttribute('aria-label', w('mode.change'));
   for (const n of [1, 2, 3, 4]) {
     const o = el('option', '', w('mode.' + n));
     o.value = n;
     o.selected = set.sticks === n;
-    pick.append(o);
+    four.append(o);
   }
-  pick.onchange = () => {
-    set.sticks = +pick.value;
+  four.onchange = () => {
+    set.sticks = +four.value;
     keep();
     if (s.id !== 'check') foundIn = set.sticks;
     rc.shown = '';
     draw();
   };
+  const less = el('div', 'fl-few');
+  less.hidden = true;
   rc.box.replaceChildren(
     el('h3', '', title()),
-    pick,
+    four,
     el('p', 'fl-say', w(s.message.replace(/^wizard\./, '')) || w('say.' + s.id)),
     el('p', 'fl-sub', sub(s)),
     sticks(),
     el('p', 'fl-hint'),
+    ...(s.id === 'stir' ? [less] : []),
     bars,
     row,
   );
@@ -191,6 +258,12 @@ function draw() {
     dji.draw();
     return;
   }
+  if (rc.learn && rc.box)
+    Wheel.show(rc.box, rc.learn, title(), button, {
+      again: () => (rc.learn = new Wheel.Learn()),
+      close: () => finish(false),
+      save: () => finish(true),
+    });
   if (!rc.wiz || !rc.box) return;
   const s = rc.wiz.state,
     sig = [
@@ -207,10 +280,11 @@ function draw() {
     rc.shown = sig;
     build(s);
   }
-  const h = rc.box.querySelector('.fl-hint');
+  const enough = !tooFew(s, performance.now()),
+    h = rc.box.querySelector('.fl-hint');
   if (h) {
     const t =
-      s.hint && !(s.id === 'stir' && performance.now() - stepAt < CALM_MS)
+      s.hint && enough && !(s.id === 'stir' && performance.now() - stepAt < CALM_MS)
         ? w(
             s.hint.key.replace(/^wizard\./, ''),
             Object.assign(
@@ -277,9 +351,9 @@ function draw() {
 }
 
 const loop = () => {
-  if (rc.wiz && rc.box && rc.box.isConnected) draw();
+  if ((rc.wiz || rc.learn) && rc.box && rc.box.isConnected) draw();
   requestAnimationFrame(loop);
 };
 requestAnimationFrame(loop);
 
-export { anew, check, draw, finish, match, setup, w };
+export { anew, change, check, draw, finish, match, setup, short, w };

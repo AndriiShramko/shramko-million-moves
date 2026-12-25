@@ -536,6 +536,24 @@
       ]
     },
     {
+      "name": "roads",
+      "kind": "live",
+      "seconds": 10,
+      "proves": "In the whole living world no car and no animal of the game goes through anything that people have built, and nothing stands on the Crater Ring.",
+      "run": "node living/tools/roads.mjs {live}",
+      "files": [
+        "living/tools/roads.mjs"
+      ],
+      "about": [
+        "client/streets",
+        "client/ways",
+        "client/karting",
+        "server/juts",
+        "server/beings",
+        "living/tools/roads.mjs"
+      ]
+    },
+    {
       "name": "live-pages",
       "kind": "live",
       "seconds": 5,
@@ -1084,11 +1102,17 @@
       ]
     ],
     "roads.js": [
-      "Nothing that stands beside the Crater Ring reaches into one of its roads.",
+      "No car and no animal goes through what people have built, and whoever builds on the road of a race is told so.",
       [
         "client/arena",
         "client/arena-things",
-        "client/race-places"
+        "client/race-places",
+        "client/streets",
+        "client/detour",
+        "server/juts",
+        "server/room",
+        "server/inway",
+        "client/ways"
       ]
     ],
     "far.js": [
@@ -1462,6 +1486,18 @@
         "server/laws",
         "server/world"
       ]
+    ],
+    "radio.js": [
+      "A remote of any kind flies and drives as its pilot set it: the mode, the camera, the keys, a wheel and a trigger.",
+      [
+        "client/radio",
+        "client/radio-pad",
+        "client/radio-wheel",
+        "client/mode",
+        "client/mark",
+        "client/pilot",
+        "client/drone"
+      ]
     ]
   },
   "helpers": {
@@ -1479,7 +1515,8 @@
     "living/tools/same-page.mjs": "what a page asks, for same-answers.mjs",
     "living/tools/same-answers.mjs": "compares the answers of two checkouts; the rare check same-answers uses it",
     "living/tools/browser/pad.mjs": "a made-up radio on the cable, for drive.mjs and settings.mjs",
-    "living/tools/checks/break.cjs": "breaks one place of the code in memory only, for broken.mjs"
+    "living/tools/checks/break.cjs": "breaks one place of the code in memory only, for broken.mjs",
+    "living/server/test/streets.js": "what test/roads.js asks of a whole world, and living/tools/roads.mjs of a running one"
   },
   "bare": [
     "deploy/inbox.sh",

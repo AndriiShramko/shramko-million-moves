@@ -104,7 +104,7 @@ export function MMGoggles({ S, F, el, aiButton }) {
     try {
       if (R.busy) return ask();
       only(words);
-      if (R.dev && R.dev.prof) await fly('radio');
+      if (R.dev && R.dev.prof) await (R.fits('air') ? fly('radio') : say(S.whFour));
       else if (!(await R.again()) && !R.busy && moved()) await R.gamepad(say);
     } finally {
       looking = false;

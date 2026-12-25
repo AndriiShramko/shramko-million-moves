@@ -141,10 +141,10 @@ async function take(p) {
     status(S.lost);
     return;
   }
-  if (set.by === 'radio' && !(R.dev && R.dev.prof) && !(await R.again())) {
+  if (set.by === 'radio' && !((await R.again()) && R.fits(Garage.way()))) {
     if (p && p.thing) open();
     how();
-    status(S.flNone);
+    status(R.dev && !R.gone ? '' : S.flNone);
     const h = $('fl-how');
     if (h) h.scrollIntoView({ block: 'center' });
     return;
@@ -189,7 +189,7 @@ async function take(p) {
   seat.sum = r.sum.slice();
   if (!p) {
     const m = r.air.find((e) => e.mate);
-    p = m ? { x: m.x, z: m.z } : (seat.mateLink && mateAt) || seat.place.start(seat.ride.kind);
+    p = m ? { x: m.x, z: m.z } : (seat.mateLink && mateAt) || seat.front || seat.place.start(seat.ride.kind);
   }
   status('');
   on = true;
@@ -200,6 +200,7 @@ async function take(p) {
   $('fly-ui').hidden = false;
   $('hangar').hidden = true;
   seat.mateLink = false;
+  seat.front = null;
   dress();
   pts.length = 0;
   startAt = performance.now();

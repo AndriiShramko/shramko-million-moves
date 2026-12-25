@@ -151,7 +151,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 })();
 
 // ---------- who has a world in this browser goes back to it (the world page leaves a note, never a key) ----------
-try { if (localStorage.getItem('mm-home') === '1') { for (const a of document.querySelectorAll('a[data-back]')) a.textContent = a.dataset.back; for (const e of document.querySelectorAll('.have-world')) e.hidden = true; } } catch { /* without storage the button says what it always says */ }
+try { if (localStorage.getItem('mm-home') === '1') { for (const a of document.querySelectorAll('a[data-back]')) { a.textContent = a.dataset.back; a.hash = ''; } for (const e of document.querySelectorAll('.have-world')) e.hidden = true; } } catch { /* without storage the button says what it always says */ }
 
 // ---------- what is going on in the world now: the page is whole without it ----------
 const get = (u) => fetch(u, { credentials: 'omit' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);

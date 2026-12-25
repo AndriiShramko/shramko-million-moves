@@ -34,6 +34,7 @@ async function enter() {
   const hash = location.hash.slice(1),
     code = (/^in=([\w-]{8,64})$/.exec(hash) || [])[1],
     asked = hash === 'have',
+    line = hash === 'ai', // the button "Connect my AI" of the start page: the window with the line is open at once
     old = !code && !asked && /^\w{8,40}$/.test(hash) ? hash : store('mm-key');
   if (hash) history.replaceState(null, '', location.pathname + location.search);
   store('mm-invite', null);
@@ -71,6 +72,7 @@ async function enter() {
     else if (!m) failed({ error: 'unknown' }, way, body);
   } else if (r && m && r.home) h.toast(S.e_home, 4000);
   else if (r && m && !r.same) hi(m);
+  if (line && !(r && r.error)) return open();
   if (m || (r && r.error)) return;
   if (asked) return have();
   try {

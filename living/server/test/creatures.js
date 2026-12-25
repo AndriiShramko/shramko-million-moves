@@ -12,6 +12,8 @@ const assert = require('assert'),
 const { World } = require('../world.js'),
   { Beings, WAYS, waiting, pulled } = require('../beings.js'),
   LIFE = require('../check-life.js'),
+  STREETS = require('../../client/streets.js'),
+  { body, touch } = require('./streets.js'),
   ROOT = path.join(__dirname, '..', '..', '..'),
   CLIENT = path.join(__dirname, '..', '..', 'client');
 const KINDS = LIFE.read(path.join(ROOT, 'life')).kinds,
@@ -64,7 +66,7 @@ function land(o = {}) {
 }
 // the page: the same file as the browser loads it, fresh, with the plots exactly as the server sends them
 function page(W, B) {
-  const M = inside('ways.js', {}, { KART: require('../../client/karting.js') });
+  const M = inside('ways.js', {}, { KART: require('../../client/karting.js'), STREETS });
   const plots = new Map();
   for (const r of W.regs.values()) {
     const o = JSON.parse(W.plot(r, 0, new Set()));
@@ -77,7 +79,7 @@ function page(W, B) {
       if (i < 0 || j < 0 || i >= side || j >= side) return { free: true, wild: true };
       const o = plots.get(i + ',' + j);
       if (!o || (!o.p && !o.moves.length)) return { free: true };
-      return { life: o.life || [], cuts: o.cuts || [] };
+      return { life: o.life || [], cuts: o.cuts || [], shut: o.shut, juts: o.juts };
     }),
   };
 }
@@ -220,7 +222,7 @@ async function pure(test) {
     x.join('Anna');
     const w = x.B.ways,
       seen = new Set(),
-      L = 1.08;
+      L = STREETS.LANE;
     let cars = 0;
     for (const [cx, cz] of [
       [96, 96],
@@ -256,6 +258,10 @@ async function pure(test) {
         }
       }
     assert(cars > 300 && seen.size >= 7, `${cars} ${[...seen]}`);
+    const car = ([c, s]) => {
+      const { w, l } = body(KINDS[c.kind]);
+      return { x: s.x, z: s.z, w, d: l, s: Math.sin(s.a), c: Math.cos(s.a) };
+    };
     for (let t = 50; t < 170; t += 0.5)
       for (const [cx, cz] of [
         [96, 96],
@@ -264,10 +270,7 @@ async function pure(test) {
         const l = w.near(cx, cz, 70, t).filter(([c]) => KINDS[c.kind].home === 'road');
         for (let i = 0; i < l.length; i++)
           for (let j = 0; j < i; j++)
-            assert(
-              d2(l[i][1].x - l[j][1].x, l[i][1].z - l[j][1].z) > 1.7,
-              `${l[i][0].id} and ${l[j][0].id} are in each other at ${t}`,
-            );
+            assert(!touch(car(l[i]), car(l[j])), `${l[i][0].id} and ${l[j][0].id} are in each other at ${t}`);
       }
   });
   await test('animals: there is something wherever one looks, and never a crowd', () => {
@@ -720,11 +723,15 @@ async function pure(test) {
           : `({name:'Hall',build:[{wall:'stone',from:[${mx - h[0] - 9},${mz - h[1] - 6}],to:[${mx - h[0] - 9},${mz - h[1] + 6}]}]})`,
       );
     x.run(1);
-    const bit = (a, b) => (b.pz < a.pz ? 1 : b.px > a.px ? 2 : b.pz > a.pz ? 4 : 8);
-    assert(
-      x.B.yard(r).shut & bit(r, q) && x.B.yard(q).shut & bit(q, r),
-      'a car would drive through the wall ' + JSON.stringify(m.notes),
-    );
+    for (let t = 0; t < 240; t += 0.25)
+      for (const [c, s] of x.B.ways.near(mx, mz, 16, x.W.t + t))
+        assert(
+          c.id[0] !== 'c' ||
+            s.rough ||
+            Math.abs(ew ? s.x - mx : s.z - mz) > 4 ||
+            Math.abs(ew ? s.z - mz : s.x - mx) > 12,
+          `the ${c.id} drives through the wall ` + JSON.stringify(m.notes),
+        );
     // a field that goes gives the road back
     const last = A.p.fields[A.p.fields.length - 1],
       lr = x.W.regs.get([...x.W.regs.values()].find((e) => e.fd === last.id).k);
@@ -735,6 +742,7 @@ async function pure(test) {
 
 // with a running server: what the page asks and gets, what the AI reads, and that a stranger's site can do nothing
 async function server(test, req, o) {
+  await require('./roads.js').server(test, o);
   await test('animals: the page gets the kinds once and touches one of them, the AI reads who is near and does the same with do', async () => {
     const k = (await req('/api/world/life')).j;
     assert(k.kinds.hare && k.kinds.car.look.length);

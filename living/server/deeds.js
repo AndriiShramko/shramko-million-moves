@@ -5,12 +5,14 @@ const { L, bare, text, pt, num, lev } = require('./laws.js'),
   Event = require('./event.js'),
   { plotXY } = require('./cells.js'),
   { PUBLIC } = require('./where.js'),
+  Track = require('./track.js'),
   { limit } = require('./limit.js'),
   { q, some, lvl, LOST, lost, lostCode, named } = require('./say.js'),
   { FULL } = require('./bin.js'),
   { inkWide } = require('./photo.js'),
   { Library } = require('./library.js'),
   Vehicle = require('./vehicle.js'),
+  { inWay } = require('./inway.js'),
   { nobody } = require('./look.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
 let W, entry, way, kind, picks, fame, lib, desk, mark;
@@ -87,10 +89,10 @@ function made(p, r, key) {
       : '\nThe code ran once without mistakes; whether it does what the player wanted you see only by looking.') +
     (r.move.todo ? `\nTo be built by your things before everybody's eyes: ${r.move.todo} cells.` : '') +
     (r.move.race && !r.move.race.draft
-      ? `\nRACE: ${Event.told(r.move.race, `${PUBLIC}/world/?race=${r.move.race.id}`)}. Drones may fly the same way (the button Fly). Nobody has ridden it yet: give your player the link and ask how it rides; every number in race can be changed with make?replace=${r.move.id}, the link stays the same.${((l) => (l.length ? ` IN THE WAY, the vehicles would drive through it: ${l.map((u) => `#${u.id} ${u.T.kind} at ${Math.round(u.x)},${Math.round(u.z)}`).join(', ')}. Move it beside the road.` : ''))(Event.blocks(r.move.race, W.units.values()))}`
+      ? `\nRACE: ${Event.told(r.move.race, `${PUBLIC}/world/?race=${r.move.race.id}`)}. Drones may fly the same way (the button Fly). Nobody has ridden it yet: give your player the link and ask how it rides; every number in race can be changed with make?replace=${r.move.id}, the link stays the same.${inWay(W, r.move)}`
       : '') +
     (r.move.track && !r.move.track.race
-      ? `\nTRACK: ${q(r.move.track.name)} stands, ${r.move.track.gates.length} gates, ${r.move.track.way} steps ${r.move.track.line ? 'from the start to the finish' : 'for a lap'}. Everybody may fly it on the page of the world: the button Fly, then the track in the list. The straight way from each gate to the next must be free: a drone breaks on everything that is drawn there, also on walls that people walk through. Nobody has tried it: ask the player to fly one lap.`
+      ? `\nTRACK: ${q(r.move.track.name)} stands, ${r.move.track.gates.length} gates, ${r.move.track.way} steps ${r.move.track.line ? 'from the start to the finish' : 'for a lap'}. This link puts a drone in front of the first gate, for them and for whoever they send it to: ${Track.link(PUBLIC, r.move)} The straight way from each gate to the next must be free: a drone breaks on everything that is drawn there, also on walls that people walk through. Nobody has tried it: give the player the link and ask them to fly one lap.`
       : '') +
     `\nThings: ${
       us
@@ -123,6 +125,7 @@ function made(p, r, key) {
           )}. To turn or lift a thing use roll, lean, face and up in the answer of think, not a pose for every angle.`
       : '') +
     W.beings.told(r.move) +
+    (r.move.race ? '' : inWay(W, r.move)) +
     Vehicle.told(Object.values(r.move.types)) +
     W.relawed(r.move) +
     (faint(r.move.types).length

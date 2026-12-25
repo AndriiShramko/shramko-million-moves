@@ -28,7 +28,6 @@ const TONE = {
 function mark(place) {
   const o = P.overrides();
   delete o.fovDeg;
-  delete o.uptiltDeg;
   return set.drone + JSON.stringify(Nature.over(o, place.nature)) + ((place.nature && place.nature.air) ?? '');
 }
 
@@ -114,7 +113,8 @@ function keys(sim, space, par, at) {
   return K;
 }
 
-const heading = (s) => G.attitude(s).yaw;
+const heading = (s) => G.attitude(s).yaw,
+  flown = (sim) => G.modeFromChannel(sim.ch[5]); // acro, horizon or angle: what the model is told, whoever chose it
 
 // the sky has a soft lid and the land a soft edge
 function edge(s, z, dt) {
@@ -167,22 +167,43 @@ function drowned(s, place) {
   return true;
 }
 
-// the camera of a drone looks where the drone looks when one flies with a radio, else where the pilot looks: it hangs in a gimbal
+// The camera of a drone is screwed on at an angle when one flies with a radio, else it hangs in a gimbal and looks where the pilot looks. Three
+// ways to fly, three angles, each a setting of its own for this drone: nothing changes them in silence
+const lens = (mode) =>
+  set.by !== 'radio' ? 'camera.handsDeg' : mode === 'acro' ? 'camera.uptiltDeg' : 'camera.levelDeg';
+
 function camera(sim, par, easy) {
   const s = sim.s,
     late = new G.PoseDelay(),
     eye = { fov: 104, p: null, o: null, high: 0.05, q: null, tilt: 0, turn: null, back: 2.6, up: 1.08, look: 0.2 };
+  let hung = null; // the angle of the gimbal that was chosen: a new one is taken at once, the mouse goes on from there
   return {
     late,
+    // how far it looks up, in degrees, as the mark on the screen says it
+    get tilt() {
+      return set.by === 'radio' ? cfg.tilt[lens(flown(sim))] : easy.gimbalDeg;
+    },
+    fresh() {
+      hung = null;
+    },
+    // so much further up from now on
+    nod(by) {
+      const id = lens(flown(sim));
+      P.put(id, Math.round(this.tilt) + by);
+      cfg.tilt[id] = P.get(id);
+      hung = null;
+    },
     look() {
       const raw = set.by === 'radio',
-        old = cfg.lag.video && raw ? late.poseAt((sim.tick - cfg.lag.video) * 1000) : null;
+        old = cfg.lag.video && raw ? late.poseAt((sim.tick - cfg.lag.video) * 1000) : null,
+        hang = cfg.tilt['camera.handsDeg'];
+      if (hang !== hung) easy.look(0, (hung = hang) - easy.gimbalDeg);
       eye.fov = raw ? par.cameraFovDeg : 104;
       eye.p = old ? old.pos : [s[0], s[1], s[2]];
       eye.o = old ? old.quat : [s[6], s[7], s[8], s[9]];
       if (raw) {
         eye.q = eye.o;
-        eye.tilt = cfg.tilt !== null ? cfg.tilt : par.cameraUptiltDeg * (R.centred() || R.mode() !== 'acro' ? 0.4 : 1);
+        eye.tilt = cfg.tilt[lens(flown(sim))];
       } else {
         const roll = G.attitude(s).roll * (sim.crashed ? 1 : 0.3);
         eye.q = null;
@@ -205,7 +226,8 @@ function make(o, place) {
     at = { x: 0, y: 0, z: 0, q: [1, 0, 0, 0], v: [0, 0, 0], yaw: 0 },
     wish = keys(sim, place.solid, par, at),
     { easy, arm, low } = wish,
-    { late, look } = camera(sim, par, easy),
+    lensOf = camera(sim, par, easy),
+    { late, look } = lensOf,
     stuck = trap(sim, par);
   let acc = 0,
     broken = false;
@@ -253,6 +275,13 @@ function make(o, place) {
     get eye() {
       return look();
     },
+    get mode() {
+      return flown(sim);
+    },
+    get tilt() {
+      return lensOf.tilt;
+    },
+    nod: (by) => lensOf.nod(by),
     get on() {
       return sim.armed;
     },
@@ -272,6 +301,7 @@ function make(o, place) {
       sim.respawn(x, y, z, turn, { soc: 1, platform: true, platformR: 0.8, keepArmed: true });
       sim.events.length = 0;
       wish.reset();
+      lensOf.fresh();
       late.reset();
       stuck.reset();
       broken = false;

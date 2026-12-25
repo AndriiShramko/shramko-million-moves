@@ -94,7 +94,7 @@ function sit(place, vehicle) {
   x.seat = seat;
   x.pos = pos;
   x.eye = new T.PerspectiveCamera(75, 1, 0.05, 520);
-  x.cfg = { auto: true, wait: 1500, back: 2, start: false, unstuck: true, fov: 0, tilt: null };
+  x.cfg = { auto: true, wait: 1500, back: 2, start: false, unstuck: true, fov: 0 };
   const spot = inside('spot.js', box),
     Garage = {
       make: (p) => {
@@ -207,7 +207,14 @@ function garage() {
     P = MMPilot({ G, S: { fkSpace: 'Space' }, set, keep() {} }),
     Nature = inside('nature.js', box),
     seat = { like: null },
-    cfg = { brake: true, lag: { video: 0, control: 0 }, drain: false, tilt: null, mouse: 1, flip: false };
+    cfg = {
+      brake: true,
+      lag: { video: 0, control: 0 },
+      drain: false,
+      mouse: 1,
+      flip: false,
+      tilt: { 'camera.uptiltDeg': 30, 'camera.levelDeg': 12, 'camera.handsDeg': 0 },
+    };
   let now = 5000;
   box.performance = { now: () => now };
   const Drone = inside('drone.js', box, { MMBrake: Brake, G, P, R: null, cfg, Nature, RAD, set }),
@@ -664,6 +671,7 @@ async function pure(test) {
       pos = [0, 0, 0],
       set = { by: 'keys' };
     let high = 1,
+      wheelless = false,
       radio = '';
     const { tip } = inside('tips.js', box, {
       MMBrake: Brake,
@@ -674,7 +682,7 @@ async function pure(test) {
       startAt: 0,
       height: () => high,
       P: { keyName: (k) => k, key: (k) => k },
-      R: { dev: {} },
+      R: { dev: {}, fits: (way) => way !== 'ground' || !wheelless, profile: nothing },
       locked: true,
       refused: false,
       missed: () => '',
@@ -736,6 +744,11 @@ async function pure(test) {
     assert.equal(tip(122100), 'anchor');
     seat.hold = false;
     assert.equal(tip(122200), '');
+    Object.assign(S, { whNoFit: 'whNoFit' });
+    set.by = 'radio';
+    wheelless = true;
+    assert.equal(tip(122300), 'whNoFit', 'a remote that can not do this says so');
+    set.by = 'keys';
 
     const list = {
         tracks: [
@@ -932,7 +945,7 @@ async function pure(test) {
       raw = [1, 2, 3],
       box = vm.createContext({ console, addEventListener() {}, document: { addEventListener() {} } }),
       nothing = () => {};
-    const lever = [false, false];
+    const lever = {};
     const { hands, acts, taps } = inside('hands.js', box, {
       back: nothing,
       on: true,
@@ -942,7 +955,9 @@ async function pure(test) {
       resume: nothing,
       st: 'fly',
       P: { key: (a) => ({ fwd: 'KeyW', up: 'Space', down: 'ShiftLeft' })[a] || a },
-      R: { step: nothing, sticks: () => sticks, forDrone: () => raw, held: (i) => lever[i] },
+      R: { step: nothing, sticks: () => sticks, forDrone: () => raw, held: (name) => lever[name] },
+      nod: nothing,
+      turn: nothing,
       offered: nothing,
       steer: nothing,
       keep: nothing,
@@ -960,6 +975,8 @@ async function pure(test) {
       set,
       ui: { addEventListener() {} },
       $: nothing,
+      big: nothing,
+      S: {},
     });
     const car = { kind: 'ground' },
       ship = { kind: 'space' },
@@ -986,7 +1003,7 @@ async function pure(test) {
     // a click that was over before the next picture is a press all the same, and one press only
     taps.add(1);
     assert.deepEqual([hands(0, car).b, hands(0, car).b], [1, 0]);
-    lever[1] = true;
+    lever['act.b'] = true;
     assert.equal(hands(0, car).b, 0, 'the radio lies on the table');
     seat.hold = true;
     assert.equal(hands(0, car).hold, 1, 'the anchor of the thing');
@@ -1037,17 +1054,20 @@ async function pure(test) {
         X: null,
         how: nothing,
         big: nothing,
+        mode: () => 'angle',
+        switched: nothing,
         cfg: { lag: { video: 0, control: 0 } },
         seat: { ride: null },
         set,
         $: () => ({ hidden: true }),
         S: {},
+        ...inside('radio-wheel.js', box, { el: nothing, S: {} }),
       }),
       frame = (v) => ({ t: 5000, axes: [0, 0, 0, 0, v, 0, 0, 0], buttons: 0 }),
       own = G.assignRange({ v: 1, ranges: [] }, 'act.a', { kind: 'axis', index: 4 }, 1700, 2100),
       hear = (v) => {
         Sticks.heard(frame(v));
-        return [Sticks.pressed(0), Sticks.pressed(1)];
+        return [Sticks.pressed('act.a'), Sticks.pressed('act.b')];
       };
     const stick = (index) => ({ index, center: 0, min: -1, max: 1, invert: false });
     Sticks.rc.dev = {

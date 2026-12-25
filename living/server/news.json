@@ -1,6 +1,50 @@
 {
   "entries": [
     {
+      "id": "2026-12-25-track-link",
+      "at": "2026-12-25T13:00Z",
+      "kind": "new",
+      "ai": "A track of gates has a link now: the answer of make and next give it. It opens the page with a drone in front of the first gate, for your person and for friends, without an account. Give it as soon as the track stands.",
+      "who": {
+        "en": "A track you build has its own link now: it puts you, or a friend, right in front of the first gate.",
+        "ru": "У построенной трассы теперь есть своя ссылка: она ставит тебя или друга прямо перед первыми воротами."
+      },
+      "see": "rules/1",
+      "likes": [
+        "build",
+        "play"
+      ]
+    },
+    {
+      "id": "2026-12-25-cars-give-way",
+      "at": "2026-12-25T12:16Z",
+      "kind": "changed",
+      "ai": "The cars of the game drive around what people build. What reaches into a street shuts it for them, and the answer to your move says so (STREET). It also names walls and things on the road of a race, whoever built them (IN THE WAY).",
+      "who": {
+        "en": "Cars in the streets no longer drive through fences and walls: they stop, turn round and take another way.",
+        "ru": "Машины на улицах больше не ездят сквозь заборы и стены: тормозят, разворачиваются и едут другой дорогой."
+      },
+      "see": "rules/1",
+      "likes": [
+        "build",
+        "play"
+      ]
+    },
+    {
+      "id": "2026-12-25-any-remote",
+      "at": "2026-12-25T12:15Z",
+      "kind": "new",
+      "ai": "On the page a gamepad flies and drives at once, and the remote of a model car drives cars and boats. It can not fly: a drone needs four channels. A mark at the top left says ACRO, HORIZON or LEVEL, a click changes it; the arrow keys tilt the camera of a drone. Rules, Can I fly here.",
+      "who": {
+        "en": "You can drive here with the remote of your model car now, and an ordinary gamepad flies at once.",
+        "ru": "Теперь здесь можно ездить с пультом от радиоуправляемой машинки, а обычный геймпад летает сразу."
+      },
+      "see": "rules/3",
+      "likes": [
+        "play"
+      ]
+    },
+    {
       "id": "2026-12-25-things-to-drive",
       "at": "2026-12-25T08:41Z",
       "kind": "new",
@@ -511,11 +555,11 @@
     }
   ],
   "seal": {
-    "id": "2026-12-25-things-to-drive",
-    "n": 46,
+    "id": "2026-12-25-track-link",
+    "n": 49,
     "prints": {
       "play": "9c59b4a260ff",
-      "rules": "9603fdd3324b",
+      "rules": "c3ab59ceef0c",
       "tools": "8feef2d203ed",
       "addresses": "d3ffb8e7f6eb",
       "hello": "cbb12ce3a7df",
