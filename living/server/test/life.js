@@ -8,20 +8,11 @@ const assert = require('assert'),
   F = require('./answers.json');
 const { Tasks, TASKS } = require('../tasks.js'),
   CARDS = require(path.join(CLIENT, 'cards.js')),
+  WORDS = require(path.join(CLIENT, 'words.js')),
   { Browser } = require('./entry.js');
-const lang = (code) => {
-  const w = JSON.parse(fs.readFileSync(path.join(CLIENT, 'lang', code + '.json'), 'utf8')),
-    npc = {};
-  for (const k of Object.keys(w)) if (k.startsWith('npc:')) npc[k.slice(4)] = w[k];
-  return {
-    w,
-    npc,
-    say: (k, v) =>
-      String(w[k] === undefined ? '' : w[k]).replace(/\{([a-z]+)\}/g, (m, n) => (v && v[n] !== undefined ? v[n] : m)),
-    worth: (n) => n + ' coins',
-    lvl: (n) => 'level ' + n,
-  };
-};
+// the words of the page itself, made as main.js makes them
+const file = (code) => JSON.parse(fs.readFileSync(path.join(CLIENT, 'lang', code + '.json'), 'utf8')),
+  lang = (code) => ({ ...WORDS.build(file('en'), file(code), code), w: file(code) });
 const S = lang('ru'),
   C = CARDS.cards(S),
   DOORS = Object.keys(TASKS).filter((k) => TASKS[k].judge === 'door' && !TASKS[k].quiet);
