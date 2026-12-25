@@ -11,7 +11,7 @@
 //   ask(c, x)    only when a GET answers otherwise than does. An answer is a text, a picture { png, text }, or [status, text, type]
 //   send(c, x)   what a POST does. Without it a POST is read as a GET; without does and ask a GET is refused
 //   news         'before' a page that is read, 'after' a deed: where the AI hears what is new in the game
-//   quiet        the page of the player does not say "Your AI is building": something is only looked up, or written to the keepers
+//   quiet        the page of the player does not say "Your AI is at work": something is only looked up, or written to the keepers
 //   type         what an address sends the page as, when it is not plain text
 //   file(a)      true when the answer to a is a file: the news do not belong into it
 //   most         how many letters a body may have, when it is not the length of a move
@@ -64,11 +64,13 @@ function seeing(G) {
     },
     next: {
       news: 'before',
+      quiet: true,
       from: (x) => ({ again: x.get('again') }),
       does: (c, a) => entry.tell(c.p, c.by) + upNext(c.p, c.key, a.again),
     },
     look: {
       news: 'before',
+      quiet: true,
       from: (x) => ({
         x: x.get('x') === null ? undefined : x.get('x'),
         z: x.get('z'),
@@ -80,6 +82,7 @@ function seeing(G) {
     },
     around: {
       news: 'before',
+      quiet: true,
       ask: (c, x) => {
         const h = W.home(c.p),
           to = pt([x.get('x') || h[0], x.get('z') || h[1]]) || h,
@@ -88,6 +91,7 @@ function seeing(G) {
       },
     },
     photo: {
+      quiet: true,
       tool: (c, a) => (picture(c) ? photo(c.p, a) : 'NOT DONE. ' + SLOWLY),
       ask: async (c, x) => {
         if (!picture(c)) return [429, SLOWLY];
@@ -98,17 +102,20 @@ function seeing(G) {
     me: { quiet: true, ask: (c) => [200, mine(c.p, c.w)] },
     world: {
       news: 'before',
+      quiet: true,
       from: (x) => ({ name: x.at ? letters(bytes(x.at)) : x.get('name') }),
       does: (c, a) => realm(c.p, named(a.name)),
       none: (c, a) => nobody(a.name, c.p),
     },
     worlds: {
       news: 'before',
+      quiet: true,
       from: (x) => ({ find: x.at || x.get('find') }),
       does: (c, a) => places(c.p, a.find),
     },
     fame: {
       news: 'before',
+      quiet: true,
       does: (c) => {
         c.p.sawFame = Date.now();
         mark(c.p);
