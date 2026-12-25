@@ -30,7 +30,7 @@ const long = (ms) => {
   };
 
 class Entry {
-  // o: {A, bin, world(), base, limit, rename(p, nick), q, brought(claim, id): the page with this claim is the player id now}
+  // o: {A, bin, spaces: the places of the game, world(): the common land, base, limit, rename(p, nick), q, brought(claim, id): the page with this claim is the player id now}
   constructor(o) {
     Object.assign(this, o);
     this.fed = new WeakMap();
@@ -45,6 +45,7 @@ class Entry {
         id: m.id,
         ord: m.ord,
         p: m.p,
+        w: m.w,
         in: m.in || undefined,
         fd: m.fd || undefined,
         on: m.on,
@@ -58,8 +59,8 @@ class Entry {
         find: m.find,
         by: m.by,
         name: m.name,
-        law: !m.in && m.rules ? m.rules.let.build : null,
-        may: !m.in && m.rules ? { hit: m.rules.let.hit, take: m.rules.let.take } : undefined,
+        law: !m.w && !m.in && m.rules ? m.rules.let.build : null,
+        may: !m.w && !m.in && m.rules ? { hit: m.rules.let.hit, take: m.rules.let.take } : undefined,
       }),
     );
   }
@@ -74,15 +75,9 @@ class Entry {
   made(p, by, m) {
     return this.bin.note(p.id, { why: 'made', by, m });
   }
-  // the own moves and what guests built in this world
+  // the own moves and what guests built in this world, in every place
   living(p) {
-    const W = this.world();
-    return [
-      ...W.book(p.id).moves,
-      ...W.lands(p)
-        .flatMap((r) => r.moves)
-        .filter((m) => m.p !== p.id),
-    ];
+    return this.spaces.living(p);
   }
   // painting touches many things at once: what they looked like is compared afterwards
   colours(p) {
@@ -99,12 +94,17 @@ class Entry {
 
   // Builds an entry again. A living later version goes into the bin itself. by: the access that does it; undo {b, bt or bu}: a "take back" of the page
   // does it (story.js), then the thing goes back to its maker, and quietly; {host}: it is a thing of a guest in the world of that player (acts.js)
+  // It comes back to the place where it stood, and only while its maker may be there: whoever takes something back, the door is asked here
   restore(p, got, by, undo) {
-    const W = this.world(),
-      { row } = got,
-      owner = W.players.get(row.p);
+    const { row } = got,
+      P = this.world().players,
+      owner = P.get(row.p);
     if (!owner) return { error: 'the player who made it is gone' };
-    const live = [...W.book(owner.id).moves].find((m) => m.ord === row.ord);
+    if (row.w && !P.has(row.w)) return { error: 'the player in whose world it stood is gone' };
+    if (row.w && !this.spaces.may(owner, row.w))
+      return { error: 'the inner world it stood in is not open to the player who made it' };
+    const W = this.spaces.open(row.w);
+    const live = this.living(owner).find((m) => m.p === owner.id && m.ord === row.ord);
     if (live && owner !== p && (live.rev || 1) > row.rev)
       return { error: 'the guest who built it has changed it since then' };
     if (live && !undo && !this.bin.room(p.id, by, live)) return { error: FULL };
@@ -120,9 +120,10 @@ class Entry {
         quiet: !!undo,
         built: (!!undo && (!row.in || !!undo.host)) || undefined,
       },
-      same = live && live.id === row.id;
-    // its number comes back too, so that what it draws by chance is what it was. A move can not take the place of itself: it goes first
-    if (same) W.remove(live.id, true);
+      Now = live && this.spaces.with(live.id),
+      same = live && (live.id === row.id || Now !== W);
+    // its number comes back too, so that what it draws by chance is what it was. A move can not take the place of itself, nor of one in another place: that one goes first
+    if (same) Now.remove(live.id, true);
     let r = W.make(
       owner,
       row.code,
@@ -130,7 +131,7 @@ class Entry {
     );
     if (r.error) {
       if (same) {
-        const b = W.make(owner, was.code, {
+        const b = Now.make(owner, was.code, {
           id: was.id,
           ord: was.ord,
           words: was.words,
@@ -140,6 +141,7 @@ class Entry {
           cut: was.cut,
           tints: was.tints,
           built: true,
+          stood: true,
         });
         if (b.move) Object.assign(b.move, { rev: was.rev, by: was.by, use: was.use, find: was.find });
       }
@@ -153,7 +155,7 @@ class Entry {
     if (row.find) r.find = row.find;
     if (was) this.after(p, by, undo ? 'undone' : 'replaced', was, Object.assign({ to: r.name }, undo));
     else this.bin.note(p.id, Object.assign({ why: 'back', by, m: r }, undo));
-    W.marked.add(owner.id);
+    W.folk.marked.add(owner.id);
     return { move: r };
   }
   // What the accesses did that were just disconnected, and what happens when it is taken back. strange: those of them that are new and that the person
@@ -239,13 +241,16 @@ class Entry {
       .trim()
       .replace(/^#/, '');
     const got = this.bin.get(p.id, what);
-    /* where they may not build any more it can not go: it stands at home then */ const home =
-      got && got.e.why === 'left' && got.row.in && !this.world().may(p.id, 'build', got.row.in);
-    if (home) got.row.in = undefined;
+    /* where they may not build any more it can not go: it stands at home then */ const host = got && got.row.in,
+      home =
+        host &&
+        (got.e.why === 'left' || got.row.w) &&
+        !(this.spaces.may(p, got.row.w || p.id) && this.spaces.open(got.row.w).may(p.id, 'build', host));
+    if (home) got.row.in = got.row.w = undefined;
     if (!got) return `NOT DONE. There is no ${this.q(what)} in the bin. GET bin shows what is there.`;
     const r = this.restore(p, got, by);
     if (r.error) return `NOT DONE. ${this.q(got.e.name)} can not come back now: ${r.error}`;
-    return `DONE. ${this.q(r.move.name)} stands ${home ? 'in the own world of your person now' : 'in the world again'} as move ${r.move.id}, as it was ${ago(got.e.at)}. Look at it before you tell your person.`;
+    return `DONE. ${this.q(r.move.name)} stands ${home ? 'in the own world of your person now' : r.move.w ? `in the inner world ${r.move.w === p.id ? 'of your person' : 'where it stood'} again` : 'in the world again'} as move ${r.move.id}, as it was ${ago(got.e.at)}. Look at it before you tell your person.`;
   }
 
   // ---------- the page ----------
@@ -284,9 +289,9 @@ class Entry {
   about(p, w) {
     const A = this.A,
       v = A.ways(p.id),
-      l = this.world().book(p.id).moves;
+      l = this.living(p).filter((m) => m.p === p.id);
     return {
-      own: l.size === undefined ? l.length : l.size,
+      own: l.length,
       kept: v.kept,
       chat: v.last,
       news: A.fresh(p.id, w.a.id),

@@ -1625,15 +1625,14 @@ module.exports = async (test) => {
   await test('a thing that finds a treasure every minute is one line in the news and on the disk, and what people build stays to be read', async () => {
     const { World } = require('../world.js'),
       { Store } = require('../store.js'),
-      w = new World(),
+      w = new World({ now: () => at }),
       bad = [],
       say = (c, what) => {
         if (!c) bad.push(what);
       };
     let at = Date.now() - 200 * MIN;
-    w.now = () => at;
     const told = [];
-    w.reline = (e) => told.push(e);
+    w.folk.reline = (e) => told.push(e);
     const find = (n, by = 'Syshchik', p = 'pf') => {
         const o = { p, who: 'Marek', by, hero: false, owner: 'Owner ' + n, what: 'Coin ' + n };
         w.news('found', Object.assign({ x: 1, z: 1, coins: 5 }, o));
@@ -1641,7 +1640,7 @@ module.exports = async (test) => {
         w.news('won', Object.assign({ coins: 5 }, o));
         at += (MIN * 3) / 4;
       },
-      rows = () => w.log.filter((e) => e.type === 'found' || e.type === 'won');
+      rows = () => w.folk.log.filter((e) => e.type === 'found' || e.type === 'won');
     w.news('make', { p: 'pb', who: 'Builder', what: 'Bridge' });
     find(1);
     say(

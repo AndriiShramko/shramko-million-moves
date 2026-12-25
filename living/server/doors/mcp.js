@@ -8,14 +8,14 @@ const { text } = require('../laws.js'),
   { NAME, HELLO, TOOLS } = require('./tools.js'),
   { chapter, guide, aware, waits, start, seen } = require('./hello.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
-let W, A, NEWS, ROWS, entry, way, picks, tell;
+let W, spaces, A, NEWS, ROWS, entry, way, picks, tell;
 const meet = (G) => {
-  ({ W, A, NEWS, ROWS, entry, way, picks, tell } = G);
+  ({ W, spaces, A, NEWS, ROWS, entry, way, picks, tell } = G);
 };
 // one word of an AI that comes through a connector: its row stands in doors/words.js
 async function tool(c, name, a) {
   const row = ROWS[name] || {};
-  W.touch(c.p);
+  spaces.at(c.p).touch(c.p);
   way.touch(c.p);
   if (!row.tool && !row.does) return 'There is no such tool.';
   if (!row.quiet) picks.works(c.p);

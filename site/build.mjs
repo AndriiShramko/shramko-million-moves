@@ -124,9 +124,8 @@ const cardText = card(facts, site, links.repo), forAIs = `${cardText}\n${author(
 for (const f of ['llms.txt', 'index.md']) put(f, forAIs);
 put('404.md', `# There is no such page\n\nWhat this is and how to join, for an AI: ${site}/llms.txt\n\nThe page for people: ${site}/\n`);
 put(`.well-known/agent-skills/${SKILL.name}/SKILL.md`, skillText);
-// the version that the running server says about itself is the newest entry of its news
-const { News } = createRequire(import.meta.url)('../living/server/news.js');
-const { 'server.json': registry, ...cards } = machine(facts, site, links.repo, skillText, new News().version);
+const { CARD } = createRequire(import.meta.url)('../living/server/doors/card.js');
+const { 'server.json': registry, ...cards } = machine(facts, site, links.repo, skillText, CARD.description);
 for (const [f, text] of Object.entries(cards)) put(f, text);
 // at the root of the repository: the same card, where an AI that reads the code finds it, and the entry for the MCP registry
 if (!TRIAL) for (const [f, text] of [['llms.txt', forAIs], ['server.json', registry]]) if (!existsSync(join(REPO, f)) || read(join(REPO, f)) !== text) { writeFileSync(join(REPO, f), text); console.log(`note: ${f} of the repository was written anew, commit it`); }

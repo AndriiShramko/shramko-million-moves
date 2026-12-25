@@ -14,9 +14,9 @@ const { L } = require('../laws.js'),
   { mcp } = require('./mcp.js'),
   { PAGES } = require('./pages.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
-let W, A, ROWS, entry, way, picks, board;
+let W, spaces, A, ROWS, entry, way, picks, board;
 const meet = (G) => {
-  ({ W, A, ROWS, entry, way, picks, board } = G);
+  ({ W, spaces, A, ROWS, entry, way, picks, board } = G);
 };
 // the visitor's address is believed only from the web server in front (a private address), which writes it itself
 const BEHIND = /^(10[.]|172[.](1[6-9]|2[0-9]|3[01])[.]|192[.]168[.])/;
@@ -72,7 +72,7 @@ async function word(req, res, [key, name, at], { post, par, ip, ua }) {
     x = { at, get: par.get, raw: '' };
   res.tells = [p, name];
   if (!par.get('file') && !par.get('json') && !(row.file && at)) res.key = key;
-  W.touch(p);
+  spaces.at(p).touch(p);
   way.touch(p);
   if (!row.quiet) picks.works(p);
   let r;

@@ -111,7 +111,7 @@ function solve(p, id, b, key, by) {
   if (r.first) {
     W.news('solve', { p: p.id, who: p.name, what, task: r.id, n: r.size, share: r.judge === 'number' ? r.share : 0 });
     if (r.was && r.was.p !== p.id)
-      W.inbox(W.players.get(r.was.p), 'beaten', {
+      W.folk.inbox(W.players.get(r.was.p), 'beaten', {
         who: p.name,
         what,
         task: r.id,

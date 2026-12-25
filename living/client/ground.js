@@ -2,11 +2,12 @@
 import * as KART from './karting.js';
 import { scene } from './scene.js';
 import { body, box, C, empty, lit, merged } from './shapes.js';
-import { CH, here, LH, P, target, TAU } from './state.js';
+import { soil } from './soil.js';
+import { CH, here, LH, P, plotOf, target, TAU } from './state.js';
 import { THREE as T } from './three.js';
+import { circles, each, floors, hash, many1, matOf, PX, sand, sheet, TURF } from './turf.js';
 
 // the land has no edge: the page holds only the plots around the place it looks at. A plot is 32 by 32 cells, empty or with a world; its number is row * 1024 + column
-const PX = 10;
 const far = new T.Mesh(new T.PlaneGeometry(1200, 1200), new T.MeshLambertMaterial({ color: 0x7fa35a }));
 far.rotation.x = -Math.PI / 2;
 scene.add(far);
@@ -19,59 +20,9 @@ rock.rotation.x = -Math.PI / 2;
 rock.receiveShadow = true;
 rock.visible = false;
 scene.add(rock);
-const hash = (x, z) => {
-  let h = (x * 374761393 + z * 668265263) | 0;
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-};
-// grass and roads: four pictures are enough for all empty plots, the fifth is the wild land outside
-const sheet = () => {
-    const cv = document.createElement('canvas');
-    cv.width = cv.height = 32 * PX;
-    return cv;
-  },
-  matOf = (cv) => {
-    const t = new T.CanvasTexture(cv);
-    t.encoding = T.sRGBEncoding;
-    t.anisotropy = 4;
-    return new T.MeshLambertMaterial({ map: t });
-  },
-  tile = new T.PlaneGeometry(32, 32),
-  sand = (h) => 'rgb(' + [205 - h * 14, 184 - h * 12, 142 - h * 12].map(Math.round) + ')';
-const TURF = [0, 1, 2, 3, 4].map((n) => {
-  const cv = sheet(),
-    c = cv.getContext('2d');
-  for (let z = 0; z < 32; z++)
-    for (let x = 0; x < 32; x++) {
-      const X = x + n * 32,
-        h = hash(X, z),
-        road = n < 4 && (x < 2 || x > 29 || z < 2 || z > 29);
-      c.fillStyle = road
-        ? sand(h)
-        : 'rgb(' +
-          [126 + h * 14 + hash(X >> 2, z >> 2) * 10, 166 + h * 12 + hash(X >> 2, z >> 2) * 8, 88 + h * 12].map(
-            Math.round,
-          ) +
-          ')';
-      c.fillRect(x * PX, z * PX, PX, PX);
-      if (!road && h > 0.93) {
-        c.fillStyle = h > 0.975 ? '#f3e7a0' : '#8fbf58';
-        c.fillRect(x * PX + 4, z * PX + 3, 3, 3);
-      }
-    }
-  return { cv, mat: matOf(cv) };
-});
-// a list of cells is told as places inside the plot: a start and a length, again and again
-const each = (runs, f) => {
-    for (let i = 0; i < runs.length; i += 2) for (let k = runs[i], e = k + runs[i + 1]; k < e; k++) f(k & 31, k >> 5);
-  },
-  many1 = (runs) => {
-    let n = 0;
-    for (let i = 1; i < runs.length; i += 2) n += runs[i];
-    return n;
-  };
 // the ground of one plot: its own picture only where somebody lives or the square around the well lies
 function paint(ch) {
+  if (here.place) return soil(ch);
   const d = ch.d,
     turf = TURF[ch.wild ? 4 : Math.floor(hash(ch.i, ch.j) * 4)],
     p = d && P.get(d.p),
@@ -124,16 +75,7 @@ function paint(ch) {
       }
     g2.globalAlpha = 1;
   }
-  for (const f of d ? d.floor : [])
-    if (!f[0])
-      each(f[2], (a, b) => {
-        const x = ch.ox + a,
-          z = ch.oz + b;
-        g2.fillStyle = f[1];
-        g2.fillRect(x * PX, z * PX, PX, PX);
-        g2.fillStyle = hash(x, z) > 0.5 ? '#ffffff14' : '#00000010';
-        g2.fillRect(x * PX, z * PX, PX, PX);
-      });
+  floors(g2, ch);
   // the edge of the land of a player; between two of their plots there is none, the line goes on over the road
   if (p && !p.npc) {
     g2.strokeStyle = p.color;
@@ -177,19 +119,7 @@ function paint(ch) {
     g2.fillStyle = p.color + '55';
     g2.fillRect((ch.x - 1.5) * PX, (ch.z - 1.5) * PX, 30, 30);
   }
-  for (const z of w ? w.zones : []) {
-    if (z.level) continue;
-    g2.beginPath();
-    g2.arc(z.x * PX, z.z * PX, z.r * PX, 0, TAU);
-    const zc = (p || {}).color || '#ffffff';
-    g2.fillStyle = zc + '40';
-    g2.fill();
-    g2.lineWidth = 4;
-    g2.strokeStyle = zc;
-    g2.setLineDash([10, 7]);
-    g2.stroke();
-    g2.setLineDash([]);
-  }
+  circles(g2, w ? w.zones : [], (p || {}).color || '#ffffff');
   ch.mat.map.needsUpdate = true;
 }
 const woods = new T.Group();
@@ -216,6 +146,7 @@ let WOOD = null;
 function plant() {
   here.bare = false;
   empty(woods);
+  if (here.place) return; // an inner world begins without a single tree
   if (!WOOD) WOOD = TREE.map(merged);
   const X = Math.floor(target.x / 32) * 32,
     Z = Math.floor(target.z / 32) * 32,
@@ -323,10 +254,12 @@ function raise(ch) {
     inst(q.f, wm, lv, (c) => [1, 0.3, -0.15, c[2]]);
   }
 }
-// the stairs in the middle of a world: drawn where the world has more than the ground
+// the stairs in the middle of a world: drawn where the world has more than the ground. In an inner world every plot has them between its floors, but
+// only the middle one down to the ground: the server says the same (landing, server/cells.js)
 function stairs(ch) {
   const lo = Math.min(0, ...ch.used),
-    hi = Math.max(0, ...ch.used);
+    hi = Math.max(0, ...ch.used),
+    down = !here.place || ch.k === plotOf(...here.place.start);
   if (lo === hi) return;
   for (let lv = lo; lv <= hi; lv++) {
     if (lv) {
@@ -337,7 +270,7 @@ function stairs(ch) {
       p.userData.lv = lv;
       ch.g.add(p);
     }
-    if (lv < hi) {
+    if (lv < hi && (down || (lv && lv !== -1))) {
       const b = new T.Mesh(box, beam);
       b.scale.set(0.7, LH, 0.7);
       b.position.set(16.5, lv * LH + LH / 2, 16.5);
@@ -358,4 +291,4 @@ const well = body([
 well.position.set(96, 0, 96);
 scene.add(well);
 
-export { far, paint, plant, raise, rock, stairs, tile, TURF, well, woods };
+export { far, paint, plant, raise, rock, stairs, well, woods };

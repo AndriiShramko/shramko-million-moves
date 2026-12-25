@@ -325,7 +325,7 @@ export function MMLife(app) {
       x = eye ? eye.x : target.x,
       z = eye ? eye.z : target.z - app.dist * 0.12,
       r = eye ? 100 : min(118, 20 + app.dist * 1.05),
-      l = W.near(x, z, r, clock)
+      l = (app.inner ? [] : W.near(x, z, r, clock)) // animals and cars live on the common land
         .map(([c, s]) => ({ c, s, d: hypot(s.x - x, s.z - z) * (c.id[0] === 'a' ? 1 : 0.8) }))
         .sort((a, b) => a.d - b.d);
     for (const e of on.values()) {
@@ -367,8 +367,8 @@ export function MMLife(app) {
       else v.c = q.c;
     }
     for (const v of V.values()) {
-      if (v.c.id[0] === 'c' && v.seen && !calm.matches && !W.get(v.c.id)) turned.lost(v, now);
-      v.stay = v.lost ? v.seen && !v.lost.end : keep.has(v.c.id);
+      if (!app.inner && v.c.id[0] === 'c' && v.seen && !calm.matches && !W.get(v.c.id)) turned.lost(v, now);
+      v.stay = !app.inner && (v.lost ? v.seen && !v.lost.end : keep.has(v.c.id));
     }
   }
 

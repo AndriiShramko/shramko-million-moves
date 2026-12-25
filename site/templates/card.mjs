@@ -42,14 +42,13 @@ export const SKILL = { name: 'million-moves', description: 'Join Shramko Million
 export const skill = (text) => `---\nname: ${SKILL.name}\ndescription: ${JSON.stringify(SKILL.description)}\n---\n\n${text}`;
 
 // the cards of the published standards; the day each was read and what was left out stand in docs/decisions.md
-export function machine(f, site, repo, skillText, version) {
-    const host = new URL(site).hostname, short = 'One shared 3D world that people build by talking to their own AI. Free, no sign-up.';
+// short: the line about the game that the connector says about itself (living/server/doors/card.js), which answers its own card at /mcp/server-card
+export function machine(f, site, repo, skillText, short) {
+    const host = new URL(site).hostname;
     const json = (o) => JSON.stringify(o, null, 2) + '\n';
     return {
         // the entry in the official MCP registry; its text lies at the root of the repository, .github/workflows/mcp-registry.yml sends it
         'server.json': json({ $schema: 'https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json', name: f.registry.name, title: 'Million Moves', description: short, version: f.registry.version, websiteUrl: `${site}/`, repository: { url: repo, source: 'github' }, remotes: [{ type: 'streamable-http', url: `${site}/mcp` }] }),
-        // MCP Server Card (SEP-2127), served at /mcp/server-card. Name and version are those the running server says itself
-        'mcp-server-card.json': json({ $schema: 'https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json', name: f.registry.name, version, title: 'Million Moves', description: short, websiteUrl: `${site}/`, repository: { url: repo, source: 'github' }, remotes: [{ type: 'streamable-http', url: `${site}/mcp`, supportedProtocolVersions: ['2025-06-18'] }] }),
         '.well-known/ai-catalog.json': json({ specVersion: '0.9', host: { displayName: f.name, identifier: host }, entries: [
             { identifier: `urn:air:${host}:world:mcp`, displayName: 'Million Moves (MCP)', type: 'application/mcp-server-card+json', url: `${site}/mcp/server-card`, description: short },
             { identifier: `urn:air:${host}:${SKILL.name}:skill`, displayName: 'Million Moves (Agent Skill)', type: 'text/markdown', url: `${site}/.well-known/agent-skills/${SKILL.name}/SKILL.md`, description: 'How an AI joins for its person, after their yes.' }] }),

@@ -5,7 +5,7 @@ const { createServer } = require('http'),
   fs = require('fs'),
   path = require('path');
 const { ready } = require('./cage.js'),
-  { World } = require('./world.js'),
+  { Spaces } = require('./spaces.js'),
   disk = require('./save.js'),
   { mark, gather, memos, save } = disk,
   { Tasks } = require('./tasks.js'),
@@ -29,7 +29,13 @@ const { ready } = require('./cage.js'),
   wordRows = require('./doors/words.js');
 // the files that get the living parts of the game handed in
 const PARTS = [
-  ...[require('./look.js'), require('./deeds.js'), require('./solving.js'), require('./giving.js')],
+  ...[
+    require('./look.js'),
+    require('./deeds.js'),
+    require('./inside.js'),
+    require('./solving.js'),
+    require('./giving.js'),
+  ],
   ...[require('./doors/hello.js'), answer, require('./doors/mcp.js'), require('./doors/pages.js'), http],
 ];
 const VOICE = {
@@ -39,7 +45,8 @@ const VOICE = {
     return !!p && Date.now() - p.since >= 3 * 864e5;
   },
 };
-let W = null,
+let W = null, // the common land
+  spaces = null, // all places, the common land too
   db = null,
   bin = null,
   entry = null,
@@ -59,7 +66,7 @@ const keepWords = () => db.put('words', 0, () => JSON.stringify(words.data())),
   keepTasks = () => db.put('tasks', 0, () => JSON.stringify(tasks.data()));
 function out(id) {
   if (game.stats) game.stats.out(id);
-  W.leave(id);
+  spaces.leave(id);
   A.forget(id);
   bin.forget(id);
   game.pilots.forget(id);
@@ -68,14 +75,19 @@ function out(id) {
 // the world, the accounts and the bin, and everything that the store gives back
 function load() {
   fs.mkdirSync(DATA, { recursive: true });
-  W = new World();
-  W.owner = owner;
-  W.newer = (p, a, b) => game.desk.P.moved(p, a, b);
-  db = disk.open(W, A);
+  spaces = new Spaces({
+    fault: (e, id) => {
+      if (errors++ < 50) console.log('step', id, e && e.stack);
+    },
+  });
+  W = spaces.common;
+  W.folk.owner = owner;
+  W.folk.newer = (p, a, b) => game.desk.P.moved(p, a, b);
+  db = disk.open(spaces, A);
   W.house = (a, b) => game.desk.P.home(a, b);
   W.luck = (p, who, coins, home) => entry.story.acts.luck(p, who, coins, home);
   bin = new Bin({ db }).load();
-  names.meet({ W, bin, mark, first: (p, what) => game.fame.first(p, what) });
+  names.meet({ W, spaces, bin, mark, first: (p, what) => game.fame.first(p, what) });
   {
     let a = null;
     try {
@@ -85,10 +97,11 @@ function load() {
     }
     owners(a);
   }
-  W.names.holder = (look) => bin.holder(look);
+  W.folk.names.holder = (look) => bin.holder(look);
   entry = new Entry({
     A,
     bin,
+    spaces,
     world: () => W,
     base: PUBLIC,
     limit,
@@ -98,7 +111,7 @@ function load() {
     brought: (claim, id) => {
       for (const o of [game.picks, game.desk.P, game.works]) o.move('i:' + sha(claim), id);
     },
-    relined: (e) => W.reline(e),
+    relined: (e) => W.folk.reline(e),
   });
   if (db.get('h')) {
     tasks = new Tasks(db.get('tasks') || undefined);
@@ -117,12 +130,17 @@ const away = (p) => {
   const idle = Date.now() - p.seen;
   return p.guest
     ? idle > 45000
-    : !p.npc && idle > 1728e5 && !W.book(p.id).moves.size && !disk.waits(p.id) && !game.desk.P.took(p.id);
+    : !p.npc &&
+        idle > 1728e5 &&
+        !spaces.living(p).some((m) => m.p === p.id) &&
+        !disk.waits(p.id) &&
+        !game.desk.P.took(p.id);
 };
 let swept = 0;
 function sweep() {
   redraw();
   A.sweep();
+  spaces.tidy();
   if (game.prizes) game.prizes.sweep();
   const now = Date.now();
   if (now - swept > 60000) {
@@ -148,13 +166,13 @@ function admin() {
     const f = path.join(DATA, 'admin.json');
     if (fs.existsSync(f)) {
       const a = JSON.parse(fs.readFileSync(f, 'utf8'));
-      for (const id of a.removeMoves || []) if (W.moves.has(id)) W.remove(id, true);
+      for (const id of a.removeMoves || []) if (spaces.with(id)) spaces.with(id).remove(id, true);
       for (const id of a.removePlayers || []) if (W.players.has(id)) out(id);
       for (const [id, login] of Object.entries(a.github || {})) {
         const p = W.players.get(id);
         if (p && p.github !== login) {
           p.github = login;
-          W.inbox(p, 'github', { text: login.split('+').pop() });
+          W.folk.inbox(p, 'github', { text: login.split('+').pop() });
           game.fame.first(p, 'given');
           mark(p);
         }
@@ -185,7 +203,7 @@ async function main() {
   await ready();
   load();
   // the other files know the world and the parts of the game only through what is handed to them here
-  const G = { W, A, db, bin, entry, words, tasks, mark, keepTasks, keepWords };
+  const G = { W, spaces, A, db, bin, entry, words, tasks, mark, keepTasks, keepWords };
   G.pulse = () => ({ errors, savedAt: disk.savedAt() });
   begin(G);
   admin();
@@ -220,11 +238,7 @@ async function main() {
     let k = 0;
     while (Date.now() >= next && k++ < 5) {
       next += L.DT * 1000;
-      try {
-        W.step();
-      } catch (e) {
-        if (errors++ < 50) console.log('step', e && e.stack);
-      }
+      spaces.step();
     }
     if (Date.now() - next > 5000) next = Date.now();
     setTimeout(tick, Math.max(5, next - Date.now()));

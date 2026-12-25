@@ -2,7 +2,7 @@
 'use strict';
 const KART = require('../../client/karting.js'),
   { L, clamp, d2, f1, color, lev, local, WALL } = require('../laws.js'),
-  { W, H, LV, base, ci, xOf, zOf, kOf, middle, FAR } = require('../cells.js'),
+  { W, H, LV, base, ci, xOf, zOf, kOf, FAR } = require('../cells.js'),
   { NOACT, NOTHING } = require('../near.js');
 const GONE = Object.freeze({ n: -1, kind: '', name: '', look: [] });
 const Build = {
@@ -146,7 +146,7 @@ const Build = {
       this.setReal(c);
       return;
     }
-    if (this.hard(c) || (b.kind !== 'bridge' && middle(kOf(c)))) return;
+    if (this.hard(c) || (b.kind !== 'bridge' && this.landing(c))) return;
     // a bridge lies over water; above and below the ground it is a walkway by itself
     if (b.kind === 'bridge') {
       if (!this.moatAt(c) && !b.lv) return;
@@ -157,7 +157,7 @@ const Build = {
       this.setMoat(c, 1);
       this.cellOf.set(c, b.tile || (b.tile = { k: 'moat', m: m.id }));
     } else {
-      if (WALL[b.mat].open && this.shuts(this.block1(c), kOf(c))) {
+      if (WALL[b.mat].open && !this.id && this.shuts(this.block1(c), kOf(c))) {
         b.left = (b.left || 0) + 1;
         return;
       }
@@ -207,6 +207,7 @@ const Build = {
       if (q.over) q.over.delete(m);
     }
     this.moves.delete(id);
+    this.folk.stands.delete(id);
     if (m.race && this.races.get(m.race.id) === m) this.races.delete(m.race.id);
     this.book(m.p).moves.delete(m);
     {
@@ -232,7 +233,7 @@ const Build = {
   put(T, p, x, z, m, lv, by) {
     const B = this.book(p.id),
       u = {
-        id: this.nid++,
+        id: this.folk.nid++,
         T,
         p: p.id,
         m: m ? m.id : '',
@@ -267,7 +268,7 @@ const Build = {
         path: null,
         pathAt: -9,
         mk: this.t + 3,
-        due: this.tick + 1 + (this.nid % 3) * 2,
+        due: this.tick + 1 + (this.folk.nid % 3) * 2,
         base: T.dyn ? [f1(x), f1(z)] : null,
         heard: NOTHING,
         order: '',
@@ -310,7 +311,7 @@ const Build = {
         if (x < 0 || z < 0 || x >= W || z >= H) continue;
         const c = B + z * W + x;
         if (on) {
-          if (!this.solidAt(c) && !middle(kOf(c))) this.setSolid(c, u.id);
+          if (!this.solidAt(c) && !this.landing(c)) this.setSolid(c, u.id);
         } else if (this.solidAt(c) === u.id) this.setSolid(c, 0);
       }
   },
@@ -353,7 +354,7 @@ const Build = {
   },
   free(x, z, lv) {
     const c = ci(x, z, lv);
-    return !KART.inside(x, z) && this.realAt(c) && !this.moatAt(c) && this.wallAt(c) <= 0 && !this.hard(c);
+    return (this.id || !KART.inside(x, z)) && this.realAt(c) && !this.moatAt(c) && this.wallAt(c) <= 0 && !this.hard(c);
   },
   place(m, T, p) {
     // where a thing may stand: inside its plot, or on several fields as on one ground. What finds no room over a border stands on the nearest field, whole

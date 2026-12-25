@@ -11,6 +11,8 @@ export const here = {
   D: [],
   ST: [],
   run: '',
+  // the inner world this page is in, as the server tells about it (inner.js): { id, name, start, far, soil, empty, world }; nothing on the common land
+  place: null,
   seq: 0,
   lag: null,
   day: 0.2,
@@ -64,6 +66,7 @@ const vis = (lv) =>
   seen = (lv) => vis(lv) && (here.VL <= 0 || lv === here.VL);
 const target = new T.Vector3(96, 0, 100);
 const landOf = (x, z) => {
+  if (here.place) return here.place.world; // an inner world is one land
   const q = CH.get(plotOf(x, z));
   return q && q.d && q.d.world && (q.d.by || (Math.abs(x - q.x - 0.5) < 14.6 && Math.abs(z - q.z - 0.5) < 14.6))
     ? q.d.world

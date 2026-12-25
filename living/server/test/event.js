@@ -609,7 +609,7 @@ async function pure(test) {
     assert.equal(may(), '1100');
     s = again(x, s, { who: 'friends' });
     assert.equal(may(), '1000');
-    x.w.friendly = (a, b) => a === B.id && b === s.p.id;
+    x.w.folk.friendly = (a, b) => a === B.id && b === s.p.id;
     assert.equal(may(), '1010');
     s = again(x, s, { who: 'all' });
     x.w.closed = (a, b) => a === s.p.id && b === A.id;
@@ -628,7 +628,7 @@ async function pure(test) {
       assert(y.race.about(y.race.course(c.id), c.p.id).at, 'the maker does not see their own race');
     }
     // the host of the land shuts somebody out: that counts also for what a guest has built there
-    x.w.friendly = () => true;
+    x.w.folk.friendly = () => true;
     const H = x.w.join({ name: 'Host' }),
       g = x.w.make(
         x.w.join({ name: 'Guest' }),
@@ -642,7 +642,7 @@ async function pure(test) {
       ['closed', undefined],
     );
     x.w.closed = () => false;
-    x.w.friendly = () => false;
+    x.w.folk.friendly = () => false;
     // who is inside while the maker closes the door gets out
     const r = x.race.go(A, { c: s.id });
     assert(r.k);

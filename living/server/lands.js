@@ -68,8 +68,9 @@ function rules(r, on, home) {
 }
 
 const Lands = {
-  // whose world is at this point ('' on the roads and on free land)
+  // whose world is at this point ('' on the roads and on free land). An inner world is one land, all of it belongs to its owner
   ownerAt(x, z) {
+    if (this.id) return this.id;
     const q = this.regAt(x, z);
     return !q || !q.owner
       ? ''
@@ -109,7 +110,7 @@ const Lands = {
       w = r ? r.let[act] : DEF[act];
     if (w === 'all') return true;
     if (w === 'nobody') return false;
-    if (w === 'friends') return this.friendly(pid, host);
+    if (w === 'friends') return this.folk.friendly(pid, host);
     const p = this.players.get(pid);
     return !!p && w.includes(p.name.toLowerCase());
   },
@@ -212,7 +213,7 @@ const Lands = {
         error:
           'paint: say what: {"paint":{"thing":123,"color":"#22cc44"}} with the number of the thing from look, around or world, or {"kind":"wheel"} for all of a kind in the world where your person stands',
       };
-    const h = this.units.get(p.hero),
+    const h = this.body(p),
       here = (h && this.ownerAt(h.x, h.z)) || p.id,
       hosts = new Set(),
       yard = this.lands(this.players.get(here));
@@ -240,7 +241,7 @@ const Lands = {
       if (host && host !== p.id) hosts.add(host);
     }
     for (const id of hosts)
-      this.inbox(this.players.get(id), 'painted', { who: p.name, n, color: c || 'back to the own colours' });
+      this.write(this.players.get(id), 'painted', { who: p.name, n, color: c || 'back to the own colours' });
     return { n, no, color: c };
   },
   // a world may keep its own time of day: always night or always day for everything inside it
@@ -256,7 +257,7 @@ const Lands = {
     const h = this.home(p),
       here = (u) => !u.out && !u.lv && this.ownerAt(u.x, u.z) === p.id,
       l = [...this.book(p.id).units].filter((u) => !u.T.item && here(u)),
-      me = this.units.get(p.hero),
+      me = this.body(p),
       f = (p.npc
         ? l.find((u) => u.T.name === p.name) || l.find((u) => u.T.thinks && u.T.speed)
         : me && here(me) && me) || { x: h[0] + 0.5, z: h[1] + 5 };
@@ -359,7 +360,7 @@ const Lands = {
           id: u.id,
           thing: u.T.name,
           person: !!u.hero,
-          friend: this.friendly(u.p, host),
+          friend: this.folk.friendly(u.p, host),
           own: u.p === host,
           field: Y.no,
           carrying: u.carry === -1,
@@ -371,6 +372,13 @@ const Lands = {
       ),
     });
   },
+  // the people who are in a world now
+  within(p) {
+    const l = this.id
+      ? [...this.books.values()].map((b) => this.units.get(b.body)).filter(Boolean)
+      : this.lands(p).flatMap((g) => [...g.units]);
+    return l.filter((u) => u.hero && u.land === p.id && !u.out);
+  },
   // all that waits is told to the owner's program in one call
   answer(host) {
     {
@@ -381,21 +389,18 @@ const Lands = {
       if (!m || !p || !q || !q.length) return;
       const c = this.cage(host);
       if (c.rest && this.t < c.rest) return;
-      const here = [];
-      for (const g of this.lands(p))
-        for (const u of g.units)
-          if (u.hero && u.land === host && !u.out) {
-            const Y = this.yard(host, u),
-              h = Y.at;
-            here.push({
-              who: (this.players.get(u.p) || {}).name,
-              id: u.id,
-              x: f1(u.x - h[0] - 0.5),
-              z: f1(u.z - h[1] - 0.5),
-              level: u.lv,
-              field: Y.no,
-            });
-          }
+      const here = this.within(p).map((u) => {
+        const Y = this.yard(host, u),
+          h = Y.at;
+        return {
+          who: (this.players.get(u.p) || {}).name,
+          id: u.id,
+          x: f1(u.x - h[0] - 0.5),
+          z: f1(u.z - h[1] - 0.5),
+          level: u.lv,
+          field: Y.no,
+        };
+      });
       let r;
       try {
         r = JSON.parse(
@@ -428,7 +433,7 @@ const Lands = {
             const s = text(a.error, 160);
             if (m.err !== s) {
               m.err = s;
-              this.inbox(p, 'error', { what: 'rules.on', text: s, m: m.id });
+              this.write(p, 'error', { what: 'rules.on', text: s, m: m.id });
             }
             return;
           }
@@ -449,7 +454,7 @@ const Lands = {
         this.ev('voice', { id: u.id, p: p.id, text: s, x: f1(u.x), z: f1(u.z) });
         if (u.hero && v) {
           if (u.report) u.report.push({ voice: s, who: p.name });
-          if (v !== p) this.inbox(v, 'voice', { who: p.name, text: s });
+          if (v !== p) this.write(v, 'voice', { who: p.name, text: s });
         }
       }
     }
@@ -492,7 +497,7 @@ const Lands = {
         u.last = 'moved by the world of ' + JSON.stringify(p.name);
       } else if (at && !m.putTold) {
         m.putTold = 1;
-        this.inbox(p, 'error', {
+        this.write(p, 'error', {
           what: 'rules.on',
           m: m.id,
           text: `put could not move a visitor to ${Math.round(at[0] - h[0] - 0.5)},${Math.round(at[1] - h[1] - 0.5)} level ${at[2]}: ${at[2] && !this.realAt(ci(at[0], at[1], at[2])) ? 'there is no floor at that spot on that level, lay one with build floor' : 'a wall, water or a building with strength stands there'}. The visitor stayed where they were`,

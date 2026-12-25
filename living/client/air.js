@@ -15,6 +15,7 @@ const pts = [];
 let ptAt = 0,
   sending = false,
   sentAt = 0,
+  every = 100, // how long to wait between two messages: the server says it, for it knows how many are out (server/fly.js)
   fails = 0;
 
 function net(now) {
@@ -33,7 +34,7 @@ function net(now) {
     pts.push(p);
     if (pts.length > 80) pts.splice(0, pts.length - 80);
   }
-  if (!sending && now - sentAt >= (st !== 'fly' || (paused && !seat.lap) ? 1500 : paused ? 800 : 100)) send(now);
+  if (!sending && now - sentAt >= (st !== 'fly' || (paused && !seat.lap) ? 1500 : paused ? 800 : every)) send(now);
 }
 
 // a thing of a player hears the hands of its driver too: its own program may answer them (server/ride.js)
@@ -52,6 +53,7 @@ async function send(now) {
   const ride = seat.ride,
     b = {
       k: seat.me.k,
+      w: seat.place.id || undefined,
       d: ride.like,
       u: cfg.own ? 1 : 0,
       g: seat.group,
@@ -104,6 +106,7 @@ async function send(now) {
 
 function hear(r) {
   const now = performance.now();
+  if (r.every) every = r.every;
   if (r.anew) renewed(r.anew);
   seat.hold = !!r.hold;
   if (app.race) app.race.live(r.race);

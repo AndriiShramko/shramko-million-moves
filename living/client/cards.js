@@ -6,6 +6,10 @@
 // what lives and eats: by its kind or its name, in the languages people write most here
 const BEAST =
   /\b(dog|puppy|cat|kitten|fox|bird|duck|frog|horse|pony|cow|pig|sheep|goat|hen|rabbit|hare|bear|wolf|mouse|raccoon|snail|fish|dragon|unicorn|penguin|owl|gull|bee|dino\w*|pies|kot|kotek|lis|ko[nń]|ptak|kaczka|perro|gato|zorro|p[aá]jaro|pato|caballo|oso)\b|(^|[^а-яё])(п[её]с|соба[кч]|щен|кот|кош|лис|птиц|утк|уточк|лягуш|лошад|кон[ьи]|пони|коров|свин|овц|овеч|коз|куриц|кролик|заяц|зайч|медвед|волк|мыш|енот|улитк|рыб|дракон|единорог|пингвин|сов[аы]|чайк|пчел|динозавр|хомяк|[её]ж)/i;
+// the way into the inner world behind this world: whoever may goes in, its owner opens and closes it for friends
+const goIn = (w, say) => (w.may && w.may.inside ? [{ id: 'inside', t: say('iwGo') }] : []),
+  letIn = (w, more, say) =>
+    w.own && more && more.lets ? [{ id: 'lets', t: say(more.lets === 'nobody' ? 'iwLet_nobody' : 'iwLet_open') }] : [];
 function cards(S) {
   const say = (k, v) => S.say(k, v),
     line = (k, v, act) => ({ t: say(k, v), act }),
@@ -189,8 +193,8 @@ function cards(S) {
         w.own ? say('safeHere') : '',
       ].filter(Boolean),
       lines: l.slice(0, 3),
-      buttons,
-      links,
+      buttons: [...buttons, ...goIn(w, say)],
+      links: [...links, ...letIn(w, more, say)],
     };
   }
   function land(me) {

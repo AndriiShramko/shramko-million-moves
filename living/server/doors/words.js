@@ -26,6 +26,7 @@ const { num, clamp, lev, pt } = require('../laws.js'),
   { Tell } = require('../tell.js'),
   { look, around, photo, mine, realm, places, nobody } = require('../look.js'),
   { make, doit, hidden, gone } = require('../deeds.js'),
+  { inside, within, onward, line } = require('../inside.js'),
   { job, listed, solve, answerUp, problem, topped, upNext } = require('../solving.js'),
   { rename } = require('../names.js'),
   { openCode, give, giving, answered, shelf } = require('../giving.js'),
@@ -40,7 +41,7 @@ const done = (t, type) => [t.startsWith('NOT') ? 400 : 200, t, type];
 
 // what is there, and what comes next
 function seeing(G) {
-  const { W, fame, entry } = G;
+  const { spaces, fame, entry } = G;
   // pictures in a minute. One costs about 16 ms of the machine (measured, 40 worlds), so all of them together may take a quarter of it.
   // Nobody takes them away from the others: not one player, not one home, not one address (the chats of many people come through the few
   // addresses of one company, so that one is wide). Who is refused is not counted further on
@@ -66,7 +67,8 @@ function seeing(G) {
       news: 'before',
       quiet: true,
       from: (x) => ({ again: x.get('again') }),
-      does: (c, a) => entry.tell(c.p, c.by) + upNext(c.p, c.key, a.again),
+      does: (c, a) =>
+        entry.tell(c.p, c.by) + (spaces.at(c.p).id ? onward(c.p, c.key) : line(c.p) + upNext(c.p, c.key, a.again)),
     },
     look: {
       news: 'before',
@@ -78,16 +80,20 @@ function seeing(G) {
         level: x.get('level') === null ? undefined : x.get('level'),
         all: x.get('all'),
       }),
-      does: (c, a) => topped(c.p, c.key, look(c.p, Object.assign({ key: c.key }, a))),
+      does: (c, a) => {
+        const o = Object.assign({ key: c.key }, a);
+        return spaces.at(c.p).id ? within(c.p, o) : topped(c.p, c.key, line(c.p) + look(c.p, o));
+      },
     },
     around: {
       news: 'before',
       quiet: true,
       ask: (c, x) => {
-        const h = W.home(c.p),
+        const w = spaces.at(c.p),
+          h = w.home(c.p),
           to = pt([x.get('x') || h[0], x.get('z') || h[1]]) || h,
           r = Math.round(clamp(num(x.get('r'), 14), 3, 24));
-        return around(c.p, Math.round(to[0]), Math.round(to[1]), r, lev(x.get('level'), 0));
+        return around(c.p, Math.round(to[0]), Math.round(to[1]), r, lev(x.get('level'), 0), w);
       },
     },
     photo: {
@@ -127,7 +133,7 @@ function seeing(G) {
 
 // building and doing
 function building(G) {
-  const { W, way, entry, ground } = G;
+  const { W, spaces, way, entry, ground } = G;
   // .5, 'text' and {x: 1} are fine too: what is not strict JSON is read as data inside the player's own cage
   const loose = (p, s) => {
     const j = json(s);
@@ -181,10 +187,30 @@ function building(G) {
     },
     code: {
       ask: (c, x) => {
-        const m = W.moves.get(x.at || '');
+        const m = spaces.thing(x.at || '');
         if (!m || m.p !== c.p.id) return [404, 'You have no such move.'];
         way.like(c.p, 'code', 0.3);
         return m.code;
+      },
+    },
+    // the inner worlds: POST inside goes into the own one, inside/world12 into that of somebody else, inside/out comes back, inside/let/friends lets them in
+    inside: {
+      news: 'after',
+      does: (c, a) => inside(c.p, c.key, a),
+      ask: (c) => [200, inside(c.p, c.key), PAGE],
+      send: (c, x) => {
+        const [a, b] = halves(x.at || x.raw.trim());
+        return done(
+          inside(
+            c.p,
+            c.key,
+            a === 'let'
+              ? { act: 'let', who: b }
+              : a === 'out'
+                ? { act: 'out' }
+                : { act: 'in', world: a === 'in' ? b : a },
+          ),
+        );
       },
     },
     field: {

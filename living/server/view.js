@@ -16,8 +16,8 @@ const View = {
   view(x, z, r) {
     const num = (v, d) => (v === undefined || v === null || v === '' || !Number.isFinite(+v) ? d : +v);
     return {
-      x: clamp(num(x, L.WELL[0]), 0, L.W - 1),
-      z: clamp(num(z, L.WELL[1]), 0, L.H - 1),
+      x: clamp(num(x, this.id ? this.start[0] : L.WELL[0]), 0, L.W - 1),
+      z: clamp(num(z, this.id ? this.start[1] : L.WELL[1]), 0, L.H - 1),
       r: clamp(num(r, 48), 8, 112),
     };
   },
@@ -73,27 +73,14 @@ const View = {
         }
       }
     }
-    const h = me && this.units.get(me.hero);
+    const h = this.body(me);
     if (h && !l.includes(h.reg)) u.push(JSON.stringify(this.row(h)));
     for (let i = this.events.length - 1; i >= 0 && this.events[i].n > since && ev.length < 120; i--) {
       const e = this.events[i];
       if (this.heard(e, v, me) || (e.news && LOUD.has(e.type) && far++ < 6)) ev.push(e);
     }
     const life = this.beings ? this.beings.live(v) : '';
-    return `{"t":${+this.t.toFixed(2)},"day":${+this.day.toFixed(3)},"seq":${this.seq},"v":[${nums}],"people":[${this.crowd()}],${life ? `"life":${life},` : ''}"u":[${u}],"ev":${JSON.stringify(ev.reverse())}}`;
-  },
-  // how many players and guests there are, counted anew every few seconds
-  crowd() {
-    if (!this.pop || this.t - this.popAt > 4) {
-      let a = 0,
-        g = 0;
-      for (const p of this.players.values())
-        if (p.guest) g++;
-        else if (!p.npc) a++;
-      this.pop = [a, g];
-      this.popAt = this.t;
-    }
-    return this.pop;
+    return `{"t":${+this.t.toFixed(2)},"day":${+this.day.toFixed(3)},"seq":${this.folk.seq},"v":[${nums}],"people":[${this.folk.people}],${life ? `"life":${life},` : ''}"u":[${u}],"ev":${JSON.stringify(ev.reverse())}}`;
   },
   // cells that follow each other are told as a start and a length
   runs(ix, i) {
@@ -154,13 +141,14 @@ const View = {
     return s;
   },
   face(p) {
+    const r = this.homeOf(p);
     return {
       id: p.id,
       name: p.name,
       color: p.color,
       guest: p.guest,
       npc: p.npc,
-      hero: p.hero || 0,
+      hero: (this.body(p) || { id: 0 }).id,
       coins: p.coins,
       found: p.found,
       kept: p.kept,
@@ -168,8 +156,8 @@ const View = {
       visits: p.visits || 0,
       thx: p.thanks || 0,
       n: p.plot + 1,
-      x: p.plot >= 0 ? p.mid[0] : 0,
-      z: p.plot >= 0 ? p.mid[1] : 0,
+      x: r ? r.x : 0,
+      z: r ? r.z : 0,
     };
   },
   // which of the eight plots around belong to the same owner, as bits: north-west, north, north-east, west, east, south-west, south, south-east
@@ -188,7 +176,7 @@ const View = {
   // one plot for the page; had is the number of the heavy part the page has already
   plot(r, had, faces) {
     const o = r.owner && this.players.get(r.owner),
-      T = o && o.treasure,
+      T = this.chest(o),
       loot = [],
       law = o && this.laws.get(o.id);
     if (o) faces.add(o.id);
@@ -273,15 +261,16 @@ const View = {
   // one line of the list of worlds
   card(p) {
     const r = this.rule(p.id),
-      l = this.lands(p);
+      l = this.lands(p),
+      [x, z] = this.home(p);
     return {
       p: p.id,
       by: p.name,
       n: p.plot + 1,
       name: (r && r.name) || '',
       about: (r && r.about) || '',
-      x: p.mid[0],
-      z: p.mid[1],
+      x,
+      z,
       visits: p.visits || 0,
       fields: l.length > 1 ? l.length - 1 : undefined,
       moves: l.reduce((n, q) => n + q.moves.length, 0),
@@ -301,7 +290,7 @@ const View = {
     return {
       near: near.map((p) => this.card(p)),
       top: this.popular(12).map((p) => this.card(p)),
-      all: [...this.players.values()].reduce((n, p) => n + (p.plot >= 0 ? 1 : 0), 0),
+      all: [...this.players.values()].reduce((n, p) => n + (this.homeOf(p) ? 1 : 0), 0),
     };
   },
 
@@ -309,7 +298,7 @@ const View = {
   live(since) {
     const u = [];
     for (const q of this.units.values()) if (!q.by && q.live) u.push(this.row(q));
-    return { t: +this.t.toFixed(2), seq: this.seq, u, ev: this.events.filter((e) => e.n > since).slice(-120) };
+    return { t: +this.t.toFixed(2), seq: this.folk.seq, u, ev: this.events.filter((e) => e.n > since).slice(-120) };
   },
   map() {
     return {

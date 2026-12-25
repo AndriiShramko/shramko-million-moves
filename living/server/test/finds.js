@@ -210,6 +210,7 @@ module.exports.pure = async (test) => {
     );
     f.no(A, 'argon');
     w.leave(A.id);
+    w.folk.gone(A);
   });
   await test('answers: a better one of the same player builds it anew at the same spot, a worse one and the same one change nothing', () => {
     const { w, A, f, say } = world();

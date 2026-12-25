@@ -23,13 +23,13 @@ const proof = (name, [file, words]) => { const p = join(REPO, file); ok(`${name}
 for (const x of F.can) for (const p of x.proof) proof(x.id, p);
 for (const r of F.radios) proof(r.name, r.proof);
 for (const r of F.repo) ok(`${r.path} is in the repository`, existsSync(join(REPO, r.path)));
-// what the card of the connector says is what the server says about itself
-const { News, state } = createRequire(import.meta.url)('../../living/server/news.js');
+// what the server says in the card of its connector is what the list says
+const { state } = createRequire(import.meta.url)('../../living/server/news.js');
 // the texts for the AIs of the players (library/README.md is one of them) carry a mark next to the news: without it the suite of the world is red
 { const n = state(); ok('the news know every change of the texts for AIs', n.ok, n.say); }
-const srv = [0, createRequire(import.meta.url)('../../living/server/doors/tools.js').NAME, new News().version], cardFile = join(DIST, 'mcp-server-card.json');
-ok('the site is built', existsSync(cardFile), 'node build.mjs first');
-if (existsSync(cardFile)) { const c = JSON.parse(read(cardFile)); ok('the card of the connector has the name and version of the server', c.title === srv[1] && c.version === srv[2], `${c.title} ${c.version} against ${srv[1]} ${srv[2]}`); ok('its description fits', c.description.length <= 100, `${c.description.length} letters, 100 at most`); }
+const { CARD } = createRequire(import.meta.url)('../../living/server/doors/card.js');
+ok('the site is built', existsSync(join(DIST, 'llms.txt')), 'node build.mjs first');
+ok('the card of the connector has the name of the registry', CARD.name === F.registry.name, `${CARD.name} against ${F.registry.name}`); ok('its description fits', CARD.description.length <= 100, `${CARD.description.length} letters, 100 at most`);
 ok('llms.txt of the repository is the one the build makes', existsSync(join(DIST, 'llms.txt')) && read(join(REPO, 'llms.txt')) === read(join(DIST, 'llms.txt')), 'node build.mjs writes it anew');
 
 // ---------- 2. every text against the list ----------
@@ -62,9 +62,9 @@ if (live) {
     const jobs = F.addresses.map(async (a) => {
         if (a.type === 'mcp') {
             const r = await get(base + a.path, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'check-facts', version: '1' } } }) });
-            let i = {}; try { i = JSON.parse(r.b).result.serverInfo; } catch (e) { } ok(`${a.path} greets`, r.s === 200 && i.name === srv[1], `${r.s} ${JSON.stringify(i)}`);
+            let i = {}; try { i = JSON.parse(r.b).result.serverInfo; } catch (e) { } ok(`${a.path} greets`, r.s === 200 && i.name === CARD.title, `${r.s} ${JSON.stringify(i)}`);
             const c = await get(`${base}/mcp/server-card`); let v = ''; try { v = JSON.parse(c.b).version; } catch (e) { }
-            return ok('the card of the connector names the version that runs', v === i.version, `the card says ${v}, the server ${i.version}: the world was released after the site, release the site`);
+            return ok('the card of the connector names the version that runs', v === i.version, `the card says ${v}, the server ${i.version}`);
         }
         const r = await get(base + a.path); ok(`${a.path} answers ${a.type}`, r.s === 200 && r.t.startsWith(a.type), `${r.s} ${r.t}`);
     });

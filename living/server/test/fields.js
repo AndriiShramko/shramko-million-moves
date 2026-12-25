@@ -270,7 +270,7 @@ module.exports.pure = async (test) => {
     ID(w.make(A, "({name:'Rules',rules:{let:{build:'all'}}})"));
     const C = w.join({ name: 'Clara' });
     ID(w.make(C, box('Tent'), { in: A.id, field: 2 }));
-    const u = w.units.get(C.hero);
+    const u = w.body(C);
     w.jump(u, [m[0] + 4, m[1] + 4, 0]);
     step(w, 1);
     assert.equal(u.land, A.id, 'a visitor on a field is not in the world of its owner');
@@ -299,6 +299,7 @@ module.exports.pure = async (test) => {
       at = w.mid(A, f.id);
     ID(w.make(A, box('Bench'), { field: 2 }));
     w.leave(A.id);
+    w.folk.gone(A);
     assert.equal(w.ownerAt(at[0], at[1]), '');
     assert(!w.acres.size && ![...w.moves.values()].some((m) => m.p === A.id));
   });

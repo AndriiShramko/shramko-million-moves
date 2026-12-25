@@ -12,13 +12,17 @@ const { L, bare, text, pt, num, lev } = require('./laws.js'),
   { inkWide } = require('./photo.js'),
   { Library } = require('./library.js'),
   Vehicle = require('./vehicle.js'),
+  { FAR } = require('./open.js'),
   { inWay } = require('./inway.js'),
   { nobody } = require('./look.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
-let W, entry, way, kind, picks, fame, lib, desk, mark;
+let W, spaces, entry, way, kind, picks, fame, lib, desk, mark;
 const meet = (G) => {
-  ({ W, entry, way, kind, picks, fame, lib, desk, mark } = G);
+  ({ W, spaces, entry, way, kind, picks, fame, lib, desk, mark } = G);
 };
+// what there is on the common land only, asked for by somebody who is in an inner world
+const OUTSIDE =
+  'belongs to the common land, and your person is in an inner world: first POST inside/out (inside with act "out")';
 const span = (t) => {
   let a = 1e9,
     b = -1e9,
@@ -43,6 +47,7 @@ const WHY = {
   nofloor:
     'there is no floor at that spot on this level: what walks or can be carried needs a floor under it (what flies or stands still does not), so it stands on the nearest floor',
 };
+WHY.far = `it is farther than ${FAR} steps from the middle of this inner world, so it stands at the edge`;
 // words nobody could read: letters lower than a third of a step (a person is 1.6 high)
 const faint = (types) =>
   Object.values(types)
@@ -76,7 +81,8 @@ const prices = (types, calm) => {
     (calm ? '.' : '')
   );
 };
-function made(p, r, key) {
+// w: the place where the move stands
+function made(p, r, key, w) {
   if (r.error) return 'NOT DONE. ' + r.error;
   const us = [...r.move.us];
   return (
@@ -89,17 +95,17 @@ function made(p, r, key) {
       : '\nThe code ran once without mistakes; whether it does what the player wanted you see only by looking.') +
     (r.move.todo ? `\nTo be built by your things before everybody's eyes: ${r.move.todo} cells.` : '') +
     (r.move.race && !r.move.race.draft
-      ? `\nRACE: ${Event.told(r.move.race, `${PUBLIC}/world/?race=${r.move.race.id}`)}. Drones may fly the same way (the button Fly). Nobody has ridden it yet: give your player the link and ask how it rides; every number in race can be changed with make?replace=${r.move.id}, the link stays the same.${inWay(W, r.move)}`
+      ? `\nRACE: ${Event.told(r.move.race, `${PUBLIC}/world/?race=${r.move.race.id}`)}. Drones may fly the same way (the button Fly). Nobody has ridden it yet: give your player the link and ask how it rides; every number in race can be changed with make?replace=${r.move.id}, the link stays the same.${inWay(w, r.move)}`
       : '') +
     (r.move.track && !r.move.track.race
-      ? `\nTRACK: ${q(r.move.track.name)} stands, ${r.move.track.gates.length} gates, ${r.move.track.way} steps ${r.move.track.line ? 'from the start to the finish' : 'for a lap'}. This link puts a drone in front of the first gate, for them and for whoever they send it to: ${Track.link(PUBLIC, r.move)} The straight way from each gate to the next must be free: a drone breaks on everything that is drawn there, also on walls that people walk through. Nobody has tried it: give the player the link and ask them to fly one lap.`
+      ? `\nTRACK: ${q(r.move.track.name)} stands, ${r.move.track.gates.length} gates, ${r.move.track.way} steps ${r.move.track.line ? 'from the start to the finish' : 'for a lap'}. ${w.id ? 'It stands in the inner world, so no link leads to it: in there the button Fly shows it in the list, also to whoever may come in.' : `This link puts a drone in front of the first gate, for them and for whoever they send it to: ${Track.link(PUBLIC, r.move)}`} The straight way from each gate to the next must be free: a drone breaks on everything that is drawn there, also on walls that people walk through. Nobody has tried it: ${w.id ? 'ask the player' : 'give the player the link and ask them'} to fly one lap.`
       : '') +
     `\nThings: ${
       us
         .slice(0, 20)
         .map(
           (u) =>
-            `#${u.id} ${u.T.kind} at ${Math.round(u.x)},${Math.round(u.z)}${u.lv ? ' level ' + u.lv : ''}${u.asked ? ` (you asked for ${u.asked}: ${WHY[u.why] || WHY.taken})` : ''}`,
+            `#${u.id} ${u.T.kind} at ${Math.round(u.x)},${Math.round(u.z)}${u.lv ? ' level ' + u.lv : ''}${u.asked ? ` (you asked for ${u.asked}: ${(w.id && u.why === 'out' ? WHY.far : WHY[u.why]) || WHY.taken})` : ''}`,
         )
         .join('; ') || 'only building'
     }` +
@@ -124,15 +130,18 @@ function made(p, r, key) {
             ', ',
           )}. To turn or lift a thing use roll, lean, face and up in the answer of think, not a pose for every angle.`
       : '') +
-    W.beings.told(r.move) +
-    (r.move.race ? '' : inWay(W, r.move)) +
+    (w.beings ? w.beings.told(r.move) : '') +
+    (r.move.race ? '' : inWay(w, r.move)) +
     Vehicle.told(Object.values(r.move.types)) +
-    W.relawed(r.move) +
+    w.relawed(r.move) +
     (faint(r.move.types).length
       ? `\nNOTE, WORDS NOBODY CAN READ, the box is too small for them: ${faint(r.move.types).join('; ')}. Send the move anew with a bigger box or fewer words.`
       : '') +
     (r.move.abs
       ? '\nNOTE: some positions of this move were world coordinates (they lie outside -14..14 but inside this world), so they were read as world coordinates. In a move write steps from the middle of the world.'
+      : '') +
+    (w.id
+      ? `\nIt stands in ${w.id === p.id ? 'the inner world of your person' : 'an inner world'}${p.place === w.id ? '' : '; your person is not in there now, inside (act "in") leads there'}.`
       : '') +
     `\nThe player sees it on their page, ${PUBLIC}/world/ (a browser that does not know them needs a link from door)\nLook at it yourself first (photo). Then tell the player in one or two sentences what stands there, and take what to offer from ${PUBLIC}/w/${key}/next (the tool next).`
   );
@@ -149,7 +158,7 @@ const inside = (e, at, m) => {
 };
 function abroad(p, h, v, land) {
   const at = typeof v === 'number' || (v && v.id) ? null : pt(v);
-  if (!at || p.guest) return '';
+  if (!at || p.guest || p.place) return '';
   const id = W.ownerAt(at[0], at[1]),
     e = W.players.get(id);
   if (id === p.id || (e && (e.plot === land || e.plot === h.came))) return '';
@@ -171,15 +180,15 @@ function send(D, k, v) {
   D.moved = true;
 }
 function walks(D, o) {
-  const { p, h, out, wait } = D;
+  const { p, h, out, wait, w } = D;
   if (['go', 'level', 'dig', 'take', 'ride', 'home'].some((k) => o[k] !== undefined)) D.door = null;
   if (o.stop) h.queue = [];
   if (o.level !== undefined && o.go === undefined) {
     const hx = D.spot ? D.spot[0] : h.x,
       hz = D.spot ? D.spot[1] : h.z,
       c = plotOf(D.land >= 0 ? D.land : h.came),
-      s = c && Math.hypot(hx - c.x, hz - c.z) < 24 ? c : W.plotAt(hx, hz),
-      up = !D.spot && W.wings(h) && h.lv >= 0 && lev(o.level, 0) >= 0;
+      s = c && Math.hypot(hx - c.x, hz - c.z) < 24 ? c : w.plotAt(hx, hz),
+      up = !D.spot && w.wings(h) && h.lv >= 0 && lev(o.level, 0) >= 0;
     send(D, 'go', up ? [h.x, h.z, o.level] : [s.x + 0.5, s.z + 0.5, o.level]);
   }
   if (o.go !== undefined) {
@@ -195,14 +204,14 @@ function walks(D, o) {
       const what =
         h.carry === -1
           ? 'the treasure (it lies open here now)'
-          : q((W.units.get(h.carry) || { T: { name: 'it' } }).T.name);
-      W.letGo(h);
+          : q((w.units.get(h.carry) || { T: { name: 'it' } }).T.name);
+      w.letGo(h);
       out.push(`your person put down ${what}`);
     } else out.push('drop: your person carries nothing');
   }
 }
 function talks(D, o) {
-  const { p, h, out, wait, by } = D,
+  const { p, h, out, wait, by, w } = D,
     { acts } = entry.story;
   if (o.say) {
     if (D.door) {
@@ -213,13 +222,13 @@ function talks(D, o) {
     if ((D.moved && wait) || D.inward) h.queue.push({ k: 'say', text: o.say });
     else {
       h.sayAt = -9;
-      W.say(h, o.say);
+      w.say(h, o.say);
       out.push('said');
     }
   }
   if (o.tell) {
     if (limit('letter', p.id, 10, 60)) h.tellAt = -9;
-    out.push(acts.mail(p, by, o.tell.text, () => W.tell(h, o.tell.to, o.tell.text)));
+    out.push(acts.mail(p, by, o.tell.text, () => w.tell(h, o.tell.to, o.tell.text)));
   }
   if (o.thank || o.sorry) {
     if (!limit('letter', p.id, 10, 60)) out.push('wait a minute: ten letters a minute');
@@ -233,6 +242,10 @@ function talks(D, o) {
 // false: there is no such field, and nothing else of this order is done
 function visits(D, o) {
   const { p, h, out, wait } = D;
+  if (D.w.id && (o.visit || o.home)) {
+    out.push(`${o.visit ? 'visit' : 'home'} ${OUTSIDE}`);
+    return false;
+  }
   if (o.visit && !o.home && W.closed((W.who(named(o.visit)) || {}).id, p.id))
     out.push(
       `visit: the owner of this world has closed it to your person. One letter still arrives: {"sorry":{"to":...,"text":"..."}}`,
@@ -299,12 +312,12 @@ function visits(D, o) {
   return true;
 }
 function withPeople(D, o) {
-  const { p, out, by } = D,
+  const { p, out, by, w } = D,
     { acts } = entry.story;
   if (o.order && typeof o.order === 'object')
     for (const [k, v] of Object.entries(o.order).slice(0, 8)) {
       let n = 0;
-      for (const u of W.book(p.id).units)
+      for (const u of w.book(p.id).units)
         if (u.m && (String(u.id) === k.replace('#', '') || u.T.kind === k || k === 'all')) {
           u.order = text(v, 120);
           n++;
@@ -341,10 +354,10 @@ function withPeople(D, o) {
   }
 }
 function rides(D, o) {
-  const { p, h, out, wait } = D;
+  const { p, h, out, wait, w } = D;
   if (o.off) {
     if (h.ride || h.aboard) {
-      W.alight(h);
+      w.alight(h);
       out.push('your person got off');
     } else out.push('off: your person rides nothing');
   }
@@ -355,25 +368,26 @@ function rides(D, o) {
         .toLowerCase(),
       far = (u) => (u.lv === h.lv ? 0 : 99) + Math.hypot(u.x - h.x, u.z - h.z),
       e = /^[0-9]+$/.test(s)
-        ? W.units.get(Number(s))
+        ? w.units.get(Number(s))
         : [
             ...new Set(
-              W.seen({ x: h.x, z: h.z, r: 64 })
+              w
+                .seen({ x: h.x, z: h.z, r: 64 })
                 .flatMap((g) => [...g.units])
-                .concat([...W.book(p.id).units]),
+                .concat([...w.book(p.id).units]),
             ),
           ]
             .filter(
               (u) => u !== h && !u.out && !u.T.item && (u.T.kind.toLowerCase() === s || u.T.name.toLowerCase() === s),
             )
             .sort((a, b) => far(a) - far(b))[0];
-    const r = e ? null : W.beings.act(p, 'ride', v);
+    const r = e || w.id ? null : W.beings.act(p, 'ride', v);
     if (r && r.why !== 'none') {
       out.push(r.text);
       if (r.ok) D.moved = true;
     } else if (!e) out.push('ride: there is no such thing here; give its number from look, or its kind');
     else {
-      if (h.ride) W.alight(h);
+      if (h.ride) w.alight(h);
       h.queue = [{ k: 'ride', at: null, id: e.id }];
       h.last = '';
       D.moved = true;
@@ -386,11 +400,11 @@ function rides(D, o) {
     } // the animals and cars that belong to nobody
 }
 function dresses(D, o) {
-  const { p, out, by } = D,
+  const { p, out, by, w } = D,
     { acts } = entry.story;
   if (o.paint !== undefined) {
     const kept = entry.colours(p),
-      r = W.paint(p, o.paint);
+      r = w.paint(p, o.paint);
     kept(by || '');
     const why = 'one paints own things and, where the owner of a world lets you build, the things of that owner';
     out.push(
@@ -403,7 +417,7 @@ function dresses(D, o) {
     );
   }
   if (o.wear !== undefined) {
-    const r = acts.wore(p, by, () => W.wear(p, o.wear));
+    const r = acts.wore(p, by, () => w.wear(p, o.wear));
     out.push(
       r.error ||
         (r.boxes
@@ -424,7 +438,8 @@ function gains(D, o) {
       out.push(`force is ${p.force} now, coins ${p.coins}`);
     } else out.push(`grow: 1 coin gives 1 force forever, you have ${some(p.coins, 'coin')}`);
   }
-  if (o.cash) {
+  if (o.cash && D.w.id) out.push('cash ' + OUTSIDE);
+  else if (o.cash) {
     const r = acts.dug(p, by, () => W.cash(p));
     out.push(
       r.error ||
@@ -438,12 +453,12 @@ function gains(D, o) {
 }
 // the chat waits until the person has arrived, and hears what was answered to them on the way
 async function arrived(D) {
-  const { p, h, out, wait } = D;
+  const { p, h, out, wait, w } = D;
   if (D.moved && wait) {
     const until = Date.now() + Math.min(wait, 40) * 1000;
     while (Date.now() < until && (h.queue.length || h.busy)) await new Promise((r) => setTimeout(r, 250));
     out.push(
-      `your person is at ${Math.round(h.x)},${Math.round(h.z)}${lvl(h.lv)}${h.ride ? ', riding ' + q((W.units.get(h.ride) || { T: { name: '' } }).T.name) : ''}${h.aboard ? ', riding along' : ''}${h.queue.length ? ', still on the way' : ''}${h.out ? ', knocked out' : ''}${h.carry === -1 ? ', carrying a treasure, go home to ' + W.home(p) : ''}`,
+      `your person is at ${Math.round(h.x)},${Math.round(h.z)}${lvl(h.lv)}${h.ride ? ', riding ' + q((w.units.get(h.ride) || { T: { name: '' } }).T.name) : ''}${h.aboard ? ', riding along' : ''}${h.queue.length ? ', still on the way' : ''}${h.out ? ', knocked out' : ''}${h.carry === -1 ? ', carrying a treasure, go home to ' + w.home(p) : ''}`,
     );
     await new Promise((r) => setTimeout(r, 600));
   }
@@ -457,14 +472,15 @@ async function arrived(D) {
 async function doit(p, list, wait, by) {
   by = by || '';
   if (!Array.isArray(list)) list = [list];
-  const h = W.units.get(p.hero),
+  const w = spaces.at(p),
+    h = w.body(p),
     out = [];
   if (!h) return 'Your person is not here.';
   if (lost(JSON.stringify(list))) return LOST;
   h.report = wait ? [] : null;
   if (list.length > 12)
     out.push(`only the first 12 orders of this list were taken (${list.length} came): send the rest in the next call`);
-  const D = { p, h, out, wait, by, moved: false, spot: null, land: -1, door: null, inward: false };
+  const D = { p, w, h, out, wait, by, moved: false, spot: null, land: -1, door: null, inward: false };
   for (const o of list.slice(0, 12)) {
     if (!o || typeof o !== 'object') continue;
     if (o.field !== undefined && !o.visit) o.home = true;
@@ -493,6 +509,7 @@ async function doit(p, list, wait, by) {
 }
 function hidden(p, o, by) {
   if (lost(o && o.name)) return LOST;
+  if (spaces.at(p).id) return 'NOT DONE. The treasure ' + OUTSIDE + '.';
   const r = entry.story.acts.hid(p, by || '', () => W.hide(p, o));
   if (r.error) return 'NOT DONE. ' + r.error;
   mark(p);
@@ -506,7 +523,16 @@ function make(p, key, code, o, by) {
   if (o.use && !from) return `NOT DONE. There is no ${q(o.use)} in the library. GET library shows what there is.`;
   if (from && !String(code || '').trim()) code = from.body;
   if (from && !o.words && !from.game) o.words = from.said;
-  const old = o.replace && W.moves.get(String(o.replace));
+  // a move that is changed stays in its place, wherever the person is; a new one stands where the person is. Of a move of somebody else nobody hears
+  // more than of a number that does not exist
+  const had = o.replace && spaces.thing(String(o.replace)),
+    old = had && had.p === p.id ? had : undefined,
+    stood = old && spaces.with(old.id),
+    w = stood || spaces.at(p);
+  if (w.id && !spaces.may(p, w.id))
+    return 'NOT DONE. This move stands in an inner world that is closed to your person now. remove takes it away.';
+  if (w.id && (o.in || o.field))
+    return `NOT DONE. In an inner world a move stands on the ground of that world: send it without in and without field. The world of somebody else and the fields lie on the common land: first POST inside/out (inside with act "out").`;
   if (o.in) o.in = named(o.in);
   {
     const nr = /^(?:world|w|#)[ _-]?(\d{1,7})$/i.exec(String(o.in || '').trim()),
@@ -515,9 +541,9 @@ function make(p, key, code, o, by) {
   }
   if (o.in && !W.players.get(o.in) && !W.who(o.in)) return 'NOT DONE. ' + nobody(o.in, p);
   const dry = !!(o.price && o.price !== '0'),
-    was = old && old.p === p.id && !dry ? entry.before(p, by || '', old) : null;
-  if (old && old.p === p.id && !dry && !was) return 'NOT DONE: ' + FULL;
-  const r = W.make(p, code, {
+    was = old && !dry ? entry.before(p, by || '', old) : null;
+  if (old && !dry && !was) return 'NOT DONE: ' + FULL;
+  const r = w.make(p, code, {
     replace: o.replace,
     words: o.words,
     in: o.in || undefined,
@@ -536,12 +562,13 @@ function make(p, key, code, o, by) {
     if (id) r.move.use = id;
     if (o.replace) p.fixes = (p.fixes || 0) + 1;
     way.like(p, r.move.rules ? 'dream' : 'build');
-    if (from) {
+    // in an inner world nobody sees it: whoever gave it to the library hears of it when it stands on the common land
+    if (from && !w.id) {
       const a = W.players.get(from.p);
       if (a && a !== p && a.claim && Library.mark(a.claim) === from.claim) {
         const u = bare(fame.facts(a).used)[from.id] || [];
         if (!u.includes(p.id)) {
-          W.inbox(a, 'lent', { who: p.name, what: from.title });
+          W.folk.inbox(a, 'lent', { who: p.name, what: from.title });
           kind.deed(a, p, 'lent', { what: from.title });
         }
         fame.used(a, from.id, p);
@@ -549,7 +576,7 @@ function make(p, key, code, o, by) {
     }
   }
   return (
-    made(p, r, key) +
+    made(p, r, key, w) +
     (from && !from.game && !r.error ? `\nIt was made by ${q(from.by)}: say so to the player when you show it.` : '') +
     (!r.error && r.move.in && !o.replace && fame.real(W.players.get(r.move.in))
       ? `\nYour person did something for ${q(W.players.get(r.move.in).name)}: say in one sentence what changed for them.`
@@ -557,7 +584,8 @@ function make(p, key, code, o, by) {
   );
 }
 function gone(p, id, o, by) {
-  const m = W.moves.get(String(id));
+  const w = spaces.with(String(id)),
+    m = w && w.moves.get(String(id));
   if (!m || (m.p !== p.id && m.in !== p.id)) return 'NOT DONE. You have no such move.';
   o = o || {};
   by = by || '';
@@ -565,22 +593,22 @@ function gone(p, id, o, by) {
   if (!was) return 'NOT DONE: ' + FULL;
   const BACK = ' It lies in the bin for 30 days: POST back/' + m.id + ' brings it back.';
   if (![o.level, o.kind, o.thing].every((v) => v === undefined || v === null || v === '')) {
-    const r = W.trim(m.id, o);
+    const r = w.trim(m.id, o);
     if (r.error) return 'NOT DONE. ' + r.error;
     if (!r.n && !r.cells)
       return `NOT DONE. ${q(m.name)} has nothing like that. Look at it first: look names its things, around?level=... shows a level.`;
     entry.after(p, by, 'trimmed', was);
-    if (m.p !== p.id) W.inbox(W.players.get(m.p), 'trimmed', { who: p.name, what: m.name, n: r.n });
+    if (m.p !== p.id) W.folk.inbox(W.players.get(m.p), 'trimmed', { who: p.name, what: m.name, n: r.n });
     return `DONE. A part of ${q(m.name)} is gone: ${r.n} thing${r.n === 1 ? '' : 's'}${r.cells ? ' and ' + r.cells + ' cells of floors and walls' : ''}. The rest of it stays as it was.${BACK}`;
   }
-  if (m.p !== p.id) W.inbox(W.players.get(m.p), 'sent_away', { who: p.name, what: m.name });
+  if (m.p !== p.id) W.folk.inbox(W.players.get(m.p), 'sent_away', { who: p.name, what: m.name });
   const s =
       m.problem &&
       desk.P.mine(p.id).find((e) => e.id === m.problem && !['closed', 'hidden', 'known'].includes(e.state)),
     kept = s
       ? ` Only the board is gone: the problem ${s.id} itself still stands in the list, and others can go on with it. They do not want it here any more either? POST problem/${s.id}/withdraw.`
       : '';
-  W.remove(m.id);
+  w.remove(m.id);
   entry.after(p, by, 'removed', was);
   return `DONE. ${q(m.name)} is gone from the world.${BACK}${kept}`;
 }

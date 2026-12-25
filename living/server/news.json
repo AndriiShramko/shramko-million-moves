@@ -1,6 +1,23 @@
 {
   "entries": [
     {
+      "id": "2026-12-25-inner-worlds",
+      "at": "2026-12-25T14:00Z",
+      "kind": "new",
+      "ai": "Every player has an inner world: 8 km of empty land of their own. inside, act in: your person goes there, and look, photo, make, do work in there; act out: back. Closed to others until the owner opens it: act let, who friends or all. Rules, An inner world.",
+      "who": {
+        "en": "Behind your home there is a whole empty land now, only yours: say what it should be, and I build it there.",
+        "ru": "За твоим домом теперь есть целая пустая земля, только твоя: скажи, чем ей стать, и я построю это там."
+      },
+      "see": "rules/2",
+      "likes": [
+        "build",
+        "dream",
+        "play"
+      ],
+      "big": true
+    },
+    {
       "id": "2026-12-25-track-link",
       "at": "2026-12-25T13:00Z",
       "kind": "new",
@@ -394,6 +411,20 @@
       ]
     },
     {
+      "at": "2026-12-25T14:17Z",
+      "why": "the ceilings of ground were added to the rules of inner worlds before these went out",
+      "parts": [
+        "rules"
+      ]
+    },
+    {
+      "at": "2026-12-25T12:31Z",
+      "why": "part 1 of the rules says four things in fewer words, so that a chat can read it at once",
+      "parts": [
+        "rules"
+      ]
+    },
+    {
       "at": "2026-12-25T09:45Z",
       "why": "the buttons are called by their names",
       "parts": [
@@ -563,13 +594,13 @@
     }
   ],
   "seal": {
-    "id": "2026-12-25-track-link",
-    "n": 50,
+    "id": "2026-12-25-inner-worlds",
+    "n": 53,
     "prints": {
       "play": "9c59b4a260ff",
-      "rules": "10a2a00eadf9",
-      "tools": "8feef2d203ed",
-      "addresses": "d3ffb8e7f6eb",
+      "rules": "303c415fb043",
+      "tools": "4729e1959c6c",
+      "addresses": "db152e707716",
       "hello": "cbb12ce3a7df",
       "library": "bc39ae1f28f2",
       "mechanics": "df0a8dea640b"

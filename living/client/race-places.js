@@ -30,7 +30,7 @@ const enter = (z) => {
     }
   },
   find = (id) => (id === 'karting' ? crater : stage.list.get(id)),
-  places = () => [crater, ...stage.list.values()],
+  places = () => (app.inner ? [] : [crater, ...stage.list.values()]), // cars race on the common land only
   world = (p, z = pl) => stage.out(z, p),
   craft = (z, color, no) => (z === crater ? arena.kart(color, no) : crafts.craft(z.d, color, no)),
   pose = (z, ...a) => crafts.pose(...a);
