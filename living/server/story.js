@@ -347,7 +347,7 @@ class Story {
         : (e) => (e.n ? e.n >= n : e.at >= at) && (!only || only.has(e.by)) && ok(e.by);
     const living = E.living(p),
       W = E.world(),
-      name = (id) => (W.moves.get(id) || {}).name,
+      name = (id) => (E.spaces.thing(id) || {}).name,
       q = bin.plan(
         p.id,
         hit,
@@ -356,7 +356,7 @@ class Story {
       );
     // a thing of a guest goes only together with the friendship or the law that let them build (acts.js): never because of a moment
     q.drop = q.drop.filter((id) => {
-      const m = W.moves.get(id);
+      const m = E.spaces.thing(id);
       if (!m || m.p === p.id) return true;
       q.left.push({ m: id, name: m.name, by: '' });
       return false;
@@ -418,19 +418,26 @@ class Story {
     const b = ++bin.n,
       u = o.b ? { b, bu: Number(o.b) } : { b, bt: show.at || 0 },
       out = { b, at: show.at, undo: show.undo, back: [], same: [], gone: [], left: show.left, short: show.short },
-      ords = new Set();
+      ords = new Set(),
+      /* the names that everybody may read: only of what stood, or stands again, on the common land. What is in an inner world is nobody's news outside */
+      told = { gone: [], came: [], inside: 0 },
+      tell = (k, name, at) => (at === W ? told[k].push(name) : told.inside++),
+      leave = a.leave.map((x) => [x.name, E.spaces.with(x.id)]),
+      come = a.come.map((x) => [x.name, E.spaces.of(((bin.get(x.who, x.n) || {}).row || {}).w)]);
     for (const k of Object.keys(a.show)) out[k] = a.show[k];
     this.acts.before(p, me, a, u);
     for (const id of q.drop) {
-      const m = W.moves.get(id);
+      const m = E.spaces.thing(id);
       if (!m) continue;
       E.after(p, me, 'undone', E.row(m), u);
-      W.remove(id, true);
+      tell('gone', m.name, E.spaces.with(id));
+      E.spaces.with(id).remove(id, true);
       out.gone.push(m.name);
     }
     // first what stands there in another version, then what is not there: in the order in which it was built
     for (const e of q.back.sort((x, y) => !x.instead - !y.instead || x.ord - y.ord)) {
-      const old = e.instead && (W.moves.get(e.instead) || {}).name,
+      const old = e.instead && (E.spaces.thing(e.instead) || {}).name,
+        from = e.instead && E.spaces.with(e.instead),
         got = bin.get(p.id, e.n),
         r = got ? E.restore(p, got, me, u) : { error: 'gone' };
       if (r.error) {
@@ -438,6 +445,9 @@ class Story {
         continue;
       }
       ords.add(e.ord);
+      const to = E.spaces.with(r.move.id);
+      tell('came', e.name, to);
+      if (old && (old !== e.name || from !== to)) tell('gone', old, from);
       if (old === e.name) out.same.push(e.name);
       else {
         out.back.push(e.name);
@@ -445,7 +455,7 @@ class Story {
       }
     }
     if (nick) {
-      if (W.names.taken(nick, p.id)) out.left.push({ name: nick, why: 'taken' });
+      if (W.folk.names.taken(nick, p.id)) out.left.push({ name: nick, why: 'taken' });
       else {
         bin.named(p.id, me, p.name, u);
         E.rename(p, nick);
@@ -471,25 +481,29 @@ class Story {
       return i < 0 ? 1e9 : i;
     };
     out.back.sort((x, y) => at(x) - at(y));
+    told.came.sort((x, y) => at(x) - at(y));
     const r = W.homeOf(p);
     if (r) W.wake(r);
-    W.marked.add(p.id);
+    W.folk.marked.add(p.id);
     // Everybody who read what happened here reads how it ended: which things are gone, and which stand there again
     const names = (l) => {
         const k = [...new Set(l)];
         return k.length ? k.slice(0, 6).join(', ') + (k.length > 6 ? ', ...' : '') : undefined;
       },
       lost = new Set(out.left.map((x) => x.name));
+    for (const [name, w] of leave) if (!lost.has(name)) tell('gone', name, w);
+    for (const [name, w] of come) if (!lost.has(name)) tell('came', name, w);
     this.acts.brand(p);
     const { r: first, odd } = u.bu ? this.root(p, u.bu) : { r: { bt: show.at }, odd: false };
-    W.news('turned', {
-      p: p.id,
-      who: p.name,
-      undo: odd ? 1 : undefined,
-      back: odd ? undefined : (first && first.bt) || undefined,
-      gone: names([...out.gone, ...(out.leave || []).map((x) => x.name).filter((x) => !lost.has(x))]),
-      came: names([...out.back, ...out.same, ...(out.come || []).map((x) => x.name).filter((x) => !lost.has(x))]),
-    });
+    if (!told.inside || told.gone.length || told.came.length)
+      W.news('turned', {
+        p: p.id,
+        who: p.name,
+        undo: odd ? 1 : undefined,
+        back: odd ? undefined : (first && first.bt) || undefined,
+        gone: names(told.gone),
+        came: names(told.came),
+      });
     this.acts.tidy(p);
     return out;
   }

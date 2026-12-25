@@ -43,7 +43,7 @@ const News = {
       }
       if (e.do === a.do && (e.why || '') === why) continue;
       Object.assign(e, { do: a.do, why, told: 0 });
-      this.W().inbox(p, 'job_' + { in: 'yes', more: 'more', no: 'no' }[a.do], {
+      this.W().folk.inbox(p, 'job_' + { in: 'yes', more: 'more', no: 'no' }[a.do], {
         id: c.ref,
         what: c.title || c.ref,
         text: why,
@@ -69,7 +69,7 @@ const News = {
         now[j.ref] = had[j.ref] || { at: this.now() };
         now[j.ref].size = j.size || 0;
         if (!had[j.ref]) {
-          this.W().inbox(p, 'job_in', { id: j.ref, what: j.title });
+          this.W().folk.inbox(p, 'job_in', { id: j.ref, what: j.title });
           if (this.fame) this.fame.first(p, 'given');
         }
       }

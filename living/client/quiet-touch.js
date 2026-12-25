@@ -22,6 +22,15 @@ async function act(id, e) {
     const p = P.get(x.world);
     close();
     if (p) app.visit({ p: x.world, x: p.x, z: p.z });
+  } else if (id === 'inside') {
+    close();
+    app.inside({ in: x.world });
+  } else if (id === 'lets') {
+    const let_ = app.me.inner.lets === 'nobody' ? 'friends' : 'nobody';
+    if (!(await app.inside({ let: let_ }))) return;
+    close();
+    hint(S['iwSaid_' + let_], 6000);
+    app.mine();
   } else if (id === 'task') taskCard(x.task);
   else if (id === 'other') taskCard(x.other);
   else if (id === 'picture') quiet.snap = true;

@@ -853,6 +853,8 @@ module.exports.server = async (test) => {
     assert((await ask('/play/' + k)).t.includes(`(today: version ${V1})`) && !/\{\{/.test((await ask('/play')).t));
     const hi = await mcp(k, 'initialize', { clientInfo: { name: 'Claude' } });
     assert.equal(hi.serverInfo.version, V1);
+    const card = await ask('/mcp/server-card'); // the card is read before anybody connects, and says the same
+    assert.deepEqual([card.s, card.j.version, card.j.title], [200, V1, hi.serverInfo.name]);
     assert(hi.instructions.includes(NOTES));
     const t = await tool(k, 'rules');
     assert(t.startsWith(`Version of these rules: ${V1}.`) && count(t, NOTES) === 1, t.slice(0, 400));

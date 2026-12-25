@@ -1,6 +1,6 @@
 # The cockpit: one way to fly and drive, in every place, with every vehicle
 
-**Built (25 December 2026):** the cockpit of sections 1 to 3, the common land as a place, the drone as a vehicle, and car, off-road car, boat, ship and submarine as five more (`client/roam.js`). **Not built yet:** that the server keeps the pilots of each place apart (section 4), and getting into a thing that a player made. The race keeps a seat of its own, for the reason in [decisions.md](decisions.md), and shares the hands with it. Whoever builds a place (the common land, a race track, an inner world) answers section 1, whoever builds a vehicle answers section 2, and nobody writes a second cockpit. What an inner world answers is described in full in `docs/inner-worlds.md`, with the same names; that paper comes with the inner worlds.
+**Built (25 December 2026):** the cockpit of sections 1 to 3, the common land as a place, the drone as a vehicle, and car, off-road car, boat, ship and submarine as five more (`client/roam.js`). The same day came getting into a thing that a player made, the inner world of a player as a second place, and a list of pilots for each place on the server (section 4). The race keeps a seat of its own, for the reason in [decisions.md](decisions.md), and shares the hands with it. Whoever builds a place (the common land, a race track, an inner world) answers section 1, whoever builds a vehicle answers section 2, and nobody writes a second cockpit. What an inner world answers is described in full in `docs/inner-worlds.md`, with the same names.
 
 **A new place** is an object with the answers of section 1, given to `F.enter(place)`; `F.enter()` leads back to the common land. **A new vehicle** is one more line in `MAKERS` of `client/garage.js` and one in `HULLS` of `client/hulls.js`. `test/cockpit.js` sits down in both and tells what is missing.
 
@@ -15,6 +15,7 @@ A plain object of the page. Every answer is there at once, without waiting for t
 | `name` | what the person reads, or `''` | the line at the start |
 | `size` | `{ x0, z0, x1, z1, low, high }`, never `null` | soft edge, soft lid and the deepest a submarine may go: one is led back, never stopped in the air. What a link says is cut to it, and whoever starts near it looks into the place: behind it stands no wall, so there one would see farthest |
 | `roads` | `true`: streets run between the plots here and are drawn far away too. Missing: none | the line between the ground and the sky, from high up |
+| `soil` | `[r, g, b]`, the colour of the land far away; `null`: the grass of the common land | the ground up to the horizon |
 | `start(kind)` | `{ x, z }` for `air`, `ground`, `water`, `space`, never `null`: the point beside which room is looked for; `turn` when one should look a certain way, `y` when one starts high up. Without water `water` is the same as `ground` | the first second, and the way back when no good place is remembered |
 | `solid` | an `MMSolid.Space` | the flight model, the brake before walls, the wheels, the camera |
 | `ground(x, z)` | height of the firm ground | wheels, height over ground (never `y` itself), sinking gently |
@@ -105,7 +106,7 @@ One function reads nature (limits of `inner-worlds.md`), on the server and once 
 | `client/boarding.js` | which thing of a player is beside one, and in |
 | `client/padoffer.js` | a radio or gamepad that is connected and not used yet: offered once in each trip |
 | `client/hulls.js`, `client/motor.js` | how a vehicle looks from outside, `HULLS`; how it sounds |
-| `client/place.js` | the common land as a place, `LAND` |
+| `client/place.js` | the common land as a place, `LAND`, and an inner world as a place, `inside(p)` |
 | `client/drone.js` | the vehicle drone |
 | `client/roam.js` | car, off-road car, boat, ship and submarine as one vehicle of this paper: hands in, picture and sound out |
 | `client/bodies.js` with `wheels.js`, `afloat.js`, `glide.js` | how they move, one law in each file, the same in a race and in the open ([vehicles.md](vehicles.md)) |
@@ -114,7 +115,8 @@ One function reads nature (limits of `inner-worlds.md`), on the server and once 
 | `client/brake.js`, `sticks.js`, `radio.js`, `radio-find.js`, `radio-wizard.js`, `radio-dji.js`, `pilot.js`, `settings.js` and their parts, `kept.js` | the hands and what a pilot sets for himself; none of them knows a place or a vehicle |
 | `server/fly.js` | the list of pilots of each place, gates, laps with a table for each kind of vehicle, coins |
 | `server/ride.js` | what holds for a thing of a player that somebody drives: `seat(player, thing)` yes or why not, `moved(thing, at)`, `hands(thing, numbers)`, `left(thing)`, `holds(thing)` its program holds it like an anchor, `handOver(...)` its move was made anew and its driver stays in it |
-| the space of an inner world | its answers of section 1, nature with its limits |
+| `client/inner.js` | takes the page into an inner world and out of it: gives the cockpit the place when the server says that the person has moved |
+| `server/spaces.js` | in which place a person is, asked with every message of a pilot |
 
 The check that this paper holds is `test/cockpit.js`: a place of ten lines and a sledge of ten lines, both made up there; one drives, breaks, comes back and gets out, flies by the gravity of that place, and no word about the common land is found in the files of the cockpit.
 

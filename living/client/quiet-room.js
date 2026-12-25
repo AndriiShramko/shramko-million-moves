@@ -4,6 +4,7 @@ import { $ } from './quiet-state.js';
 // the places that are covered, for the texts
 let blocks = [];
 const COVER = [
+  'inner',
   'brand',
   'me',
   'busy',

@@ -77,7 +77,7 @@ class Kind {
     this.mark = o.mark || (() => {});
     this.now = o.now || Date.now;
     this.fresh = new Map();
-    W.kind = fame.kind = this;
+    W.folk.kind = fame.kind = this;
   }
 
   // ---------- what others did for a player ----------
@@ -207,9 +207,9 @@ class Kind {
     if (!d)
       return `thank: the game knows of nothing that ${name(e.name)} did for your person and was not thanked for yet. ${also}`;
     if (this.W.closed(e.id, p.id)) return `thank: ${name(e.name)} takes no letters from your person`;
-    if (!this.W.quota(p.id, 'tell', 12, 60)) return 'wait: 12 letters a minute from one player';
+    if (this.W.folk.tired(p.id, this.W.t)) return 'wait: 12 letters a minute from one player';
     d.thanked = this.now();
-    this.W.inbox(e, 'thanks', { who: p.name, what: DEEDS[d.kind].thx(d), text: s });
+    this.W.folk.inbox(e, 'thanks', { who: p.name, what: DEEDS[d.kind].thx(d), text: s });
     e.thanks = (e.thanks || 0) + 1;
     this.fame.thanked(e, p);
     this.W.stir(this.W.homeOf(e));
@@ -228,10 +228,10 @@ class Kind {
     // the way back stays open even where a world was closed to somebody, but only once
     if (S[e.id] && (now - S[e.id] < DAY || shut))
       return `sorry: your person said it to ${name(e.name)} already. Now it is their turn; repairing what was broken says more than a second letter`;
-    if (!this.W.quota(p.id, 'tell', 12, 60)) return 'wait: 12 letters a minute from one player';
+    if (this.W.folk.tired(p.id, this.W.t)) return 'wait: 12 letters a minute from one player';
     S[e.id] = now;
     if (p.rough) delete p.rough[e.id];
-    this.W.inbox(e, 'sorry', { who: p.name, text: s });
+    this.W.folk.inbox(e, 'sorry', { who: p.name, text: s });
     this.mark(p);
     return `${name(e.name)} gets it at the top of their news. If something of theirs is broken, offer your person to repair it`;
   }

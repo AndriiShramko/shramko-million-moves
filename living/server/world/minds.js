@@ -53,7 +53,7 @@ const Minds = {
           kind: e.T.kind,
           by: o ? o.name : '',
           mine: e.p === pid,
-          friend: this.friendly(pid, e.p),
+          friend: this.folk.friendly(pid, e.p),
           person: !!e.hero,
           in: (P.get(this.ownerAt(e.x, e.z)) || {}).name || '',
           x: +e.x.toFixed(2),
@@ -149,13 +149,13 @@ const Minds = {
         },
       });
     }
-    const hero = this.units.get(me0.hero),
+    const hero = this.body(me0),
       world = {
         t: f1(this.t),
         night: this.night,
         size: [this.span(), this.span()],
         levels: LV,
-        well: L.WELL,
+        well: this.id ? this.start : L.WELL,
         now: Math.floor(this.now() / 1000),
         utc: clock(this.now()),
         you: hero
@@ -180,7 +180,7 @@ const Minds = {
     if (e.froze) {
       p.froze = (p.froze || 0) + 1;
       this.cage(p.id).rest = p.froze > 1 ? Infinity : this.t + 60;
-      this.inbox(p, 'slow', {
+      this.write(p, 'slow', {
         text:
           'Your things froze the world and were put to sleep' +
           (p.froze > 1 ? ' until you change the move' : ' for a minute') +
@@ -190,7 +190,7 @@ const Minds = {
     }
     c.hits++;
     if (c.hits % 5 === 1)
-      this.inbox(p, 'slow', {
+      this.write(p, 'slow', {
         text: 'Your things were stopped: ' + text(e.message, 80) + '. Make think and rules shorter.',
       });
     const rest = this.t + Math.min(60, c.hits * 3),
@@ -323,7 +323,7 @@ const Minds = {
             s = text(a.error, 160);
           if (m && m.err !== s) {
             m.err = s;
-            this.inbox(this.players.get(pid), 'error', { what: u.T.name, text: s, m: m.id });
+            this.write(this.players.get(pid), 'error', { what: u.T.name, text: s, m: m.id });
           }
           return;
         }

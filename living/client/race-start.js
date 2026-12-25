@@ -89,6 +89,7 @@ function tap(x, y) {
 
 // the course over which somebody is, or the nearest one beside it: its number, '' when there is none
 function near(x, z) {
+  if (app.inner) return '';
   let id = Math.abs(x - KART.CX) < 90 && Math.abs(z - KART.CZ) < 90 ? 'karting' : '',
     bd = 1e9;
   for (const p of stage.list.values()) {

@@ -1,12 +1,13 @@
 // Plots come and go with the place one looks at. The server is asked for the plots within reach; the grass and the roads are drawn a little
 // farther, they cost nothing.
-import { paint, plant, raise, stairs, tile, TURF } from './ground.js';
+import { paint, plant, raise, stairs } from './ground.js';
 import { chests, rings } from './rings.js';
 import { scene } from './scene.js';
 import { empty } from './shapes.js';
 import { A, CH, here, M, numOf, P, target } from './state.js';
 import { gone, stills } from './things.js';
 import { THREE as T } from './three.js';
+import { tile, TURF } from './turf.js';
 
 const reach = () => Math.round(Math.min(112, 16 + here.dist * 0.95)),
   todo = new Set();
@@ -116,11 +117,12 @@ function numbers(v, x, z, r) {
 // the lists that the rest of the page reads, put together from the plots that are here
 function merge() {
   const l = [...CH.values()].filter((c) => c.d);
-  M.plots = l.filter((c) => c.d.p).map((c) => ({ p: c.d.p, x: c.x, z: c.z, k: c.k, no: c.d.no }));
+  M.plots = (here.place ? [] : l.filter((c) => c.d.p)).map((c) => ({ p: c.d.p, x: c.x, z: c.z, k: c.k, no: c.d.no }));
   /* the home comes last, so that its word is the one that counts for all the land of a player */ M.worlds = [...l]
     .sort((a, b) => (b.d.no || 0) - (a.d.no || 0))
     .map((c) => c.d.world)
     .filter(Boolean);
+  if (here.place) M.worlds = here.place.world ? [here.place.world] : [];
   M.loot = l.flatMap((c) => c.d.loot);
   M.moves = [...new Map(l.flatMap((c) => c.d.moves).map((m) => [m.id, m])).values()];
   M.still = l.flatMap((c) => c.d.still);

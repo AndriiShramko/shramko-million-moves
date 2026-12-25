@@ -170,7 +170,7 @@ class Race {
     if ((c.m.in && W1.closed(c.m.in, who)) || this.fly.apart({ pid: who }, { pid: own })) return false;
     if (d.who === 'all') return true;
     if (!who || d.who === 'nobody') return false;
-    if (d.who === 'friends') return W1.friendly(who, own);
+    if (d.who === 'friends') return W1.folk.friendly(who, own);
     const p = W1.players.get(who);
     return !!p && d.who.includes(p.name.toLowerCase());
   }
@@ -342,6 +342,7 @@ class Race {
     if (this.drivers.size >= ALL || house >= SEATS) return { error: 'full' };
     const c = this.course(typeof o.c === 'string' ? o.c : 'karting', o.r);
     if (!c) return { error: 'nothing' };
+    if (!this.fly.stays(me ? me.id : '', '')) return { error: 'place' }; // the races of cars are on the common land
     if (!this.may(c, me ? me.id : '')) return { error: 'closed' };
     const who = me && !me.guest ? me.id : '',
       t = this.now();
@@ -463,6 +464,10 @@ class Race {
     const D = this.drivers.get(b.k),
       t = this.now();
     if (!D) return { error: 'gone' };
+    if (!this.fly.stays(D.pid, '')) {
+      this.bye(D.key);
+      return { error: 'gone' };
+    }
     D.seen = t;
     if ((this.swept || 0) < t - 2000) {
       this.swept = t;

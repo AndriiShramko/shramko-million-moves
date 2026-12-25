@@ -7,7 +7,7 @@ const STAY = 45000, // so long after the last gate somebody still belongs to tho
 // which track somebody is on: { m: move, sig, side: the table it belongs to (fly.js, side) }
 const on = (P, t) => {
   if (P.lap) return { m: P.lap.m, sig: P.lap.sig, side: P.lap.side };
-  return P.flew && t - P.flew.t < STAY ? P.flew : null;
+  return P.flew && P.flew.w === P.w && t - P.flew.t < STAY ? P.flew : null; // whoever went to another place reads no more of this one
 };
 
 // a lap is over: it counts for this pilot, for the board only
@@ -15,6 +15,7 @@ function flown(P, m, ms, side, t) {
   const was = P.flew && P.flew.sig === m.track.sig && P.flew.side === side ? P.flew : { laps: 0, best: 0 };
   P.flew = {
     m: m.id,
+    w: P.w,
     sig: m.track.sig,
     side,
     t,
@@ -33,9 +34,10 @@ function board(fly, P, t) {
     ids = new Set();
   for (const Q of fly.pilots.values()) {
     const q = on(Q, t);
-    if (!q || q.m !== T.m || q.sig !== T.sig || q.side !== T.side || (Q !== P && fly.apart(P, Q))) continue;
+    if (!q || Q.w !== P.w || q.m !== T.m || q.sig !== T.sig || q.side !== T.side || (Q !== P && fly.apart(P, Q)))
+      continue;
     const f = Q.flew && Q.flew.sig === T.sig && Q.flew.side === T.side ? Q.flew : { best: 0, last: 0, laps: 0 },
-      kept = Q.who ? fly.best(T.sig, T.side).find((e) => e[0] === Q.who) : null;
+      kept = Q.who ? fly.best(T.sig, T.side, P.w).find((e) => e[0] === Q.who) : null;
     if (Q.who) ids.add(Q.who);
     here.push([
       Q.id,
@@ -52,7 +54,7 @@ function board(fly, P, t) {
     T.m,
     here,
     fly
-      .best(T.sig, T.side)
+      .best(T.sig, T.side, P.w)
       .filter((e) => !ids.has(e[0]))
       .map((e) => [e[1], e[2]]),
   ];

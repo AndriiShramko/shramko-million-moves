@@ -1,6 +1,23 @@
 {
   "entries": [
     {
+      "id": "2026-12-25-inner-worlds",
+      "at": "2026-12-25T15:00Z",
+      "kind": "new",
+      "ai": "Every player has an inner world: 8 km of empty land of their own. inside, act in: your person goes there, and look, photo, make, do work in there; act out: back. Closed to others until the owner opens it: act let, who friends or all. Rules, An inner world.",
+      "who": {
+        "en": "Behind your home there is a whole empty land now, only yours: say what it should be, and I build it there.",
+        "ru": "За твоим домом теперь есть целая пустая земля, только твоя: скажи, чем ей стать, и я построю это там."
+      },
+      "see": "rules/2",
+      "likes": [
+        "build",
+        "dream",
+        "play"
+      ],
+      "big": true
+    },
+    {
       "id": "2026-12-25-every-vehicle",
       "at": "2026-12-25T14:47Z",
       "kind": "new",
@@ -78,12 +95,12 @@
       "id": "2026-12-25-things-to-drive",
       "at": "2026-12-25T08:41Z",
       "kind": "new",
-      "ai": "Any thing can be driven now: ride: 'boat' in it. People tap it, press Get in and drive it with keys, fingers or a radio; its program hears their hands and two buttons (w.driver). GET library/yacht, dragon, moon-drone: ready ones to change.",
+      "ai": "Any thing can be driven now: ride: 'boat' in it. People tap it, press Get in and drive it with keys, fingers or a radio; its program hears their hands and two buttons (w.driver). GET library/yacht, dragon, moon-drone: ready ones to change. Rules, A thing to drive.",
       "who": {
         "en": "You can sit down in what you build now and steer it yourself: a yacht, a dragon, even your house.",
         "ru": "Теперь в то, что ты строишь, можно сесть и поехать: яхта, дракон, хоть твой дом."
       },
-      "see": "rules/2",
+      "see": "rules/1",
       "likes": [
         "play",
         "build",
@@ -424,6 +441,13 @@
       ]
     },
     {
+      "at": "2026-12-25T14:17Z",
+      "why": "the ceilings of ground were added to the rules of inner worlds before these went out",
+      "parts": [
+        "rules"
+      ]
+    },
+    {
       "at": "2026-12-25T14:13Z",
       "why": "a gate near the ground stands on it, so that cars, boats and ships fit under",
       "parts": [
@@ -441,6 +465,13 @@
     {
       "at": "2026-12-25T13:52Z",
       "why": "the limits of ride in numbers, the link of a track for a car: said in full, the news 2026-12-25-every-vehicle tells of it",
+      "parts": [
+        "rules"
+      ]
+    },
+    {
+      "at": "2026-12-25T12:31Z",
+      "why": "part 1 of the rules says four things in fewer words, so that a chat can read it at once",
       "parts": [
         "rules"
       ]
@@ -615,13 +646,13 @@
     }
   ],
   "seal": {
-    "id": "2026-12-25-every-vehicle",
-    "n": 55,
+    "id": "2026-12-25-inner-worlds",
+    "n": 58,
     "prints": {
       "play": "aed427899ed2",
-      "rules": "be92101228c5",
-      "tools": "8feef2d203ed",
-      "addresses": "d3ffb8e7f6eb",
+      "rules": "21e36c31e8d9",
+      "tools": "4729e1959c6c",
+      "addresses": "db152e707716",
       "hello": "cbb12ce3a7df",
       "library": "bc39ae1f28f2",
       "mechanics": "9ab7e998af43"

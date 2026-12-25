@@ -59,4 +59,4 @@ function hud() {
   here.E.tick();
 }
 
-export { hud, mine };
+export { arrived, hud, mine };

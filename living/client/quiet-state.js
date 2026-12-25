@@ -26,6 +26,7 @@ const store = (k, v) => {
 const near = (a, b, r) => Math.hypot(a.x - b.x, a.z - b.z) < r,
   plotAt = (x, z) => (CH.get(app.plotOf(x, z)) || {}).d,
   lordAt = (x, z) => {
+    if (app.inner) return app.inner.id;
     const d = plotAt(x, z);
     return d && d.p ? d.p : '';
   };

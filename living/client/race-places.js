@@ -38,7 +38,7 @@ const enter = (z) => {
     const z = find(h.c);
     return z && z.ver === h.ver ? as(z, h.ride) : null;
   },
-  places = () => [crater, ...stage.list.values()],
+  places = () => (app.inner ? [] : [crater, ...stage.list.values()]), // cars race on the common land only
   world = (p, z = pl) => stage.out(z, p),
   craft = (z, color, no) => (z === crater ? arena.kart(color, no) : crafts.craft(z.d, color, no)),
   // who swims goes up and down with the waves of the place

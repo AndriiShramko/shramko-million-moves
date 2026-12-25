@@ -6,6 +6,7 @@ const zlib = require('zlib'),
   fs = require('fs'),
   path = require('path');
 const { L, bare, clamp, num, lev, text: clean } = require('./laws.js'),
+  { SOIL } = require('./open.js'),
   Course = require('../client/course.js'),
   W1 = require('../client/ribbon.js'),
   Grounds = require('../client/grounds.js');
@@ -16,6 +17,8 @@ const LH = 12,
   MAXH = 1100,
   KZ = 0.62,
   KY = 0.78;
+// the colour of a cell of ground inside a world: its law says it, otherwise it is grass, or the calm ground of an inner world
+const grass = (W, r, x, z) => (r && r.feel.ground) || (W.id && SOIL) || ((x + z) & 1 ? '#9ccc7a' : '#96c674');
 const CRC = (() => {
   const t = new Uint32Array(256);
   for (let n = 0; n < 256; n++) {
@@ -125,7 +128,7 @@ function shot(W, base, o) {
         const own = W.ownerAt(x + 0.5, z + 0.5),
           r = own && W.rule(own),
           [px, pz] = turn(kv, dx, dz);
-        add(px, -0.3, pz, 1, 0.3, 1, own ? (r && r.feel.ground) || ((x + z) & 1 ? '#9ccc7a' : '#96c674') : '#d9c59a');
+        add(px, -0.3, pz, 1, 0.3, 1, own ? grass(W, r, x, z) : '#d9c59a');
       }
   let used = new Set([0]);
   // only the plots that the picture touches are looked at
@@ -238,7 +241,7 @@ function shot(W, base, o) {
       if (host && u.p !== host && W.ownerAt(u.x, u.z) === host) {
         const pl = W.players.get(u.p),
           k =
-            (pl && pl.hero === u.id ? 'the person' : JSON.stringify(T.name || T.kind || 'thing')) +
+            (pl && W.body(pl) === u ? 'the person' : JSON.stringify(T.name || T.kind || 'thing')) +
             ' of ' +
             (pl ? q(pl.name) : 'the valley');
         others.set(k, (others.get(k) || 0) + 1);
@@ -375,16 +378,16 @@ function shot(W, base, o) {
   for (const g of plots)
     for (const id of [g.owner, ...g.hoard]) {
       const p = W.players.get(id),
-        T = p && p.treasure;
+        T = !W.id && p && p.treasure;
       if (!T || (T.state !== 'safe' && T.state !== 'ground') || !T.look) continue;
       const lv = T.lv || 0;
       if (lv < lo || lv > hi || !inside(T.x, T.z, 1)) continue;
       thing({ id: 0 }, T.look, T.x, T.z, lv, 1, '', 0, 0);
     }
-  // the stairs: a pale square in the middle of every world, on every level where something is
+  // the stairs: a pale square in the middle of every world, on every level where something is. In an inner world only where there is more than the ground
   for (let j = Math.max(0, (cz - half - 32) >> 5); j <= (cz + half) >> 5; j++)
     for (let i = Math.max(0, (cx - half - 32) >> 5); i <= (cx + half) >> 5; i++)
-      for (const lv of used) {
+      for (const lv of W.id && used.size < 2 ? [] : used) {
         const q = { x: i * 32 + 16, z: j * 32 + 16 };
         if (lv < lo || lv > hi || !inside(q.x + 0.5, q.z + 0.5, 2)) continue;
         for (let dz = -1; dz <= 1; dz++)
@@ -511,7 +514,7 @@ function shot(W, base, o) {
   const edge = turn((4 - kv) & 3, -half, -half),
     side = top ? 'straight from above' : 'from the ' + view;
   const text = () =>
-    `Picture ${Ww}x${Hh}: ${2 * R + 1} by ${2 * R + 1} cells around ${Math.floor(cx)},${Math.floor(cz)}, ${one ? 'only level ' + lo : o.level === 'under' ? 'the underground' : 'the ground and the sky'}, seen ${side}; one step is ${+s.toFixed(1)} pixels${kv ? '' : `, the left edge is x=${Math.round(cx + edge[0])}, the far edge is z=${Math.round(cz + edge[1])}`}. The cream square in the middle of a level is the stairs; the chest beside it is the treasure of the owner of that world (every player has one, at home nobody can take it). ${said.length ? 'Words on boxes (written in the picture too where they are big enough to read): ' + said.join('; ') + '.' : 'No box in this picture carries words.'}${ways}${tags.length ? ' Labels over things (drawn as small white plates): ' + tags.join('; ') + '.' : ''}${talk.length ? ' Said here in the last half a minute (a picture has no sound): ' + talk.join('; ') + '.' : ''}${
+    `Picture ${Ww}x${Hh}: ${2 * R + 1} by ${2 * R + 1} cells around ${Math.floor(cx)},${Math.floor(cz)}, ${one ? 'only level ' + lo : o.level === 'under' ? 'the underground' : 'the ground and the sky'}, seen ${side}; one step is ${+s.toFixed(1)} pixels${kv ? '' : `, the left edge is x=${Math.round(cx + edge[0])}, the far edge is z=${Math.round(cz + edge[1])}`}. ${W.id ? (used.size > 1 ? 'The cream squares are the stairs between the levels, every 32 steps. ' : '') : 'The cream square in the middle of a level is the stairs; the chest beside it is the treasure of the owner of that world (every player has one, at home nobody can take it). '}${said.length ? 'Words on boxes (written in the picture too where they are big enough to read): ' + said.join('; ') + '.' : 'No box in this picture carries words.'}${ways}${tags.length ? ' Labels over things (drawn as small white plates): ' + tags.join('; ') + '.' : ''}${talk.length ? ' Said here in the last half a minute (a picture has no sound): ' + talk.join('; ') + '.' : ''}${
       others.size
         ? ' In this world there are things of other players too (free things and people cross every border): ' +
           [...others]

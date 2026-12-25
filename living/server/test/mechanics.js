@@ -445,7 +445,7 @@ module.exports.treasure = async (test) => {
       before = B.coins;
     hide();
     const q = w.where(A.treasure),
-      u = w.units.get(B.hero);
+      u = w.body(B);
     w.jump(u, [q[0], q[1], 0]);
     assert.equal(w.dig(u), 'found');
     w.arrive(u);

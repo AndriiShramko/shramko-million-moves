@@ -115,7 +115,13 @@ async function worldCard(id) {
   if (!w) return;
   const own = app.me && app.me.treasure,
     task = w.npc ? taskOf(id) : null,
-    more = { treasure: !!own && own.state === 'hidden', land: app.me && app.me.land, task, s: life() },
+    more = {
+      treasure: !!own && own.state === 'hidden',
+      land: app.me && app.me.land,
+      lets: app.me && (app.me.inner || {}).lets,
+      task,
+      s: life(),
+    },
     show = (r) => open(C.world(r ? Object.assign({}, w, { may: r.may }) : w, app.me, more), { world: id, task });
   quiet.tapped = null;
   show();

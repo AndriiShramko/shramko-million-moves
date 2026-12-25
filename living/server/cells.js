@@ -181,6 +181,14 @@ const Cells = {
       k = kOf(c);
     return b ? !!b.real[k] : middle(k);
   },
+  // the cells of stairs that no wall, water or building may take. On the open ground of an inner world only those in its middle: a sea there has no holes,
+  // and nobody can be shut in, the way out is always there
+  landing(c) {
+    if (!middle(kOf(c))) return false;
+    if (!this.id || c >= N) return true;
+    const r = this.homeOf(this.players.get(this.id));
+    return !!r && blockOf(c) === ((r.pz << 10) | r.px);
+  },
   setWall(c, v) {
     const b = v ? this.block1(c) : this.blk(c);
     if (b && (v || b.wall)) (b.wall || (b.wall = new Float32Array(AREA)))[kOf(c)] = v;

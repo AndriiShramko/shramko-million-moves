@@ -1,30 +1,33 @@
-// The memory of the world on the disk: every few seconds what has changed goes to the end of one file (store.js), and at the start it comes back
-// from there
+// The memory of the game on the disk: every few seconds what has changed goes to the end of one file (store.js), and at the start it comes back
+// from there. Whose row it is stands in its name: a move is m:12 on the common land and m:12:p7 in the inner world of p7, what the things of p3 remember
+// is q:p3 and q:p3:p7, what happened is l:5 and l:5:p7, the times of a track in the air are t:9f… and t:9f…:p7 (fly.js). So all rows of one place can be found, copied and read elsewhere without the others (test/inside.js does it)
 'use strict';
 const path = require('path');
-const { Store } = require('./store.js'),
+const { INSIDE } = require('./folk.js'),
+  { Store } = require('./store.js'),
   { DATA } = require('./where.js');
-let W = null,
+let spaces = null,
+  W = null,
   A = null,
-  db = null; // the world, the accesses, the file: from open() on
+  db = null; // the places, the common land among them, the accesses, the file: from open() on
 const FILE = path.join(DATA, 'world.jsonl'),
   FORM = 3, // the form of the rows. The server reads this one and no other: a save of another form stops it, before anything in it is lost
-  LATELY = 400;
+  LATELY = 400; // so many lines of what happened are kept of the common land, and INSIDE (folk.js) of every inner world
 const mark = (p) => {
-    if (p) W.marked.add(p.id);
+    if (p) W.folk.marked.add(p.id);
   },
   wrote = [];
 let headAt = 0,
-  logged = 0,
-  logN = 0,
+  logged = 0, // all events up to this number are written
   savedAt = 0;
+const lastLine = new Map([['', 0]]); // the number of the last line of every place ('' is the common land)
 // A player is kept in three kinds of rows. All their numbers (coins, counters, times) stand in a small one, `o:`, because some of them change with every
 // word, and with them when each of their accesses was here last. What they are and have stands in `p:`. Every letter in their box has a row of its own, `e:`.
 // A treasure that is on its way lies at home after a restart, a hidden one stays in the thing that keeps it
 function playerRows(p) {
   const q = Object.assign({}, p, { treasure: Object.assign({}, p.treasure) }, A.save(p.id)),
     often = { n: {}, here: {} };
-  for (const k of ['mid', 'rk', 'hero', 'rest', 'inbox']) delete q[k];
+  for (const k of ['rest', 'inbox']) delete q[k];
   if (q.treasure.state === 'hand' || q.treasure.state === 'ground') {
     q.treasure.state = 'safe';
     q.treasure.hand = 0;
@@ -74,15 +77,17 @@ function letters(p) {
   box.l = [...now];
   boxes.set(p.id, box);
 }
+const moveKey = (m) => 'm:' + m.id + (m.w ? ':' + m.w : '');
 // a move is kept with the plain data that its code gave: at the next start nothing has to run. The data lies in the memory only until it is on the disk
 function moveRow(m) {
-  const data = m.json || JSON.stringify((db.get('m:' + m.id) || {}).data || null);
+  const data = m.json || JSON.stringify((db.get(moveKey(m)) || {}).data || null);
   wrote.push(m);
   return (
     JSON.stringify({
       id: m.id,
       ord: m.ord,
       p: m.p,
+      w: m.w,
       in: m.fd || m.in || undefined,
       on: m.on,
       code: m.code,
@@ -101,14 +106,25 @@ function moveRow(m) {
     '}'
   );
 }
-// what happened lies on the disk line by line, each under its number: a new name of a player goes into the old lines too
+// what happened lies on the disk line by line, each under its number: a new name of a player goes into the old lines too. A line of the common land is
+// l:12, one of the inner world of p7 is l:12:p7. Every place counts its own lines and writes over its own oldest one
 const lineOf = new WeakMap(),
+  kept = (place) => (place ? INSIDE : LATELY),
   putLine = (e, n) => {
     lineOf.set(e, n);
-    db.put('l:' + (n % LATELY), n, () => JSON.stringify(e));
+    db.put('l:' + (n % kept(e.place)) + (e.place ? ':' + e.place : ''), n, () =>
+      e.place && !W.players.has(e.place) ? null : JSON.stringify(e),
+    );
   };
+function lines(place, l) {
+  const fresh = [];
+  for (let i = l.length - 1; i >= 0 && l[i].n > logged && fresh.length < kept(place); i--) fresh.push(l[i]);
+  let n = lastLine.get(place) || 0;
+  for (const e of fresh.reverse()) putLine(e, ++n);
+  lastLine.set(place, n);
+}
 function gather() {
-  for (const id of W.marked) {
+  for (const id of W.folk.marked) {
     const p = W.players.get(id);
     if (!p || p.guest || p.npc) continue;
     const row = (k) => () => (W.players.get(id) === p ? JSON.stringify(playerRows(p)[k]) : null);
@@ -116,46 +132,53 @@ function gather() {
     db.put('o:' + id, p.plot, row('often'));
     letters(p);
   }
-  W.marked.clear();
-  const l = W.log,
-    fresh = [];
-  for (let i = l.length - 1; i >= 0 && l[i].n > logged && fresh.length < LATELY; i--) fresh.push(l[i]);
-  if (fresh.length) logged = l[l.length - 1].n;
-  for (const e of fresh.reverse()) putLine(e, ++logN);
+  W.folk.marked.clear();
+  if (W.folk.seq > logged) {
+    lines('', W.folk.log);
+    for (const [place, l] of W.folk.logs) lines(place, l);
+    logged = W.folk.seq;
+  }
   if (db.todo.size || Date.now() - headAt > 60000) {
     headAt = Date.now();
-    db.put('h', 0, () => JSON.stringify({ v: FORM, t: W.t, nid: W.nid, ord: W.ord, seq: W.seq, logN }));
+    db.put('h', 0, () =>
+      JSON.stringify({ v: FORM, t: W.t, nid: W.folk.nid, ord: W.folk.ord, seq: W.folk.seq, logN: lastLine.get('') }),
+    );
   }
 }
 // what the things of the players remember (a score, a count of visitors) lives on over a new version of the server: a player whose things were at work is written every two minutes, as many at a time as fit into 25 ms, and all of them at the end
 const MEMO = (Number(process.env.MEMO_SEC) || 120) * 1000,
   memoAt = new Map(),
-  memoOf = new Map();
-function memo(id) {
-  const p = W.players.get(id);
-  memoAt.set(id, Date.now());
+  memoOf = new Map(),
+  // the row of what the things of a player remember in one place: p12 on the common land, p12:p7 in the inner world of p7
+  memoRow = (w, id) => (w.id ? id + ':' + w.id : id);
+function memo(w, id) {
+  const p = w.players.get(id),
+    row = memoRow(w, id);
+  memoAt.set(row, Date.now());
   if (!p || p.npc || p.guest) return;
-  const s = W.memo(id);
-  if (s === null || s === (memoOf.get(id) || '')) return;
+  const s = w.memo(id);
+  if (s === null || s === (memoOf.get(row) || '')) return;
   if (s) {
-    memoOf.set(id, s);
-    db.put('q:' + id, p.plot, () => (W.players.has(id) ? s : null));
+    memoOf.set(row, s);
+    db.put('q:' + row, p.plot, () => (w.players.has(id) ? s : null));
   } else {
-    memoOf.delete(id);
-    db.del('q:' + id);
+    memoOf.delete(row);
+    db.del('q:' + row);
   }
 }
 function memos(all) {
   const now = Date.now(),
     due = [];
-  for (const id of [...W.cages.keys()]) {
-    const at = memoAt.get(id);
-    if (all) memo(id);
-    else if (at === undefined) memoAt.set(id, now);
-    else if (now - at > MEMO) due.push([at, id]);
-  }
-  for (const [, id] of due.sort((a, b) => a[0] - b[0])) {
-    memo(id);
+  for (const w of spaces)
+    for (const id of [...w.cages.keys()]) {
+      const row = memoRow(w, id),
+        at = memoAt.get(row);
+      if (all) memo(w, id);
+      else if (at === undefined) memoAt.set(row, now);
+      else if (now - at > MEMO) due.push([at, w, id]);
+    }
+  for (const [, w, id] of due.sort((a, b) => a[0] - b[0])) {
+    memo(w, id);
     if (Date.now() - now > 25) break;
   }
 }
@@ -170,24 +193,33 @@ async function save() {
     savedAt = at;
   }
 }
-let broken = []; // moves that did not start this time are kept and tried again at the next start
-// the world is empty yet: the file is read, and from here on what changes in the world is written
-function open(world, access) {
-  W = world;
+let broken = [], // moves that did not start this time are kept and tried again at the next start
+  done = null; // everything has come back: from now on the places live
+// the game is empty yet: the file is read, and from here on what changes in any place is written
+function open(places, access) {
+  spaces = places;
+  W = spaces.common;
   A = access;
   db = new Store(FILE).load();
   const h = db.get('h');
   if (h && h.v !== FORM) throw new Error(`the save has the form ${h.v}, this server reads the form ${FORM}`);
-  W.keep = (m) => {
-    if (!(W.players.get(m.p) || {}).npc)
-      db.put('m:' + m.id, m.ord, () => (W.moves.get(m.id) === m ? moveRow(m) : null));
+  let reading = true;
+  spaces.each((w) => {
+    w.keep = (m) => {
+      if (!(w.players.get(m.p) || {}).npc)
+        db.put(moveKey(m), m.ord, () => (w.moves.get(m.id) === m ? moveRow(m) : null));
+    };
+    w.lose = (m) => db.del(moveKey(m));
+    w.slept = (id) => memo(w, id);
+    if (reading) w.hold = 1;
+  });
+  done = () => {
+    reading = false;
+    for (const w of spaces) w.hold = 0;
   };
-  W.lose = (m) => db.del('m:' + m.id);
-  W.slept = memo;
-  W.hold = 1;
-  W.reline = (e) => {
+  W.folk.reline = (e) => {
     const n = lineOf.get(e);
-    if (n && logN - n < LATELY) putLine(e, n);
+    if (n && lastLine.get(e.place || '') - n < kept(e.place)) putLine(e, n);
   };
   return db;
 }
@@ -202,11 +234,12 @@ function back() {
     if (q.inside) inside.push([p, q.inside]);
   };
   const again = (m) => {
-    const p = W.players.get(m.p);
-    const f = W.acres.get(m.in),
+    const p = W.players.get(m.p),
+      w = spaces.open(m.w),
+      f = W.acres.get(m.in),
       host = f ? (f.of === m.p ? undefined : f.of) : m.in;
-    if (!p || (host && !W.players.has(host))) return db.del('m:' + m.id);
-    const r = W.make(p, m.code, {
+    if (!p || !w || (host && !W.players.has(host))) return db.del(moveKey(m));
+    const r = w.make(p, m.code, {
       id: m.id,
       in: host,
       fd: f ? f.id : '',
@@ -215,6 +248,7 @@ function back() {
       words: m.words,
       at: m.at,
       built: true,
+      stood: true,
       given: m.given || 100,
       cut: m.cut,
       tints: m.tints,
@@ -234,16 +268,17 @@ function back() {
   };
   if (h) {
     W.t = h.t;
-    W.nid = h.nid;
-    W.ord = h.ord;
-    W.seq = logged = h.seq;
-    logN = h.logN;
+    W.folk.nid = h.nid;
+    W.folk.ord = h.ord;
+    W.folk.seq = logged = h.seq;
+    lastLine.set('', h.logN);
     for (const k of db.keys('l:')) {
-      const e = db.get(k);
-      if (e) {
-        lineOf.set(e, db.at.get(k).n);
-        W.log.push(e);
-      }
+      const e = db.get(k),
+        { n } = db.at.get(k);
+      if (!e) continue;
+      lineOf.set(e, n);
+      W.folk.list(e.place).push(e);
+      if (e.place) lastLine.set(e.place, n);
     }
     for (const k of db.keys('i:')) {
       const v = db.get(k);
@@ -270,15 +305,17 @@ function back() {
       if (m) again(m);
     }
     for (const k of db.keys('q:')) {
-      const id = k.slice(2),
-        o = W.players.has(id) ? db.get(k) : null;
+      const row = k.slice(2),
+        [id, place] = row.split(':'),
+        w = spaces.of(place),
+        o = w && W.players.has(id) ? db.get(k) : null;
       if (o) {
-        W.recall(id, o);
-        memoOf.set(id, JSON.stringify(o));
+        w.recall(id, o);
+        memoOf.set(row, JSON.stringify(o));
       } else db.del(k);
     }
   }
-  W.hold = 0;
+  done();
   for (const [p, q] of inside) {
     const m = W.moves.get(q.m),
       u = m && [...m.us].find((e) => e.T.kind === q.kind);
@@ -296,12 +333,19 @@ function invite(h, v) {
 }
 // a player who has left the world for good
 function forget(id) {
-  for (const k of ['p:', 'o:', 'q:']) db.del(k + id);
+  for (const k of ['p:', 'o:']) db.del(k + id);
   for (const e of (boxes.get(id) || { l: [] }).l) db.del(`e:${id}:${letterNo.get(e)}`);
   boxes.delete(id);
-  memoAt.delete(id);
-  memoOf.delete(id);
-  for (const m of broken) if (m.p === id) db.del('m:' + m.id);
+  for (const k of db.keys('l:')) if (k.split(':')[2] === id) db.del(k);
+  lastLine.delete(id);
+  // what their things remember goes, wherever they stood, and what the things of others remember in their inner world
+  for (const row of new Set([...memoAt.keys(), ...memoOf.keys()]))
+    if (row.split(':').includes(id)) {
+      memoAt.delete(row);
+      memoOf.delete(row);
+      db.del('q:' + row);
+    }
+  for (const m of broken) if (m.p === id) db.del(moveKey(m));
   broken = broken.filter((m) => m.p !== id);
 }
 const waits = (id) => broken.some((m) => m.p === id); // a move of theirs did not start this time

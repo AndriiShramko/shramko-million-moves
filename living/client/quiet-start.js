@@ -79,7 +79,7 @@ function home() {
   hint('', 0);
   if (mine()) {
     const h = hero();
-    if (!h || lordAt(h.x, h.z) !== app.me.id) app.order({ home: true });
+    if (!app.inner && (!h || lordAt(h.x, h.z) !== app.me.id)) app.order({ home: true });
     app.follow();
   } else if (startAt) app.look(startAt[0], startAt[1], innerWidth < innerHeight ? 58 : 46);
 }

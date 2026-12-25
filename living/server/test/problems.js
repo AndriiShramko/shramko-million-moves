@@ -1436,7 +1436,7 @@ const pure = async (test) => {
   });
   await test('next: whoever brought a problem or worked on one hears of it first, once for everything new, and what they have of it', () => {
     const t = team(),
-      W = { players: t.players, inbox: () => {}, mine: () => [], moves: new Map() },
+      W = { players: t.players, folk: { inbox: () => {} }, mine: () => [], moves: new Map() },
       D = new (require('../desk.js').Desk)({ P: t.s, W: () => W }),
       id = ok(t.s.bring(t.p1, CARD())).r.id,
       r = (p, again) => D.round(p, '/w/x', again);
@@ -1484,7 +1484,7 @@ const pure = async (test) => {
         /fame/.test(Desk.line(L, q)),
     );
     let got = null;
-    W.inbox = (p, k, o) => {
+    W.folk.inbox = (p, k, o) => {
       got = o;
     };
     D.letter('p2', L, null);
@@ -1499,7 +1499,7 @@ const pure = async (test) => {
   });
   await test('try: a result that did not hold is not called a proof, its trial stands on the card, nothing of it is cut in silence, and nobody is asked the same question twice', () => {
     const t = team(),
-      W = { players: t.players, inbox: () => {}, mine: () => [], moves: new Map() },
+      W = { players: t.players, folk: { inbox: () => {} }, mine: () => [], moves: new Map() },
       D = new (require('../desk.js').Desk)({ P: t.s, W: () => W }),
       id = ok(t.s.bring(t.p1, CARD())).r.id,
       n = ok(t.s.result(t.p2, id, { text: 'Nobody has such a list, see the page of the town.', step: 0 })).e.n;

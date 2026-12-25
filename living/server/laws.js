@@ -56,6 +56,9 @@ const L = {
     plain: 7,
   }, // so many fields at most without anything new: bought ones, gifts, easy ones and small problems together
   MAX_THINGS: 600000,
+  // the ground of inner worlds, in cells of floors, walls and water: what one of them carries and what all of them carry together. Memory goes by pieces of
+  // land and not by cells (8 KB at most for 32 by 32 steps of one level), so a piece that is begun counts as `piece` cells at least (docs/inner-worlds.md)
+  GROUND: { world: 270000, all: 2000000, piece: 128 },
   MAX_PER_PLAYER: 2000,
   MAX_ALIVE: 150,
   KINDS: 40,
@@ -425,7 +428,7 @@ const who = (v, d) =>
 // lines, rings and filled rectangles on the ground, in the coordinates of the author's own yard (0,0 is the middle of it).
 // A floor in the sky or under the ground goes to the very edge of the plot, from -16 to 15: there it meets the floor of the
 // neighbour, so tunnels and bridges join. Everything else keeps the road between the worlds free
-// soil: the author has fields side by side (fields.js), then all of them are one ground
+// soil: the author has fields side by side (fields.js), then all of them are one ground; or the open ground of an inner world (open.js). Its room is what one move may lay
 function cells(b, home, soil) {
   const edge = b.floor && !b.moat && !b.bridge && lev(b.level, 0) !== 0,
     Y = edge ? L.PLOT / 2 : L.YARD,
@@ -466,6 +469,10 @@ function cells(b, home, soil) {
       if (soil) b.far = 2;
       return;
     }
+    if (soil && out.size >= soil.room) {
+      b.far = 3;
+      return;
+    }
     if (soil && shut && soil.way(X, Z)) {
       b.way = 1;
       return;
@@ -473,6 +480,14 @@ function cells(b, home, soil) {
     if (gaps.some((g) => (X - g[0]) ** 2 + (Z - g[1]) ** 2 < g[2] * g[2])) return;
     out.set(X + ',' + Z, [home[0] + X, home[1] + Z]);
   };
+  const laid = () => {
+    if (soil) soil.room -= out.size;
+    return [...out.values()];
+  };
+  if (soil && soil.room <= 0) {
+    b.far = 3;
+    return [];
+  }
   const c = at(b.ring),
     r0 = clamp(num(b.r, 6), 1, (soil ? Math.max(X1, -X0, Z1, -Z0) : Y) + 4);
   if (c) {
@@ -489,16 +504,30 @@ function cells(b, home, soil) {
         px = [x, z];
       }
     }
-    return [...out.values()];
+    return laid();
   }
   const f = at(b.from),
     t = at(b.to);
   if (!f || !t) return [];
   if (!soil && [...f, ...t].some((v) => Math.abs(v) > Y + 1.5)) b.far = 1;
   if (b.fill) {
-    for (let z = Math.max(Z0, Math.min(f[1], t[1])); z <= Math.min(Z1, Math.max(f[1], t[1])); z++)
-      for (let x = Math.max(X0, Math.min(f[0], t[0])); x <= Math.min(X1, Math.max(f[0], t[0])); x++) put(x, z);
-    return [...out.values()];
+    let x0 = Math.max(X0, Math.min(f[0], t[0])),
+      x1 = Math.min(X1, Math.max(f[0], t[0])),
+      z0 = Math.max(Z0, Math.min(f[1], t[1])),
+      z1 = Math.min(Z1, Math.max(f[1], t[1]));
+    const k = soil ? Math.sqrt(soil.room / ((x1 - x0 + 1) * (z1 - z0 + 1))) : 1;
+    // too much for one move: its middle stays, the edge comes nearer
+    if (k < 1) {
+      const dx = Math.ceil(((x1 - x0 + 1) * (1 - k)) / 2),
+        dz = Math.ceil(((z1 - z0 + 1) * (1 - k)) / 2);
+      x0 += dx;
+      x1 -= dx;
+      z0 += dz;
+      z1 -= dz;
+      b.far = 3;
+    }
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) put(x, z);
+    return laid();
   }
   const len = Math.hypot(t[0] - f[0], t[1] - f[1]),
     n = Math.ceil(len * 3) || 1,
@@ -515,7 +544,7 @@ function cells(b, home, soil) {
       p = [x, z];
     }
   }
-  return [...out.values()];
+  return laid();
 }
 // what has no strength is made whole, whatever its size and number; strength is fitted into the force the player has left: fewer, then weaker, never "no"
 function plan(move, force, home, soil) {
@@ -628,6 +657,10 @@ function plan(move, force, home, soil) {
   if (soil && laid.some((b) => b && b.far === 2))
     notes.push(
       'what you laid past the edge of the land of this world was left out: its fields that lie side by side are one ground, the road around them stays free',
+    );
+  if (laid.some((b) => b && b.far === 3))
+    notes.push(
+      'one move lays 65,536 cells of floor, wall and water at most, that is 256 by 256 steps; the rest was left out. Another move goes on where this one ends',
     );
   if (soil && laid.some((b) => b && b.way))
     notes.push(

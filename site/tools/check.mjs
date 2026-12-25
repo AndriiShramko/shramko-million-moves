@@ -164,7 +164,7 @@ await each(['/en/', '/en/privacy/', '/es/', '/pl/', '/ru/', '/en/fpv/', '/es/fpv
     }
     await q.close();
 });
-for (const extra of ['/robots.txt', '/sitemap.xml', '/llms.txt', '/og.png', '/favicon.svg', '/release.json', '/en/index.md', '/en/fpv/index.md', '/en/privacy/index.md', '/mcp/server-card', '/.well-known/ai-catalog.json', '/.well-known/api-catalog', '/.well-known/agent-skills/index.json']) internal.add(extra);
+for (const extra of ['/robots.txt', '/sitemap.xml', '/llms.txt', '/og.png', '/favicon.svg', '/release.json', '/en/index.md', '/en/fpv/index.md', '/en/privacy/index.md', '/.well-known/ai-catalog.json', '/.well-known/api-catalog', '/.well-known/agent-skills/index.json']) internal.add(extra);
 for (const h of internal) {
     if (h.startsWith('/world/')) continue; // the living world is its own server (living/), deploy/world.sh checks it
     const r = await fetch(BASE + h);

@@ -18,6 +18,7 @@ const Paths = {
     const b = this.blk(c),
       k = kOf(c);
     /* nobody walks over the race track; who stands there may leave */ if (
+      !this.id &&
       KART.inside(xOf(c), zOf(c)) &&
       !KART.inside(u.x, u.z)
     )
@@ -27,7 +28,7 @@ const Paths = {
     const s = b.solid ? b.solid[k] : 0;
     if (!s || s === u.id) return true;
     const q = this.units.get(s);
-    return !q || q.out > 0 || q.T.soft || (q.T.gate && this.friendly(u.p, q.p));
+    return !q || q.out > 0 || q.T.soft || (q.T.gate && this.folk.friendly(u.p, q.p));
   },
   clear(u, x1, z1) {
     const l = d2(u.x, u.z, x1, z1),
@@ -390,6 +391,7 @@ const Paths = {
     }
     if (this.t < u.rise) return;
     this.shift(u, u.lv + Math.sign(to - u.lv));
+    if (u.hero && !fly) this.ashore(u);
   },
   turn(u, x, z) {
     const w = Math.atan2(x - u.x, z - u.z),

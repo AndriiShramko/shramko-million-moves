@@ -6,7 +6,7 @@ const { L, f1, plan, text } = require('../laws.js'),
   { official, notOurs, A_PLAYER } = require('../bin.js'),
   { Cage, plain } = require('../cage.js'),
   { rules } = require('../lands.js'),
-  { xOf, zOf, FAR } = require('../cells.js');
+  { W, base, blockOf, xOf, zOf, FAR } = require('../cells.js');
 // The stages of make(). J is the job: the player p, the text, what was asked (o) and what the stages before have found out. What a stage returns
 // is why the move can not be made, in words for the player; nothing in the world has changed then.
 // where: which move goes (old), in whose world (host, into) and on which field it stands (fd, home, r), and how much force is left for it
@@ -15,19 +15,22 @@ function where(world, J) {
   const old = o.replace ? world.moves.get(String(o.replace)) : null;
   if (o.replace && (!old || old.p !== p.id))
     return 'You have no move ' + text(o.replace, 12) + '. Your moves are listed by look.';
-  const at =
-      o.in !== undefined && o.in !== ''
+  // an inner world has one owner, and whatever is built in it is built in the world of that owner
+  const at = world.id
+      ? world.players.get(world.id)
+      : o.in !== undefined && o.in !== ''
         ? world.players.get(o.in) || world.who(o.in)
         : old && old.in
           ? world.players.get(old.in)
           : p,
-    host = at && at.plot >= 0 ? at : null,
+    host = world.homeOf(at) ? at : null,
     into = host && host !== p ? host.id : '';
   if (!host) return 'There is no world of ' + text(o.in, 24) + '. The names are listed by look.';
   if (into && !o.built && !o.dry && !world.may(p.id, 'build', into))
     return `The rules of the world of ${JSON.stringify(host.name)} do not let you build there. Ask the owner with do {"tell":{"to":${JSON.stringify(host.name)},"text":"..."}}, or build at home.`;
-  const fl =
-    o.fd !== undefined
+  const fl = world.id
+    ? null
+    : o.fd !== undefined
       ? world.acres.get(o.fd) || null
       : o.field !== undefined && o.field !== ''
         ? world.field(host, o.field)
@@ -46,10 +49,16 @@ function where(world, J) {
 // weighed: the plan of the move (made), its kinds (T), the ground it may use (soil) and the laws it brings (R)
 function weighed(world, J) {
   const { p, o, data, old, host, into, home, r, left } = J;
+  const noRace = world.id && data.race;
+  if (noRace) delete data.race;
   const soil = world.soil(host, r, o.id ? o.on || [] : undefined),
     made = plan(data, o.dry ? Math.max(left, p.force) : left, home, soil),
     T = Object.values(made.types),
     kids = new Set(T.filter((t) => t.makes).map((t) => t.makes.kind));
+  if (noRace)
+    made.notes.push(
+      'a race of cars stands only on the common land, so it was left out here. A track for drones stands here too',
+    );
   for (const t of T) if (kids.has(t.kind) && !(data.things[t.kind] || {}).count) t.count = 0;
   const thinks = new Set(Array.isArray(data.__thinks) ? data.__thinks : []);
   for (const t of T) {
@@ -64,7 +73,7 @@ function weighed(world, J) {
       ? 'The track needs at least two gates. ' + HOW
       : 'The move has nothing in it. Add things: { kind: { name, look, ... } }, build: [ ... ], track: { ... }, race: { ... } or rules: { ... }.';
   const sign =
-    R && !p.npc && !(world.owner && world.owner(p)) && official(R.name || data.name)
+    R && !p.npc && !(world.folk.owner && world.folk.owner(p)) && official(R.name || data.name)
       ? text(R.name || data.name, 40)
       : '';
   if (sign) {
@@ -72,6 +81,33 @@ function weighed(world, J) {
     R.name = sign + A_PLAYER;
   }
   Object.assign(J, { soil, made, T, R });
+  return '';
+}
+// what the ground of a move weighs in an inner world, laid or still to be laid by its workers
+function weight(builds) {
+  const l = new Map();
+  let n = 0;
+  for (const b of builds)
+    for (const [x, z] of b.cells) {
+      const k = blockOf(base(b.lv) + z * W + x);
+      l.set(k, (l.get(k) || 0) + 1);
+    }
+  for (const c of l.values()) n += Math.max(L.GROUND.piece, c);
+  return n;
+}
+// is there room for that ground. What stood here a moment ago, or before the server was started, stays (o.stood)
+function grounded(world, { o, old, ground }) {
+  const { world: ONE, all: ALL, piece } = L.GROUND,
+    gone = (old && old.ground) || 0,
+    here = world.laid() - gone;
+  if (!ground || o.stood || ground <= gone) return '';
+  const size = `This move needs ${ground} cells of floors, walls and water (of every piece of land of 32 by 32 steps that it touches at least ${piece} count)`,
+    why = 'It is the size of the machine, not a rule of the game.';
+  if (here + ground > ONE)
+    return `${size}, and this inner world has room for ${Math.max(0, ONE - here)} more: it carries ${ONE}, and ${here} are laid. ${why} Lay it smaller or in one piece, or first remove ground that is not needed any more.`;
+  const rest = ALL - world.spaces.laid() + gone;
+  if (ground > rest)
+    return `${size}, and all inner worlds together have room for ${Math.max(0, rest)} more now. ${why} All that stands stays. Lay it smaller, or build without big floors for now and try again another day; a wish (wish) tells the makers of the game that more is needed.`;
   return '';
 }
 // carried: is there room for it in the memory of the server
@@ -97,7 +133,8 @@ function carried(world, J) {
   if (made.race && !(old && old.race) && [...bk.moves].filter((q) => q.race).length >= L.RACES)
     return `The server carries ${L.RACES} races of one player, and that many stand already. Change one of them with make?replace=…, or remove one that nobody rides any more.`;
   J.count = count;
-  return '';
+  J.ground = world.id ? weight(made.builds) : 0;
+  return grounded(world, J);
 }
 // the player hears when a table of best times begins anew
 function newTimes({ old, made }) {
@@ -188,7 +225,7 @@ function moveOf(world, J) {
   const { p, code, o, id, data, old, into, fd, home, r, left, soil, made, T, R, count, ox, oz, todo } = J;
   return {
     id,
-    ord: old ? old.ord : o.ord || ++world.ord,
+    ord: old ? old.ord : o.ord || ++world.folk.ord,
     reg: r,
     ox,
     oz,
@@ -198,6 +235,7 @@ function moveOf(world, J) {
     over: null,
     json: o.data ? '' : world.read1,
     p: p.id,
+    w: world.id || undefined,
     in: into,
     fd,
     rules: R,
@@ -217,6 +255,7 @@ function moveOf(world, J) {
     todo,
     notes: made.notes,
     units: count,
+    ground: J.ground,
     err: '',
     rev: old ? (old.rev || 1) + 1 : 1,
     cut: Array.isArray(o.cut) && o.cut.length ? o.cut.slice(0, 200) : undefined,
@@ -228,11 +267,12 @@ function stand(world, J, m) {
   const { p, id, old, r, soil, made, T } = J;
   // a move sent anew keeps its place in the order: the floors of the later ones stay on top
   world.moves.set(id, m);
+  world.folk.stands.set(id, world.id);
   if (m.race) {
     m.race.id = 'g' + m.ord;
     world.races.set(m.race.id, m);
   }
-  if (old && old.id !== id && world.newer) world.newer(p.id, old.id, id);
+  if (old && old.id !== id && world.folk.newer) world.folk.newer(p.id, old.id, id);
   world.enlist(r, m);
   if (soil) {
     const l = new Set();
@@ -253,6 +293,7 @@ function stand(world, J, m) {
   }
   world.build(m);
   if (old) for (const o of world.tied([r, ...(m.over || [])])) if (o.ord > m.ord) world.build(o);
+  if (world.id) for (const q of world.here.keys()) world.ashore(world.body(world.players.get(q)));
   {
     const gaps = made.builds.reduce((n, b) => n + (b.left || 0), 0);
     if (gaps)
@@ -314,8 +355,8 @@ function tellAll(world, J, m) {
   const { p, o, id, old, host, into, home, r, R } = J;
   if (R || (old && old.rules)) world.relaw(p.id);
   if (into && !o.quiet) {
-    world.event(into, 'build', world.units.get(p.hero), { what: m.name });
-    world.inbox(host, 'guest_move', { who: p.name, what: m.name, m: id });
+    world.event(into, 'build', world.body(p), { what: m.name });
+    world.write(host, 'guest_move', { who: p.name, what: m.name, m: id });
   }
   world.vet(r);
   world.stir(r, true);
@@ -392,7 +433,7 @@ const Make = {
       return {
         error: `The move is longer than ${L.CODE} characters. Split it into two moves, or draw with small helper functions.`,
       };
-    const id = o.id || 'm' + this.nid++;
+    const id = o.id || 'm' + this.folk.nid++;
     let data;
     if (p.froze > 5) return { error: 'Your moves froze the world too many times. No new moves from this player.' };
     // a saved move comes with its data and needs no cage until its things think
@@ -439,6 +480,12 @@ const Make = {
     if (!o.data && code && (T.some((t) => t.thinks) || (R && R.on))) this.afresh(p.id, m);
     remember(this, J, m);
     return { move: m, notes: made.notes, left: Math.round(p.force - this.used(p)), bad };
+  },
+  // the ground that is laid here, in cells as they are counted for the ceiling (L.GROUND)
+  laid() {
+    let n = 0;
+    for (const m of this.moves.values()) n += m.ground;
+    return n;
   },
   trial(p, m) {
     // every kind thinks once right away, so that its author hears about mistakes at once

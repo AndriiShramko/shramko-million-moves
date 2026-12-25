@@ -6,6 +6,7 @@
 //  3. It stays where one got out. When nobody used it for some minutes it is back in its place by itself, so nobody can take it away from anybody. Left on
 //     the land of somebody who shut out its driver or its owner, it goes back at once, and nobody hangs about there in it: one may only pass.
 //  4. Its program goes on while it is driven, and hears the hands of the driver: numbers from -1 to 1 and two buttons, nothing else.
+//  5. A thing stays in the place of the game it was made in (spaces.js), and only a pilot who is there can sit down in it.
 'use strict';
 const { most } = require('./vehicle.js');
 const HOME = 240, // seconds without a driver, and it goes home
@@ -49,7 +50,7 @@ function turned([w, x, y, z]) {
 }
 
 class Ride {
-  // world: a function, for the world may be made anew. limit(what, who, n, seconds): true while somebody asks no more often than that
+  // world: the World of a place by its name, '' is the common land. limit(what, who, n, seconds): true while somebody asks no more often than that
   constructor({ world, limit }) {
     this.world = world;
     this.limit = limit || (() => true);
@@ -59,7 +60,7 @@ class Ride {
   }
   // why somebody may not sit down there, or ''. P: a pilot as fly.js has them, id for the seat and pid for the player, '' for a guest
   why(P, u) {
-    const W = this.world(),
+    const W = this.world(P.w || ''),
       S = u && this.seats.get(u.id);
     if (!u || !u.T.ride || u.T.item) return 'gone';
     if (S && S.by === P.id) return '';
@@ -74,11 +75,11 @@ class Ride {
   }
   // may this player drive it, as its owner wants it now? '' or the word why not. It is asked of whoever sits there already too (step)
   barred(pid, u) {
-    const W = this.world(),
+    const W = this.world(''),
       who = u.T.ride.who;
     if (pid && pid === u.p) return '';
     if (who === 'nobody') return who;
-    if (who === 'friends' && !(pid && W.friendly(pid, u.p))) return who;
+    if (who === 'friends' && !(pid && W.folk.friendly(pid, u.p))) return who;
     return pid && W.closed(u.p, pid) ? 'shut' : '';
   }
   // does this pilot sit in it
@@ -88,7 +89,7 @@ class Ride {
   }
   // somebody is put out, and their page will ask why
   out(S, why) {
-    this.sent.set(S.by, [why, this.world().t]);
+    this.sent.set(S.by, [why, this.world('').t]);
     this.left(S.u.id);
   }
   // why a pilot does not sit there any more; it is said once
@@ -99,14 +100,14 @@ class Ride {
   }
   // somebody sits down. { ok, most } or { why }: gone, taken, turn, broken, nobody, friends, shut, busy, many, often
   seat(P, id) {
-    const W = this.world(),
+    const W = this.world(P.w || ''),
       u = W.units.get(Number(id)),
       why = this.why(P, u);
     if (why) return { why };
     for (const S of [...this.seats.values()]) if (S.by === P.id && S.u !== u) this.left(S.u.id);
     let S = this.seats.get(u.id);
     if (S && S.by && S.by !== P.id) this.out(S, 'owner');
-    S = this.seats.get(u.id) || this.lift(u);
+    S = this.seats.get(u.id) || this.lift(u, W);
     // the time of the others counts together, whoever of them drives, until the owner drives or it is home
     if (P.pid && P.pid === u.p) S.since = null;
     else if (S.since === null) S.since = W.t;
@@ -124,23 +125,23 @@ class Ride {
     return S ? S.u.T.ride.like : 'drone';
   }
   // out of its place: it moves now, and it has no strength until it is back
-  lift(u) {
-    const W = this.world(),
-      S = {
-        u,
-        T: u.T,
-        by: 0,
-        since: null,
-        name: '',
-        at: 0,
-        thought: 0,
-        hand: {},
-        press: [0, 0],
-        hold: false, // its program holds it where it is
-        most: most(u.T.ride),
-        live: u.live,
-        home: { x: u.x, z: u.z, lv: u.lv, a: u.a, hi: u.hi, roll: u.roll, lean: u.lean, face: u.face },
-      };
+  lift(u, W) {
+    const S = {
+      W,
+      u,
+      T: u.T,
+      by: 0,
+      since: null,
+      name: '',
+      at: 0,
+      thought: 0,
+      hand: {},
+      press: [0, 0],
+      hold: false, // its program holds it where it is
+      most: most(u.T.ride),
+      live: u.live,
+      home: { x: u.x, z: u.z, lv: u.lv, a: u.a, hi: u.hi, roll: u.roll, lean: u.lean, face: u.face },
+    };
     if (u.T.solid) W.block(u, false);
     W.enliven(u);
     if (u.fieldy) {
@@ -155,10 +156,9 @@ class Ride {
   }
   // where it stands now, how it is turned (degrees, 0 looks north, as the page counts) and where its own place is. null: nobody sits in it
   at(id) {
-    const W = this.world(),
-      S = this.seats.get(Number(id)),
+    const S = this.seats.get(Number(id)),
       u = S && S.u;
-    if (!u || !S.by || W.units.get(u.id) !== u || u.out) return null;
+    if (!u || !S.by || S.W.units.get(u.id) !== u || u.out) return null;
     const y = (e) => +(e.lv * LH + (e.hi || 0) + (u.T.up || 0) + (u.T.flies ? 2.6 : 0)).toFixed(2),
       a = u.face === undefined ? u.a : u.face;
     return {
@@ -171,18 +171,17 @@ class Ride {
   }
   // where the page of the driver says that it is: at = { x, y, z, q }. fly.js has looked already whether anybody can be there that fast. False: one sits there no more
   moved(id, at) {
-    const W = this.world(),
-      S = this.seats.get(Number(id)),
+    const S = this.seats.get(Number(id)),
       u = S && S.u;
-    if (!u || !S.by || W.units.get(u.id) !== u || u.out) return false;
-    S.at = W.t;
+    if (!u || !S.by || S.W.units.get(u.id) !== u || u.out) return false;
+    S.at = S.W.t;
     if (![at.x, at.y, at.z].every(fin)) return true;
     u.x = at.x;
     u.z = at.z;
     u.lv = clamp(Math.floor((at.y + 0.02) / LH), 0, 8);
     u.hi = +(at.y - u.lv * LH - (u.T.up || 0) - (u.T.flies ? 2.6 : 0)).toFixed(1);
     if (Array.isArray(at.q) && at.q.length === 4 && at.q.every(fin)) Object.assign(u, turned(at.q));
-    W.settle(u);
+    S.W.settle(u);
     return true;
   }
   // does the program of the thing hold it where it is
@@ -197,12 +196,12 @@ class Ride {
       const u = us.find((e) => e.T.kind === kind && e.kn === kn);
       if (!u || !u.T.ride || u.T.item || u.out || this.barred(S.pid, u)) continue;
       const o = S.u,
-        N = this.lift(u);
+        N = this.lift(u, S.W);
       for (const k of ['by', 'pid', 'name', 'since', 'at', 'hand', 'press', 'hold', 'over']) N[k] = S[k];
       Object.assign(u, { x: o.x, z: o.z, lv: o.lv, hi: o.hi, a: o.a, roll: o.roll, lean: o.lean });
-      this.world().settle(u);
+      S.W.settle(u);
       this.seats.delete(o.id);
-      this.heirs.set(o.id, [u.id, S.by, this.world().t]);
+      this.heirs.set(o.id, [u.id, S.by, this.world('').t]);
     }
   }
   // the seats of these things in which somebody sits, for handOver
@@ -228,8 +227,7 @@ class Ride {
   }
   // what the hands of the driver do. A press of a button is kept until the program has heard it, however short it was
   hands(id, n) {
-    const W = this.world(),
-      S = this.seats.get(Number(id));
+    const S = this.seats.get(Number(id));
     if (!S || !S.by || !n || typeof n !== 'object') return;
     const one = (v) => (fin(v) ? +clamp(v, -1, 1).toFixed(2) : 0),
       was = S.hand;
@@ -248,7 +246,7 @@ class Ride {
     const [a, b] = S.press,
       acts = (S.T.ride.acts || []).filter((n, i) => S.press[i]);
     S.press = [0, 0];
-    S.thought = this.world().tick;
+    S.thought = S.W.tick;
     return { by: S.name, ...S.hand, a, b, acts };
   }
   // the driver got out, or is gone: it stands there, level, and waits. by: only when this pilot sits in it
@@ -258,7 +256,7 @@ class Ride {
     S.by = 0;
     S.hand = {};
     S.press = [0, 0];
-    S.at = this.world().t;
+    S.at = S.W.t;
     S.u.roll = S.u.lean = 0;
     // at home already, taken back by its owner, or left with somebody who shut the driver or the owner out: nothing to wait for
     const near = Math.hypot(S.u.x - S.home.x, S.u.z - S.home.z) < 1 && S.u.lv === S.home.lv;
@@ -266,15 +264,14 @@ class Ride {
   }
   // it is over the land of somebody who shut out the driver or the owner of the thing
   unwelcome(S) {
-    const W = this.world(),
+    const W = S.W,
       r = W.regAt(S.u.x, S.u.z),
       host = r && r.owner;
     return !!host && host !== S.u.p && (W.closed(host, S.u.p) || (!!S.pid && W.closed(host, S.pid)));
   }
   // to its own place, with all that it was before
   back(S) {
-    const W = this.world(),
-      u = S.u;
+    const { W, u } = S;
     this.seats.delete(u.id);
     u.T = S.T;
     delete u.drv;
@@ -294,7 +291,7 @@ class Ride {
   }
   // may the driver stay in it?
   watch(S) {
-    const t = this.world().t,
+    const t = S.W.t,
       no = this.barred(S.pid, S.u);
     if (S.u.out) return this.out(S, 'broken');
     if (t - S.at > LOST) return this.left(S.u.id);
@@ -303,15 +300,15 @@ class Ride {
     else if (!S.over) S.over = t;
     else if (t - S.over > PASS) this.out(S, 'land');
   }
-  // now and then: who is gone gets out, what nobody uses goes home, what is no more is forgotten
+  // now and then: who is gone gets out, what nobody uses goes home, what is no more is forgotten, and so is a place that fell asleep
   step() {
-    const W = this.world();
-    for (const [id, l] of this.sent) if (W.t - l[1] > 60) this.sent.delete(id);
-    for (const [id, l] of this.heirs) if (W.t - l[2] > 60) this.heirs.delete(id);
+    const t = this.world('').t;
+    for (const [id, l] of this.sent) if (t - l[1] > 60) this.sent.delete(id);
+    for (const [id, l] of this.heirs) if (t - l[2] > 60) this.heirs.delete(id);
     for (const S of [...this.seats.values()]) {
-      if (W.units.get(S.u.id) !== S.u) this.seats.delete(S.u.id);
+      if (this.world(S.W.id) !== S.W || S.W.units.get(S.u.id) !== S.u) this.seats.delete(S.u.id);
       else if (S.by) this.watch(S);
-      else if (!S.u.out && W.t - S.at > HOME) this.back(S);
+      else if (!S.u.out && S.W.t - S.at > HOME) this.back(S);
     }
   }
 }

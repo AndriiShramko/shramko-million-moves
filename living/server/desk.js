@@ -36,7 +36,7 @@ class Desk {
     const p = this.W().players.get(pid);
     if (!p) return;
     if ((o.what === 'checked' || o.what === 'solved') && this.tower(o.id, pid)) o = Object.assign({}, o, { tower: 1 });
-    this.W().inbox(p, 'problem', Object.assign({}, o, { e: e ? e.n : undefined }));
+    this.W().folk.inbox(p, 'problem', Object.assign({}, o, { e: e ? e.n : undefined }));
     this.mark(p);
   }
   // what this player found somewhere, and others have looked at it: it is good and open to everybody. For the sign in their world (works.js, plaque)

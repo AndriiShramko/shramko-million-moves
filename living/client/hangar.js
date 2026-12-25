@@ -316,6 +316,7 @@ function draw() {
   hw.id = 'fl-how';
   box.append(sg, hw, btn(S.fsAll, all, 'fs-all'), el('p', 'dim', S.fsAllP));
   const inv = el('div', 'fl-inv');
+  inv.hidden = !!app.inner; // the link leads to a place on the common land
   inv.append(H(S.flInvite), el('p', '', S.flInviteP));
   const cb = btn(S.flLink, async () => {
     if (!seat.group)

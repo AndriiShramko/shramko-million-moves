@@ -278,7 +278,7 @@ class Fame {
     }
     if (type === 'pay') {
       const to = this.W.who(e.to),
-        u = this.W.units.get(p.hero);
+        u = this.W.body(p);
       if (!to || to.npc || to === p || e.by === 'the rules of this world' || !u || u.land !== to.id) return;
       const f = this.facts(to),
         P = (f.paid = f.paid || {}),
