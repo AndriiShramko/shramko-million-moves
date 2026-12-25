@@ -63,7 +63,11 @@ async function pure(test) {
   });
   await test('issues: it only shows what it would do when asked so, and works without a single package installed', async () => {
     const h = hub({ game: { jobs: {} } }), log = []; const r = await run(env({ DRY: '1' }), Object.assign({ jobs: jobs([FAULT('one')]), log: (s) => log.push(s) }, h)); assert.strictEqual(r.code, 0); assert.strictEqual(h.writes().length, 0); assert(log.join('\n').includes('known/one'));
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-robot-')); try { const to = path.join(dir, 'living', 'server'); fs.mkdirSync(path.join(to, 'facts'), { recursive: true }); for (const f of fs.readdirSync(HERE).filter((n) => /\.(js|json)$/.test(n))) fs.copyFileSync(path.join(HERE, f), path.join(to, f)); for (const f of fs.readdirSync(path.join(HERE, 'facts'))) fs.copyFileSync(path.join(HERE, 'facts', f), path.join(to, 'facts', f)); fs.cpSync(path.join(HERE, '..', 'client', 'lang'), path.join(dir, 'living', 'client', 'lang'), { recursive: true });
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-robot-')), living = path.join(HERE, '..');
+    const own = (f) => !/node_modules|[\\/](data|test)([\\/]|$)/.test(path.relative(living, f)); /* the two folders of the game as they lie in the repository */
+    try {
+      const to = path.join(dir, 'living', 'server');
+      for (const d of ['server', 'client']) fs.cpSync(path.join(living, d), path.join(dir, 'living', d), { recursive: true, filter: own });
       const p = spawnSync(process.execPath, [path.join(to, 'issues.js'), '--list'], { encoding: 'utf8', env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot } }); assert.strictEqual(p.status, 0, p.stderr.slice(0, 400)); assert(p.stdout.includes('known/two-equal-news') && p.stdout.includes('task/cellar') && p.stdout.includes('job/find-a-problem')); } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   });
   await test('issues: the workflow can write issues and nothing else, runs on main only, and nobody from outside starts it', () => {
