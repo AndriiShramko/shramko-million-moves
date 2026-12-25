@@ -60,7 +60,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | flying | `client/fly.js`; walls and the ground under a drone `client/solid.js` (also used by the server), slowing down before a wall `client/brake.js`; on the server `fly.js` (times of laps, coins caught in the air, others in the air), `track.js` (gates). These coins are points of the pilots, not money of the purse, and a finished lap pays nothing. The sentences: `flBtn`, `flHead` and the like in `client/lang/en.json`. More: [flying.md](flying.md), and before anything new is built, the cockpit paper of the flight | `docs/mechanics.md`, `test/fly.js` |
 | radios, sticks, keys | `client/radio.js`, a DJI controller with a screen `client/radio-dji.js`, the sticks as a mouse for a window `client/sticks-menu.js`, the way in for goggles `client/goggles.js` | `docs/flying.md` |
 | a setting of a pilot | what there is and its limits `client/pilot.js`, the window `client/settings.js`, where it is kept `client/kept.js` and `pilots.js` | `test/pilots.js` |
-| racing | the road and one step of a car `client/ribbon.js`, the common track `client/karting.js`, how it looks `client/arena.js`; the driver's side `client/race.js`; the judge `race.js:tick`, `race.js:drive`, `race.js:lap`. More: [racing.md](racing.md) | the page and the judge run the same files; `test/race.js` |
+| racing | the road and one step of a car `client/ribbon.js`, the common track `client/karting.js`, how it looks `client/arena.js`; the driver's side `client/race.js` with its parts `race-*.js`; the judge `race.js:tick`, `race.js:drive`, `race.js:lap`. More: [racing.md](racing.md) | the page and the judge run the same files; `test/race.js` |
 | a race that a player makes (`race` in a move) | `event.js:read` fits it into limits, `client/course.js:build` makes the road of it, `client/stage.js` draws it, `client/starts.js` says when it begins; ready ones in `patterns/` | `rules.md`, `test/event.js` |
 | a new vehicle | `client/rides.js` (numbers and limits) | `docs/racing.md` |
 | animals, cars, things in the sky | one small file for each kind in `life/`, checked by `check-life.js`; where each one is `client/ways.js`, how it looks `client/life.js`, what somebody does to it `beings.js:act` | [add-an-animal.md](add-an-animal.md), `test/creatures.js` |
@@ -173,9 +173,15 @@ Modules of the browser, sent as they are, without a build. A file says with `imp
 | `client/sticks-menu.js`, `client/goggles.js` | `MMSticksMenu`, `MMGoggles` | the sticks as a mouse; the way in for a pilot with goggles on |
 | `client/horizon.js` | `MMHorizon` | how far one sees from high up |
 | `client/fly.js` | `MMFly` | a flight; loads `client/gsfpv.js` (the simulator, built by `living/tools/gsfpv/build.mjs`, never edited by hand) |
-| `client/arena.js` | `MMArena` | how the Crater Ring looks |
+| `client/arena.js` | `MMArena` | how the Crater Ring looks: puts its parts together, `client/arena-state.js` is what they share |
+| `client/arena-road.js`, `client/arena-land.js`, `client/arena-things.js`, `client/arena-coins.js` | `lay`, `crater`, `things`, `shine1` | the road with tunnel and bridges; crater, water and meadow; tower, flags, trees, gates; the coins |
+| `client/karts.js`, `client/mesh.js` | `kart`, `heap` | the cars out of boxes; triangles with a colour, for everything of the races |
 | `client/rides.js`, `client/course.js`, `client/starts.js` | the numbers, `build`, `next` | vehicles as numbers (only the server reads them), a road out of points, when a race begins; the server uses the same files |
-| `client/stage.js`, `client/race.js` | `MMStage`, `MMRace` | how a race of a player looks; driving, windows, instruments |
+| `client/stage.js`, `client/race.js` | `MMStage`, `MMRace` | how a race of a player looks; driving: puts the parts below together and draws one picture after the other |
+| `client/race-state.js`, `client/race-places.js`, `client/race-seat.js` | `race`, `enter`, `take` | what the parts share; the Crater and the courses of players; sitting down, pause, getting out |
+| `client/race-hands.js`, `client/race-drive.js`, `client/race-net.js` | `wish`, `drive`, `send` | keys, gamepad, radio, thumbs; the own car step by step; the talk with the judge |
+| `client/race-others.js`, `client/race-view.js`, `client/race-sound.js` | `others`, `camera`, `hum` | the other drivers; camera, ghost, how much a slow computer draws; the engine |
+| `client/race-hud.js`, `client/race-windows.js`, `client/race-start.js` | `hud`, `end`, `sit` | instruments and map; pause and end; the button over a start |
 | `client/ways.js` | `make` | where the animals and cars are at a moment; the server uses the same file |
 | `client/life.js` | `MMLife` | draws them, and what a tap on one does |
 | `client/npc.js` | `MMNpc` | the sentences of the characters of the game in the language of the page |

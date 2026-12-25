@@ -60,7 +60,7 @@ Order: what most people touch comes first. Sizes are of today, in KB.
 | 8 | | `world/build.js` | `make`, `trim`, `lay`, `place`, `hide`, `dig` |
 | 9 | | `world/minds.js`, `world/orders.js` | `ask`, `think`, `once`, `will`, `tell`; `act`, `labour`, `orders` |
 | 10 | `client/app.js` 70 | `ground.js`, `show.js`, `frame.js` | `paint`, `raise`, `stills`, `flowers`, `rings`; `happen`; the parts of `frame` |
-| 11 | `client/fly.js` 58, `race.js` 54, `entry.js` 42, `quiet.js` 37 | two or three each; `fly.js` along the lines of the cockpit, by the line of the flight | the wizard of the radio, the race, the hits; the door, the pages of the key, giving; the list of what a card says |
+| 11, `race.js` and `arena.js` done | `client/fly.js` 58, `race.js` 54, `arena.js` 34, `entry.js` 42, `quiet.js` 37 | two or three each; `fly.js` along the lines of the cockpit, by the line of the flight | the wizard of the radio, the race, the hits; the door, the pages of the key, giving; the list of what a card says |
 | 12, done | all of `client/` | modules of the browser | `import` instead of `window` and the order in `index.html`; the server and the tests load the same files with `require` |
 | 13 | `problems.js` 81 | `problems/` | the class, reading what a person writes, the page of a card |
 | 14 | `access.js` 37 | `access/` | one function of 30 KB: codes, guests, the shut door |

@@ -11,7 +11,7 @@ Cars, boats, space ships and submarines are driven on the page of the world, wit
 | `living/client/rides.js` | The kinds of vehicles, the numbers an AI may change and how far, their looks |
 | `living/client/course.js` | Builds the road of a race out of the points of a player: bends, floors, coins, time of a round |
 | `living/client/stage.js` | Draws the races of players |
-| `living/client/race.js` | The driver's side: keys, radio, camera, windows |
+| `living/client/race.js` | The driver's side, put together out of `race-*.js`: hands, driving, the others, the talk with the judge, camera, instruments, windows |
 | `living/server/event.js` | Reads the word `race`: limits, what waits as a draft and why, when it starts, who may come |
 | `living/server/race.js` | The judge of all races |
 | `living/client/starts.js` | When the common start is: every day or week at an hour of the clocks where its maker lives, every so many minutes, or once. The page and the judge read the same file |
