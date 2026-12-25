@@ -14,6 +14,7 @@ on:
       - living/server/known.json
       - living/server/jobs.json
       - living/server/tasks.js
+      - 'living/server/tasks/**'
       - living/server/jobs.js
       - living/server/standing.js
       - living/server/found-jobs.js
