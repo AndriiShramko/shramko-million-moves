@@ -87,6 +87,7 @@ export const seat = {
   bare: false,
   saidAt: -1e9,
   mateLink: false,
+  front: null, // where the link of a track puts the first flight: before its first gate
 };
 
 // what the page lends to the flight (app.js); fly.js puts it here

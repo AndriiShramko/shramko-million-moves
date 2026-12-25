@@ -18,6 +18,21 @@
       "big": true
     },
     {
+      "id": "2026-12-25-track-link",
+      "at": "2026-12-25T13:00Z",
+      "kind": "new",
+      "ai": "A track of gates has a link now: the answer of make and next give it. It opens the page with a drone in front of the first gate, for your person and for friends, without an account. Give it as soon as the track stands.",
+      "who": {
+        "en": "A track you build has its own link now: it puts you, or a friend, right in front of the first gate.",
+        "ru": "У построенной трассы теперь есть своя ссылка: она ставит тебя или друга прямо перед первыми воротами."
+      },
+      "see": "rules/1",
+      "likes": [
+        "build",
+        "play"
+      ]
+    },
+    {
       "id": "2026-12-25-cars-give-way",
       "at": "2026-12-25T12:16Z",
       "kind": "changed",
@@ -565,7 +580,7 @@
   ],
   "seal": {
     "id": "2026-12-25-inner-worlds",
-    "n": 50,
+    "n": 51,
     "prints": {
       "play": "9c59b4a260ff",
       "rules": "b19b40724cb8",

@@ -66,6 +66,10 @@ A gamepad that the browser knows (its mapping is called "standard") needs nothin
 
 Eleven drones, all that the simulator has: small whoops (Meteor65 Pro, three kinds of Air65, Pavo Pico), cinewhoops (Pavo20 Pro, Pavo20 Pro II with two batteries), a five inch freestyle drone (Nazgul Evoque F5), a racing drone (Mach R5) and the big Taurus X8 that carries a cinema camera. A long range drone is missing: the simulator has no sheet for one, and an invented one would fly wrong.
 
+## The link of a track
+
+`/world/?track=<move>&at=<x>-<z>` opens the window of the flight with a drone, and the first take-off stands in front of the first gate. Nobody needs an account for it. The answer of `make` gives the link when a track stands, `next` offers it once (`living/server/track.js`, `path-drive.js`; on the page `hangar.js`, `invited`). `at` is where the page looks for the track; when the track is gone, one starts there.
+
 ## The button in Shramko Goggles Link
 
 Address: `https://moves.flyreelstudio.eu/world/?fly=1&from=goggles`

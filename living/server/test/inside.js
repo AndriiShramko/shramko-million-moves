@@ -405,6 +405,12 @@ async function server(test) {
     await done(ANNA, 'do', { say: 'nobody hears this' }).catch(() => 0);
     assert(!/nobody hears this/.test((await seen(boris, ...mid)).text + (await W(BORIS, 'look?all=1')).t));
   });
+  await test('inside: a track in there gets no link, because a link leads to the common land', async () => {
+    const t = await done(ANNA, 'make', RING);
+    assert(/\nTRACK: "Ring" stands, 4 gates/.test(t) && /no link leads to it/.test(t), t);
+    assert(!/[?]track=/.test(t + (await W(ANNA, 'next')).t), 'a link to the common land is given for it');
+    await done(ANNA, 'remove/' + /\b(m\d+)\b/.exec(t)[1]);
+  });
   await test('inside: the owner flies there from the same cockpit, and is seen by nobody outside', async () => {
     const id = (await anna.ask('/api/world/me')).j.id;
     assert.equal((await anna.ask('/api/world/fly', { go: 1 })).j.error, 'place');

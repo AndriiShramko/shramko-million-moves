@@ -190,7 +190,7 @@
     "client/life.js": 901,
     "server/acts.js": 1012,
     "server/beings.js": 874,
-    "server/path.js": 1214,
+    "server/path.js": 1210,
     "server/test/after.js": 1814,
     "server/test/jobs.js": 1740,
     "server/test/prizes.js": 2328,

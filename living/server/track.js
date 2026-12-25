@@ -132,4 +132,7 @@ function read(t, home, text, local, soil) {
 }
 const HOW =
   'track: { name, gates: [[x, height, z, turn, size], ...], line }, 2 to 30 gates; turn = the way one flies through in degrees, 0 is north, 90 to the right; size = width and height of the opening, 1.5 to 8, usual 3; line: true = from the start to a finish';
-module.exports = { read, frame, GATES, HOW };
+// the link that puts a drone in front of the first gate; at: where the page looks for the track
+const link = (base, m) =>
+  `${base}/world/?track=${m.id}&at=${Math.max(0, Math.round(m.track.gates[0].x))}-${Math.max(0, Math.round(m.track.gates[0].z))}`;
+module.exports = { read, frame, link, GATES, HOW };

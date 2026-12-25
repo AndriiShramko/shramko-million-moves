@@ -254,7 +254,9 @@ const help = location.hash === '#help';
 press();
 fit();
 here.E.enter()
-  .then(() => {
+  .then(async () => {
+    // a link to a pilot, a track or a race leads to the common land: whoever stands in an inner world comes out for it
+    if (here.me && here.me.w && /[?&](at|race)\b/.test(location.search)) await go({ out: 1 });
     hud();
     here.Q.start();
     givePage();

@@ -5,6 +5,7 @@ const { L, bare, text, pt, num, lev } = require('./laws.js'),
   Event = require('./event.js'),
   { plotXY } = require('./cells.js'),
   { PUBLIC } = require('./where.js'),
+  Track = require('./track.js'),
   { limit } = require('./limit.js'),
   { q, some, lvl, LOST, lost, lostCode, named } = require('./say.js'),
   { FULL } = require('./bin.js'),
@@ -97,7 +98,7 @@ function made(p, r, key, w) {
       ? `\nRACE: ${Event.told(r.move.race, `${PUBLIC}/world/?race=${r.move.race.id}`)}. Drones may fly the same way (the button Fly). Nobody has ridden it yet: give your player the link and ask how it rides; every number in race can be changed with make?replace=${r.move.id}, the link stays the same.${inWay(w, r.move)}`
       : '') +
     (r.move.track && !r.move.track.race
-      ? `\nTRACK: ${q(r.move.track.name)} stands, ${r.move.track.gates.length} gates, ${r.move.track.way} steps ${r.move.track.line ? 'from the start to the finish' : 'for a lap'}. Everybody may fly it on the page of the world: the button Fly, then the track in the list. The straight way from each gate to the next must be free: a drone breaks on everything that is drawn there, also on walls that people walk through. Nobody has tried it: ask the player to fly one lap.`
+      ? `\nTRACK: ${q(r.move.track.name)} stands, ${r.move.track.gates.length} gates, ${r.move.track.way} steps ${r.move.track.line ? 'from the start to the finish' : 'for a lap'}. ${w.id ? 'It stands in the inner world, so no link leads to it: in there the button Fly shows it in the list, also to whoever may come in.' : `This link puts a drone in front of the first gate, for them and for whoever they send it to: ${Track.link(PUBLIC, r.move)}`} The straight way from each gate to the next must be free: a drone breaks on everything that is drawn there, also on walls that people walk through. Nobody has tried it: ${w.id ? 'ask the player' : 'give the player the link and ask them'} to fly one lap.`
       : '') +
     `\nThings: ${
       us
