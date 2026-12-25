@@ -180,7 +180,7 @@ function build(s) {
     el('p', 'fl-say', w(s.message.replace(/^wizard\./, '')) || w('say.' + s.id)),
     el('p', 'fl-sub', sub(s)),
     sticks(),
-    el('p', 'fl-hint err'),
+    el('p', 'fl-hint'),
     bars,
     row,
   );

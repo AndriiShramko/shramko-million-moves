@@ -81,6 +81,9 @@ function keys(sim, space, par, at) {
     low,
     wallAt: 0,
     roofAt: 0,
+    get hill() {
+      return !!wall && wall.hill;
+    },
     reset() {
       easy.reset();
       arm.reset();
@@ -238,6 +241,14 @@ function make(o, place) {
     },
     get roofAt() {
       return wish.roofAt;
+    },
+    // what it stands before is no wall but the ground that rises
+    get hill() {
+      return wish.hill;
+    },
+    // put into the air, it stands there with its motors on until the throttle lifts it
+    get waits() {
+      return sim.armed && s[G.S.platOn] > 0 && Math.hypot(s[3], s[4], s[5]) < 0.2;
     },
     get eye() {
       return look();

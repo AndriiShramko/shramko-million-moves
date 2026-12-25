@@ -50,7 +50,7 @@ A plain object of the page. Every answer is there at once, without waiting for t
 | `acts` | the names of its two free actions (`a` and `b` below), or none |
 
 **Hands** are numbers from -1 to 1 and nothing else: `{ forward, strafe, turn, lift, slide, a, b }`, the same from keys, thumbs, gamepad and radio. `slide` is the hand brake, 0 to 1; `a` and `b` belong to the vehicle, or to the program of a thing that a player made. No name or number of a device, only for the person who sits in it.
-Only a drone flown with a radio gets something else, the raw channels (`{ raw }`: roll, pitch, throttle, yaw, arm, mode), because rates and modes are its work. What is a drone the cockpit sees by `sim`, the simulator inside it; `par`, `easy`, `arm`, `low`, `wallAt` and `roofAt` are for the checks from outside and for the advice to a drone (`client/tips.js`), no other vehicle has them.
+Only a drone flown with a radio gets something else, the raw channels (`{ raw }`: roll, pitch, throttle, yaw, arm, mode), because rates and modes are its work. What is a drone the cockpit sees by `sim`, the simulator inside it; `par`, `easy`, `arm`, `low`, `wallAt`, `roofAt`, `hill` and `waits` are for the checks from outside and for the advice to a drone (`client/tips.js`), no other vehicle has them.
 
 How a radio drives what is no drone. A car answers in the open as on the race track, so both read the sticks with one function (`sticks` in `client/ribbon.js`):
 

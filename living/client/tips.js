@@ -1,7 +1,7 @@
 // The one line of advice in a flight or a drive: what to press now. What holds for everybody comes from the cockpit, what only a drone knows
 // (its motors wait for a switch, it stops before a wall and rises over it) stands in the functions for a drone.
 import * as MMBrake from './brake.js';
-import { crashAt, hitAt, paused, st, startAt } from './cockpit.js';
+import { crashAt, height, hitAt, paused, st, startAt } from './cockpit.js';
 import { P, R } from './engine.js';
 import { locked, refused } from './hands.js';
 import { cfg } from './instruments.js';
@@ -11,6 +11,7 @@ import { pos, seat, set } from './seat.js';
 import { WORDS as S } from './words.js';
 
 let said = '',
+  idle = 0, // since when a drone with a radio waits in the air
   sky = null; // what the light of the place was, and when it changed in this flight
 
 const kn = (a) => (P ? P.keyName(P.key(a)) : ''),
@@ -49,7 +50,7 @@ function barred(now, ride) {
     (held && MMBrake.above(seat.place.solid, pos, ride.par.boundRadius) < 14)
   )
     word = S.say('flRoof' + by, { key: kn('back') });
-  else if (held) word = S.say('flWall' + by, { key: kn('up') });
+  else if (held) word = S.say((ride.hill ? 'flSlope' : 'flWall') + by, { key: kn('up') });
   if (word) {
     said = word;
     seat.saidAt = now;
@@ -59,11 +60,22 @@ function barred(now, ride) {
   return now - seat.saidAt < 4000 ? said : ''; // it stays a little: one lets go of the key to read it
 }
 
+// after a start and after a crash a drone with a radio stands in the air until the throttle lifts it: nobody sees why it does not move. How much
+// throttle that takes is another thing where the gravity is another one
+const WEAK = 5,
+  STRONG = 14; // m/s2
+function held(now, ride) {
+  idle = ride.waits ? idle || now : 0;
+  if (!idle || now - idle < 700) return '';
+  const g = ride.par.gravity;
+  return g < WEAK ? S.flWaitsWeak : g > STRONG ? S.flWaitsStrong : S.flWaits;
+}
+
 // and that the way over the houses begins with going up
 function rise(now) {
   const by = finger();
   if (crashAt || now - hitAt < 7000) return S.say('flHit' + by, { key: kn('up') });
-  if (!seat.risen && now - startAt < 25000) return S.say('flRise' + by, { key: kn('up') });
+  if (!seat.risen && height() < 3 && now - startAt < 25000) return S.say('flRise' + by, { key: kn('up') });
   return '';
 }
 
@@ -121,7 +133,12 @@ function tip(now) {
     dark = dusk(now);
   if (first || !cfg.tips) return first;
   const keyed = ride.sim && set.by !== 'radio',
-    word = (keyed && barred(now, ride)) || missed(now) || dark || (keyed && rise(now));
+    word =
+      (set.by === 'radio' && ride.sim && held(now, ride)) ||
+      (keyed && barred(now, ride)) ||
+      missed(now) ||
+      dark ||
+      (keyed && rise(now));
   if (word) return word;
   const since = now - ((ride.sim && seat.risen) || startAt);
   if (ride.aim && set.by === 'keys' && !locked && since < 15000) return refused ? S.flMouseHeld : S.flMouse;

@@ -293,6 +293,15 @@ async function pure(test) {
     assert.equal(home.par.gravity, 9.81);
     assert.equal(X.par.gravity, 1.62);
     assert(X.par.rho < 0.01 && home.par.rho > 1.2);
+    // a radio: put into the air it waits there with its motors on, until the throttle lifts it
+    const sticks = (t) => ({ raw: [0, 0, t, 0, 1, 0, 0, 0] });
+    X.put(0, 48, 0, 0);
+    drive(X, 0.5, sticks(-1));
+    X.put(0, 48, 0, 0);
+    drive(X, 2, sticks(-1));
+    assert(X.waits && X.on && Math.abs(X.at.y - 48) < 0.1, 'it waits: ' + X.at.y);
+    drive(X, 1, sticks(0));
+    assert(!X.waits && X.at.y > 48.2, 'and rises: ' + X.at.y);
     assert.notEqual(mark(moon), mark(plateau({})));
     X.put(0, 41.3, 0, 0);
     drive(X, 3, UP);
@@ -353,6 +362,18 @@ async function pure(test) {
     assert(X.wallAt);
     drive(X, 0.2, { ...REST, forward: -1 });
     assert(!X.wallAt, 'it goes back and still reads that something is in the way');
+    // a wall is no hill, and a hill is no wall: the picture shows no wall there
+    start();
+    drive(X, 6, FORWARD);
+    assert(X.wallAt && !X.hill);
+    const steep = plateau({});
+    steep.solid = new M.Space();
+    steep.solid.ground = steep.ground = (x, z) => 40 + Math.max(0, -z) * 0.7;
+    const Y = make(steep);
+    Y.put(0, 42, 20, 0);
+    let slope = false;
+    drive(Y, 8, FORWARD, () => (slope = slope || (!!Y.wallAt && Y.hill)));
+    assert(slope && Y.state === 'ok', 'it stops before a steep hill and says that it is one');
   });
   await test('cockpit: the pilot hears that it gets dark, how much lower a coin hangs, and where the next track is', () => {
     const box = vm.createContext({ console, performance: { now: () => 0 } }),
@@ -360,7 +381,9 @@ async function pure(test) {
       S = { say: (k) => k, flKeysHelp: '', flEvening: 'evening', flMorning: 'morning' },
       place = { id: '', light: 'day' },
       seat = { place, ride: { kind: 'ground', eye: {} }, saidAt: -1e9, risen: 1, sum: [0, 0, 0] },
-      pos = [0, 0, 0];
+      pos = [0, 0, 0],
+      set = { by: 'keys' };
+    let high = 1;
     const { tip } = inside('tips.js', box, {
       MMBrake: Brake,
       crashAt: 0,
@@ -368,8 +391,9 @@ async function pure(test) {
       paused: false,
       st: 'fly',
       startAt: 0,
+      height: () => high,
       P: { keyName: (k) => k, key: (k) => k },
-      R: null,
+      R: { dev: {} },
       locked: true,
       refused: false,
       missed: () => '',
@@ -379,15 +403,31 @@ async function pure(test) {
       nearest: () => null,
       pos,
       seat,
-      set: { by: 'keys' },
+      set,
       S,
     });
     assert.equal(tip(20000), '');
     seat.ride = { kind: 'air', eye: {}, sim: {}, wallAt: 0, at: { v: [0, 0, 0] } };
     seat.risen = 0;
     assert.equal(tip(21000), 'flRise', 'a drone on the ground has to go up first');
+    high = 5;
+    assert.equal(tip(21100), '', 'who is up there already does not read it any more');
+    high = 1;
+    // with a radio it stands in the air after a start and after a crash until the throttle lifts it
+    set.by = 'radio';
+    Object.assign(S, { flWaits: 'waits', flWaitsWeak: 'weak', flWaitsStrong: 'strong' });
+    Object.assign(seat.ride, { waits: true, par: { gravity: 9.81 } });
+    assert.equal(tip(21200), '');
+    assert.equal(tip(22000), 'waits');
+    seat.ride.par.gravity = 1.62;
+    assert.equal(tip(22100), 'weak');
+    seat.ride.par.gravity = 20;
+    assert.equal(tip(22200), 'strong');
+    seat.ride.waits = false;
+    assert.equal(tip(22300), '', 'and as soon as it moves it is said no more');
+    set.by = 'keys';
     place.light = 'night';
-    assert.equal(tip(22000), 'evening', 'but what happens now is said now');
+    assert.equal(tip(22400), 'evening', 'but what happens now is said now');
     place.light = 'day';
     assert.equal(tip(23000), 'morning');
     seat.ride = { kind: 'ground', eye: {} };
