@@ -101,8 +101,8 @@ function weighed(world, J) {
   if (!T.length && !made.builds.length && !R && !made.race && !made.track && !laid.town && !far.elsewhere)
     return data.track
       ? 'The track needs at least two gates. ' + HOW
-      : laid.notes[0] ||
-          far.notes[0] ||
+      : far.notes[0] ||
+          laid.notes[0] ||
           'The move has nothing in it. Add things: { kind: { name, look, ... } }, build: [ ... ], track: { ... }, race: { ... } or rules: { ... }.';
   const sign =
     R && !p.npc && !(world.folk.owner && world.folk.owner(p)) && official(R.name || data.name)

@@ -302,7 +302,7 @@ async function page(test) {
     p.learn(p.CITY);
     assert(p.id('beyond-card') && !p.id('beyond') && !p.posts.length, 'it opens without a question');
     assert(!p.id('beyond-in').hidden);
-    await p.press('bdGo');
+    await p.press('bwGo');
     const box = p.id('beyond'),
       f = box.children[1];
     assert.equal(box.children[0].className, 'bar');
@@ -322,7 +322,7 @@ async function page(test) {
     assert(p.away(), 'the first page closes the frame');
     f.hear.load();
     assert(!p.away() && !p.id('beyond'), 'a second page stays in the frame');
-    assert(p.text(p.id('beyond-card')).includes('bd_again'));
+    assert(p.text(p.id('beyond-card')).includes('bw_again'));
     assert.deepEqual(p.posts.at(-1), ['seat', { tab: 'T', bye: 1 }]);
     assert.equal(p.heard.size, 1, 'the page still listens to a frame that is gone'); // pagehide stays
     // the second time without a card, but for a much bigger one there is a question again
@@ -330,7 +330,7 @@ async function page(test) {
     p.learn(p.CITY);
     await p.settled();
     assert(p.away(), 'it asks again though this browser has said yes');
-    await p.press('bdBack');
+    await p.press('bwBack');
     assert(!p.away() && !p.id('beyond'));
     p.learn({ ...p.CITY, sig: 'm2.1', mb: 5000 });
     assert(!p.away() && p.id('beyond-card'));
@@ -338,9 +338,9 @@ async function page(test) {
   await test('beyond: a stranger reads a sentence, a changed address closes the frame and is asked about, a dead line throws nobody out', async () => {
     const p = madeUp();
     p.learn({ sig: 'm1.1', name: 'X', host: 'a.com', shut: true });
-    assert(p.text(p.id('beyond-card')).includes('bdShut') && !p.text(p.id('beyond-card')).includes('bdGo'));
+    assert(p.text(p.id('beyond-card')).includes('bwShut') && !p.text(p.id('beyond-card')).includes('bwGo'));
     p.learn(p.CITY);
-    await p.press('bdGo');
+    await p.press('bwGo');
     p.answer = () => Promise.reject(new Error('no line'));
     await p.beat();
     assert(p.away(), 'a lost line closes the world');
@@ -350,7 +350,7 @@ async function page(test) {
     p.answer = null;
     p.learn({ ...p.CITY, sig: 'm1.2', url: URL1 + 'other' });
     await p.settled();
-    assert(!p.away() && p.text(p.id('beyond-card')).includes('bd_changed'), 'another page opens by itself');
+    assert(!p.away() && p.text(p.id('beyond-card')).includes('bw_changed'), 'another page opens by itself');
     p.learn(null);
     assert(p.id('beyond-in').hidden && !p.id('beyond-card'));
   });
@@ -515,7 +515,7 @@ async function whole(O) {
     ['shut', 'shut'],
   );
   // whoever may build there can still not put a page of their own before the visitors
-  await done(ANNA, 'make', "({ name: 'Laws', rules: { may: { build: 'all' } } })");
+  await done(ANNA, 'make', "({ name: 'Laws', rules: { let: { build: 'all' } } })");
   assert.match((await O.word(BORIS, 'make', code(CITY))).t, /^NOT DONE.*only the owner/);
 
   // a seat and the pass

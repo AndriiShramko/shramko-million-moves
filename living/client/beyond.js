@@ -63,20 +63,20 @@ function card(why) {
     row = el('div', 'row');
   h.id = 'beyond-h';
   c.append(h);
-  if (why) c.append(el('p', 'why', S['bd_' + why] || S.lost));
-  if (o.shut) c.append(el('p', '', S.say('bdShut', { host: o.host })));
+  if (why) c.append(el('p', 'why', S['bw_' + why] || S.lost));
+  if (o.shut) c.append(el('p', '', S.say('bwShut', { host: o.host })));
   else {
-    c.append(el('p', '', S.say('bdRuns', { host: o.host })));
+    c.append(el('p', '', S.say('bwRuns', { host: o.host })));
     const l = el('ul');
     l.append(
-      el('li', '', o.kind === 'stream' ? S.bdStream : o.mb ? S.say('bdMb', { n: o.mb }) : S.bdMbNone),
-      el('li', '', S.bdSees),
-      el('li', '', S.bdKey),
+      el('li', '', o.kind === 'stream' ? S.bwStream : o.mb ? S.say('bwMb', { n: o.mb }) : S.bwMbNone),
+      el('li', '', S.bwSees),
+      el('li', '', S.bwKey),
     );
     c.append(l);
-    row.append(press(S.bdGo, () => enter(o), 'big hot'));
+    row.append(press(S.bwGo, () => enter(o), 'big hot'));
   }
-  row.append(press(o.shut ? S.bdFine : S.bdNot, hide, 'big'));
+  row.append(press(o.shut ? S.bwFine : S.bwNot, hide, 'big'));
   c.append(row);
   document.body.append(c);
 }
@@ -86,12 +86,12 @@ function bar(o) {
   const b = el('div', 'bar'),
     p = here.place,
     who = here.me && p.id === here.me.id ? S.iwOwn : S.say('iwOf', { who: p.name }),
-    full = document.documentElement.requestFullscreen && press(S.bdFull, whole);
+    full = document.documentElement.requestFullscreen && press(S.bwFull, whole);
   b.append(
-    press(S.bdBack, () => leave(), 'hot'),
+    press(S.bwBack, () => leave(), 'hot'),
     el('b', '', who),
     el('span', 'host', o.host),
-    el('span', 'not', S.bdNotOurs),
+    el('span', 'not', S.bwNotOurs),
     el('span', 'load'),
     ...(full ? [full] : []),
     press(S.report, (e) => report(e.currentTarget, 'elsewhere'), 'link'),
@@ -132,7 +132,7 @@ async function enter(o) {
     ({ tab } = await post('seat', { sig: o.sig }));
   } catch (e) {
     moved = e.message === 'changed';
-    if (at === o) card(S['bd_' + e.message] ? e.message : 'lost');
+    if (at === o) card(S['bw_' + e.message] ? e.message : 'lost');
     return;
   } finally {
     asking = false;
@@ -160,7 +160,7 @@ function show(o, tab) {
     origin: o.origin,
     lang: S.tongue,
     pass: () => post('pass', { sig: o.sig, tab }),
-    progress: (n) => (load.textContent = n < 1 ? S.say('bdLoad', { p: Math.floor(n * 100) }) : ''),
+    progress: (n) => (load.textContent = n < 1 ? S.say('bwLoad', { p: Math.floor(n * 100) }) : ''),
     leave: () => leave(),
   });
   me.beat = setInterval(() => stay(me, o), BEAT);
@@ -191,7 +191,7 @@ function leave(why) {
   if (me.whole && document.fullscreenElement) document.exitFullscreen().catch(() => {});
   free(me.tab);
   if (why && at) card(why);
-  else if (why) toast(S['bd_' + why] || S.lost, 6000);
+  else if (why) toast(S['bw_' + why] || S.lost, 6000);
 }
 addEventListener('pagehide', () => {
   if (open) navigator.sendBeacon(API + 'seat', JSON.stringify({ tab: open.tab, bye: 1 }));
@@ -207,7 +207,7 @@ function learn(o) {
   hide();
   const b = $('beyond-in');
   b.hidden = !o;
-  if (o) b.textContent = S.say('bdIn', { what: o.name });
+  if (o) b.textContent = S.say('bwIn', { what: o.name });
   if (was) leave(o ? 'changed' : '');
   else if (o && moved) card('changed');
   // whoever flies or races is not interrupted: the button waits for them
