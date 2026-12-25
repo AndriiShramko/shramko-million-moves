@@ -121,6 +121,7 @@ try {
   // 12. leaving for good
   await G.press('Уходишь'); await G.shot('22-leave-ru'); await G.press('Отключить'); await sleep(1500); ok(await G.until(() => window.__mm && window.__mm.me && window.__mm.me.guest, 'left'), 'who leaves for good is a guest'); await G.clean('after leaving');
   const H = await person({ phone: true, lang: 'ru' }); await H.go('/world/#have'); ok(/У меня уже есть мир/.test(await H.text('#panel')), 'the small link of the start page opens the ways back'); await H.shot('23-have-phone-ru');
+  await H.go('/world/?lang=ru#ai'); ok(/У тебя здесь уже есть мир/.test(await H.text('#panel')) && !/#ai/.test(await H.page.evaluate(() => location.href)), 'the button "Connect my AI" of the start page opens its window at once');
   // 13. on a phone: Inspector Ina greets whoever comes in. The bubble hangs over the own person, so a finger on it has to open her task, and she waits in front, where her sign can be reached
   // (the other pages are closed first: a dozen worlds drawn at once make this computer slow)
   { for (const p of await browser.pages()) if (p.url() !== 'about:blank') await p.close(); await later(2); const I = await person({ phone: true }); await I.go('/world/'); await I.press('Connect my AI'); await I.press('No, start a new one'); await I.until(() => /\/play\//.test(document.querySelector('#panel').innerText), 'the line'); const KI = await keyIn(I); await chat(`/w/${KI}/start`, 'Ulla'); await I.until(() => window.__mm.me && window.__mm.me.name === 'Ulla', 'Ulla'); await I.page.keyboard.press('Escape');

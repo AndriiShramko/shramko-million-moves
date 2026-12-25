@@ -59,7 +59,7 @@ ${preload}
 </head>`;
 }
 
-const world = (ctx, where, cls, text, more = '') => `<a class="${cls}" href="/world/${ctx.lang === 'en' ? '' : `?lang=${ctx.lang}`}${more}"${more ? '' : ` data-back="${esc(ctx.c.hero.back)}"`} data-track="world_open" data-where="${where}">${esc(text)}</a>`;
+const world = (ctx, where, cls, text, more = '') => `<a class="${cls}" href="/world/${ctx.lang === 'en' ? '' : `?lang=${ctx.lang}`}${more}"${more === '#have' ? '' : ` data-back="${esc(ctx.c.hero.back)}"`} data-track="world_open" data-where="${where}">${esc(text)}</a>`;
 
 // straight into the flying window, with nothing to choose before it
 const fly = (ctx, where, cls, text) => `<a class="${cls}" href="${ctx.links.fly}" data-track="world_open" data-where="${where}">${esc(text)}</a>`;
@@ -165,7 +165,7 @@ export function homePage(ctx) {
     const { c, links, F, lang } = ctx, steps = (l) => l.map((s) => `<li><h3>${esc(s.t)}</h3><p>${F.fmt(s.d)}</p></li>`).join('');
     const go = {
         fly: (t) => fly(ctx, 'hero-fly', 'btn btn-hot', t),
-        agent: (t) => world(ctx, 'hero', 'btn btn-hot', t),
+        agent: (t) => world(ctx, 'hero', 'btn btn-hot', t, '#ai'),
         trouble: (t) => `<a class="btn btn-hot" href="#problems" data-ga="page_nav" data-where="problems">${esc(t)}</a>`
     };
     const main = `<section class="hero" id="top" aria-labelledby="hero-title">
@@ -197,7 +197,7 @@ export function homePage(ctx) {
     <p class="lead">${esc(c.start.lead)}</p>
     <ul class="pairs">${c.start.items.map((s) => `<li><figure>${pic(s.pic, s.alt, 960, 600)}<figcaption><q>${esc(s.say)}</q><span>${esc(s.then)}</span></figcaption></figure></li>`).join('')}</ul>
     <dl class="answers">${c.start.answers.map((q) => `<div><dt>${esc(q.q)}</dt><dd>${F.fmt(q.a)}</dd></div>`).join('')}</dl>
-    <p class="doors">${world(ctx, 'start', 'btn btn-hot btn-big', c.start.open)}</p>
+    <p class="doors">${world(ctx, 'start', 'btn btn-hot btn-big', c.start.open, '#ai')}</p>
     <p class="after">${F.fmt(c.start.chats)}</p>
     <p class="after">${F.fmt(c.start.yours)}</p>
   </div>
@@ -296,7 +296,7 @@ export function fpvPage(ctx) {
   <div class="wrap">
     <h2 id="yours-title">${esc(P.yoursTitle)}</h2>
     <ul class="says">${P.yours.map((s) => `<li><h3>${esc(s.t)}</h3><q>${esc(s.say)}</q><span>${esc(s.then)}</span></li>`).join('')}</ul>
-    <p class="doors">${world(ctx, 'fpv-ai', 'btn btn-hot btn-big', P.aiOpen)} <a class="btn btn-big btn-clear" href="/${lang}/#start">${esc(P.aiHow)}</a></p>
+    <p class="doors">${world(ctx, 'fpv-ai', 'btn btn-hot btn-big', P.aiOpen, '#ai')} <a class="btn btn-big btn-clear" href="/${lang}/#start">${esc(P.aiHow)}</a></p>
     <p class="after">${esc(P.yoursAfter)}</p>
   </div>
 </section>
@@ -335,7 +335,7 @@ export function notFoundPage(ctx) {
 export function homeMd(ctx) {
     const { c, F, links, site, lang } = ctx;
     const list = (l) => l.map((x) => `- ${F.md(x)}`), pairs = (l) => l.map((x) => `- **${x.t}**: ${F.md(x.d)}`), count = (l) => l.map((x, i) => `${i + 1}. **${x.t}**: ${F.md(x.d)}`), asked = (l) => l.flatMap((q) => [`### ${q.q}`, '', F.md(q.a), '']);
-    const to = { fly: `${site}${links.fly}`, agent: `${site}/world/`, trouble: `${site}/${lang}/#problems` };
+    const to = { fly: `${site}${links.fly}`, agent: `${site}/world/#ai`, trouble: `${site}/${lang}/#problems` };
     return [`# ${c.meta.siteName}`, '', `**${c.hero.title}**`, '', c.hero.sub, '', ...c.hero.doors.map((d) => `- **${d.who}**: ${d.d} ${d.go}: ${to[d.id]}`), '', c.hero.note, '',
         `## ${c.start.ai.title}`, '', ...list(c.start.ai.items), '',
         `## ${c.fly.title}`, '', c.fly.lead, '', ...pairs(c.fly.items), '', `${c.fly.open}: ${site}${links.fly}`, '', `${c.fly.more}: ${site}${links.fpv}`, '',
@@ -348,7 +348,7 @@ export function homeMd(ctx) {
 export function fpvMd(ctx) {
     const { c, F, links, site } = ctx, P = c.fpv;
     return [`# ${P.title}`, '', P.lead, '', `${P.open}: ${site}${links.fly}`, '', `${P.with}: ${P.withList.join(' · ')}`, '', `${P.note} ${P.early}`, '', `## ${P.radiosTitle}`, '', ...P.steps.map((s, i) => `${i + 1}. **${s.t}**: ${F.md(s.d)}`), '', ...P.radios.map((r) => `- **${r.t}**: ${F.md(r.d)}`), '',
-        `## ${P.gogglesTitle}`, '', F.md(P.goggles), '', `## ${P.yoursTitle}`, '', ...P.yours.map((s) => `- **${s.t}**: “${s.say}” ${s.then}`), '', P.yoursAfter, '', `${P.aiOpen}: ${site}/world/`, '',
+        `## ${P.gogglesTitle}`, '', F.md(P.goggles), '', `## ${P.yoursTitle}`, '', ...P.yours.map((s) => `- **${s.t}**: “${s.say}” ${s.then}`), '', P.yoursAfter, '', `${P.aiOpen}: ${site}/world/#ai`, '',
         `## ${P.testTitle}`, '', F.md(P.testBody), '', `## ${P.faqTitle}`, '', ...P.faq.flatMap((q) => [`### ${q.q}`, '', F.md(q.a), ''])].join('\n');
 }
 
