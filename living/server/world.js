@@ -3,7 +3,8 @@
 'use strict';
 const KART = require('../client/karting.js'),
   { L, bare, clamp, num, color, lev, text, tune, looks, plan, pt, local, WALL } = require('./laws.js'),
-  { HOW } = require('./track.js');
+  { HOW } = require('./track.js'),
+  { under } = require('./event.js');
 const FACE = bare({
   south: 0,
   east: +(Math.PI / 2).toFixed(3),
@@ -736,6 +737,7 @@ class World {
           const c = this.cellAt(m, e, 0);
           l.add((zOf(c) >> 5) * L.SIDE + (xOf(c) >> 5));
         });
+      for (const [x, z] of under(m.race)) l.add((z >> 5) * L.SIDE + (x >> 5));
       this.reaches(
         m,
         [...l].map((k) => this.reg1(k)).filter((q) => soil.k.has(q.k)),

@@ -37,8 +37,8 @@ function frame(y, size, n, last) {
   return o;
 }
 
-// what a move says about its track; home is the middle of the world where it stands, local turns world coordinates into places from there
-function read(t, home, text, local) {
+// what a move says about its track; home is the middle of the world where it stands, local turns world coordinates into places from there, soil: its ground when it is more than one plot
+function read(t, home, text, local, soil) {
   if (!t || typeof t !== 'object') return null;
   const raw = Array.isArray(t) ? t : Array.isArray(t.gates) ? t.gates : [],
     l = [],
@@ -69,12 +69,15 @@ function read(t, home, text, local) {
     [x, z] = local([x, z], home);
     const size = clamp(num(a[4], 3), 1.5, 8),
       turn = num(a[3], NaN);
-    if (Math.abs(x) > 14 || Math.abs(z) > 14) edge.add(l.length + 1);
+    const [mx, mz] = soil ? soil.near(x, z) : [0, 0],
+      X = soil && soil.has(x, z) ? x : mx + clamp(x - mx, -14, 14),
+      Z = soil && soil.has(x, z) ? z : mz + clamp(z - mz, -14, 14);
+    if (X !== x || Z !== z) edge.add(l.length + 1);
     if (size !== num(a[4], 3)) edge.add(l.length + 1);
     l.push({
-      x: clamp(x, -14, 14),
+      x: X,
       y: clamp(num(a[1], 2.5), size / 2, 90),
-      z: clamp(z, -14, 14),
+      z: Z,
       size: +size.toFixed(2),
       turn: Number.isFinite(turn) ? ((turn % 360) + 360) % 360 : null,
     });

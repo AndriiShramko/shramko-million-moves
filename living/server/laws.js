@@ -495,17 +495,16 @@ function plan(move, force, home, soil) {
     types = Object.create(null);
   for (const k of Object.keys(move.things && typeof move.things === 'object' ? move.things : {}).slice(0, L.KINDS))
     types[k.slice(0, 24)] = norm(k.slice(0, 24), move.things[k]);
-  const track = move.track ? Track.read(move.track, home, text, local) : null;
+  const bent = (t) =>
+      `gate ${t.edge.join(', ')} was moved or made to fit: a gate stands at most 14 steps from the middle of the world and is 1.5 to 8 steps wide`,
+    track = move.track ? Track.read(move.track, home, text, local, soil) : null;
   if (track) {
     for (const k of Object.keys(track.things)) types[k] = norm(k, track.things[k]);
     if (track.odd.length)
       notes.push(
         `the game does not know ${track.odd.map((k) => '"' + k + '"').join(', ')} in a track, nothing came of it. ${Track.HOW}`,
       );
-    if (track.edge.length)
-      notes.push(
-        `gate ${track.edge.join(', ')} was moved or made to fit: a gate stands at most 14 steps from the middle of the world and is 1.5 to 8 steps wide`,
-      );
+    if (track.edge.length) notes.push(bent(track));
     if (track.over) notes.push(`a track has at most ${Track.GATES} gates, the last ${track.over} were left out`);
   } else if (move.track) notes.push('the track was left out: it needs at least two gates. ' + Track.HOW);
   // a race of the player's own: a road with its rules. Drones fly the same way through gates in the air, unless the move has a track of its own; a race only for drones is a track
@@ -517,9 +516,11 @@ function plan(move, force, home, soil) {
     race = ev.race || null;
     if (!track && ev.air) air = ev.air;
     if (!track && ev.track) {
-      air = Track.read(ev.track, home, text, local);
-      if (air) for (const k of Object.keys(air.things)) types[k] = norm(k, air.things[k]);
-      else notes.push('it needs at least two gates. ' + Track.HOW);
+      air = Track.read(ev.track, home, text, local, soil);
+      if (air) {
+        if (air.edge.length) notes.push(bent(air));
+        for (const k of Object.keys(air.things)) types[k] = norm(k, air.things[k]);
+      } else notes.push('it needs at least two gates. ' + Track.HOW);
     }
   } else if (move.race) notes.push('the race was left out. ' + Event.HOW);
   const builds = (Array.isArray(move.build) ? move.build : [])

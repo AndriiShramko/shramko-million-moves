@@ -441,4 +441,21 @@ function blocks(d, list) {
   }
   return out;
 }
-module.exports = { blocks, read, told, next: Starts.next, show, ver, HOW, MOST };
+// Points of the ground that a road takes up, so that a field under it is not empty and cannot be given away with somebody's race on it. Gates of drones are things and hold their field by themselves
+function under(d) {
+  const out = [];
+  if (!d || d.draft) return out;
+  const K = Course.build(d),
+    R = K.main,
+    s = d.size,
+    f = K.frame,
+    o = {};
+  for (let q = 0; q < R.len; q += 1 / s)
+    for (const e of [-1, 1]) {
+      R.at(q, 0, o);
+      R.at(q, o.hw * e, o);
+      out.push([f.x + o.x * s, f.z + o.z * s]);
+    }
+  return out;
+}
+module.exports = { blocks, under, read, told, next: Starts.next, show, ver, HOW, MOST };
