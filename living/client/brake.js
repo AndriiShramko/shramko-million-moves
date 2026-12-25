@@ -54,7 +54,7 @@ function careful(space, pos, vel, wish, aim, top, size) {
         g = space.hill(X, pos[1], Z);
       if (g && g.d < ball) {
         const l = Math.hypot(g.x, g.z);
-        if (l > 0.4 && dx * g.x + dz * g.z < -0.02) return { d: t, x: g.x / l, z: g.z / l };
+        if (l > 0.4 && dx * g.x + dz * g.z < -0.02) return { d: t, x: g.x / l, z: g.z / l, hill: true };
       }
       if (d >= ball) {
         t += Math.max(0.1, Math.min(d, g ? Math.max(g.d, 0.3 + ball * 0.8) : d) - ball * 0.8);
@@ -79,7 +79,7 @@ function careful(space, pos, vel, wish, aim, top, size) {
     if (over > 0) {
       x += w.x * over;
       z += w.z * over;
-      hit = { d: (w.d * into) / v, x: w.x, z: w.z };
+      hit = { d: (w.d * into) / v, x: w.x, z: w.z, hill: !!w.hill };
     }
     return [vx + w.x * into, vz + w.z * into];
   };
@@ -100,7 +100,7 @@ function careful(space, pos, vel, wish, aim, top, size) {
         strafe: (x * c + z * s) / top,
         turn: wish.turn,
         lift,
-        near: hit, // the wall that it was held back from: how many metres to it, and the way out of it
+        near: hit, // the wall that it was held back from: how many metres to it, the way out of it, and is it a hill
         roof: wish.lift > 0.2 && lift < 0.1,
       }
     : wish;

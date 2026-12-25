@@ -8,7 +8,8 @@ Whoever flies with keys, mouse or thumbs says where to go, and the pilot of the 
 
 What the picture says while one flies (`living/client/tips.js`, `coins.js`, `laps.js`), so that nobody takes it for a fault:
 
-- how one gets over a wall, as soon as the drone stands before it, also when the key is up again;
+- how one gets over a wall, as soon as the drone stands before it, also when the key is up again. Ground that rises too steeply is called a slope and not a wall;
+- with a radio: after a start or a crash the drone stands in the air until the throttle lifts it, and the page says so. Where gravity is weak it says that a little throttle is enough, where it is strong that more is needed;
 - by how many metres a coin that one is about to pass hangs higher or lower, up to 8, and "+1", "+3" or "+10" where one took it, or in the middle of the picture when one flew right through it;
 - whoever flies past the next gate: that it is more to the left or right, higher or lower. A gate counts only from one side: from the other side it is red, with a sign, and whoever flew through it that way reads that he can turn around and come back through it. Whoever only backs away for another try reads nothing;
 - in a browser that does not let a page catch the mouse: that one holds a button to look around;

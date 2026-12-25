@@ -73,6 +73,8 @@ function how() {
       else if (on) resume();
       else take(null);
     });
+    // the sticks and their bars belong before the eyes, not under the edge of the window
+    w.scrollIntoView({ block: 'start' });
     return;
   }
   if (!(way && set.by === 'radio' && R && R.dev && R.dev.prof))
