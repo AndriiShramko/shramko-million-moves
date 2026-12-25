@@ -9,6 +9,21 @@
 | `living/server/inside.js` | the way in and out, and what an AI reads there |
 | `living/client/inner.js`, `place.js`, `soil.js`, `turf.js` | the page: going in and out, what the cockpit asks, colour and ground |
 
+**What of the decisions D4 to D8 is live** (looked up in the code on 26.12.2026):
+
+| Decision | State | What is there, what is missing |
+|---|---|---|
+| D4 a look of its own | done | `rules.feel.style` and `rules.feel.sky` as data, programs of a player in the cage, and a whole world with a program of its own as `elsewhere` in a sealed frame ([beyond.md](beyond.md)) |
+| D5 the code in a repository of the player | missing | nothing gives a world out as files, nothing brings one in |
+| D6 room is free, code is not | done | ceilings for text, memory, ground, things and disk ([limits.md](limits.md)). Missing: the same code stored once |
+| D7 a, the public part as a package | partly | `/api/world/export` gives the moves of the common land, 100 at a time; no solutions, no ceiling for its cost |
+| D7 b, the encrypted backup | not looked at | it is work on the server and not in this repository |
+| D8.1, D8.2 seen at once, every answer says where it is kept | partly | it stands in a second; a DONE can come up to five seconds before the disk has it |
+| D8.3 nothing is thrown away | partly | the bin keeps 30 days, and versions of a few minutes push each other out; the last ten states of one move are not sure |
+| D8.4 "you stopped here" | done | `next` |
+| D8.5 "save everything" | missing | |
+| D8.6 killed in the middle of writing | partly | half a save never counts, but see D8.2 |
+
 Still to come, in this order:
 
 1. sleep of a world in which something stands (today it stays in memory, its clock goes on), waking in slices, and a second thread for the cages, with the ceilings of section 1;
