@@ -1,0 +1,44 @@
+{
+  "_note": "What is true outside of this game: hosts, engines, prices. Collected by hand, none of it is measured by us, and it changes. Whoever says one of these numbers says 'about' and the day. Read by can.js; docs/limits.md, the starters and the skill point here and repeat nothing.",
+  "at": "2026-12-25",
+  "hosts": [
+    {
+      "name": "GitHub Pages",
+      "say": "free, one site up to 1 GB, about 100 GB a month, a file up to 100 MB, may be shown in a frame",
+      "sure": "that it may be framed was looked at on two sites; whether own headers can be set is not confirmed",
+      "source": "https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits"
+    },
+    {
+      "name": "Cloudflare Pages",
+      "say": "free, a file up to 25 MB, 20,000 files, own headers",
+      "source": "https://developers.cloudflare.com/pages/platform/limits/"
+    },
+    {
+      "name": "Hugging Face Spaces",
+      "say": "free for static files, may be shown in a frame",
+      "source": "https://huggingface.co/docs/hub/spaces-config-reference"
+    }
+  ],
+  "big": {
+    "name": "Cloudflare R2",
+    "say": "10 GB free and no price for traffic, for large files, with a domain of your own",
+    "sure": "no page to look it up was noted"
+  },
+  "engines": [
+    { "name": "three.js, Babylon.js, PlayCanvas", "say": "static files, nothing special" },
+    {
+      "name": "Godot 4",
+      "say": "web export without threads (the usual one), no C#",
+      "source": "https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html"
+    },
+    {
+      "name": "Unity 6",
+      "say": "web export with URP, not HDRP; threads off; Decompression Fallback on",
+      "source": "https://docs.unity.com/en-us/engine/current/manual/platform-specific/webgl/building-distribution/deploying"
+    }
+  ],
+  "none": {
+    "name": "Unreal",
+    "say": "has no version for the browser (since 4.24), so it can not be used here"
+  }
+}

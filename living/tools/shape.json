@@ -62,6 +62,7 @@
       "accept.js",
       "acts.js",
       "board.js",
+      "can.js",
       "check-found.js",
       "check-library.js",
       "check-problems.js",
