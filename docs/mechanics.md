@@ -128,7 +128,7 @@ An answer to a real problem can stand in your world as a thing of blocks, drawn 
 
 | You do | You get or pay | Why | In the code | Another way in your own world |
 |---|---|---|---|---|
-| Say nothing about your world | Friends may build there, everybody may fight and take things, giants only if they are friends, everybody may use the stairs | A world should be alive before its owner thinks about rules | `lands.js: DEF.build = "friends"` `lands.js: DEF.hit = "all"` `lands.js: DEF.take = "all"` `lands.js: DEF.giants = "friends"` `lands.js: DEF.stairs = "all"` | Yes: every one of them is a word in `let` |
+| Say nothing about your world | Friends may build there, everybody may fight and take things, giants only if they are friends, everybody may use the stairs, animals may come in, cars stay outside | A world should be alive before its owner thinks about rules | `lands.js: DEF.build = "friends"` `lands.js: DEF.hit = "all"` `lands.js: DEF.take = "all"` `lands.js: DEF.giants = "friends"` `lands.js: DEF.stairs = "all"` `lands.js: DEF.animals = "all"` `lands.js: DEF.cars = "nobody"` | Yes: every one of them is a word in `let` |
 | Build in the world of a friend | It costs what it costs at home, and it stays theirs to take away | A present is not a way to take a place | `server.js: 'sent_away'` | Yes: `let: { build: 'all' }` lets everybody build |
 | Come as a giant | You are drawn no bigger than 6 by 6 steps there | Nobody covers the world of a neighbour | `lands.js: than a guest (6 by 6 steps` | Yes: `giants: 'all'` |
 | Want a person not to hit | Who may not hit there can not be hit there either | Nobody shoots from behind a rule | `lands.js: peace works both ways` | Yes: `hit` |
@@ -149,6 +149,18 @@ An answer to a real problem can stand in your world as a thing of blocks, drawn 
 | Change how it feels | Speed 0.4 to 1.8, size 0.4 to 2.2, weather, light, music | Strange is welcome, stuck is not | `lands.js: clamp(num(f.speed, 1), .4, 1.8)` `lands.js: clamp(num(f.size, 1), .4, 2.2)` | Yes |
 | Mark places that answer | Up to 24 places, each up to 6 steps wide from its middle | What one server carries | `lands.js: Object.keys(obj(r.zones)).slice(0, 24)` `lands.js: .8, 6)` | Yes |
 | Live by the clock of the land | A day has 10 minutes, the night begins after 0.62 of it | Long enough to feel, short enough to wait for | `laws.js: L.DAY = 600` `laws.js: L.NIGHT_FROM = 0.62` | Yes: `feel: { time: 'night' }` |
+
+## Animals, cars and what flies
+
+Hares, cats, dogs, birds, cars, planes and paragliders live in the game and belong to nobody. They are there for joy: there is nothing to win.
+
+| You do | You get or pay | Why | In the code | Another way in your own world |
+|---|---|---|---|---|
+| Feed, pet, call or stop one of them | It answers you at once. No coins, no force, no fame. Up to 20 such things in a minute, and 3 of them busy with you at once | What is paid for is done for the pay, and the others want to play with them too | `beings.js: MINUTE = 20` `beings.js: HAND = 3` | Yes: a thing with `brings: 'cat'` makes one live at your place |
+| Ride along in a car or with a paraglider | Free. There is room for 3 people, and a paraglider takes you up for 150 seconds | The world looks different from there | `beings.js: SEATS = 3` `beings.js: FLIGHT = 150` | Yes: build your own thing with `speed`, and anybody can ride it |
+| Let cars into your world, `rules: {let: {cars: 'all'}}` | They cut your corners and drive between your fields. Without it none does, and never through what stands there | Your ground is yours, also the road between two of your fields | `beings.js: if (!cars) o.shut = own` | Yes: that is what it is for |
+| Want no animals around you | All of them keep away from you for 600 seconds, as often as you ask | Nobody has to like dogs | `beings.js: SHY = 600` | Yes: `animals: 'nobody'` shuts them out of your world for good |
+| Pet a dog | Once a day it may show you the way to somebody who waits for help, never farther than 120 steps, and you may just let it go | A real person with a real trouble should meet somebody who has a minute | `beings.js: d2(h.x - u.x, h.z - u.z) > 120` | No |
 
 ## Real problems
 
@@ -206,6 +218,11 @@ Two kinds stand here. Troubles that players bring from their own life, work or s
 | Fly through a coin | Bronze 1 point, silver 3, gold 10. They are the score of the pilots, not the coins of the purse | A purse filled by flying in circles would make coins worth nothing | `fly.js: VALUE = [1, 3, 10]` | No |
 | Take a coin | It hangs at another place after 90 seconds | So that there is always one to look for | `fly.js: BACK = 90000` | No |
 | Build a track | Free, up to 30 gates; the 10 best laps are kept | Everybody can be a race maker | `track.js: const GATES = 30` `fly.js: TOP = 10` | Yes, in your own world, or where the owner lets you build |
+| Race a car at the Crater Ring | Free, 2 laps, 6 cars and more when more people come. Free places are taken by robots about as good as you | Nobody waits for others to have fun, and nobody takes a robot for a person | `race.js: LAPS = 2` `race.js: FIELD = 6` | No |
+| Drive through a coin of the track | The same points as in the air, under the same ceiling: 1500 a day for flying and racing together. The coin is there again for you after 40 seconds, when you have driven on | A robot that drives all night has no more than somebody who played for an evening | `fly.js: CEILING = 1500` `race.js: AGAIN = 40000` | No |
+| Best laps of the track | The 10 best are kept. The page tells what was pressed and the server drives the same car, so a time cannot be claimed, only driven. At most 3 of the 10 come from one address | The list is worth something only when the laps are real | `race.js: TOP = 10` `race.js: HOUSE = 3` | No |
+| Make a race of your own | Free: a road of up to 60 points on your land, for cars, boats, space ships, submarines or drones. Up to 40 bronze coins, under the same ceiling of a day | Everybody can invite others to an event, and nobody gets rich from an own road | `event.js: MOST = 60` `event.js: COINS = 40` | Yes: you say who may come and when it starts |
+| How many races one player has | 40 at a time; an old one can be changed or taken away for a new one | One person cannot fill the list of everybody, and 40 is more than anybody rides | `laws.js: L.RACES = 40` | No |
 
 ## Taking back and the bin
 

@@ -1,0 +1,40 @@
+# Flying: radios, drones and the way in for pilots
+
+A drone flies over the worlds that people built, in the browser, without an account and without an AI. The flight model, the reading of radios and the setup of a new radio are those of the open simulator [ShramkoGSFPV](https://gsfpv.flyreelstudio.eu), built into `living/client/gsfpv.js` by `living/tools/gsfpv/build.mjs`.
+
+## Keys and fingers
+
+Whoever flies with keys, mouse or thumbs says where to go, and the pilot of the simulator holds the drone level. Before a wall the drone gets slower, slides along it and stops (`living/client/brake.js`, the setting "Slow down before walls"). It asks only what is solid near a point, so it works in every place. Without it, 179 of 231 test flights of all drones against walls, trees, corners and roofs ended broken, with it none. The sticks of a radio are never touched by it.
+
+## Radios
+
+Connected once, a radio is known in this browser: the next time it flies at once. For a player of the world the settings, the measured radios and the own profiles stay with the player, so another browser or a cleared one has them too (`living/server/pilots.js`, `living/client/kept.js`). "Tried how" is meant word for word. Where it says *simulated*, a program played the radio, and nobody has flown the game with the real one yet. If you do, tell us how it went.
+
+| Radio | In the simulator | In the game | Tried how |
+|---|---|---|---|
+| EdgeTX and OpenTX radios (RadioMaster, Jumper and others) in USB Joystick mode | the setup finds sticks and switches | the same | simulated, in Chrome |
+| DJI FPV Remote Controller 2 and 3 | known by name, flies without a setup | the same | the simulator has a recording of a real RC 3; in the game not tried |
+| DJI RC 2 | over USB: sticks only, Space starts the motors | the same | the simulator has a recording of a real one; in the game simulated |
+| Any other radio, dongle or simulator adapter that is a USB joystick | the setup finds sticks and switches | the same | not tried |
+| Gamepads (Xbox, PlayStation and others) | the setup finds sticks and buttons | the same | simulated |
+| Keyboard and mouse, fingers on a phone | yes | yes | yes |
+
+- A radio over USB needs Chrome or Edge on a computer. Firefox and Safari see gamepads only.
+- A DJI RC 2 needs a driver on Windows and a permission on Linux. The game shows the same steps as the simulator, says what each step does and how to undo it, and starts nothing by itself.
+- The simulator can also read a radio through a small helper program on the computer. That program answers only the simulator's own address, so the game does not use it.
+
+## Drones
+
+Eleven drones, all that the simulator has: small whoops (Meteor65 Pro, three kinds of Air65, Pavo Pico), cinewhoops (Pavo20 Pro, Pavo20 Pro II with two batteries), a five inch freestyle drone (Nazgul Evoque F5), a racing drone (Mach R5) and the big Taurus X8 that carries a cinema camera. A long range drone is missing: the simulator has no sheet for one, and an invented one would fly wrong.
+
+## The button in Shramko Goggles Link
+
+Address: `https://moves.flyreelstudio.eu/world/?fly=1&from=goggles`
+
+What the button does:
+
+1. It opens the address in Chrome or Edge, in a new window over the whole screen that the goggles show (`--new-window --start-fullscreen`; not tried yet together with a browser that is already open). Without that the page asks for the whole screen at the first key, because a browser allows it only then.
+2. The page says one thing in big letters: move a stick. A radio that was here before flies at once. A new gamepad or a radio that the browser shows as one goes through the setup with the sticks alone.
+3. A radio that only answers over USB needs one press the first time: Enter opens the list of the browser, D does it for a DJI RC 2. After that it comes by itself. Without a radio Space flies with the keys.
+4. In the flight nothing lies over the picture but a line of help and the speed. With the motors off a line says how the menu opens: yaw left and pitch forward, as in Betaflight. In the menu pitch moves, roll right is yes, roll left is back.
+5. After the flight a window offers to fly again, by the sticks too, and one sentence says that one's own AI can build a track here. `from=goggles` is only counted: one number, nothing about the person.

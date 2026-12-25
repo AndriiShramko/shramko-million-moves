@@ -1,7 +1,7 @@
 // Checks of flying: tracks, coins, laps, friends in the air, and that the page finds in the simulator every name it uses
 'use strict';
 const assert = require('assert'), fs = require('fs'), path = require('path'), vm = require('vm');
-const Track = require('../track.js'), { Fly, BACK } = require('../fly.js'), { World } = require('../world.js'), M = require('../../client/solid.js'), CLIENT = path.join(__dirname, '..', '..', 'client');
+const Track = require('../track.js'), { Fly, BACK } = require('../fly.js'), { World } = require('../world.js'), M = require('../../client/solid.js'), Brake = require('../../client/brake.js'), CLIENT = path.join(__dirname, '..', '..', 'client');
 const text = (s, n) => String(s || '').slice(0, n), local = (p) => p;
 const RING = "({name:'Race',track:{name:'Ring',gates:[[-10,3,8,0],[-10,3,-8,0],[10,3,-8,180],[10,3,8,180]]}})";
 
@@ -13,7 +13,17 @@ function pilot(x, me, o) { const p = x.fly.go(me, o); assert(p.k, JSON.stringify
   p.to = (...l) => { for (const q of l) { const a = p.at, far = Math.hypot(...q.map((v, i) => v - a[i])), n = Math.max(1, Math.ceil(far / 1.5)); for (let i = 1; i <= n; i++) say([x.c.t, ...a.map((v, j) => v + (q[j] - v) * i / n)]); p.at = q; } };
   p.say = say; return p; }
 const simulator = () => { const w = { console, performance, navigator: {} }; w.window = w.self = w.globalThis = w; vm.createContext(w); vm.runInContext(fs.readFileSync(path.join(CLIENT, 'gsfpv.js'), 'utf8'), w); return w.GSFPV; };
+// the settings of one pilot over the simulator, as the page has them
+const pilotOf = (G, set = {}) => { const w = { console }; w.window = w; vm.createContext(w); vm.runInContext(fs.readFileSync(path.join(CLIENT, 'pilot.js'), 'utf8'), w); Object.assign(set, Object.assign({ drone: 'five', speed: 'normal', mode: 'angle', sticks: 2 }, set)); return w.MMPilot({ G, S: { fkSpace: 'Space' }, set, keep() {} }); };
+// a drone in the air over flat ground, steered with the keys: how high it gets, whether it holds the height
+const hover = (G, p, name, far = .6) => {
+  const sp = new M.Space(); sp.put('a', M.plot(0, 0, { cells: [], floor: [], still: [] }, () => null, [])); const sim = new G.Sim(p, sp), g = new G.GameAssist({ speed: 'normal' }), arm = new G.AutoArm(), gr = new G.GroundCache(), ch = new Float32Array(8); sim.respawn(16, .5, 16, 0, { soc: 1, platform: false }); g.reset(); let t = 0, was = false;
+  const run = (sec, lift) => { for (let i = 0; i < sec * 60; i++) { t += 1000 / 60; if (lift > 0) arm.request(); const a = arm.step({ simArmed: sim.armed, crashed: sim.crashed, paused: false, now: t }), on = !a.holdLow && !sim.crashed; if (on && !was) g.liftoff(1); was = on; const o = g.update({ forward: 0, strafe: 0, turn: 0, lift }, { p, s: sim.s, groundM: gr.ask(t, () => G.groundClearance(sp, sim.s, p)) }, 1 / 60, on); ch.set([o.roll, o.pitch, (on ? o.throttle : 0) * 2 - 1, o.yaw, a.arm, 1]); sim.setChannels(ch); for (let k = 0; k < 16; k++) sim.step(); sim.events.length = 0; } };
+  run(2, 1); const up = sim.s[1]; assert(up > 1.5, name + ' does not take off: ' + up); run(1, 0); const y = sim.s[1]; run(1.5, 0); assert(!sim.crashed && Math.abs(sim.s[1] - y) < far, name + ' does not hover: ' + y + ' ' + sim.s[1]); return sim;
+};
 
+// the tracks that players made; the race track of everybody is always there (race.js)
+const listed = (x, ...a) => { const l = x.fly.list(...a); return { ...l, tracks: l.tracks.filter((e) => e.m !== 'karting') }; };
 async function pure(test) {
   await test('flying: a track is read from lists and from objects, gates face along the way, frames stop nobody', () => {
     const t = Track.read({ name: 'Ring', gates: [[0, 3, 10], [0, 3, 0], { x: 8, height: 4, z: 0, size: 99 }, ['x', 1, 2], null] }, [112, 144], text, local); assert.equal(t.name, 'Ring'); assert.equal(t.gates.length, 3); assert.deepEqual([t.gates[1].x, t.gates[1].y, t.gates[1].z], [112, 3, 144]); assert.equal(t.gates[2].size, 8);
@@ -29,7 +39,22 @@ async function pure(test) {
   });
   await test('flying: a move with a track stands in the world, and the chat hears about it', () => {
     const { w, fly } = sky(), A = w.join({ name: 'Anna' }), r = w.make(A, RING); assert(!r.error, r.error); assert.equal(r.notes.length, 0, r.notes.join()); assert.equal(r.move.track.gates.length, 4);
-    const [x, z] = w.home(A), l = fly.list(x, z, null); assert.equal(l.tracks.length, 1); assert.deepEqual([l.tracks[0].name, l.tracks[0].by, l.tracks[0].gates], ['Ring', 'Anna', 4]); assert.equal(l.tracks[0].x, x - 10);
+    const [x, z] = w.home(A), l = listed({ fly }, x, z, null); assert.equal(l.tracks.length, 1); assert.deepEqual([l.tracks[0].name, l.tracks[0].by, l.tracks[0].gates], ['Ring', 'Anna', 4]); assert.equal(l.tracks[0].x, x - 10);
+  });
+  await test('flying: with keys or fingers nobody breaks a drone on a wall, and the wish of a free way stays as it is', () => {
+    const G = simulator(), box = M.box, places = { wall: [box(0, 3, -14, 30, 6, 1)], corner: [box(0, 3, -14, 30, 6, 1), box(8, 3, 0, 1, 6, 30)], roof: [box(0, 6, 0, 30, .3, 30)], tree: M.plot(0, 0, null, () => null, [[0, 0, -10, 1.2, 0]]) };
+    const run = (drone, name, brake) => {
+      const sp = new M.Space(); sp.put('a', places[name]); const p = G.compileParams(G.drones[drone], {}), sim = new G.Sim(p, sp), g = new G.GameAssist(), arm = new G.AutoArm(), gr = new G.GroundCache(), ch = new Float32Array(8), s = sim.s; g.speed = 'normal'; sim.respawn(0, 1.3, 0, 0, { soc: 1, platform: true, platformR: .8, keepArmed: true }); let t = 0, was = false;
+      for (let i = 0; i < 300; i++) {
+        t += 1000 / 60; let k = { forward: name === 'roof' ? 0 : 1, strafe: name === 'corner' ? 1 : 0, turn: 0, lift: name === 'roof' && i > 90 ? 1 : 0 }; arm.request(); const a = arm.step({ simArmed: sim.armed, crashed: sim.crashed, paused: false, now: t }), go = !a.holdLow && !sim.crashed, sense = { p, s, groundM: gr.ask(t, () => G.groundClearance(sp, s, p)) }; if (go && !was) g.liftoff(sense); was = go;
+        if (brake) k = Brake.careful(sp, [s[0], s[1], s[2]], [s[3], s[4], s[5]], k, g.aimYawDeg || 0, 8, p.boundRadius); const o = g.update(k, sense, 1 / 60, go); ch.set([o.roll, o.pitch, (go ? o.throttle : 0) * 2 - 1, o.yaw, a.arm, 1]); sim.setChannels(ch); for (let q = 0; q < 17; q++) sim.step(); if (sim.crashed) return true;
+      } return false;
+    };
+    for (const drone of ['whoop', 'five', 'taurusx8']) for (const name of Object.keys(places)) assert(!run(drone, name, true), drone + ' breaks at the ' + name);
+    assert(run('five', 'tree', false), 'without the brake the same flight ends at the tree, or this checks nothing');
+    const wish = { forward: 1, strafe: 0, turn: 0, lift: 0 }, sp = new M.Space(); sp.put('a', places.wall); assert.equal(Brake.careful(sp, [0, 1.3, 0], [0, 0, 6], { ...wish, forward: -1 }, 0, 8, .19).forward, -1, 'away from the wall'); assert.equal(Brake.careful(sp, [0, 9, 0], [0, 0, -8], wish, 0, 8, .19), wish, 'above the wall'); assert(Brake.careful(sp, [0, 1.3, -13], [0, 0, 0], wish, 0, 8, .19).forward <= .05, 'into the wall');
+    const roof = new M.Space(), up = { ...wish, forward: 0, lift: 1 }; roof.put('r', [box(0, 5.2, 0, 6, .4, 6)]); const under = Brake.careful(roof, [0, 4.4, 0], [0, 0, 0], up, 0, 8, .19); assert(under.lift < .1 && under.roof, 'held under a roof, and the page can say so'); assert.equal(Brake.careful(roof, [6, 4.4, 0], [0, 0, 0], up, 0, 8, .19), up, 'beside the roof it goes up'); assert(Brake.above(roof, [0, 1.3, 0], .19) < 14 && Brake.above(roof, [6, 1.3, 0], .19) >= 14, 'the way over the wall is closed or free');
+    for (const size of [1.5, 3, 8]) { const g = new M.Space(); g.put('g', M.plot(0, 0, { still: [[0, 0, 0, 0, 0, 0, 0]] }, () => ({ look: Track.frame(size / 2 + 1, size, 1, false) }), [])); for (let z = 14; z > -4; z -= .5) assert.equal(Brake.careful(g, [0, size / 2 + 1, z], [0, 0, -8], wish, 0, 8, .19), wish, 'through the middle of a gate nothing slows down'); }
   });
   await test('flying: a lap counts only through all gates, in their order and in the right direction', () => {
     const x = sky(), A = x.w.join({ name: 'Anna' }), B = x.w.join({ name: 'Boris' }); assert(!x.w.make(A, RING).error); const [hx, hz] = x.w.home(A), at = (a, z) => [hx + a, 3, hz + z], round = [at(-10, 8), at(-10, -8), at(-10, -13), at(10, -13), at(10, -8), at(10, 8), at(10, 13), at(-10, 13)];
@@ -37,14 +62,14 @@ async function pure(test) {
     p.to(at(-10, -8), at(-10, -13), at(10, -13), at(13, -10), at(13, 10), at(10, 13), at(-10, 13), at(-10, 6)); assert.equal(p.done.length, 1, 'gates that were left out count');
     const q = pilot(x, null); q.put(at(-10, 13)); q.to(...round.slice(0, 7)); q.put(at(-10, 40)); q.to(at(-10, 6)); assert.equal(q.done.length, 0, 'a jump far away does not end the lap'); assert.equal(q.r.lap[1], 1);
     const b = pilot(x, null); b.put(at(-10, -13)); b.to(at(-10, 13), at(10, 13), at(10, -13), at(-10, -13), at(-10, 13)); assert.equal(b.done.length, 0, 'a lap flown backwards counts');
-    x.c.t += 5000; const l = x.fly.list(hx, hz, null); assert.deepEqual(l.tracks[0].best, [['Boris', ms]], 'the table of the track: ' + JSON.stringify(l.tracks[0].best));
-    const id = l.tracks[0].m; const again = x.w.make(A, RING.replace("'Race'", "'Race two'"), { replace: id }); assert(!again.error, again.error); x.c.t += 5000; const l2 = x.fly.list(hx, hz, null); assert.equal(l2.tracks.length, 1); assert.deepEqual(l2.tracks[0].best, [['Boris', ms]], 'the same gates in a new move lost their times');
+    x.c.t += 5000; const l = listed(x, hx, hz, null); assert.deepEqual(l.tracks[0].best, [['Boris', ms, 'five']], 'the table of the track: ' + JSON.stringify(l.tracks[0].best));
+    const id = l.tracks[0].m; const again = x.w.make(A, RING.replace("'Race'", "'Race two'"), { replace: id }); assert(!again.error, again.error); x.c.t += 5000; const l2 = listed(x, hx, hz, null); assert.equal(l2.tracks.length, 1); assert.deepEqual(l2.tracks[0].best, [['Boris', ms, 'five']], 'the same gates in a new move lost their times');
   });
   await test('flying: a drone flies over every world, also a shut one; a track needs the own world or a permission', () => {
     const x = sky(), A = x.w.join({ name: 'Anna' }), B = x.w.join({ name: 'Boris' }); assert(!x.w.make(A, RING).error); const shut = x.w.make(A, "({name:'Shut',rules:{name:'Fort',let:{build:'nobody',hit:'nobody',take:'nobody',fly:'nobody',stairs:'nobody'}}})"); assert(!shut.error, shut.error); A.closed = [B.id]; assert(x.w.closed(A.id, B.id), 'Boris is not shut out');
-    const no = x.w.make(B, RING, { in: A.id }); assert(no.error, 'a track stands in a world where nobody may build'); assert.equal(x.fly.list(0, 0, null).tracks.length, 1);
+    const no = x.w.make(B, RING, { in: A.id }); assert(no.error, 'a track stands in a world where nobody may build'); assert.equal(listed(x, 0, 0, null).tracks.length, 1);
     const [hx, hz] = x.w.home(A), at = (a, z) => [hx + a, 3, hz + z], p = pilot(x, B); p.put([hx - 40, 3, hz + 13]); p.to(at(-10, 13), at(-10, -13), at(10, -13), at(10, 13), at(-10, 13), at(-10, 6)); assert.deepEqual(p.r.error, undefined); assert.equal(p.done.length, 1, 'a lap over a shut world does not count'); assert(Math.abs(p.at[0] - hx) < 16);
-    const C = x.w.join({ name: 'Clara' }), D = x.w.join({ name: 'David' }); assert(!x.w.make(C, "({name:'Open',rules:{name:'Park',let:{build:'all'}}})").error); const yes = x.w.make(D, RING, { in: C.id }); assert(!yes.error, yes.error); x.c.t += 5000; const [cx] = x.w.home(C), t = x.fly.list(0, 0, null).tracks.find((e) => e.by === 'David'); assert(t && t.x === cx - 10, 'the track does not stand in the world of the one who allowed it');
+    const C = x.w.join({ name: 'Clara' }), D = x.w.join({ name: 'David' }); assert(!x.w.make(C, "({name:'Open',rules:{name:'Park',let:{build:'all'}}})").error); const yes = x.w.make(D, RING, { in: C.id }); assert(!yes.error, yes.error); x.c.t += 5000; const [cx] = x.w.home(C), t = listed(x, 0, 0, null).tracks.find((e) => e.by === 'David'); assert(t && t.x === cx - 10, 'the track does not stand in the world of the one who allowed it');
   });
   await test('flying: coins are taken by flying through them, once, and come back later at another place', () => {
     const x = sky(), A = x.w.join({ name: 'Anna' }), k = 300 * 1024 + 300, mid = [300 * 32 + 16, 8, 300 * 32 + 16], p = pilot(x, A); p.put(mid); const list = x.fly.coins(k); assert(list.length >= 2, 'no coins over empty land'); const [s, kind, ...c] = list[0];
@@ -52,7 +77,7 @@ async function pure(test) {
     p.to([c[0], c[1] + .2, c[2] - 6]); assert(!p.got.slice(n).some((g) => g[0] === k && g[1] === s), 'the same coin was taken twice'); assert(!x.fly.coins(k).some((e) => e[0] === s)); x.c.t += BACK + 1000; const back = x.fly.coins(k).find((e) => e[0] === s); assert(back && String(back.slice(2)) !== String(c), 'the coin did not come back elsewhere');
     // who jumps or claims to be faster than any drone gets nothing
     const q = pilot(x, null), d = x.fly.coins(k)[0]; q.put([d[2], d[3], d[4] - 20]); q.say([x.c.t, d[2], d[3], d[4] + 20, 1]); q.say([x.c.t, d[2], d[3], d[4] - 20]); assert.equal(q.got.length, 0, 'a coin for a jump');
-    x.c.t += 5000; assert.deepEqual(x.fly.list(0, 0, A).sum, p.r.sum); assert.equal(x.fly.list(0, 0, null).top[0][0], 'Anna');
+    x.c.t += 5000; assert.deepEqual(listed(x, 0, 0, A).sum, p.r.sum); assert.equal(listed(x, 0, 0, null).top[0][0], 'Anna');
   });
   await test('flying: a coin never hangs inside a wall', () => {
     const x = sky(), A = x.w.join({ name: 'Anna' }), r = x.w.make(A, "({things:{hall:{at:[0,0],solid:true,look:[[0,0,0,20,12,20,'#888888'],[0,12,0,8,8,8,'#777777']]},pole:{count:20,look:[[0,0,0,.4,14,.4,'#555555']]}}})"); assert(!r.error, r.error); const [hx, hz] = x.w.home(A), k = (hz >> 5) * 1024 + (hx >> 5), g = x.fly.land(k);
@@ -72,15 +97,54 @@ async function pure(test) {
   });
   await test('flying: the list before a flight says whether the friend of a link is in the air, and says nothing more when they have landed', () => {
     const x = sky(), a = pilot(x, null), b = pilot(x, null); a.put([112, 5, 144]); b.put([120, 5, 144]);
-    const l = x.fly.list(96, 96, null, a.g).air; assert.deepEqual(l.map((e) => [e.id, e.mate]), [[a.id, 1], [b.id, undefined]], JSON.stringify(l)); x.fly.bye(a.k); assert(!x.fly.list(96, 96, null, a.g).air.some((e) => e.mate)); assert.equal(x.fly.list(96, 96, null).air[0].mate, undefined);
+    const l = listed(x, 96, 96, null, a.g).air; assert.deepEqual(l.map((e) => [e.id, e.mate]), [[a.id, 1], [b.id, undefined]], JSON.stringify(l)); x.fly.bye(a.k); assert(!listed(x, 96, 96, null, a.g).air.some((e) => e.mate)); assert.equal(listed(x, 96, 96, null).air[0].mate, undefined);
   });
   await test('flying: every name that the page takes from the simulator is there, and each drone takes off and hovers', () => {
-    const G = simulator(); for (const f of ['radio.js', 'fly.js']) { const miss = [...new Set([...fs.readFileSync(path.join(CLIENT, f), 'utf8').matchAll(/(?<![\w.])G\.([A-Za-z_]\w*)/g)].map((m) => m[1]))].filter((n) => !(n in G)); assert.deepEqual(miss, [], f + ' uses names the simulator does not have'); }
-    for (const [name, D] of Object.entries(G.drones)) {
-      const p = G.compileParams(D), sp = new M.Space(); sp.put('a', M.plot(0, 0, { cells: [], floor: [[1, '#fff', [0, 1024]]], still: [] }, () => null, [])); const sim = new G.Sim(p, sp), g = new G.GameAssist({ speed: 'normal' }), arm = new G.AutoArm(), gr = new G.GroundCache(), ch = new Float32Array(8); sim.respawn(16, .5, 16, 0, { soc: 1, platform: false }); g.reset(); let t = 0, was = false;
-      const run = (sec, lift) => { for (let i = 0; i < sec * 60; i++) { t += 1000 / 60; if (lift > 0) arm.request(); const a = arm.step({ simArmed: sim.armed, crashed: sim.crashed, paused: false, now: t }), on = !a.holdLow && !sim.crashed; if (on && !was) g.liftoff(1); was = on; const o = g.update({ forward: 0, strafe: 0, turn: 0, lift }, { p, s: sim.s, groundM: gr.ask(t, () => G.groundClearance(sp, sim.s, p)) }, 1 / 60, on); ch.set([o.roll, o.pitch, (on ? o.throttle : 0) * 2 - 1, o.yaw, a.arm, 1]); sim.setChannels(ch); for (let k = 0; k < 16; k++) sim.step(); sim.events.length = 0; } };
-      run(2, 1); const up = sim.s[1]; assert(up > 1.5, name + ' does not take off: ' + up); run(1, 0); const y = sim.s[1]; run(1.5, 0); assert(!sim.crashed && Math.abs(sim.s[1] - y) < .6, name + ' does not hover: ' + y + ' ' + sim.s[1]);
+    const G = simulator(); for (const f of ['radio.js', 'radio-dji.js', 'fly.js', 'pilot.js', 'settings.js']) { const miss = [...new Set([...fs.readFileSync(path.join(CLIENT, f), 'utf8').matchAll(/(?<![\w.])G\.([A-Za-z_]\w*)/g)].map((m) => m[1]))].filter((n) => !(n in G)); assert.deepEqual(miss, [], f + ' uses names the simulator does not have'); }
+    assert.equal(Object.keys(G.drones).length, 11); for (const [name, D] of Object.entries(G.drones)) hover(G, G.compileParams(D), name);
+    const DR = /const DRONES = (\[[^\]]*\])/.exec(fs.readFileSync(path.join(__dirname, '..', 'fly.js'), 'utf8'))[1]; assert.deepEqual(eval(DR).sort(), Object.keys(G.drones).sort(), 'the server knows other drones than the page');
+  });
+  await test('flying: whatever a pilot sets stays inside the limits of the simulator, and every edge of it still takes off and hovers with the keys', () => {
+    const G = simulator(), P = pilotOf(G); P.put('physics.twr', 99); assert.equal(P.get('physics.twr'), P.D['physics.twr'].max); P.put('physics.twr', 'fast'); P.put('physics.twr', NaN); assert.equal(P.get('physics.twr'), P.D['physics.twr'].max, 'a word became a number'); assert.equal(P.put('no.such', 1), false); P.reset('physics.twr'); assert.equal(P.changed('physics.twr'), false); assert.equal(P.own(), false);
+    // every number at both ends, alone, on the drone of the first flight and on the smallest one
+    let n = 0; for (const drone of ['five', 'whoop']) for (const id of Object.keys(P.D).filter((i) => /^(physics|level)\./.test(i) && P.D[i].max !== undefined)) for (const v of [P.D[id].min, P.D[id].max]) { const Q = pilotOf(G, { drone }); assert(Q.put(id, v), id); n++; const p = G.compileParams(G.drones[drone], Q.overrides()); hover(G, p, `${drone} with ${id} ${v}`, id === 'physics.gravity' && !v ? 9 : .6); /* without any weight only the air stops it on its way up */ } assert(n >= 40, 'only ' + n + ' edges were flown');
+    // the class of a lap: what makes the drone another one counts, what only the pilot's hand is does not
+    for (const [id, v, own] of [['physics.twr', 9, true], ['physics.gravity', 1.62, true], ['physics.dragScale', .5, true], ['level.angleLimitDeg', 40, false], ['camera.fovDeg', 100, false], ['screen.noise', 50, false], ['input.deadband', 9, false], ['battery.drain', true, false]]) { const Q = pilotOf(G); assert(Q.put(id, v), id); assert.equal(Q.own(), own, id); }
+  });
+  await test('flying: a profile goes to a friend as one line of text, comes back the same, and is only data', () => {
+    const G = simulator(), P = pilotOf(G); P.put('physics.twr', 12); P.put('camera.uptiltDeg', 35); P.put('flight.mode', 'acro'); P.put('screen.units', 'imperial'); P.put('input.mouseSensitivity', 2); P.setKey('up', 'KeyT'); const line = P.line('Fast & low'); assert(/^moves-pilot\/1 /.test(line) && !/\n/.test(line), line); assert(!/mouse|KeyT/.test(line), 'the hands of a pilot went to a friend: ' + line);
+    const set = {}, Q = pilotOf(G, set), o = Q.read(line); assert.equal(o.left, 0); assert.equal(o.fit, 0); Q.apply(o); assert.equal(Q.get('physics.twr'), 12); assert.equal(Q.get('camera.uptiltDeg'), 35); assert.equal(set.mode, 'acro'); assert.equal(Q.line('Fast & low'), line); assert(Q.undo()); assert.equal(Q.changed('physics.twr'), false, 'no way back from a pasted profile');
+    const bad = Q.read('moves-pilot/1 drone=rocket physics.twr=900 physics.gravity=<b> __proto__=1 constructor=2 screen.units=alert(1) tune.pid=1,2 evil=1 camera.fovDeg=100'); assert(bad && !bad.drone, JSON.stringify(bad)); Q.apply(bad); assert.equal(Q.get('physics.twr'), Q.D['physics.twr'].max); assert.equal(Q.get('camera.fovDeg'), 100); assert.equal(Q.get('screen.units'), 'metric'); assert.equal(({}).x, undefined); assert(bad.left >= 5 && bad.fit >= 1, JSON.stringify(bad));
+    // the sticks, the mouse and the ears of a pilot are not in a line, whoever wrote it. A name in any language comes back as it was
+    const hands = Q.KEYS && Object.keys(Q.D).filter((id) => Q.HIS(id)), h0 = hands.map((id) => JSON.stringify(Q.get(id))), foreign = Q.read('moves-pilot/1 input.stickMode=3 input.mouseSensitivity=0.1 sound.volume=0'); assert(hands.length >= 4); assert.equal(foreign.left, 3, JSON.stringify(foreign)); Q.apply(foreign); assert.deepEqual(hands.map((id) => JSON.stringify(Q.get(id))), h0, 'a line of a friend changed the hands or the ears of a pilot');
+    const named = P.line('Мой резкий 100%'); assert(/name=Мой%20резкий/.test(named), named); assert.equal(Q.read(named).name, 'Мой резкий 100%');
+    assert.equal(Q.read('hello'), null); assert.equal(Q.read(''), null); assert.doesNotThrow(() => Q.read('moves-pilot/1 ' + 'x=1 '.repeat(1e5)));
+    // keys: a busy one changes places, and a key that belongs to the browser is refused
+    assert(Q.setKey('up', 'KeyW')); assert.equal(Q.key('fwd'), 'Space'); for (const k of ['ControlLeft', 'AltLeft', 'MetaLeft', 'F5', 'F1', 'Escape', 'Tab', 'KeyF', 'ArrowUp', '<b>']) assert.equal(Q.setKey('up', k), false, k + ' was taken');
+  });
+  await test('flying: the few wanted settings fit the way of steering, one press brings the first day back, and "as it was" still works', () => {
+    const G = simulator(), set = { by: 'touch' }, P = pilotOf(G, set);
+    for (const by of ['touch', 'keys', 'radio']) {
+      set.by = by; assert(P.often().length >= 4 && P.often().every((id) => P.D[id] && P.works(id)), by);
     }
+    set.by = 'touch'; assert(P.works('input.thumbs') && P.works('crash.enabled') && !P.works('tune.rates') && !P.works('input.mouseSensitivity'));
+    assert.equal(P.count(), 0); P.put('camera.fovDeg', 150); P.put('input.thumbs', true); P.put('screen.units', 'imperial'); P.setKey('home', 'KeyB'); P.save('Mine'); assert.equal(P.count(), 4);
+    assert(!/screen.units|thumbs/.test(P.line('x')), 'the habits of a person travel with a line'); P.fresh(); assert.equal(P.count(), 0); assert.equal(set.saved.length, 1); assert.equal(set.drone, 'five');
+    assert(P.undo()); assert.equal(P.get('camera.fovDeg'), 150); const o = P.read('moves-pilot/1 drone=whoop hello=1 camera.fovDeg=900'); assert.deepEqual([...o.odd], ['hello=1']); assert.deepEqual([...o.bent], ['camera.fovDeg']);
+  });
+  await test('flying: how many came through the button of Goggles Link is a number and nothing else, and it outlives a restart', () => {
+    const kept = new Map(), db = { get: (k) => kept.get(k) || null, keys: () => [], put: (k, n, f) => kept.set(k, JSON.parse(f())), del: () => {} }, w = new World({ now: () => 1e12 });
+    const start = () => { const f = new Fly({ world: () => w, db, now: () => 1e12 }); f.load(); return f; }, a = start();
+    a.go(null, { from: 'goggles' }); a.go(null, { from: 'goggles' }); a.go(null, { from: 'somewhere' }); a.go(null, { from: { x: 1 } }); a.go(null, {});
+    assert.deepEqual([...kept], [['w:goggles', 2]]); assert.equal(start().froms.goggles, 2);
+  });
+  await test('flying: laps of changed drones stand in a table of their own, and the table says which drone it was', () => {
+    const x = sky(), A = x.w.join({ name: 'Anna' }), B = x.w.join({ name: 'Boris' }); assert(!x.w.make(A, RING).error); const [hx, hz] = x.w.home(A), at = (a, z) => [hx + a, 3, hz + z], lap = [at(-10, 8), at(-10, -8), at(-10, -13), at(10, -13), at(10, -8), at(10, 8), at(10, 13), at(-10, 13), at(-10, 6)], sig = [...x.w.moves.values()].find((m) => m.track).track.sig;
+    const fly = (who, o, during) => { const p = pilot(x, who, o); p.put(at(-10, 13)); p.to(...lap.slice(0, 4)); if (during) p.say([x.c.t, ...p.at], during); p.to(...lap.slice(4)); return p.done; };
+    const a = fly(A, { d: 'race' }); assert.equal(a[0][4], 0); const b = fly(B, { d: 'air65', u: 1 }); assert.equal(b[0][4], 1); x.c.t += 5000; const t = listed(x, hx, hz, null).tracks[0]; assert.deepEqual(t.best.map((e) => [e[0], e[2]]), [['Anna', 'race']]); assert.deepEqual(t.own.map((e) => [e[0], e[2]]), [['Boris', 'air65']]); assert.equal(b[0][3], 1, 'the first place among own builds');
+    const c = fly(B, { d: 'five' }, { d: 'whoop' }); assert.equal(c[0][4], 1, 'a drone that became another one on the way counts among the plain ones'); assert.equal(x.fly.best(sig).length, 1);
+    // tables that were saved before say no drone, and still load
+    const y = sky(); y.fly.laps.set('old', { top: [['p1', 'Olga', 9000, 1]] }); assert.equal(y.fly.laps.get('old').top[0][4], undefined);
   });
 }
 
@@ -90,7 +154,7 @@ async function server(test, req) {
     const go = (await req('/api/world/fly', { go: 1, d: 'whoop' })).j; assert(go.k && go.id && /^[a-z0-9]{8}$/.test(go.g), JSON.stringify(go)); const l = (await req('/api/world/fly?x=96&z=96')).j, t = l.tracks.find((e) => e.name === 'Ring'); assert(t && t.gates === 4, JSON.stringify(l).slice(0, 400));
     const r = (await req('/api/world/fly', { k: go.k, p: [[1000, t.x, t.y, t.z + 4, 1]], q: [1, 0, 0, 0], v: [0, 0, 0], d: 'whoop', a: 1 })).j; assert(Array.isArray(r.o) && Array.isArray(r.c) && r.c.length > 0, JSON.stringify(r).slice(0, 300)); const live = (await req(`/api/world/live?x=${t.x}&z=${t.z}&r=40`)).j; assert(live.fly && live.fly.some((e) => e[0] === go.id), 'who looks at the world does not see the drone');
     assert.equal((await req('/api/world/fly', { k: go.k, bye: 1 })).j.ok, true); assert.equal((await req('/api/world/fly', { k: go.k, p: [] })).j.error, 'gone'); assert(!JSON.stringify(l).includes(k), 'the key of a player in a list');
-    for (const f of ['fly.js', 'radio.js', 'solid.js', 'gsfpv.js', 'fly.css']) assert.equal((await req('/world/' + f)).s, 200, f + ' is not served');
+    for (const f of ['fly.js', 'radio.js', 'radio-dji.js', 'kept.js', 'horizon.js', 'brake.js', 'goggles.js', 'goggles.css', 'sticks-menu.js', 'pilot.js', 'settings.js', 'solid.js', 'gsfpv.js', 'fly.css']) assert.equal((await req('/world/' + f)).s, 200, f + ' is not served');
   });
 }
 module.exports = { pure, server };

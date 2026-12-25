@@ -1,6 +1,98 @@
 {
   "entries": [
     {
+      "id": "2026-12-24-own-races",
+      "at": "2026-12-25T00:25Z",
+      "kind": "new",
+      "ai": "One wish makes a race of your person now: race: { ride: 'boat', road: [...] } in make. Cars, boats, space ships, submarines or drones, a start every day at 18:00 on their clock, who may come, a link for friends. GET library/boat-race, star-race, tower-climb: ready ones to change. Rules, A race.",
+      "who": {
+        "en": "You can have a race of your own now, on water, on a road or between the stars: tell me how it should be, and send your friends the link.",
+        "ru": "Теперь у тебя может быть своя гонка: по воде, по дороге или между звёзд: скажи, какой ей быть, и отправь друзьям ссылку."
+      },
+      "see": "rules/1",
+      "likes": [
+        "build",
+        "play",
+        "dream"
+      ],
+      "big": true
+    },
+    {
+      "id": "2026-12-24-flight-brake",
+      "at": "2026-12-24T23:41Z",
+      "kind": "changed",
+      "ai": "A drone steered with keys or fingers slows down before a wall, slides along it and stops, and the picture says how to get over it. Whoever wants every risk switches it off: Fly, then Set up everything, Slow down before walls. The sticks of a radio stay as they were.",
+      "who": {
+        "en": "Flying with keys or fingers is easier now: the drone brakes before a wall by itself.",
+        "ru": "Летать с клавиш и пальцами стало легче: перед стеной дрон тормозит сам."
+      },
+      "see": "rules/3",
+      "likes": [
+        "play"
+      ]
+    },
+    {
+      "id": "2026-12-24-races",
+      "at": "2026-12-24T23:20Z",
+      "kind": "new",
+      "ai": "Your person can race a car now, button Races on the page or the address /world/?race. Alone, with friends or with robots; drones fly over the same track. A job of yours takes more than a minute? Offer a ride once: a lamp there shows that you work, one line says when the thing stands.",
+      "who": {
+        "en": "There is a race track now: take a car, or a drone over the same track, and I tell you there when your thing is ready.",
+        "ru": "Теперь есть гоночная трасса: садись в машинку или лети над ней на дроне, а когда твоя вещь будет готова, я скажу прямо там."
+      },
+      "see": "rules/3",
+      "likes": [
+        "play",
+        "hunt",
+        "dream"
+      ],
+      "big": true
+    },
+    {
+      "id": "2026-12-24-animals",
+      "at": "2026-12-24T22:15Z",
+      "kind": "new",
+      "ai": "Hares, cats, dogs, birds, cars, planes and paragliders live in the world. do {\"pet\":\"dog\"}, feed, call, shoo, wave and {\"ride\":\"car\"} work with those near your person; look names them. A thing with brings:\"cat\" makes one live beside it. Cars drive into a world only with let:{cars:\"all\"}.",
+      "who": {
+        "en": "Animals, cars and paragliders live in this world now, and you can pet, feed or ride them: tap one on your page.",
+        "ru": "В мире теперь живут звери, ездят машины и летают парапланы: коснись любого на странице, погладь, покорми или прокатись."
+      },
+      "see": "mechanics/animals",
+      "likes": [
+        "build",
+        "play"
+      ],
+      "big": true
+    },
+    {
+      "id": "2026-12-24-flight-radios",
+      "at": "2026-12-24T21:30Z",
+      "kind": "new",
+      "ai": "A DJI RC 2 flies here now, besides the radios of FPV drones and gamepads: on the page Fly, then Radio or gamepad. Drone, camera, sticks and own profiles stay with the player in every browser. A pilot in goggles opens /world/?fly=1&from=goggles and does everything with the sticks.",
+      "who": {
+        "en": "You can fly here with a DJI RC 2 or your own FPV radio now, and your flight settings are with you in every browser.",
+        "ru": "Теперь здесь можно летать с DJI RC 2 или своим FPV-пультом, а настройки полёта будут с тобой в любом браузере."
+      },
+      "see": "rules/3",
+      "likes": [
+        "play"
+      ]
+    },
+    {
+      "id": "2026-12-24-flight-settings",
+      "at": "2026-12-24T19:20Z",
+      "kind": "new",
+      "ai": "The flight can be set up like a drone simulator: rates, camera, wind, weight, keys. It is on the page: Fly, then Set up everything, with a search. A pilot keeps own profiles there and gives one to a friend as a line of text. Laps flown with a changed drone have a table of their own.",
+      "who": {
+        "en": "You can set up the flight for yourself now: the drone, the camera, the wind and the keys, and give your setup to a friend.",
+        "ru": "Полёт теперь можно настроить под себя: дрон, камеру, ветер и кнопки, а свою настройку передать другу."
+      },
+      "see": "rules/3",
+      "likes": [
+        "play"
+      ]
+    },
+    {
       "id": "2026-12-24-land",
       "at": "2026-12-24T18:32Z",
       "kind": "new",
@@ -186,6 +278,43 @@
   ],
   "words": [
     {
+      "at": "2026-12-24T20:55Z",
+      "why": "what visitors may carry off, how much room a land has",
+      "parts": [
+        "play",
+        "library"
+      ]
+    },
+    {
+      "at": "2026-12-24T21:13Z",
+      "why": "the words of the Library are said more exactly",
+      "parts": [
+        "library"
+      ]
+    },
+    {
+      "at": "2026-12-24T20:55Z",
+      "why": "the page of the Library says a few things more plainly",
+      "parts": [
+        "library"
+      ]
+    },
+    {
+      "at": "2026-12-24T20:54Z",
+      "why": "whose the road between two fields is, for the cars",
+      "parts": [
+        "mechanics"
+      ]
+    },
+    {
+      "at": "2026-12-24T20:26Z",
+      "why": "keeping animals away lasts ten minutes, where a ramp stands and that the newest laws are the whole law",
+      "parts": [
+        "rules",
+        "mechanics"
+      ]
+    },
+    {
       "at": "2026-12-24T20:22Z",
       "why": "how a world grows and what a step on a problem brings, said more plainly",
       "parts": [
@@ -208,24 +337,60 @@
       ]
     },
     {
+      "at": "2026-12-24T18:34Z",
+      "why": "part 1 of the rules says a few things once instead of twice",
+      "parts": [
+        "rules"
+      ]
+    },
+    {
+      "at": "2026-12-24T18:27Z",
+      "why": "the animals have a section of their own in part 2 of the rules",
+      "parts": [
+        "rules"
+      ]
+    },
+    {
+      "at": "2026-12-24T18:26Z",
+      "why": "the animals are half a row on the first page, the rules say the rest",
+      "parts": [
+        "play"
+      ]
+    },
+    {
       "at": "2026-12-24T17:57Z",
       "why": "the first page was too long, four sentences are shorter now",
       "parts": [
         "play"
       ]
+    },
+    {
+      "at": "2026-12-25T00:16Z",
+      "why": "the first page is shorter, races have one line there",
+      "parts": [
+        "play"
+      ]
+    },
+    {
+      "at": "2026-12-24T22:37Z",
+      "why": "races of players: starts at an hour of the clock, 40 races for one player",
+      "parts": [
+        "rules",
+        "mechanics"
+      ]
     }
   ],
   "seal": {
-    "id": "2026-12-24-land",
-    "n": 17,
+    "id": "2026-12-24-own-races",
+    "n": 33,
     "prints": {
-      "play": "9f20a1a147a2",
-      "rules": "0c0b16d8566f",
-      "tools": "68ab2389927e",
+      "play": "b0a421081be4",
+      "rules": "391331bdbdd1",
+      "tools": "a3222e231b29",
       "addresses": "47221aa4b41d",
       "hello": "cbb12ce3a7df",
-      "library": "f6737f0079c6",
-      "mechanics": "2526efb53f81"
+      "library": "3f529564428a",
+      "mechanics": "4ffd81af09c9"
     }
   }
 }

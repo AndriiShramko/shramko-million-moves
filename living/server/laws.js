@@ -1,7 +1,7 @@
 // The common laws, the same for everything anybody invents. Making is free: shape, size, number, height and depth cost nothing.
 // Only strength over others has a price, the force: to hit, to shoot, to dig for treasures, to carry, to guard, to shut the way.
 'use strict';
-const Track = require('./track.js');
+const Track = require('./track.js'), Event = require('./event.js');
 const L = {
   W: 32768, H: 32768, SIDE: 1024, PLOT: 32, YARD: 14, // 1024 by 1024 plots of 32 by 32 cells; only what is built is kept (cells.js)
   // the first 36 plots are the old map in the corner, the well stands in its middle
@@ -15,7 +15,7 @@ const L = {
   // land from work (prizes.js): three easy fields, the first step above and one each for near-best answers to so many different problems and for help that held for so many people;
   // a whole land for an answer that nobody had, by how hard it was to find; one of its fields at once; and the land for all who solved a problem of a player together: half for the one whose result solved it, the rest by different steps, so many for one house
   PRIZE: { near: .9999, known: 4, helped: 3, early: 1, better: 8, years: 16, science: 32, middle: 8, big: 16, steps: 3 },
-  MAX_THINGS: 600000, MAX_PER_PLAYER: 2000, MAX_ALIVE: 150, KINDS: 40, COUNT: 200, BUILDS: 120, BOXES: 300, CODE: 60000,
+  MAX_THINGS: 600000, MAX_PER_PLAYER: 2000, MAX_ALIVE: 150, KINDS: 40, COUNT: 200, BUILDS: 120, RACES: 40, BOXES: 300, CODE: 60000,
 };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), num = (v, d) => { v = typeof v === 'string' ? Number(v) : v; return typeof v === 'number' && Number.isFinite(v) ? v : d; };
 const lev = (v, d) => { v = num(v, NaN); return Number.isFinite(v) ? clamp(Math.round(v), -L.LEVELS, L.LEVELS) : d; };
@@ -51,6 +51,8 @@ function norm(kind, o) {
   const t = { kind, name: text(o.name || kind, 40) || kind, look, poses, item: !!o.item, hp: clamp(num(o.hp, 40), 1, 1500), speed: o.item ? 0 : speed, sight: clamp(num(o.sight, 14), 2, 40), hit, shot, field, flies: !!o.flies && speed > 0, solid: !o.item && (o.solid === undefined ? speed === 0 : !!o.solid && speed === 0), blocks: !!o.blocks && !o.item && speed === 0, lv: lev(o.level, 0), up: +clamp(num(o.up, 0), -40, 120).toFixed(2), turn: o.solid === false && speed === 0 && !o.item ? clamp(num(o.turn, 0), -360, 360) : 0, gate: !!o.gate, hide: clamp(num(o.hide, 0), 0, .8), digs: !!o.digs, nose: clamp(num(o.nose, 0), 0, 14), work: clamp(num(o.work, 0), 0, 8), carries: !!o.carries, keeps: !!o.keeps, from: typeof o.from === 'string' ? o.from.slice(0, 24) : '', tags: (Array.isArray(o.tags) ? o.tags : []).slice(0, 6).map((s) => text(s, 20)).filter(Boolean), makes: m && typeof m.kind === 'string' && m.kind !== kind ? { kind: m.kind.slice(0, 24), every: clamp(num(m.every, 20), 5, 600), max: clamp(Math.round(num(m.max, 3)), 1, 40) } : null, count: clamp(Math.round(num(o.count, Array.isArray(o.at) && Array.isArray(o.at[0]) ? o.at.length : 1)), 0, L.COUNT), crowd: o.item || (speed === 0) ? 1 : clamp(Math.round(num(o.crowd, 1)), 1, Math.max(1, Math.min(12, Math.floor(260 / look.length)))), at: o.at, spread: clamp(num(o.spread, 4), 0, 14), seat: Array.isArray(o.seat) ? [clamp(num(o.seat[0], 0), -13, 13), clamp(num(o.seat[1], 0), -40, 120), clamp(num(o.seat[2], 0), -13, 13)] : null };
   // the board of a problem carries its title in the languages of its card: the page writes the one it speaks (client/problems.js, sign)
   if (o.tr && typeof o.tr === 'object' && !Array.isArray(o.tr)) { t.tr = {}; for (const k of Object.keys(o.tr).slice(0, 8)) if (/^[a-z]{2,3}(-[a-z0-9]{2,8})?$/.test(k) && text(o.tr[k], 80)) t.tr[k] = text(o.tr[k], 80); }
+  // which animals like to be near this thing (life/): a bowl for cats, a carrot patch for hares, a ramp for off-road cars (beings.js)
+  if (o.brings) { const l = [].concat(o.brings).slice(0, 4).filter((s) => typeof s === 'string').map((s) => text(s, 20).toLowerCase()).filter(Boolean); if (l.length) t.brings = l; }
   let ex = .4, ez = .4; for (const b of t.look) { ex = Math.max(ex, Math.abs(b[0]) + b[3] / 2); ez = Math.max(ez, Math.abs(b[2]) + b[5] / 2); } t.ext = +Math.min(Math.max(ex, ez), 13).toFixed(2); t.ex = +Math.min(ex, 13).toFixed(2); t.ez = +Math.min(ez, 13).toFixed(2); if (look.cut) t.cut = look.cut; if (o.poses && typeof o.poses === 'object' && Object.keys(o.poses).length > 12) t.lost = Object.keys(o.poses).length - 12; return weigh(t);
 }
 // the one law instead of prohibitions: strength costs, and nothing else does
@@ -69,6 +71,8 @@ const pt = (p) => { if (Array.isArray(p) && p.length >= 2) p = { x: p[0], z: p[1
 // positions of a move are counted from the middle of its world. A chat that writes world coordinates instead is understood too:
 // a point that lies outside the 29 by 29 cells as written, but inside this very world when read as world coordinates, is taken that way
 const local = (p, home, Y = L.YARD + .5) => home && (Math.abs(p[0]) > Y || Math.abs(p[1]) > Y) && Math.abs(p[0] - home[0]) <= L.YARD + .5 && Math.abs(p[1] - home[1]) <= L.YARD + .5 ? [p[0] - home[0], p[1] - home[1]] : p;
+// whom somebody lets in: everybody, nobody, the friends, or people by their names
+const who = (v, d) => (v === true || v === 'all' || v === 'everybody' ? 'all' : v === false || v === 'nobody' || v === 'none' ? 'nobody' : v === 'friends' ? 'friends' : v === 'owner' || v === 'me' ? [] : Array.isArray(v) ? v.slice(0, 20).map((s) => text(s, 24).toLowerCase()).filter(Boolean) : d);
 // lines, rings and filled rectangles on the ground, in the coordinates of the author's own yard (0,0 is the middle of it).
 // A floor in the sky or under the ground goes to the very edge of the plot, from -16 to 15: there it meets the floor of the
 // neighbour, so tunnels and bridges join. Everything else keeps the road between the worlds free
@@ -86,6 +90,8 @@ function cells(b, home, soil) {
 function plan(move, force, home, soil) {
   const notes = [], types = Object.create(null); for (const k of Object.keys(move.things && typeof move.things === 'object' ? move.things : {}).slice(0, L.KINDS)) types[k.slice(0, 24)] = norm(k.slice(0, 24), move.things[k]);
   const track = move.track ? Track.read(move.track, home, text, local) : null; if (track) { for (const k of Object.keys(track.things)) types[k] = norm(k, track.things[k]); if (track.odd.length) notes.push(`the game does not know ${track.odd.map((k) => '"' + k + '"').join(', ')} in a track, nothing came of it. ${Track.HOW}`); if (track.edge.length) notes.push(`gate ${track.edge.join(', ')} was moved or made to fit: a gate stands at most 14 steps from the middle of the world and is 1.5 to 8 steps wide`); if (track.over) notes.push(`a track has at most ${Track.GATES} gates, the last ${track.over} were left out`); } else if (move.track) notes.push('the track was left out: it needs at least two gates. ' + Track.HOW);
+  // a race of the player's own: a road with its rules. Drones fly the same way through gates in the air, unless the move has a track of its own; a race only for drones is a track
+  const ev = move.race ? Event.read(move.race, home, soil, { text, local, looks, color, who, things: types }) : null; let race = null, air = track; if (ev) { notes.push(...ev.notes); race = ev.race || null; if (!track && ev.air) air = ev.air; if (!track && ev.track) { air = Track.read(ev.track, home, text, local); if (air) for (const k of Object.keys(air.things)) types[k] = norm(k, air.things[k]); else notes.push('it needs at least two gates. ' + Track.HOW); } } else if (move.race) notes.push('the race was left out. ' + Event.HOW);
   const builds = (Array.isArray(move.build) ? move.build : []).slice(0, L.BUILDS).filter((b) => b && typeof b === 'object').map((b) => { const kind = b.moat ? 'moat' : b.bridge ? 'bridge' : b.floor ? 'floor' : 'wall'; return { kind, lv: lev(b.level, 0), mat: WALL[b.wall] ? b.wall : 'wood', h: clamp(num(b.h, 2), .4, 5), color: color(b.color || b.floor, kind === 'floor' ? '#9c8f78' : ''), by: types[b.by] && types[b.by].speed ? String(b.by) : '', cells: cells(b, home, soil) }; }).filter((b) => b.cells.length);
   for (const b of builds) if (b.by && types[b.by].work < 1) { types[b.by].work = 2; weigh(types[b.by]); }
   const T = Object.values(types); for (const t of T) if (t.makes && !types[t.makes.kind]) t.makes = null; for (const t of T) if (t.from && (!types[t.from] || types[t.from].speed)) t.from = '';
@@ -96,6 +102,6 @@ function plan(move, force, home, soil) {
     for (const [t, c, m] of was) { if (t.count < c) notes.push(`"${t.name}": ${t.count} instead of ${c}`); if (m && t.makes && t.makes.max < m) notes.push(`"${types[t.makes.kind].name}": ${t.makes.max} instead of ${m}`); } }
   const laid = Array.isArray(move.build) ? move.build : []; if (soil && laid.some((b) => b && b.far === 2)) notes.push('what you laid past the edge of the land of this world was left out: its fields that lie side by side are one ground, the road around them stays free'); if (soil && laid.some((b) => b && b.way)) notes.push('strong walls and water leave the middle of the road between two fields open, one step wide, so that other people can still walk through. A light wall ({wall:"light"}) goes over it');
   if ((Array.isArray(move.build) ? move.build : []).some((b) => b && b.far === 1)) notes.push('what you laid past the edge of the world was left out: a world is 29 by 29 steps (-14 to 14 from its middle), and the road of 3 steps between two worlds stays free. Only floors above or below the ground go over it, from -16 to 15: there they meet the floor of a neighbour, who lays the other half');
-  return { types, builds, track, cost: +sum().toFixed(1), asked: +asked.toFixed(1), notes, abs: (Array.isArray(move.build) ? move.build : []).some((b) => b && b.abs) };
+  return { types, builds, track: air, race, cost: +sum().toFixed(1), asked: +asked.toFixed(1), notes, abs: (Array.isArray(move.build) ? move.build : []).some((b) => b && b.abs) };
 }
-module.exports = { L, bare, clamp, num, color, lev, text, tune, looks, norm, price, teeth, weigh, plan, cells, pt, local, WALL, COST };
+module.exports = { L, bare, clamp, num, color, lev, text, tune, looks, norm, price, teeth, weigh, plan, cells, pt, local, who, WALL, COST };
