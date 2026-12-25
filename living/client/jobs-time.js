@@ -105,13 +105,6 @@ function timed(o) {
       wide = l.filter((j) => j.kind !== 'game'),
       areas = C.fields(wide),
       one = areas.includes(field) ? field : '';
-    if (areas.length)
-      box.append(
-        likes(S, areas, one, (a) => {
-          field = a;
-          again();
-        }),
-      );
     let rest = 0;
     for (const [head, part, n] of [
       ['jWorldHead', one ? wide.filter((j) => j.field === one) : wide, SHOW.world],
@@ -122,6 +115,16 @@ function timed(o) {
       if (few.length) box.append(make('h3', 'w-head', S[head]));
       for (const j of few) row(box, j);
     }
+    // under the first of them, so that a phone shows a task at once and not a wall of buttons
+    if (areas.length)
+      box.append(
+        make('p', 'know', S.jLike),
+        likes(S, areas, one, (a) => {
+          field = a;
+          again();
+          box.parentNode.scrollTop = 0;
+        }),
+      );
     if (rest)
       box.append(
         button('link', S.say('pAll', { n: rest }), () => {

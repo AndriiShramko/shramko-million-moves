@@ -1502,7 +1502,7 @@
  "c_door_find": "Find one real question or trouble on the web that nobody has solved yet, around the things I like. Open the page and check that there really is no answer. Show it to me in two plain sentences, and if I like it, bring it into Shramko Million Moves as a find ({id}).",
  "jTimeAsk": "Does your AI have time left this week? How much?",
  "jTimeHead": "Something good for your AI to do",
- "jTimeText": "Real tasks that wait for somebody. Your own AI does the work, under your name, and you stop whenever you like: nothing is handed over to anybody. How much time does it have?",
+ "jTimeText": "Real tasks that wait for somebody. Your own AI does them, under your name, and stops when you say so. How much time does it have?",
  "jFor_10min": "10 minutes",
  "jFor_hour": "an hour",
  "jFor_evening": "an evening",
