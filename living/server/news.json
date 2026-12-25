@@ -418,13 +418,20 @@
         "rules",
         "mechanics"
       ]
+    },
+    {
+      "at": "2026-12-25T00:16Z",
+      "why": "the first page is shorter, races have one line there",
+      "parts": [
+        "play"
+      ]
     }
   ],
   "seal": {
     "id": "2026-12-24-own-races",
-    "n": 35,
+    "n": 36,
     "prints": {
-      "play": "6ab6a831e4ad",
+      "play": "085efc3067b0",
       "rules": "a1632c374f64",
       "tools": "dbf0b29be126",
       "addresses": "7a29578fc67a",
