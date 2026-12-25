@@ -82,6 +82,7 @@ const RIDES = {
     top: 30, // what the propeller is made for
     back: 4,
     lock: 0.6,
+    prop: 0.45,
     keel: 0.7, // how little it goes sideways
     rudder: 2.5, // how big the foot of the engine is that steers in the water
     skin: 0.45, // how much of its bottom rubs: two hulls on a cushion of air rub less

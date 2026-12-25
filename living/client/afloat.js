@@ -12,7 +12,7 @@ const WATER = 1000,
   N = 6, // so many strips
   PILE = PI / 2, // water piles up at a V that comes down on it: wetter than it is deep
   CROSS = 1.3, // the drag of a plate that is pushed flat through water
-  GOOD = 0.62, // what is left of the engine behind gears and propeller
+  GOOD = 0.7, // what is left of the engine behind gears and propeller
   MORE = 1.5;
 
 const PLANS = new WeakMap();
@@ -157,8 +157,8 @@ function stern(c, u, dt, V, P, A, go) {
   R.spot(0, -P.deep - V.wheel, V.size[2] / 2 + 0.1, p);
   const wetness = A.sea(p.x, p.z, c.t, sea) ? clamp((sea.y - p.y) / V.wheel, 0, 1) : 0,
     gas = u.hold ? 0 : u.gas > 0 ? u.gas : u.brake > 0 ? -u.brake : 0,
-    // a propeller is cut for the top speed: far below it, it holds the engine back
-    all = V.power * GOOD * (0.45 + 0.55 * clamp(go / (V.top * 0.6), 0, 1)) * (c.boost > 0 ? MORE : 1),
+    // a propeller is cut for the top speed: far below it, it holds the engine back. V.prop: how much of the engine is left when standing, a racing one slips and leaves more
+    all = V.power * GOOD * (V.prop + (1 - V.prop) * clamp(go / (V.top * 0.9), 0, 1)) * (c.boost > 0 ? MORE : 1),
     s = go * (gas < 0 ? -1 : 1);
   let f = thrust(all * abs(gas), s, P.disk) * (gas < 0 ? -0.45 : 1);
   if (gas > 0) f *= clamp((V.top - go) / (V.top * 0.12), 0, 1);
