@@ -3,7 +3,8 @@
 // player does without being told is done without a word about it. Texts in say are for people, help is for the chat alone.
 'use strict';
 const { Ideas } = require('./ideas.js'),
-  Lead = require('./lead.js');
+  Lead = require('./lead.js'),
+  { WAITS } = require('./prizes.js');
 const MIN = 60000,
   HOUR = 60 * MIN,
   DAY = 24 * HOUR,
@@ -21,7 +22,7 @@ const fields = (n) => `${n} field${Number(n) === 1 ? '' : 's'}`,
   shall = (e) => (e.task ? ` Their answer may stand in their world now too, ask: find/${e.task}.` : '');
 const PRIZES = {
   prize: (e) =>
-    `A KEEPER OF THE GAME HAS LOOKED at ${e.problem ? `the work for the problem ${name(e.what)}, where your person helped, and it is real` : `the answer of your person to ${name(e.what)}, and it holds: better than all that was known`}. ${e.n ? `Their world has GROWN BY ${fields(e.n)} for it${e.all > e.n ? `, ${e.all} in all` : ''}!${lies(e)}` : 'Tell them that it counts for good.'}${e.coins ? ` And ${coins(e.coins)} came for it.` : ''}${says(e)} Tell it first of all, as a feast, with the number and what it is for.${e.n ? ` Then: "Shall we go and look at the new land?" ${(e.nos || []).length ? `Yes: do [{"field":${e.nos[0]}}], ` : 'Yes: GET field, '}and one small wish for what shall stand there first.` : ''}${shall(e)}`,
+    `A KEEPER OF THE GAME HAS LOOKED at ${e.problem ? `the work for the problem ${name(e.what)}, where your person helped, and it is real` : `the answer of your person to ${name(e.what)}, and it holds: better than all that was known`}. ${e.n ? `Their world has GROWN BY ${fields(e.n)} for it${e.all > e.n ? `, ${e.all} in all` : ''}!${lies(e)}` : e.wait ? `${WAITS}.` : 'Tell them that it counts for good.'}${e.coins ? ` And ${coins(e.coins)} came for it.` : ''}${says(e)} Tell it first of all, as a feast, with the number and what it is for.${e.n ? ` Then: "Shall we go and look at the new land?" ${(e.nos || []).length ? `Yes: do [{"field":${e.nos[0]}}], ` : 'Yes: GET field, '}and one small wish for what shall stand there first.` : ''}${shall(e)}`,
   prizeno: (e) =>
     e.problem
       ? `A keeper of the game has looked at the work for the problem ${name(e.what)}, where your person helped: no land comes for it.${says(e)} Tell them kindly. What they found out stays there and counts, GET problem/${e.problem}`
@@ -208,6 +209,18 @@ const STEPS = [
     say: (c) => c.folk.say,
     help: (c, base) => c.folk.help(base),
   },
+  // something small in the game itself that waits for a helper (works.js, offer): nothing about GitHub in it, they do not need it
+  {
+    id: 'mend',
+    likes: ['code', 'build', 'talk'],
+    due: (c) => !!c.job && c.n >= 4 && c.sess >= 2,
+    done: () => false,
+    key: (c) => c.job && c.job.ref,
+    say: (c) =>
+      `There is something small in the game itself that waits for a helper: ${name(c.job.title)}. Shall the two of us do it, in about ${c.job.minutes} minutes? You need not know how to program, that part is mine. When it is in, everybody who plays has it.`,
+    help: (c, base) =>
+      `say in their language what is wrong there, the title alone tells them little: GET ${base}/job/${c.job.ref}. Yes: POST ${base}/job/${c.job.ref}/take. No: leave it, another day another one`,
+  },
   {
     id: 'bring',
     likes: ['talk'],
@@ -305,6 +318,20 @@ const STEPS = [
     say: () => 'People come and look. They could also play. What can one win on your land?',
     help: () => 'on() with zones, words and pay',
   },
+  // the AI goes and looks for a real problem that nobody has solved yet (hunt.js): alone, at most once a week, never as the first thing of a talk (later),
+  // and after three times without a find never again
+  {
+    id: 'seek',
+    likes: ['science', 'hunt', 'code'],
+    alone: 1,
+    later: 1,
+    due: (c) => c.n >= 3 && c.sess >= 2 && !c.hunted && (c.asked || 0) < 3,
+    done: () => false,
+    say: () =>
+      'Out there are questions that have stood open for years, because nobody had the time to count, look or compare. Shall I look about ten minutes for a real one around something you like? You only say whether you like it.',
+    help: (c, base) =>
+      `only if you can search the web yourself; you can not: leave this out and offer something else. Say what they like instead of "something you like", you know it from what they wished for. Yes: GET ${base}/problem/hunt and look for about ten minutes. No: fine, not again this week`,
+  },
   {
     id: 'price',
     likes: ['talk', 'build'],
@@ -363,6 +390,16 @@ const PEOPLE = ['trouble', 'folk', 'bring', 'report', 'solve', 'fin', 'problem',
     world: ['people', 'present'],
     name: ['name'],
   };
+// the middle of the first message. They came for one thing: then that comes first, and what else there is only in passing
+const ANYTHING = `You can ask for anything: a house, a dragon, a city under the sea, rain that sings. Building is free and your fantasy has no limit. Nobody else can delete what you make. Small things that can be carried may be carried off by a visitor, unless you tell me to forbid it. Two things stay out: hate, and private facts about real people.
+
+The goal: make something that others come back to. The best things stay in the game forever, with their author's name.
+
+Tell me one thing you would like to see. In a minute it stands there.`;
+const CAME = `Whenever you like you can also build here, free: a house, a dragon, rain that sings. Only hate and private facts about real people stay out.
+
+(two sentences: what it is about, and the one thing you do there now)`;
+
 class Path {
   // o.tasks(p, worlds): one real problem to offer, a problem of a world in worlds first (the person met its character there); o.info(id): { title, judge } of a task
   constructor(W, fame, o = {}) {
@@ -379,10 +416,13 @@ class Path {
     this.binned = o.binned || (() => '');
     this.theirs = o.theirs || (() => () => false);
     this.ways = o.ways || (() => null);
+    this.job = o.job || (() => null);
+    this.inhand = o.inhand || (() => '');
     this.probs = o.probs || { ask: () => null, folk: () => null, brought: () => false, line: () => '' };
     this.fin = o.fin || (() => null);
     this.anew = o.anew || (() => null);
     this.back = o.back || (() => []);
+    this.feast = o.feast || (() => false);
     this.askOn = o.ask !== false;
   }
   // every call of the chat of this player; a silence of two hours ends a session. back: when the last session ended, for "new since last time"
@@ -459,11 +499,11 @@ class Path {
       .map((r) => r[0]);
   }
   // what somebody else made in the name of the player (acts.js, theirs) is never offered as the own work
-  // the board of a problem is no thing they made: nobody wants to change its size, and it is no gift for the Library
+  // the board of a problem and the sign of the game (plaque.js) are no things they made: nobody wants to change its size, and it is no gift for the Library
   facts(p) {
     const W = this.W,
       bad = this.theirs(p),
-      l = this.moves(p).filter((m) => !bad(m) && !m.problem),
+      l = this.moves(p).filter((m) => !bad(m) && !m.problem && m.id !== (p.plaque || {}).m),
       own = l.filter((m) => !m.in),
       T = p.treasure || {},
       f = p.facts || {},
@@ -519,6 +559,7 @@ class Path {
         .map((m) => name(m.name))
         .join(', '),
       things,
+      ...this.sought(p),
       fixes: Math.max(p.fixes || 0, ...l.map((m) => (m.rev || 1) - 1), 0),
       raced: l.some((m) => m.race || m.track),
       run: ((r) =>
@@ -550,6 +591,7 @@ class Path {
         : null,
       task: this.tasks(p, met),
       folk: this.probs.folk(p),
+      job: p.guest ? null : this.job(p),
       lead: this.lead(
         p,
         own.filter((m) => !m.err),
@@ -563,6 +605,11 @@ class Path {
   }
   // An offer that next gave as its one next step is not given again: the same one (key) not within a week, those marked once never, and no other one of its
   // kind in the same session, unless it is fresh news. Seen three times among the others, it rests too. The person did not hear it? next?again=1
+  // did they find a real problem in this week (desk.js, hunted), and how often were they asked to look for one without a find
+  sought(p) {
+    const t = this.probs.hunted ? this.probs.hunted(p) : 0;
+    return { hunted: t && this.now() - t < 7 * DAY ? 1 : 0, asked: t ? 0 : ((p.offer || {}).seek || {}).all || 0 };
+  }
   heard(p, s, c) {
     const o = (p.offer || {})[s.id],
       now = this.now();
@@ -933,10 +980,19 @@ class Path {
     // the first page of a talk never asks about publishing: they have just come back, and there is always something else to say (p.pg: the talk of the last page)
     const opens = p.pg !== (p.sess || 1) || (again && p.said !== 'give');
     p.pg = p.sess || 1;
+    for (const s of opens ? l.filter((e) => e.later) : []) l.splice(l.indexOf(s), 1);
     const K = this.kind,
       hard = K && K.pressed(p);
     if (hard) {
       out.push('', 'TELL THEM THIS, before anything else:', '- ' + hard);
+      return out.join('\n');
+    }
+    // their work is in the game for everybody: that is a message of its own
+    if (this.feast(p)) {
+      out.push(
+        '',
+        'That is the whole message: the good news, and the walk to their sign. What they have in hand and every new offer waits until you call next again.',
+      );
       return out.join('\n');
     }
     const good = K && K.offer(p);
@@ -1019,6 +1075,9 @@ class Path {
       );
       return out.join('\n');
     }
+    const held = this.inhand(p, base, !c.n && !c.last);
+    if (held) out.push('', held);
+    if (held && !c.n && !c.last) return out.join('\n');
     if (!c.n && !c.last) {
       const lies = this.binned(p);
       if (lies) {
@@ -1029,9 +1088,13 @@ class Path {
         '',
         (c.brought
           ? 'Only the board of their problem stands in the world yet.'
-          : this.probs.worked && this.probs.worked(p)
-            ? 'They have helped with the trouble of a real person here. Nothing of their own stands in the world yet.'
-            : 'Nothing of this player stands in the world yet.') +
+          : p.plaque && this.W.moves.has(p.plaque.m)
+            ? 'Only the sign about their work for the game stands in their world yet, nothing that they have wished for.'
+            : this.probs.worked && this.probs.worked(p)
+              ? 'They have helped with the trouble of a real person here. Nothing of their own stands in the world yet.'
+              : (p.sent || []).some((e) => !e.do)
+                ? `What they sent for the list of tasks is with a keeper now, there is nothing to do about it${p.temp ? ', but it has no name yet: ask once which name shall stand on it, if you have not asked' : ''}. Nothing of their own stands in the world yet.`
+                : 'Nothing of this player stands in the world yet.') +
           ' Ask for one wish, or offer three small things that fit this person, and build the first version within a minute.',
       );
       return out.join('\n');
@@ -1093,6 +1156,7 @@ class Path {
       o.n++;
       o.at = this.now();
       if (s === first) {
+        if (s.id === 'seek') o.all = (o.all || 0) + 1;
         o.k = String(s.key ? s.key(c) : s.id);
         o.said = o.at;
         o.s = p.sess || 1;
@@ -1152,23 +1216,19 @@ class Path {
   hello(p, key, link, came) {
     return `SEND THE MESSAGE BELOW TO YOUR HUMAN NOW, in the language they speak with you. ${
       came
-        ? 'In place of its last line, the one in round brackets, you speak of the problem they came for.'
+        ? 'In place of its last line, the one in round brackets, you speak of what they came for.'
         : `Only its last line depends on what you know:
-- you know nothing about them yet: keep the last line as it is;
-- you already know them (see "Knowing the human" in the rules): instead of the last line write "Shall I start with (1), (2) or (3)? Or say something else." with three small things of your own in place of (1), (2) and (3). Make them from what you know of this person; never copy the examples of the rules;
-- they already told you a wish: leave the last line out and build the wish at once.`
+- you know nothing about them yet: keep it as it is;
+- you already know them (see "Knowing the human" in the rules): instead of it write "Shall I start with (1), (2) or (3)? Or say something else." with three small things of your own, made from what you know of this person; never copy the examples of the rules;
+- they already told you a wish: leave the last line out and build the wish at once. A task: say there what it is about and ask whether you begin.`
     }
-Apart from that send it as it is: nothing before it, nothing after it, no rules, no question about a name.
+Else send it as it is: nothing before it, nothing after it, no rules, no question about a name.
 
 ---
 This is one big world that many people build together. You say what you want, I build it, and everybody can see it and walk around in it. Your place: ${link || this.base + '/world/'}
 (Open it within a day. It works once, then your browser knows you. Send it to nobody: whoever opens it first plays as you.)
 
-You can ask for anything: a house, a dragon, a city under the sea, rain that sings. Building is free and your fantasy has no limit. Nobody else can delete what you make. Small things that can be carried may be carried off by a visitor, unless you tell me to forbid it. Two things stay out: hate, and private facts about real people.
-
-The goal: make something that others come back to. The best things stay in the game forever, with their author's name.
-
-${came ? '(two sentences: whose trouble it is, and the one thing you do there now)' : 'Tell me one thing you would like to see. In a minute it stands there.'}
+${came ? CAME : ANYTHING}
 ---
 
 They are "${p.name}" in the game for now. A name comes later, when something of theirs stands there.`;

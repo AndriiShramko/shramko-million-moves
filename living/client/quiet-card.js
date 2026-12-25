@@ -94,7 +94,7 @@ function open(d, ctx) {
       const e = document.createElement('div'),
         t = document.createElement('span'),
         c = document.createElement('button');
-      e.className = 'line';
+      e.className = l.t.length > 60 ? 'line long' : 'line';
       t.textContent = l.t;
       c.type = 'button';
       c.textContent = guest ? S.ask : S.copy;

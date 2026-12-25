@@ -3,12 +3,10 @@
 // script can read, so it never stands in an answer. The chat has door, bin and back, and hears of a new device in next.
 'use strict';
 const { pageLabel } = require('./access.js'),
-  { Bin } = require('./bin.js'),
+  { FULL } = require('./bin.js'),
   { Story } = require('./story.js'),
   HOUR = 36e5,
   DAY = 864e5;
-const FULL =
-  'the bin is full. Too many finished things were taken away or replaced lately (work of somebody else in 30 days, or hundreds of own things in one day), and nothing of that may be lost. Ask your person whether they know about it: on their page, under "My AI", "What changed", they see who did what and can take it back; under "Who is connected" they can empty the bin';
 // the page shows the hour of the person, and a chat does not know it: so it gets no hour, only how long ago
 const long = (ms) => {
     const m = Math.max(0, Math.round(ms / 6e4)),
@@ -445,4 +443,4 @@ class Entry {
     return no('unknown', {}, 404);
   }
 }
-module.exports = { Entry, FULL, HOUR };
+module.exports = { Entry, HOUR };

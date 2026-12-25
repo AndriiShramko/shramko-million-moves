@@ -72,7 +72,10 @@ async function carry() {
   if (!task) return;
   w.task = '';
   try {
-    await h.post('pick', /^r\d+$/.test(task) ? { problem: task } : { task });
+    await h.post(
+      'pick',
+      /^r\d+$/.test(task) ? { problem: task } : /^[a-z]+\/[a-z0-9-]+$/.test(task) ? { job: task } : { task },
+    );
     if (me()) await h.mine();
   } catch (e) {
     w.task = task;

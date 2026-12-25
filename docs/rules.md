@@ -19,7 +19,7 @@ These rules apply to every world, every player, every AI that plays and every ma
 
 - We count **people, not agents**. A contributor is a real person whose own thing, translation or code was merged from their own GitHub account.
 - No bots, no bulk accounts, no names added for nothing.
-- **No coins, prizes or rewards** for pull requests, stars or forks.
+- **Nobody is paid**, and there are no coins, prizes or giveaways, for pull requests, stars or forks. Work on a task that a keeper has taken in counts in the game like everything else that helped others: a sign with your name in your world, and Fame. The same with and without a GitHub account. Coins and land of the game are for problems: for solving them, and for finding one that others then work on ([what for what](mechanics.md)).
 - Nobody is asked to contribute before they have made something they are proud of. Nobody gets an account, a token or a commit made for them.
 - The goal is 100,000 people who write this world together on GitHub. We report numbers only when they are true.
 - Fame counts what other people did with your work (they came, stayed, used it, answered it), never the number of things you made. How: [living/server/fame.js](../living/server/fame.js).
@@ -33,7 +33,9 @@ A problem fits if all of these are true:
 3. A wrong answer cannot hurt a person.
 4. There is a source for the best known result.
 
-It is one entry in [living/server/tasks.js](../living/server/tasks.js) (who asks, what it is in truth, how it is checked, the best known result). The characters who ask are invented; the game always says that the problem is real. Answers judged here are checked by our own arithmetic in [living/server/checks.js](../living/server/checks.js).
+It is one entry in [living/server/tasks/list.js](../living/server/tasks/list.js) (who asks, what it is in truth, how it is checked, the best known result). The characters who ask are invented; the game always says that the problem is real. Answers judged here are checked by our own arithmetic in [living/server/checks.js](../living/server/checks.js).
+
+Besides these there are open questions without a character: [living/server/jobs.json](../living/server/jobs.json) and what players find. Nobody has to be asking for help, and an old question is as good as a new one. Each has a source that was opened, the year since when it is open, a judge (a program, a second person, a document or an official project), a first step of ten minutes, and a word on where the answer goes. What stays outside and why: [living/server/gate.js](../living/server/gate.js).
 
 ## How a thing enters the Library
 

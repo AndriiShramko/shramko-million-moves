@@ -1,7 +1,7 @@
 // Where the camera goes by itself: the first look, home, and what my chat has just built.
 import { bar, hint } from './quiet-bar.js';
 import { close } from './quiet-card.js';
-import { PB } from './quiet-cards.js';
+import { JB, PB } from './quiet-cards.js';
 import { $, A, app, hero, lordAt, mine, now, quiet, say } from './quiet-state.js';
 import { load } from './quiet-tasks.js';
 import { WORDS as S } from './words.js';
@@ -38,6 +38,14 @@ async function start() {
       else startAt = [96, 98];
       if (['new', 'open', 'sleeping'].includes(from.state))
         app.came({ say: say('c_p_came', { what: PB.C.local(from).title, id: from.id }), task: from.id });
+    }
+    return;
+  }
+  const j = await JB.came();
+  if (j) {
+    if (!mine()) {
+      startAt = [96, 98];
+      if (j.state === 'open') app.came({ say: say('c_j_came', { what: JB.C.local(j).title, id: j.ref }), task: j.ref });
     }
     return;
   }

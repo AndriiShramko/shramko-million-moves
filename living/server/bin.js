@@ -640,4 +640,7 @@ class Names extends Map {
     );
   }
 }
-module.exports = { Bin, Names, alike, official, notOurs, A_PLAYER, soft, OWN, LONG, BIG, EACH, SPENT, KEEP, GAP };
+// what a chat hears when nothing more goes into it
+const FULL =
+  'the bin is full. Too many finished things were taken away or replaced lately (work of somebody else in 30 days, or hundreds of own things in one day), and nothing of that may be lost. Ask your person whether they know about it: on their page, under "My AI", "What changed", they see who did what and can take it back; under "Who is connected" they can empty the bin';
+module.exports = { Bin, FULL, Names, alike, official, notOurs, A_PLAYER, soft, OWN, LONG, BIG, EACH, SPENT, KEEP, GAP };

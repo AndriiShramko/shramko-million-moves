@@ -7,7 +7,7 @@
 const fs = require('fs'),
   path = require('path'),
   { read, VERBS } = require('./check-life.js'),
-  { nasty } = require('./problems.js'),
+  { nasty } = require('./problems/clean.js'),
   { L, text } = require('./laws.js'),
   { SIDE, ci } = require('./cells.js');
 const WAYS = require(

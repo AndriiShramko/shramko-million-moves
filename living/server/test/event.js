@@ -141,6 +141,52 @@ function page(x, me, id, o = {}) {
 }
 
 async function pure(test) {
+  await test('events: every vehicle can be drawn with a person, a robot and nobody in it, in its usual look and in one of a player', async () => {
+    // three.js wants a window, the shadow under a vehicle is painted on a canvas: here both are empty
+    const had = [globalThis.window, globalThis.document],
+      paint = new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true });
+    globalThis.window = globalThis;
+    globalThis.document = { createElement: () => ({ getContext: () => paint }) };
+    try {
+      const { lend } = await import('../../client/arena-state.js'),
+        C = await import('../../client/crafts.js'),
+        T = globalThis.THREE;
+      // the page makes the boxes, here every one becomes a cube
+      lend({
+        scene: new T.Group(),
+        body: (l) => {
+          const g = new T.Group();
+          for (const b of l) {
+            assert(Array.isArray(b) && b.slice(0, 6).every(Number.isFinite), 'no box: ' + JSON.stringify(b));
+            g.add(new T.Mesh(new T.BoxGeometry(b[3], b[4], b[5])));
+          }
+          return g;
+        },
+      });
+      const look = [
+        [0, 0.4, 0, 1, 0.5, 2, '#c0392b'],
+        [0, 0.9, 0, 0.6, 0.5, 0.8, '#ffffff'],
+      ];
+      const boxes = (g) => {
+        let n = 0;
+        g.traverse((o) => (n += o.geometry ? o.geometry.attributes.position.count : 0));
+        return n;
+      };
+      for (const ride of Object.keys(Rides.RIDES))
+        for (const own of [{}, { look }, { color: '#2e86de' }]) {
+          const [person, robot, empty] = [undefined, 2, null].map((no) =>
+            boxes(C.craft({ ride, ...own }, '#e67e22', no)),
+          );
+          assert(
+            empty > 0 && person > empty && robot > empty,
+            `${ride} ${Object.keys(own)}: ${person} ${robot} ${empty}`,
+          );
+        }
+    } finally {
+      [globalThis.window, globalThis.document] = had;
+    }
+  });
+
   await test('events: a race says what it is, and the judge and the page build the same course out of it', () => {
     const x = place(),
       s = set(x, 'Ola'),
@@ -301,6 +347,140 @@ async function pure(test) {
           'the road leaves the world at ' + X.toFixed(1) + ',' + Z.toFixed(1),
         );
       }
+  });
+  await test('events: a race uses all fields of its maker, over the border too, and never the land beside them', () => {
+    const x = place(),
+      w = x.w,
+      p = w.join({ name: 'Eva' }),
+      at = [
+        [1, 0],
+        [0, 1],
+        [-1, 0],
+        [0, -1],
+      ].find((e) => w.beside(p, e) >= 0),
+      f = w.grow(p, { way: at }),
+      h = w.home(p),
+      m = w.mid(p, f.id);
+    assert.deepEqual([m[0] - h[0], m[1] - h[1]], [at[0] * 32, at[1] * 32]);
+    // a: along the way to the second field, b: across it
+    const turn = (a, b) => (at[0] ? [a * at[0], b] : [b, a * at[1]]),
+      road = (l) =>
+        l.map(([a, b, r]) => {
+          const q = turn(a, b);
+          return [q[0], 0.3, q[1], r || 4];
+        }),
+      LONG = road([
+        [-10, 9],
+        [-10, -9],
+        [6, -10],
+        [24, -9],
+        [42, -9],
+        [42, 9],
+        [24, 8],
+        [6, 10],
+      ]),
+      make = (name, l, o, ride = 'car') => {
+        const r = w.make(p, code({ name, race: { name, ride, road: l, laps: 2 } }), o);
+        assert(!r.error, r.error);
+        return { m: r.move, d: r.move.race, notes: r.notes.join(' | ') };
+      };
+    // the plot counts, not ownerAt: the strip at its edge is a way for everybody and still part of it
+    const whose = (X, Z) => (w.regAt(X, Z) || {}).owner,
+      long = make('Long', LONG);
+    assert(!long.d.draft, long.d.draft);
+    assert(!/was moved or made to fit/.test(long.notes), long.notes);
+    const K = Course.build(long.d),
+      R = K.main,
+      c = K.frame;
+    let far = 0;
+    for (let i = 0; i < R.n; i++)
+      for (const q of [-1, 1]) {
+        const X = c.x + (R.x[i] - R.tz[i] * R.hw[i] * q) * c.s,
+          Z = c.z + (R.z[i] + R.tx[i] * R.hw[i] * q) * c.s;
+        assert.equal(whose(X, Z), p.id, `the road is on the land of others at ${X.toFixed(1)}, ${Z.toFixed(1)}`);
+        far = Math.max(far, Math.hypot(X - h[0], Z - h[1]));
+      }
+    assert(far > 38, 'the road was drawn together to ' + far.toFixed(1));
+    const D = page(x, w.join({ name: 'Guest' }), long.d.id);
+    assert(
+      D.run(300, () => D.fin),
+      'nobody reaches the end',
+    );
+    assert.equal(D.fixes, 0);
+    assert(D.done.length >= 2);
+    const side = make('Side', LOOP, { field: 2 });
+    assert(!side.d.draft, side.d.draft);
+    side.d.road.forEach((q, i) =>
+      assert(
+        Math.hypot(q[0] - m[0] - LOOP[i][0], q[2] - m[1] - LOOP[i][2]) < 1.5,
+        `point ${i + 1} of a race for field 2 stands at ${q[0]}, ${q[2]}, the field at ${m}`,
+      ),
+    );
+    // a field under a road is not empty, else its next owner would find a race of somebody else there
+    assert(!w.empty(f), 'a field with a race on it counts as empty');
+    w.remove(side.m.id);
+    assert(!w.empty(f), 'the road of the long race does not count');
+    assert(w.stands(f).includes('Long'), 'who gives the field back does not hear of the race');
+    w.remove(long.m.id);
+    assert(w.empty(f), 'a race that is gone still holds the field');
+    // a race only for drones is a line of gates: it goes over both fields and the strip between them as well, and a gate that has to be moved is said
+    const fly = make(
+        'Air',
+        road([
+          [-10, 0],
+          [16, 9],
+          [40, 9],
+          [40, -9],
+        ]),
+        {},
+        'drone',
+      ),
+      gates = fly.m.track.gates;
+    [
+      [-10, 0],
+      [16, 9],
+      [40, 9],
+      [40, -9],
+    ].forEach(([a, b], i) => {
+      const q = turn(a, b);
+      assert(
+        Math.hypot(gates[i].x - h[0] - q[0], gates[i].z - h[1] - q[1]) < 0.01,
+        `gate ${i + 1} stands at ${gates[i].x}, ${gates[i].z}`,
+      );
+    });
+    assert(!/was moved/.test(fly.notes), fly.notes);
+    assert(!w.empty(f), 'a field with gates counts as empty');
+    assert(
+      /gate 2 was moved/.test(
+        make(
+          'Out',
+          road([
+            [0, 0],
+            [90, 0],
+          ]),
+          {},
+          'drone',
+        ).notes,
+      ),
+      'the chat does not hear that a gate was moved',
+    );
+    const off = make(
+      'Off',
+      road([
+        [-10, 9],
+        [-10, -9],
+        [42, -9],
+        [90, 0],
+        [42, 9],
+      ]),
+    );
+    assert(off.d.draft || /was moved or made to fit/.test(off.notes), 'a road over the land of others is taken');
+    if (!off.d.draft) {
+      const K1 = Course.build(off.d),
+        g = K1.frame,
+        Q = K1.main;
+      for (let i = 0; i < Q.n; i++) assert.equal(whose(g.x + Q.x[i] * g.s, g.z + Q.z[i] * g.s), p.id);
+    }
   });
   await test('events: a race that cannot work waits as a draft with its reason, and the mended one opens', () => {
     const x = place();

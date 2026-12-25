@@ -1,7 +1,7 @@
 // The bar: where I am, what my chat does, what I took.
 import * as KART from './karting.js';
 import { close } from './quiet-card.js';
-import { PB, choose, taskCard } from './quiet-cards.js';
+import { JB, PB, choose, taskCard } from './quiet-cards.js';
 import { hunting } from './quiet-hunt.js';
 import { startAt } from './quiet-start.js';
 import { $, C, app, esc, hero, lordAt, mine, nameOf, now, quiet, say, store, target } from './quiet-state.js';
@@ -88,7 +88,8 @@ function bar() {
   $('busy').hidden = left <= 0;
   $('busy').textContent = S.busy;
   if (left > 0) busyT = setTimeout(bar, left + 30);
-  if (m && (tasks.length || (me.pick || {}).problem)) turn(me.pick || null, JSON.stringify(me.did || {}));
+  if (m && (tasks.length || me.jobs || (me.pick || {}).problem || (wasPick || {}).job))
+    turn(me.pick || null, JSON.stringify(me.did || {}));
 }
 // the line at the top follows what the server says about my task, wherever it was taken, answered or put aside: here or in the chat
 function turn(pick, did) {
@@ -96,7 +97,15 @@ function turn(pick, did) {
     box = $('took'),
     who = (app.me || {}).id,
     old = wasPick && wasPick.who === who ? wasPick : null /* another player is here now: nobody put anything aside */,
-    k = JSON.stringify([pick, did]);
+    k = JSON.stringify([pick, did]),
+    job = !pick && ((app.me || {}).jobs || [])[0];
+  if (job) {
+    const at = 'job ' + job.ref;
+    if (!old || old.k !== at) JB.turn(job, box);
+    box.hidden = false;
+    wasPick = { who, k: at, job: 1, did };
+    return;
+  }
   box.hidden = !t && !(pick && pick.problem);
   if (old && old.k === k) return;
   if (pick && pick.problem) {

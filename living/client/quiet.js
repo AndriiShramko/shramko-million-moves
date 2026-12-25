@@ -3,7 +3,7 @@
 // the first look. Nothing here changes the world: orders go through app.js, the way a click does.
 import { bar, hint } from './quiet-bar.js';
 import { close, open, point } from './quiet-card.js';
-import { PB, asks, info, readyCards, worldCard } from './quiet-cards.js';
+import { JB, PB, asks, info, readyCards, worldCard } from './quiet-cards.js';
 import { hunting, ring, spots } from './quiet-hunt.js';
 import { inbox, news, readyNews } from './quiet-news.js';
 import { at, frame, pool, readyOver, shown } from './quiet-over.js';
@@ -23,7 +23,13 @@ export function QUIET(o) {
   readyNews();
   TELL.join({ S, app, open, room, COVER });
   return {
-    help: PB.list,
+    help: (box, find) => {
+      const a = document.createElement('div'),
+        b = document.createElement('div');
+      a.className = b.className = 'part';
+      box.replaceChildren(a, b);
+      return Promise.all([PB.list(a, find), JB.list(b, find)]);
+    },
     problem: PB.open,
     open,
     at,

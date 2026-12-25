@@ -117,7 +117,7 @@ class Folder {
   // everything a chat with a terminal does by itself; the human only signs in
   commands(g, base) {
     const branch = g.path
-        .replace(/^problems\/|\.md$/g, '')
+        .replace(/^problems\/|\.(?:md|json)$/g, '')
         .replace(/[^a-z0-9]+/gi, '-')
         .toLowerCase()
         .slice(0, 60),

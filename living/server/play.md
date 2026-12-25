@@ -20,7 +20,7 @@ One JavaScript object in round brackets, saved as a UTF-8 file and sent with `cu
     lighthouse: { name: 'Lighthouse', at: [8, -7], look: [[0,0,0, 3,9,3, '#ffffff'], [0,3,0, 3.1,2,3.1, '#c8553d'], [0,9,0, 2,1.4,2, '#ffd98a', 'glow'], [0,10.4,0, 2.6,.6,2.6, '#8a3f2e']] },
     house: { name: 'House', at: [[7, 4], [11, 5], [8, 10]], look: [[0,0,0, 3,2.4,3, '#f2efe6'], [0,2.4,0, 3.4,1,3.4, '#c8553d'], [0,0,1.5, .8,1.5,.1, '#5a3c28']] },
     sign: { name: 'Sign', at: [4, 12], look: [[0,0,0, .2,1.4,.2, '#5a3c28'], [0,1.4,0, 5,1.1,.2, '#1d2f5c', '', 'OLD HARBOUR']] },
-    boat: { name: 'Boat', flies: true, speed: 2, at: [-8, 0], look: [[0,.2,0, 1.4,.6,3, '#8a5a3c'], [0,.8,0, .1,2.4,.1, '#5a3c28'], [0,1.2,0, .1,1.8,1.6, '#ffffff']],
+    boat: { name: 'Boat', flies: true, up: -2.6, speed: 2, at: [-8, 0], look: [[0,.2,0, 1.4,.6,3, '#8a5a3c'], [0,.8,0, .1,2.4,.1, '#5a3c28'], [0,1.2,0, .1,1.8,1.6, '#ffffff']],
       think(me, w) { const a = w.t / 9; return { go: [me.home[0] - 8 + Math.cos(a) * 3, me.home[1] + Math.sin(a) * 8] }; } },
   },
   build: [{ wall: 'hedge', from: [-14, -11], to: [-3, 11], fill: true, h: .4, color: '#3a8fd0' }],   // water
@@ -108,7 +108,7 @@ Real problems (`GET {{BASE}}/task`) work the same way: pick the one for your hum
 | "can the page speak my language?" | `GET words` |
 | "why only ...", "that is unfair", "it would be better if ...", "I would do it differently" | Do not defend the game, any player may change it. `GET mechanics`: how it is, why, and the way to change it |
 | "I wish the game itself could ...", "can I change the game?" | `POST wish`, then `GET wish/1`: see above |
-| "how can I help the game?", "what became of my note?" | `GET tell/help`, `GET tell` |
+| "how can I help?", "is there something to do?", "what became of my note?" | `GET job`, `GET tell` |
 | "give it to the game", "my name on GitHub" | `GET give/m12` and follow it |
 | "how does my world get bigger?", "no room", "what are coins for?" | `GET field`: three ways, say only the one that fits |
 | "what is this, is it free, can my child play, who are they?" | `GET rules/3`: short honest answers |

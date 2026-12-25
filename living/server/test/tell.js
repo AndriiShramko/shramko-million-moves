@@ -201,7 +201,9 @@ function page(o = {}) {
 async function pure(test) {
   await test('limits: a school class of forty open pages behind one address plays without a refusal', () => {
     // an open page asks "live" every 380 ms and "me" every 3 s: about 3.2 questions a second, and all pages of a class come from one address
-    const srv = fs.readFileSync(path.join(ROOT, 'living', 'server', 'server.js'), 'utf8'),
+    const srv = ['http.js', 'pages.js']
+        .map((f) => fs.readFileSync(path.join(ROOT, 'living', 'server', 'doors', f), 'utf8'))
+        .join('\n'),
       ngx = fs.readFileSync(path.join(ROOT, 'deploy', 'nginx.conf'), 'utf8'),
       most = (w) => Number(new RegExp("limit\\('" + w + "', ip, (\\d+),").exec(srv)[1]),
       need = 40 * 3.2;

@@ -1,6 +1,6 @@
 // The news: the lines at the side, the letters, and the bell.
 import * as PROBLEMS from './problems.js';
-import { PB, letterCard } from './quiet-cards.js';
+import { JB, PB, letterCard } from './quiet-cards.js';
 import { speak } from './quiet-say.js';
 import { back_ } from './quiet-start.js';
 import { $, C, P, app, esc, hero, lordAt, now, quiet, target } from './quiet-state.js';
@@ -83,7 +83,16 @@ function inbox(e, text) {
     h = hero();
   if (e.type === 'beaten') text = e.stood ? S.say('fStood', named(e)) : S.mine.beaten(named(e));
   if (/^prize/.test(e.type)) text = S.mine[e.type](named(Object.assign({ why: '' }, e)));
-  aside(esc(text), l ? () => letterCard(e) : e.type === 'problem' ? () => PB.open(e.id) : null);
+  aside(
+    esc(text),
+    l
+      ? () => letterCard(e)
+      : e.type === 'problem'
+        ? () => PB.open(e.id)
+        : /^job_/.test(e.type) && e.id
+          ? () => JB.open(e.id)
+          : null,
+  );
   if (l && h) speak(h, text, 'tome');
 }
 const readyNews = () => {
@@ -137,6 +146,7 @@ const readyNews = () => {
       li.prepend(Object.assign(document.createElement('time'), { textContent: app.when(q.at) }), ' ');
       if (q.e && ['letter', 'thanks', 'sorry'].includes(q.e.type)) li.onclick = () => letterCard(q.e);
       else if (q.e && q.e.type === 'problem') li.onclick = () => PB.open(q.e.id);
+      else if (q.e && /^job_/.test(q.e.type) && q.e.id) li.onclick = () => JB.open(q.e.id);
       else if (q.go)
         li.onclick = () => {
           box.hidden = true;

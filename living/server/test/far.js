@@ -255,6 +255,16 @@ module.exports = async (test) => {
     );
     assert.deepEqual(s.keys('p:'), ['p:b', 'p:a']);
     assert.equal(fs.statSync(f).size, good, 'the tail was not cut off');
+    // what would stand there the same is not written again, and what never was there needs no line that it is gone
+    s.put('p:a', 1, () => '{"n":10}');
+    s.put('p:b', 0, () => '{"n":"дво"}');
+    s.put('p:y', 0, () => null);
+    await s.flush();
+    assert.equal(s.last.n, 1, 'an equal line was written again');
+    const size = s.end;
+    s.put('p:b', 0, () => '{"n":"дво"}');
+    await s.flush();
+    assert.deepEqual([s.end, s.last.n], [size, 0], 'a save without a change makes the file longer');
     // the server is told to stop while a save is on its way: all of it is there at the next start
     const big = 'x'.repeat(200000);
     for (let i = 0; i < 40; i++) s.put('m:' + i, i, () => JSON.stringify({ i, big }));
@@ -281,15 +291,15 @@ module.exports = async (test) => {
     fs.rmSync(d, { recursive: true, force: true });
   });
 
-  // ---------- through the door: a world that the server before this one has saved, and a wave of newcomers ----------
+  // ---------- through the door: a world that was saved, and a wave of newcomers ----------
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-far-')),
     port = 20000 + Math.floor(Math.random() * 2000);
   let srv = null,
     log = '';
-  const old = fs.readFileSync(path.join(__dirname, 'old-world.json')),
-    MINE = new Set(JSON.parse(old).players.map((p) => p.id));
+  const old = fs.readFileSync(path.join(__dirname, 'saved-world.jsonl'), 'utf8'),
+    MINE = new Set([...old.matchAll(/^\{"k":"p:(p\d+)"/gm)].map((m) => m[1]));
   /* only the worlds of the players of the file: the characters of living/seed may be more or other ones now */ fs.writeFileSync(
-    path.join(dir, 'world.json'),
+    path.join(dir, 'world.jsonl'),
     old,
   );
   const req = (u, b, from, headers = {}) =>
@@ -409,15 +419,96 @@ module.exports = async (test) => {
       ['m59', 'm63', 'm64', 'm66'],
     );
   };
-  await test('a world saved by the server before this one is read, every player and thing in the same place, and stays so', async () => {
+  await test('a saved world is read, every player and thing in the same place, and stays so', async () => {
     await start();
     await same();
     await saved();
-    assert(fs.readFileSync(path.join(dir, 'world.json')).equals(old), 'the old file was changed');
     srv.kill('SIGTERM');
     await new Promise((r) => srv.once('exit', r));
     await start();
     await same();
+  });
+  await test('a word to the game writes one small row of the player, a letter is a row of its own, and both are there after a restart', async () => {
+    const file = path.join(dir, 'world.jsonl'),
+      look = () => req(`/w/${ANNA}/look`),
+      A1 = MINE.values().next().value,
+      since = (n) =>
+        fs
+          .readFileSync(file)
+          .subarray(n)
+          .toString('utf8')
+          .split('\n')
+          .map((s) => (/^\{"k":"([^"]+)"/.exec(s) || [])[1])
+          .filter((k) => k && k.split(':')[1] === A1 && k[0] !== 'l' && k[0] !== 'd');
+    await look();
+    await saved();
+    await look();
+    await saved();
+    let at = fs.statSync(file).size;
+    await look();
+    await saved();
+    assert.deepEqual([...new Set(since(at))], ['o:' + A1], 'a look writes more than the small row');
+    const box = async () => (await req('/api/world/me?k=' + ANNA)).j.inbox,
+      had = (await box()).length;
+    at = fs.statSync(file).size;
+    const told = await req(`/w/${BORIS}/do?wait=1`, [{ tell: { to: 'Anna', text: 'Your bench is ready' } }]);
+    assert.equal(told.s, 200, told.t);
+    for (let i = 0; i < 30 && (await box()).length === had; i++) await sleep(200);
+    const l = await box();
+    assert.equal(l.length, had + 1, 'no letter came: ' + told.t.slice(0, 400));
+    await saved();
+    assert(!since(at).includes('p:' + A1), 'a letter writes the whole player: ' + since(at));
+    assert.equal(since(at).filter((k) => k[0] === 'e').length, 1, 'more than the new letter was written: ' + since(at));
+    srv.kill('SIGTERM');
+    await new Promise((r) => srv.once('exit', r));
+    await start();
+    assert.deepEqual(await box(), l, 'the letters are other ones after a restart');
+  });
+  await test('the open list shows the moves that stand, without keys and without what a person said; what is taken away is gone from it', async () => {
+    const all = async () => {
+        let l = [],
+          at = 0;
+        for (;;) {
+          const e = await req('/api/world/export?from=' + at);
+          assert(!e.t.includes(ANNA), 'a key stands in the open list');
+          if (!e.j.rows.length) return l;
+          assert(e.j.next > at, 'the list does not go on');
+          l = l.concat(e.j.rows);
+          at = e.j.next;
+        }
+      },
+      code = (n) => `({name:'Open ${n}',things:{box:{at:[-13,13],look:[[0,0,0,1,1,1,'#ddaa33']]}}})`,
+      id = /as move (m\d+)/.exec((await req(`/w/${ANNA}/make?words=my%20secret%20sentence`, code(1))).t)[1],
+      one = await all();
+    assert(one.find((r) => r.id === id).code.includes('Open 1'));
+    assert.equal(new Set(one.map((r) => r.id)).size, one.length, 'a move stands there twice');
+    assert(one.every((r) => !('words' in r)) && !JSON.stringify(one).includes('my secret sentence'));
+    const next = /as move (m\d+)/.exec((await req(`/w/${ANNA}/make?replace=${id}`, code(2))).t)[1],
+      two = await all();
+    assert(!JSON.stringify(two).includes('Open 1'), 'what was replaced is still open');
+    assert(two.find((r) => r.id === next).code.includes('Open 2'));
+    assert((await req(`/w/${ANNA}/remove/${next}`, '')).t.startsWith('DONE'));
+    assert(!JSON.stringify(await all()).includes('Open 2'), 'what was taken away is still open');
+  });
+  await test('a save of another form stops the server, and nothing in it is touched', async () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-form-')),
+      f = path.join(d, 'world.jsonl'),
+      t = old.replace(/"v":\{"v":3,/, '"v":{"v":2,');
+    assert.notEqual(t, old);
+    fs.writeFileSync(f, t);
+    let said = '';
+    const it = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
+      env: Object.assign({}, process.env, { PORT: String(port + 2100), DATA_DIR: d }),
+    });
+    it.stderr.on('data', (b) => {
+      said += b;
+    });
+    const code = await Promise.race([new Promise((r) => it.once('exit', r)), sleep(15000).then(() => 'it runs')]);
+    it.kill();
+    assert(code && code !== 'it runs', 'the server started with a save that it can not read');
+    assert(/the save has the form 2, this server reads the form 3/.test(said), said.slice(0, 600));
+    assert.equal(fs.readFileSync(f, 'utf8'), t);
+    fs.rmSync(d, { recursive: true, force: true });
   });
   await test('a wave of 300 newcomers in a minute, each from an own address, is let in; the answers for a chat stay short', async () => {
     let bad = 0;

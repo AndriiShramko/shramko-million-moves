@@ -4,7 +4,7 @@
 'use strict';
 const fs = require('fs'),
   path = require('path'),
-  { nasty } = require('./problems.js');
+  { nasty } = require('./problems/clean.js');
 const NAME = /^[a-z][a-z-]{1,18}[a-z]$/,
   COLOR = /^#[0-9a-f]{6}$/,
   BIG = 12 * 1024,

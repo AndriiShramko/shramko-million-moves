@@ -143,6 +143,11 @@ module.exports = async (test, req, base) => {
     );
     assert(/^DONE/.test((await req(at(A.key) + '/door', '')).t));
     assert(!(await a.me()).busy, 'a chat that gives a link is not building');
+    // after its last wish a chat looks at the thing and asks what comes next: it has finished, and the page may not say "Your AI is at work..."
+    for (const c of ['next', 'look', 'around', 'photo?about=1', 'world', 'worlds', 'fame']) {
+      assert.equal((await req(`${at(A.key)}/${c}`)).s, 200, c);
+      assert(!(await a.me()).busy, c + ' only looks something up, and the page says that the chat is at work');
+    }
     const p = await a.ask('/api/world/point', { world: B.id });
     assert(p.j.ok, p.t);
     for (const c of ['/look', '/next']) {
@@ -159,7 +164,9 @@ module.exports = async (test, req, base) => {
     const t = await a.ask('/api/world/pick', { task: 'cellar' });
     assert(t.j.ok, t.t);
     for (const c of ['/next', '/look']) assert(/^YOUR PERSON TOOK: /.test((await req(at(A.key) + c)).t), c);
+    assert.equal((await req(at(A.key) + '/make', '({name:')).s, 400);
     const me = await a.me();
+    // a move that did not work: the chat writes it again
     assert(me.pick.task === 'cellar' && me.busy > 0 && me.busy <= 20000, JSON.stringify([me.pick, me.busy]));
     assert(!(await req('/api/world/me?k=' + B.key)).j.pick);
     await a.ask('/api/world/pick', { leave: 1 });

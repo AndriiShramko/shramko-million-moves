@@ -10,8 +10,9 @@ Cars, boats, space ships and submarines are driven on the page of the world, wit
 | `living/client/karting.js` | The Crater Ring: its road, what is drawn there, where the coins hang |
 | `living/client/rides.js` | The kinds of vehicles, the numbers an AI may change and how far, their looks |
 | `living/client/course.js` | Builds the road of a race out of the points of a player: bends, floors, coins, time of a round |
-| `living/client/stage.js` | Draws the races of players |
-| `living/client/race.js` | The driver's side: keys, radio, camera, windows |
+| `living/client/stage.js` | Draws the races of players; its road, its channel and its rings are `stage-road.js`, `stage-water.js` and `stage-space.js` |
+| `living/client/crafts.js` | How a vehicle looks and leans; the cars are `karts.js` |
+| `living/client/race.js` | The driver's side, put together out of `race-*.js`: hands, driving, the others, the talk with the judge, camera, instruments, windows |
 | `living/server/event.js` | Reads the word `race`: limits, what waits as a draft and why, when it starts, who may come |
 | `living/server/race.js` | The judge of all races |
 | `living/client/starts.js` | When the common start is: every day or week at an hour of the clocks where its maker lives, every so many minutes, or once. The page and the judge read the same file |
@@ -31,7 +32,7 @@ The page tells only what was pressed. The server drives the same vehicle over th
 
 ## Add a vehicle
 
-1. A new kind in `RIDES` of `living/client/rides.js`: how it moves (one of the ways that are there: on a road, on water, in the air), its numbers and its boxes.
+1. A new kind in `RIDES` of `living/client/rides.js`: how it moves (one of the ways that are there: on a road, on water, in the air) and its numbers. Its boxes in `HULL` of `living/client/crafts.js`.
 2. Its name in `living/client/lang/en.json` and the other languages (`raSit_<kind>`).
 3. `cd living/server && node test/run.js "events:"`: every kind is driven around a road there, on the page and by the judge, and both must agree to the last step.
 4. One line in the section "A race" of `living/server/rules.md`, so that every AI knows it.

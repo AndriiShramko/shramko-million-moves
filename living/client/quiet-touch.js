@@ -1,7 +1,7 @@
 // What a tap does: on a button of a card, on a text, on the mark of a treasure, on the bare ground.
 import { bar, hint } from './quiet-bar.js';
 import { close, point } from './quiet-card.js';
-import { PB, chestCard, choose, info, landCard, taskCard, wish, worldCard } from './quiet-cards.js';
+import { JB, PB, chestCard, choose, info, landCard, taskCard, wish, worldCard } from './quiet-cards.js';
 import { again, spots } from './quiet-hunt.js';
 import { late, project, shown } from './quiet-over.js';
 import { $, C, LH, M3, P, app, lordAt, mine, now, quiet, say, store } from './quiet-state.js';
@@ -16,6 +16,7 @@ async function act(id, e) {
   const x = (quiet.card && quiet.card.ctx) || {},
     o = location.origin;
   if (x.prob) return PB.act(id, e, x);
+  if (x.job) return JB.act(id, e, x);
   if (x.life) return x.life(id, e);
   if (id === 'visit') {
     const p = P.get(x.world);

@@ -96,7 +96,7 @@ module.exports.pure = async (test) => {
     for (const [n, T] of Object.entries({ WALL, COST, WAYS, TASKS }))
       for (const k of NAMES) assert.equal(T[k], undefined, `${n} knows ${k}`);
     for (const [f, n] of [
-      ['world.js', 'FACE'],
+      ['world/minds.js', 'FACE'],
       ['photo.js', 'VIEW'],
       ['photo.js', 'WALLS'],
     ])

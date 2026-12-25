@@ -1387,11 +1387,12 @@ module.exports.pure = async (test) => {
     assert(new RegExp(`helped: ${H.id} [^\\n]*tried by nobody`).test(t));
     for (const p of [Q, L, R])
       assert(
-        new RegExp(`helped: ${p.id} [^\\n]*came only through a connector, the house is not known`).test(t),
+        new RegExp(`helped: ${p.id} [^\\n]*only their AI was here, never an open page: the house is not known`).test(t),
         p.name,
       );
-    for (const p of [H, M]) assert(!new RegExp(`helped: ${p.id} [^\\n]*connector`).test(t), p.name + ' has a page');
-    assert(new RegExp(`brought by ${V.id} "Vera"[^\\n]*came only through a connector`).test(t));
+    for (const p of [H, M])
+      assert(!new RegExp(`helped: ${p.id} [^\\n]*only their AI was here`).test(t), p.name + ' has a page');
+    assert(new RegExp(`brought by ${V.id} "Vera"[^\\n]*only their AI was here`).test(t));
     v.end();
   });
   await test('fair: next tells of the land before anything else, once: how much, for what, where it lies and what to do now, also in a letter from before', () => {

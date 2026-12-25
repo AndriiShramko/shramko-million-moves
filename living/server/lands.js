@@ -2,7 +2,7 @@
 // and writes a small program, rules.on(event), that answers to what visitors do: greets, pays, opens, moves them.
 // These are methods of World (world.js); the program itself runs in the owner's cage like every other text of a player.
 'use strict';
-const { L, clamp, num, color, lev, text, local, tune, who } = require('./laws.js');
+const { L, clamp, f1, num, color, lev, text, local, tune, who } = require('./laws.js');
 const { SIDE, ci } = require('./cells.js'),
   HALF = L.YARD + 0.5,
   FX = ['spark', 'smoke', 'rain', 'hearts', 'light', 'snow', 'confetti', 'ring'],
@@ -20,7 +20,6 @@ const DEF = {
   MOVED = 6,
   GUEST = 3,
   DIM = new WeakMap(),
-  f1 = (v) => +v.toFixed(1),
   obj = (o) => (o && typeof o === 'object' ? o : {});
 
 // what a player wrote under "rules", as plain finite data

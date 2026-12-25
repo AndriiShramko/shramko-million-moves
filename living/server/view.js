@@ -2,14 +2,13 @@
 // second (what moves near you, and the numbers of the plots around), and "map" for the plots whose number has changed since.
 // The answers are built once for a plot and shared by all who look at it. These are methods of World (world.js).
 'use strict';
-const { L, clamp } = require('./laws.js'),
+const { L, clamp, f1 } = require('./laws.js'),
   { SIDE, LV } = require('./cells.js'),
   Event = require('./event.js');
 const PICS = 48e6,
   ROWS = 1500,
   LOUD = new Set(['join', 'make', 'won', 'found', 'cash', 'hide']),
   AWAKE = 40,
-  f1 = (v) => +v.toFixed(1),
   SEEN = Symbol.for('mm.at');
 
 const View = {

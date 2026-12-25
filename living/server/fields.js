@@ -2,11 +2,10 @@
 // belongs to the player as the home does, so every question "whose land is it" has the same answer there and the laws of the world hold on all of it.
 // What asks for the home (the treasure at home, "To my world", the number of the world) means the first plot. These are methods of World (world.js).
 //
-// ON THE DISK the player keeps the list (p.fields). A field also has a line of its own that looks like a player, and a move on it is written as built "in" that
-// player: a server that is older than fields reads a world of its own there, and everything stands where it stood (shade, below).
+// ON THE DISK the player keeps the list (p.fields), and a move on a field is written as built "in" that field.
 'use strict';
 const { L, bare } = require('./laws.js'),
-  { SAY } = require('./prizes.js'),
+  { SAY, plain } = require('./prizes.js'),
   { plotXY, plotNo, SIDE, OLD } = require('./cells.js');
 // north is where z gets smaller, the way the pictures show it
 const WAYS = bare({ north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] }),
@@ -68,6 +67,7 @@ class Soil {
   }
 }
 const F = L.FIELD,
+  MOST = L.PRIZE.plain,
   key = (n) => {
     const [i, j] = plotXY(n);
     return j * SIDE + i;
@@ -114,10 +114,14 @@ const Fields = {
   bought(p) {
     return (p.fields || []).filter((f) => !f.gift).length;
   },
-  // coins bring a few fields and no more: 0 when they have them all
+  // is there room for one more field without anything new (prizes.js, plain)? No: it waits, and nothing is lost
+  spare(p) {
+    return (p.fields || []).filter((f) => plain(p, f)).length < MOST;
+  },
+  // coins bring a few fields and no more: 0 when they can not have another one
   price(p) {
     const n = this.bought(p);
-    return n < F.bought ? F.price * (n + 1) : 0;
+    return n < F.bought && this.spare(p) ? F.price * (n + 1) : 0;
   },
   // what the server carries of one player: more with every field
   bounds(p) {
@@ -255,7 +259,6 @@ const Fields = {
     f.of = p.id;
     Object.defineProperty(f, 'of', { enumerable: false });
     this.acres.set(f.id, f);
-    this.tilled.add(f.id);
     this.marked.add(p.id);
     this.far = Math.max(this.far, r.px, r.pz);
     this.stir(r, true);
@@ -271,15 +274,19 @@ const Fields = {
         if (q && q !== r && q.owner) this.stir(q, true);
       }
   },
-  // o: {paid} coins, or {gift: 1}, or {work: the work that it is for}, or a field that comes back {id, no, plot, ...}. The coins are the business of who calls. An older server
-  // reads a field for work as a gift
+  // o: {paid} coins, or {gift: 1}, or {work: the work that it is for}, or a field that comes back {id, no, plot, ...}. The coins are the business of who calls
   grow(p, o = {}) {
     if (!p || p.guest || p.npc || p.plot < 0) return null;
     const l = p.fields || (p.fields = []),
       had = l.map((f) => f.no);
     let no = 2;
     while (had.includes(no)) no++;
-    if ((o.id && this.acres.has(o.id)) || (!o.gift && !o.work && this.bought(p) >= F.bought)) return null;
+    if (
+      (o.id && this.acres.has(o.id)) ||
+      (!o.gift && !o.work && this.bought(p) >= F.bought) ||
+      (plain(p, o) && !this.spare(p))
+    )
+      return null;
     const f = {
       id: o.id || 'p' + this.nid++,
       no: o.no && !had.includes(o.no) ? o.no : no,
@@ -321,7 +328,6 @@ const Fields = {
     const r = this.regs.get(key(f.plot));
     p.fields = (p.fields || []).filter((e) => e !== f);
     this.acres.delete(f.id);
-    this.tilled.add(f.id);
     this.marked.add(p.id);
     if (!r || r.fd !== f.id) return;
     r.owner = '';
@@ -338,47 +344,10 @@ const Fields = {
       if (p.fields)
         for (const f of [...p.fields]) if (!this.till(p, f)) console.log('field', f.id, 'of', p.id, 'found no place');
   },
-  // the line of a field for an older server: a player without coins, whose friend the owner is
-  shade(id) {
-    const f = this.acres.get(id),
-      p = f && this.players.get(f.of);
-    if (!p) return null;
-    const at = this.mid(p, id);
-    return {
-      id,
-      name: `${p.name.slice(0, 14)}, field ${f.no}`,
-      color: p.color,
-      guest: false,
-      npc: false,
-      coins: 0,
-      force: L.FORCE,
-      plot: f.plot,
-      friends: [p.id],
-      inbox: [],
-      found: 0,
-      kept: 0,
-      github: '',
-      since: f.at,
-      seen: this.now(),
-      field: { of: p.id, no: f.no },
-      treasure: {
-        name: 'nothing',
-        look: [],
-        state: 'safe',
-        x: at[0],
-        z: at[1],
-        value: 0,
-        since: 0,
-        in: 0,
-        hand: 0,
-        off: [0, 0],
-      },
-    };
-  },
 };
 
 // What a player hears about their land, and the two things they can do: take one more field, and give an empty one back (server.js, GET field)
-const MORE = `Coins bring ${F.bought} fields, and they have them. More land comes from real problems.`;
+const MORE = `Coins bring ${F.bought} fields at most, and no other one now. More land comes from solving real problems.`;
 class Ground {
   // o: {W(), base, acts(), mark(p), limit, best(p): the best checked answer of this player to a problem}
   constructor(o) {

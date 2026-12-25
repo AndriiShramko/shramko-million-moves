@@ -116,7 +116,7 @@ class Library {
       own = this.find(s, -1);
     return `# The Library: things of other players that may stand in every world\n${l.length ? l.map((e) => `- ${e.id}: ${q(e.title)} by ${q(e.by)}${e.said ? ', who said ' + q(e.said) : ''}`).join('\n') : this.all.size ? 'Nothing fits these words. Without find= you see everything.' : 'It is still empty. The first thing in it will be the first one a player gives.'}\n\nPut one into the world of your player as it is: POST ${base}/make?use=ID with an empty body. To fit it in (another place, another colour) read it first: GET ${base}/library/ID, change it and send it as the body of the same address. The name of its author stays on it and they hear about it.\n${own.length ? `\n# Patterns of the game itself\nNo player made them. Read one with GET ${base}/library/ID, change it into what your player wants (another way, another vehicle, their name for it) and send it with POST ${base}/make. As it is, it is only an example.\n${own.map((e) => `- ${e.id}: ${e.title}. ${e.said}`).join('\n')}\n` : ''}`;
   }
-  // the secret code of a player proves on GitHub who owns the player (moves_to_git.py link), so a public file carries only a mark made from it
+  // the secret code of a player proves on GitHub who owns the player (living/tools/link_github.py), so a public file carries only a mark made from it
   static mark(claim) {
     return crypto
       .createHash('sha256')

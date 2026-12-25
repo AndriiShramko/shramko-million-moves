@@ -28,7 +28,13 @@ if (isMainThread) {
   // how long the work took must not decide either: some work of the world stops when it was too slow
   performance.now = () => now - born;
   process.hrtime.bigint = () => BigInt(now - born) * 1000000n;
-  Math.random = lucky(7);
+  // the luck starts anew with every moment: one question more to it does not move all that comes later
+  let luck = lucky(7),
+    drawn = now;
+  Math.random = () => {
+    if (drawn !== now) luck = lucky((drawn = now) - born + 7);
+    return luck();
+  };
   const secret = lucky(11);
   crypto.randomBytes = (n, f) => {
     const b = Buffer.from(Array.from({ length: n }, () => Math.floor(secret() * 256)));

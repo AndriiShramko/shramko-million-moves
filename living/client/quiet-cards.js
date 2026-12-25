@@ -1,4 +1,5 @@
 // Which card comes for what: a thing, a person, a world, free land, a treasure, a task, a problem, a letter.
+import * as JOBS from './jobs.js';
 import * as PROBLEMS from './problems.js';
 import { bar, hint } from './quiet-bar.js';
 import { close, open, point } from './quiet-card.js';
@@ -41,6 +42,11 @@ async function info(a) {
   if (pr) {
     quiet.tapped = a.id;
     PB.open(pr, a);
+    point({ id: a.id });
+    return;
+  }
+  if (a.p === 'npc-workshop' && JB.board(a.d.kind)) {
+    quiet.tapped = a.id;
     point({ id: a.id });
     return;
   }
@@ -135,6 +141,8 @@ function chestCard(s, i) {
 }
 // problems that people have brought (problems.js): the same card, the same line at the top
 let PB;
+// what waits for a helper in the game itself (jobs.js), with the same card and the same line at the top
+let JB;
 const readyCards = () => {
   PB = PROBLEMS.page({
     S,
@@ -152,6 +160,17 @@ const readyCards = () => {
     task: (t) => taskCard(t),
     facts: (t) => C.task(t, Object.assign(life(), { other: null })),
     report: TELL.report,
+  });
+  JB = JOBS.page({
+    S,
+    app,
+    open: (d, ctx) => {
+      quiet.tapped = null;
+      open(d, ctx);
+    },
+    close,
+    wish,
+    here: () => mine(),
   });
 };
 const taskCard = (t) => {
@@ -182,4 +201,4 @@ const letterCard = (e) => {
   open(C.letter(e), {});
 };
 
-export { asks, chestCard, choose, info, landCard, letterCard, PB, readyCards, taskCard, wish, worldCard };
+export { asks, chestCard, choose, info, JB, landCard, letterCard, PB, readyCards, taskCard, wish, worldCard };

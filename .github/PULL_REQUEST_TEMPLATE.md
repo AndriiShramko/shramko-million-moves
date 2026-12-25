@@ -6,6 +6,8 @@ Coming from the game? Change nothing here, press Create pull request.
 
 <!-- One or two sentences. -->
 
+<!-- Is it one of the open tasks? Put its line under this one: "smm:" and the name of the task, as the issue says it. You play? Your AI has the whole line for you. -->
+
 ## How I checked it
 
 <!-- Paste the real output of the checks you ran. -->
