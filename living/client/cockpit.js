@@ -204,8 +204,9 @@ async function take(p) {
 
 function goTo(p) {
   // what a link says may lie outside the place
-  const z = seat.place.size;
-  p = from = { ...p, x: clamp(p.x, z.x0 + 4, z.x1 - 4), z: clamp(p.z, z.z0 + 4, z.z1 - 4) };
+  const z = seat.place.size,
+    rim = p.thing ? 0.5 : 4;
+  p = from = { ...p, x: clamp(p.x, z.x0 + rim, z.x1 - rim), z: clamp(p.z, z.z0 + rim, z.z1 - rim) };
   st = 'wait';
   waitTill = performance.now() + 9000;
   seat.lap = null;

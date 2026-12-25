@@ -124,6 +124,14 @@ function hear(r) {
       })),
       now,
     );
+  // the server reaches a little further than the page, so it may be the first to give a coin. Before the new list, where that coin hangs no more
+  for (const [k, s] of r.got || []) {
+    const c = (coins.get(k) || []).find((e) => e.s === s);
+    if (c) {
+      if (!c.off) pick(c, now);
+      c.off = Infinity;
+    }
+  }
   for (const [k, l] of r.c || []) {
     const old = coins.get(k) || [];
     coins.set(
@@ -133,13 +141,6 @@ function hear(r) {
         return o || { s: c[0], kind: c[1], x: c[2], y: c[3], z: c[4], off: 0 };
       }),
     );
-  }
-  for (const [k, s] of r.got || []) {
-    const c = (coins.get(k) || []).find((e) => e.s === s);
-    if (c) {
-      if (!c.off) pick(c);
-      c.off = Infinity;
-    }
   }
   if (r.sum) {
     seat.sum = r.sum.slice();

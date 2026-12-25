@@ -77,7 +77,9 @@ function aside(now) {
   mark(over, best.x, best.y + 0.9, best.z, false);
 }
 
-function pick(c) {
+// one has it: sparks, a sound and how much it was
+function pick(c, now) {
+  pay(c, now);
   burst(
     c.x,
     c.y,
@@ -104,8 +106,7 @@ function take1(now) {
       if (M.passed(prev, pos, [c.x, c.y, c.z]) <= REACH) {
         c.off = now + 3000;
         seat.sum[c.kind]++;
-        pick(c);
-        pay(c, now);
+        pick(c, now);
         counts();
       }
     }

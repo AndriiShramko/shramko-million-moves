@@ -264,6 +264,11 @@ async function pure(test) {
     assert.deepEqual(x.seat.press, [1, 0]);
     x.thrown('gone');
     assert(!x.seat.me && !x.seat.like && x.toasts[2] === 'gone');
+    // at the rim of the place too: a drone starts four metres inside, a thing is where it is
+    x.answer = () => ({ k: 'k', g: 'g', sum: [0, 0, 0], air: [], at: { ...at, x: 98.5 } });
+    await x.getIn(7, yacht);
+    x.run(0.2);
+    assert.equal(x.pos[0], 98.5, 'a thing at the rim starts beside its place');
   });
   await test('cockpit: a thing of a player drives with the numbers of its kind, keeps its own picture, pays nothing, and gives back what one sat in before', () => {
     const { MAKERS, choose, sit: into, out, make, seat, mark } = garage(),
@@ -638,7 +643,7 @@ async function pure(test) {
     drive(Y, 8, FORWARD, () => (slope = slope || (!!Y.wallAt && Y.hill)));
     assert(slope && Y.state === 'ok', 'it stops before a steep hill and says that it is one');
   });
-  await test('cockpit: the pilot hears that it gets dark, how much lower a coin hangs, and where the next track is', () => {
+  await test('cockpit: the pilot hears that it gets dark, how much lower a coin hangs, and where the next track is', async () => {
     const box = vm.createContext({ console, performance: { now: () => 0 } }),
       nothing = () => {},
       S = { say: (k) => k, flKeysHelp: '', flEvening: 'evening', flMorning: 'morning' },
@@ -797,6 +802,45 @@ async function pure(test) {
     C.coins.set(1, [{ ...coin, x: 2, off: 0 }]);
     C.take1(7100);
     assert.equal(plenty(), had + 1, 'a coin that one nearly touches');
+    // the server reaches a little further, so it may be the first: then it says how much too, once, although that coin is no more in its new list
+    seat.me = { k: 'k' };
+    seat.ride = { at: { q: [1, 0, 0, 0], v: [0, 0, 0] } };
+    const answers = [
+        { c: [[1, []]], got: [[1, 5]], sum: [0, 0, 1] },
+        { c: [[1, [[6, 2, 0, 5, -2]]]], got: [[1, 6]], sum: [0, 0, 2] },
+      ],
+      { net } = inside('air.js', Object.assign(box, { performance: { now: () => 8000 } }), {
+        on: true,
+        paused: false,
+        st: 'fly',
+        thrown: nothing,
+        coins: C.coins,
+        pick: C.pick,
+        lead: nothing,
+        big: nothing,
+        cfg: {},
+        counts: nothing,
+        post: async () => answers.shift(),
+        crowd: nothing,
+        app: {},
+        nameOf: nothing,
+        pos,
+        seat,
+        time: nothing,
+        toast: nothing,
+        S,
+      }),
+      said = async (now) => {
+        net(now);
+        await new Promise(setImmediate);
+      };
+    C.coins.set(1, [{ ...coin, s: 5, x: 2.3, off: 0 }]);
+    await said(8000);
+    assert.equal(plenty(), had + 2, 'the server gave a coin and nobody says how much');
+    C.coins.set(1, [{ ...coin, s: 6, off: 0 }]);
+    C.take1(8100);
+    await said(8200);
+    assert.equal(plenty(), had + 3, 'said twice');
     C.clear();
     assert.equal(C.coins.size, 0);
   });
