@@ -54,8 +54,8 @@ Order: what most people touch comes first. Sizes are of today, in KB.
 | 3, done | | `save.js` | what is a row, `playerRows`, `moveRow`, when it is written, how the world comes back. In a commit of its own the save got its new form, see below |
 | 4, done | | `look.js` | what an AI sees: `look`, `realm`, `places`, `around`, `photo`, the sentences for the news of the world and for letters; `mine`, the same for the page |
 | 5, done | | `deeds.js`, `solving.js`, `names.js` | what an AI does for its person (`make`, `gone`, `doit`); the way through a real problem (`job`, `solve`, `upNext`); the names of the players. What a person says to the keepers and the words of the page went to `doors/words.js`, beside their rows |
-| 6, done | | `giving.js`, `villagers.js` | the way into the library; the villagers and the barrels of the cellar as a field of their task |
-| | what stays | `server.js` | start, clock, stop, who is connected with whom, under 300 lines |
+| 6, done | | `giving.js`, `villagers.js`, `parts.js` | the way into the library; the villagers; who is connected with whom. The barrels of the cellar as a field of their task come with the cut of `tasks.js` |
+| | what stays | `server.js` | start, clock, stop, 270 lines |
 | 7 | `world.js` 101 | `world/paths.js` | `seek`, `walk`, `route` and the three tables: one path finder for all worlds |
 | 8 | | `world/build.js` | `make`, `trim`, `lay`, `place`, `hide`, `dig` |
 | 9 | | `world/minds.js`, `world/orders.js` | `ask`, `think`, `once`, `will`, `tell`; `act`, `labour`, `orders` |

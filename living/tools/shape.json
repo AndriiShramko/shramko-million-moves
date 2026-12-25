@@ -83,6 +83,7 @@
       "entry.js"
     ],
     "server": [
+      "parts.js",
       "server.js"
     ]
   },
@@ -163,7 +164,6 @@
     "server/photo.js:shot": 448,
     "server/problems.js:page": 158,
     "server/problems.js:state": 229,
-    "server/server.js:begin": 300,
     "server/tasks.js:solve": 159,
     "server/world.js:make": 353
   }

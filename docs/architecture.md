@@ -69,7 +69,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | how often somebody may ask | calls of `limit.js:limit`; the outer wall is `deploy/nginx.conf` | |
 | something new about a player | Put it on the player and call `mark(p)` (`save.js`; inside the world `this.marked.add(p.id)`). It is then saved and comes back by itself; `save.js:playerRows` lists only what is left out. **Who hears it:** nobody, until you add it: other people's pages get what `view.js:face` and `view.js:card` list, the own page `look.js:mine`, the own AI `look.js:look` | an old save must still load; `acts.js` when a stranger's change must be taken back |
 | something that keeps its own rows | its own prefix in the store, see "Where things are kept" | |
-| what happens at the start | `server.js:load` with `save.js:back`, then `server.js:begin` | |
+| what happens at the start | `server.js:load` with `save.js:back`, then `parts.js:begin` | |
 | what the game can do, as told outside of it (site, `llms.txt`, cards for AIs) | the list `site/content/facts.json`, once; the texts are made from it by `node site/build.mjs` | the place in the code that proves it; `node site/tools/check-facts.mjs` |
 
 ## The server, file by file
@@ -80,7 +80,8 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 
 | File | What it does | needs |
 |---|---|---|
-| `server.js` | the wiring of all parts, start, the clock | almost all |
+| `server.js` | start, the clock, who leaves, what the keepers write in `admin.json`, stop | almost all |
+| `parts.js` | the parts of the game: each is made here once and told how to reach the others; `game` holds them by their names | almost all of the game, no doors |
 | `doors/http.js` | the door over HTTP: who asks, how often, for what; the words of an AI as addresses, the files of the page | laws limit where, answer hello letters mcp pages tools |
 | `doors/pages.js` | every address of the page, `/api/world/<what>`: one row for each | laws limit say where access bin tasks, answer hello letters |
 | `doors/mcp.js` | the door for a chat with connectors | laws limit where access entry, hello tools |
@@ -272,13 +273,13 @@ Never kept: places and life of things, who is awake, guests, limits. After a sta
 
 ## Start and stop
 
-`server.js:main` → the cage → `server.js:load` (`save.js:open` reads the store, `save.js:back` brings back the players, then moves, then memory; then `villagers.js:settle` the characters of `living/seed/`) → `server.js:begin` (fame, library, path, tell, desk, problems, flights, races, animals, numbers) → clocks: step 0.2 s, villagers and leaving guests 3 s, save 5 s, fame and numbers 10 s, fame anew 60 s. On SIGTERM it writes everything and closes. A move that does not start is kept and tried again next time.
+`server.js:main` → the cage → `server.js:load` (`save.js:open` reads the store, `save.js:back` brings back the players, then moves, then memory; then `villagers.js:settle` the characters of `living/seed/`) → `parts.js:begin` (fame, library, path, tell, desk, problems, flights, races), `server.js:admin`, `parts.js:numbers` (animals, numbers) → every file of the doors and of the orders gets what it needs through its `meet` → clocks: step 0.2 s, villagers and leaving guests 3 s, save 5 s, fame and numbers 10 s, fame anew 60 s. On SIGTERM it writes everything and closes. A move that does not start is kept and tried again next time.
 
 ## Wires you do not see
 
 These are the places where a change in one file breaks another without a word:
 
-- `World` calls out through fields that somebody sets later: `keep`, `lose`, `newer`, `reline`, `luck`, `slept`, `slip`, `kind`, `owner`. Set in `server.js:load`, `save.js:open`, `server.js:begin`, `kind.js`, `acts.js`. `W.news` is replaced in `begin` so that fame and kindness hear it.
+- `World` calls out through fields that somebody sets later: `keep`, `lose`, `newer`, `reline`, `luck`, `slept`, `slip`, `kind`, `owner`. Set in `server.js:load`, `save.js:open`, `parts.js`, `kind.js`, `acts.js`. `W.news` is replaced in `parts.js:heard` so that fame and kindness hear it.
 - `news.js:texts` takes a fingerprint of what the AIs work from: `play.md`, `rules.md`, the data in `doors/tools.js`, the words of the library, `docs/mechanics.md`.
 - `docs/mechanics.md` and `site/content/facts.json` quote pieces of the code with the name of the file. Move or rewrite such a line and `test/mechanics.js` or `site/tools/check-facts.mjs` turns red. **One part stays silent:** the list `cannot` in the facts holds until certain words appear in a certain file. Move that code to another file and nobody notices when the sentence stops being true.
 - Tests read the text of files too: `test/run.js`, `test/life.js`, `test/news.js`, `test/tell.js`, `test/fly.js` look for words and patterns in `client/*.js`, `server.js` and `doors/`.
