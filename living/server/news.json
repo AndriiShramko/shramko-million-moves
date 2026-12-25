@@ -388,6 +388,13 @@
   ],
   "words": [
     {
+      "at": "2026-12-25T12:31Z",
+      "why": "part 1 of the rules says four things in fewer words, so that a chat can read it at once",
+      "parts": [
+        "rules"
+      ]
+    },
+    {
       "at": "2026-12-25T09:45Z",
       "why": "the buttons are called by their names",
       "parts": [
@@ -558,10 +565,10 @@
   ],
   "seal": {
     "id": "2026-12-25-inner-worlds",
-    "n": 49,
+    "n": 50,
     "prints": {
       "play": "9c59b4a260ff",
-      "rules": "3261b3047245",
+      "rules": "b19b40724cb8",
       "tools": "4729e1959c6c",
       "addresses": "db152e707716",
       "hello": "cbb12ce3a7df",
