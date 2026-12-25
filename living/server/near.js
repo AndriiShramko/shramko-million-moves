@@ -11,13 +11,12 @@
 //  4. time does not sleep: the worth of a treasure, day and night, broken walls, the wounded, an open treasure go on by the clock.
 'use strict';
 const KART = require('../client/karting.js');
-const { L, clamp } = require('./laws.js'),
+const { L, clamp, d2 } = require('./laws.js'),
   { plotXY, plotNo, SIDE, OLD, LV } = require('./cells.js');
 const NAP = 300,
   HELD = 600,
   CAGES = 150,
   DOOR = 4,
-  d2 = (a, b, c, d) => Math.hypot(a - c, b - d),
   pk = (x, z) => ((z / 32) | 0) * SIDE + ((x / 32) | 0),
   FIELD = ['slow', 'hurt', 'heal', 'push', 'fear', 'calm', 'hide', 'show', 'muddle', 'fake', 'lift'];
 

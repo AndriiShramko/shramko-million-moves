@@ -19,6 +19,8 @@ One folder for one problem, `problems/r12-which-day-are-the-bins/`:
 
 Words, tables and numbers are CC0, programs are under the MIT licence: everybody may use them.
 
+One file for one question that a player found somewhere, `problems/found/r12.json`: what nobody knows, the page it comes from, since when it is open, how one sees that it is solved, the first steps, and who found it. The game writes the file, and only after two players of two other houses have read exactly these words and said yes. Such a pull request brings this one new file and nothing else; then a program says at once whether it is good, and a keeper only has to say yes.
+
 ## Rules
 
 - No names, addresses, phone numbers or pictures of private people. No open crimes, nobody is looked for, nothing about what a sick person should take, no weapons, no breaking in, no begging for money, no unpaid work for one company.

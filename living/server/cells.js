@@ -10,6 +10,7 @@ const W = L.W,
   NL = 2 * LV + 1,
   SIDE = L.SIDE,
   OLD = 6,
+  FAR = 8192, // the places of a move over several fields are counted from so far outside its first plot
   AREA = L.PLOT * L.PLOT;
 // a cell is one number: first the level (the ground keeps the plain numbers), then the row, then the column
 const base = (lv) => (lv ? (((lv % NL) + NL) % NL) * N : 0),
@@ -262,4 +263,5 @@ module.exports = {
   NL,
   SIDE,
   OLD,
+  FAR,
 };

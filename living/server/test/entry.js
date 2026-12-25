@@ -84,7 +84,7 @@ module.exports = async (test) => {
     base = 'http://localhost:' + port;
   let srv = null,
     log = '';
-  fs.copyFileSync(path.join(__dirname, 'old-world.json'), path.join(dir, 'world.json'));
+  fs.copyFileSync(path.join(__dirname, 'saved-world.jsonl'), path.join(dir, 'world.jsonl'));
   const start = async () => {
     srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
       env: Object.assign({}, process.env, { PORT: String(port), DATA_DIR: dir, PUBLIC_URL: base }),
@@ -631,7 +631,7 @@ module.exports = async (test) => {
     await sleep(300);
     const files = fs
       .readdirSync(dir)
-      .filter((f) => fs.statSync(path.join(dir, f)).isFile() && f !== 'world.json')
+      .filter((f) => fs.statSync(path.join(dir, f)).isFile())
       .map((f) => fs.readFileSync(path.join(dir, f), 'utf8'))
       .join('\n');
     assert(

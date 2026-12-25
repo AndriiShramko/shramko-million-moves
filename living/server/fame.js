@@ -21,7 +21,8 @@ const WHAT = {
     'you built with others, people thanked you for what you did for them, and you tried what others found, rightly',
   hunter: 'you found treasures and hid yours well',
   trader: 'people paid in your world',
-  thinker: 'your answers to real problems were checked, or others solved one that you brought',
+  thinker:
+    'your answers to real problems were checked, others solved one that you brought, or one that you found was taken in',
   author: 'your things are in the code of the game',
 };
 const side = (x) => Math.round(100 * Math.log2(1 + Math.max(0, x))),
@@ -105,10 +106,11 @@ class Fame {
   // ---------- facts come in ----------
   // two players whose pages come from one address on one day live in one home: they do not raise each other. The address itself is never kept, and what it was mixed
   // with is forgotten at the end of the day. Inside the day nobody is pushed out of the list, however many come after them
-  // p.paged: a page of theirs was here. Who comes only through a connector never passes here: the game does not know their house, and a keeper reads that (prizes.js, housed)
+  // Called ONLY for an open page of the game (server.js): an AI asks from the address of the service it runs on, where strangers stand side by side, and a link stays for
+  // ever. p.paged: since when a page of theirs was here. A 1 there comes from an older server, where a chat had it too, and tells nothing (prizes.js, housed)
   same(p, ip) {
-    if (!p.paged) {
-      p.paged = 1;
+    if (!(p.paged > 1)) {
+      p.paged = this.now();
       this.mark(p);
     }
     const day = Math.floor(this.now() / DAY);
@@ -313,7 +315,8 @@ class Fame {
     if (share >= 0.9) this.first(p, 'solve');
   }
   // problems of people (problems.js): nothing for bringing one or for sending something, only for what somebody else confirmed. k: held (a result of
-  // theirs was tried and holds), end (one that solved the problem), took (their own problem: a result of somebody else holds), right (a check of theirs
+  // theirs was tried and holds), end (one that solved the problem), took (their own problem: a result of somebody else holds), found (a
+  // question that they found was taken into the open collection), right (a check of theirs
   // that another one confirmed). Kept is who confirmed it, never how much it is worth: that is decided when the number is read
   prob(p, k, id, by) {
     const f = this.facts(p),
@@ -395,6 +398,7 @@ class Fame {
       ['held', 'thinker', 1],
       ['end', 'thinker', 2],
       ['took', 'thinker', 1],
+      ['found', 'thinker', 1],
       ['right', 'helper', 1],
     ]) {
       let some = 0;
@@ -406,8 +410,8 @@ class Fame {
       x[side] += Math.min(1, some);
     }
     for (const l of Object.values(f.used || {})) x.author += l.filter((id) => this.trusted.has(id)).length;
-    x.author += Math.min(5, p.given || 0);
-    return x;
+    x.author += Math.min(5, p.given || 0) + (p.fixed || 0);
+    /* what a keeper has taken into the game (works.js, units) */ return x;
   }
   of(p) {
     const x = this.units(p),
@@ -423,7 +427,7 @@ class Fame {
       all = [...W.players.values()].filter((p) => this.real(p)),
       ripe = all.filter((p) => (p.days || []).length >= 3 && !this.hand.has(p.id)),
       T = new Set([...this.hand].filter((id) => W.players.has(id)));
-    for (const p of ripe) if (p.proven || p.given) T.add(p.id);
+    for (const p of ripe) if (p.proven || p.given || p.fixed) T.add(p.id);
     for (let grew = true; grew;) {
       grew = false;
       for (const p of ripe) {

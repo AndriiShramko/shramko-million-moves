@@ -27,6 +27,8 @@ async function test(name, f) {
   }
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// every file of the server, wherever it stands (check-shape.mjs sees to it that the list is whole): a check that reads the code finds what was moved
+const serverFiles = () => Object.values(require('../../tools/shape.json').parts).flat();
 const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,speed:5,hp:50,nose:9,digs:true,carries:true,hit:{power:30},look:[[0,0,0,.5,.6,1,'#aa7744']],think(me,w,mem){if(me.treasure)return{go:me.home,say:'Got it'};if(w.scent.length){const s=w.scent[0];return{go:s,dig:s,hit:me.blocked}}const c=w.circles[0];if(!c)return{};if(w.t%9<1||!mem.a)mem.a=Math.random()*6;return{go:[c.x+Math.cos(mem.a)*c.r*.7,c.z+Math.sin(mem.a)*c.r*.7],hit:me.blocked}}}}})`;
 
 (async () => {
@@ -50,26 +52,26 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await require('./prizes.js').pure(test);
   await require('./greedy.js').pure(test);
   await require('./creatures.js').pure(test);
+  await require('./doors.js').pure(test);
   await require('./news.js').pure(test);
   await require('./stats.js').pure(test);
   await require('./owner.js').pure(test);
+  await require('./rows.js').pure(test);
+  await require('./jobs.js').pure(test);
+  await require('./issues.js').pure(test);
+  await require('./workshop.js').pure(test);
+  await require('./found.js').pure(test);
+  await require('./found-file.js').pure(test);
+  await require('./check-found.js').pure(test);
+  await require('./keep-found.js').pure(test);
+  await require('./standing.js').pure(test);
+  await require('./found-jobs.js').pure(test);
+  await require('./found-prize.js').pure(test);
+  await require('./cheat.js').pure(test);
+  await require('./house.js').pure(test);
+  await require('./small.js').pure(test);
+  await require('./shape.js').pure(test);
 
-  // the race track wrote its rows as r:..., which are the problems of people: the next problem of a player would have been number NaN (24.12.2026)
-  await test('store: two parts of the server never keep their rows under the same letters', () => {
-    const dir = path.join(__dirname, '..'),
-      whose = new Map(),
-      bad = [];
-    for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.js') && f !== 'store.js'))
-      for (const m of fs
-        .readFileSync(path.join(dir, f), 'utf8')
-        .matchAll(/\bdb\.(?:put|get|del|keys)\((['`])([a-z]+:)/g)) {
-        const w = whose.get(m[2]);
-        if (!w) whose.set(m[2], f);
-        else if (w !== f) bad.push(`${m[2]} in ${w} and ${f}`);
-      }
-    assert(whose.size > 6, 'the rows were not found: ' + [...whose.keys()]);
-    assert.deepEqual([...new Set(bad)], []);
-  });
   await test('page: no word of the page stands twice in a language, the second one would silently take the place of the first', () => {
     // the button of a radio read "Race" for an hour (24.12.2026): two lines of work had chosen the same name
     const twice = (t) => {
@@ -1480,9 +1482,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
       '.github/ISSUE_TEMPLATE/bug.yml',
       'living/client/index.html',
       'living/client/tell.js',
-      ...['server.js', 'entry.js', 'path.js', 'tell.js', 'ideas.js', 'tasks.js', 'pick.js', 'play.md', 'rules.md'].map(
-        (f) => 'living/server/' + f,
-      ),
+      ...[...serverFiles(), 'play.md', 'rules.md'].map((f) => 'living/server/' + f),
     ])
       for (const l of fs.readFileSync(path.join(root, f), 'utf8').split('\n'))
         for (const m of (f.endsWith('.js') ? l.replace(/(^|\s)\/\/ .*$/, '') : l).matchAll(
@@ -1850,17 +1850,19 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
         'windows.js writeText t',
         'give.js writeText t',
         'cards.js line k',
-        'quiet.js app.copy l.t',
-        'quiet.js wish t',
-        'quiet.js app.copy `${o}/world/?see=${(P.get(x.world) || {}).n}`',
+        'quiet-card.js app.copy l.t',
+        'quiet-cards.js wish t',
+        'quiet-touch.js app.copy `${o}/world/?see=${(P.get(x.world) || {}).n}`',
         'problems.js wish text',
         'problems.js app.copy url',
         'problems.js app.copy t.say',
         'problems.js wish t.say',
-        'entry.js h.copy t',
-        'entry.js quote t',
-        'entry.js copied t',
-        'entry.js copied code',
+        'jobs.js wish text',
+        'jobs.js app.copy `${location.origin}/world/?job=${j.ref}`',
+        'entry-window.js h.copy t',
+        'entry-chat.js quote t',
+        'entry-chat.js copied t',
+        'entry-keep.js copied code',
         'tell.js app.copy say',
         'tell.js writeText say',
         'hangar.js app.copy link()',
@@ -1929,30 +1931,30 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
         .readdirSync(dir)
         .filter((f) => /\.js$/.test(f))
         .map((f) => [f, fs.readFileSync(path.join(dir, f), 'utf8')])
-        .filter(([f, s]) => s.includes('WORDS as S') || /^(?:quiet|cards|problems)\.js$/.test(f))
+        .filter(([f, s]) => s.includes('WORDS as S') || /^(?:quiet|cards|problems|jobs)\.js$/.test(f))
         .join('\n'),
-      said = [...new Set([...app.matchAll(/\b(?:say|line)\('([a-zA-Z_]+)'/g)].map((m) => m[1]))],
+      said = [...new Set([...app.matchAll(/\b(?:say|line)\('([a-zA-Z_]+)'(?! \+)/g)].map((m) => m[1]))],
       { build } = require('../../client/words.js'),
       words = (code) => JSON.parse(fs.readFileSync(path.join(dir, 'lang', code + '.json'), 'utf8'));
     const asked = [
         ...new Set(
-          [...app.matchAll(/(?<![\w.])S\.([a-zA-Z]+)(?:\.([a-zA-Z]+))?/g)].map(
+          [...app.matchAll(/(?<![\w.])S\.(\w+)(?:\.([a-zA-Z]+))?/g)].map(
             (m) => m[1] + (['let'].includes(m[1]) && m[2] ? '.' + m[2] : ''),
           ),
         ),
       ],
-      calls = new Set([...app.matchAll(/(?<![\w.])S\.([a-zA-Z]+)\(/g)].map((m) => m[1]));
+      calls = new Set([...app.matchAll(/(?<![\w.])S\.(\w+)\(/g)].map((m) => m[1]));
     const types = [
       ...new Set(
-        ['world.js', 'server.js', 'lands.js', 'laws.js'].flatMap((f) =>
-          [...fs.readFileSync(path.join(__dirname, '..', f), 'utf8').matchAll(/\btype: '([a-z]+)'/g)].map((m) => m[1]),
+        serverFiles().flatMap((f) =>
+          [...fs.readFileSync(path.join(__dirname, '..', f), 'utf8').matchAll(/\bnews\('([a-z]+)'/g)].map((m) => m[1]),
         ),
       ),
     ];
     assert(asked.length > 30 && types.length > 5, 'the check reads nothing: ' + asked.length + ' ' + types.length);
     for (const code of fs.readdirSync(path.join(dir, 'lang')).map((f) => f.replace('.json', ''))) {
       const S = build(words('en'), code === 'en' ? {} : words(code), code);
-      const none = asked.filter((k) => {
+      const none = [...asked, ...types.map((t) => 'f.' + t)].filter((k) => {
         const v = k.split('.').reduce((o, x) => (o === undefined ? o : o[x]), S);
         return v === undefined || v === '' || (calls.has(k) && typeof v !== 'function');
       });
@@ -3374,8 +3376,10 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
       'site/content/en.json',
     ]) {
       const s = fs.readFileSync(path.join(root, f), 'utf8');
+      for (const m of s.matchAll(/issues\/new\?template=([a-z-]+\.yml)/g))
+        assert(fs.existsSync(path.join(root, '.github', 'ISSUE_TEMPLATE', m[1])), f + ': there is no form ' + m[1]);
       assert(
-        !/prefilled issue|with one button|one page,? (and )?one button|press one button|issues\/new|keepers store all|\/github`/i.test(
+        !/prefilled issue|with one button|one page,? (and )?one button|press one button|issues\/new(?!\?template=[a-z-]+\.yml)|keepers store all|\/github`/i.test(
           s,
         ),
         f + ' promises a way that is not there',
@@ -3627,7 +3631,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     for (const u of [
       '/world/../server/server.js',
       '/world/..%2fserver%2fserver.js',
-      '/world/%2e%2e/server/data/world.json',
+      '/world/%2e%2e/server/data/world.jsonl',
       '/world/....//server.js',
     ])
       assert((await req(u)).s >= 301 && !(await req(u)).t.includes('require('), u);
@@ -3788,12 +3792,6 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
       assert(/^DONE/.test(r.t), f + ': ' + r.t.slice(0, 300));
     }
   });
-  await test('moves are exported without keys', async () => {
-    const e = await req('/api/world/export?from=0');
-    assert(e.j.rows.length >= 1);
-    assert(!e.t.includes(K));
-    assert(e.j.rows[0].code.includes('Sniffer'));
-  });
   await require('./window.js')(test, req, base);
   await require('./access.js')(test);
   // an address may bring 15 new players an hour, and all checks come from one address: a fresh server counts from zero
@@ -3824,6 +3822,9 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     require('./finds.js').server(test),
     require('./names.js').server(test),
     require('./problems.js').server(test),
+    require('./jobs.js').server(test),
+    require('./found.js').server(test),
+    require('./house.js').server(test),
     require('./stake.js').server(test),
     require('./prizes.js').server(test),
     require('./stats.js').server(test),

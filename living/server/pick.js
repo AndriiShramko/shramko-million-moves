@@ -239,7 +239,7 @@ class Pick {
       .map((e) => e.words)
       .join(
         '; ',
-      )}. First send what came out of one of them, half a result counts too, or put one aside: POST task/ID/drop, POST problem/ID/drop.`;
+      )}. First send what came out of one of them, half a result counts too, or put one aside: POST task/ID/drop, POST problem/ID/drop, POST job/ID/drop.`;
   }
   // put aside: the one they speak of, or the one that is named
   leave(who, id) {

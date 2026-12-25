@@ -28,6 +28,11 @@ const INK = '#2b2d42',
     [/^CLOSED$/, 'bd_closed'],
     [/^THIS BOARD RESTS$/, 'bd_hidden'],
     [/^THANK YOU, ALL OF YOU$/, 'bd_thanks'],
+    [/^ABOUT (\d+) MINUTES$/, 'bd_min'],
+    [/^WHAT IS MISSING HERE\?$/, 'bd_idea'],
+    [/^TELL IT TO YOUR AI$/, 'bd_tell'],
+    [/^IN YOUR OWN WORDS$/, 'bd_words'],
+    [/^THEY MADE THE GAME BETTER$/, 'bd_better'],
     [/^YOUR AI CAN HELP HERE$/, 'bd_help'],
     [/^THE ANSWER STANDS ON ITS CARD$/, 'bd_answer'],
     [/^WHO BROUGHT IT TOOK IT BACK$/, 'bd_taken'],
@@ -121,10 +126,23 @@ function cards(S) {
           .join(', ');
       return n > 0 ? say('e_and', { names, n }) : names;
     };
+  // a question that somebody found somewhere and that is not their own trouble
+  const from = (o) => ({ host: o.found.host, year: String(o.found.since || '').slice(0, 4) });
   const hub = (u) => /^https:\/\/github\.com\//.test(u || ''),
     link = (l) => ({ t: say('pLink'), href: l.url, a: l.host }),
     step = (x) => (x.n === 0 ? say('pFirst') : x.what),
-    brought = (o) => (o.mine ? say('pByMe') : o.finder ? say('pBy', { name: o.finder.name }) : say('pByGone'));
+    brought = (o) =>
+      o.found
+        ? o.mine
+          ? say('pFoundMe', from(o))
+          : o.finder
+            ? say('pFound', Object.assign({ name: o.finder.name }, from(o)))
+            : say('pFoundGone', from(o))
+        : o.mine
+          ? say('pByMe')
+          : o.finder
+            ? say('pBy', { name: o.finder.name })
+            : say('pByGone');
   const mark = (x) =>
     x.mark === 'checked'
       ? say('pChecked')
@@ -162,7 +180,11 @@ function cards(S) {
       return {
         do: 'mine',
         x: l[l.length - 1],
-        t: l.length ? say('pMineWait', { n: l.length }) : o.working ? say('pMineOn', { n: o.working }) : say('pMine'),
+        t: l.length
+          ? say('pMineWait', { n: l.length })
+          : o.working
+            ? say('pMineOn', { n: o.working })
+            : say(o.found ? 'pMineFound' : 'pMine'),
       };
     }
     if (N.do === 'try' && o.trial)
@@ -231,15 +253,16 @@ function cards(S) {
       dot(say('pSolvedWhen', { what: o.solved })) + (JUDGE[o.by] ? ' ' + say(JUDGE[o.by]) : ''),
     );
     if (o.working && n.do !== 'mine') more.push(say('pOn', { n: o.working }));
+    if (o.found && live(o)) more.push(say(o.found.to === 'asker' ? 'jToAsker' : 'jToFolder'));
     if (names.length) more.push(say(over ? 'pDid' : 'pHelpers', { names: some(names) }));
     else if (can) more.push(say('pNobody'));
     if (can) text.push(say(s.gift ? 'pWorldGift' : 'pWorld'));
-    if (o.land && live(o)) text.push(say('pPrize', { n: o.land }));
-    else if (o.lands === 'wait') text.push(say('pPrizeWait', { n: o.land }));
+    if (o.land && live(o)) text.push(say(o.solo ? 'pPrizeSolo' : 'pPrize', { n: o.land }));
+    else if (o.lands === 'wait') text.push(say(o.solo ? 'pPrizeSoloWait' : 'pPrizeWait', { n: o.land }));
     else if (o.lands === 'paid') text.push(say('pPrizePaid'));
     else if (o.lands === 'no') text.push(say('pPrizeNo'));
     if (o.coins && live(o)) text.push(say('pCoins', { coins: say('w_coins', { n: o.coins }) }));
-    if (!o.place && live(o)) more.push(say('pNoBoard'));
+    if (!o.place && live(o) && !o.found) more.push(say('pNoBoard'));
     for (const x of o.steps || [])
       more.push(
         x.done

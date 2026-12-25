@@ -45,10 +45,15 @@ const L = {
     better: 8,
     years: 16,
     science: 32,
+    small: 2,
     middle: 8,
     big: 16,
     steps: 3,
-  },
+    // a problem that somebody found (found-prize.js): coins when two say yes and in all when it is taken in, coins for a look that was right and how many of them a day,
+    // how many finds bring a field because somebody answered, and the fields when it is solved: a small or middle one, and a big or new one. Never more than the one who solved it has (small, half of middle or big)
+    find: { ready: 3, coins: 10, look: 3, looks: 5, trust: 5, alive: 3, field: 2, big: 4 },
+    plain: 7,
+  }, // so many fields at most without anything new: bought ones, gifts, easy ones and small problems together
   MAX_THINGS: 600000,
   MAX_PER_PLAYER: 2000,
   MAX_ALIVE: 150,
@@ -60,6 +65,8 @@ const L = {
   CODE: 60000,
 };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
+  d2 = (a, b, c, d) => Math.hypot(a - c, b - d), // how far two places are from each other
+  f1 = (v) => +v.toFixed(1),
   num = (v, d) => {
     v = typeof v === 'string' ? Number(v) : v;
     return typeof v === 'number' && Number.isFinite(v) ? v : d;
@@ -72,7 +79,8 @@ const HEX = /^#[0-9a-f]{6}$/i,
   color = (c, d) => (typeof c === 'string' && HEX.test(c) ? c.toLowerCase() : d);
 // text of one player is seen by other players and read by their agents: short, one line, no links, no markup
 // signs that nobody sees, and that an AI reads all the same: control signs (0x85 is a line break too), soft hyphens, fillers, signs that turn the direction, and the
-// tag letters and selectors in which a whole hidden sentence fits (0xe0000 and on). 0xfe0f stays: emoji need it
+// tag letters and selectors in which a whole hidden sentence fits (0xe0000 and on), and half a sign: two halves from two places become a hidden one.
+// 0xfe0f stays: emoji need it
 const ODD = [
   [0, 31],
   [127, 159],
@@ -86,6 +94,7 @@ const ODD = [
   [0x2028, 0x202e],
   [0x2060, 0x206f],
   [0x3164, 0x3164],
+  [0xd800, 0xdfff],
   [0xfe00, 0xfe0e],
   [0xfeff, 0xfeff],
   [0xffa0, 0xffa0],
@@ -94,6 +103,19 @@ const ODD = [
 ];
 const SOFT = String.fromCharCode(0xad),
   odd = (c) => ODD.some((r) => c >= r[0] && c <= r[1]);
+// does a text that has to stay as it is, code or a page, hold such a sign? Tab and line breaks are fine there. A lone \r is not: a program begins a new
+// line there, a person sees none, and what stands behind it looks like the end of a comment
+const unseen = (s) =>
+  [...String(s)].some((c, i, l) =>
+    c === '\r' ? l[i + 1] !== '\n' : c !== '\n' && c !== '\t' && odd(c.codePointAt(0)),
+  );
+// one line of somebody else for the screen of a keeper: a sign that nobody sees, or that a terminal would obey, stands there as its number
+const visible = (s) =>
+  [...String(s)]
+    .map((c) =>
+      c !== '\t' && odd(c.codePointAt(0)) ? `<U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}>` : c,
+    )
+    .join('');
 const BAD = new Set('<>`$' + String.fromCharCode(92) + '{}[]|');
 // keep: signs that may stay in this one text (a note for the makers may hold a line of code)
 const text = (s, n, keep) =>
@@ -495,17 +517,16 @@ function plan(move, force, home, soil) {
     types = Object.create(null);
   for (const k of Object.keys(move.things && typeof move.things === 'object' ? move.things : {}).slice(0, L.KINDS))
     types[k.slice(0, 24)] = norm(k.slice(0, 24), move.things[k]);
-  const track = move.track ? Track.read(move.track, home, text, local) : null;
+  const bent = (t) =>
+      `gate ${t.edge.join(', ')} was moved or made to fit: a gate stands at most 14 steps from the middle of the world and is 1.5 to 8 steps wide`,
+    track = move.track ? Track.read(move.track, home, text, local, soil) : null;
   if (track) {
     for (const k of Object.keys(track.things)) types[k] = norm(k, track.things[k]);
     if (track.odd.length)
       notes.push(
         `the game does not know ${track.odd.map((k) => '"' + k + '"').join(', ')} in a track, nothing came of it. ${Track.HOW}`,
       );
-    if (track.edge.length)
-      notes.push(
-        `gate ${track.edge.join(', ')} was moved or made to fit: a gate stands at most 14 steps from the middle of the world and is 1.5 to 8 steps wide`,
-      );
+    if (track.edge.length) notes.push(bent(track));
     if (track.over) notes.push(`a track has at most ${Track.GATES} gates, the last ${track.over} were left out`);
   } else if (move.track) notes.push('the track was left out: it needs at least two gates. ' + Track.HOW);
   // a race of the player's own: a road with its rules. Drones fly the same way through gates in the air, unless the move has a track of its own; a race only for drones is a track
@@ -517,9 +538,11 @@ function plan(move, force, home, soil) {
     race = ev.race || null;
     if (!track && ev.air) air = ev.air;
     if (!track && ev.track) {
-      air = Track.read(ev.track, home, text, local);
-      if (air) for (const k of Object.keys(air.things)) types[k] = norm(k, air.things[k]);
-      else notes.push('it needs at least two gates. ' + Track.HOW);
+      air = Track.read(ev.track, home, text, local, soil);
+      if (air) {
+        if (air.edge.length) notes.push(bent(air));
+        for (const k of Object.keys(air.things)) types[k] = norm(k, air.things[k]);
+      } else notes.push('it needs at least two gates. ' + Track.HOW);
     }
   } else if (move.race) notes.push('the race was left out. ' + Event.HOW);
   const builds = (Array.isArray(move.build) ? move.build : [])
@@ -622,10 +645,14 @@ module.exports = {
   L,
   bare,
   clamp,
+  d2,
+  f1,
   num,
   color,
   lev,
   text,
+  unseen,
+  visible,
   tune,
   looks,
   norm,

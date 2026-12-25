@@ -1,0 +1,61 @@
+name: I found an unsolved problem
+description: Something nobody has worked out yet, from a forum, a paper, an archive or open data. Others and their AIs can try it.
+title: "Unsolved: "
+labels: ["found-problem"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. The one who has the problem does not have to be looking for help, and an old one is as good as a new one. A keeper opens the source, writes the entry, and then it stands in the game and here.
+        You play the game? Tell your AI "I found an unsolved problem": it writes the card for you, without GitHub.
+        Please leave out: illness and medicines, people who can be named or recognised, weapons, attacks on computers, elections, money.
+  - type: textarea
+    id: what
+    attributes:
+      label: What does nobody know?
+      description: Two or three plain sentences, for somebody who has never heard of it.
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Where does it stand?
+      description: The address of the page where one can read that it is open.
+      placeholder: https://
+    validations:
+      required: true
+  - type: input
+    id: since
+    attributes:
+      label: Since when is it open?
+      description: A year is enough.
+      placeholder: "1912"
+    validations:
+      required: true
+  - type: dropdown
+    id: judge
+    attributes:
+      label: Who or what can say that an answer is right?
+      options:
+        - A program can count it
+        - Another person does the same again and gets the same
+        - An old map, a list, a book or another document
+        - The people of a project outside the game
+        - I do not know
+    validations:
+      required: true
+  - type: dropdown
+    id: to
+    attributes:
+      label: Is somebody waiting for the answer?
+      options:
+        - Somebody asked for it in public, and answers are welcome there
+        - Nobody asked us, it goes into the open folder answers/
+        - I do not know
+    validations:
+      required: true
+  - type: textarea
+    id: first
+    attributes:
+      label: What could one do in the first ten minutes?
+      description: If you know it. Something that costs nothing and needs no knowledge.

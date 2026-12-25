@@ -261,6 +261,15 @@ const OLD = [
     },
   ],
   [
+    'forty small problems of other people, solved by me, and a keeper says yes to each',
+    (g) => {
+      for (let i = 0; i < 40; i++) {
+        g.probs.keep['r' + (i + 200)] = { do: 'pay', class: 'small' };
+        g.help('r' + (i + 200), g.F[i % 12].id, g.me.id, 'solved');
+      }
+    },
+  ],
+  [
     'my own big problem, solved by my second account after sixty others came from our address, and the keeper pays',
     (g) => {
       roof(g, 0);
@@ -320,7 +329,7 @@ const NEW = [
     g.Z.apply();
   },
 ]);
-const TOGETHER = ['middle', 'big'].map((k) => [
+const TOGETHER = ['small', 'middle', 'big'].map((k) => [
   `a ${k} problem of a player, for all twelve helpers together`,
   (g) => {
     g.probs.keep.r1 = { do: 'class', class: k };
@@ -420,7 +429,7 @@ module.exports.pure = async (test) => {
     );
     assert.deepEqual(
       t.together.map((e) => e[1]),
-      [L.PRIZE.middle, L.PRIZE.big],
+      [L.PRIZE.small, L.PRIZE.middle, L.PRIZE.big],
     );
   });
   await test('greedy: ten players who do everything in any order, two thousand times each, never pass it', () => {

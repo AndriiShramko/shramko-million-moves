@@ -17,7 +17,7 @@ async function look(b, [lang, w, h, page]) {
   p.on('pageerror', (e) => errs.push(e.message));
   p.on('response', (r) => { if (r.status() >= 400) errs.push(`${r.status()} ${r.url()}`); });
   await p.setRequestInterception(true); // do not count our own visits
-  p.on('request', (r) => (r.url().endsWith('/api/e') ? r.respond({ status: 204 }) : r.method() === 'GET' ? r.continue() : r.abort()));
+  p.on('request', (r) => (/\/api\/(e|world\/came)$/.test(r.url()) ? r.respond({ status: 204 }) : r.method() === 'GET' ? r.continue() : r.abort()));
   await p.goto(`${BASE}/${lang}/${page}`, { waitUntil: 'networkidle0' });
   const r = await p.evaluate(() => ({
     lang: document.documentElement.lang, noindex: !!document.querySelector('meta[name=robots][content*=noindex]'),

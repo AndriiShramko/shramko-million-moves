@@ -1,7 +1,8 @@
 // Does the game still say the same after the code was moved? Starts the server of two checkouts on two copies of one saved world, lets the
 // time stand still, asks both the same questions as the AIs of the players and as the page would, and compares the answers sign for sign.
 //   node living/tools/same-answers.mjs <checkout before> <checkout after> <folder with the saved world> [folder for the second one]
-// The second folder is for a save that has changed its form. Both checkouts need npm ci in living/server. The folders are copied first,
+// At the end it compares what both have saved, row by row, starts both again from that, and asks once more.
+// The second folder is for a save that has changed its form; the rows are not compared then. Both checkouts need npm ci in living/server. The folders are copied first,
 // nothing is written into them. A world of real people stays on your computer: only how many answers differ is said, --show prints where.
 import { fork } from 'node:child_process';
 import fs from 'node:fs';
@@ -9,6 +10,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { page } from './same-page.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)),
   FROZEN = path.join(HERE, 'frozen.cjs');
@@ -21,20 +23,28 @@ if (words.length < 3) {
   process.exit(2);
 }
 const [before, after, data, data2 = data] = words.map((w) => path.resolve(w));
-const PORTS = [8871, 8872],
+const FIRST = Number(process.env.PORT) || 8871, // PORT=... when somebody else has these two
+  PORTS = [FIRST, FIRST + 1],
   KEY = (id) => `frozen${id}`.padEnd(24, 'x');
 // what is new with every release and says nothing about the game
-const plain = (s) => s.replace(/\d{4}-\d\d-\d\d-[0-9a-f]{7}\b/g, '<version>');
+const plain = (s) => s.replace(/\d{4}-\d\d-\d\d-[0-9a-f]{7}\b/g, '<version>').replace(/"rss":\d+/, '"rss":0');
+// the heads of an answer that say something about the game
+const heads = (h) =>
+  Object.entries(h)
+    .filter(([k]) => !['date', 'connection', 'keep-alive', 'transfer-encoding', 'content-length'].includes(k))
+    .map(([k, v]) => `${k}: ${[].concat(v).join(' | ')}\n`)
+    .sort()
+    .join('');
 
 const hidden = (at) => at.replace(/frozen(p\d+)x*/, '<$1>').split('?')[0];
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 class World {
-  constructor(checkout, from, port) {
+  constructor(checkout, from, port, now) {
     this.port = port;
+    this.checkout = checkout;
     this.dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-same-'));
     fs.cpSync(from, this.dir, { recursive: true });
-    const newest = Math.max(...fs.readdirSync(from).map((f) => fs.statSync(path.join(from, f)).mtimeMs));
     this.said = '';
     this.n = 0;
     this.child = fork(path.join(checkout, 'living', 'server', 'server.js'), [], {
@@ -46,7 +56,7 @@ class World {
         PORT: String(port),
         DATA_DIR: this.dir,
         PUBLIC_URL: 'http://localhost:8870',
-        FROZEN_AT: String(Math.ceil(newest) + 60000),
+        FROZEN_AT: String(now),
       },
       silent: true,
     });
@@ -66,22 +76,22 @@ class World {
       const hear = (r) => {
         if (r.done !== n) return;
         this.child.off('message', hear);
-        ok();
+        ok(r.now);
       };
       this.child.on('message', hear);
       this.child.send({ ...m, n });
     });
   }
   // run: this answer waits for the world to go on (a photo), so the time goes on while it waits
-  ask({ method = 'GET', at, body, type, run }) {
+  ask({ method = 'GET', at, body, type, run, headers: more }) {
     const answer = new Promise((ok, no) => {
-      const headers = { host: 'localhost:8870', 'user-agent': 'same-answers' };
+      const headers = { host: 'localhost:8870', 'user-agent': 'same-answers', ...more };
       if (body !== undefined) headers['content-type'] = type || 'text/plain';
       const r = http.request({ port: this.port, path: at, method, headers }, (res) => {
         const l = [];
         res.on('data', (b) => l.push(b));
         res.on('end', () =>
-          ok(`${res.statusCode} ${res.headers['content-type']}\n${plain(Buffer.concat(l).toString('utf8'))}`),
+          ok(`${res.statusCode}\n${heads(res.headers)}\n${plain(Buffer.concat(l).toString('utf8'))}`),
         );
       });
       r.setTimeout(20000, () => r.destroy(new Error(`no answer in 20 seconds: ${hidden(at)}`)));
@@ -89,6 +99,27 @@ class World {
       r.end(body);
     });
     return run ? Promise.all([answer, wait(150).then(() => this.tell({ run }))]).then((l) => l[0]) : answer;
+  }
+  // what lies on the disk: every row of the save as it counts after the last closing line, and every file beside it
+  saved() {
+    const all = new Map();
+    for (const f of fs.readdirSync(this.dir, { recursive: true }).sort()) {
+      if (!fs.statSync(path.join(this.dir, f)).isFile()) continue;
+      const t = fs.readFileSync(path.join(this.dir, f), 'utf8');
+      if (f !== 'world.jsonl') {
+        all.set(f, plain(t));
+        continue;
+      }
+      let last = [];
+      for (const row of t.split('\n')) {
+        const k = /^\{"k":"([^"]+)"/.exec(row);
+        if (k) last.push([k[1], plain(row)]);
+        if (!row.startsWith('{"c":')) continue;
+        for (const [name, r] of last) all.set(name, r);
+        last = [];
+      }
+    }
+    return all;
   }
   // the copy of the world goes away with the server
   async end() {
@@ -100,8 +131,160 @@ class World {
   }
 }
 
-// every word of an AI, as a tool and as an address; what they do only happens in the copies
-function questions(ids, W) {
+// Deeds as addresses, [word, body], pages with something behind the word, and deeds as tools, [word, arguments]. ID is the newest move of
+// the player. What they do only happens in the copies
+const DEEDS = [
+  ['name', 'Trial Name'],
+  ['name', '{"name":"Trial Name Two"}'],
+  ['hide', '{"x":5,"z":5,"name":"Trial pie"}'],
+  ['hide', 'nonsense('],
+  ['do', '[{"wave":"world2"},{"say":"hello"},{"nothing":1}]'],
+  ['do', 'nonsense('],
+  ['task/cellar', ''],
+  ['task/nobody/take', ''],
+  ['task/drop', ''],
+  ['solve', '{"n":2,"points":[[0,0],[1,0]]}'],
+  ['solve/cellar', '{"n":2,"points":[[0,0],[1,0]]}'],
+  ['solve', '7'],
+  ['solve', '{"a":1}'],
+  ['problem', '{"title":"Trial problem","text":"The water of the trial does not run up the hill","done":"It runs"}'],
+  ['problem/r1/take', ''],
+  ['problem/r1/result', '{"text":"trial"}'],
+  ['problem/r99999/look', ''],
+  ['problem', 'nonsense('],
+  ['wish', 'I want a trial moon'],
+  ['wish', ''],
+  ['tell/praise', 'The trial is good'],
+  ['tell/1', 'one more word'],
+  ['tell/99', 'one more word'],
+  ['broken', 'The trial does not open'],
+  ['words/de', '{"title":"Probe"}'],
+  ['mechanics', 'never'],
+  ['field/buy/2', ''],
+  ['field/1/back', ''],
+  ['find/cellar/no', ''],
+  ['give', 'no'],
+  ['door', ''],
+  ['back/m0', ''],
+  ['news', ''],
+  ['rules', ''],
+  ['look', ''],
+  ['world', ''],
+  ['me', ''],
+  ['photo', ''],
+  ['nothing', ''],
+  ['remove/ID?level=5', ''],
+  ['remove/ID', ''],
+  ['back/ID', ''],
+  ['remove', 'm0'],
+];
+const PAGES = [
+  'around?x=80&z=80&r=9',
+  'photo?about=1',
+  'photo?view=top&r=9',
+  'code/ID',
+  'code/m0',
+  'give/ID',
+  'give/ID?file=1',
+  'give/ID?json=1',
+  'give/m0',
+  'library/nothing',
+  'library?find=boat',
+  'world?name=nobodyhere',
+  'world/%D0%BC%D0%B8%D1%80',
+  'worlds?find=a',
+  'worlds/a',
+  'tell/help',
+  'tell/99',
+  'tell/1?file=1',
+  'wish/1',
+  'wish/99',
+  'wish/1?file=1',
+  'words/ru',
+  'words/ru?file=1',
+  'words/xx?file=1',
+  'mechanics/coins',
+  'mechanics/nothing',
+  'problem/r1/take',
+  'problem/r1/give?file=1',
+  'news?since=nothing',
+  'next?again=1',
+  'look?x=70&z=70&r=12&level=0&all=1',
+  'task/drop',
+  'do',
+  'remove/m0',
+  'solve/cellar',
+  'name',
+  'back',
+  'hide',
+  'door',
+  'nothing',
+  '%ff',
+  'world/%ff',
+];
+const CALLS = [
+  ['look', { x: 70, z: 70, r: 12 }],
+  ['photo', { view: 'top' }],
+  ['world', { name: 'nobodyhere' }],
+  ['world', { name: '1' }],
+  ['worlds', { find: 'a' }],
+  ['library', { id: 'nothing' }],
+  ['library', { find: 'boat' }],
+  ['mechanics', { part: 'nothing' }],
+  ['mechanics', { part: 'coins' }],
+  ['mechanics', { answer: 'no' }],
+  ['give', { move: 'm0' }],
+  ['give', { move: 'ID' }],
+  ['give', { answer: 'no' }],
+  ['tell', { help: 'any' }],
+  ['tell', { note: 99 }],
+  ['tell', { note: 1, text: 'one more word' }],
+  ['tell', { kind: 'praise', text: 'The trial is good' }],
+  ['broken', { text: 'It does not open' }],
+  ['wish', { title: 'A trial moon', text: 'Please' }],
+  ['wish', { idea: 99 }],
+  ['words', { language: 'de', words: '{"title":"Probe"}' }],
+  ['task', { task: 'cellar', act: 'take' }],
+  [
+    'solve',
+    {
+      n: 2,
+      points: [
+        [0, 0],
+        [1, 0],
+      ],
+    },
+  ],
+  [
+    'solve',
+    {
+      task: 'cellar',
+      answer: {
+        n: 2,
+        points: [
+          [0, 0],
+          [1, 0],
+        ],
+      },
+    },
+  ],
+  ['problem', { problem: 'r1', act: 'look' }],
+  ['find', { task: 'cellar', no: true }],
+  ['field', { act: 'buy', field: 2 }],
+  ['make', { code: "({ name: 'Trial lamp', glow: 3, draw: [['ball', 0, 1, 0, .4, '#ff8']] })", words: 'a lamp' }],
+  ['do', { orders: [{ go: [4, 4] }] }],
+  ['hide', { x: 4, z: 4, name: 'Trial cake' }],
+  ['remove', { move: 'm0' }],
+  ['back', { move: 'm0' }],
+  ['name', { name: 'Trial Name' }],
+  ['nothing', {}],
+  ['toString', {}],
+];
+// these answer only when the world goes on
+const WAITS = { photo: 6000, do: 45000 };
+
+// every word of an AI, as a tool and as an address
+function questions(ids, W, mine) {
   const l = [],
     mcp = (id, method, params, run) => ({
       run,
@@ -135,6 +318,12 @@ function questions(ids, W) {
       { at: `${at}/look` },
       { at: `${at}/next` },
     );
+    const own = (s) => s.replace('ID', mine[id]),
+      waits = (s) => WAITS[/^[a-z]*/.exec(s)[0]] || 0;
+    for (const s of PAGES) l.push({ at: `${at}/${own(s)}`, run: waits(s) });
+    for (const [s, body] of DEEDS) l.push({ method: 'POST', at: `${at}/${own(s)}`, body, run: waits(s) });
+    for (const [name, a] of CALLS)
+      l.push(mcp(id, 'tools/call', { name, arguments: JSON.parse(own(JSON.stringify(a))) }, waits(name)));
     l.push({ at: `/play/${KEY(id)}` }, { at: `/api/world/me?k=${KEY(id)}` });
   }
   for (const p of [
@@ -163,28 +352,28 @@ function questions(ids, W) {
   return l;
 }
 
-const W = [new World(before, data, PORTS[0]), new World(after, data2, PORTS[1])];
+// both begin a minute after the first save was written, also when the second one was turned over later
+const start = Math.ceil(Math.max(...fs.readdirSync(data).map((f) => fs.statSync(path.join(data, f)).mtimeMs))) + 60000;
+let W = [new World(before, data, PORTS[0], start), new World(after, data2, PORTS[1], start)];
 let asked = 0,
   bad = 0,
   signs = 0;
 const both = async (f) => Promise.all(W.map(f));
-const round = async (name, list) => {
-  for (const q of list) {
-    const [a, b] = await both((w) => w.ask(q));
-    asked++;
-    signs += a.length;
-    if (a === b) continue;
-    bad++;
-    let i = 0;
-    while (a[i] === b[i]) i++;
+// one question to both; the answer of the first one, for whoever wants to go on from it
+const same = async (name, q) => {
+  const [a, b] = await both((w) => w.ask(q));
+  asked++;
+  signs += a.length;
+  if (a === b) return a;
+  bad++;
+  let i = 0;
+  while (a[i] === b[i]) i++;
+  console.log(`DIFFERENT ${name}: ${q.method || 'GET'} ${hidden(q.at)}, from sign ${i} of ${a.length} and ${b.length}`);
+  if (show)
     console.log(
-      `DIFFERENT ${name}: ${q.method || 'GET'} ${hidden(q.at)}, from sign ${i} of ${a.length} and ${b.length}`,
+      `   before: ${JSON.stringify(a.slice(Math.max(0, i - 60), i + 120))}\n   after:  ${JSON.stringify(b.slice(Math.max(0, i - 60), i + 120))}`,
     );
-    if (show)
-      console.log(
-        `   before: ${JSON.stringify(a.slice(Math.max(0, i - 60), i + 120))}\n   after:  ${JSON.stringify(b.slice(Math.max(0, i - 60), i + 120))}`,
-      );
-  }
+  return a;
 };
 try {
   await both((w) => w.up);
@@ -196,11 +385,51 @@ try {
   const who = process.env.PLAYERS ? process.env.PLAYERS.split(',') : ids.slice(0, 6);
   if (!who.length) throw new Error('nobody lives in this world; say who: PLAYERS=p1,p2');
   for (const id of who) await both((w) => w.tell({ key: [id, KEY(id)] }));
-  await round('at the start', questions(who, doors));
-  await both((w) => w.tell({ run: 20000 }));
-  await round('20 seconds later', questions(who, doors));
-  await both((w) => w.tell({ run: 1000 }));
-  console.log(`${who.length} players, ${asked} questions, ${Math.round(signs / 1024)} KB of answers, ${bad} different`);
+  const mine = {};
+  for (const id of who) {
+    const [a] = await both((w) => w.ask({ at: `/w/${KEY(id)}/look` }));
+    mine[id] = (/\bm\d+/.exec(a) || ['m0'])[0];
+  }
+  // one player after the other, and the clock goes on between them: nobody may ask too often within a minute
+  for (const when of ['at the start', 'later'])
+    for (const id of who) {
+      for (const q of questions([id], doors, mine)) await same(when, q);
+      await both((w) => w.tell({ run: 61000 }));
+    }
+  await page((q) => same('a page', q));
+  // the time goes on until everything is written, the memory of the things too (every two minutes)
+  const [now] = await both((w) => w.tell({ run: 190000 }));
+  await wait(500);
+  let rows = 0;
+  if (data === data2) {
+    const [a, b] = W.map((w) => w.saved());
+    for (const k of new Set([...a.keys(), ...b.keys()])) {
+      rows++;
+      if (a.get(k) === b.get(k)) continue;
+      bad++;
+      const [x, y] = [a.get(k) || '', b.get(k) || ''];
+      let i = 0;
+      while (i < x.length && x[i] === y[i]) i++;
+      console.log(`DIFFERENT on the disk: ${k}, from sign ${i} of ${x.length} and ${y.length}`);
+      if (show)
+        console.log(
+          `   before: ${x.slice(Math.max(0, i - 60), i + 120)}\n   after:  ${y.slice(Math.max(0, i - 60), i + 120)}`,
+        );
+    }
+  }
+  const old = W;
+  W = old.map((w, i) => new World(w.checkout, w.dir, PORTS[i] + 2, now + 60000));
+  await Promise.all(old.map((w) => w.end()));
+  await both((w) => w.up);
+  for (const id of who) await both((w) => w.tell({ key: [id, KEY(id)] }));
+  for (const id of who)
+    for (const w of ['look?all=1', 'next', 'me', 'problem', 'fame', 'photo?r=14'])
+      await same('after a new start', { at: `/w/${KEY(id)}/${w}`, run: w.startsWith('photo') ? 6000 : 0 });
+  for (const p of ['live', 'map', 'list', 'log', 'export', 'fame', 'tasks', 'words'])
+    await same('after a new start', { at: `/api/world/${p}` });
+  console.log(
+    `${who.length} players, ${asked} questions, ${Math.round(signs / 1024)} KB of answers, ${rows} rows on the disk, ${bad} different`,
+  );
 } finally {
   await both((w) => w.end());
 }

@@ -1,4 +1,5 @@
-// Checks the files in problems/ (problems of people and what others found out about them). It only READS them: no file is ever run here.
+// Checks the files in problems/ (problems of people and what others found out about them) and in answers/ (what was found out about the tasks of jobs.json).
+// It only READS them: no file is ever run here.
 // On a pull request CI copies this script from the base branch, so a pull request can not change the check that judges it.
 // node check-problems.js <folder with problems/> ; exit code 1 if something is wrong. It stands alone; folder.js, which writes these
 // files for the players, takes the names and the first lines from here, so that both always mean the same.
@@ -10,6 +11,7 @@ const DIR = /^r(\d{1,9})-[a-z0-9](?:[a-z0-9-]{0,48}[a-z0-9])?$/,
   BIG = 200 * 1024,
   CARD = 20 * 1024,
   MANY = 300;
+const FOUND = /^r\d{1,9}\.json$/;
 // the sign in front of the first line, and the licence: words and numbers are CC0, a program is MIT
 const KINDS = { md: ['', 'CC0'], txt: ['', 'CC0'], csv: ['# ', 'CC0'], js: ['// ', 'MIT'], py: ['# ', 'MIT'] };
 const GIVE = { CC0: 'I give it to everybody under CC0.', MIT: 'I give it under the MIT licence.' };
@@ -25,13 +27,23 @@ const headRe = (ext) =>
     ),
   cardRe = new RegExp(`^The problem (r\\d{1,9}) of Shramko Million Moves, brought ${WHO}${esc(GIVE.CC0)}$`);
 
+// answers/ID/c17-table.csv: an answer to a task of the list. The game writes the first line of what comes in through it, and whoever sends a pull request of their own writes it without player and number
+const TASK = /^[a-z0-9][a-z0-9-]{1,39}$/,
+  ANSWER = /^[a-z0-9][a-z0-9-]{0,60}\.(md|txt|csv|js|py)$/;
+const answerOf = (n, id, ext, p) =>
+  `${KINDS[ext][0]}Answer${n ? ' ' + n : ''} to the task ${id} of Shramko Million Moves, by ${p.name}${p.id ? ` (player ${p.id}, code ${p.mark})` : ''}. ${GIVE[KINDS[ext][1]]}`;
+const answerRe = (id, ext) =>
+  new RegExp(
+    `^${esc(KINDS[ext][0])}Answer(?: c\\d{1,9})? to the task ${esc(id)} of Shramko Million Moves, by \\S.{0,99}\\. ${esc(GIVE[KINDS[ext][1]])}$`,
+  );
+
 function check(root) {
   const dir = path.join(root, 'problems'),
     out = [],
     say = (rel, s) => out.push(`${rel}: ${s}`);
   let cards = 0,
-    results = 0;
-  if (!fs.existsSync(dir)) return { cards, results, out, none: true };
+    results = 0,
+    answers = 0;
   const read = (f, rel, max) => {
     const st = fs.lstatSync(f);
     if (st.isSymbolicLink() || !st.isFile()) {
@@ -52,11 +64,57 @@ function check(root) {
       say(rel, 'control or direction characters');
     return s.replace(/\r\n/g, '\n').split('\n');
   };
+  const box = path.join(root, 'answers');
+  if (fs.existsSync(box))
+    for (const d of fs.readdirSync(box, { withFileTypes: true })) {
+      const rel = 'answers/' + d.name,
+        at = path.join(box, d.name);
+      if (d.name === 'README.md') {
+        read(at, rel, BIG);
+        continue;
+      }
+      if (d.isSymbolicLink() || !d.isDirectory() || !TASK.test(d.name)) {
+        say(
+          rel,
+          'in answers/ there are only folders with the name of a task, as it stands in living/server/jobs.json: old-cipher',
+        );
+        continue;
+      }
+      const l = fs.readdirSync(at, { withFileTypes: true });
+      if (l.length > MANY) say(rel, `more than ${MANY} files`);
+      for (const f of l.slice(0, MANY + 1)) {
+        const r = `${rel}/${f.name}`,
+          m = ANSWER.exec(f.name);
+        if (!m) {
+          say(r, 'a short name in small English letters, and md, txt, csv, js or py at the end');
+          continue;
+        }
+        const t = read(path.join(at, f.name), r, BIG);
+        if (!t) continue;
+        answers++;
+        if (!answerRe(d.name, m[1]).test(t[0]))
+          say(r, 'the first line has to say: ' + answerOf('', d.name, m[1], { name: 'NAME' }));
+        else if (!t.slice(1).join('').trim()) say(r, 'nothing stands under the first line');
+      }
+    }
+  // problems/found/r12.json: what players found somewhere. What stands in them is read by check-found.js
+  const finds = (at) => {
+    for (const d of fs.readdirSync(at, { withFileTypes: true })) {
+      const rel = 'problems/found/' + d.name;
+      if (FOUND.test(d.name)) read(path.join(at, d.name), rel, CARD);
+      else say(rel, 'in problems/found/ there are only files that the game wrote: r12.json');
+    }
+  };
+  if (!fs.existsSync(dir)) return { cards, results, answers, out, none: !answers };
   for (const d of fs.readdirSync(dir, { withFileTypes: true })) {
     const rel = 'problems/' + d.name,
       at = path.join(dir, d.name);
     if (d.name === 'README.md') {
       read(at, rel, BIG);
+      continue;
+    }
+    if (d.name === 'found' && d.isDirectory()) {
+      finds(at);
       continue;
     }
     const m = DIR.exec(d.name);
@@ -105,12 +163,12 @@ function check(root) {
       else if (!t.slice(1).join('').trim()) say(r, 'nothing stands under the first line');
     }
   }
-  return { cards, results, out };
+  return { cards, results, answers, out };
 }
-module.exports = { check, DIR, FILE, KINDS, headOf, cardOf };
+module.exports = { check, DIR, FILE, KINDS, ANSWER, headOf, cardOf, answerOf };
 // node check-problems.js cards.json : cards before somebody brings them, with their words in other languages, through the same door as in the game (problems.js has to lie beside it)
 if (require.main === module && /\.json$/.test(process.argv[2] || '')) {
-  const { readCard } = require('./problems.js'),
+  const { readCard } = require('./problems/card.js'),
     l = [].concat(JSON.parse(fs.readFileSync(process.argv[2], 'utf8')));
   let bad = 0;
   for (const c of l) {
@@ -125,7 +183,9 @@ if (require.main === module && /\.json$/.test(process.argv[2] || '')) {
 if (require.main === module) {
   const r = check(path.resolve(process.argv[2] || '.'));
   console.log(
-    r.none ? 'problems: no folder yet' : `problems: ${r.cards} cards, ${r.results} results, ${r.out.length} mistakes`,
+    r.none
+      ? 'problems: no folder yet'
+      : `problems: ${r.cards} cards, ${r.results} results, ${r.answers ? r.answers + ' answers to tasks, ' : ''}${r.out.length} mistakes`,
   );
   for (const o of r.out) console.log('- ' + o);
   process.exit(r.out.length ? 1 : 0);

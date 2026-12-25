@@ -313,7 +313,7 @@ function texts(root = ROOT) {
     play: file('living', 'server', 'play.md'),
     rules: file('living', 'server', 'rules.md'),
     tools: A.TOOLS ? JSON.stringify(A.TOOLS) : '',
-    addresses: (A.WORDS || []).join('|'),
+    addresses: [...(A.WORDS || [])].sort().join('|'),
     hello: A.HELLO || '',
     library:
       Library.prototype.page.call({ find: () => [], all: new Map() }, '', 'BASE', String) +
