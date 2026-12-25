@@ -262,6 +262,25 @@ exports.pure = async (test) => {
     assert(!x.r.seats.size && !a.u.live);
   });
 
+  await test('ride: the person of the owner may come along, and gets off at any time', () => {
+    const x = place(),
+      a = x.add('Ola', 'ship', { up: 0 }),
+      h = x.w.units.get(a.p.hero);
+    h.queue.push({ k: 'ride', at: null, id: a.u.id });
+    x.pass(12);
+    assert.equal(h.ride, a.u.id, 'sits on it: ' + h.last);
+    x.r.seat(x.guest(1), a.u.id);
+    for (let i = 0; i < 20; i++) {
+      x.r.moved(a.u.id, { x: a.u.x + 2, y: 30, z: a.u.z, q: [1, 0, 0, 0] });
+      x.pass(0.2);
+    }
+    assert(h.ride === a.u.id && h.x === a.u.x && h.lv === a.u.lv, 'comes along');
+    x.w.alight(h);
+    assert(Number.isFinite(h.x + h.z + h.lv) && !h.out, 'and is well');
+    x.pass(30);
+    assert(!h.out && x.w.realAt(ci(Math.floor(h.x), Math.floor(h.z), h.lv)), 'stands on a floor');
+  });
+
   await test('ride: a page that is closed or silent sits there no more, and a thing that is taken away or made anew leaves nothing behind', () => {
     const x = place(),
       a = x.add('Ola', 'boat'),
