@@ -454,7 +454,7 @@ async function heads(test) {
       "default-src 'self'; script-src 'self'; worker-src 'self' blob:; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
     );
     assert(/^\s*default \$moves_csp_own;$/m.test(csp));
-    assert(csp.includes('"~^/world(/|$)" "$moves_csp_own; frame-src 'self' https:";'));
+    assert(csp.includes(`"~^/world(/|$)" "$moves_csp_own; frame-src 'self' https:";`));
     assert.equal(csp.match(/frame-src/g).length, 1);
     // With Cross-Origin-Embedder-Policy a page shows only frames that send these headers too. Hosts like GitHub Pages can not, so every world of a player
     // there would stay empty; Cross-Origin-Opener-Policy is good for nothing but the first one
