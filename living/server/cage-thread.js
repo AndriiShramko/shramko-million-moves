@@ -3,7 +3,13 @@
 'use strict';
 const { newQuickJSWASMModuleFromVariant } = require('quickjs-emscripten-core');
 let Q = null;
-async function ready() { if (!Q) { const v = require('@jitl/quickjs-wasmfile-release-sync'); Q = await newQuickJSWASMModuleFromVariant(v.default || v); } return Q; }
+async function ready() {
+  if (!Q) {
+    const v = require('@jitl/quickjs-wasmfile-release-sync');
+    Q = await newQuickJSWASMModuleFromVariant(v.default || v);
+  }
+  return Q;
+}
 
 // runs once in every cage, before any player code: our own helpers, frozen; chance comes from the world, not from the clock
 const PRELUDE = `'use strict';(()=>{
@@ -37,19 +43,92 @@ for(const k of ['dist','toward','away','nearest','pick','Math','JSON','Object','
 
 class Cage {
   constructor(opt = {}) {
-    this.rt = Q.newRuntime(); this.rt.setMemoryLimit(opt.mem || 6 << 20); this.rt.setMaxStackSize(256 << 10); this.until = 0; this.hits = 0;
-    this.rt.setInterruptHandler(() => Date.now() > this.until); this.ctx = this.rt.newContext(); this.dead = false; this.run(PRELUDE, 3000);
+    this.rt = Q.newRuntime();
+    this.rt.setMemoryLimit(opt.mem || 6 << 20);
+    this.rt.setMaxStackSize(256 << 10);
+    this.until = 0;
+    this.hits = 0;
+    this.rt.setInterruptHandler(() => Date.now() > this.until);
+    this.ctx = this.rt.newContext();
+    this.dead = false;
+    this.run(PRELUDE, 3000);
   }
-  run(code, ms) { if (this.dead) throw new Error('cage is gone'); this.until = Date.now() + ms; const r = this.ctx.evalCode(code, 'move.js', { strict: true }); if (r.error) { const e = this.ctx.dump(r.error); r.error.dispose(); throw new Error(e && e.message ? e.name + ': ' + e.message + (e.stack ? ' ' + String(e.stack).split('\n')[0].trim() : '') : String(e)); } const v = this.ctx.dump(r.value); r.value.dispose(); return v; }
-  call(fn, arg, ms) { if (this.dead) throw new Error('cage is gone'); this.until = Date.now() + ms; const c = this.ctx, f = c.getProp(c.global, fn), a = (Array.isArray(arg) ? arg : [arg]).map((x) => (typeof x === 'number' ? c.newNumber(x) : c.newString(String(x)))); const r = c.callFunction(f, c.undefined, ...a); f.dispose(); a.forEach((x) => x.dispose()); if (r.error) { const e = c.dump(r.error); r.error.dispose(); throw new Error(e && e.message ? e.message : String(e)); } const v = c.dump(r.value); r.value.dispose(); return v; }
-  kill() { if (this.dead) return; this.dead = true; try { this.ctx.dispose(); this.rt.dispose(); } catch (e) { void e; } }
+  run(code, ms) {
+    if (this.dead) throw new Error('cage is gone');
+    this.until = Date.now() + ms;
+    const r = this.ctx.evalCode(code, 'move.js', { strict: true });
+    if (r.error) {
+      const e = this.ctx.dump(r.error);
+      r.error.dispose();
+      throw new Error(
+        e && e.message
+          ? e.name + ': ' + e.message + (e.stack ? ' ' + String(e.stack).split('\n')[0].trim() : '')
+          : String(e),
+      );
+    }
+    const v = this.ctx.dump(r.value);
+    r.value.dispose();
+    return v;
+  }
+  call(fn, arg, ms) {
+    if (this.dead) throw new Error('cage is gone');
+    this.until = Date.now() + ms;
+    const c = this.ctx,
+      f = c.getProp(c.global, fn),
+      a = (Array.isArray(arg) ? arg : [arg]).map((x) =>
+        typeof x === 'number' ? c.newNumber(x) : c.newString(String(x)),
+      );
+    const r = c.callFunction(f, c.undefined, ...a);
+    f.dispose();
+    a.forEach((x) => x.dispose());
+    if (r.error) {
+      const e = c.dump(r.error);
+      r.error.dispose();
+      throw new Error(e && e.message ? e.message : String(e));
+    }
+    const v = c.dump(r.value);
+    r.value.dispose();
+    return v;
+  }
+  kill() {
+    if (this.dead) return;
+    this.dead = true;
+    try {
+      this.ctx.dispose();
+      this.rt.dispose();
+    } catch (e) {
+      void e;
+    }
+  }
 }
 
 // ---------- the thread: one question, one answer ----------
-const { workerData } = require('worker_threads'), { flag, port } = workerData, cages = new Map();
-const up = ready(); port.on('message', async (q) => {
-  const [n, op, id, a, b, ms] = q; let out; try {
-    await up; let c = cages.get(id); if (op === 'new') { cages.set(id, new Cage()); out = [1]; } else if (op === 'kill') { if (c) c.kill(); cages.delete(id); out = [1]; } else if (!c) throw new Error('cage is gone'); else { const v = op === 'run' ? c.run(a, ms) : c.call(a, b, ms); out = [1, typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean' ? v : null]; }
-  } catch (e) { out = [0, String((e && e.message) || e).slice(0, 400)]; }
-  port.postMessage(out); Atomics.store(flag, 0, n); Atomics.notify(flag, 0);
+const { workerData } = require('worker_threads'),
+  { flag, port } = workerData,
+  cages = new Map();
+const up = ready();
+port.on('message', async (q) => {
+  const [n, op, id, a, b, ms] = q;
+  let out;
+  try {
+    await up;
+    let c = cages.get(id);
+    if (op === 'new') {
+      cages.set(id, new Cage());
+      out = [1];
+    } else if (op === 'kill') {
+      if (c) c.kill();
+      cages.delete(id);
+      out = [1];
+    } else if (!c) throw new Error('cage is gone');
+    else {
+      const v = op === 'run' ? c.run(a, ms) : c.call(a, b, ms);
+      out = [1, typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean' ? v : null];
+    }
+  } catch (e) {
+    out = [0, String((e && e.message) || e).slice(0, 400)];
+  }
+  port.postMessage(out);
+  Atomics.store(flag, 0, n);
+  Atomics.notify(flag, 0);
 });
