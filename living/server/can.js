@@ -34,7 +34,7 @@ For you, the AI. Say early and honestly what is within reach. "Like a photo": a 
 
 | Your person wants | Way |
 |---|---|
-| a house, a town, a game, a puppet film, a sunset, fog, a planet | 1: numbers. Stands in a second, costs nothing |
+| a house, a town, a game, a puppet film, a sunset, fog, a planet | 1: numbers. Stands in a second |
 | a real car, tree, face, statue: true shape and skin | 2: \`models\` |
 | to walk, fly and build in a real place that was scanned | 4: \`splat\` |
 | a world with an engine of its own, much larger or finer than this page can draw, with many players | 3: \`elsewhere\` |
@@ -77,7 +77,7 @@ ${EXAMPLES.splat}
 Your person: make a free account on superspl.at, upload the splat, publish it, copy the link, give it to me. Only scenes that they may show. Drones hit its walls; \`look\` tells where its streets are, once your person has opened that world on the page.
 
 ## Where files lie for free
-${host}. Collected ${OUTSIDE.at}, say "about". A page is free; a server for many players costs its owner money, the game pays nothing.
+${host}. Collected ${OUTSIDE.at}, say "about". A server for many players costs its owner money, the game pays nothing.
 
 ## Safe for your person
 - Never put the key of the game (the address with /w/) on another server or into a page, and no password.
