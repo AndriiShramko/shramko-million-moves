@@ -133,7 +133,7 @@ function kart(color, no) {
 // how it leans and what turns on it: steer turns the front wheels
 function roll(g, v, steer, dt) {
   const u = g.userData;
-  u.b.rotation.z = -(steer || 0) * Math.min(1, v / 14) * 0.07;
+  if (!u.real) u.b.rotation.z = -(steer || 0) * Math.min(1, v / 14) * 0.07;
   u.roll -= v * dt * 3.2;
   u.ws.forEach((w, i) => {
     w.m.rotation.x = u.roll;

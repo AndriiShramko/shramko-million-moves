@@ -447,62 +447,18 @@ async function pure(test) {
     const mesa = go({ r: 0.75, step: 0.5 }, { ground: (x, z) => (Math.hypot(x, z) < 4 ? 0 : -9) });
     assert(Math.hypot(mesa.x, mesa.z) < 19 && Number.isFinite(mesa.turn));
   });
-  await test('cockpit: at the end of a place one starts with the nose into it, in the air and on the ground, and never behind that end', () => {
-    const { free } = inside('spot.js', { Math }),
-      body = require('../../client/roam.js').make('car', { solid: new M.Space() }).body,
-      solid = new M.Space(),
-      size = { x0: 0, z0: 0, x1: 400, z1: 300, low: -32, high: 160 },
-      deep = (x, z) => Math.min(x, size.x1 - x, z, size.z1 - z),
-      bad = [];
-    for (const d of [4, 17])
-      for (const [side, x, z] of [
-        ['north', 200, d],
-        ['south', 200, 300 - d],
-        ['west', d, 150],
-        ['east', 400 - d, 150],
-        ['north-west', d, d],
-        ['south-east', 400 - d, 300 - d],
-      ])
-        for (const [what, b] of [
-          ['drone', undefined],
-          ['car', body],
-        ])
-          for (const like of [undefined, 0, 90, 180, 270]) {
-            const p = free({ solid, size }, x, z, like, b),
-              go = (m) => deep(p.x + Math.sin(p.turn * RAD) * m, p.z - Math.cos(p.turn * RAD) * m);
-            let way = 0;
-            while (way < 12 && go(way + 1) >= go(way) - 1e-6) way++;
-            if (deep(p.x, p.z) < d || way < 12 || go(12) < d + 5)
-              bad.push(
-                `${what}, ${d} m from the ${side}, like ${like}: turn ${p.turn}, ${way} m, then ${go(12).toFixed(1)} deep`,
-              );
-          }
-    assert.deepEqual(bad, []);
-    // a wall right before the end: the free spot beside it is not looked for outside
-    const walled = new M.Space();
-    walled.put('wall', [M.box(200, 2, 8, 60, 4, 6)]);
-    const p = free({ solid: walled, size }, 200, 8);
-    assert(deep(p.x, p.z) >= 0, 'starts outside: ' + JSON.stringify(p));
-    // a place without an end, and one smaller than the way that one looks for
-    for (const [q, b] of [
-      [undefined, undefined],
-      [undefined, body],
-      [{ x0: -3, z0: -3, x1: 3, z1: 3 }, undefined],
-      [{ x0: -3, z0: -3, x1: 3, z1: 3 }, body],
-    ]) {
-      const s = free({ solid, size: q }, 0, 0, undefined, b);
-      assert(Math.abs(s.x) <= 3 && Math.abs(s.z) <= 3 && Number.isFinite(s.turn), JSON.stringify(s));
-    }
-  });
   await test('cockpit: the nose of the first flight goes to the nearest gate that begins a track, unless the way there is shut', async () => {
-    const box = vm.createContext({ console, performance }),
-      gate = (x, z) => ({ m: x, sig: 'a', gates: [{ x, y: 3, z, turn: 0, size: 3 }] }),
+    let sits = 'drone',
+      t = 1000;
+    const box = vm.createContext({ console, performance: { now: () => t } }),
+      gate = (x, z) => ({ m: x, sig: 'a', also: x ? ['car'] : ['ship'], gates: [{ x, y: 3, z, turn: 0, size: 3 }] }),
       seat = { ride: {}, place: { play: () => ({ tracks: [gate(60, 0), gate(0, 30), gate(-40, 0)] }) } },
-      given = Object.fromEntries('st list big app eye pos time M S'.split(' ').map((k) => [k, null])),
-      { toGate } = inside('laps.js', box, { ...given, seat });
+      given = Object.fromEntries('st list big app eye pos time M S flat who'.split(' ').map((k) => [k, null])),
+      { toGate } = inside('laps.js', box, { ...given, seat, kind: () => sits });
     assert.deepEqual([toGate(0, 0), toGate(30, 0), toGate(0, 200)], [180, 90, undefined]);
-    seat.ride = { pays: false };
-    assert.equal(toGate(0, 0), undefined, 'no lap counts in a car, and nothing speaks of gates there');
+    sits = 'car';
+    t += 1000;
+    assert.equal(toGate(0, 0), -90, 'a car looks to a track on which it may drive');
     // the wall of the plateau stands sixty metres to the north of its middle
     const x = sit(plateau({ start: () => ({ x: 0, z: -30 }) }), (p) => Object.assign(sledge(p), { kind: 'air' }));
     x.gate = -95;
@@ -515,7 +471,7 @@ async function pure(test) {
     x.run(1);
     assert.notEqual(x.trail[0].turn, 0, 'not into the wall before it');
   });
-  await test('cockpit: free driving wins no coins and no laps, and a car next to somebody in the air starts on the ground', async () => {
+  await test('cockpit: free driving wins no coins, its gates count all the same, and a car next to somebody in the air starts on the ground', async () => {
     const L = plateau({}),
       x = sit(L, sledge);
     await x.take();
@@ -525,14 +481,19 @@ async function pure(test) {
     y.seat.lap = { t: { gates: [] } };
     await y.take({ x: 10, y: 90, z: 10 });
     y.run(2, FORWARD);
-    assert.deepEqual(y.count, { coins: 0, gates: 0 });
+    assert.equal(y.count.coins, 0);
+    assert(y.count.gates > 20, 'each kind has a table of its own on a track of gates');
     assert.equal(y.seat.lap, null, 'a lap of a drone ends when one gets into a car');
     assert(y.trail[0].y < 42, 'it stands on the ground: ' + y.trail[0].y);
   });
   await test('cockpit: up and down a hill one sees the vehicle from behind, never from inside', async () => {
     const R = require('../../client/roam.js');
-    for (const steep of [0.2, 0.6])
-      for (const like of ['car', 'offroad']) {
+    // a racing car with two driven wheels does not climb what one with four does
+    for (const [like, l] of [
+      ['car', [0.2, 0.4]],
+      ['offroad', [0.2, 0.5]],
+    ])
+      for (const steep of l) {
         const L = plateau({ ground: (x, z) => 40 + Math.max(0, -z) * steep });
         L.solid = new M.Space();
         L.solid.ground = L.ground;
@@ -837,12 +798,20 @@ async function pure(test) {
         time: nothing,
         M,
         S,
+        flat: () => level,
+        kind: () => (level ? 'car' : 'drone'),
+        who: () => 'x',
       });
+    let level = false;
     assert.equal(away().name, 'near');
-    seat.ride = { kind: 'ground', eye: {}, pays: false };
-    assert.equal(away(), null, 'who drives freely is not sent to a track for drones');
     seat.risen = 0;
-    assert.equal(away(), null, 'on the ground nobody needs it');
+    assert.equal(away(), null, 'a drone on the ground does not need it');
+    level = true;
+    assert.equal(away().name, 'near', 'a car never rises, and hears it');
+    list.tracks[1].also = [];
+    assert.equal(away().name, 'far', 'not to one that its maker keeps for drones');
+    list.tracks[0].race = 'car';
+    assert.equal(away(), null, 'nor to a road, one drives there in the race');
 
     three = three || new vm.Script(fs.readFileSync(path.join(CLIENT, 'three.min.js'), 'utf8'));
     box.window = box.self = box;
@@ -941,6 +910,7 @@ async function pure(test) {
         seat,
         time: nothing,
         toast: nothing,
+        LAPS: { paint: nothing, hear: nothing },
         S,
       }),
       said = async (now) => {
@@ -965,14 +935,15 @@ async function pure(test) {
     const box = vm.createContext({ console, performance: { now: () => clock } }),
       nothing = () => {},
       S = new Proxy({ say: (k) => k }, { get: (o, k) => o[k] || k }),
-      gate = { x: 0, y: 3, z: 0, turn: 0, size: 3 }, // one flies through it to the north
+      gate = { x: 0, y: 3, z: 0, turn: 0, size: 2 }, // one flies through it to the north; it hangs, so the way under it does not count
       place = { play: () => ({ tracks: [{ m: 1, sig: 'a', gates: [gate, { ...gate, z: -20 }] }] }) },
       pos = [0, 3, 5],
       north = { x: 0, y: 0, z: 0, w: 1 },
       south = { x: 0, y: 1, z: 0, w: 0 },
       eye = { quaternion: south },
       seat = { place, chosen: 1, lap: null, ride: {} };
-    let clock = 1000;
+    let clock = 1000,
+      level = false;
     const { gates, missed, wrong } = inside('laps.js', box, {
         st: 'fly',
         list: null,
@@ -984,6 +955,9 @@ async function pure(test) {
         time: nothing,
         M,
         S,
+        flat: () => level,
+        kind: () => (level ? 'boat' : 'drone'),
+        who: () => (level ? 'boat' : 'drone'),
       }),
       fly = (a, b) => {
         clock += 5000;
@@ -1006,6 +980,17 @@ async function pure(test) {
     assert.equal(fly([0, 3, 1], [0, 3, -1]), '', 'through it');
     assert.equal(seat.lap.i, 1, 'and the lap begins');
     assert.equal(missed(clock + 9000), '');
+    // a boat in the lap of a drone: the lap is over. It passes under a gate that hangs high, and nobody tells it to rise
+    level = true;
+    seat.lap = null;
+    gate.y = 12;
+    assert.equal(fly([-3, 0, 1], [-3, 0, -1]), 'flMissRight');
+    assert(!seat.lap);
+    assert.equal(fly([0, 0, 1], [0, 0, -1]), '', 'under it');
+    assert.equal(seat.lap && seat.lap.i, 1, 'the lap of the boat begins');
+    level = false;
+    fly([0, 3, -10], [0, 3, -11]);
+    assert.equal(seat.lap, null, 'whoever changes the vehicle begins anew');
   });
   await test('cockpit: hands are the same numbers from keys and from a radio, and only a drone gets the raw channels', () => {
     const set = { by: 'keys' },

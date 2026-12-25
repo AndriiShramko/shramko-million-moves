@@ -184,9 +184,9 @@ A move is code from a stranger, so it runs only inside a cage on the server: Qui
 
 ## Licence
 
-- Code and texts: [MIT](LICENSE).
-- Things in `library/`: MIT, as the first lines of each file say.
-- Moves that stay only in the game: [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+- Code, texts, things in `library/` and moves in the game: [AGPL-3.0-or-later](LICENSE). Take it, change it, build your own game or product with it, also a paid one. If you give that program to people, or let them use it over the network, its whole code is open for them under the same licence.
+- Answers to problems and results: [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/), free for everybody.
+- You made something from it? Tell us in an issue or a pull request: we would like to link to open forks.
 - Fonts of the site (Unbounded, IBM Plex Sans): SIL Open Font License.
 - Third-party notes: [NOTICE](NOTICE). To cite: [CITATION.cff](CITATION.cff).
 

@@ -2,7 +2,7 @@
   "name": "moves-tools",
   "private": true,
   "description": "What keeps the code of the world readable. Only for people and AIs who change the code; the game itself needs none of this.",
-  "license": "MIT",
+  "license": "AGPL-3.0-or-later",
   "scripts": {
     "format": "node format.mjs",
     "check": "node format.mjs --check && node check-map.mjs && node check-shape.mjs && node check-names.mjs && node check-doubled-names.mjs"

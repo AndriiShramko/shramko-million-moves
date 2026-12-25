@@ -22,7 +22,7 @@ const race = {
   me: null,
   heat: null,
   slot: 0,
-  laps: 2,
+  laps: 3,
   c: null,
   g: null,
   prev: [0, 0, 0],

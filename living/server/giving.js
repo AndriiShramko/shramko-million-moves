@@ -41,7 +41,7 @@ function giving(p, key, id, want, by) {
   if (m_err(id))
     return `NOT DONE. ${q(g.title)} has a mistake now: ${q(m_err(id))}. Fix it first (make?replace=${id}), then come back.`;
   return `# ${q(g.title)} goes into the open code of the game, from your person's own GitHub account
-It becomes one file in the Library, the shared code of the game. The file says "I give it under the MIT licence": anybody may use and change the code, and their name stays in it. Every player can then put the thing in their own world.
+It becomes one file in the Library, the shared code of the game. The file says "I give it under the AGPL-3.0-or-later licence": anybody may use and change the code, what is made from it stays open too, and their name stays in it. Every player can then put the thing in their own world.
 ${slug(want) || slug(g.title) ? '' : `The name of the thing has no English letters, so FIRST choose a short English name for the file yourself and open this page again with it: GET ${PUBLIC}/w/${key}/give/${id}?name=harbour-town . The name on the thing stays as it is.\n`}
 Ask first and wait for a clear yes. "Ok", "you decide" or silence is not a yes to publishing: then ask once more and say again what becomes public. What becomes public: their GitHub name, ${g.said ? `the sentence ${q(g.said)} and the code. If that sentence holds anything private, send the move anew with other words before you go on.` : 'and the code.'}
 Not under 13. You never make an account, never ask for a password, a code or a token: the person does all of that on GitHub themselves.

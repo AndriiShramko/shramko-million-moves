@@ -1,11 +1,60 @@
-// Checks of what one hears where a place ends (client/cockpit.js, end). The made-up place and vehicle come from cockpit.js, which runs these checks
+// Checks of the end of a place: how one starts beside it (client/spot.js) and what one hears there (client/cockpit.js, end). The made-up place and vehicle come from cockpit.js, which runs these checks
 'use strict';
 const assert = require('assert');
+const M = require('../../client/solid.js'),
+  { inside } = require('./module.js');
 
 const RAD = Math.PI / 180,
   FORWARD = { forward: 1, strafe: 0, turn: 0, lift: 0 };
 
 async function pure(test, { plateau, sledge, sit }) {
+  await test('cockpit: at the end of a place one starts with the nose into it, in the air and on the ground, and never behind that end', () => {
+    const { free } = inside('spot.js', { Math }),
+      body = require('../../client/roam.js').make('car', { solid: new M.Space() }).body,
+      solid = new M.Space(),
+      size = { x0: 0, z0: 0, x1: 400, z1: 300, low: -32, high: 160 },
+      deep = (x, z) => Math.min(x, size.x1 - x, z, size.z1 - z),
+      bad = [];
+    for (const d of [4, 17])
+      for (const [side, x, z] of [
+        ['north', 200, d],
+        ['south', 200, 300 - d],
+        ['west', d, 150],
+        ['east', 400 - d, 150],
+        ['north-west', d, d],
+        ['south-east', 400 - d, 300 - d],
+      ])
+        for (const [what, b] of [
+          ['drone', undefined],
+          ['car', body],
+        ])
+          for (const like of [undefined, 0, 90, 180, 270]) {
+            const p = free({ solid, size }, x, z, like, b),
+              go = (m) => deep(p.x + Math.sin(p.turn * RAD) * m, p.z - Math.cos(p.turn * RAD) * m);
+            let way = 0;
+            while (way < 12 && go(way + 1) >= go(way) - 1e-6) way++;
+            if (deep(p.x, p.z) < d || way < 12 || go(12) < d + 5)
+              bad.push(
+                `${what}, ${d} m from the ${side}, like ${like}: turn ${p.turn}, ${way} m, then ${go(12).toFixed(1)} deep`,
+              );
+          }
+    assert.deepEqual(bad, []);
+    // a wall right before the end: the free spot beside it is not looked for outside
+    const walled = new M.Space();
+    walled.put('wall', [M.box(200, 2, 8, 60, 4, 6)]);
+    const p = free({ solid: walled, size }, 200, 8);
+    assert(deep(p.x, p.z) >= 0, 'starts outside: ' + JSON.stringify(p));
+    // a place without an end, and one smaller than the way that one looks for
+    for (const [q, b] of [
+      [undefined, undefined],
+      [undefined, body],
+      [{ x0: -3, z0: -3, x1: 3, z1: 3 }, undefined],
+      [{ x0: -3, z0: -3, x1: 3, z1: 3 }, body],
+    ]) {
+      const s = free({ solid, size: q }, 0, 0, undefined, b);
+      assert(Math.abs(s.x) <= 3 && Math.abs(s.z) <= 3 && Number.isFinite(s.turn), JSON.stringify(s));
+    }
+  });
   await test('cockpit: whoever comes to the end of a place hears it, again while the nose looks out, and never on the way back', async () => {
     // on the ground and in the air alike: the place leads one back, a sledge that does not know its end stands for both
     for (const kind of ['ground', 'air']) {

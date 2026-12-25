@@ -1,4 +1,5 @@
 // The road of a race of a player: its asphalt, its walls, the arrows before a bend, the pillars where it goes over the ground, and the end of a way that does not come back.
+import { ground as made } from './grounds.js';
 import { block, col, quad } from './mesh.js';
 import { CROSS, GAP, LEFT, RIGHT } from './ribbon.js';
 
@@ -16,7 +17,8 @@ function ground(z, h) {
     A = {},
     B = {},
     tone = z.d.color || '#d8412f',
-    side = z.d.color ? '#23262e' : '#2f7dd1';
+    side = z.d.color ? '#23262e' : '#2f7dd1',
+    road = made(z.d.ground).tone || ['#50545e', '#4b4f59'];
   for (let s = 0; s < R.len - 0.01; s += 2) {
     const e = Math.min(s + 2, R.len - (R.closed ? 0 : 0.01)),
       n = Math.round(s / 2);
@@ -29,7 +31,7 @@ function ground(z, h) {
     const p = (S, l, up) => at(R, S, l, up),
       strip = (l0, l1, m0, m1, up, c) => quad(h, p(s, l0, up), p(s, l1, up), p(e, m1, up), p(e, m0, up), c),
       high = A.y - base > 1.2;
-    strip(-h0 + 0.5, h0 - 0.5, -h1 + 0.5, h1 - 0.5, 0, col(n % 2 ? '#50545e' : '#4b4f59'));
+    strip(-h0 + 0.5, h0 - 0.5, -h1 + 0.5, h1 - 0.5, 0, col(road[n % 2 ? 0 : 1]));
     const kerb = col(n % 2 ? '#f4f1ea' : tone);
     strip(-h0, -h0 + 0.5, -h1, -h1 + 0.5, 0.02, kerb);
     strip(h0 - 0.5, h0, h1 - 0.5, h1, 0.02, kerb);

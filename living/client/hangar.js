@@ -8,7 +8,9 @@ import { MMGoggles } from './goggles.js';
 import { big, drive } from './instruments.js';
 import { choose, mode } from './mode.js';
 import { get } from './net.js';
+import { lets } from './laps.js';
 import { call, others } from './pilots.js';
+import * as Rides from './rides.js';
 import { DRONES, app, btn, el, nameOf, pos, seat, set, time, touchy } from './seat.js';
 import { $ } from './state.js';
 import { MMSticksMenu } from './sticks-menu.js';
@@ -386,26 +388,31 @@ function tell() {
       );
     box.append(line(nameOf(e.name, e.no), o && o.mate ? S.flMate : '', '', ...b));
   }
-  if (Garage.kind() !== 'drone') return; // laps and coins are won in the air
+  const kind = Garage.kind(),
+    drone = kind === 'drone',
+    tracks = list.tracks.filter(lets);
   H(S.flTracks);
-  if (!list.tracks.length) box.append(el('p', 'dim', S.flNoTracks));
-  for (const t of list.tracks)
+  if (!tracks.length) box.append(el('p', 'dim', S.flNoTracks));
+  for (const t of tracks) {
+    const best = drone ? t.best[0] : t.rode[kind];
     box.append(
       line(
         t.name,
         S.say(t.by ? 'flTrack' : 'flTrackAll', { by: t.by, n: t.gates, m: t.way }),
         [
-          t.best.length
-            ? S.say('flBestOf', { name: t.best[0][0], time: time(t.best[0][1]) }) +
-              (t.best[0][2] ? ' · ' + model(t.best[0][2]) : '')
+          best
+            ? S.say('flBestOf', { name: best[0], time: time(best[1]) }) +
+              (drone && best[2] ? ' · ' + model(best[2]) : '')
             : '',
-          t.own && t.own.length ? S.say('flBestOwn', { name: t.own[0][0], time: time(t.own[0][1]) }) : '',
+          drone && t.own.length ? S.say('flBestOwn', { name: t.own[0][0], time: time(t.own[0][1]) }) : '',
         ]
           .filter(Boolean)
           .join('. '),
-        btn(S.flGo, () => take(front(t))),
+        btn(drone ? S.flGo : S.flGoR, () => take(front(t))),
       ),
     );
+  }
+  if (!drone) return; // coins are won in the air
   if (list.top.length) {
     H(S.flTop);
     const o = el('ol', 'fl-top');
@@ -435,6 +442,7 @@ async function open(like) {
   try {
     list = await get('fly?x=' + Math.round(p.x) + '&z=' + Math.round(p.z) + (seat.mateLink ? '&g=' + seat.group : ''));
     const t = wanted && list.tracks.find((t) => t.m === wanted);
+    if (t && !lets(t)) Garage.choose('drone'); // the maker keeps this one away
     if (t && seat.front) seat.front = front(t);
     lead();
     tell();
@@ -480,7 +488,7 @@ function start() {
 
 let way = null; // the way in for goggles (goggles.js), when the page was opened from them
 
-// the link of a friend: /world/?fly=code&at=x-z, the place where the friend was then; the link of a track: /world/?track=<move>&at=x-z
+// the link of a friend: /world/?fly=code&at=x-z, the place where the friend was then; the link of a track: /world/?track=<move>&at=x-z, with &sit=car for a car
 function invited() {
   const q = new URLSearchParams(location.search),
     c = q.get('fly'),
@@ -490,7 +498,7 @@ function invited() {
   if (a) mateAt = { x: +a[1], z: +a[2] };
   if (wanted) {
     seat.front = mateAt; // until the list has said where its first gate stands
-    open('drone');
+    open(Rides.kind(q.get('sit') || 'drone') || 'drone');
     return true;
   }
   way = MMGoggles({ S, F: api, el, aiButton: () => S.ai });

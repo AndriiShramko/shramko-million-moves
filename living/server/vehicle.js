@@ -8,11 +8,10 @@ const BODY = [4, 5, 8],
   LONG = 8, // steps: as long and wide a driven thing may be in the world of somebody else (lands.js), what is bigger is drawn smaller there
   TALL = 12,
   WHO = ['everybody', 'friends', 'nobody'],
-  SHARES = ['top', 'acc', 'brake', 'grip', 'turn'],
   HOW =
     'ride says how a thing moves when somebody sits down in it: ride: "boat", or ride: { like: "boat", top: 1.4, grip: .6, who: "friends", acts: ["anchor", "horn"] }. like: ' +
     Object.keys(Rides.RIDES).join(', ') +
-    ' or drone; top, acc, brake, grip, turn: shares of the usual one, 1 is as usual; who: everybody, friends or nobody; acts: the names of two buttons for its program.';
+    ` or drone. Shares of the usual one, 1 is as usual: with wheels ${Rides.words('car')}, and drive: front, rear or all; with a hull ${Rides.words('boat')}; in space and under water ${Rides.words('ship')}. who: everybody, friends or nobody; acts: the names of two buttons for its program.`;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
   clean = (s, n) =>
     String(s)
@@ -49,21 +48,24 @@ function read(o, t = {}) {
       notes.push(`${name}: the game does not know "${clean(asked, 24)}" in ride, it drives like a ${like} now. ${HOW}`);
   }
   const ride = { like },
-    odd = Object.keys(o).filter((k) => !['like', 'kind', 'who', 'acts', 'speed', ...SHARES].includes(k)),
-    shares = Object.fromEntries(
-      [...SHARES, 'speed'].filter((k) => o[k] !== undefined).map((k) => [k === 'speed' ? 'top' : k, o[k]]),
-    );
+    odd = [],
+    { kind: _, who, acts: names, ...shares } = o;
   // a drone flies with what its pilot has set, so nobody else can change that
-  const T = like === 'drone' ? null : Rides.tune({ like, ...shares });
+  const T = like === 'drone' ? null : Rides.tune({ ...shares, like });
   if (T) {
     if (T.cut.length) notes.push(`${name}: too much for ride, brought to the limit: ${T.cut.join(', ')}`);
     odd.push(...T.odd);
-    for (const k of SHARES) {
-      const base = Rides.RIDES[like][k];
-      if (T.V[k] !== base) ride[k] = +(T.V[k] / base).toFixed(3);
-    }
-  } else if (Object.keys(shares).length)
-    notes.push(`${name}: ${Object.keys(shares).join(', ')} left out, a drone flies with the settings of its pilot`);
+    for (const k of Object.keys(T.taken)) if (T.taken[k] !== 1) ride[k] = T.taken[k];
+  } else {
+    const l = Object.keys(shares).filter((k) => k !== 'like' && Object.hasOwn(o, k));
+    if (l.length)
+      notes.push(
+        `${name}: ${l
+          .slice(0, 6)
+          .map((k) => clean(k, 20))
+          .join(', ')} left out, a drone flies with the settings of its pilot`,
+      );
+  }
   if (odd.length)
     notes.push(
       `${name}: the game does not know ${odd
@@ -71,10 +73,10 @@ function read(o, t = {}) {
         .map((k) => `"${clean(k, 20)}"`)
         .join(', ')} in ride, nothing came of it. ${HOW}`,
     );
-  ride.who = WHO.includes(o.who) ? o.who : 'everybody';
-  if (o.who !== undefined && ride.who !== o.who)
+  ride.who = WHO.includes(who) ? who : 'everybody';
+  if (who !== undefined && ride.who !== who)
     notes.push(`${name}: who in ride is everybody, friends or nobody. Everybody may drive it now`);
-  const acts = (Array.isArray(o.acts) ? o.acts : typeof o.acts === 'string' ? [o.acts] : [])
+  const acts = (Array.isArray(names) ? names : typeof names === 'string' ? [names] : [])
     .map((a) => clean(a, 24))
     .filter(Boolean);
   if (acts.length > 2)
@@ -87,6 +89,23 @@ function read(o, t = {}) {
       `${name} is ${Math.max(w, l)} steps long and ${h} high: in the worlds of others it is drawn smaller while somebody drives it there, up to ${LONG} by ${LONG} steps and ${TALL} high it keeps its size`,
     );
   return { ride, notes };
+}
+// which other vehicles may come on the road or through the gates of a player. like: the one of the maker, also: the word of the maker. Without a word everything
+// that can move there, false: only that of the maker. Gives nothing for all of them
+function others(like, also, note) {
+  const all = Rides.guests(like);
+  if (also === undefined || also === true) return undefined;
+  const l = also === false ? [] : (Array.isArray(also) ? also : [also]).map((k) => Rides.kind(k || '-')),
+    ok = all.filter((k) => l.includes(k));
+  if (l.some((k) => k !== like && !all.includes(k)))
+    note(`also says which other vehicles may come: of ${all.join(', ')}, or false for none`);
+  return ok.length === all.length ? undefined : ok;
+}
+// the same as a sentence for the maker
+function besides(like, also) {
+  const l = also || Rides.guests(like);
+  if (!l.length) return `Nobody else may come than ${like}, as it is written (also).`;
+  return `Others may come too, each kind with best times of its own: ${l.join(', ')}${like === 'drone' ? '; what drives or swims passes under the gates' : ''} (also: false keeps them away).`;
 }
 // the fastest such a thing can ever be, in metres in a second. null: the server believes what it believes a drone
 const most = (ride) => (ride && ride.like !== 'drone' ? Roam.make(ride).most : null);
@@ -122,4 +141,4 @@ function guess(t) {
   return '';
 }
 
-module.exports = { read, told, guess, most, body, LONG, HOW };
+module.exports = { read, told, guess, most, others, besides, body, LONG, HOW };

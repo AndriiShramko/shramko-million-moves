@@ -89,10 +89,10 @@ function made(p, r, key) {
       : '\nThe code ran once without mistakes; whether it does what the player wanted you see only by looking.') +
     (r.move.todo ? `\nTo be built by your things before everybody's eyes: ${r.move.todo} cells.` : '') +
     (r.move.race && !r.move.race.draft
-      ? `\nRACE: ${Event.told(r.move.race, `${PUBLIC}/world/?race=${r.move.race.id}`)}. Drones may fly the same way (the button Fly). Nobody has ridden it yet: give your player the link and ask how it rides; every number in race can be changed with make?replace=${r.move.id}, the link stays the same.${inWay(W, r.move)}`
+      ? `\nRACE: ${Event.told(r.move.race, `${PUBLIC}/world/?race=${r.move.race.id}`)}. ${Vehicle.besides(r.move.race.ride, r.move.race.also)} Nobody has ridden it yet: give your player the link and ask how it rides; every number in race can be changed with make?replace=${r.move.id}, the link stays the same.${inWay(W, r.move)}`
       : '') +
     (r.move.track && !r.move.track.race
-      ? `\nTRACK: ${q(r.move.track.name)} stands, ${r.move.track.gates.length} gates, ${r.move.track.way} steps ${r.move.track.line ? 'from the start to the finish' : 'for a lap'}. This link puts a drone in front of the first gate, for them and for whoever they send it to: ${Track.link(PUBLIC, r.move)} The straight way from each gate to the next must be free: a drone breaks on everything that is drawn there, also on walls that people walk through. Nobody has tried it: give the player the link and ask them to fly one lap.`
+      ? `\nTRACK: ${q(r.move.track.name)} stands, ${r.move.track.gates.length} gates, ${r.move.track.way} steps ${r.move.track.line ? 'from the start to the finish' : 'for a lap'}. This link puts a drone in front of the first gate, for them and for whoever they send it to: ${Track.link(PUBLIC, r.move)} ${Vehicle.besides('drone', r.move.track.also)}${Track.seats(r.move)} The straight way from each gate to the next must be free: a drone breaks on everything that is drawn there, also on walls that people walk through. Nobody has tried it: give the player the link and ask them to fly one lap.`
       : '') +
     `\nThings: ${
       us

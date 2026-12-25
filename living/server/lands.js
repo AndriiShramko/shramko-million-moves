@@ -2,6 +2,7 @@
 // and writes a small program, rules.on(event), that answers to what visitors do: greets, pays, opens, moves them.
 // These are methods of World (world.js); the program itself runs in the owner's cage like every other text of a player.
 'use strict';
+const { plain } = require('./cage.js');
 const { L, clamp, f1, num, color, lev, text, local, tune, who } = require('./laws.js');
 const { LONG } = require('./vehicle.js'),
   { SIDE, ci } = require('./cells.js'),
@@ -398,7 +399,7 @@ const Lands = {
           }
       let r;
       try {
-        r = JSON.parse(
+        r = plain(
           c.call(
             '__think',
             JSON.stringify({

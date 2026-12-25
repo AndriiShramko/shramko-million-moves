@@ -72,6 +72,7 @@ function driven(look, water) {
     w.renderOrder = 1;
     g.add(w);
   }
+  c.userData.real = true; // how it leans comes from its law, for the own one and for those of the others
   g.userData = { c, w, yaw: null, steer: 0, seen: [1, 1.6], tall: 1.9 };
   return g;
 }

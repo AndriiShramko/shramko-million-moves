@@ -4,7 +4,7 @@ const { L, f1, plan, text } = require('../laws.js'),
   { HOW } = require('../track.js'),
   { under } = require('../event.js'),
   { official, notOurs, A_PLAYER } = require('../bin.js'),
-  { Cage } = require('../cage.js'),
+  { Cage, plain } = require('../cage.js'),
   { rules } = require('../lands.js'),
   { xOf, zOf, FAR } = require('../cells.js');
 // The stages of make(). J is the job: the player p, the text, what was asked (o) and what the stages before have found out. What a stage returns
@@ -384,7 +384,7 @@ const Make = {
     const j = c.call('__json', id, 100);
     if (typeof j !== 'string' || j.length > 200000) throw new Error('the move is too big');
     this.read1 = j;
-    return JSON.parse(j);
+    return plain(j);
   },
   make(p, code, o = {}) {
     code = String(code || '').trim();
@@ -489,7 +489,7 @@ const Make = {
         m.rules.zones.slice(0, 4).map((z) => ({ type: 'zone', zone: z.name })),
       );
     try {
-      const r = JSON.parse(
+      const r = plain(
         c.call(
           '__think',
           JSON.stringify({

@@ -97,6 +97,7 @@ function feedbackDialog(ctx) {
     <div class="fb-msg">
       <label for="fb-message">${esc(f.message)}</label>
       <textarea id="fb-message" name="message" rows="5" maxlength="2000" required></textarea>
+      <p class="small">${esc(f.own)}</p>
       <label for="fb-contact">${esc(f.contact)}</label>
       <input id="fb-contact" name="contact" type="text" maxlength="200" autocomplete="email" placeholder="${esc(f.contactPh)}">
       <div class="fb-diag"><label class="tick"><input type="checkbox" name="diag"><span>${esc(f.diag)}</span></label><p class="small">${esc(f.diagList)}</p></div>
@@ -259,7 +260,7 @@ function jsonLd(ctx, questions, page) {
         { '@type': 'Person', '@id': `${site}/#andrii`, name: 'Andrii Shramko', url: links.linkedin, image: `${site}/img/andrii-shramko-320.jpg`, sameAs: [links.linkedin, links.github], email: `mailto:${links.email}` },
         { '@type': ['VideoGame', 'WebApplication'], '@id': `${site}/#game`, name: c.meta.siteName, url: `${site}/world/`, description: c.hero.sub, applicationCategory: 'GameApplication', operatingSystem: 'Any (web browser)', playMode: 'MultiPlayer', gamePlatform: 'Web browser', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' }, image: `${site}/og.png`, author: me },
         ...(page ? [{ '@type': 'WebPage', '@id': `${site}/${lang}/${page}/`, url: `${site}/${lang}/${page}/`, name: c.meta[`${page}Title`], description: c.meta[`${page}Description`], inLanguage: lang, isPartOf: { '@id': `${site}/#site` }, about: { '@id': `${site}/#game` } }] : []),
-        { '@type': 'SoftwareSourceCode', name: c.meta.siteName, codeRepository: links.repo, license: 'https://opensource.org/licenses/MIT', programmingLanguage: 'JavaScript', author: me },
+        { '@type': 'SoftwareSourceCode', name: c.meta.siteName, codeRepository: links.repo, license: 'https://spdx.org/licenses/AGPL-3.0-or-later.html', programmingLanguage: 'JavaScript', author: me },
         { '@type': 'FAQPage', inLanguage: lang, mainEntity: questions.map((q) => ({ '@type': 'Question', name: F.plain(q.q), acceptedAnswer: { '@type': 'Answer', text: F.plain(q.a) } })) }
     ];
     return `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')}</script>`;

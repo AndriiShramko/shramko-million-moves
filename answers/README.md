@@ -15,7 +15,7 @@ An answer that says "it does not work this way, and here is why" is welcome too.
 Answer to the task york-seats-rest-gaps of Shramko Million Moves, by YOUR NAME. I give it to everybody under CC0.
 ```
 
-A `.csv` or `.py` file begins that line with `# `, a `.js` file with `// `, and a program ends it with `I give it under the MIT licence.`
+A `.csv` or `.py` file begins that line with `# `, a `.js` file with `// `, and a program ends it with `I give it under the AGPL-3.0-or-later licence.`
 
 Say how another person can repeat it: what you took, what you did, what you got. An answer counts when somebody else, a program or a document says the same.
 

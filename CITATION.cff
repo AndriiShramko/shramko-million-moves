@@ -10,7 +10,7 @@ authors:
     website: "https://www.linkedin.com/in/andrii-shramko/"
 repository-code: "https://github.com/AndriiShramko/shramko-million-moves"
 url: "https://moves.flyreelstudio.eu"
-license: MIT
+license: AGPL-3.0-or-later
 keywords:
   - shared virtual world
   - AI agents

@@ -1,8 +1,10 @@
 // The places where one can race: the Crater and the courses of players. pl is the place where this page drives, everything is counted in its own size.
 // The best lap of a place stays in this browser.
+import { waves } from './afloat.js';
 import { MMArena } from './arena.js';
 import * as crafts from './crafts.js';
 import * as KART from './karting.js';
+import { as } from './race-guest.js';
 import { app, gl, kept, race, scene } from './race-state.js';
 import * as W from './ribbon.js';
 import * as stage from './stage.js';
@@ -12,6 +14,7 @@ let arena, crater;
 // the place where this page drives: its courses, its main road, how long one lap is
 let pl, K, R, L;
 let best;
+const sea = {};
 const enter = (z) => {
     if (z === pl) return;
     pl = z;
@@ -30,10 +33,22 @@ const enter = (z) => {
     }
   },
   find = (id) => (id === 'karting' ? crater : stage.list.get(id)),
+  // the place of a heat, for the vehicle that races there: nothing as long as the page does not know the course as it is now
+  spotOf = (h) => {
+    const z = find(h.c);
+    return z && z.ver === h.ver ? as(z, h.ride) : null;
+  },
   places = () => [crater, ...stage.list.values()],
   world = (p, z = pl) => stage.out(z, p),
   craft = (z, color, no) => (z === crater ? arena.kart(color, no) : crafts.craft(z.d, color, no)),
-  pose = (z, ...a) => crafts.pose(...a);
+  // who swims goes up and down with the waves of the place
+  pose = (z, g, x, y, ...a) =>
+    crafts.pose(g, x, z.tide ? y + z.lift + waves(x, a[0], z.tide.value, z.K.place.high, sea).y : y, ...a),
+  // the own one stands where the law says, on the water that is drawn there
+  ride = (steer, dt) => {
+    crafts.ride(race.mine, race.c, pl.V, steer, dt);
+    race.mine.position.y += pl.lift;
+  };
 const record = (z) => {
   try {
     const o = JSON.parse(kept(z.sig ? 'mmRace:' + z.sig : 'mmRace') || 'null');
@@ -68,7 +83,7 @@ function readyPlaces() {
     sig: '',
     d: { ride: 'car' },
     K: arena.K,
-    V: W.CAR,
+    V: arena.K.V,
     deep: KART.deep,
     frame: { x: 0, z: 0, s: 1 },
     laps: 2,
@@ -87,16 +102,36 @@ function readyPlaces() {
     door: [KART.CX - 46.3, 3.4, KART.CZ + 4.5],
     eye: [KART.CX - 26, 26, KART.CZ + 62],
     look: [KART.CX - 40, 0, KART.CZ],
+    lift: 0,
     box: [KART.CX - 66, KART.CZ - 66, 132],
     get air() {
       return KART.track();
     },
   };
-  pl = crater;
+  crater.base = pl = crater;
   K = pl.K;
   R = K.main;
   L = W.round(K);
   best = record(crater);
 }
 
-export { arena, best, craft, crater, enter, find, K, keepBest, L, pl, places, pose, R, readyPlaces, record, world };
+export {
+  arena,
+  best,
+  craft,
+  crater,
+  enter,
+  find,
+  K,
+  keepBest,
+  L,
+  pl,
+  places,
+  pose,
+  R,
+  readyPlaces,
+  record,
+  ride,
+  spotOf,
+  world,
+};

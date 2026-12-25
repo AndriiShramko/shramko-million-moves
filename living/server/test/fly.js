@@ -27,13 +27,17 @@ function pilot(x, me, o) {
   const p = x.fly.go(me, o);
   assert(p.k, JSON.stringify(p));
   p.at = null;
+  p.shift = 0; // how far the clock of this page is off
   p.got = [];
   p.done = [];
-  const say = (e, more) => {
+  p.boards = [];
+  const say = (e, more) => tell([[e[0] + p.shift, ...e.slice(1)]], more);
+  const tell = (l, more) => {
     x.c.t += 100;
-    const r = x.fly.tick({ k: p.k, p: [e], q: [1, 0, 0, 0], v: [0, 0, 0], a: 1, ...more });
+    const r = x.fly.tick({ k: p.k, p: l, q: [1, 0, 0, 0], v: [0, 0, 0], a: 1, ...more });
     if (r.got) p.got.push(...r.got);
     if (r.done) p.done.push(r.done);
+    if (r.board) p.boards.push(r.board);
     p.r = r;
     return r;
   };
@@ -52,6 +56,7 @@ function pilot(x, me, o) {
     }
   };
   p.say = say;
+  p.tell = tell;
   return p;
 }
 const simulator = () => {
@@ -457,6 +462,47 @@ async function pure(test) {
     assert.equal(l2.tracks.length, 1);
     assert.deepEqual(l2.tracks[0].best, [['Boris', ms, 'five']], 'the same gates in a new move lost their times');
   });
+  await test('flying: whoever flies a track sees who else flies it now, and the best times to beat', () => {
+    const x = sky(),
+      A = x.w.join({ name: 'Anna' }),
+      B = x.w.join({ name: 'Boris' });
+    assert(!x.w.make(A, RING).error);
+    const [hx, hz] = x.w.home(A),
+      at = (a, z) => [hx + a, 3, hz + z],
+      lap = [at(-10, 8), at(-10, -13), at(10, -13), at(10, 13), at(-10, 13), at(-10, 6)],
+      p = pilot(x, B),
+      last = (e) => e.boards[e.boards.length - 1];
+    p.put(at(-10, 13));
+    assert.equal(p.boards.length, 0, 'a board without a lap');
+    p.to(...lap);
+    const ms = p.done[0][1],
+      [m, here, table] = last(p);
+    assert.equal(m, p.done[0][0]);
+    assert.equal(here.length, 1);
+    assert.deepEqual([here[0][1], here[0][3], here[0][4], here[0][5]], ['Boris', ms, ms, 1]);
+    assert(here[0][6] >= 0 && here[0][7] === 1, 'the next lap does not run');
+    assert.deepEqual(table, [], 'who is here stands in the table a second time');
+    // a guest comes: sees Boris, first as somebody who is here, later as a time in the table
+    const q = pilot(x, null);
+    q.put(at(-10, 13));
+    p.to(at(-10, 5));
+    q.to(...lap.slice(0, 2));
+    assert.deepEqual(
+      last(q)[1].map((e) => [e[1], e[3]]),
+      [
+        ['Boris', ms],
+        ['', 0],
+      ],
+    );
+    x.c.t += 60000;
+    const w = pilot(x, null);
+    w.put(at(-10, 13));
+    w.to(...lap);
+    assert.deepEqual(last(w)[2], [['Boris', ms]], 'the times to beat are missing');
+    assert.equal(last(w)[1].length, 1, 'who has left the track still stands there');
+    const n = w.boards.length;
+    assert(n > 5 && n < (w.done[0][1] / 1000) * 1.4 + 6, n + ' boards for one lap');
+  });
   await test('flying: a drone flies over every world, also a shut one; a track needs the own world or a permission', () => {
     const x = sky(),
       A = x.w.join({ name: 'Anna' }),
@@ -529,44 +575,191 @@ async function pure(test) {
     assert.deepEqual(listed(x, 0, 0, A).sum, p.r.sum);
     assert.equal(listed(x, 0, 0, null).top[0][0], 'Anna');
   });
-  await test('flying: who drives a car, a boat or a ship is seen as such, and wins no coins and no laps', () => {
+  await test('flying: no lap for who jumps between the gates, takes steps in no time or turns the clock back; who is put back at the last gate goes on', () => {
+    for (const d of ['whoop', 'car']) {
+      const x = sky(),
+        A = x.w.join({ name: 'Anna' });
+      assert(!x.w.make(A, RING).error);
+      const [hx, hz] = x.w.home(A),
+        y = d === 'car' ? 0.1 : 3,
+        at = (a, z) => [hx + a, y, hz + z],
+        way = [at(-10, 13), at(-10, -13), at(10, -13), at(10, 13), at(-10, 13), at(-10, 6)],
+        fresh = () => {
+          const p = pilot(x, x.w.join({ name: 'P' + x.fly.pilots.size }), { d });
+          p.put(way[0]);
+          return p;
+        };
+      // a hop to the doorstep of the next gate, then through it as an honest one would
+      const hop = fresh();
+      hop.to(at(-10, 7));
+      hop.say([x.c.t, ...at(-10, -7), 1]);
+      hop.to(at(-10, -9));
+      hop.say([x.c.t, ...at(10, -9), 1]);
+      hop.to(at(10, -7));
+      hop.say([x.c.t, ...at(10, 7), 1]);
+      hop.to(at(10, 9), at(-10, 13), at(-10, 6));
+      assert.equal(hop.done.length, 0, d + ': a lap for jumps');
+      // a metre and more in every thousandth of a second
+      const quick = fresh(),
+        t0 = x.c.t,
+        line = [];
+      let ms = t0;
+      for (let i = 1; i < way.length; i++) {
+        const [a, b] = [way[i - 1], way[i]],
+          n = Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]) / 1.4);
+        for (let j = 1; j <= n; j++) line.push([(ms += 1), ...a.map((v, q) => v + ((b[q] - v) * j) / n)]);
+      }
+      for (let i = 0; i < line.length; i += 40) quick.tell(line.slice(i, i + 40));
+      assert.equal(quick.done.length, 0, d + ': a lap in no time');
+      // an honest way, and on it the clock goes back by four seconds
+      const back = fresh();
+      back.to(at(-10, -13), at(10, -13));
+      back.shift = -4000;
+      back.to(at(10, 13), at(-10, 13), at(-10, 6));
+      assert.equal(back.done.length, 0, d + ': a lap with the clock turned back');
+      // a crash behind the second gate, back to that gate, and on
+      const fair = fresh();
+      fair.to(at(-10, -12), at(-6, -12));
+      fair.say([x.c.t, ...at(-10, -8), 1]);
+      fair.at = at(-10, -8);
+      fair.to(at(-10, -13), at(10, -13), at(10, 13), at(-10, 13), at(-10, 6));
+      assert.equal(fair.done.length, 1, d + ': who was put back has lost the lap');
+    }
+  });
+  await test('flying: what drives or swims goes under the gates and has a table of its own for each kind, and wins no coins', () => {
     const x = sky(),
       A = x.w.join({ name: 'Anna' }),
       B = x.w.join({ name: 'Boris' });
     assert(!x.w.make(A, RING).error);
     const [hx, hz] = x.w.home(A),
-      at = (a, z) => [hx + a, 3, hz + z],
-      round = [at(-10, 13), at(-10, -13), at(10, -13), at(10, 13), at(-10, 13), at(-10, 6)];
-    for (const d of ['car', 'offroad', 'boat', 'ship', 'submarine']) {
-      const p = pilot(x, B, { d });
-      p.put(at(-10, 13));
-      p.to(...round);
-      assert.deepEqual([p.done.length, p.r.lap, p.r.c], [0, undefined, []], d);
+      sig = [...x.w.moves.values()].find((m) => m.track).track.sig,
+      round = (y) =>
+        [
+          [-10, 13],
+          [-10, -13],
+          [10, -13],
+          [10, 13],
+          [-10, 13],
+          [-10, 6],
+        ].map(([a, z]) => [hx + a, y, hz + z]),
+      drive = (d, y) => {
+        const p = pilot(x, B, { d });
+        p.put(round(y)[0]);
+        p.to(...round(y));
+        return p;
+      },
+      gone = () => x.fly.bye([...x.fly.pilots.values()].find((e) => e.who === B.id).key);
+    // on the ground under a gate of three steps in the middle of the air; whatever goes up and down too has to go through it
+    for (const [d, y, laps] of [
+      ['car', 0.1, 1],
+      ['offroad', 0.4, 1],
+      ['boat', 0.3, 1],
+      ['ship', 3, 1],
+      ['ship', 0.2, 1], // the gates of this track stand on the ground
+      ['ship', 6, 0],
+      ['submarine', 3, 1],
+      ['submarine', 6, 0],
+      ['five', 6, 0],
+    ]) {
+      const p = drive(d, y);
+      assert.equal(p.done.length, laps, d + ' at the height ' + y);
+      if (d === 'five') continue;
+      if (laps) assert.deepEqual([p.done[0][3], p.done[0][4]], [1, 0], d + ' is not the first of its own kind');
+      assert.deepEqual(p.r.c, []);
       const seen = pilot(x, null);
-      seen.put(at(0, 0));
+      seen.put([hx, 3, hz]);
       assert.equal(seen.r.o.find((o) => o[1] === 'Boris')[4], d);
       const k = 300 * 1024 + 300,
         [, , ...c] = x.fly.coins(k)[0];
       p.put([c[0], c[1] + 0.2, c[2] - 6]);
       p.to([c[0], c[1] + 0.2, c[2] + 6]);
       assert.equal(p.got.length, 0, 'a coin for a ' + d);
-      x.fly.bye([...x.fly.pilots.values()].find((e) => e.who === B.id).key);
+      gone();
     }
-    // half a lap in a drone, the rest in a ship: no lap. Back in the drone everything counts again
+    for (const d of ['car', 'offroad', 'boat', 'ship', 'submarine'])
+      assert.deepEqual(
+        x.fly.best(sig, d).map((e) => [e[1], e[4]]),
+        [['Boris', d]],
+      );
+    assert.equal(x.fly.best(sig).length, 0, 'a car stands among the drones');
+    assert.deepEqual(Object.keys(listed(x, hx, hz).tracks[0].rode), ['car', 'offroad', 'boat', 'ship', 'submarine']);
+    // who changes on the way has no lap of either
     const p = pilot(x, B, { d: 'five' });
-    p.put(at(-10, 13));
-    p.to(...round.slice(1, 3));
+    p.put(round(3)[0]);
+    p.to(...round(3).slice(1, 3));
     assert(p.r.lap);
     p.say([x.c.t, ...p.at], { d: 'ship' });
     assert.equal(p.r.lap, undefined);
     p.say([x.c.t, ...p.at], { d: 'five' });
-    p.to(...round.slice(3));
+    p.to(...round(3).slice(3));
     assert.equal(p.done.length, 0);
-    p.to(...round.slice(1));
+    p.to(...round(3).slice(1));
     assert.equal(p.done.length, 1);
     // a name that nobody knows is a drone
     for (const d of ['constructor', 'rocket', { a: 1 }, 7])
       assert.equal(x.fly.pilots.get(pilot(x, null, { d }).k).drone, 'five');
+  });
+  await test('flying: a page can not say that a car was faster than its engine, and the maker says who may come to the gates', () => {
+    const x = sky(),
+      A = x.w.join({ name: 'Anna' }),
+      B = x.w.join({ name: 'Boris' }),
+      open = (also) => {
+        const r = x.w.make(A, RING.replace("name:'Ring'", "name:'Ring',also:" + JSON.stringify(also)));
+        assert(!r.error, r.error);
+        return r;
+      },
+      [hx, hz] = x.w.home(A),
+      ways = [
+        [-10, 13],
+        [-10, -13],
+        [10, -13],
+        [10, 13],
+        [-10, 13],
+        [-10, 6],
+      ].map(([a, z]) => [hx + a, 0.2, hz + z]),
+      // step: metres in a tenth of a second
+      lap = (d, step) => {
+        const p = pilot(x, B, { d });
+        p.put(ways[0]);
+        for (const q of ways.slice(1)) {
+          const a = p.at,
+            n = Math.ceil(Math.hypot(q[0] - a[0], q[2] - a[2]) / step);
+          for (let i = 1; i <= n; i++) p.say([x.c.t, ...a.map((v, j) => v + ((q[j] - v) * i) / n)]);
+          p.at = q;
+        }
+        x.fly.bye(p.k);
+        return p.done.length;
+      };
+    const m = open(true).move;
+    assert.deepEqual([lap('boat', 2), lap('boat', 5)], [1, 0], 'a boat with 180 kilometres an hour');
+    assert.deepEqual([lap('car', 4), lap('car', 6.5)], [1, 0], 'a kart with 230 kilometres an hour');
+    x.w.remove(m.id);
+    for (const [also, car, boat] of [
+      [['boat'], 0, 1],
+      [false, 0, 0],
+      ['kart', 1, 0],
+    ]) {
+      const r = open(also);
+      assert.deepEqual([lap('car', 2), lap('boat', 2)], [car, boat], JSON.stringify(also));
+      x.w.remove(r.move.id);
+    }
+    const r = open(['boat', 'horse']);
+    assert(/which other vehicles may come: of car/.test(r.notes.join()), r.notes.join());
+    // a track with a road has its race: there the server drives, so nobody claims a lap in free driving
+    const near = x.fly.tracks(KART.CX, KART.CZ)[0],
+      g = near.track.gates[0];
+    for (const [d, i] of [
+      ['car', undefined],
+      ['five', 1],
+    ]) {
+      const p = pilot(x, B, { d }),
+        t = (g.turn * Math.PI) / 180,
+        at = (k) => [g.x + Math.sin(t) * k, g.y, g.z - Math.cos(t) * k];
+      p.put(at(-4));
+      p.to(at(4));
+      assert.equal(p.r.lap && p.r.lap[1], i, d);
+      x.fly.bye(p.k);
+    }
   });
   await test('flying: a coin never hangs inside a wall', () => {
     const x = sky(),
@@ -932,8 +1125,10 @@ async function server(test, req) {
     await req(`/w/${k}/start`, '');
     const d = (await req(`/w/${k}/make`, RING)).t;
     assert(/^DONE/.test(d) && /\nTRACK: "Ring" stands, 4 gates/.test(d) && !/FITTED/.test(d), d);
+    assert(/car, offroad, boat, ship, submarine; what drives or swims passes under the gates/.test(d), d);
     const to = /\/world\/\?track=(m\d+)&at=(\d+)-(\d+) /.exec(d);
     assert(to, 'the pilot gets no link to the first gate: ' + d);
+    assert(/The same link with &sit=car at its end/.test(d), 'nobody hears how a car gets there: ' + d);
     assert(
       (await req(`/w/${k}/next`)).t.includes(to[0].trim()),
       'next does not offer to fly the track that was built just now',

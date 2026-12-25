@@ -1,6 +1,9 @@
 // A track for drones: a line of gates in the air. A move says only where the gates stand; the frames that everybody sees, the numbers
 // on them and the ways they face are made here, so that a chat never has to draw a gate box by box.
 'use strict';
+const Rides = require('../client/rides.js'),
+  { stands } = require('../client/solid.js'),
+  { others } = require('./vehicle.js');
 const GATES = 30,
   PAINT = ['#ff6b2b', '#ffd23f', '#2a9d6f', '#3f88c5', '#c65bcf'],
   BAR = 0.22;
@@ -13,11 +16,14 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
 // the frame of one gate, drawn as if one flew through it to the north; y is the middle of the opening
 function frame(y, size, n, last) {
   const h = size / 2,
+    floor = stands(y, size), // no bar below: the way is open down to the ground
     low = y - h,
+    foot = floor ? 0 : low - BAR,
+    tall = y + h + BAR - foot,
     col = n ? PAINT[(n - 1) % PAINT.length] : '#ffffff',
     o = [
-      [-(h + BAR / 2), low - BAR, 0, BAR, size + BAR * 2, BAR, col],
-      [h + BAR / 2, low - BAR, 0, BAR, size + BAR * 2, BAR, col],
+      [-(h + BAR / 2), foot, 0, BAR, tall, BAR, col],
+      [h + BAR / 2, foot, 0, BAR, tall, BAR, col],
     ];
   // the first gate has a chequered bar: here a lap begins
   if (n) o.push([0, y + h, 0, size, BAR, BAR, col]);
@@ -27,7 +33,7 @@ function frame(y, size, n, last) {
     for (let i = 0; i < k; i++)
       o.push([-h + w * (i + 0.5), y + h, 0, w, BAR * 1.6, BAR, i % 2 ? '#ffffff' : '#23262e']);
   }
-  if (low > BAR + 0.1) {
+  if (!floor && low > BAR + 0.1) {
     o.push([0, low - BAR, 0, size, BAR, BAR, col]);
     for (const s of [-1, 1]) o.push([s * (h + BAR / 2), 0, 0, 0.12, low - BAR, 0.12, '#5b6673']);
   }
@@ -54,7 +60,7 @@ function read(t, home, text, local, soil) {
           );
     };
   // a word that the game does not know is said to the chat: a gate made wider with "width" would stay as it was without a word
-  if (!Array.isArray(t)) strange(t, ['name', 'gates', 'line']);
+  if (!Array.isArray(t)) strange(t, ['name', 'gates', 'line', 'also']);
   for (const g of raw.slice(0, GATES)) {
     if (g && typeof g === 'object' && !Array.isArray(g)) strange(g, ['x', 'y', 'height', 'z', 'turn', 'size']);
     const a = Array.isArray(g)
@@ -100,7 +106,8 @@ function read(t, home, text, local, soil) {
       b = l[i];
     way += Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
   }
-  const things = {};
+  const things = {},
+    said = [];
   l.forEach((g, i) => {
     things['gate ' + (i + 1)] = {
       name: i ? 'Gate ' + (i + 1) : 'Start gate',
@@ -121,6 +128,8 @@ function read(t, home, text, local, soil) {
   return {
     name: (Array.isArray(t) ? '' : text(t.name, 40)) || 'Track',
     line,
+    also: others('drone', Array.isArray(t) ? undefined : t.also, (s) => said.push(s)),
+    said,
     way: Math.round(way),
     gates,
     things,
@@ -131,8 +140,13 @@ function read(t, home, text, local, soil) {
   };
 }
 const HOW =
-  'track: { name, gates: [[x, height, z, turn, size], ...], line }, 2 to 30 gates; turn = the way one flies through in degrees, 0 is north, 90 to the right; size = width and height of the opening, 1.5 to 8, usual 3; line: true = from the start to a finish';
+  'track: { name, gates: [[x, height, z, turn, size], ...], line }, 2 to 30 gates; turn = the way one flies through in degrees, 0 is north, 90 to the right; size = width and height of the opening, 1.5 to 8, usual 3; line: true = from the start to a finish; cars and boats may come too, they pass under the gates and have tables of their own, also: false keeps it for drones';
 // the link that puts a drone in front of the first gate; at: where the page looks for the track
 const link = (base, m) =>
   `${base}/world/?track=${m.id}&at=${Math.max(0, Math.round(m.track.gates[0].x))}-${Math.max(0, Math.round(m.track.gates[0].z))}`;
-module.exports = { read, frame, link, GATES, HOW };
+// the same link for those who would rather drive: the page seats them in what stands behind sit
+const seats = (m) => {
+  const l = m.track.also || Rides.guests('drone');
+  return l.length ? ` The same link with &sit=${l[0]} at its end puts them into that instead.` : '';
+};
+module.exports = { read, frame, link, seats, GATES, HOW };

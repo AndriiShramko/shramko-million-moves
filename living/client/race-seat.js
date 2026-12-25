@@ -1,4 +1,5 @@
-// Sitting down and getting out: the seat from the server, the first line, pause, over to the drone, and the ways that lead here (the button, a link).
+// Sitting down and getting out: the seat from the server, the first line, pause, into another vehicle, over to the drone, and the ways that lead here (the button, a link).
+import { as, choose, pick } from './race-guest.js';
 import { down, radio, wheel } from './race-hands.js';
 import { big, counts, worth } from './race-hud.js';
 import { clock, sync } from './race-net.js';
@@ -12,25 +13,38 @@ import * as W from './ribbon.js';
 import * as stage from './stage.js';
 import { WORDS as S } from './words.js';
 
-async function take(id = 'karting') {
-  const z = find(id);
-  if (race.on || race.going || !z) return;
-  if (!z.K) stage.draw(z);
+// a seat in the place z, from the server: nothing when there is none, and then the driver has heard why
+async function seat(z) {
   race.going = true;
   const t0 = performance.now();
   let r = null;
   try {
-    r = await post('race', { go: 1, c: id, b: record(z).ms || undefined });
+    r = await post('race', { go: 1, c: z.id, r: z.d.ride, b: record(z).ms || undefined });
   } catch (e) {
     r = null;
   }
   race.going = false;
-  if (!r || !r.k) {
-    toast(r && r.error === 'full' ? S.raFull : r && r.error === 'closed' ? S.raClosed : S.lost, 3000);
+  if (r && r.k) {
+    sync(r.t, t0, performance.now());
+    return r;
+  }
+  toast(r && r.error === 'full' ? S.raFull : r && r.error === 'closed' ? S.raClosed : S.lost, 3000);
+  return null;
+}
+
+async function take(id = 'karting') {
+  const b = find(id);
+  if (race.on || race.going || !b) return;
+  if (!b.K) stage.draw(b);
+  const kind = pick(b.d);
+  if (kind === 'drone') {
+    toDrone(b);
     return;
   }
+  const z = as(b, kind),
+    r = await seat(z);
+  if (!r) return;
   enter(z);
-  sync(r.t, t0, performance.now());
   if (app.fly.on) app.fly.land();
   $('toast').classList.remove('on');
   race.me = r;
@@ -45,7 +59,7 @@ async function take(id = 'karting') {
   document.body.classList.add('racing');
   ui.hidden = false;
   panel(null);
-  $('rc-sit').hidden = true;
+  $('rc-door').hidden = true;
   radio();
   race.full = false;
   race.tips = 0;
@@ -97,10 +111,35 @@ const told = (h) => ({
   level: h[3],
   laps: h[4],
   robots: h[5],
-  c: h[6] || 'karting',
-  ver: h[7] || '',
+  c: h[6],
+  ver: h[7],
   big: !!h[8],
+  ride: h[9],
 });
+
+// on the same track in another vehicle: a new start
+async function change(kind) {
+  if (!race.on || race.going) return;
+  choose(kind);
+  if (kind === 'drone') {
+    toDrone();
+    return;
+  }
+  const old = race.me.k,
+    z = as(pl, kind),
+    r = await seat(z);
+  if (!r) return;
+  post('race', { k: old, bye: 1 }).catch(() => {});
+  if (!race.on) {
+    post('race', { k: r.k, bye: 1 }).catch(() => {});
+    return;
+  }
+  enter(z);
+  race.me = r;
+  race.paused = false;
+  ui.classList.toggle('sub', kind === 'submarine');
+  fresh(r.heat, r.slot);
+}
 
 function land(stay) {
   if (!race.on) return;
@@ -125,13 +164,13 @@ function land(stay) {
   race.undo(stay ? at[0] : race.home.x, stay ? at[2] : race.home.z);
 }
 
-// from the car into the air: a drone starts before the start gate of the same track, so that its lap counts from the first gate on
-function toDrone() {
-  const q = pl.air && pl.air.gates[0];
+// into the air: a drone starts before the start gate of the same track, so that its lap counts from the first gate on
+function toDrone(z = pl) {
+  const q = z.air && z.air.gates[0];
   if (!q) return;
   land(true);
   toast(S.flWait, 2500);
-  app.fly.take({ x: q.x, y: q.y, z: q.z, m: pl.m || pl.id, gate: q });
+  app.fly.take({ x: q.x, y: q.y, z: q.z, m: z.m || z.id, gate: q, like: 'drone' });
   setTimeout(() => {
     if (app.fly.on) toast(race.by === 'touch' ? S.raBackT : S.raBack, 6000);
   }, 9000);
@@ -212,4 +251,4 @@ function readySeat() {
       : Promise.resolve(null);
 }
 
-export { fresh, go, invited, land, led, pause, readySeat, resume, take, toDrone, told };
+export { change, fresh, go, invited, land, led, pause, readySeat, resume, take, toDrone, told };

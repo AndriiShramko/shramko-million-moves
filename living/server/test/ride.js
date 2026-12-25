@@ -58,7 +58,14 @@ exports.pure = async (test) => {
     // the page drives with the same numbers that the server has read
     const V = Roam.make(a.ride).V,
       U = Roam.make('boat').V;
-    assert(Math.abs(V.top / U.top - 1.4) < 0.01 && Math.abs(V.grip / U.grip - 0.6) < 0.01, 'the shares');
+    assert(Math.abs(V.top / U.top - 1.4) < 0.01 && Math.abs(V.keel / U.keel - 0.6) < 0.01, 'the shares');
+    // what the wheels of a car can have, a hull has not: said, and nothing of it is kept
+    const W = read({ like: 'car', mass: 2, power: 1.5, springs: 0.8, height: 1.4, drive: 'front', help: false }, t);
+    assert.deepStrictEqual(W.notes, []);
+    assert(W.ride.mass === 2 && W.ride.drive === 'front' && W.ride.help === false, JSON.stringify(W.ride));
+    assert(Roam.make(W.ride).V.drive === 1 && Roam.make(W.ride).V.help === false, 'the page has the same ones');
+    const H = read({ like: 'boat', springs: 0.7, drive: 'front', hull: 1.5 }, t);
+    assert(H.ride.hull === 1.5 && !('springs' in H.ride) && /"springs"/.test(H.notes[0]), H.notes[0]);
     assert.deepStrictEqual(Roam.make(a.ride).acts, ['anchor', 'horn']);
     assert.equal(Roam.make(a.ride).body.h, Roam.make({ like: 'boat', size: [1.4, 1.9, 3.2] }).body.h);
     const b = read({ like: 'boat', top: 90, wings: 4, who: 'cats', acts: ['a', 'b', 'c'] }, t);
@@ -85,6 +92,24 @@ exports.pure = async (test) => {
     );
   });
 
+  await test('ride: the rules say the least and the most of every number, as they really are', () => {
+    const line = require('fs')
+      .readFileSync(require('path').join(__dirname, '../rules.md'), 'utf8')
+      .split('\n')
+      .find((l) => l.startsWith('In `ride`, all of it may be left out'));
+    const part = {
+      wheels: line.slice(line.indexOf('with wheels'), line.indexOf('; a boat mass')),
+      hull: line.slice(line.indexOf('; a boat mass'), line.indexOf('; what flies')),
+      glide: line.slice(line.indexOf('; what flies'), line.indexOf('; a drone none')),
+    };
+    for (const [law, dials] of Object.entries(Rides.DIALS))
+      for (const [n, [, lo, hi]] of Object.entries(dials))
+        if (n !== 'speed')
+          assert(
+            part[law].includes(`${n} ${lo} to ${hi}`),
+            `${law}: ${n} goes from ${lo} to ${hi}, and the rules say something else`,
+          );
+  });
   await test('ride: the server believes as much speed as a thing can really have, and no more than it should', () => {
     const solid = new M.Space();
     for (const like of Object.keys(Rides.RIDES))
@@ -404,6 +429,49 @@ exports.pure = async (test) => {
     return x;
   };
 
+  await test('ride: a thing of a player drives laps too, in the table of builds of its kind, and says no place where it is not', () => {
+    const x = sky(),
+      a = x.add('Ola', { like: 'boat', who: 'everybody' }),
+      T = x.w.join({ name: 'Tom' }),
+      made = x.w.make(T, "({track:{name:'Pond',gates:[[-10,3,8,0],[-10,3,-8,0],[10,3,-8,180],[10,3,8,180]]}})"),
+      [hx, hz] = x.w.home(T),
+      sig = made.move.track.sig,
+      p = x.sit(a.p, a.u.id),
+      y = p.at[1],
+      at = (dx, dz) => [hx + dx, y, hz + dz],
+      round = [at(-10, -13), at(10, -13), at(10, 13), at(-10, 13), at(-10, 6)],
+      done = [],
+      say = p.say,
+      go = p.to;
+    p.say = (...l) => {
+      const r = say(...l);
+      if (r.done) done.push(r.done);
+      return r;
+    };
+    go(at(-10, 13), 15);
+    for (let i = 0; i < 40; i++) p.say([[x.c.t, ...p.at]]);
+    // said faster than it is, the thing lags behind and cuts through no gate
+    for (const q of round) go(q, 400);
+    assert.equal(done.length, 0, 'a lap in a second');
+    go(at(-10, 13), 15);
+    for (let i = 0; i < 100; i++) p.say([[x.c.t, ...p.at]]);
+    for (const q of round) go(q, 15);
+    assert.equal(done.length, 1);
+    assert.deepEqual([done[0][3], done[0][4]], [1, 1]);
+    assert.deepEqual(
+      x.fly.best(sig, 'own boat').map((e) => [e[1], e[4]]),
+      [['Ola', 'boat']],
+    );
+    assert.deepEqual(
+      [x.fly.best(sig).length, x.fly.best(sig, 'own').length, x.fly.best(sig, 'boat').length],
+      [0, 0, 0],
+    );
+    // whoever gets out on the way has no lap
+    go(at(-10, -13), 15);
+    assert(p.r.lap);
+    p.say([], { n: 0, d: 'five' });
+    assert.equal(p.r.lap, undefined);
+  });
   await test('ride: whom the owner of the thing shuts out on the way gets out, hears why, and the thing is home', () => {
     const x = sky(),
       a = x.add('Ola', { like: 'boat', who: 'friends' }),

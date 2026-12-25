@@ -1,6 +1,7 @@
 // The Crater Ring: the race track of everybody, on land that belongs to nobody. Two floors up, two floors down, one jump and one short cut.
 // Read by the page (it draws and drives), by the server (it judges) and by the drones (what is solid there and what is free air).
 import * as W from './ribbon.js';
+import { RIDES } from './rides.js';
 
 const { Ribbon, TUNNEL, GAP, LEFT, RIGHT, CUT } = W,
   RAD = Math.PI / 180,
@@ -74,8 +75,8 @@ function layout() {
         : k < 0.32
           ? 22.6 - (3.2 * (k - 0.18)) / 0.14
           : k <= 0.385
-            ? 19.4 + (0.75 * (k - 0.32)) / 0.065
-            : 18.2 - (11.7 * (k - 0.455)) / 0.545;
+            ? 19.4 + (0.4 * (k - 0.32)) / 0.065
+            : 18.6 - (12.1 * (k - 0.455)) / 0.545;
   for (const k of [0, 0.1, 0.18, 0.25, 0.32, 0.35, 0.37, 0.385, 0.455, 0.5, 0.58, 0.66, 0.75, 0.82, 0.9])
     put(
       B[0][0] + (B[1][0] - B[0][0]) * k,
@@ -169,12 +170,20 @@ function build() {
     gates,
     slots: grid(),
     coins: [],
+    V: RIDES.car,
+    // small waves, when there is water for the boats
+    place: { high: 0.04 },
+    jumps: [holes(main)],
     dark: [(i0 + i1) >> 1, (i1 - i0) / 2 + 4],
   };
   K.coins = coins(K);
-  K.pace = W.pace(main, W.CAR, { use: 0.55 });
-  K.best = W.pace(main, W.CAR, { use: 1, grip: W.CAR.slide, top: W.CAR.top * 1.19 });
+  K.pace = W.pace(main, K.V, { use: 0.55 });
   return K;
+}
+// the hole in the bridge, for course.js: the last piece of road before it, and how many are missing
+function holes(R) {
+  const l = [...R.fl.keys()].filter((i) => R.fl[i] & GAP);
+  return [l[0] - 1, l.length];
 }
 // where the cars stand before the start: two and two behind the line
 const GRID = 8,
@@ -352,7 +361,14 @@ const track = () => {
       turn: Math.round((((o.yaw / RAD) % 360) + 360) % 360),
     });
   }
-  return (air = { name: 'Crater Ring', line: false, way: Math.round(K.main.len), gates, sig: 'crater-ring-1' });
+  return (air = {
+    name: 'Crater Ring',
+    line: false,
+    way: Math.round(K.main.len),
+    gates,
+    race: 1,
+    sig: 'crater-ring-1',
+  });
 };
 
 export {

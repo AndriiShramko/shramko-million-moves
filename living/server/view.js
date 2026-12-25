@@ -234,7 +234,14 @@ const View = {
           problem: m.problem,
           pu: m.problem ? [...m.us].map((u) => u.id) : undefined,
           track: m.track
-            ? { name: m.track.name, line: m.track.line ? 1 : undefined, sig: m.track.sig, gates: m.track.gates }
+            ? {
+                name: m.track.name,
+                line: m.track.line ? 1 : undefined,
+                sig: m.track.sig,
+                gates: m.track.gates,
+                also: m.track.also,
+                race: m.track.race,
+              }
             : undefined,
           race: m.race ? Event.show(m.race) : undefined,
         })),

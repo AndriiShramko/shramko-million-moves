@@ -534,6 +534,7 @@ function plan(move, force, home, soil) {
       );
     if (track.edge.length) notes.push(bent(track));
     if (track.over) notes.push(`a track has at most ${Track.GATES} gates, the last ${track.over} were left out`);
+    notes.push(...track.said);
   } else if (move.track) notes.push('the track was left out: it needs at least two gates. ' + Track.HOW);
   // a race of the player's own: a road with its rules. Drones fly the same way through gates in the air, unless the move has a track of its own; a race only for drones is a track
   const ev = move.race ? Event.read(move.race, home, soil, { text, local, looks, color, who, things: types }) : null;

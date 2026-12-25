@@ -191,7 +191,7 @@
       },
       {
         "q": "What happens to what I make?",
-        "a": "It stays in the world and everybody can see it. If you give it to the Library on GitHub, it is public there under your name and free for others to use (MIT licence)."
+        "a": "It stays in the world and everybody can see it. If you give it to the Library on GitHub, it is public there under your name and free for others to use, and what they make from it stays open too (AGPL licence)."
       },
       {
         "q": "How do people get known here?",
@@ -360,6 +360,7 @@
     "idea": "Idea",
     "coop": "Work together",
     "message": "What happened, or what would you like?",
+    "own": "You do not have to stop at reporting. The code is open: your own AI can repair it. Say to it: “Repair this in github.com/AndriiShramko/shramko-million-moves and send a pull request …” We check the pull request and put it into the game, with your name.",
     "contact": "Contact (optional)",
     "contactPh": "E-mail, Telegram… only if you want an answer",
     "diag": "Attach technical details to help fix it",
@@ -391,7 +392,7 @@
     "repo": "Code on GitHub",
     "privacy": "Privacy",
     "feedback": "Feedback",
-    "licence": "Code and texts: MIT. Things in the Library: MIT, under the name of their author. Moves that stay in the game: CC0. Fonts: Unbounded and IBM Plex Sans, SIL Open Font License.",
+    "licence": "Code, texts, things in the Library and moves: AGPL-3.0-or-later. Use the code, also in something you sell; the program you make from it is then open too. Answers to problems: CC0. Fonts: Unbounded and IBM Plex Sans, SIL Open Font License.",
     "by": "Shramko Million Moves, an idea by Andrii Shramko, 2026."
   },
   "notFound": {

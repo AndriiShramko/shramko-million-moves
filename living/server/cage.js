@@ -81,4 +81,8 @@ class Cage {
     this.over = true;
   }
 }
-module.exports = { ready, Cage, frozen: () => froze };
+// what the cage has answered, as plain data. A name like toString on somebody's object would break the first line that makes a text of it, so such names stay outside
+const HARD = /"(?:toString|valueOf|toJSON|__proto__)"|\\u00/,
+  NAMES = new Set(['toString', 'valueOf', 'toJSON', '__proto__']),
+  plain = (json) => (HARD.test(json) ? JSON.parse(json, (k, v) => (NAMES.has(k) ? undefined : v)) : JSON.parse(json));
+module.exports = { ready, Cage, plain, frozen: () => froze };

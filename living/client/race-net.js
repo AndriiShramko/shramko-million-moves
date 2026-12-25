@@ -1,8 +1,9 @@
 // The talk with the server: its clock, what was pressed, and what it answers.
 import { judged, mend } from './race-drive.js';
 import { big, counts } from './race-hud.js';
-import { crowd, spotOf } from './race-others.js';
-import { best, enter, pl } from './race-places.js';
+import { as } from './race-guest.js';
+import { crowd } from './race-others.js';
+import { best, enter, pl, spotOf } from './race-places.js';
 import { fresh, land, told } from './race-seat.js';
 import { app, post, race, toast } from './race-state.js';
 import { end, panel, table } from './race-windows.js';
@@ -52,7 +53,7 @@ async function send(now, next) {
     }
     if (r.error === 'gone') {
       const t1 = performance.now(),
-        n = await post('race', { go: 1, c: pl.id, b: best.ms || undefined });
+        n = await post('race', { go: 1, c: pl.id, r: pl.d.ride, b: best.ms || undefined });
       if (race.on && !n.k && n.error !== 'full') {
         land();
         toast(S.raGone, 5000);
@@ -88,7 +89,7 @@ function hear(r, t0, next) {
       if (!z) return;
       if (!z.K) stage.draw(z);
       big('');
-      enter(z);
+      enter(as(z, h.ride));
       fresh(r.heat, r.slot);
       counts();
       return;
@@ -118,6 +119,7 @@ function hear(r, t0, next) {
       }, 60);
     }
   }
+  race.heats = (r.h || []).map(told);
   crowd(r.o, now, 0);
   app.fly.live(r.fly);
   for (const [i, k] of r.got) {

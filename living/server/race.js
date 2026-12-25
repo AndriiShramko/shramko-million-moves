@@ -7,10 +7,12 @@ const crypto = require('crypto'),
   W = require('../client/ribbon.js'),
   KART = require('../client/karting.js'),
   Course = require('../client/course.js'),
+  Rides = require('../client/rides.js'),
+  Robots = require('../client/robots.js'),
   Event = require('./event.js'),
   { clamp } = require('./laws.js');
 const FIELD = 6,
-  LAPS = 2,
+  LAPS = 3,
   LEAD = 6000,
   JOIN = 2500,
   GONE = 7000,
@@ -74,8 +76,24 @@ class Race {
   house(ip) {
     return ip ? sigOf(this.salt + ip).slice(0, 4) : '';
   }
-  // a track with everything that is worked out from it once
-  course(id) {
+  // a track with everything that is worked out from it once, for the vehicle that somebody wants to drive there. Without a word it is that of its maker.
+  // null: there is no such track, or this vehicle may not come
+  course(id, ride) {
+    const c = this.track(id);
+    if (!c || !ride || ride === c.ride) return c;
+    let g = c.guests.get(ride);
+    if (g) return g;
+    if (!c.riders.includes(ride) || !Object.hasOwn(Rides.RIDES, ride)) return null;
+    g = { ...c, ride, K: Course.guest(c.K, Rides.RIDES[ride]), sig: this.sign(c, ride) };
+    c.guests.set(ride, g);
+    return g;
+  }
+  // under which name its best times are kept: each vehicle has a table of its own on every track
+  sign(c, ride) {
+    return ride === c.ride ? c.sig : sigOf(c.sig + JSON.stringify(Rides.RIDES[ride]));
+  }
+  // the track itself, as its maker has made it
+  track(id) {
     let c = this.cs.get(id);
     if (id === 'karting') {
       if (!c)
@@ -83,12 +101,15 @@ class Race {
           id,
           (c = {
             id,
+            ver: '',
+            ride: 'car',
+            riders: ['car', ...Rides.guests('car')],
+            guests: new Map(),
             K: Object.assign(KART.road(), { id, frame: { x: 0, y: 0, z: 0, s: 1 } }),
-            C: W.CAR,
             deep: KART.deep,
             name: 'Crater Ring',
             laps: LAPS,
-            sig: sigOf('crater-ring-1'),
+            sig: sigOf('crater-ring-2'),
             x: KART.CX,
             z: KART.CZ,
             r: KART.EDGE,
@@ -114,12 +135,14 @@ class Race {
       of: d,
       m,
       K,
-      C: d.V,
       deep: K.deep,
       name: d.name,
       laps: d.laps,
       sig: d.sig,
       ver: Event.ver(d),
+      ride: d.ride,
+      riders: Rides.riders(d),
+      guests: new Map(),
       x: K.frame.x + ((R.x0 + R.x1) / 2) * s,
       z: K.frame.z + ((R.z0 + R.z1) / 2) * s,
       r: (Math.max(R.x1 - R.x0, R.z1 - R.z0) / 2) * s,
@@ -131,7 +154,7 @@ class Race {
     this.cs.set(id, c);
     if (this.cs.size > 200)
       for (const [k, e] of this.cs)
-        if (k !== 'karting' && e !== c && ![...this.heats.values()].some((h) => h.c === e)) {
+        if (k !== 'karting' && e !== c && ![...this.heats.values()].some((h) => h.c.guests === e.guests)) {
           this.cs.delete(k);
           break;
         }
@@ -170,6 +193,7 @@ class Race {
         name: d.name,
         by: p ? p.name : '',
         ride: d.ride,
+        also: Rides.riders(d).slice(1),
         own: d.look.length ? 1 : undefined,
         mine: me && m.p === me ? 1 : undefined,
         at: a.slice(0, 3).map(Math.round),
@@ -189,10 +213,15 @@ class Race {
         return e;
       });
   }
-  // the best times of one course, for the chat of its maker
-  best(sig) {
-    const T = this.laps.get(sig);
-    return T ? T.top : [];
+  // the best times of one course, for the chat of its maker: the vehicle of the race first, then those of its guests that have any. [[vehicle, times], ...]
+  best(id) {
+    const c = this.track(id);
+    return c
+      ? c.riders
+          .filter((r) => Object.hasOwn(Rides.RIDES, r))
+          .map((r) => [r, (this.laps.get(this.sign(c, r)) || { top: [] }).top])
+          .filter(([r, l]) => r === c.ride || l.length)
+      : [];
   }
   // for a link that leads to a race: where its start is, what it is called and who made it
   about(c, who = '') {
@@ -206,6 +235,7 @@ class Race {
       at: [f2(f.x + o.x * f.s), f2(o.y * f.s), f2(f.z + o.z * f.s)],
       name: c.name,
       by: p ? p.name : '',
+      rides: c.riders,
     };
   }
   // the size of one round, and where somebody is in the world
@@ -258,13 +288,14 @@ class Race {
     this.place(D);
     return h;
   }
-  // the virtual drivers are about as good as the people of this start. What a page only claims about its driver counts while that driver is alone
+  // the virtual drivers begin a step below the people of this start and get better with every lap (robots.js). What a page only claims about its driver counts while
+  // that driver is alone
   weigh(h) {
     const l = [...h.who.keys()]
       .map((id) => this.byId.get(id))
       .filter(Boolean)
       .map((d, i, a) => (d.claim && a.length > 1 ? (h.c.of ? EASY : LEVEL) : d.level));
-    if (l.length) h.level = +(l.reduce((a, b) => a + b, 0) / l.length).toFixed(3);
+    if (l.length) h.level = Robots.begin(l.reduce((a, b) => a + b, 0) / l.length);
   }
   // the car stands on the grid again
   place(D) {
@@ -299,16 +330,7 @@ class Race {
     else if (h.start > this.now()) this.weigh(h);
   }
   tell(h) {
-    return [
-      h.id,
-      h.start,
-      h.seed,
-      h.level,
-      h.c.laps,
-      this.robots(h),
-      h.c.id,
-      ...(h.c.of ? [h.c.ver, h.big ? 1 : 0] : []),
-    ];
+    return [h.id, h.start, h.seed, h.level, h.c.laps, this.robots(h), h.c.id, h.c.ver, h.big ? 1 : 0, h.c.ride];
   }
 
   // ---------- drivers ----------
@@ -318,7 +340,7 @@ class Race {
     let house = 0;
     if (ip) for (const E of this.drivers.values()) if (E.ip === ip) house++;
     if (this.drivers.size >= ALL || house >= SEATS) return { error: 'full' };
-    const c = this.course(typeof o.c === 'string' ? o.c : 'karting');
+    const c = this.course(typeof o.c === 'string' ? o.c : 'karting', o.r);
     if (!c) return { error: 'nothing' };
     if (!this.may(c, me ? me.id : '')) return { error: 'closed' };
     const who = me && !me.guest ? me.id : '',
@@ -373,7 +395,7 @@ class Race {
       top: this.table(c),
     };
   }
-  // how good somebody is, from the best lap: the virtual drivers of their heat are about as good
+  // how good somebody is, from the best lap: a little below that the virtual drivers of their next heat begin
   know(c, D, ms) {
     D.claim = false;
     D.level = +clamp(((c.K.lap || c.K.pace.lap) * 1000) / ms, 0.35, 1.02).toFixed(3);
@@ -401,6 +423,10 @@ class Race {
   }
   row(D) {
     return [...this.face(D), ...D.at, D.yaw, ...D.v, D.heat ? D.heat.id : 0];
+  }
+  // for the board of those who drive with it: metres since the line, laps, the last of them in ms (0: it does not count), the time of its race when it is over, coins
+  score(D) {
+    return [f2(D.r.g.top), D.times.length, D.times[D.times.length - 1] || 0, D.fin, D.took];
   }
   // for everybody who looks at the place or flies over it: the heats and the cars. null: there is nothing to see here
   shown(x, z, r, me) {
@@ -444,7 +470,7 @@ class Race {
       if (!D.heat) return { error: 'gone' };
     }
     // the maker has changed the race, or taken it away: who drives there stands at the new start, or gets out
-    const c = this.course(D.heat.c.id);
+    const c = this.course(D.heat.c.id, D.heat.c.ride);
     if (!c || (c !== D.heat.c && !this.may(c, D.pid))) {
       this.bye(D.key);
       return { error: 'gone' };
@@ -468,16 +494,25 @@ class Race {
   say(D, got, t) {
     const h = D.heat,
       r = { t, heat: this.tell(h), slot: D.slot, ack: D.i, sum: D.sum, got, far: f2(D.r.g.top), o: [] };
-    for (const E of this.drivers.values())
-      if (E !== D && E.heat && E.heat.c === h.c && t - E.seen < 3000 && !this.left(E, t) && !this.fly.apart(D, E)) {
-        r.o.push([...this.row(E), t - E.seen]);
+    // those of the own start first: they all belong on the board of this driver
+    const near = [...this.drivers.values()].sort((a, b) => (b.heat === h) - (a.heat === h));
+    for (const E of near)
+      if (
+        E !== D &&
+        E.heat &&
+        E.heat.c.id === h.c.id &&
+        t - E.seen < 3000 &&
+        !this.left(E, t) &&
+        !this.fly.apart(D, E)
+      ) {
+        r.o.push([...this.row(E), t - E.seen, ...this.score(E)]);
         if (r.o.length >= MOST) break;
       }
     if (this.fly.byId.size) {
       const l = this.fly.shown({ x: this.spot(D)[0], z: this.spot(D)[2], r: 200 }, D);
       if (l.length) r.fly = l;
     }
-    const hs = [...this.heats.values()].filter((e) => e !== h && e.c === h.c).map((e) => this.tell(e));
+    const hs = [...this.heats.values()].filter((e) => e !== h && e.c.id === h.c.id).map((e) => this.tell(e));
     if (hs.length) r.h = hs;
     if (D.done) r.done = D.done;
     if (D.full) r.full = 1;
@@ -535,7 +570,7 @@ class Race {
     for (const e of l) {
       if (!e[0]) {
         if (e[1] === 1) {
-          if (!D.i && e === l[0] && l[1] && l[1][1] > 50) D.r.c.boost = 0.8;
+          if (!D.i && e === l[0] && l[1] && l[1][1] > 50) D.r.c.boost = W.KICK;
         } else W.back(K, D.r);
         a = here();
         continue;
@@ -544,7 +579,7 @@ class Race {
       for (let j = 0; j < e[0]; j++) {
         const was = D.r.g.top;
         at += MS;
-        if (W.step(K, D.r, u, c.C, c.deep)) {
+        if (W.step(K, D.r, u, c.deep)) {
           a = here();
           continue;
         }
@@ -647,24 +682,26 @@ class Race {
   // who came when: [ms, name, number, 1 when all laps are believed] of people, [ms, slot] of virtual drivers. A time in the future belongs to somebody who is still on the way
   results(h, D) {
     const c = h.c,
-      R = c.K.main,
       o = [];
     for (const [id, e] of h.done)
       if (!this.fly.apart(D, { pid: e[4] })) o.push([e[0], id, e[1], e[2], e[3], ...(c.of ? [e[5], e[6]] : [])]);
     for (const s of this.robots(h)) {
-      const back = c.K.slots[s].back,
-        ms = Math.round(W.arrives(R, c.K.pace, h.level, h.seed, s, back, this.round(c) * c.laps) * 1000);
-      if (!c.limit) o.push([ms, -1 - s]);
-      else
+      const d = Robots.driver(c.K, h, s),
+        way = this.round(c) * c.laps,
+        ms = Math.round(d.arrives(way) * 1000);
+      if (!c.of) o.push([ms, -1 - s]);
+      else {
+        const end = c.limit ? Math.min(ms, c.limit) : ms;
         o.push([
-          Math.min(ms, c.limit),
+          end,
           -1 - s,
           0,
           0,
           0,
-          0,
-          f2(Math.min(this.round(c) * c.laps, W.robot(R, c.K.pace, h.level, h.seed, s, back, c.limit / 1000, {}).s)),
+          c.coins ? d.coins(end / 1000) : 0,
+          c.limit ? f2(Math.min(way, d.at(c.limit / 1000, {}).s)) : way,
         ]);
+      }
     }
     // first is who was fastest; in a race against the clock who came farthest; in one for coins who has the most of them
     return o.sort(

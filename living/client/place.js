@@ -73,7 +73,15 @@ const play = {
     const l = [...CH.values()]
       .flatMap((c) => (c.d ? c.d.moves : []))
       .filter((m) => m.track)
-      .map((m) => ({ m: m.id, name: m.track.name, line: m.track.line, gates: m.track.gates, sig: m.track.sig }));
+      .map((m) => ({
+        m: m.id,
+        name: m.track.name,
+        line: m.track.line,
+        gates: m.track.gates,
+        sig: m.track.sig,
+        race: m.track.race,
+        also: m.track.also,
+      }));
     if (Math.abs(target.x - KART.CX) < 90 && Math.abs(target.z - KART.CZ) < 90)
       l.push({ m: 'karting', ...KART.track() });
     return l;

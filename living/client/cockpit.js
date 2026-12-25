@@ -47,7 +47,7 @@ const stands = () => seat.ride.kind === 'ground' || seat.ride.kind === 'water';
 // is there room for the vehicle?
 const room = (p, r) => stands() || seat.place.solid.clear(p.x, p.y, p.z, r);
 
-// free driving: no coins, no laps
+// free driving wins no coins
 const pays = () => seat.ride.pays !== false;
 
 // ---------- the vehicle ----------
@@ -58,7 +58,6 @@ let own = null,
 function board() {
   seat.ride = Garage.make(seat.place);
   cfg.own = P.own();
-  if (!pays()) seat.lap = null;
   fit(seat.ride);
   const look = JSON.stringify(seat.ride.look);
   if (look === drawn) return;
@@ -132,7 +131,9 @@ function renewed(d) {
   else board();
 }
 
+// p: where to, a gate, a thing of a player, or like: what one wants to sit in there
 async function take(p) {
+  if (p && p.like) Garage.choose(p.like);
   const inIt = seat.like && seat.like.thing; // a thing of a player: chosen on the page, and still wanted after a look into the settings
   if (!p && inIt) p = { thing: inIt };
   if (loading === null || !G) {
@@ -239,8 +240,11 @@ function begin() {
   const g = from.gate,
     L = seat.place;
   if (from.thing) put(from);
-  else if (g) put(gateFront(L, g));
-  else if (!stands() && from.y - floor(L, from.x, from.z) > 6 && L.solid.clear(from.x + 2, from.y, from.z, 1))
+  else if (g) {
+    const p = gateFront(L, g);
+    // a gate may hang high up: what drives or swims starts on the ground before it
+    put(Garage.flat() ? { ...p, y: Math.min(p.y, floor(L, p.x, p.z)) } : p);
+  } else if (!stands() && from.y - floor(L, from.x, from.z) > 6 && L.solid.clear(from.x + 2, from.y, from.z, 1))
     put({ x: from.x + 2, y: from.y, z: from.z, turn: view(L, from.x + 2, from.y, from.z) });
   else put(free(L, from.x, from.z, from.turn ?? toGate(from.x, from.z), seat.ride.body));
   home = trail[0];
@@ -377,8 +381,7 @@ function fly(now, dt) {
   }
   if (crashAt && cfg.auto && now - crashAt > cfg.wait) back();
   if (!crashAt) end(ride.at, now);
-  if (!pays()) return;
-  if (ride.state !== 'broken') take1(now);
+  if (pays() && ride.state !== 'broken') take1(now);
   gates(prev, pos, now - dt * 1000, dt * 1000);
 }
 
