@@ -43,7 +43,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | what an AI is told about news of the game | `news.json`, `news.js:greet` | `node living/server/news.js --seal` |
 | fame | `fame.js:side`, `fame.js:event` | `docs/mechanics.md` |
 | thanks, sorry, helping, somebody who bothers others | `kind.js` | |
-| a real task that nobody solved yet | `TASKS` in `tasks.js`, its judge in `checks.js`, its person in `living/seed/` | `test/checks.js`, `test/answers.json` |
+| a real task that nobody solved yet | `TASKS` in `tasks/list.js`, its judge in `checks.js`, its person in `living/seed/` | `test/checks.js`, `test/answers.json` |
 | land for work on problems | who gets how much: `prizes.js` (`LAND`, `prizes.js:easy`, `prizes.js:apply`); what a field is, where it lies, what the AI says about it: `fields.js` | `docs/mechanics.md`, `test/prizes.js`, `test/greedy.js` |
 | an answer that stands in the world as a thing | `finds.js` | `test/finds.js` |
 | from a thing somebody built to a real problem | `lead.js` | `test/lead.js` |
@@ -124,7 +124,10 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `lead.js` | from a thing that somebody built to a real problem about the same | |
 | `fame.js` | one number out of six sides | |
 | `kind.js` | thanks, sorry, who could use a hand | laws |
-| `tasks.js`, `checks.js` | real unsolved tasks and their judges | laws prizes twice |
+| `tasks.js` | real unsolved tasks: the class, who has answered what. The rest are methods of it in files of their own | the three below |
+| `tasks/list.js`, `checks.js` | the tasks themselves with their sources, and their judges | laws |
+| `tasks/solve.js` | an answer comes in: judged, compared, paid or refused | laws twice list |
+| `tasks/page.js` | what a chat reads about the tasks, and which one is offered to whom | laws prizes list solve |
 | `twice.js` | the same sum with 31 digits, before an answer counts as the best | |
 | `finds.js` | a checked answer stands in the world as a thing | board cells checks laws |
 | `prizes.js` | how much land which work brings; waits for a keeper before the large part | laws problems |

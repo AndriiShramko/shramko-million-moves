@@ -325,6 +325,13 @@
   ],
   "words": [
     {
+      "at": "2026-12-25T02:15Z",
+      "why": "the link to the list of open problems points to its new file, living/server/tasks/list.js",
+      "parts": [
+        "mechanics"
+      ]
+    },
+    {
       "at": "2026-12-25T01:19Z",
       "why": "the fingerprint reads the words of an AI as data and not out of the text of the code; nothing in them has changed",
       "parts": [
@@ -444,7 +451,7 @@
   ],
   "seal": {
     "id": "2026-12-24-own-races",
-    "n": 38,
+    "n": 39,
     "prints": {
       "play": "085efc3067b0",
       "rules": "a1632c374f64",
@@ -452,7 +459,7 @@
       "addresses": "5f224338e65f",
       "hello": "cbb12ce3a7df",
       "library": "3f529564428a",
-      "mechanics": "a2320f1c3611"
+      "mechanics": "2d91f2db99eb"
     }
   }
 }

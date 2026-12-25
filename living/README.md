@@ -20,7 +20,7 @@ Claude on the web and the phone connects with one link on the same panel (MCP). 
 
 ## Add a real problem
 
-A problem fits if nobody has the final answer, a program can check an answer without trusting anybody, a wrong answer can not hurt a person, and there is a source for the best known result. It is one entry in [server/tasks.js](server/tasks.js) (who asks, what it is in truth, `check`, best known) and one villager in `seed/`. The game always says that the problem is real.
+A problem fits if nobody has the final answer, a program can check an answer without trusting anybody, a wrong answer can not hurt a person, and there is a source for the best known result. It is one entry in [server/tasks/list.js](server/tasks/list.js) (who asks, what it is in truth, `check`, best known) and one villager in `seed/`. The game always says that the problem is real.
 
 ## What happens to your words
 

@@ -81,6 +81,9 @@
       "story.js",
       "take.js",
       "tasks.js",
+      "tasks/list.js",
+      "tasks/page.js",
+      "tasks/solve.js",
       "tell.js",
       "words.js",
       "works.js",
@@ -129,7 +132,6 @@
     "server/desk.js": 951,
     "server/path.js": 1237,
     "server/server.js": 3950,
-    "server/tasks.js": 1205,
     "server/tell.js": 984,
     "server/test/after.js": 1843,
     "server/test/jobs.js": 1740,
@@ -184,7 +186,7 @@
     "server/server.js:load": 202,
     "server/server.js:look": 235,
     "server/server.js:route": 785,
-    "server/tasks.js:solve": 159,
+    "server/tasks/solve.js:solve": 159,
     "server/world.js:make": 352
   }
 }
