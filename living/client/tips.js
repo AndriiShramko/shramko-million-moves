@@ -25,14 +25,33 @@ const kn = (a) => (P ? P.keyName(P.key(a)) : ''),
 
 const finger = () => (set.by === 'touch' ? (cfg.swap ? 'TR' : 'T') : '');
 
+// a gamepad as it comes out of its box: which stick does what is true as long as nobody chose another stick mode
+const padHelp = () => (set.sticks === 2 ? S.flPadSticks + ' ' : '') + S.flPadButtons;
+
+// all a pilot with a radio can do from the keyboard, with the keys as they are set
+const pilotHelp = () =>
+  (R && R.plain ? padHelp() + ' ' : '') +
+  ['mode', 'camUp', 'camDown', 'home', 'start', 'throttle', 'view', 'hud', 'pause']
+    .map((a) => `${kn(a)}: ${S['fk_' + a]}`)
+    .join('. ') +
+  '.';
+
+// the throttle has to go down first. Who stands in the middle for so long has perhaps a stick that springs back, and nothing measured it
+let midAt = 0;
+function down(now) {
+  midAt = Math.abs(R.ch[2]) < 0.15 ? midAt || now : 0;
+  return midAt && now - midAt > 4000 ? S.say('flThrSprings', { key: kn('throttle') }) : S.flThr;
+}
+
 // a drone with a radio waits for its switch; the gate of the simulator says what is missing
-function waits() {
+function waits(now) {
   if (R.centred()) return seat.ride.mode === 'acro' ? S.flThr : S.flPush; // in acro half a throttle is half the power: it starts from below
-  const b = R.block;
+  const b = R.block,
+    low = down(now);
   if (b === 'center') return S.flCen;
-  if (b === 'throttle') return S.flThr;
+  if (b === 'throttle') return low;
   if (b === 'switch' && R.ch[4] > 0) return S.flSw;
-  if (R.ch[2] > -0.9) return S.flThr;
+  if (R.ch[2] > -0.9) return low;
   return R.armKey() ? S.flArmKey : S.flArm;
 }
 
@@ -90,13 +109,14 @@ function must(now, ride) {
   if (ride.charge < 0.12) return S.say('flLow', { key: set.by === 'touch' ? '↺' : kn('home') });
   if (set.by === 'radio') {
     if (!R.dev) return S.flNone;
+    if (!R.fits(ride.kind)) return S.whNoFit;
     if (R.silent) return R.isDji() ? S.rcLost : S.flStale;
   }
   const pad = offered(now);
   if (pad) return S.say(set.by === 'touch' ? 'flPadHereT' : 'flPadHere', { name: pad });
   if (seat.hold && seat.hand && Math.abs(seat.hand.forward) > 0.4) return S.flHold;
   if (ride.on === false && !crashAt) {
-    if (set.by === 'radio') return waits();
+    if (set.by === 'radio') return waits(now);
     if (now - startAt > 1500) return takeOff();
   }
   return '';
@@ -126,8 +146,10 @@ function dusk(now) {
 function wheels(kind) {
   const ship = kind === 'space';
   if (set.by === 'touch' && ship) return cfg.swap ? S.flTouchTipR : S.flTouchTip;
-  const o = { home: kn('home') };
+  const o = { home: kn('home') },
+    q = set.by === 'radio' && R && R.profile();
   for (const a of ['up', 'down', 'tl', 'tr']) o[a] = kn(a);
+  if (q && q.wheel && !ship) return S.say(R.plain ? 'flDrivePad' : 'flDriveW', o);
   return S.say((ship ? 'flShip' : 'flDrive') + (set.by === 'radio' ? 'R' : finger()), o);
 }
 
@@ -152,8 +174,8 @@ function tip(now) {
   if (seat.beside) return S.say(set.by === 'touch' ? 'flOverT' : 'flOver', { name: seat.beside.d.name });
   if (since > 14000) return '';
   if (!ride.sim) return wheels(ride.kind);
-  if (set.by === 'radio') return S.say('flRadioTip', { mode: kn('mode'), home: kn('home') });
+  if (set.by === 'radio') return R.plain ? padHelp() : S.say('flRadioTip', { mode: kn('mode'), home: kn('home') });
   return set.by === 'keys' ? keysHelp() : cfg.swap ? S.flTouchTipR : S.flTouchTip;
 }
 
-export { keysHelp, tip, wheels };
+export { keysHelp, pilotHelp, tip, wheels };

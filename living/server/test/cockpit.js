@@ -671,6 +671,7 @@ async function pure(test) {
       pos = [0, 0, 0],
       set = { by: 'keys' };
     let high = 1,
+      wheelless = false,
       radio = '';
     const { tip } = inside('tips.js', box, {
       MMBrake: Brake,
@@ -681,7 +682,7 @@ async function pure(test) {
       startAt: 0,
       height: () => high,
       P: { keyName: (k) => k, key: (k) => k },
-      R: { dev: {} },
+      R: { dev: {}, fits: (way) => way !== 'ground' || !wheelless, profile: nothing },
       locked: true,
       refused: false,
       missed: () => '',
@@ -743,6 +744,11 @@ async function pure(test) {
     assert.equal(tip(122100), 'anchor');
     seat.hold = false;
     assert.equal(tip(122200), '');
+    Object.assign(S, { whNoFit: 'whNoFit' });
+    set.by = 'radio';
+    wheelless = true;
+    assert.equal(tip(122300), 'whNoFit', 'a remote that can not do this says so');
+    set.by = 'keys';
 
     const list = {
         tracks: [
@@ -969,6 +975,8 @@ async function pure(test) {
       set,
       ui: { addEventListener() {} },
       $: nothing,
+      big: nothing,
+      S: {},
     });
     const car = { kind: 'ground' },
       ship = { kind: 'space' },
@@ -1053,6 +1061,7 @@ async function pure(test) {
         set,
         $: () => ({ hidden: true }),
         S: {},
+        ...inside('radio-wheel.js', box, { el: nothing, S: {} }),
       }),
       frame = (v) => ({ t: 5000, axes: [0, 0, 0, 0, v, 0, 0, 0], buttons: 0 }),
       own = G.assignRange({ v: 1, ranges: [] }, 'act.a', { kind: 'axis', index: 4 }, 1700, 2100),

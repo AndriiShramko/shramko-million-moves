@@ -123,6 +123,9 @@ const KEYS = {
     camDown: 'Minus',
     pause: 'KeyP',
     sound: 'KeyN',
+    start: 'KeyT',
+    hud: 'KeyH',
+    throttle: 'KeyJ',
   },
   FIXED = [
     'KeyF',

@@ -12,7 +12,7 @@ import { call, others } from './pilots.js';
 import { DRONES, app, btn, el, nameOf, pos, seat, set, time, touchy } from './seat.js';
 import { $ } from './state.js';
 import { MMSticksMenu } from './sticks-menu.js';
-import { keysHelp, wheels } from './tips.js';
+import { keysHelp, pilotHelp, wheels } from './tips.js';
 import { WORDS as S } from './words.js';
 
 let X = null;
@@ -47,6 +47,14 @@ const chips = (name, all, cur, f, note) => {
   return d;
 };
 
+// another vehicle. A remote that is being set up at this moment is asked for what this one needs
+function pick(like) {
+  Garage.choose(like);
+  renew();
+  if (R) R.change();
+  draw();
+}
+
 // how one steers what is chosen. The names of the keys come with the engine
 function help() {
   if (Garage.kind() !== 'drone') {
@@ -55,6 +63,7 @@ function help() {
     return '';
   }
   if (set.by === 'keys') return keysHelp();
+  if (set.by === 'radio') return P ? pilotHelp() : '';
   if (set.by !== 'touch') return '';
   return P && P.get('input.thumbs') ? S.flTouchHelpR : S.flTouchHelp;
 }
@@ -78,7 +87,7 @@ function how() {
     w.scrollIntoView({ block: 'start' });
     return;
   }
-  if (!(way && set.by === 'radio' && R && R.dev && R.dev.prof))
+  if (!(way && set.by === 'radio' && R && R.fits(Garage.way())))
     box.append(
       chips(
         S.flHow,
@@ -111,30 +120,36 @@ function how() {
         note.textContent = t;
       };
     if (d) {
-      box2.append(
-        el('p', 'fact', S.say('flDev', { name: R.title() })),
-        (() => {
-          const r = el('div', 'row');
-          r.append(
-            btn(S.flCheckIt, () => R.check()),
-            btn(S.flAgain, () => R.anew()),
-            btn(S.flOther, () => {
-              R.drop();
-              how();
-            }),
-          );
-          return r;
-        })(),
+      const r = el('div', 'row'),
+        fits = R.fits(Garage.way());
+      if (fits)
+        r.append(
+          btn(S.flCheckIt, () => R.check()),
+          btn(S.flAgain, () => R.anew()),
+        );
+      else
+        r.append(
+          btn(S.fl_car, () => pick('car'), 'hot'),
+          btn(S.fl_boat, () => pick('boat'), 'hot'),
+          btn(S.whSticks, () => R.check()),
+        );
+      r.append(
+        btn(S.flOther, () => {
+          R.drop();
+          how();
+        }),
       );
+      box2.append(el('p', 'fact', S.say('flDev', { name: R.title() })), ...(fits ? [] : [el('p', '', S.whFour)]), r);
     } else {
       const r = el('div', 'row');
       if (G.HidSource.supported()) r.append(btn(S.flHid, () => R.cable(say), 'big'));
       r.append(btn(S.flPad, () => R.gamepad(say), 'big'));
       if (G.usbApi()) r.append(btn(S.rcBtn, () => R.dji(say), 'big'));
+      if (['ground', 'water'].includes(Garage.way())) box2.append(el('p', '', S.whAny));
       box2.append(el('p', '', G.HidSource.supported() ? S.flHidHelp : S.flHidNo), r);
       if (G.usbApi()) box2.append(el('p', 'dim', S.rcHint));
     }
-    if (d && !way) box2.append(el('p', 'dim', S.ggMenu));
+    if (d && !way && Garage.way() === 'air') box2.append(el('p', 'dim', S.ggMenu));
     box2.append(note);
     box.append(box2);
     if (Garage.kind() === 'drone')
@@ -287,10 +302,7 @@ function draw() {
       ],
       thing ? '' : kind,
       (v) => {
-        if (!v) return;
-        Garage.choose(v);
-        renew();
-        draw();
+        if (v) pick(v);
       },
       air || thing ? '' : S['fl_' + kind + 'P'],
     ),
@@ -401,7 +413,9 @@ function tell() {
   if (!app.me || app.me.guest) box.append(el('p', 'dim fl-more', S.flGuestNote));
 }
 
-async function open() {
+// like: the vehicle for which it is opened, as in a race; nothing: the one that was chosen last
+async function open(like) {
+  if (like) Garage.choose(like);
   app.alone('hangar');
   draw();
   $('hangar').hidden = false;
@@ -497,4 +511,4 @@ const stickMenu = MMSticksMenu({
 setInterval(stickMenu.step, 45);
 start();
 
-export { all, draw, how, invited, lead, list, mateAt, open, status, X };
+export { all, draw, how, invited, lead, list, mateAt, open, pick, status, X };

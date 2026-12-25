@@ -141,10 +141,10 @@ async function take(p) {
     status(S.lost);
     return;
   }
-  if (set.by === 'radio' && !(R.dev && R.dev.prof) && !(await R.again())) {
+  if (set.by === 'radio' && !((await R.again()) && R.fits(Garage.way()))) {
     if (p && p.thing) open();
     how();
-    status(S.flNone);
+    status(R.dev ? '' : S.flNone);
     const h = $('fl-how');
     if (h) h.scrollIntoView({ block: 'center' });
     return;

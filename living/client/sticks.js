@@ -5,6 +5,7 @@ import { G, P, keep } from './engine.js';
 import { X, how } from './hangar.js';
 import { big, cfg } from './instruments.js';
 import { mode, switched } from './mode.js';
+import { asSticks, inputs, seen } from './radio-wheel.js';
 import { seat, set } from './seat.js';
 import { $ } from './state.js';
 import { WORDS as S } from './words.js';
@@ -46,7 +47,8 @@ const env = {
 // What the search for a radio, its wizard and its reading share
 export const rc = {
   dev: null,
-  wiz: null,
+  wiz: null, // the wizard of the simulator for four sticks
+  learn: null, // and the one for a wheel and a trigger (radio-wheel.js)
   at: -1e9,
   now0: null,
   raw: null,
@@ -56,9 +58,9 @@ export const rc = {
   shown: '',
 };
 
-// what a switch or a button of the radio does here beside the actions of the simulator: the two buttons of a thing that one drives, another mode,
-// the camera up and down
-const OWN = ['act.a', 'act.b', 'mode.next', 'tilt.up', 'tilt.down'],
+// what a switch or a button of the radio does here beside the actions of the simulator: the two buttons of a thing that one drives, the hand brake,
+// another mode, the camera up and down
+const OWN = ['act.a', 'act.b', 'slide', 'mode.next', 'tilt.up', 'tilt.down'],
   own = OWN.map(() => 0); // 0: not seen open yet, a switch that is on when one gets in does nothing; 1: open; 2: on
 
 const ACTIONS = { 'respawn.rewind': 'back', 'respawn.start': 'start', 'pause.toggle': 'pause', 'hud.toggle': 'hud' };
@@ -93,10 +95,17 @@ function act(name) {
   return heard1;
 }
 
-// the setup of this device as it is flown now: in the stick mode of the pilot, with his dead band and his kind of throttle
+// One set-up for each device, with two parts: axes, the four sticks that fly, and wheel, what steers, gives gas and brakes. What rolls or floats
+// takes either of them, what flies or dives needs the four sticks
+const setup = () => rc.dev && rc.dev.prof,
+  rolls = (way) => way === 'ground' || way === 'water',
+  covers = (p, way) => !!p && (!!p.axes || (!!p.wheel && rolls(way))),
+  fits = (way) => covers(setup(), way);
+
+// the four sticks of this device as they fly now: in the stick mode of the pilot, with his dead band and his kind of throttle
 function axes() {
-  const q = rc.dev && rc.dev.prof;
-  if (!q) return null;
+  const q = setup();
+  if (!q || !q.axes) return null;
   if (rc.now0 && rc.now0.p === q && rc.now0.s === set.sticks) return rc.now0.v;
   const v = Object.assign({}, G.profileInMode(q, set.sticks)),
     how = P.get('input.throttleStyle');
@@ -197,41 +206,43 @@ function heard(f) {
   const back = gone >= GONE;
   gone = 0;
   if (back && !rc.wiz) back0();
-  if (rc.wiz) {
-    rc.wiz.feed(f);
+  if (rc.learn || rc.wiz) {
+    if (rc.learn) rc.learn.feed(seen(rc.dev, f), rc.at);
+    else rc.wiz.feed(f);
     return;
   }
-  const p = axes();
-  if (!p) return;
+  const q = setup(),
+    p = axes();
+  if (!q) return;
   if (flips) {
     flips.f = f;
     flipped(flips.det.feed(f));
   }
-  G.mapFrame(p, f, ch);
-  if (!rc.flown) rest.update(ch[2], f.t, rc.dev.kind === 'gamepad');
-  ch[4] = G.profileArmLevel(p, f, latch) ? 1 : -1;
-  push(f.t, 0);
+  if (p) {
+    G.mapFrame(p, f, ch);
+    if (!rc.flown) rest.update(ch[2], f.t, rc.dev.kind === 'gamepad');
+    ch[4] = G.profileArmLevel(p, f, latch) ? 1 : -1;
+    push(f.t, 0);
+  }
   OWN.forEach((n, i) => {
-    const on = !!p.switches && !flips && G.fnOn(p.switches, n, f),
+    const on = !!q.switches && !flips && G.fnOn(q.switches, n, f),
       was = own[i];
     own[i] = on ? was && 2 : 1;
     if (own[i] === 2 && was === 1) act(n);
   });
   if (flips) watch.reset();
-  else for (const a of watch.update(p.switches, f)) if (ACTIONS[a]) act(ACTIONS[a]);
+  else for (const a of watch.update(q.switches, f)) if (ACTIONS[a]) act(ACTIONS[a]);
 }
 
 // the next switch that somebody flips: f(input, from, to in microseconds). A stick is never a switch, and a flip that is asked for here does not act
 function flip(f) {
   if (flips) clearInterval(flips.timer);
   flips = null;
-  const p = axes();
+  const p = setup();
   if (!f || !p) return;
-  const det = new G.ModeSwitchDetector();
-  det.exclude(
-    Object.values(p.axes).map((a) => a.index),
-    [],
-  );
+  const det = new G.ModeSwitchDetector(),
+    drives = inputs(p.wheel);
+  det.exclude([...Object.values(p.axes || {}).map((a) => a.index), ...drives.axes], drives.buttons);
   det.pairs(G.tablePairs(p.channels));
   flips = {
     det,
@@ -252,8 +263,19 @@ function flipped(e) {
   f(e.input, lo, hi);
 }
 
-const sticks4 = () => {
-  const p = axes();
+// the sticks for a vehicle of this kind (ground, water, air, space). On wheels and on water the wheel is roll and the trigger is pitch, forward is gas:
+// one rule for all remotes (sticks() in ribbon.js), and no vehicle asks what a remote looks like
+const sticks4 = (way) => {
+  const p = axes(),
+    w = (rolls(way) || !p) && setup() && setup().wheel;
+  if (w)
+    return {
+      ...asSticks(w, rc.raw && seen(rc.dev, rc.raw)),
+      arm: false,
+      live: performance.now() - rc.at < 400,
+      centred: true,
+      kind: rc.dev.kind,
+    };
   return {
     roll: p ? ch[0] : 0,
     pitch: p ? ch[1] : 0,
@@ -337,7 +359,9 @@ export {
   centre,
   centred,
   ch,
+  covers,
   env,
+  fits,
   flip,
   forDrone,
   gate,
@@ -346,7 +370,9 @@ export {
   pressed,
   reset,
   rest,
+  rolls,
   setProfile,
+  setup,
   step,
   sticks4,
   toggle,

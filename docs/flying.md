@@ -1,6 +1,6 @@
 # Flying: radios, drones and the way in for pilots
 
-A drone flies over the worlds that people built, in the browser, without an account and without an AI. The flight model, the reading of radios and the setup of a new radio are those of the open simulator [ShramkoGSFPV](https://gsfpv.flyreelstudio.eu), built into `living/client/gsfpv.js` by `living/tools/gsfpv/build.mjs`.
+A drone flies over the worlds that people built, in the browser, without an account and without an AI. The flight model, the reading of radios and the setup of a new radio are those of the open simulator [ShramkoGSFPV](https://gsfpv.flyreelstudio.eu), built into `living/client/gsfpv.js` by `living/tools/gsfpv/build.mjs`. What the simulator has and the game has not, and why: [simulator-and-game.md](simulator-and-game.md).
 
 ## Keys and fingers
 
@@ -26,6 +26,8 @@ The mark at the top left stands on the picture through the whole flight: `ACRO`,
 
 One file owns the mode (`living/client/mode.js`), everybody else asks it.
 
+The other keys of a pilot, all of them to be changed in the settings: T back to the start, R to a safe place, H hides the instruments (the mark of the mode stays), J says whether the throttle starts from zero or from the middle, P pause, V the view from behind, N sound. With a radio the line of the instruments also shows the throttle in percent and how long the motors have been running.
+
 ## Radios
 
 Connected once, a radio is known in this browser: the next time it flies at once. For a player of the world the settings, the measured radios and the own profiles stay with the player, so another browser or a cleared one has them too (`living/server/pilots.js`, `living/client/kept.js`). "Tried how" is meant word for word. Where it says *simulated*, a program played the radio, and nobody has flown the game with the real one yet. If you do, tell us how it went.
@@ -36,12 +38,26 @@ Connected once, a radio is known in this browser: the next time it flies at once
 | DJI FPV Remote Controller 2 and 3 | known by name, flies without a setup | the same | the simulator has a recording of a real RC 3; in the game not tried |
 | DJI RC 2 | over USB: sticks only, Space starts the motors | the same | the simulator has a recording of a real one; in the game simulated |
 | Any other radio, dongle or simulator adapter that is a USB joystick | the setup finds sticks and switches | the same | not tried |
-| Gamepads (Xbox, PlayStation and others) | the setup finds sticks and buttons | the same | simulated |
+| Gamepads (Xbox, PlayStation and others) | the setup finds sticks and buttons | fly and drive at once when the browser knows the gamepad; the setup is there for whoever wants other sticks | simulated |
+| Remotes of model cars and boats with two channels, steering wheels with pedals | nothing to drive | the setup asks for four movements: right, left, gas, brake. Then they drive everything on wheels and on water | simulated: a wheel and a trigger on one axis, pedals on two, gas and brake on buttons |
 | Keyboard and mouse, fingers on a phone | yes | yes | yes |
 
 - A radio over USB needs Chrome or Edge on a computer. Firefox and Safari see gamepads only.
 - A DJI RC 2 needs a driver on Windows and a permission on Linux. The game shows the same steps as the simulator, says what each step does and how to undo it, and starts nothing by itself.
 - The simulator can also read a radio through a small helper program on the computer. That program answers only the simulator's own address, so the game does not use it.
+
+### One remote for everything
+
+A setup has two parts, and one is enough (`living/client/sticks.js`):
+
+- **four sticks** fly a drone and drive a car, a boat or a ship too (which stick does what there: [cockpit.md](cockpit.md));
+- **a wheel and a trigger** drive everything that rolls or swims.
+
+The setup asks only what the chosen vehicle needs: four sticks for a drone, a wheel and a trigger for the rest when the remote is new. Whoever has one part and adds the other keeps both. The page finds out by itself which way the wheel turns, whether gas and brake lie on one axis, on two or on buttons, and which side is gas (`living/client/radio-wheel.js`).
+
+A remote with two channels can not fly a drone, because a drone needs four. The page says so in one sentence, in the setup and wherever a drone is chosen with such a remote, and offers a car and a boat beside it.
+
+A gamepad that the browser knows (its mapping is called "standard") needs nothing at all (`living/client/radio-pad.js`): sticks as in mode 2, A starts the motors, X changes the mode, Y brings the drone back, the cross moves the camera, Back goes to the start and Start is the pause. In a car the left stick steers, the right trigger is gas, the left one brakes, B is the hand brake.
 
 ## Drones
 

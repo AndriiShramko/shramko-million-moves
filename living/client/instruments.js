@@ -214,7 +214,17 @@ function snow(now) {
 }
 
 // how fast, for what leaves the ground how high over it, how full the battery, and what is heavier or lighter here than at home
-function numbers(ride) {
+// how long the motors have run on this trip: with it a pilot knows when to come home
+let ran = { trip: null, ms: 0, at: 0 };
+function clock(ride, now) {
+  if (ran.trip !== seat.me) ran = { trip: seat.me, ms: 0, at: now };
+  if (ride.on) ran.ms += Math.min(500, now - ran.at);
+  ran.at = now;
+  const s = Math.floor(ran.ms / 1000);
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+
+function numbers(ride, now) {
   const n = seat.place.nature,
     up = ride.kind === 'air' || ride.kind === 'space',
     l = [
@@ -223,6 +233,8 @@ function numbers(ride) {
         h: Math.max(0, Math.round(height() * (cfg.feet ? 3.28084 : 1))),
       }),
     ];
+  if (ride.sim && set.by === 'radio')
+    l.push(S.say('flGas', { n: Math.round((R.forDrone(ride)[2] + 1) * 50) }), clock(ride, now));
   if (ride.charge !== undefined) l.push(S.say('flBat', { n: Math.ceil(ride.charge * 100) }));
   if (n && n.gravity !== undefined) l.push(S.say('flGrav', { n: n.gravity }));
   return l.join(' · ');
@@ -270,7 +282,7 @@ function hud(now) {
   L.hidden = !seat.lap && !seat.last && !g;
   txt(L.firstChild, seat.lap ? time(now - seat.lap.t0) : seat.last ? time(seat.last.ms) : '');
   txt(L.lastChild, seat.lap ? S.say('flGate', { i: seat.lap.i, n: seat.lap.t.gates.length }) : g ? S.flToStart : '');
-  if (st === 'fly') txt($('fl-air'), numbers(seat.ride));
+  if (st === 'fly') txt($('fl-air'), numbers(seat.ride, now));
   speaks();
   const thing = (seat.beside = beside());
   txt($('fl-tip'), tip(now));

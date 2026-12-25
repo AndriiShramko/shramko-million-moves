@@ -1,10 +1,12 @@
 // Finding a radio or a gamepad: over the cable, as a joystick, or as a DJI controller with a screen (radio-dji.js). One that was set up here
-// before is found again without a question.
+// before is found again without a question, and one of which every part is known (radio-pad.js) needs none either.
 import { G, keep } from './engine.js';
+import * as Garage from './garage.js';
 import { MMRadioDji } from './radio-dji.js';
+import { padSetup, standard } from './radio-pad.js';
 import { finish, setup, w } from './radio-wizard.js';
 import { el, set } from './seat.js';
-import { back0, env, flip, heard, rc, reset, rest, watch } from './sticks.js';
+import { back0, covers, env, flip, heard, rc, reset, rest, rolls, watch } from './sticks.js';
 import { WORDS as S } from './words.js';
 
 function drop() {
@@ -35,7 +37,23 @@ function use(kind, src, name, prof) {
   env.changed();
 }
 
-const lookup = (key) => (set.profiles || {})[key] || null;
+const lookup = (key) => (set.profiles || {})[key] || null,
+  // a gamepad of the usual kind as it comes out of its box: nobody has set it up another way
+  plain = (src) => !lookup(src.key) && !!standard(src),
+  known = (src) => lookup(src.key) || (plain(src) ? padSetup(src.key, src.id) : null);
+
+// a gamepad of the usual kind that is on the cable: the browser shows it after its first button
+async function usual() {
+  const g = navigator.getGamepads && [...navigator.getGamepads()].find((p) => p && p.mapping === 'standard');
+  if (!g) return null;
+  const src = new G.GamepadSource();
+  src.index = g.index;
+  src.id = g.id;
+  src.start();
+  if ((await first(src, 1200)) && standard(src)) return { kind: 'gamepad', gamepad: src, profile: known(src) };
+  src.stop();
+  return null;
+}
 
 let looking = null;
 
@@ -48,7 +66,8 @@ const again = () =>
       const r =
         (await G.findSavedHid(lookup, set.last || null, 900)) ||
         (G.namesRc2(Object.keys(set.profiles || {})) && (await G.findSavedRc2(lookup))) ||
-        (await G.findSavedGamepad(lookup, 1200));
+        (await G.findSavedGamepad(lookup, 1200)) ||
+        (await usual());
       if (!r) {
         dji.resume();
         return false;
@@ -98,8 +117,7 @@ async function cable(note) {
     return;
   }
   if (!(await first(src, 6000))) note(w('hint.noData'));
-  const m = G.recogniseSource('hid', src);
-  setup('hid', src, m && m.device.mapping ? m.device.name : G.hidDisplayName(d), m);
+  opened('hid', src, G.hidDisplayName(d));
 }
 
 let pad = null;
@@ -112,22 +130,26 @@ async function gamepad(note) {
   await first(src);
   if (pad !== src) return;
   pad = null;
-  const m = G.recogniseSource('gamepad', src);
-  setup('gamepad', src, m && m.device.mapping ? m.device.name : src.id || 'gamepad', m);
+  opened('gamepad', src, src.id || 'gamepad');
 }
 
-// its sticks come: from here on it is a radio like any other. One that was set up here before flies without a question
-function djiOpened(src, shownAs) {
-  const m = G.recogniseSource('hid', src),
-    own = lookup(src.key),
-    name = m && m.device.mapping ? m.device.name : shownAs;
-  if (!own) {
-    setup('hid', src, name, m);
+// Its sticks come: from here on it is a radio like any other. Nothing is asked when what the chosen vehicle needs is known. Before the first
+// flight with a remote that only the simulator knows, its sticks are shown once
+function opened(kind, src, shownAs) {
+  const m = G.recogniseSource(kind, src),
+    name = m && m.device.mapping ? m.device.name : shownAs,
+    way = Garage.way(),
+    own = known(src),
+    sure = m && rolls(way) && !own ? G.knownProfile(m, src.key, name) : null,
+    q = covers(own, way) ? own : sure && G.profileToSave(sure, set.sticks, set.sticks);
+  if (!q) {
+    setup(kind, src, name, m);
     return;
   }
+  if (!plain(src)) set.profiles = Object.assign({}, set.profiles, { [src.key]: q });
   set.last = src.key;
   keep();
-  use('hid', src, own.deviceName || name, own);
+  use(kind, src, q.deviceName || name, q);
   if (rc.done) {
     const f = rc.done;
     rc.done = null;
@@ -148,7 +170,7 @@ const dji = MMRadioDji({
   box: () => rc.box,
   changed: () => env.changed(),
   close: () => finish(false),
-  opened: djiOpened,
+  opened: (src, shownAs) => opened('hid', src, shownAs),
   back: djiBack,
 });
 
@@ -157,4 +179,4 @@ const isDji = () => !!rc.dev && rc.dev.kind === 'hid' && dji.owns(rc.dev.src.dev
 // the name without the numbers that some browsers add to it
 const title = () => (rc.dev ? String(rc.dev.name || '').replace(/\s*\([^()]*Vendor:[^()]*\)/i, '') : '');
 
-export { again, cable, dji, drop, gamepad, isDji, lookup, title, use };
+export { again, cable, dji, drop, gamepad, isDji, known, plain, title, use };

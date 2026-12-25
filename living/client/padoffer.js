@@ -39,9 +39,9 @@ async function steer() {
   keep();
   pause();
   await load();
-  if (await R.again()) return resume();
+  if ((await R.again()) && R.fits(seat.ride.kind)) return resume();
   how();
-  R.gamepad(status);
+  if (!R.dev) R.gamepad(status);
 }
 
 export { offered, steer };
