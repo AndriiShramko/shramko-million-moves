@@ -29,7 +29,15 @@ function nature(place) {
 class Land {
   // way: what the vehicle needs, B: its body as roam.js shapes it
   constructor(way, B, place) {
-    Object.assign(this, nature(place), { way, B, place, S: place.solid, own: false, swum: null, tilt: { x: 0, y: 1, z: 0 } });
+    Object.assign(this, nature(place), {
+      way,
+      B,
+      place,
+      S: place.solid,
+      own: false,
+      swum: null,
+      tilt: { x: 0, y: 1, z: 0 },
+    });
   }
   // the height of the open water at a place, or null
   water(c) {

@@ -68,7 +68,8 @@ function make(o, place = {}) {
   const T = tune(o);
   if (!T) return null;
   const own = Rides.BODY[T.ride],
-    size = o && Array.isArray(o.size) && o.size.length === 3 && o.size.every((n) => n > 0 && n < 1e3) ? o.size : own.size,
+    size =
+      o && Array.isArray(o.size) && o.size.length === 3 && o.size.every((n) => n > 0 && n < 1e3) ? o.size : own.size,
     V = Rides.resize(T.V, size, own.size),
     [w, h, l] = size,
     B = shape(w / 2, l / 2, h),
@@ -202,7 +203,10 @@ function make(o, place = {}) {
       i = 1 - k,
       j = old.q0 * c.q0 + old.q1 * c.q1 + old.q2 * c.q2 + old.q3 * c.q3 < 0 ? -k : k,
       // a boat stands in its pond as it swims, and the pond lies on the hill
-      p = along({ q0: old.q0 * i + c.q0 * j, q1: old.q1 * i + c.q1 * j, q2: old.q2 * i + c.q2 * j, q3: old.q3 * i + c.q3 * j }, A.tilt),
+      p = along(
+        { q0: old.q0 * i + c.q0 * j, q1: old.q1 * i + c.q1 * j, q2: old.q2 * i + c.q2 * j, q3: old.q3 * i + c.q3 * j },
+        A.tilt,
+      ),
       q = [p.q0, p.q1, p.q2, p.q3],
       l = Math.hypot(...q) || 1;
     a.x = old.x * i + c.x * k;

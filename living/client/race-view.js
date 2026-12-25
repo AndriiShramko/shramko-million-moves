@@ -182,8 +182,7 @@ function spirit(now, dt) {
     x = mix(a[1], b[1], k) / 20,
     y = mix(a[2], b[2], k) / 20,
     z = mix(a[3], b[3], k) / 20;
-  if (Math.hypot(x - race.c.x, y - race.c.y, z - race.c.z) < 2.2 || Math.hypot(x - A.x, z - A.z) < 4)
-    return;
+  if (Math.hypot(x - race.c.x, y - race.c.y, z - race.c.z) < 2.2 || Math.hypot(x - A.x, z - A.z) < 4) return;
   race.ghost.visible = true;
   mark(shade1, ...world([x, y + 1.9, z]), Math.hypot(x - race.c.x, z - race.c.z) < 45 && Math.abs(y - race.c.y) < 5);
   pose(pl, race.ghost, x, y, z, a[4] / 100 + turnOf(b[4] / 100, a[4] / 100) * k, 0, 20, 0, 0, dt);

@@ -201,8 +201,7 @@ function others(now, dt) {
       e.g,
       race.on &&
         far < 12 &&
-        (far < 4.6 ||
-          (hyp(e.at[0] - race.c.x, e.at[2] - race.c.z) < 2.5 && Math.abs(e.at[1] - race.c.y) < 2)),
+        (far < 4.6 || (hyp(e.at[0] - race.c.x, e.at[2] - race.c.z) < 2.5 && Math.abs(e.at[1] - race.c.y) < 2)),
     );
     e.g.scale.setScalar(race.on ? 1.12 : app.fly.on ? 1.2 : 1.5);
     shown++;

@@ -327,7 +327,10 @@ function step(c, u, dt, V, A) {
       V,
       P,
       push * P.share[i],
-      u.slide && i > 1 ? 1e9 : (max(stop, i === (round > 0 ? 0 : 1) ? far * 2 : 0) * V.brake * V.mass * T[i].load) / load + (T[i].load ? 0 : stop * 50),
+      u.slide && i > 1
+        ? 1e9
+        : (max(stop, i === (round > 0 ? 0 : 1) ? far * 2 : 0) * V.brake * V.mass * T[i].load) / load +
+            (T[i].load ? 0 : stop * 50),
       dir,
     );
   const wind = 0.6 * A.air * V.drag * quick;

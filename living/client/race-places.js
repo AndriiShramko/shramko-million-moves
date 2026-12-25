@@ -1,5 +1,6 @@
 // The places where one can race: the Crater and the courses of players. pl is the place where this page drives, everything is counted in its own size.
 // The best lap of a place stays in this browser.
+import { waves } from './afloat.js';
 import { MMArena } from './arena.js';
 import * as crafts from './crafts.js';
 import * as KART from './karting.js';
@@ -12,6 +13,7 @@ let arena, crater;
 // the place where this page drives: its courses, its main road, how long one lap is
 let pl, K, R, L;
 let best;
+const sea = {};
 const enter = (z) => {
     if (z === pl) return;
     pl = z;
@@ -33,7 +35,9 @@ const enter = (z) => {
   places = () => [crater, ...stage.list.values()],
   world = (p, z = pl) => stage.out(z, p),
   craft = (z, color, no) => (z === crater ? arena.kart(color, no) : crafts.craft(z.d, color, no)),
-  pose = (z, ...a) => crafts.pose(...a),
+  // who swims goes up and down with the waves of the place
+  pose = (z, g, x, y, ...a) =>
+    crafts.pose(g, x, z.tide ? y + waves(x, a[0], z.tide.value, z.K.place.high, sea).y : y, ...a),
   ride = crafts.ride;
 const record = (z) => {
   try {
@@ -100,4 +104,22 @@ function readyPlaces() {
   best = record(crater);
 }
 
-export { arena, best, craft, crater, enter, find, K, keepBest, L, pl, places, pose, R, readyPlaces, record, ride, world };
+export {
+  arena,
+  best,
+  craft,
+  crater,
+  enter,
+  find,
+  K,
+  keepBest,
+  L,
+  pl,
+  places,
+  pose,
+  R,
+  readyPlaces,
+  record,
+  ride,
+  world,
+};

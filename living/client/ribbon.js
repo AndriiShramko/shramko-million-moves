@@ -364,7 +364,13 @@ const STEP = 1 / 120,
 const around = (K, V) => (K.around ||= {})[V.way] || (K.around[V.way] = new Track(K, V.way));
 // a vehicle on the road: on the ground, on the water or between the rings
 const put = (K, V, o, v = 0) =>
-  Object.assign(law(V).stand(V, { x: o.x, y: o.y, z: o.z, yaw: o.yaw, v }), { on: null, i: -1, s: 0, lat: 0, out: false });
+  Object.assign(law(V).stand(V, { x: o.x, y: o.y, z: o.z, yaw: o.yaw, v }), {
+    on: null,
+    i: -1,
+    s: 0,
+    lat: 0,
+    out: false,
+  });
 // r: { slot: the place on the grid, V: what somebody drives, c: how it stands and moves, g: how far it is }
 const stand = (K, slot, V = K.V) => {
   const q = K.slots[slot],
@@ -407,7 +413,13 @@ const press = (u, V) => [
   ],
   keys = (a) => ({ gas: a[0] / 100, brake: a[1] / 100, steer: a[2] / 100, slide: a[3], lift: (a[4] || 0) / 100 });
 // everything about such a vehicle as a row of numbers, and back
-const pack = (K, r) => [...[...law(r.V).PART, ...AT].map((k) => r.c[k]), K.ways.indexOf(r.c.on), r.g.far, r.g.top, r.g.way || 0],
+const pack = (K, r) => [
+    ...[...law(r.V).PART, ...AT].map((k) => r.c[k]),
+    K.ways.indexOf(r.c.on),
+    r.g.far,
+    r.g.top,
+    r.g.way || 0,
+  ],
   unpack = (K, slot, a, V = K.V) => {
     const keys = [...law(V).PART, ...AT],
       n = keys.length,

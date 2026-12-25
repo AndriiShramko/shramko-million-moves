@@ -44,10 +44,7 @@ function driver(K, V = K.V, o = {}) {
     let max = 99;
     for (let m = 0; m <= 70; m += 3) {
       on.at(c.s + m + v * 0.1, 0, B);
-      max = Math.min(
-        max,
-        Math.sqrt((T.grip * o.nerve) / Math.max(Math.abs(B.k), 1e-4) + 2 * T.brake * o.brake * m),
-      );
+      max = Math.min(max, Math.sqrt((T.grip * o.nerve) / Math.max(Math.abs(B.k), 1e-4) + 2 * T.brake * o.brake * m));
     }
     if (o.plank && (on === K.cut || (c.s > K.cut.from - 8 && c.s < K.cut.from + 40))) max = Math.min(max, 15);
     q.push([bow * Math.max((v * v) / T.grip, T.tight) * o.gain, max]);

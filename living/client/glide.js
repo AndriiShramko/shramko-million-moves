@@ -71,7 +71,8 @@ function step(c, u, dt, V, A) {
   if (c.boost > 0) c.boost = max(0, c.boost - dt);
   // ahead and back
   let a = u.hold ? 0 : u.gas * V.acc * more * (1 - f / V.top);
-  if (u.brake > 0 && !u.gas && !u.hold) a = f > 0.3 ? -V.brake * u.brake : -V.acc * 0.6 * u.brake * clamp((V.back + f) / V.back, 0, 1);
+  if (u.brake > 0 && !u.gas && !u.hold)
+    a = f > 0.3 ? -V.brake * u.brake : -V.acc * 0.6 * u.brake * clamp((V.back + f) / V.back, 0, 1);
   if (u.hold || (!u.gas && !u.brake)) a = clamp(-f * 0.6, -V.brake * 0.3, V.brake * 0.3);
   // sideways the jets hold it, as hard as they can; with the hand brake they let go
   const hold = V.grip * (u.slide ? 0.35 : 1),

@@ -59,7 +59,9 @@ function page(x, me, id, o = {}) {
     K = C.K,
     V = o.V || K.V,
     p = { go, r: null, got: [], done: [], falls: 0, fixes: 0, fin: 0 },
-    drive = o.drive || driver(K, V, { ...(V.law === 'hull' ? { gain: 0.4, far: 0.35, look: 2 } : { gain: 0.7, far: 0.5 }), ...o });
+    drive =
+      o.drive ||
+      driver(K, V, { ...(V.law === 'hull' ? { gain: 0.4, far: 0.35, look: 2 } : { gain: 0.7, far: 0.5 }), ...o });
   let sim = W.stand(K, go.slot, V),
     log = [],
     base = 0,

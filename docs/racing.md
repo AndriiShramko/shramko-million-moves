@@ -34,7 +34,7 @@ A robot is computed, never sent: every page and the judge get the same one out o
 
 - It begins `BELOW` under the people of its start, never under `LEAST`, so a beginner can pass all of them and win.
 - With every lap it closes most of what is missing to its limit (`LEARN`), and makes fewer mistakes: too wide in a bend, too late on the brake.
-- `LIMIT` is measured, not guessed: the best lap that the vehicle can do when its driver sees everything as late as a person does (a quarter of a second) and has hands as slow as a person. `test/robots.js` drives that lap again and compares.
+- `LIMIT` is measured, not guessed: the best lap that the vehicle can do when its driver sees everything as late as a person does (0.2 seconds) and has hands as slow as a person. `test/robots.js` drives that lap again and compares.
 - Races without laps grow the same way with the time, and in a race for coins a robot collects as many as it drives by.
 
 ## A race of a player

@@ -80,7 +80,11 @@ function trial(V, { ground = GROUNDS.asphalt, pull = 9.81, air = 1 } = {}) {
       n = 0;
     for (t = 0; t < T; t += DT) {
       const a = Math.atan2(c.vx, -c.vz);
-      Object.assign(u, { gas: Math.min(1, Math.max(0, (w - quick(c)) * 0.8 + 0.15)), brake: 0, steer: Math.min(1, t * 3) });
+      Object.assign(u, {
+        gas: Math.min(1, Math.max(0, (w - quick(c)) * 0.8 + 0.15)),
+        brake: 0,
+        steer: Math.min(1, t * 3),
+      });
       L.step(c, u, DT, V, A);
       if (t < T * 0.5) continue;
       const d = Math.atan2(c.vx, -c.vz) - a;

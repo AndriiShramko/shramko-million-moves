@@ -5,7 +5,7 @@ import { frames, next1 } from './arena-things.js';
 import * as Course from './course.js';
 import { craft, pose } from './crafts.js';
 import { bright, geo, heap, lit } from './mesh.js';
-import { app, scene } from './race-state.js';
+import { app, race, scene } from './race-state.js';
 import { ground, LH } from './stage-road.js';
 import { space } from './stage-space.js';
 import { water } from './stage-water.js';
@@ -206,6 +206,8 @@ function frame(now, seen, eye, flying, goal, keep) {
     if (z.hoops) z.hoops.visible = z.near && !!flying;
     if (!z.near) continue;
     for (const v of z.yard) v.visible = now > z.busy;
+    // the waves go by the clock of who swims there
+    if (z.tide) z.tide.value = z === keep && race.c ? race.c.t : (now / 1000) % 3600;
     const a = now / 620,
       e = [(eye.x - z.frame.x) / z.frame.s, eye.y / z.frame.s, (eye.z - z.frame.z) / z.frame.s];
     let n = 0;

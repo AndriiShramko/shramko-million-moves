@@ -17,8 +17,7 @@ const WATER = 1000,
 
 const PLANS = new WeakMap();
 // how much of a half section (from the keel to the side) is under water when its keel is d deep: h how high the V is, b half the beam
-const wet = (d, h, b, deck) =>
-  d <= 0 ? 0 : d < h ? (d * d * b) / (2 * h) : (h * b) / 2 + (min(d, deck) - h) * b;
+const wet = (d, h, b, deck) => (d <= 0 ? 0 : d < h ? (d * d * b) / (2 * h) : (h * b) / 2 + (min(d, deck) - h) * b);
 function plan(V) {
   let P = PLANS.get(V);
   if (P) return P;
@@ -151,7 +150,8 @@ function thrust(power, speed, disk) {
   return t;
 }
 function stern(c, u, dt, V, P, A, go) {
-  const aim = u.steer * V.lock * (V.help ? clamp(9 / max(go, 1), 0.3, 1) : 1);
+  // help: at speed the wheel turns the engine only a little, with the slide a bit more. All the way would roll the boat over
+  const aim = u.steer * V.lock * (V.help ? clamp((u.slide ? 11 : 9) / max(go, 1), 0.3, 1) : 1);
   c.turn += clamp(aim - c.turn, -2.5 * dt, 2.5 * dt);
   if (c.boost > 0) c.boost = max(0, c.boost - dt);
   R.spot(0, -P.deep - V.wheel, V.size[2] / 2 + 0.1, p);
@@ -264,20 +264,25 @@ function land(P, A) {
   }
 }
 
-// The waves of a place: how high they are in metres (from the middle to the top), the longest one in metres. Everybody sees the same ones at the same moment of the clock
-function waves(x, z, t, high, o, long = 9) {
+// The waves of a place, high: from the middle to the top, in metres. Everybody sees the same ones at the same moment of the clock
+// [share of the height, how close they follow each other along x and along z, how fast they come]: the law swims on these, and the picture is drawn with these (stage-water.js)
+const SEA = [
+  [0.6, 9, 0.4],
+  [0.28, 5.1, 1.7],
+  [0.12, 2.8, -0.9],
+].map(([a, long, turn]) => {
+  const k = (2 * PI) / long;
+  return [a, k * cos(turn), k * sin(turn), sqrt(9.81 * k)];
+});
+function waves(x, z, t, high, o) {
   o.y = o.v = 0;
   if (!high) return o;
-  for (let i = 0; i < 3; i++) {
-    const k = (2 * PI) / (long * [1, 0.57, 0.31][i]),
-      w = sqrt(9.81 * k),
-      a = high * [0.6, 0.28, 0.12][i],
-      d = [0.4, 1.7, -0.9][i],
-      f = k * (x * cos(d) + z * sin(d)) - w * t;
-    o.y += a * sin(f);
-    o.v -= a * w * cos(f);
+  for (const [a, kx, kz, w] of SEA) {
+    const f = kx * x + kz * z - w * t;
+    o.y += high * a * sin(f);
+    o.v -= high * a * w * cos(f);
   }
   return o;
 }
 
-export { PART, plan, stand, step, waves };
+export { PART, plan, SEA, stand, step, waves };

@@ -229,9 +229,17 @@ function resize(V, size, usual) {
     o = { ...V, size: [V.size[0] * w, V.size[1] * h, V.size[2] * l], mass: V.mass * m };
   if (V.power) o.power = V.power * m * Math.sqrt(k);
   if (V.law === 'wheels')
-    Object.assign(o, { base: V.base * l, track: V.track * w, high: V.high * up, clear: V.clear * up, travel: V.travel * up });
-  if (V.law === 'wheels') Object.assign(o, { spring: V.spring / Math.sqrt(up), spin: V.spin * m, drag: V.drag * w * h });
-  if (V.law === 'hull') Object.assign(o, { beam: V.beam * w, high: V.high * up, wheel: V.wheel * k, drag: V.drag * w * h });
+    Object.assign(o, {
+      base: V.base * l,
+      track: V.track * w,
+      high: V.high * up,
+      clear: V.clear * up,
+      travel: V.travel * up,
+    });
+  if (V.law === 'wheels')
+    Object.assign(o, { spring: V.spring / Math.sqrt(up), spin: V.spin * m, drag: V.drag * w * h });
+  if (V.law === 'hull')
+    Object.assign(o, { beam: V.beam * w, high: V.high * up, wheel: V.wheel * k, drag: V.drag * w * h });
   return o;
 }
 // size: wide, high and long in the open, when a player gives no look of their own. hum: how high its engine sounds
