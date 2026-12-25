@@ -176,6 +176,7 @@ A move is code from a stranger, so it runs only inside a cage on the server: Qui
 - [docs/rules.md](docs/rules.md): safety and honesty rules.
 - [docs/warnings.md](docs/warnings.md): what this is not, and the known risks.
 - [docs/decisions.md](docs/decisions.md): every decision with its reason, dated.
+- [docs/cockpit.md](docs/cockpit.md): how every vehicle is to be flown and driven in every place (a plan, not built yet).
 - [docs/what-others-tried.md](docs/what-others-tried.md): what similar projects did, and what we learn.
 
 ## Licence
