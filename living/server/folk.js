@@ -4,6 +4,7 @@
 'use strict';
 const { L, color, text } = require('./laws.js'),
   { Names } = require('./bin.js');
+const INSIDE = 100; // so many lines of what happened in an inner world are kept
 const COLORS = ['#e4572e', '#3f88c5', '#f3a712', '#7a5cc9', '#2a9d6f', '#d7408a', '#1fa8a8', '#b5651d'];
 
 class Folk {
@@ -18,7 +19,9 @@ class Folk {
     this.people = [0, 0]; // how many players and how many guests there are now
     this.stands = new Map(); // where a move stands: its number and the number of the place ('' is the common land)
     this.books = new Map(); // in which places somebody has anything: their number and the numbers of the places
-    this.log = [];
+    this.log = []; // what happened on the common land: the news that everybody may read
+    this.wrote = new Map(); // who writes letters now: since when, and how many (tired)
+    this.logs = new Map(); // what happened in the inner worlds, for each a list of its own by the number of the place
     // the last numbers given: to a player, a thing or a move, to the order of the moves, and to an event
     this.nid = 1;
     this.ord = 0;
@@ -72,6 +75,7 @@ class Folk {
     if (this.players.has(p.id)) this.count(p, -1);
     if (!p.guest) this.tones.set(p.color, (this.tones.get(p.color) || 1) - 1);
     this.players.delete(p.id);
+    this.logs.delete(p.id);
     this.names.delete(p.name.toLowerCase());
     this.twins.delete(p.name.toLowerCase().replace(/ \d+$/, ''));
   }
@@ -101,6 +105,14 @@ class Folk {
     const p = this.players.get(b);
     return !!(p && p.friends.includes(a));
   }
+  // twelve letters a minute from one person, with those of their things and wherever all of these stand; t is the time of the place
+  tired(id, t) {
+    const w = this.wrote.get(id);
+    if (w && t - w[0] <= 60) return ++w[1] > 12;
+    if (this.wrote.size > 5000) this.wrote.clear();
+    this.wrote.set(id, [t, 1]);
+    return false;
+  }
   inbox(p, type, o) {
     if (!p || p.guest || p.npc) return;
     this.marked.add(p.id);
@@ -114,14 +126,28 @@ class Folk {
   }
 
   // ---------- the list of what happened ----------
+  // the list of a place. Every place has its own one: nothing from an inner world stands among the news of the common land, and much of it in one place pushes
+  // nothing out of the list of another
+  list(place) {
+    if (!place) return this.log;
+    if (!this.logs.has(place)) this.logs.set(place, []);
+    return this.logs.get(place);
+  }
+  // every line of every place
+  *lines() {
+    yield* this.log;
+    for (const l of this.logs.values()) yield* l;
+  }
   // e: an event with its number and its time, as the place it happened in made it (World.news)
   tell(e) {
-    const r = Folk.fold(this.log, e);
+    const l = this.list(e.place),
+      r = Folk.fold(l, e);
     if (r) {
       if (this.reline) this.reline(r);
     } else {
-      this.log.push(e);
-      if (this.log.length > 3000) this.log.splice(0, 1000);
+      l.push(e);
+      const [most, off] = e.place ? [2 * INSIDE, INSIDE] : [3000, 1000];
+      if (l.length > most) l.splice(0, off);
     }
     if (this.heard) this.heard(e);
   }
@@ -156,7 +182,7 @@ class Folk {
   renamed(id, was, now) {
     const l = [];
     if (was !== now)
-      for (const e of this.log) {
+      for (const e of this.lines()) {
         const o = { who: e.who, by: e.by, owner: e.owner, to: e.to };
         if (e.p === id) {
           if (e.hero && e.by === e.who) e.by = now;
@@ -173,4 +199,4 @@ class Folk {
     return l;
   }
 }
-module.exports = { Folk, COLORS };
+module.exports = { Folk, COLORS, INSIDE };

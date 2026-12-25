@@ -6,7 +6,7 @@ const { L, clamp, d2, f1, looks } = require('./laws.js'),
   { Folk, COLORS } = require('./folk.js'),
   { Lands } = require('./lands.js'),
   { Cells, Field, base, lvOf, ci, xOf, zOf, plotXY, SIDE, W, H } = require('./cells.js'),
-  { Near } = require('./near.js'),
+  { Near, NOTHING } = require('./near.js'),
   { View } = require('./view.js'),
   { Fields } = require('./fields.js'),
   { Orders } = require('./world/orders.js'),
@@ -35,10 +35,11 @@ const CHEST = [
 ];
 
 class World {
-  // folk: the people of the whole game (folk.js). id: which place this is, '' is the common land
+  // folk: the people of the whole game (folk.js). id: which place this is, '' is the common land. spaces: all places of the game (spaces.js)
   constructor(opt = {}) {
     this.folk = opt.folk || new Folk(opt);
     this.id = opt.id || '';
+    this.spaces = opt.spaces || null;
     // plots, looks and numbers of things begin anew with every birth of a place: a page that knows another run draws everything anew
     this.run = this.folk.runId + (this.id ? `-${this.id}-${++births}` : '');
     this.players = this.folk.players;
@@ -173,6 +174,33 @@ class World {
   home(p) {
     const r = this.homeOf(p);
     return r ? [r.x, r.z] : this.start.slice();
+  }
+
+  // ---------- the door of an inner world, for things ----------
+  // may this player be here now? The door itself is in spaces.js
+  welcome(pid) {
+    return !this.id || !this.spaces || this.spaces.may(this.players.get(pid), this.id);
+  }
+  // Who acts in this step. A thing whose maker may not be here now stands still until they may come in again: it does not think, walk, work, speak or
+  // write, and its field is off. People and what they carry are not things that act
+  awakes(us) {
+    if (!this.id) return us;
+    const may = new Map();
+    return us.filter((u) => {
+      if (u.hero || u.T.item) return true;
+      if (!may.has(u.p)) may.set(u.p, this.welcome(u.p));
+      if (may.get(u.p)) return true;
+      u.act = {};
+      u.heard = NOTHING;
+      u.path = null;
+      u.sp = u.rise = 0;
+      return false;
+    });
+  }
+  // What happens here is written only to people who may be here now, so nobody hears from an inner world through the things in it. A letter that a
+  // person writes with their own hand is no such thing (tell, orders.js)
+  write(p, type, o) {
+    if (p && this.welcome(p.id)) this.folk.inbox(p, type, o);
   }
   // the own person of a player may look like anything, as big as a dragon: only the picture changes, the strength stays
   wear(p, a) {
@@ -340,7 +368,7 @@ class World {
     this.stir(m.reg, true);
     this.ev('lay', { id: u.id, x: s.x, z: s.z, k: s.b.kind });
     u.last = 'built';
-    if (!m.todo) this.folk.inbox(this.players.get(u.p), 'built', { what: m.name });
+    if (!m.todo) this.write(this.players.get(u.p), 'built', { what: m.name });
     return true;
   }
   // a building with strength stands on this cell; what is free takes no ground from anybody
@@ -373,7 +401,7 @@ class World {
     const me = this.players.get(u.p),
       he = by && this.players.get(by.p);
     if (me && he && me !== he) {
-      this.folk.inbox(me, 'out', { what: u.hero ? 'your person' : u.T.name, who: he.name, by: by.T.name });
+      this.write(me, 'out', { what: u.hero ? 'your person' : u.T.name, who: he.name, by: by.T.name });
       if (this.folk.kind) this.folk.kind.rough(he, me, u.land, 'out');
     }
     if (u.hero) u.queue = [];
@@ -394,7 +422,7 @@ class World {
     const m = this.moves.get(q.m),
       me = m && this.players.get(m.p);
     if (me && by && by.p !== me.id) {
-      this.folk.inbox(me, 'wall', { who: (this.players.get(by.p) || {}).name || '', by: by.T.name });
+      this.write(me, 'wall', { who: (this.players.get(by.p) || {}).name || '', by: by.T.name });
       if (this.folk.kind) this.folk.kind.rough(this.players.get(by.p), me, this.ownerAt(x, z), 'wall');
     }
   }
@@ -420,8 +448,9 @@ class World {
     for (const u of this.downs) if (this.t > u.out) this.mend(u);
     if (this.tick % 5 === 1) this.drowse();
     if (this.beings && this.tick % 5 === 3) this.beings.step();
-    const us = [];
-    for (const r of this.awake) for (const u of r.act) us.push(u);
+    const all = [];
+    for (const r of this.awake) for (const u of r.act) all.push(u);
+    const us = this.awakes(all);
     if (this.tick % 3 === 0) this.fields(us);
     if (this.tick % 5 === 0) {
       this.upkeep(us);
@@ -531,7 +560,7 @@ class World {
     }
     felt.clear();
     for (const u of us) if (u.hero) u.lift = this.wings(u) ? 1 : 0;
-    for (const r of this.awake) for (const u of r.src) if (!u.out) src.push(u);
+    for (const r of this.awake) for (const u of r.src) if (!u.out && this.welcome(u.p)) src.push(u);
     for (const u of src)
       if (u.T.field.calm)
         for (const e of this.near(u.x, u.z, u.T.field.r, u.lv))

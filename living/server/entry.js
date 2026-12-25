@@ -94,13 +94,16 @@ class Entry {
 
   // Builds an entry again. A living later version goes into the bin itself. by: the access that does it; undo {b, bt or bu}: a "take back" of the page
   // does it (story.js), then the thing goes back to its maker, and quietly; {host}: it is a thing of a guest in the world of that player (acts.js)
-  // It comes back to the place where it stood
+  // It comes back to the place where it stood, and only while its maker may be there: whoever takes something back, the door is asked here
   restore(p, got, by, undo) {
     const { row } = got,
-      W = this.spaces.open(row.w),
-      owner = this.world().players.get(row.p);
+      P = this.world().players,
+      owner = P.get(row.p);
     if (!owner) return { error: 'the player who made it is gone' };
-    if (!W) return { error: 'the player in whose world it stood is gone' };
+    if (row.w && !P.has(row.w)) return { error: 'the player in whose world it stood is gone' };
+    if (row.w && !this.spaces.may(owner, row.w))
+      return { error: 'the inner world it stood in is not open to the player who made it' };
+    const W = this.spaces.open(row.w);
     const live = this.living(owner).find((m) => m.p === owner.id && m.ord === row.ord);
     if (live && owner !== p && (live.rev || 1) > row.rev)
       return { error: 'the guest who built it has changed it since then' };
@@ -138,6 +141,7 @@ class Entry {
           cut: was.cut,
           tints: was.tints,
           built: true,
+          stood: true,
         });
         if (b.move) Object.assign(b.move, { rev: was.rev, by: was.by, use: was.use, find: was.find });
       }

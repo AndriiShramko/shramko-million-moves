@@ -1,9 +1,10 @@
 // The memory of the game on the disk: every few seconds what has changed goes to the end of one file (store.js), and at the start it comes back
 // from there. Whose row it is stands in its name: a move is m:12 on the common land and m:12:p7 in the inner world of p7, what the things of p3 remember
-// is q:p3 and q:p3:p7, the times of a track in the air are t:9f… and t:9f…:p7 (fly.js). So all rows of one place can be found, copied and read elsewhere without the others (test/inside.js does it)
+// is q:p3 and q:p3:p7, what happened is l:5 and l:5:p7, the times of a track in the air are t:9f… and t:9f…:p7 (fly.js). So all rows of one place can be found, copied and read elsewhere without the others (test/inside.js does it)
 'use strict';
 const path = require('path');
-const { Store } = require('./store.js'),
+const { INSIDE } = require('./folk.js'),
+  { Store } = require('./store.js'),
   { DATA } = require('./where.js');
 let spaces = null,
   W = null,
@@ -11,15 +12,15 @@ let spaces = null,
   db = null; // the places, the common land among them, the accesses, the file: from open() on
 const FILE = path.join(DATA, 'world.jsonl'),
   FORM = 3, // the form of the rows. The server reads this one and no other: a save of another form stops it, before anything in it is lost
-  LATELY = 400;
+  LATELY = 400; // so many lines of what happened are kept of the common land, and INSIDE (folk.js) of every inner world
 const mark = (p) => {
     if (p) W.folk.marked.add(p.id);
   },
   wrote = [];
 let headAt = 0,
-  logged = 0,
-  logN = 0,
+  logged = 0, // all events up to this number are written
   savedAt = 0;
+const lastLine = new Map([['', 0]]); // the number of the last line of every place ('' is the common land)
 // A player is kept in three kinds of rows. All their numbers (coins, counters, times) stand in a small one, `o:`, because some of them change with every
 // word, and with them when each of their accesses was here last. What they are and have stands in `p:`. Every letter in their box has a row of its own, `e:`.
 // A treasure that is on its way lies at home after a restart, a hidden one stays in the thing that keeps it
@@ -105,12 +106,23 @@ function moveRow(m) {
     '}'
   );
 }
-// what happened lies on the disk line by line, each under its number: a new name of a player goes into the old lines too
+// what happened lies on the disk line by line, each under its number: a new name of a player goes into the old lines too. A line of the common land is
+// l:12, one of the inner world of p7 is l:12:p7. Every place counts its own lines and writes over its own oldest one
 const lineOf = new WeakMap(),
+  kept = (place) => (place ? INSIDE : LATELY),
   putLine = (e, n) => {
     lineOf.set(e, n);
-    db.put('l:' + (n % LATELY), n, () => JSON.stringify(e));
+    db.put('l:' + (n % kept(e.place)) + (e.place ? ':' + e.place : ''), n, () =>
+      e.place && !W.players.has(e.place) ? null : JSON.stringify(e),
+    );
   };
+function lines(place, l) {
+  const fresh = [];
+  for (let i = l.length - 1; i >= 0 && l[i].n > logged && fresh.length < kept(place); i--) fresh.push(l[i]);
+  let n = lastLine.get(place) || 0;
+  for (const e of fresh.reverse()) putLine(e, ++n);
+  lastLine.set(place, n);
+}
 function gather() {
   for (const id of W.folk.marked) {
     const p = W.players.get(id);
@@ -121,14 +133,16 @@ function gather() {
     letters(p);
   }
   W.folk.marked.clear();
-  const l = W.folk.log,
-    fresh = [];
-  for (let i = l.length - 1; i >= 0 && l[i].n > logged && fresh.length < LATELY; i--) fresh.push(l[i]);
-  if (fresh.length) logged = l[l.length - 1].n;
-  for (const e of fresh.reverse()) putLine(e, ++logN);
+  if (W.folk.seq > logged) {
+    lines('', W.folk.log);
+    for (const [place, l] of W.folk.logs) lines(place, l);
+    logged = W.folk.seq;
+  }
   if (db.todo.size || Date.now() - headAt > 60000) {
     headAt = Date.now();
-    db.put('h', 0, () => JSON.stringify({ v: FORM, t: W.t, nid: W.folk.nid, ord: W.folk.ord, seq: W.folk.seq, logN }));
+    db.put('h', 0, () =>
+      JSON.stringify({ v: FORM, t: W.t, nid: W.folk.nid, ord: W.folk.ord, seq: W.folk.seq, logN: lastLine.get('') }),
+    );
   }
 }
 // what the things of the players remember (a score, a count of visitors) lives on over a new version of the server: a player whose things were at work is written every two minutes, as many at a time as fit into 25 ms, and all of them at the end
@@ -205,7 +219,7 @@ function open(places, access) {
   };
   W.folk.reline = (e) => {
     const n = lineOf.get(e);
-    if (n && logN - n < LATELY) putLine(e, n);
+    if (n && lastLine.get(e.place || '') - n < kept(e.place)) putLine(e, n);
   };
   return db;
 }
@@ -234,6 +248,7 @@ function back() {
       words: m.words,
       at: m.at,
       built: true,
+      stood: true,
       given: m.given || 100,
       cut: m.cut,
       tints: m.tints,
@@ -256,13 +271,14 @@ function back() {
     W.folk.nid = h.nid;
     W.folk.ord = h.ord;
     W.folk.seq = logged = h.seq;
-    logN = h.logN;
+    lastLine.set('', h.logN);
     for (const k of db.keys('l:')) {
-      const e = db.get(k);
-      if (e) {
-        lineOf.set(e, db.at.get(k).n);
-        W.folk.log.push(e);
-      }
+      const e = db.get(k),
+        { n } = db.at.get(k);
+      if (!e) continue;
+      lineOf.set(e, n);
+      W.folk.list(e.place).push(e);
+      if (e.place) lastLine.set(e.place, n);
     }
     for (const k of db.keys('i:')) {
       const v = db.get(k);
@@ -320,6 +336,8 @@ function forget(id) {
   for (const k of ['p:', 'o:']) db.del(k + id);
   for (const e of (boxes.get(id) || { l: [] }).l) db.del(`e:${id}:${letterNo.get(e)}`);
   boxes.delete(id);
+  for (const k of db.keys('l:')) if (k.split(':')[2] === id) db.del(k);
+  lastLine.delete(id);
   // what their things remember goes, wherever they stood, and what the things of others remember in their inner world
   for (const row of new Set([...memoAt.keys(), ...memoOf.keys()]))
     if (row.split(':').includes(id)) {

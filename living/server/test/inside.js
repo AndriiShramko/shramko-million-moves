@@ -13,6 +13,7 @@ const { Spaces } = require('../spaces.js'),
   { FAR } = require('../open.js'),
   { ci } = require('../cells.js'),
   { ready } = require('../cage.js'),
+  { place } = require('../library.js'),
   { Store } = require('../store.js'),
   { Browser } = require('./entry.js');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -260,12 +261,19 @@ async function server(test) {
   let dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-inside-'));
   const port = 28000 + Math.floor(Math.random() * 1500),
     base = 'http://localhost:' + port;
+  const books = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-books-'));
   let srv = null,
     log = '';
   fs.copyFileSync(path.join(__dirname, 'saved-world.jsonl'), path.join(dir, 'world.jsonl'));
   const start = async () => {
     srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
-      env: Object.assign({}, process.env, { PORT: String(port), DATA_DIR: dir, PUBLIC_URL: base, MEMO_SEC: '1' }),
+      env: Object.assign({}, process.env, {
+        PORT: String(port),
+        DATA_DIR: dir,
+        PUBLIC_URL: base,
+        MEMO_SEC: '1',
+        LIBRARY_DIR: books,
+      }),
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     for (const s of [srv.stdout, srv.stderr])
@@ -488,6 +496,56 @@ async function server(test) {
     assert(/Lighthouse/.test((await W(ANNA, 'look')).t));
     await done(ANNA, 'inside/out');
   });
+  await test('inside: whose friend is no friend any more brings nothing back into it, and what they built stands still', async () => {
+    const LAMP = BOX.replace(/Box/g, 'Lamp').replace('5, 5', '-5, 9'),
+      still = 'by "Boris", stands still, because "Boris" may not be here';
+    await done(ANNA, 'inside');
+    await done(ANNA, 'inside/let/friends');
+    await done(BORIS, 'inside/world10');
+    const lamp = /\b(m\d+)\b/.exec(await done(BORIS, 'make', LAMP))[1],
+      gone = /\b(m\d+)\b/.exec(await done(BORIS, 'make', LAMP.replace(/Lamp/g, 'Lantern')))[1];
+    await done(BORIS, 'remove/' + gone);
+    const n = +/(\d+)[.:)] [^\n]*Lantern/.exec((await W(BORIS, 'bin')).t)[1],
+      look = async () => (await W(ANNA, 'look')).t;
+    assert(/"Lamp" by "Boris"/.test(await look()) && !(await look()).includes(still));
+    await done(ANNA, 'inside/let/nobody');
+    assert((await look()).includes(still), await look());
+    assert.equal(
+      (await boris.go('back', { e: n })).j.error,
+      'gone',
+      'the page of the maker builds behind the closed door',
+    );
+    // the closed door names a person by the number of their world: whoever stands inside can write to that name
+    const to = 'world' + /world(\d+)/.exec((await W(BORIS, 'look')).t)[1];
+    assert.match((await W(ANNA, 'do', { tell: { to, text: 'Your lamp stands here' } })).t, /told "Boris"/);
+    const h = (await anna.ask('/api/world/health')).j.inner;
+    assert(h.open >= 1 && h.things >= 2 && h.cells >= 0 && h.ms > 0, JSON.stringify(h));
+    assert(!/Lantern/.test(await look()));
+    await done(ANNA, 'inside/let/friends');
+    assert.equal((await boris.go('back', { e: n })).j.name, 'Lantern');
+    assert(/Lantern/.test(await look()));
+    await done(ANNA, 'inside/let/nobody');
+    // whoever built it takes it away from anywhere, and the owner of the place too
+    await done(BORIS, 'remove/' + lamp);
+    await done(ANNA, 'remove/' + gone);
+    await done(ANNA, 'inside/out');
+  });
+  await test('inside: a thing out of the library tells its author only of the common land, never of an inner world', async () => {
+    const id = (await anna.me()).id,
+      m = /\b(m\d+)\b/.exec((await W(ANNA, 'look')).t)[1],
+      head = (await W(ANNA, `give/${m}?file=1`)).t.split('\n').slice(0, 2).join('\n'),
+      file = path.join(books, ...place(id, 'post').split('/').slice(1));
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, head + '\n' + BOX.replace(/Box/g, 'Post') + '\n');
+    await again();
+    const told = async () => /"Boris" put your/.test((await W(ANNA, 'look')).t);
+    await done(BORIS, 'inside');
+    await done(BORIS, `make?use=${id}/post`);
+    assert(!(await told()), 'the author hears what somebody does in their inner world');
+    await done(BORIS, 'inside/out');
+    await done(BORIS, `make?use=${id}/post`);
+    assert(await told(), 'nobody hears of it at all');
+  });
   await test('inside: a guest and a page of somebody else change nothing there', async () => {
     const g = new Browser(base);
     assert.equal((await g.ask('/api/world/inside', { in: 'p53' })).s, 403);
@@ -504,6 +562,7 @@ async function server(test) {
     await done(ANNA, 'inside');
     await done(ANNA, 'make', CLOCK);
     await done(ANNA, 'make', WALL);
+    assert.equal((await anna.ask('/api/world/health')).j.inner.cells, 128, 'the ground is not counted');
     // things and shapes get new numbers at every start, and a plot counts its changes anew: a thing is where it stands, its whole shape and what is written over it
     const stand = async () => {
       const hero = (await anna.me()).hero,
@@ -552,8 +611,16 @@ async function server(test) {
     const to = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-inside-')),
       a = new Store(path.join(dir, 'world.jsonl')).load(),
       b = new Store(path.join(to, 'world.jsonl')).load();
-    const own = [...a.at.keys()].filter((k) => /^[mqt]:/.test(k) && k.split(':')[2] === id);
+    const own = [...a.at.keys()].filter((k) => /^[lmqt]:/.test(k) && k.split(':')[2] === id);
     assert(own.filter((k) => k[0] === 'm').length === 3 && own.some((k) => k[0] === 'q'), own.join());
+    // what happened in there: a list of its own that goes on counting after every start, and no line of it among those of the common land
+    const line = (k) => a.get(k).what;
+    assert.deepEqual(
+      [...new Set(own.filter((k) => k[0] === 'l').map(line))].sort(),
+      ['Clock', 'Lamp', 'Lantern', 'Lighthouse', 'Race', 'Wall'],
+      'the lines of the inner world',
+    );
+    for (const k of a.keys('l:')) assert.equal(a.get(k).place, k.split(':')[2], k);
     for (const k of [...a.at.keys()].filter((e) => /^([hpoei]$|[poei]:)/.test(e)).concat(own))
       b.put(k, a.at.get(k).n, () => JSON.stringify(a.get(k)));
     await b.flush();
@@ -568,7 +635,7 @@ async function server(test) {
   });
   srv.kill();
   await sleep(300);
-  fs.rmSync(dir, { recursive: true, force: true });
+  for (const d of [dir, books]) fs.rmSync(d, { recursive: true, force: true });
   return log;
 }
 module.exports = { pure, server };

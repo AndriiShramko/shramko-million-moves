@@ -217,7 +217,7 @@ class Acts {
               e.at,
             ),
     };
-    for (const e of W.folk.log)
+    for (const e of W.folk.lines())
       if (e.p === p.id && !e.not && deed[e.type]) {
         const d = deed[e.type](e);
         if (d && bad(d)) {

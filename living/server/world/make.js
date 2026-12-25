@@ -6,7 +6,7 @@ const { L, f1, plan, text } = require('../laws.js'),
   { official, notOurs, A_PLAYER } = require('../bin.js'),
   { Cage } = require('../cage.js'),
   { rules } = require('../lands.js'),
-  { xOf, zOf, FAR } = require('../cells.js');
+  { W, base, blockOf, xOf, zOf, FAR } = require('../cells.js');
 // The stages of make(). J is the job: the player p, the text, what was asked (o) and what the stages before have found out. What a stage returns
 // is why the move can not be made, in words for the player; nothing in the world has changed then.
 // where: which move goes (old), in whose world (host, into) and on which field it stands (fd, home, r), and how much force is left for it
@@ -83,6 +83,33 @@ function weighed(world, J) {
   Object.assign(J, { soil, made, T, R });
   return '';
 }
+// what the ground of a move weighs in an inner world, laid or still to be laid by its workers
+function weight(builds) {
+  const l = new Map();
+  let n = 0;
+  for (const b of builds)
+    for (const [x, z] of b.cells) {
+      const k = blockOf(base(b.lv) + z * W + x);
+      l.set(k, (l.get(k) || 0) + 1);
+    }
+  for (const c of l.values()) n += Math.max(L.GROUND.piece, c);
+  return n;
+}
+// is there room for that ground. What stood here a moment ago, or before the server was started, stays (o.stood)
+function grounded(world, { o, old, ground }) {
+  const { world: ONE, all: ALL, piece } = L.GROUND,
+    gone = (old && old.ground) || 0,
+    here = world.laid() - gone;
+  if (!ground || o.stood || ground <= gone) return '';
+  const size = `This move needs ${ground} cells of floors, walls and water (of every piece of land of 32 by 32 steps that it touches at least ${piece} count)`,
+    why = 'It is the size of the machine, not a rule of the game.';
+  if (here + ground > ONE)
+    return `${size}, and this inner world has room for ${Math.max(0, ONE - here)} more: it carries ${ONE}, and ${here} are laid. ${why} Lay it smaller or in one piece, or first remove ground that is not needed any more.`;
+  const rest = ALL - world.spaces.laid() + gone;
+  if (ground > rest)
+    return `${size}, and all inner worlds together have room for ${Math.max(0, rest)} more now. ${why} All that stands stays. Lay it smaller, or build without big floors for now and try again another day; a wish (wish) tells the makers of the game that more is needed.`;
+  return '';
+}
 // carried: is there room for it in the memory of the server
 function carried(world, J) {
   const { p, made, old, T } = J;
@@ -106,7 +133,8 @@ function carried(world, J) {
   if (made.race && !(old && old.race) && [...bk.moves].filter((q) => q.race).length >= L.RACES)
     return `The server carries ${L.RACES} races of one player, and that many stand already. Change one of them with make?replace=…, or remove one that nobody rides any more.`;
   J.count = count;
-  return '';
+  J.ground = world.id ? weight(made.builds) : 0;
+  return grounded(world, J);
 }
 // the player hears when a table of best times begins anew
 function newTimes({ old, made }) {
@@ -227,6 +255,7 @@ function moveOf(world, J) {
     todo,
     notes: made.notes,
     units: count,
+    ground: J.ground,
     err: '',
     rev: old ? (old.rev || 1) + 1 : 1,
     cut: Array.isArray(o.cut) && o.cut.length ? o.cut.slice(0, 200) : undefined,
@@ -327,7 +356,7 @@ function tellAll(world, J, m) {
   if (R || (old && old.rules)) world.relaw(p.id);
   if (into && !o.quiet) {
     world.event(into, 'build', world.body(p), { what: m.name });
-    world.folk.inbox(host, 'guest_move', { who: p.name, what: m.name, m: id });
+    world.write(host, 'guest_move', { who: p.name, what: m.name, m: id });
   }
   world.vet(r);
   world.stir(r, true);
@@ -451,6 +480,12 @@ const Make = {
     if (!o.data && code && (T.some((t) => t.thinks) || (R && R.on))) this.afresh(p.id, m);
     remember(this, J, m);
     return { move: m, notes: made.notes, left: Math.round(p.force - this.used(p)), bad };
+  },
+  // the ground that is laid here, in cells as they are counted for the ceiling (L.GROUND)
+  laid() {
+    let n = 0;
+    for (const m of this.moves.values()) n += m.ground;
+    return n;
   },
   trial(p, m) {
     // every kind thinks once right away, so that its author hears about mistakes at once

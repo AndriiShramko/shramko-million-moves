@@ -181,7 +181,7 @@ const Minds = {
     if (e.froze) {
       p.froze = (p.froze || 0) + 1;
       this.cage(p.id).rest = p.froze > 1 ? Infinity : this.t + 60;
-      this.folk.inbox(p, 'slow', {
+      this.write(p, 'slow', {
         text:
           'Your things froze the world and were put to sleep' +
           (p.froze > 1 ? ' until you change the move' : ' for a minute') +
@@ -191,7 +191,7 @@ const Minds = {
     }
     c.hits++;
     if (c.hits % 5 === 1)
-      this.folk.inbox(p, 'slow', {
+      this.write(p, 'slow', {
         text: 'Your things were stopped: ' + text(e.message, 80) + '. Make think and rules shorter.',
       });
     const rest = this.t + Math.min(60, c.hits * 3),
@@ -324,7 +324,7 @@ const Minds = {
             s = text(a.error, 160);
           if (m && m.err !== s) {
             m.err = s;
-            this.folk.inbox(this.players.get(pid), 'error', { what: u.T.name, text: s, m: m.id });
+            this.write(this.players.get(pid), 'error', { what: u.T.name, text: s, m: m.id });
           }
           return;
         }

@@ -14,7 +14,8 @@ Still to come, in this order:
 1. sleep of a world in which something stands (today it stays in memory, its clock goes on), waking in slices, and a second thread for the cages, with the ceilings of section 1;
 2. the way in as a thing on the plot, made by its owner (D3); today it is a button, at home for the own world and on the land of somebody whose world is open to the visitor;
 3. nature and hills of a world of its own (section 7), style and code in git (D4 to D7);
-4. what happens inside comes into the news of the common land only with the name of the place; today it does not come there at all.
+4. what happens inside comes into the news of the common land only with the name of the place; today it does not come there at all;
+5. ground kept as rectangles and not cell by cell (D6): a sea is then one row of six numbers, and the ceilings of section 8 can go up.
 
 The decisions are in [decisions.md](decisions.md) (24.12.2026, D1 to D9). Here is what was measured on copies on 24.12.2026, and what follows from it. The laptop used is about as fast per step as our server, but **our server gives the world half of one processor**: of the 200 ms between two steps only 100 ms are ours. All ceilings below count from 100.
 
@@ -207,10 +208,34 @@ A space lends no lake and the server keeps none. What swims brings its own water
 
 Asked of the line of the races and answered on 25.12.2026: wheels need `solid`, with `ground` inside its `floor`, and `water`, nothing more. Their gravity is 21 at home and becomes `21 * gravity / 9.81` where a world has its own. Slopes are tried in the checks of the vehicle (`test/roam.js`, comes with it).
 
+## 8. Ground, and who is not welcome any more (25.12.2026)
+
+**What ground weighs.** Measured with `node --expose-gc`, after a collection, one inner world and nothing else in it:
+
+| What is laid | Cells | Pieces of 32 by 32 | Memory |
+|---|---|---|---|
+| four seas of 256 by 256, floor | 262,144 | 297 | 2.3 MB |
+| the same as water | 262,144 | 297 | 3.6 MB |
+| thin floors from edge to edge | 256,032 | 8,033 | 30.3 MB |
+| thin walls from edge to edge | 256,032 | 8,033 | 63.2 MB |
+
+So the pieces cost, not the cells: up to 8 KB for one that is begun. A ceiling of cells alone would let one player fill 63 MB with four moves. Therefore a piece counts as 128 cells at least, for every move that touches it.
+
+| Ceiling (`laws.js`, `GROUND`) | Cells | Memory of the worst that fits |
+|---|---|---|
+| one inner world | 270,000: four seas anywhere, and houses beside them | 17 MB |
+| all inner worlds together | 2,000,000 | 126 MB; as seas 27 MB |
+
+The server has 900 MB. What does not fit is refused before anything changes, in a sentence that says how much room there is and what to do (`world/make.js:grounded`). What workers will still lay counts from the beginning. What stands is never taken away: after a start of the server everything comes back, also when a ceiling was made smaller; out of the bin a move comes only while there is room. `/api/world/health` shows under `inner` how many inner worlds are open, their things, the cells and the time of their last step. Things have the limits of the common land in every place: 1,400 that block the way, each on a piece of its own, are 9 MB.
+
+**The door is closed for things too.** Who may be in an inner world is asked in one place, `spaces.may`. A thing whose maker may not be there stands still: it does not think, act, speak, write or give, and its field is off (`world.js:awakes`). It goes on when the maker may come in again. From inside, things write and give only to people who may be there now; a person may write to anybody. Nothing comes back out of the bin into a world that is closed to its maker (`entry.js:restore`).
+
+**Nothing inside counts outside.** Visits, rides, a thing of the library that is used there, news: an inner world has its own list of news, 100 lines, and none of it counts for fame. Twelve letters a minute are for the person, wherever their things stand. `test/door.js` and `test/inside.js` hold all of this.
+
 ## What this changes in the decisions
 
 - D1: "wakes in less than 2 seconds" stays, and a second rule comes: no waking world may hold up the common land for more than 10 ms at a time.
 - D3: another word than "door".
-- D6: 256 KB and 60 KB are right; the ceilings of section 1 are added.
+- D6: 256 KB and 60 KB are right; the ceilings of sections 1 and 8 are added, and ground becomes rectangles.
 - D7: the words a person said to their AI are not public; a new name every year instead of only a new history.
 - D9: a nature of its own has only an inner world, with the limits of section 7; every space keeps its own list of pilots; from 40 pilots on they write less often.

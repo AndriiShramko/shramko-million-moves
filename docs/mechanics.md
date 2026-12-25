@@ -64,7 +64,7 @@ Kindness is worth showing, and nobody is paid for it.
 | Say thanks to the same person again | It needs a new deed, and it counts for their fame once in 7 days | Two friends should not lift each other all day | `kind.js: was not thanked for yet` `fame.js: WEEK = 7 * DAY` | No |
 | Wait with it | A deed can be thanked for 30 days | You may have been away | `kind.js: KEEP = 30 * DAY` | No |
 | Say sorry | It arrives as a letter, once a day to the same person; where they closed their world to you, once | The way back stays open, but it is not a way to nag | `kind.js: if (S[e.id] && (now - S[e.id] < DAY` | No |
-| Write letters | 12 in 60 seconds at most | Nobody should drown in them | `world/orders.js: this.quota(u.p, 'tell', 12, 60)` | Yes: close your world to one player and no letter of theirs arrives |
+| Write letters | 12 in 60 seconds at most | Nobody should drown in them | `folk.js: return ++w[1] > 12` `folk.js: t - w[0] <= 60` | Yes: close your world to one player and no letter of theirs arrives |
 
 ## Fame
 
@@ -256,7 +256,7 @@ What is broken in the game, what somebody wishes for it, and open questions of t
 
 ## What no player feels
 
-Laws of one server or of the drawing, not of the play; they need no row: `L.W` `L.H` `L.SIDE` `L.PLOT` `L.YARD` `L.DT` `L.HERO` `L.LEVELS` `L.RISE` `L.MAX_THINGS` `L.KINDS` `L.COUNT` `L.BUILDS` `L.BOXES` `L.CODE`.
+Laws of one server or of the drawing, not of the play; they need no row: `L.W` `L.H` `L.SIDE` `L.PLOT` `L.YARD` `L.DT` `L.HERO` `L.LEVELS` `L.RISE` `L.MAX_THINGS` `L.GROUND` `L.KINDS` `L.COUNT` `L.BUILDS` `L.BOXES` `L.CODE`.
 
 ## What we are not sure about
 

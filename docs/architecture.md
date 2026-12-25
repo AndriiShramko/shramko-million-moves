@@ -393,7 +393,7 @@ All in `DATA_DIR` (on the server `data/world`). `save.js:save` runs every 5 seco
 | `e:<id>:<n>` | one letter in the box of a player | `save.js:letters` |
 | `m:<id>` | a move: its code and the data read from it; in an inner world `m:<id>:<whose world>` | `save.js:moveRow` |
 | `q:<id>` | what the things of a player remember; in an inner world `q:<id>:<whose world>` | `save.js:memos` |
-| `l:<n>` | the last 400 lines of the news | `save.js:gather` |
+| `l:<n>` | the last 400 lines of the news; of an inner world the last 100, `l:<n>:<whose world>` | `save.js:gather` |
 | `b:` `d:` `n:` | the bin, the diary, former names of a world | `bin.js` |
 | `r:<problem>:<n>` | one deed around a problem of somebody | `problems.js` |
 | `t:` `f:` `w:` | times of laps (in an inner world `t:<track>:<whose world>`), points of pilots, how many flights another program opened | `fly.js` |
@@ -402,7 +402,7 @@ All in `DATA_DIR` (on the server `data/world`). `save.js:save` runs every 5 seco
 | `i:` | invitations that wait for a chat | `access.js` through `server.js` |
 | `tasks` `words` `news` `problems` | answers to tasks, translations, news of the game, the counter of problems | `server.js`, `problems.js` |
 
-**The rows of one place** are the ones of `m:`, `q:` and `t:` whose name has that place at its end. Together with the people (`p:` `o:` `e:` `i:` `h`) they are all that another server needs to wake that inner world; `test/inside.js` puts one to sleep on one server and wakes it on another.
+**The rows of one place** are the ones of `m:`, `q:`, `t:` and `l:` whose name has that place at its end. Together with the people (`p:` `o:` `e:` `i:` `h`) they are all that another server needs to wake that inner world; `test/inside.js` puts one to sleep on one server and wakes it on another.
 
 A row that would be the same is not written again (`store.js:same`). The server reads one form of the save (`save.js:FORM`) and stops at every other one before it touches anything. Whoever changes the form of a row raises the number and turns the save over once, on a copy, with a script that proves that everybody and everything came along.
 
@@ -441,6 +441,7 @@ These are the places where a change in one file breaks another without a word:
 | `test/run.js` | runs everything, and holds most checks of the world and of HTTP |
 | `test/far.js` | places, sleep, fair turns, the store, an old save |
 | `test/spaces.js` | the common land and an inner world next to each other: the same people, nothing else in common |
+| `test/door.js` | whoever may not be in an inner world does nothing there through their things either: these stand still, write to nobody who may not be there, and what happens inside pushes nothing out of the news of the common land |
 | `test/inside.js` | the way into an inner world and out: nobody in one place sees, hears or reaches what is in another, by the page or by an AI, and all of it stands there after the server was killed |
 | `test/access.js` `test/entry.js` `test/story.js` `test/after.js` | who comes in, the way back, what stays after a stranger |
 | `test/problems.js` `test/stake.js` | problems of people, coins on them |

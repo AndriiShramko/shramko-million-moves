@@ -56,6 +56,9 @@ const L = {
     plain: 7,
   }, // so many fields at most without anything new: bought ones, gifts, easy ones and small problems together
   MAX_THINGS: 600000,
+  // the ground of inner worlds, in cells of floors, walls and water: what one of them carries and what all of them carry together. Memory goes by pieces of
+  // land and not by cells (8 KB at most for 32 by 32 steps of one level), so a piece that is begun counts as `piece` cells at least (docs/inner-worlds.md)
+  GROUND: { world: 270000, all: 2000000, piece: 128 },
   MAX_PER_PLAYER: 2000,
   MAX_ALIVE: 150,
   KINDS: 40,

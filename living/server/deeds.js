@@ -562,7 +562,8 @@ function make(p, key, code, o, by) {
     if (id) r.move.use = id;
     if (o.replace) p.fixes = (p.fixes || 0) + 1;
     way.like(p, r.move.rules ? 'dream' : 'build');
-    if (from) {
+    // in an inner world nobody sees it: whoever gave it to the library hears of it when it stands on the common land
+    if (from && !w.id) {
       const a = W.players.get(from.p);
       if (a && a !== p && a.claim && Library.mark(a.claim) === from.claim) {
         const u = bare(fame.facts(a).used)[from.id] || [];

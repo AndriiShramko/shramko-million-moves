@@ -168,6 +168,7 @@ const PAGES = {
       moves: W.moves.size,
       worlds: W.laws.size,
       awake: W.awake.size,
+      inner: spaces.health(),
       errors: pulse().errors,
       msPerTick: +(W.cost.step / Math.max(1, W.tick)).toFixed(3),
       msMax: Math.round(W.cost.max || 0),
@@ -327,7 +328,7 @@ const PAGES = {
       res,
       200,
       W.folk.log
-        .filter((e) => !e.old && !e.place)
+        .filter((e) => !e.old)
         .sort((a, b) => a.at - b.at)
         .slice(-80)
         .map((e) => {

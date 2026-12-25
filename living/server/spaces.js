@@ -20,7 +20,8 @@ class Spaces {
     this.folk = new Folk(opt);
     this.inner = new Map(); // the inner worlds that are awake, by their number; the first one has waited longest for its step
     this.births = [];
-    this.common = new World({ folk: this.folk });
+    this.ms = 0; // so long did the last step of all inner worlds together take
+    this.common = new World({ folk: this.folk, spaces: this });
   }
   // f gets every place: those that are there, and those that wake later before anything happens in them
   each(f) {
@@ -63,6 +64,12 @@ class Spaces {
     const w = this.inner.get(p.id);
     return w ? w.moves.size : 0;
   }
+  // the ground of all inner worlds together, in cells (L.GROUND)
+  laid() {
+    let n = 0;
+    for (const w of this.inner.values()) n += w.laid();
+    return n;
+  }
   // the place with this name, awake: the inner world of a player wakes when it slept. Nothing when nobody has this number
   open(id) {
     if (!id) return this.common;
@@ -70,7 +77,7 @@ class Spaces {
     if (w) return w;
     const p = this.folk.players.get(id);
     if (!p || p.guest || p.npc) return undefined;
-    const n = new World({ folk: this.folk, id }),
+    const n = new World({ folk: this.folk, id, spaces: this }),
       r = n.seat(p, MIDDLE);
     n.t = this.common.t;
     n.start = [r.x, r.z + 3];
@@ -146,7 +153,8 @@ class Spaces {
   // time everywhere: whoever had to wait goes on at the time of the common land
   step() {
     this.run(this.common);
-    const end = performance.now() + (this.opt.room === undefined ? ROOM : this.opt.room);
+    const begin = performance.now(),
+      end = begin + (this.opt.room === undefined ? ROOM : this.opt.room);
     let left = this.inner.size; // whoever had their step goes to the end of the list, and nobody is asked twice
     for (const [id, w] of this.inner) {
       if (!left-- || performance.now() >= end) break;
@@ -155,6 +163,17 @@ class Spaces {
       w.t = Math.max(w.t, this.common.t - L.DT);
       this.run(w);
     }
+    this.ms = performance.now() - begin;
+  }
+  // what the inner worlds cost the server now, for whoever looks after it
+  health() {
+    const l = [...this.inner.values()];
+    return {
+      open: l.length,
+      things: l.reduce((n, w) => n + w.units.size, 0),
+      cells: this.laid(),
+      ms: +this.ms.toFixed(2),
+    };
   }
   run(w) {
     try {

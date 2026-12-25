@@ -241,7 +241,7 @@ const Lands = {
       if (host && host !== p.id) hosts.add(host);
     }
     for (const id of hosts)
-      this.folk.inbox(this.players.get(id), 'painted', { who: p.name, n, color: c || 'back to the own colours' });
+      this.write(this.players.get(id), 'painted', { who: p.name, n, color: c || 'back to the own colours' });
     return { n, no, color: c };
   },
   // a world may keep its own time of day: always night or always day for everything inside it
@@ -433,7 +433,7 @@ const Lands = {
             const s = text(a.error, 160);
             if (m.err !== s) {
               m.err = s;
-              this.folk.inbox(p, 'error', { what: 'rules.on', text: s, m: m.id });
+              this.write(p, 'error', { what: 'rules.on', text: s, m: m.id });
             }
             return;
           }
@@ -454,7 +454,7 @@ const Lands = {
         this.ev('voice', { id: u.id, p: p.id, text: s, x: f1(u.x), z: f1(u.z) });
         if (u.hero && v) {
           if (u.report) u.report.push({ voice: s, who: p.name });
-          if (v !== p) this.folk.inbox(v, 'voice', { who: p.name, text: s });
+          if (v !== p) this.write(v, 'voice', { who: p.name, text: s });
         }
       }
     }
@@ -497,7 +497,7 @@ const Lands = {
         u.last = 'moved by the world of ' + JSON.stringify(p.name);
       } else if (at && !m.putTold) {
         m.putTold = 1;
-        this.folk.inbox(p, 'error', {
+        this.write(p, 'error', {
           what: 'rules.on',
           m: m.id,
           text: `put could not move a visitor to ${Math.round(at[0] - h[0] - 0.5)},${Math.round(at[1] - h[1] - 0.5)} level ${at[2]}: ${at[2] && !this.realAt(ci(at[0], at[1], at[2])) ? 'there is no floor at that spot on that level, lay one with build floor' : 'a wall, water or a building with strength stands there'}. The visitor stayed where they were`,

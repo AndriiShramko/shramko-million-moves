@@ -179,7 +179,8 @@ function within(p, o = {}) {
     out.push('', 'YOUR MOVES HERE:');
     moveLines(p, l, out, w);
   }
-  const theirs = all.filter((m) => m.p !== p.id);
+  const theirs = all.filter((m) => m.p !== p.id),
+    by = (m) => q((W.players.get(m.p) || {}).name);
   if (theirs.length)
     out.push(
       '',
@@ -187,7 +188,8 @@ function within(p, o = {}) {
         theirs
           .slice(-20)
           .map(
-            (m) => `${m.id} ${q(m.name)} by ${q((W.players.get(m.p) || {}).name)}${m.say ? ', says ' + q(m.say) : ''}`,
+            (m) =>
+              `${m.id} ${q(m.name)} by ${by(m)}${m.say ? ', says ' + q(m.say) : ''}${w.welcome(m.p) ? '' : `, stands still, because ${by(m)} may not be here`}`,
           )
           .join('; '),
     );

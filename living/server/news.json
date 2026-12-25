@@ -403,6 +403,13 @@
   ],
   "words": [
     {
+      "at": "2026-12-25T14:17Z",
+      "why": "the ceilings of ground were added to the rules of inner worlds before these went out",
+      "parts": [
+        "rules"
+      ]
+    },
+    {
       "at": "2026-12-25T12:31Z",
       "why": "part 1 of the rules says four things in fewer words, so that a chat can read it at once",
       "parts": [
@@ -580,10 +587,10 @@
   ],
   "seal": {
     "id": "2026-12-25-inner-worlds",
-    "n": 51,
+    "n": 52,
     "prints": {
       "play": "9c59b4a260ff",
-      "rules": "b19b40724cb8",
+      "rules": "2fb576813619",
       "tools": "4729e1959c6c",
       "addresses": "db152e707716",
       "hello": "cbb12ce3a7df",

@@ -112,7 +112,9 @@ const Orders = {
       }
     }
   },
+  // by: the name of the thing that pays, or the rules; '' is a person who pays with their own hand. Things and rules give only to people who may be here
   pay(o, to, n, by) {
+    if (by && !this.welcome(to.id)) return;
     o.coins -= n;
     to.coins += n;
     this.folk.marked.add(o.id);
@@ -124,6 +126,7 @@ const Orders = {
     if (by !== 'the rules of this world') this.event(to.id, 'pay', this.body(o), { coins: n });
   },
   who(q) {
+    const land = this.spaces ? this.spaces.common : this; // the numbers of worlds and the places on the map belong to the common land
     if (q && typeof q === 'object' && q.id) q = Number(q.id);
     if (typeof q === 'number') {
       const u = this.units.get(q);
@@ -138,8 +141,8 @@ const Orders = {
     // the number of a world works wherever its name does (world12, w12, #12), and so does its middle (112,16): names in letters that a shell can not send stay reachable
     const n = /^(?:world|w|#)[ _-]?(\d{1,7})$/.exec(s),
       c = !n && /^(\d{1,5})\s*[,; ]\s*(\d{1,5})$/.exec(s);
-    if (n) return P.get(this.whose(n[1] - 1)) || null;
-    if (c) return P.get(this.ownerAt(+c[1], +c[2])) || null;
+    if (n) return P.get(land.whose(n[1] - 1)) || null;
+    if (c) return P.get(land.ownerAt(+c[1], +c[2])) || null;
     // letters of UTF-8 that were read one byte at a time on the way
     if (/[\u0080-\u00ff]/.test(s) && !/[\u0100-\uffff]/.test(s)) {
       const t = Buffer.from(String(q), 'latin1').toString('utf8').toLowerCase().trim();
@@ -163,7 +166,7 @@ const Orders = {
   tell(u, to, s) {
     s = text(s, 160);
     if (!s || this.t - u.tellAt < 6) return 'wait 6 seconds between messages';
-    if (!this.quota(u.p, 'tell', 12, 60)) return 'wait: 12 letters a minute from one player';
+    if (this.folk.tired(u.p, this.t)) return 'wait: 12 letters a minute from one player';
     const me = this.players.get(u.p),
       low = typeof to === 'string' ? to.toLowerCase() : '',
       named = (q) => !q.hero && !q.T.item && q.T.name.toLowerCase() === low,
@@ -174,12 +177,14 @@ const Orders = {
       if (e.heard.length < 12)
         e.heard = e.heard.concat({ t: this.t + 10, id: u.id, from: u.T.name, by: me.name, text: s });
       const o = this.players.get(e.p);
-      if (o && o !== me && !this.closed(o.id, me.id))
+      if (o && o !== me && !this.closed(o.id, me.id) && (u.hero || this.welcome(o.id)))
         this.folk.inbox(o, 'told', { who: me.name, thing: e.T.name, text: s });
       return 'told ' + e.T.name;
     }
     const p = e ? this.players.get(e.p) : this.who(to);
     if (p && p !== me && this.closed(p.id, me.id)) return p.name + ' takes no letters from your person';
+    if (p && !u.hero && !this.welcome(p.id))
+      return p.name + ' may not be in this world, so its things do not write to them';
     if (p && p !== me) {
       u.tellAt = this.t;
       this.folk.inbox(p, 'letter', { who: me.name, from: u.T.name, text: s });
@@ -226,8 +231,7 @@ const Orders = {
     u.carry = i.id;
     this.ev('take', { id: u.id });
     const o = this.players.get(i.p);
-    if (o && o.id !== u.p)
-      this.folk.inbox(o, 'taken', { who: this.players.get(u.p).name, by: u.T.name, what: i.T.name });
+    if (o && o.id !== u.p) this.write(o, 'taken', { who: this.players.get(u.p).name, by: u.T.name, what: i.T.name });
     return true;
   },
   // a person may sit on a thing and go where it goes: a train, a dragon, a wheel, a friend
@@ -478,7 +482,7 @@ const Orders = {
         u.ride = e.id;
         this.riding.add(u);
         u.path = null;
-        if (this.folk.kind && e.p !== u.p) this.folk.kind.rode(u, e);
+        if (!this.id && this.folk.kind && e.p !== u.p) this.folk.kind.rode(u, e);
         return done('riding ' + JSON.stringify(e.T.name) + ': {"off":true} or any go gets off');
       }
       return stuck || (e.lv !== u.lv && !this.realAt(ci(e.x, e.z, e.lv))) ? null : at;
