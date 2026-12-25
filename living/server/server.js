@@ -29,7 +29,13 @@ const { ready } = require('./cage.js'),
   wordRows = require('./doors/words.js');
 // the files that get the living parts of the game handed in
 const PARTS = [
-  ...[require('./look.js'), require('./deeds.js'), require('./solving.js'), require('./giving.js')],
+  ...[
+    require('./look.js'),
+    require('./deeds.js'),
+    require('./inside.js'),
+    require('./solving.js'),
+    require('./giving.js'),
+  ],
   ...[require('./doors/hello.js'), answer, require('./doors/mcp.js'), require('./doors/pages.js'), http],
 ];
 const VOICE = {
@@ -77,11 +83,11 @@ function load() {
   W = spaces.common;
   W.folk.owner = owner;
   W.folk.newer = (p, a, b) => game.desk.P.moved(p, a, b);
-  db = disk.open(W, A);
+  db = disk.open(spaces, A);
   W.house = (a, b) => game.desk.P.home(a, b);
   W.luck = (p, who, coins, home) => entry.story.acts.luck(p, who, coins, home);
   bin = new Bin({ db }).load();
-  names.meet({ W, bin, mark, first: (p, what) => game.fame.first(p, what) });
+  names.meet({ W, spaces, bin, mark, first: (p, what) => game.fame.first(p, what) });
   {
     let a = null;
     try {
@@ -95,6 +101,7 @@ function load() {
   entry = new Entry({
     A,
     bin,
+    spaces,
     world: () => W,
     base: PUBLIC,
     limit,
@@ -123,12 +130,17 @@ const away = (p) => {
   const idle = Date.now() - p.seen;
   return p.guest
     ? idle > 45000
-    : !p.npc && idle > 1728e5 && !W.book(p.id).moves.size && !disk.waits(p.id) && !game.desk.P.took(p.id);
+    : !p.npc &&
+        idle > 1728e5 &&
+        !spaces.living(p).some((m) => m.p === p.id) &&
+        !disk.waits(p.id) &&
+        !game.desk.P.took(p.id);
 };
 let swept = 0;
 function sweep() {
   redraw();
   A.sweep();
+  spaces.tidy();
   if (game.prizes) game.prizes.sweep();
   const now = Date.now();
   if (now - swept > 60000) {
@@ -154,7 +166,7 @@ function admin() {
     const f = path.join(DATA, 'admin.json');
     if (fs.existsSync(f)) {
       const a = JSON.parse(fs.readFileSync(f, 'utf8'));
-      for (const id of a.removeMoves || []) if (W.moves.has(id)) W.remove(id, true);
+      for (const id of a.removeMoves || []) if (spaces.with(id)) spaces.with(id).remove(id, true);
       for (const id of a.removePlayers || []) if (W.players.has(id)) out(id);
       for (const [id, login] of Object.entries(a.github || {})) {
         const p = W.players.get(id);
@@ -191,7 +203,7 @@ async function main() {
   await ready();
   load();
   // the other files know the world and the parts of the game only through what is handed to them here
-  const G = { W, A, db, bin, entry, words, tasks, mark, keepTasks, keepWords };
+  const G = { W, spaces, A, db, bin, entry, words, tasks, mark, keepTasks, keepWords };
   G.pulse = () => ({ errors, savedAt: disk.savedAt() });
   begin(G);
   admin();

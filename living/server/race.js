@@ -320,6 +320,7 @@ class Race {
     if (this.drivers.size >= ALL || house >= SEATS) return { error: 'full' };
     const c = this.course(typeof o.c === 'string' ? o.c : 'karting');
     if (!c) return { error: 'nothing' };
+    if (!this.fly.stays(me ? me.id : '', '')) return { error: 'place' }; // the races of cars are on the common land
     if (!this.may(c, me ? me.id : '')) return { error: 'closed' };
     const who = me && !me.guest ? me.id : '',
       t = this.now();
@@ -437,6 +438,10 @@ class Race {
     const D = this.drivers.get(b.k),
       t = this.now();
     if (!D) return { error: 'gone' };
+    if (!this.fly.stays(D.pid, '')) {
+      this.bye(D.key);
+      return { error: 'gone' };
+    }
     D.seen = t;
     if ((this.swept || 0) < t - 2000) {
       this.swept = t;

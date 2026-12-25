@@ -68,8 +68,9 @@ function rules(r, on, home) {
 }
 
 const Lands = {
-  // whose world is at this point ('' on the roads and on free land)
+  // whose world is at this point ('' on the roads and on free land). An inner world is one land, all of it belongs to its owner
   ownerAt(x, z) {
+    if (this.id) return this.id;
     const q = this.regAt(x, z);
     return !q || !q.owner
       ? ''
@@ -371,6 +372,13 @@ const Lands = {
       ),
     });
   },
+  // the people who are in a world now
+  within(p) {
+    const l = this.id
+      ? [...this.books.values()].map((b) => this.units.get(b.body)).filter(Boolean)
+      : this.lands(p).flatMap((g) => [...g.units]);
+    return l.filter((u) => u.hero && u.land === p.id && !u.out);
+  },
   // all that waits is told to the owner's program in one call
   answer(host) {
     {
@@ -381,21 +389,18 @@ const Lands = {
       if (!m || !p || !q || !q.length) return;
       const c = this.cage(host);
       if (c.rest && this.t < c.rest) return;
-      const here = [];
-      for (const g of this.lands(p))
-        for (const u of g.units)
-          if (u.hero && u.land === host && !u.out) {
-            const Y = this.yard(host, u),
-              h = Y.at;
-            here.push({
-              who: (this.players.get(u.p) || {}).name,
-              id: u.id,
-              x: f1(u.x - h[0] - 0.5),
-              z: f1(u.z - h[1] - 0.5),
-              level: u.lv,
-              field: Y.no,
-            });
-          }
+      const here = this.within(p).map((u) => {
+        const Y = this.yard(host, u),
+          h = Y.at;
+        return {
+          who: (this.players.get(u.p) || {}).name,
+          id: u.id,
+          x: f1(u.x - h[0] - 0.5),
+          z: f1(u.z - h[1] - 0.5),
+          level: u.lv,
+          field: Y.no,
+        };
+      });
       let r;
       try {
         r = JSON.parse(

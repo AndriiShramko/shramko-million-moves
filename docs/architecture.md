@@ -66,6 +66,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | a new vehicle | `client/rides.js` (numbers and limits), a line in `client/garage.js:MAKERS` and one in `client/hulls.js:HULLS`, its two sentences `fl_name` and `fl_nameP` | `docs/cockpit.md`, `docs/racing.md`; `test/cockpit.js` sits down in it |
 | animals, cars, things in the sky | one small file for each kind in `life/`, checked by `check-life.js`; where each one is `client/ways.js`, how it looks `client/life.js`, what somebody does to it `beings.js:act` | [add-an-animal.md](add-an-animal.md), `test/creatures.js` |
 | the numbers about the game and the page of its owner | what is counted `stats.js`, the page `report.js`, who gets in `owner.js` | sums of days only, no name of a player; `test/stats.js`, `test/owner.js` |
+| something that asks where a person is | `spaces.at(p)` gives the place, a `World`; never the common land by name. The page of somebody gets only that place: `doors/pages.js:eye` | `test/inside.js` |
 | an address that the page asks | its row in `PAGES`, `doors/pages.js` | `living/tools/same-page.mjs` asks it too |
 | how often somebody may ask | calls of `limit.js:limit`; the outer wall is `deploy/nginx.conf` | |
 | something new about a player | Put it on the player and call `mark(p)` (`save.js`; inside the world `this.marked.add(p.id)`). It is then saved and comes back by itself; `save.js:playerRows` lists only what is left out. **Who hears it:** nobody, until you add it: other people's pages get what `view.js:face` and `view.js:card` list, the own page `look.js:mine`, the own AI `look.js:look` | an old save must still load; `acts.js` when a stranger's change must be taken back |
@@ -98,7 +99,8 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | File | What it does | needs |
 |---|---|---|
 | `folk.js` | the class `Folk`, who lives in the game: names, colours, the letters in the boxes, the list of what happened, and the numbers that are given once in the whole game. Every place of the game has the same one | laws bin |
-| `spaces.js` | the class `Spaces`, the list of the places of the game: the common land and the inner worlds that are awake, all of the class `World`, with one `Folk`. It opens and closes them and steps them: the common land first, the others share 40 ms and take turns, and an error in one stops no other. Whoever leaves the game leaves all of them here. **Nobody can go into an inner world yet**: no address and no row on the disk knows of them | folk world cells |
+| `spaces.js` | the class `Spaces`, the list of the places of the game: the common land and the inner worlds that are awake, all of the class `World`, with one `Folk`. It opens and closes them and steps them: the common land first, the others share 40 ms and take turns, and an error in one stops no other. Whoever leaves the game leaves all of them here. It also knows where a person is (`at`: one word on the player, `place`), brings them over (`move`) and says who may come in (`may`, `stays`): asked anew at every question, so an owner who closes puts everybody out at once. An empty inner world is in memory only while somebody is in it and has no row on the disk | folk world cells open |
+| `open.js` | the ground of an inner world: one piece of 8 by 8 km that belongs to its owner, in place of plots and roads | laws |
 | `world.js` | the class `World`, one place with its things: who comes and leaves, one step of the clock, what hurts and what mends, what happens there | laws folk, the files of `world/` and the five below |
 | `world/minds.js` | what the program of a thing sees (`ask`), when it may think (`think`), and how its wishes are carried out (`once`) | laws cells near |
 | `world/orders.js` | what a thing does: `act` is its turn in a step, `strike`, `fire`, `give`, `take`, `labour`; what a player told their person (`orders`) | laws cells |
@@ -124,7 +126,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `event.js` | the word `race` of a move: what is too much is made to fit, what can not work stays as a draft with its reason | client/course.js client/ribbon.js client/rides.js client/starts.js |
 | `vehicle.js` | the word `ride` of a thing: how it drives, who may, its two buttons; what is too much is made to fit | client/rides.js client/roam.js |
 | `race.js` | the judge of all races: the page says what was pressed, the same car is driven here once more | laws event, and of the page course karting ribbon solid |
-| `ride.js` | a thing of a player that somebody drives: who may sit down, where it is, what its program hears, its way home. Not connected yet, it waits for the cockpit | vehicle.js |
+| `ride.js` | a thing of a player that somebody drives: who may sit down, where it is, what its program hears, its way home. `fly.js` asks it with every message of a page | vehicle.js |
 | `pilots.js` | the settings of a pilot, one small plain object for each player | |
 
 `cells.js` stands alone. The files of `world/`, `near.js`, `lands.js`, `view.js` and `Fields` of `fields.js` are methods of `World` in files of their own: inside them `this` is the world, so they see and change everything `world.js` has. `beings.js` is a class of its own that stands on the world as `W.beings`.
@@ -154,6 +156,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 |---|---|---|
 | `deeds.js` | what an AI does for its person: builds (`make`), takes away (`gone`), hides the treasure, and all orders (`doit`: go, visit, say, pay, ride, wear, …) | laws event cells bin photo library look |
 | `look.js` | what an AI sees: its own world, the world of somebody, the ground around a point as signs, the picture, the list of worlds; and what the page hears about its own player | world laws photo path desk works |
+| `inside.js` | the way into an inner world and out, for an AI and for the page (`go`), who is let in (`allow`), and what an AI reads while its person is in there | spaces |
 | `path.js` | `next`: the way of a player, one offer at a time | ideas lead path-drive |
 | `path-drive.js` | The steps of `next` about driving and racing | vehicle |
 | `lead.js` | from a thing that somebody built to a real problem about the same | |
@@ -377,8 +380,8 @@ All in `DATA_DIR` (on the server `data/world`). `save.js:save` runs every 5 seco
 | `p:<id>` | a player: who they are and what they have, also their accesses | `save.js:playerRows` |
 | `o:<id>` | the numbers of a player (coins, counters, times) and when each access was here last: what changes with every word | `save.js:playerRows` |
 | `e:<id>:<n>` | one letter in the box of a player | `save.js:letters` |
-| `m:<id>` | a move: its code and the data read from it | `save.js:moveRow` |
-| `q:<id>` | what the things of a player remember | `save.js:memos` |
+| `m:<id>` | a move: its code and the data read from it, `w` when it stands in an inner world | `save.js:moveRow` |
+| `q:<id>` | what the things of a player remember; in an inner world `q:<id>:<whose world>` | `save.js:memos` |
 | `l:<n>` | the last 400 lines of the news | `save.js:gather` |
 | `b:` `d:` `n:` | the bin, the diary, former names of a world | `bin.js` |
 | `r:<problem>:<n>` | one deed around a problem of somebody | `problems.js` |
@@ -425,6 +428,7 @@ These are the places where a change in one file breaks another without a word:
 | `test/run.js` | runs everything, and holds most checks of the world and of HTTP |
 | `test/far.js` | places, sleep, fair turns, the store, an old save |
 | `test/spaces.js` | the common land and an inner world next to each other: the same people, nothing else in common |
+| `test/inside.js` | the way into an inner world and out: nobody in one place sees, hears or reaches what is in another, by the page or by an AI, and all of it stands there after the server was killed |
 | `test/access.js` `test/entry.js` `test/story.js` `test/after.js` | who comes in, the way back, what stays after a stranger |
 | `test/problems.js` `test/stake.js` | problems of people, coins on them |
 | `test/prizes.js` `test/fields.js` `test/finds.js` `test/lead.js` | land for work, answers as things, the way to a problem |

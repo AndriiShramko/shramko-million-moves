@@ -347,7 +347,7 @@ class Story {
         : (e) => (e.n ? e.n >= n : e.at >= at) && (!only || only.has(e.by)) && ok(e.by);
     const living = E.living(p),
       W = E.world(),
-      name = (id) => (W.moves.get(id) || {}).name,
+      name = (id) => (E.spaces.thing(id) || {}).name,
       q = bin.plan(
         p.id,
         hit,
@@ -356,7 +356,7 @@ class Story {
       );
     // a thing of a guest goes only together with the friendship or the law that let them build (acts.js): never because of a moment
     q.drop = q.drop.filter((id) => {
-      const m = W.moves.get(id);
+      const m = E.spaces.thing(id);
       if (!m || m.p === p.id) return true;
       q.left.push({ m: id, name: m.name, by: '' });
       return false;
@@ -422,15 +422,15 @@ class Story {
     for (const k of Object.keys(a.show)) out[k] = a.show[k];
     this.acts.before(p, me, a, u);
     for (const id of q.drop) {
-      const m = W.moves.get(id);
+      const m = E.spaces.thing(id);
       if (!m) continue;
       E.after(p, me, 'undone', E.row(m), u);
-      W.remove(id, true);
+      E.spaces.with(id).remove(id, true);
       out.gone.push(m.name);
     }
     // first what stands there in another version, then what is not there: in the order in which it was built
     for (const e of q.back.sort((x, y) => !x.instead - !y.instead || x.ord - y.ord)) {
-      const old = e.instead && (W.moves.get(e.instead) || {}).name,
+      const old = e.instead && (E.spaces.thing(e.instead) || {}).name,
         got = bin.get(p.id, e.n),
         r = got ? E.restore(p, got, me, u) : { error: 'gone' };
       if (r.error) {

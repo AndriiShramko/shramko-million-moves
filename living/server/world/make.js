@@ -15,8 +15,10 @@ function where(world, J) {
   const old = o.replace ? world.moves.get(String(o.replace)) : null;
   if (o.replace && (!old || old.p !== p.id))
     return 'You have no move ' + text(o.replace, 12) + '. Your moves are listed by look.';
-  const at =
-      o.in !== undefined && o.in !== ''
+  // an inner world has one owner, and whatever is built in it is built in the world of that owner
+  const at = world.id
+      ? world.players.get(world.id)
+      : o.in !== undefined && o.in !== ''
         ? world.players.get(o.in) || world.who(o.in)
         : old && old.in
           ? world.players.get(old.in)
@@ -26,8 +28,9 @@ function where(world, J) {
   if (!host) return 'There is no world of ' + text(o.in, 24) + '. The names are listed by look.';
   if (into && !o.built && !o.dry && !world.may(p.id, 'build', into))
     return `The rules of the world of ${JSON.stringify(host.name)} do not let you build there. Ask the owner with do {"tell":{"to":${JSON.stringify(host.name)},"text":"..."}}, or build at home.`;
-  const fl =
-    o.fd !== undefined
+  const fl = world.id
+    ? null
+    : o.fd !== undefined
       ? world.acres.get(o.fd) || null
       : o.field !== undefined && o.field !== ''
         ? world.field(host, o.field)
@@ -46,10 +49,16 @@ function where(world, J) {
 // weighed: the plan of the move (made), its kinds (T), the ground it may use (soil) and the laws it brings (R)
 function weighed(world, J) {
   const { p, o, data, old, host, into, home, r, left } = J;
+  const noRace = world.id && data.race;
+  if (noRace) delete data.race;
   const soil = world.soil(host, r, o.id ? o.on || [] : undefined),
     made = plan(data, o.dry ? Math.max(left, p.force) : left, home, soil),
     T = Object.values(made.types),
     kids = new Set(T.filter((t) => t.makes).map((t) => t.makes.kind));
+  if (noRace)
+    made.notes.push(
+      'a race of cars stands only on the common land, so it was left out here. A track for drones stands here too',
+    );
   for (const t of T) if (kids.has(t.kind) && !(data.things[t.kind] || {}).count) t.count = 0;
   const thinks = new Set(Array.isArray(data.__thinks) ? data.__thinks : []);
   for (const t of T) {
@@ -198,6 +207,7 @@ function moveOf(world, J) {
     over: null,
     json: o.data ? '' : world.read1,
     p: p.id,
+    w: world.id || undefined,
     in: into,
     fd,
     rules: R,
@@ -253,6 +263,7 @@ function stand(world, J, m) {
   }
   world.build(m);
   if (old) for (const o of world.tied([r, ...(m.over || [])])) if (o.ord > m.ord) world.build(o);
+  if (world.id) for (const q of world.here.keys()) world.ashore(world.body(world.players.get(q)));
   {
     const gaps = made.builds.reduce((n, b) => n + (b.left || 0), 0);
     if (gaps)

@@ -305,7 +305,7 @@ exports.pure = async (test) => {
   await test('ride: the person of the owner may come along, and gets off at any time', () => {
     const x = place(),
       a = x.add('Ola', 'ship', { up: 0 }),
-      h = x.w.units.get(a.p.hero);
+      h = x.w.body(a.p);
     h.queue.push({ k: 'ride', at: null, id: a.u.id });
     x.pass(12);
     assert.equal(h.ride, a.u.id, 'sits on it: ' + h.last);
@@ -410,7 +410,7 @@ exports.pure = async (test) => {
       b = x.add('Bo', 'car'),
       home = [a.u.x, a.u.z];
     let friends = true;
-    x.w.friendly = () => friends;
+    x.w.folk.friendly = () => friends;
     const d = x.sit(b.p, a.u.id);
     assert(d.k, 'a friend may');
     d.say([[x.c.t, ...d.at, 1]]);
@@ -732,13 +732,13 @@ exports.pure = async (test) => {
       a = x.add('Ola', 'boat'),
       d = x.sit(null, a.u.id),
       kept = [];
-    x.w.marked.clear();
+    x.w.folk.marked.clear();
     x.w.keep = x.w.lose = (m) => kept.push(m.id);
     d.say([[x.c.t, ...d.at, 1]]);
     d.to([d.at[0] + 60, 0, d.at[2]], 15);
     x.pass(3);
     x.fly.bye(d.k);
     x.pass(HOME + 3);
-    assert(!kept.length && !x.w.marked.size && !a.u.drv, JSON.stringify([kept, [...x.w.marked]]));
+    assert(!kept.length && !x.w.folk.marked.size && !a.u.drv, JSON.stringify([kept, [...x.w.folk.marked]]));
   });
 };

@@ -4,9 +4,9 @@ const { text } = require('./laws.js'),
   { limit } = require('./limit.js'),
   { q, LOST, lost } = require('./say.js'),
   { official, notOurs, A_PLAYER } = require('./bin.js');
-let W, bin, mark, first; // handed in before the players come back: their names are looked at then
+let W, spaces, bin, mark, first; // handed in before the players come back: their names are looked at then
 const meet = (G) => {
-  ({ W, bin, mark, first } = G);
+  ({ W, spaces, bin, mark, first } = G);
 };
 // a name of the player, asked when something of theirs stands there
 // the nick is changed; what it was stays with the player for a while (bin.js)
@@ -27,13 +27,14 @@ function nick(p, nm) {
   W.folk.names.set(nm.toLowerCase(), p.id);
   if (/^newcomer \d+$/i.test(nm)) p.temp = 1;
   else delete p.temp;
-  const u = W.body(p);
+  const w = spaces.of(p.place),
+    u = w && w.body(p);
   if (u) {
     const T = Object.assign({}, u.T, { name: nm });
-    W.undef(u.T);
-    W.def(T);
+    w.undef(u.T);
+    w.def(T);
     u.T = T;
-    W.stir(u.reg);
+    w.stir(u.reg);
   }
   W.stir(W.homeOf(p));
   mark(p);

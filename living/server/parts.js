@@ -44,7 +44,7 @@ const { text } = require('./laws.js'),
   { owner } = require('./names.js'),
   { stone, seed } = require('./villagers.js');
 // what is there already when the parts are made
-let W, A, db, bin, entry, words, tasks, mark, keepTasks, pulse;
+let W, spaces, A, db, bin, entry, words, tasks, mark, keepTasks, pulse;
 // the parts
 let fame, lib, kind, picks, tell, way, finds, ground, desk, stakes, prizes, fly, race, pilots, stats, works, shop;
 let NEWS = null, // what is new in the game, for the AI of every player
@@ -65,6 +65,7 @@ function people() {
   kind = game.kind = new Kind(W, fame, { mark });
   picks = game.picks = new Pick({
     W: () => W,
+    place: (p) => spaces.at(p),
     TASKS,
     limit,
     text,
@@ -86,6 +87,7 @@ function people() {
   });
   tell = game.tell = new Tell({
     W: () => W,
+    place: (p) => spaces.at(p),
     limit,
     dir: DATA,
     known: process.env.KNOWN_FILE,
@@ -225,9 +227,10 @@ function land() {
     best: (p) => tasks.best1(p.id),
   });
 }
-// what happens in any place of the game goes to fame and kindness too
+// what happens on the common land goes to fame and kindness too. In an inner world its owner makes the rules and may be alone, so nothing there counts for the lists
 function heard() {
   W.folk.heard = (e) => {
+    if (e.place) return;
     try {
       fame.event(e.type, e);
       kind.event(e.type, e);
@@ -406,10 +409,14 @@ function problems() {
   prizes.stones();
   foundWay.prize = new FoundPrize({ Z: prizes, P: () => desk.P, W: () => W, placed: foundWay.placed, fame, mark });
 }
-// drones, races and what a pilot keeps
+// drones, races and what a pilot keeps. One flies and drives in every place of the game, each has its own sky; the race track and the races lie on the common land
 function flying() {
-  const rides = (game.rides = W.rides = new Ride({ world: () => W, limit })); // the things of players that somebody drives
-  fly = game.fly = new Fly({ world: () => W, db, limit, rides });
+  const world = (id) => spaces.of(id),
+    rides = (game.rides = new Ride({ world, limit })); // the things of players that somebody drives
+  spaces.each((w) => {
+    w.rides = rides;
+  });
+  fly = game.fly = new Fly({ world, stays: (pid, id) => spaces.stays(pid, id), db, limit, rides });
   fly.load();
   race = game.race = fly.race = new Race({ world: () => W, db, limit, fly });
   race.load();
@@ -456,7 +463,7 @@ function numbers() {
 }
 // G: what is there already. numbers() comes later, when admin.json has been read
 function begin(G) {
-  ({ W, A, db, bin, entry, words, tasks, mark, keepTasks, pulse } = G);
+  ({ W, spaces, A, db, bin, entry, words, tasks, mark, keepTasks, pulse } = G);
   people();
   onward();
   land();

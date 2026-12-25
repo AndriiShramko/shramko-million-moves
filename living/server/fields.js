@@ -6,6 +6,7 @@
 'use strict';
 const { L, bare } = require('./laws.js'),
   { SAY, plain } = require('./prizes.js'),
+  { Open } = require('./open.js'),
   { plotXY, plotNo, SIDE, OLD } = require('./cells.js');
 // north is where z gets smaller, the way the pictures show it
 const WAYS = bare({ north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] }),
@@ -23,6 +24,7 @@ class Soil {
     this.l = l;
     this.k = new Set(l.map((q) => q.k));
     this.on = l.map((q) => q.n);
+    this.room = Infinity; // fields are small enough to be filled whole
     this.ax = r.px * 32 + 16;
     this.az = r.pz * 32 + 16;
     const b = (f, g) => f(...l.map(g));
@@ -205,8 +207,10 @@ const Fields = {
 
   // ---------- one ground ----------
   // Plots of one owner that lie side by side are one ground: a move may go over the border and stand on the strip of road between them. All positions are counted from the
-  // middle of the plot where the move stands. on: the numbers of the plots that a saved move knew; without it everything that hangs together now. null: there is only this plot
+  // middle of the plot where the move stands. on: the numbers of the plots that a saved move knew; without it everything that hangs together now. null: there is only this plot.
+  // An inner world is one open ground
   soil(p, r, on) {
+    if (this.id) return new Open(r);
     const all = this.lands(p);
     if (all.length < 2 || !all.includes(r) || (on && !on.includes(r.n))) return null;
     let l = [r];

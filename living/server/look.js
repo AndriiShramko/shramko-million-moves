@@ -10,9 +10,9 @@ const { L, text, pt, clamp, num, lev } = require('./laws.js'),
   { Desk } = require('./desk.js'),
   { Works } = require('./works.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
-let W, entry, way, ground, race, fly, desk, fame, picks, tasks, tell, stats, works;
+let W, spaces, entry, way, ground, race, fly, desk, fame, picks, tasks, tell, stats, works;
 const meet = (G) => {
-  ({ W, entry, way, ground, race, fly, desk, fame, picks, tasks, tell, stats, works } = G);
+  ({ W, spaces, entry, way, ground, race, fly, desk, fame, picks, tasks, tell, stats, works } = G);
 };
 const LINE = {
   turned: (e) =>
@@ -91,7 +91,8 @@ const MINE = {
 // what a program changed on a thing: the words over it, its colour and size, so that a chat can check a scoreboard without eyes
 const dress = (u) =>
   (u.label ? ' label ' + q(u.label) : '') + (u.tint ? ' tint ' + u.tint : '') + (u.size !== 1 ? ' size ' + u.size : '');
-function yard(x0, z0, r, lv) {
+// w, here and below: the place that is looked at (spaces.js), the common land when nobody says which
+function yard(w, x0, z0, r, lv) {
   const rows = [],
     B = base(lv);
   for (let z = z0 - r; z <= z0 + r; z++) {
@@ -102,15 +103,15 @@ function yard(x0, z0, r, lv) {
         continue;
       }
       const c = B + z * L.W + x;
-      s += W.moatAt(c)
+      s += w.moatAt(c)
         ? '~'
-        : W.wallAt(c) > 0
+        : w.wallAt(c) > 0
           ? '#'
-          : W.solidAt(c)
-            ? W.hard(c)
+          : w.solidAt(c)
+            ? w.hard(c)
               ? 'B'
               : 'o'
-            : !W.realAt(c)
+            : !w.realAt(c)
               ? ':'
               : x === x0 && z === z0
                 ? '+'
@@ -139,12 +140,12 @@ const lets = (p, e) =>
     .filter(Boolean)
     .join(', ');
 // a chat that looks at a place wakes it, whoever lives there; one chat keeps only so many places of others awake
-function peek(p, x, z, r) {
-  const g = W.regAt(x, z);
-  for (const q of W.seen({ x, z, r: clamp(r, 1, 40) }))
-    if (q.until < W.t + 60 && (q === g || !q.on)) {
+function peek(p, x, z, r, w) {
+  const g = w.regAt(x, z);
+  for (const q of w.seen({ x, z, r: clamp(r, 1, 40) }))
+    if (q.until < w.t + 60 && (q === g || !q.on)) {
       if (q.owner !== p.id && !limit('peek', p.id, 40, 300)) return;
-      W.wake(q, q === g ? 0 : 30);
+      w.wake(q, q === g ? 0 : 30);
     }
 }
 const count = () => {
@@ -221,7 +222,7 @@ function binned(p) {
     : '';
 }
 // the moves of a player, each with its things and the best of its race
-function moveLines(p, mine, out) {
+function moveLines(p, mine, out, w = W) {
   const alien = entry.story.acts.theirs(p).stands;
   for (const m of mine) {
     const us = [...m.us],
@@ -255,7 +256,7 @@ function moveLines(p, mine, out) {
         (m.track && !m.track.race
           ? `. TRACK ${q(m.track.name)}: ${m.track.gates.length} gates, best laps: ${
               fly
-                .best(m.track.sig)
+                .best(m.track.sig, 'top', w.id)
                 .slice(0, 3)
                 .map((e) => `${q(e[1])} ${(e[2] / 1000).toFixed(2)} s${e[4] ? ` (${e[4]})` : ''}`)
                 .join(', ') || 'nobody has flown a whole lap yet'
@@ -335,6 +336,26 @@ function treasures(p, h, far, out) {
       `- OPEN ON THE GROUND: ${q(e.treasure.name)} of ${q(e.name)} at ${Math.round(e.treasure.x)},${Math.round(e.treasure.z)}${lvl(e.treasure.lv)}`,
     );
 }
+// what came for the player since their chat looked the last time
+function letters(p, out) {
+  const once = (e) =>
+      e.type === 'withdrawn' ||
+      e.type === 'left' ||
+      e.type === 'came' ||
+      e.fix ||
+      (e.type === 'problem' && e.what === 'solved'),
+    inb = p.inbox.filter((e, i) => (i >= (p.read || 0) || e.fix) && (!once(e) || !e.told));
+  for (const e of inb.slice(-18)) if (once(e)) e.told = 1;
+  if (inb.length) {
+    out.push('', 'NEWS FOR YOU SINCE THE LAST LOOK:');
+    for (const e of inb.slice(-18))
+      out.push(
+        `- ${ago(e.at)}: ${e.fix ? 'You heard it differently before, this is right: ' : ''}${other(e, (MINE[e.type] || (() => e.type))(e))}`,
+      );
+  }
+  p.read = p.inbox.length;
+}
+// the common land, for a chat whose person is there. Inside an inner world it reads inside.js
 function look(p, o = {}) {
   const h = W.home(p),
     T = p.treasure,
@@ -411,22 +432,7 @@ function look(p, o = {}) {
     .filter((u) => u.hero && u.land === p.id && u.p !== p.id)
     .map((u) => q((W.players.get(u.p) || {}).name));
   if (guests.length) out.push('People in your world now: ' + guests.slice(0, 12).join(', '));
-  const once = (e) =>
-      e.type === 'withdrawn' ||
-      e.type === 'left' ||
-      e.type === 'came' ||
-      e.fix ||
-      (e.type === 'problem' && e.what === 'solved'),
-    inb = p.inbox.filter((e, i) => (i >= (p.read || 0) || e.fix) && (!once(e) || !e.told));
-  for (const e of inb.slice(-18)) if (once(e)) e.told = 1;
-  if (inb.length) {
-    out.push('', 'NEWS FOR YOU SINCE THE LAST LOOK:');
-    for (const e of inb.slice(-18))
-      out.push(
-        `- ${ago(e.at)}: ${e.fix ? 'You heard it differently before, this is right: ' : ''}${other(e, (MINE[e.type] || (() => e.type))(e))}`,
-      );
-  }
-  p.read = p.inbox.length;
+  letters(p, out);
   if (st > 1) neighbours(p, all, out);
   if (st > 3 && mine.length)
     out.push(
@@ -444,7 +450,7 @@ function look(p, o = {}) {
   if (st > 1) out.push('', 'WHAT HAPPENED LATELY:');
   if (st > 1)
     for (const e of W.folk.log
-      .filter((e) => LINE[e.type] && !e.old && !String(e.p).startsWith('npc-'))
+      .filter((e) => LINE[e.type] && !e.old && !e.place && !String(e.p).startsWith('npc-'))
       .sort((a, b) => a.at - b.at)
       .slice(all ? -12 : -6))
       out.push(`- ${ago(e.at)}: ${other(e, LINE[e.type](e))}`);
@@ -470,15 +476,16 @@ const big = (u) => {
     ? ` (${Math.round(d[0] * 2 * k)} wide, ${Math.round(d[1] * 2 * k)} deep, its top ${Math.round(d[2] * k + (u.hi || 0))} above its level)`
     : '';
 };
-function around(p, x, z, r, lv) {
+function around(p, x, z, r, lv, w = W) {
   lv = lv || 0;
-  peek(p, x, z, r);
-  const us = W.near(x, z, r * 1.2, lv)
+  peek(p, x, z, r, w);
+  const us = w
+    .near(x, z, r * 1.2, lv)
     .filter((u) => !u.out && !u.by && Math.hypot(u.x - x, u.z - z) < r * 1.2)
     .sort((a, b) => a.id - b.id)
     .slice(0, 40);
   return (
-    `AROUND ${x},${z}${lvl(lv) || ' on the ground (level 0)'} (. a place to stand, : ${lv > 0 ? 'open sky, no floor' : lv < 0 ? 'rock, no tunnel' : 'nothing'}, # wall, ~ water, B a building with strength that shuts the way, o a free thing that people walk through, rows are z, the first column is x=${x - r}):\n${yard(x, z, r, lv)}\nThings: ` +
+    `AROUND ${x},${z}${lvl(lv) || ' on the ground (level 0)'} (. a place to stand, : ${lv > 0 ? 'open sky, no floor' : lv < 0 ? 'rock, no tunnel' : 'nothing'}, # wall, ~ water, B a building with strength that shuts the way, o a free thing that people walk through, rows are z, the first column is x=${x - r}):\n${yard(w, x, z, r, lv)}\nThings: ` +
     (us
       .map(
         (u) =>
@@ -489,12 +496,13 @@ function around(p, x, z, r, lv) {
 }
 // the picture of a part of the world for a chat without eyes
 function photo(p, o) {
-  const fl = o.field ? W.field(p, o.field) : null,
-    h = W.mid(p, fl && fl.id),
+  const w = spaces.at(p),
+    fl = o.field && !w.id ? w.field(p, o.field) : null,
+    h = w.mid(p, fl && fl.id),
     no = (v) => v === null || v === undefined || v === '',
     at = pt([no(o.x) ? h[0] : o.x, no(o.z) ? h[1] : o.z]) || h;
-  peek(p, at[0], at[1], num(o.r, 16));
-  return shot(W, base, {
+  peek(p, at[0], at[1], num(o.r, 16), w);
+  return shot(w, base, {
     x: at[0],
     z: at[1],
     r: no(o.r) ? 16 : o.r,
@@ -520,7 +528,8 @@ function nobody(name, p) {
   return `There is no world with the name ${q(text(name, 40))}.${strange(name) ? ' Its letters were lost on the way: your shell could not send them (curl on Windows does that to letters outside English).' : ''} Every world has a number that works wherever a name does and needs only English letters: {"visit":"world12"}, world?name=world12, make?in=world12, {"tell":{"to":"world12",...}}. Find a world by a part of its name: worlds?find=... Some of the ${count()} worlds, the nearest first: ${all}.`;
 }
 // what a page or a chat knows about its own player
-function mine(p, w) {
+function mine(p, a) {
+  const w = p && spaces.at(p);
   return !p
     ? { error: 'unknown key' }
     : Object.assign(
@@ -529,9 +538,12 @@ function mine(p, w) {
           name: p.name,
           land: p.guest ? undefined : ground.count(p),
           guest: p.guest,
-          hero: (W.body(p) || {}).id,
-          at: ((h) => h && [Math.round(h.x), Math.round(h.z), h.lv])(W.body(p)),
-          yard: W.home(p),
+          // the place where their person is, nothing on the common land; hero, at and yard belong to it
+          w: w.id || undefined,
+          inner: p.guest ? undefined : { lets: p.lets || 'nobody', n: spaces.own(p) },
+          hero: (w.body(p) || {}).id,
+          at: ((h) => h && [Math.round(h.x), Math.round(h.z), h.lv])(w.body(p)),
+          yard: w.home(p),
           coins: p.coins,
           force: p.force,
           used: Math.round(W.used(p)),
@@ -556,7 +568,7 @@ function mine(p, w) {
           told: (!p.guest && p.ideas && p.ideas.length && tell.told(p)) || undefined,
           steps: stats.due(p) || undefined,
         },
-        p.guest ? {} : entry.about(p, w),
+        p.guest ? {} : entry.about(p, a),
       );
 }
-module.exports = { meet, look, around, photo, mine, realm, places, binned, nobody };
+module.exports = { meet, look, around, moveLines, letters, photo, mine, realm, places, binned, nobody };

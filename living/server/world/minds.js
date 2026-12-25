@@ -154,7 +154,7 @@ const Minds = {
         night: this.night,
         size: [this.span(), this.span()],
         levels: LV,
-        well: L.WELL,
+        well: this.id ? this.start : L.WELL,
         now: Math.floor(this.now() / 1000),
         utc: clock(this.now()),
         you: hero

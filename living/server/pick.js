@@ -21,10 +21,11 @@ const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k),
   cap = (s) => s[0].toUpperCase() + s.slice(1);
 
 class Pick {
-  // o: W() the world, gives(p, move) this thing may be offered to the game now, TASKS, did(id of a player, task) what tasks.js knows of
+  // o: W() the common land, place(p) the place where a player is, gives(p, move) this thing may be offered to the game now, TASKS, did(id of a player, task) what tasks.js knows of
   // their answer, aside(id of a player, task) do not offer it again, other(who) a task was taken, steps(who) what they hold of problems of people: [{ at, words }], the one touched last first, more(p, at) what there is when all of this is done, easier(p) a light task, home(task) the id of the one who asks, limit(name, who, max, seconds), text(s, n) cleans a text, dir where the files lie, now
   constructor(o) {
     this.W = o.W;
+    this.place = o.place || (() => o.W());
     this.TASKS = o.TASKS;
     this.limit = o.limit;
     this.text = o.text;
@@ -94,7 +95,7 @@ class Pick {
       this.at.delete(p.id);
       return { ok: true };
     }
-    const W = this.W();
+    const W = this.place(p);
     let e = null;
     if (b.id !== undefined) {
       const u = W.units.get(Number(b.id));
@@ -129,7 +130,7 @@ class Pick {
       e = { words: 'a free spot', x, z, lv: Math.max(-8, Math.min(8, Math.round(Number(b.level) || 0))) };
     }
     const host = W.ownerAt(e.x, e.z);
-    this.at.set(p.id, Object.assign(e, { at: this.now(), host }));
+    this.at.set(p.id, Object.assign(e, { at: this.now(), host, w: W.id }));
     if (this.at.size > MANY) this.at.delete(this.at.keys().next().value);
     const m = e.own && e.id !== undefined ? (W.units.get(e.id) || {}).m : '';
     return {
@@ -145,12 +146,17 @@ class Pick {
       this.at.delete(p.id);
       return '';
     }
-    if (e.id !== undefined && !this.W().units.has(e.id)) {
+    // "this" is a thing that is still there, in the place where the person still is
+    const W = this.place(p);
+    if (e.w !== W.id || (e.id !== undefined && !W.units.has(e.id))) {
       this.at.delete(p.id);
       return '';
     }
-    const land =
-      e.host && !e.all ? ` in ${e.host === p.id ? 'their own world' : 'the world ' + this.q(this.land(e.host))}` : '';
+    const inner = e.w ? 'inner ' : '',
+      land =
+        e.host && !e.all
+          ? ` in ${e.host === p.id ? `their own ${inner}world` : `the ${inner}world ` + this.q(this.land(e.host))}`
+          : '';
     return `Your person points at: ${e.words}${land}, at ${Math.round(e.x)},${Math.round(e.z)}${e.lv ? ' on level ' + e.lv : ''}. When they say "this", they mean it.${at ? this.asks(e.host, at) : ''}`;
   }
   // they point at somebody who asks for help, or at their world: which task that is, so that "help this one" is one call
@@ -410,7 +416,7 @@ class Pick {
   report(p, who, b) {
     if (!this.limit('report', who, 6, 3600) || !this.limit('reports', 'all', 300, 3600))
       return { error: 'Thank you, that is enough for now.', code: 429 };
-    const W = this.W(),
+    const W = this.place(p),
       u = W.units.get(Number(b.id)),
       m = u && u.m ? W.moves.get(u.m) : null,
       o = u && W.players.get(u.p);
@@ -426,6 +432,7 @@ class Pick {
       x: Math.round(u.x),
       z: Math.round(u.z),
       level: u.lv,
+      place: W.id || undefined,
     };
     if (this.dir) shelf.add(path.join(this.dir, 'reports.jsonl'), row);
     return { ok: true, row };

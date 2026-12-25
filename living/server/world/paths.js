@@ -18,6 +18,7 @@ const Paths = {
     const b = this.blk(c),
       k = kOf(c);
     /* nobody walks over the race track; who stands there may leave */ if (
+      !this.id &&
       KART.inside(xOf(c), zOf(c)) &&
       !KART.inside(u.x, u.z)
     )
@@ -390,6 +391,7 @@ const Paths = {
     }
     if (this.t < u.rise) return;
     this.shift(u, u.lv + Math.sign(to - u.lv));
+    if (u.hero && !fly) this.ashore(u);
   },
   turn(u, x, z) {
     const w = Math.atan2(x - u.x, z - u.z),

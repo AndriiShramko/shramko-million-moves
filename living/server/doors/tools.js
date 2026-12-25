@@ -215,6 +215,12 @@ const TOOLS = [
     inputSchema: S({ task: str, field: str, no: { type: 'boolean' } }),
   },
   {
+    name: 'inside',
+    description:
+      'The inner world of the player: a whole land of their own behind their home, 8 km wide, without roads and neighbours. Call it when they want a place only for themselves, much more room, a planet, a sea, a city of their own. act: in goes in (world: "world12" goes into the one of somebody who has opened it), out comes back to the common land, let with who (friends, all, nobody) says who may come in, only when the person says so. While the person is in there, look, around, photo, make and do work in there. Without act: how it stands now.',
+    inputSchema: S({ act: str, world: str, who: str }),
+  },
+  {
     name: 'field',
     description:
       'The land of the player: the home and the fields besides it, what the next field costs, how many things have room. Call it when the person lacks room, asks how does my world get bigger, or what are coins for. act: buy takes one more field for coins (only after a clear yes; field: north, east, south or west, when they want it on that side), back gives an empty one back; field: its number.',

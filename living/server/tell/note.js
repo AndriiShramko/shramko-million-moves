@@ -115,7 +115,7 @@ const Note = {
   },
   // ---------- GET broken ----------
   facts(p) {
-    const W = this.W(),
+    const W = this.place(p),
       now = this.now(),
       g = this.pages.get(p.id) || null,
       fresh = (l) => (l || []).filter((e) => now - e.at < HALF).sort((a, b) => b.at - a.at),

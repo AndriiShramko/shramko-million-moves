@@ -17,6 +17,7 @@ const { L, clamp, d2, f1, looks } = require('./laws.js'),
   { Paths } = require('./world/paths.js');
 const DT = L.DT,
   AT = Symbol.for('mm.at');
+let births = 0; // how many places were made since the server began
 const HERO_LOOK = (c) => [
   [-0.16, 0, 0, 0.2, 0.5, 0.24, '#3b3f4a', 'step'],
   [0.16, 0, 0, 0.2, 0.5, 0.24, '#3b3f4a', 'step'],
@@ -38,6 +39,8 @@ class World {
   constructor(opt = {}) {
     this.folk = opt.folk || new Folk(opt);
     this.id = opt.id || '';
+    // plots, looks and numbers of things begin anew with every birth of a place: a page that knows another run draws everything anew
+    this.run = this.folk.runId + (this.id ? `-${this.id}-${++births}` : '');
     this.players = this.folk.players;
     this.rand = this.folk.rand;
     this.now = this.folk.now;
@@ -146,6 +149,7 @@ class World {
     const p = Object.assign({}, q);
     delete p.inside;
     this.folk.enter(p);
+    // whoever is in an inner world stands there and not here (spaces.js)
     const n = this.whose(p.plot) === '' ? p.plot : this.freePlot(false);
     if (n < 0) return null;
     const r = this.seat(p, n),
@@ -155,7 +159,7 @@ class World {
       T.x = r.x;
       T.z = r.z;
     }
-    this.hero(p);
+    if (!p.place) this.hero(p);
     if (T) this.post(p);
     return p;
   }
@@ -256,18 +260,28 @@ class World {
     u.hero = true;
     u.queue = [];
     this.book(p.id).body = u.id;
+    this.ashore(u);
     return u;
+  }
+  // in an inner world a wall or a sea may lie where somebody stands now: then they stand in its middle, which nothing covers (landing, cells.js)
+  ashore(u) {
+    if (!this.id || !u || this.free(u.x, u.z, u.lv)) return;
+    Object.assign(u, { x: this.start[0] + 0.5, z: this.start[1] - 2.5, lv: 0, path: null, rise: 0 });
+    this.settle(u);
   }
   // somebody comes in: from now on their own little person stands here
   come(p) {
-    const u = this.body(p) || this.hero(p);
+    const old = this.body(p),
+      u = old || this.hero(p);
     this.touch(p);
+    if (!old && this.id) this.event(this.id, 'enter', u);
     return u;
   }
   // and goes out again. What they have built here stays
   go(p) {
     const u = this.body(p);
     if (!u) return;
+    if (this.id) this.event(this.id, 'leave', u);
     this.undef(u.T);
     this.drop(u);
     this.book(p.id).body = 0;
@@ -384,7 +398,7 @@ class World {
     }
   }
   peace(x, z) {
-    return d2(x, z, L.WELL[0], L.WELL[1]) < L.PEACE;
+    return !this.id && d2(x, z, L.WELL[0], L.WELL[1]) < L.PEACE;
   }
   find(q) {
     const id = typeof q === 'number' ? q : q && typeof q === 'object' ? Number(q.id) : NaN,

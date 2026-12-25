@@ -120,7 +120,7 @@ const Near = {
   // the first free one, the nearest to the middle first: the old map, then shell after shell around it
   // land that belongs to everybody and is given to nobody: the race track
   kept(i, j) {
-    return KART.kept(i, j);
+    return !this.id && KART.kept(i, j);
   },
   freePlot(village) {
     const take = (l) => {

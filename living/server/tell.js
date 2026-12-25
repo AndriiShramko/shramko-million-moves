@@ -20,6 +20,7 @@ class Tell {
   constructor(o) {
     this.line = o.line || (() => '');
     this.W = o.W;
+    this.place = o.place || (() => o.W());
     this.limit = o.limit;
     this.dir = o.dir || '';
     this.file = o.known || path.join(__dirname, 'known.json');

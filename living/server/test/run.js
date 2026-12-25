@@ -69,7 +69,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await require('./found-prize.js').pure(test);
   await require('./cheat.js').pure(test);
   await require('./house.js').pure(test);
-  for (const f of ['small', 'spaces', 'shape']) await require(`./${f}.js`).pure(test);
+  for (const f of ['small', 'spaces', 'inside', 'shape']) await require(`./${f}.js`).pure(test);
 
   await test('page: no word of the page stands twice in a language, the second one would silently take the place of the first', () => {
     // the button of a radio read "Race" for an hour (24.12.2026): two lines of work had chosen the same name
@@ -3824,8 +3824,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     require('./house.js').server(test),
     require('./stake.js').server(test),
     require('./prizes.js').server(test),
-    require('./stats.js').server(test),
-    require('./news.js').server(test),
+    ...['stats', 'news', 'inside'].map((f) => require(`./${f}.js`).server(test)),
   ]);
   log += logs.join('\n');
   srv.kill();

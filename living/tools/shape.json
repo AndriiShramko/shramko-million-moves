@@ -38,6 +38,7 @@
       "spaces.js",
       "lands.js",
       "near.js",
+      "open.js",
       "view.js",
       "world.js",
       "world/build.js",
@@ -73,6 +74,7 @@
       "hunt.js",
       "ideas.js",
       "inbox.js",
+      "inside.js",
       "issues.js",
       "jobs.js",
       "keep-found.js",
@@ -188,7 +190,7 @@
     "server/test/jobs.js": 1740,
     "server/test/prizes.js": 2328,
     "server/test/problems.js": 2782,
-    "server/test/run.js": 3841
+    "server/test/run.js": 3840
   },
   "functions": {
     "client/cards.js:cards": 448,

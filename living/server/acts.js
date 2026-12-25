@@ -475,7 +475,7 @@ class Acts {
       off = new Set([...q.drop, ...q.back.map((e) => e.instead)]),
       all = new Map(this.E.bin.events(p.id).map((e) => [e.n, e])),
       l = living
-        .filter((m) => m.p === p.id && !m.in && !off.has(m.id))
+        .filter((m) => m.p === p.id && !m.w && !m.in && !off.has(m.id))
         .map((m) => [m.ord, m.rules ? m.rules.let : null]);
     const back = q.back
         .map((e) => [e.ord, all.get(e.n) || {}])
@@ -613,7 +613,7 @@ class Acts {
     for (const m of living)
       if (m.p !== p.id && !(W.players.get(m.p) || { npc: 1 }).npc) {
         let t = since.has(m.p) ? since.get(m.p) : Infinity;
-        if (law && !may(m.p)) {
+        if (law && !m.w && !may(m.p)) {
           t = Math.min(t, law.at);
           if (!since.has(m.p) && !strange(law.deed || law)) own.add(m.p);
         }
@@ -789,7 +789,7 @@ class Acts {
       T.value = o.s === 'hidden' ? Math.max(0, o.worth - (o.nu ? L.VALUE.start : 0)) : o.value;
       W.folk.marked.add(p.id);
     }
-    if (a.look !== undefined) this.wore(p, me, () => W.dress(p, a.look), u);
+    if (a.look !== undefined) this.wore(p, me, () => this.E.spaces.at(p).dress(p, a.look), u);
     // a field that comes back is there before the things are built on it again; one that goes, goes after them
     for (const x of a.plots)
       if (!x.poor && (x.to || !x.had)) {
@@ -916,7 +916,7 @@ class Acts {
         own: a.letters.some((x) => x.who === id && a.strange(x)) ? undefined : 1,
       });
     for (const x of a.leave) {
-      const m = W.moves.get(x.id),
+      const m = E.spaces.thing(x.id),
         g = m && W.players.get(m.p);
       if (!g) continue;
       const what = { ord: m.ord, name: m.name };
@@ -930,7 +930,7 @@ class Acts {
         what.n = bin.last(g.id, m.ord).n;
       } else {
         const row = E.row(m);
-        W.remove(m.id, true);
+        E.spaces.with(m.id).remove(m.id, true);
         const e = bin.put(g.id, { why: 'left', by: '', row, host: p.name });
         what.n = e ? e.n : 0;
       }

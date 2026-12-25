@@ -12,6 +12,7 @@ const { L, num, text } = require('../laws.js'),
   { official, notOurs } = require('../bin.js'),
   { mine } = require('../look.js'),
   { make, doit } = require('../deeds.js'),
+  { go, allow } = require('../inside.js'),
   { asker } = require('../solving.js'),
   { give } = require('../giving.js'),
   { mark } = require('../save.js'),
@@ -19,11 +20,16 @@ const { L, num, text } = require('../laws.js'),
   { FULL, waits, newcomer, settle, seen } = require('./hello.js'),
   { send } = require('./answer.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
-let W, A, NEWS, db, entry, way, stats, picks, desk, fame, tell, tasks, words, fly, race, pilots;
+let W, spaces, A, NEWS, db, entry, way, stats, picks, desk, fame, tell, tasks, words, fly, race, pilots;
 let pulse, works;
 const meet = (G) => {
-  ({ W, A, NEWS, db, entry, way, stats, picks, desk, fame, tell, tasks, words, fly, race, pilots } = G);
+  ({ W, spaces, A, NEWS, db, entry, way, stats, picks, desk, fame, tell, tasks, words, fly, race, pilots } = G);
   ({ pulse, works } = G);
+};
+// who looks, and the place where they are: a page shows that place and no other. Whoever has no player sees the common land
+const eye = (req, k) => {
+  const me = seen(entry.viewer(req, k));
+  return [spaces.at(me), me];
 };
 // The open list: the moves of players that stand in the world now, by their place in the order. What a player takes away is gone from here at once, and what
 // they said to their AI is not in it (inner-worlds.md, section 4)
@@ -113,8 +119,9 @@ const pointOrPickOrReport = async ({ req, res, P, ip }) => {
     p = seen(w),
     out = (r) => send(res, r.code || 200, r);
   if (P.endsWith('report')) {
-    const u = W.units.get(Number(b.id)),
-      m = u && W.moves.get(u.m),
+    const at = spaces.at(p),
+      u = at.units.get(Number(b.id)),
+      m = u && at.moves.get(u.m),
       id = String(b.problem || (m && m.problem) || '');
     if (id && p && !p.guest) {
       const r = desk.P.report(
@@ -170,21 +177,21 @@ const PAGES = {
     }),
   // a page tells where it looks (x, z) and how far it sees (r); it hears what moves there, and the numbers of the plots around: a number that has changed is a plot to ask for anew
   '/api/world/live': ({ req, res, ip, ua, par }) => {
-    const v = W.view(par.get('x'), par.get('z'), par.get('r')),
-      me = seen(entry.viewer(req, par.get('k')));
+    const [w, me] = eye(req, par.get('k')),
+      v = w.view(par.get('x'), par.get('z'), par.get('r'));
     if (me) {
-      W.touch(me, 15);
+      w.touch(me, 15);
       stats.page(me, ip, ua, req.headers);
     }
-    if (W.seen({ x: v.x, z: v.z, r: 20 }).every((g) => g.on) || limit('rouse', ip, 240, 60)) W.watch(v);
+    if (w.seen({ x: v.x, z: v.z, r: 20 }).every((g) => g.on) || limit('rouse', ip, 240, 60)) w.watch(v);
     const eyes = me ? { pid: me.id } : null,
-      up = fly.byId.size ? fly.shown(v, eyes) : [],
-      cars = race.shown(v.x, v.z, v.r, eyes);
+      up = fly.byId.size ? fly.shown(v, eyes, w.id) : [],
+      cars = w.id ? null : race.shown(v.x, v.z, v.r, eyes);
     return send(
       res,
       200,
-      `{"run":"${W.folk.runId}",${up.length ? `"fly":${JSON.stringify(up)},` : ''}${cars ? `"race":${JSON.stringify(cars)},` : ''}` +
-        W.frame(v, Number(par.get('since')) || 0, me).slice(1),
+      `{"run":"${w.run}",${w.id ? `"w":"${w.id}",` : ''}${up.length ? `"fly":${JSON.stringify(up)},` : ''}${cars ? `"race":${JSON.stringify(cars)},` : ''}` +
+        w.frame(v, Number(par.get('since')) || 0, me).slice(1),
       'application/json',
     );
   },
@@ -196,19 +203,12 @@ const PAGES = {
   },
   // people who fly drones: a GET is the list of tracks and of who is in the air; a POST with go begins a flight, the others say where the drone was
   '/api/world/fly': async ({ req, res, ip, par, post }) => {
-    if (!post)
-      return limit('flylist', ip, 600, 60)
-        ? send(
-            res,
-            200,
-            fly.list(
-              num(Number(par.get('x')), 96),
-              num(Number(par.get('z')), 96),
-              seen(entry.viewer(req, par.get('k'))),
-              par.get('g'),
-            ),
-          )
-        : send(res, 429, { error: 'slow down' });
+    if (!post) {
+      if (!limit('flylist', ip, 600, 60)) return send(res, 429, { error: 'slow down' });
+      const [w, me] = eye(req, par.get('k')),
+        [x, z] = ['x', 'z'].map((k) => num(Number(par.get(k)), 96));
+      return send(res, 200, fly.list(x, z, me, par.get('g'), w.id));
+    }
     const b = json(await body(req, 8000)) || {};
     if (b.go) {
       if (!A.site.ours(req.headers)) return send(res, 403, { error: 'origin' });
@@ -244,14 +244,16 @@ const PAGES = {
     return send(res, 200, b.bye ? race.bye(b.k) : race.tick(b));
   },
   // the plots around a point: all of them, or only those of the list l = plot:number of what the page has already,...
-  '/api/world/map': ({ res, ip, par }) => {
+  '/api/world/map': ({ req, res, ip, par }) => {
     if (!limit('map', ip, 4000, 60)) return send(res, 429, 'Too many requests. Wait a minute.');
-    const l = par.get('l');
+    const l = par.get('l'),
+      [w] = eye(req, par.get('k')),
+      host = w.id && W.players.get(w.id);
     return send(
       res,
       200,
-      W.chart(
-        W.view(par.get('x'), par.get('z'), par.get('r')),
+      w.chart(
+        w.view(par.get('x'), par.get('z'), par.get('r')),
         l === null
           ? null
           : new Map(
@@ -260,13 +262,20 @@ const PAGES = {
                 .slice(0, 80)
                 .map((s) => s.split(':').map(Number)),
             ),
-        {
-          run: W.folk.runId,
-          seq: W.folk.seq,
-          well: L.WELL,
-          peace: L.PEACE,
-          task: Object.assign({ who: 'npc-cooper' }, tasks.shown('cellar'), { view: undefined }),
-        },
+        // an inner world has no well and no place of peace; the page learns whose it is, where one starts and whether anything stands there
+        host
+          ? {
+              run: w.run,
+              seq: W.folk.seq,
+              place: { id: w.id, name: host.name, start: w.start, empty: w.moves.size ? undefined : true },
+            }
+          : {
+              run: w.run,
+              seq: W.folk.seq,
+              well: L.WELL,
+              peace: L.PEACE,
+              task: Object.assign({ who: 'npc-cooper' }, tasks.shown('cellar'), { view: undefined }),
+            },
       ),
       'application/json',
     );
@@ -281,19 +290,22 @@ const PAGES = {
       if (!p) return send(res, 404, { error: 'unknown key' });
       if (w.a.kind === 'page' && !A.site.ours(req.headers)) return send(res, 403, { error: 'origin' });
       if (!limit('life', p.id, 60, 60)) return send(res, 429, { error: 'slow down' });
+      if (spaces.at(p).id) return send(res, 409, { error: 'place' });
       W.touch(p, 60);
       return send(res, 200, W.beings.act(p, String(b.do || ''), b.all ? 'all' : undefined, b.c));
     },
   },
-  '/api/world/defs': ({ res, par }) =>
-    send(res, 200, {
-      run: W.folk.runId,
+  '/api/world/defs': ({ req, res, par }) => {
+    const [w] = eye(req, par.get('k'));
+    return send(res, 200, {
+      run: w.run,
       defs: String(par.get('l') || '')
         .split(',')
         .slice(0, 400)
-        .map((n) => W.defs[Number(n)])
+        .map((n) => w.defs[Number(n)])
         .filter((d) => d && d.n >= 0),
-    }),
+    });
+  },
   '/api/world/list': ({ res, ip, par }) => {
     const find = text(par.get('find'), 40),
       v = W.view(par.get('x'), par.get('z'));
@@ -305,7 +317,7 @@ const PAGES = {
       res,
       200,
       W.folk.log
-        .filter((e) => !e.old)
+        .filter((e) => !e.old && !e.place)
         .sort((a, b) => a.at - b.at)
         .slice(-80)
         .map((e) => {
@@ -445,6 +457,23 @@ const PAGES = {
       return send(res, r.code || 200, r);
     },
   },
+  // a person goes into an inner world and out again, and says who may come into their own: { in: number of its owner }, { out: 1 }, { let: 'friends' }.
+  // A page that asks without anything hears which place it is in
+  '/api/world/inside': {
+    post: async ({ req, res }) => {
+      if (!A.site.ours(req.headers)) return send(res, 403, { error: 'origin' });
+      const b = json(await body(req, 400)) || {},
+        p = seen(entry.viewer(req)),
+        answer = (code, o) =>
+          send(res, code, Object.assign({ w: spaces.at(p).id || undefined, lets: p.lets || 'nobody' }, o));
+      if (!p || p.guest) return send(res, 403, { error: 'guest' });
+      if (b.let !== undefined)
+        return allow(p, String(b.let)) ? answer(200, { ok: true }) : answer(400, { error: 'who' });
+      if (b.in === undefined && !b.out) return answer(200, { ok: true });
+      const no = go(p, b.out ? '' : String(b.in));
+      return no ? answer(409, { error: no }) : answer(200, { ok: true });
+    },
+  },
   '/api/world/point': { post: pointOrPickOrReport },
   '/api/world/pick': { post: pointOrPickOrReport },
   '/api/world/report': { post: pointOrPickOrReport },
@@ -457,9 +486,10 @@ const PAGES = {
       if (!p) return send(res, 404, { error: 'unknown key' });
       if (w.a.kind === 'page' && !A.site.ours(req.headers)) return send(res, 403, { error: 'origin' });
       if (!limit('order', p.id, 120, 60)) return send(res, 429, { error: 'slow down' });
-      W.touch(p, 60);
+      const at = spaces.at(p);
+      at.touch(p, 60);
       if (b.hide && !p.guest) {
-        const r = entry.story.acts.hid(p, by, () => W.hide(p, b.hide));
+        const r = entry.story.acts.hid(p, by, () => at.hide(p, b.hide));
         mark(p);
         return send(res, 200, r);
       }
@@ -472,7 +502,7 @@ const PAGES = {
         if (w.a.kind === 'page') fame.same(p, ip);
         if ([].concat(b.orders || []).some((o) => o && o.go)) p.clicked = 1;
       }
-      const h = W.body(p);
+      const h = at.body(p);
       if (h && b.now) h.queue = [];
       return send(res, 200, { text: await doit(p, b.orders || [], 0, by) });
     },

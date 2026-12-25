@@ -16,8 +16,8 @@ const View = {
   view(x, z, r) {
     const num = (v, d) => (v === undefined || v === null || v === '' || !Number.isFinite(+v) ? d : +v);
     return {
-      x: clamp(num(x, L.WELL[0]), 0, L.W - 1),
-      z: clamp(num(z, L.WELL[1]), 0, L.H - 1),
+      x: clamp(num(x, this.id ? this.start[0] : L.WELL[0]), 0, L.W - 1),
+      z: clamp(num(z, this.id ? this.start[1] : L.WELL[1]), 0, L.H - 1),
       r: clamp(num(r, 48), 8, 112),
     };
   },
