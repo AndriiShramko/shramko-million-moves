@@ -3,8 +3,9 @@
 import * as MMBrake from './brake.js';
 import { crashAt, hitAt, paused, st, startAt } from './cockpit.js';
 import { P, R } from './engine.js';
-import { locked } from './hands.js';
+import { locked, refused } from './hands.js';
 import { cfg } from './instruments.js';
+import { missed } from './laps.js';
 import { fresh, hinted, nearest } from './pilots.js';
 import { pos, seat, set } from './seat.js';
 import { WORDS as S } from './words.js';
@@ -52,7 +53,9 @@ function barred(now, ride) {
   if (word) {
     said = word;
     seat.saidAt = now;
+    return word;
   }
+  if (Math.hypot(...ride.at.v) > 2.5) seat.saidAt = -1e9; // on the way again
   return now - seat.saidAt < 4000 ? said : ''; // it stays a little: one lets go of the key to read it
 }
 
@@ -118,10 +121,10 @@ function tip(now) {
     dark = dusk(now);
   if (first || !cfg.tips) return first;
   const keyed = ride.sim && set.by !== 'radio',
-    word = (keyed && barred(now, ride)) || dark || (keyed && rise(now));
+    word = (keyed && barred(now, ride)) || dark || missed(now) || (keyed && rise(now));
   if (word) return word;
   const since = now - ((ride.sim && seat.risen) || startAt);
-  if (ride.aim && set.by === 'keys' && !locked && since < 15000) return S.flMouse;
+  if (ride.aim && set.by === 'keys' && !locked && since < 15000) return refused ? S.flMouseHeld : S.flMouse;
   const near = company(now);
   if (near) return near;
   if (since > 14000) return '';

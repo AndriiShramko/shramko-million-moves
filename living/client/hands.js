@@ -12,14 +12,15 @@ const has = (...l) => l.some((c) => down.has(c)),
 const acts = new Set(); // the free actions of the vehicle that a finger holds down
 
 let locked = false,
+  refused = false, // some pages may not catch the mouse: one inside another page, a small browser of an app
   held = null;
 
 const lock = () => {
     try {
       const p = ui.requestPointerLock && ui.requestPointerLock();
-      if (p && p.catch) p.catch(() => {});
+      if (p && p.catch) p.catch(() => (refused = true));
     } catch (e) {
-      /* then the mouse looks around while a button is held */
+      refused = true; // then the mouse looks around while a button is held
     }
   },
   unlock = () => {
@@ -29,6 +30,7 @@ document.addEventListener('pointerlockchange', () => {
   const l = document.pointerLockElement === ui;
   if (locked && !l && on && !paused) pause();
   locked = l;
+  if (l) refused = false;
 });
 
 const look = (dx, dy) => {
@@ -54,9 +56,9 @@ ui.addEventListener('pointerdown', (e) => {
     return;
   }
   if (set.by === 'keys' && !locked) {
-    lock();
     held = [e.clientX, e.clientY];
     ui.setPointerCapture(e.pointerId);
+    lock();
   }
 });
 ui.addEventListener('pointermove', (e) => {
@@ -246,4 +248,4 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause();
 });
 
-export { acts, hands, lock, locked, thumb, unlock, wire };
+export { acts, hands, lock, locked, refused, thumb, unlock, wire };

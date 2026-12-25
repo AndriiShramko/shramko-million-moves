@@ -401,18 +401,23 @@ class Space {
 // a gate is a square to fly through: the middle, half its width and height, where one flies to (0 = north, to the right clockwise, in degrees)
 // where a move from a to b goes through it: the part of the move, or -1. Both ways count as 'back' when flown from behind.
 function through(g, a, b, slack) {
+  const c = cross(g, a, b),
+    h = g.size / 2 + (slack || 0);
+  return c && !c.back && Math.abs(c.u) <= h && Math.abs(c.v) <= h ? c.k : -1;
+}
+// where a move from a to b goes past a gate: k how far along the move, u metres to the left of its middle, v metres over it; back when it comes from the wrong side
+function cross(g, a, b) {
   const t = (g.turn * Math.PI) / 180,
     nx = Math.sin(t),
     nz = -Math.cos(t),
     da = (a[0] - g.x) * nx + (a[2] - g.z) * nz,
     db = (b[0] - g.x) * nx + (b[2] - g.z) * nz;
-  if (!(da < 0 && db >= 0)) return -1;
+  if (da < 0 === db < 0) return null;
   const k = da / (da - db),
     x = a[0] + (b[0] - a[0]) * k - g.x,
     y = a[1] + (b[1] - a[1]) * k - g.y,
-    z = a[2] + (b[2] - a[2]) * k - g.z,
-    h = g.size / 2 + (slack || 0);
-  return Math.abs(x * nz - z * nx) <= h && Math.abs(y) <= h ? k : -1;
+    z = a[2] + (b[2] - a[2]) * k - g.z;
+  return { k, u: x * nz - z * nx, v: y, back: da >= 0 };
 }
 // how close a move from a to b comes to a point
 function passed(a, b, p) {
@@ -424,4 +429,4 @@ function passed(a, b, p) {
   return Math.hypot(a[0] + dx * k - p[0], a[1] + dy * k - p[1], a[2] + dz * k - p[2]);
 }
 
-export { LH, TREE, hash, woods, box, plot, Space, through, passed };
+export { LH, TREE, hash, woods, box, plot, Space, through, cross, passed };

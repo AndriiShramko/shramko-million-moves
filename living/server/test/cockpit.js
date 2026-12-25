@@ -347,6 +347,12 @@ async function pure(test) {
     X.put(0, 43, 40, 180);
     drive(X, 1.5, { ...FORWARD, forward: 0.4 }, () => assert(!X.wallAt));
     drive(X, 3, REST, () => assert(!X.wallAt));
+    // and whoever flies away from the wall reads nothing more about it
+    start();
+    drive(X, 6, FORWARD);
+    assert(X.wallAt);
+    drive(X, 0.2, { ...REST, forward: -1 });
+    assert(!X.wallAt, 'it goes back and still reads that something is in the way');
   });
   await test('cockpit: the pilot hears that it gets dark, how much lower a coin hangs, and where the next track is', () => {
     const box = vm.createContext({ console, performance: { now: () => 0 } }),
@@ -365,6 +371,8 @@ async function pure(test) {
       P: { keyName: (k) => k, key: (k) => k },
       R: null,
       locked: true,
+      refused: false,
+      missed: () => '',
       cfg: { tips: true },
       fresh: nothing,
       hinted: new Map(),
@@ -375,7 +383,7 @@ async function pure(test) {
       S,
     });
     assert.equal(tip(20000), '');
-    seat.ride = { kind: 'air', eye: {}, sim: {}, wallAt: 0 };
+    seat.ride = { kind: 'air', eye: {}, sim: {}, wallAt: 0, at: { v: [0, 0, 0] } };
     seat.risen = 0;
     assert.equal(tip(21000), 'flRise', 'a drone on the ground has to go up first');
     place.light = 'night';
@@ -464,6 +472,46 @@ async function pure(test) {
     assert.match(mine.style.transform, /^translate\(50vw, 3\d/, 'what one got stands before the eyes');
     C.clear();
     assert.equal(C.coins.size, 0);
+  });
+  await test('cockpit: whoever flies past a gate hears where it was, and that it counts only from one side', () => {
+    const box = vm.createContext({ console, performance: { now: () => clock } }),
+      nothing = () => {},
+      S = new Proxy({ say: (k) => k }, { get: (o, k) => o[k] || k }),
+      gate = { x: 0, y: 3, z: 0, turn: 0, size: 3 }, // one flies through it to the north
+      place = { play: () => ({ tracks: [{ m: 1, sig: 'a', gates: [gate, { ...gate, z: -20 }] }] }) },
+      pos = [0, 3, 5],
+      seat = { place, chosen: 1, lap: null };
+    let clock = 1000;
+    const { gates, missed, wrong } = inside('laps.js', box, {
+        st: 'fly',
+        list: null,
+        big: nothing,
+        app: { tune: nothing },
+        pos,
+        seat,
+        time: nothing,
+        M,
+        S,
+      }),
+      fly = (a, b) => {
+        clock += 5000;
+        gates(a, b, clock, 16);
+        return missed(clock + 100);
+      };
+    assert.equal(fly([0, 3, 9], [0, 3, 8]), '', 'on the way to it');
+    assert.equal(fly([-3, 3, 1], [-3, 3, -1]), 'flMissRight');
+    assert.equal(fly([3, 3, 1], [3, 3, -1]), 'flMissLeft');
+    assert.equal(fly([0, 6, 1], [0, 6, -1]), 'flMissDown');
+    assert.equal(fly([0, 1, 1], [0, 1, -1]), 'flMissUp');
+    assert.equal(fly([0, 3, -1], [0, 3, 1]), 'flMissBack');
+    assert.equal(fly([30, 3, 1], [30, 3, -1]), '', 'far away nobody tried it');
+    assert(!seat.lap);
+    assert(!wrong(gate));
+    pos[2] = -5;
+    assert(wrong(gate));
+    assert.equal(fly([0, 3, 1], [0, 3, -1]), '', 'through it');
+    assert.equal(seat.lap.i, 1, 'and the lap begins');
+    assert.equal(missed(clock + 9000), '');
   });
   await test('cockpit: hands are the same numbers from keys and from a radio, and only a drone gets the raw channels', () => {
     const set = { by: 'keys' },

@@ -9,7 +9,9 @@ Whoever flies with keys, mouse or thumbs says where to go, and the pilot of the 
 What the picture says while one flies (`living/client/tips.js`, `coins.js`, `laps.js`), so that nobody takes it for a fault:
 
 - how one gets over a wall, as soon as the drone stands before it, also when the key is up again;
-- how much higher or lower a coin hangs that one is about to pass, up to 8 metres, and "+1", "+3" or "+10" where one took it;
+- how much higher or lower a coin hangs that one is about to pass, up to 8 metres, and "+1", "+3" or "+10" where one took it, or in the middle of the picture when one flew right through it;
+- whoever flies past the next gate: that it is more to the left or right, higher or lower, and that a gate counts only from one side. Its label says "from the other side" as long as one is behind it;
+- in a browser that does not let a page catch the mouse: that one holds a button to look around;
 - that the evening or the morning comes, for eight seconds;
 - from high up, where the next track is and how far, as long as no gate is near. A track further away than 900 metres is not shown.
 
