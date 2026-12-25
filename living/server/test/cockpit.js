@@ -523,6 +523,15 @@ async function pure(test) {
     C.paint(3300);
     const mine = made.filter((e) => e.cls === 'fl-plus k2')[1];
     assert.match(mine.style.transform, /^translate\(50vw, 3\d/, 'what one got stands before the eyes');
+    // two metres beside the way are near enough, two and a half are not
+    const plenty = () => made.filter((e) => e.cls === 'fl-plus k2').length,
+      had = plenty();
+    C.coins.set(1, [{ ...coin, x: 2.5, off: 0 }]);
+    C.take1(7000);
+    assert.equal(plenty(), had, 'a coin from too far away');
+    C.coins.set(1, [{ ...coin, x: 2, off: 0 }]);
+    C.take1(7100);
+    assert.equal(plenty(), had + 1, 'a coin that one nearly touches');
     C.clear();
     assert.equal(C.coins.size, 0);
   });
