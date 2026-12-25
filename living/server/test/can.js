@@ -12,7 +12,7 @@ const { L } = require('../laws.js'),
   Sky = require('../sky.js'),
   { Stock } = require('../stock.js'),
   { Spaces } = require('../spaces.js'),
-  { ready } = require('../cage.js'),
+  { ready, Cage } = require('../cage.js'),
   { page, EXAMPLES } = require('../can.js'),
   Models = require('../models.js'),
   Plan = require('../plan.js'),
@@ -187,6 +187,34 @@ async function pure(test) {
     assert.match(inn.make(A, floor).error || '', /first 3 days/);
     A.since -= 4 * 864e5;
     made(inn, A, floor);
+  });
+
+  await test('can: a cage that has died comes back in a second, however many slow moves its player has', () => {
+    // each move was read for up to 400 ms, one after the other, and a think that uses up its memory kills the cage again and again: one player with hundreds of
+    // slow moves stopped the world for a minute each time (25.12.2026)
+    const { A, inn } = game();
+    for (let i = 0; i < 40; i++) made(inn, A, `({ name: 'M${i}', things: { a: { look: [${BOX}] } } })`);
+    const c = inn.cages.get(A.id),
+      run = Cage.prototype.run;
+    let n = 0;
+    c.kill();
+    Cage.prototype.run = function (code, ms) {
+      n++;
+      for (const t = Date.now(); Date.now() - t < Math.min(ms, 100););
+    };
+    try {
+      inn.cage(A.id);
+    } finally {
+      Cage.prototype.run = run;
+    }
+    assert(n >= 2 && n <= 9, n + ' slow moves were read');
+    assert.match([...inn.moves.values()].at(-1).err, /takes too long/);
+    // quick ones all come back
+    const B = game();
+    for (let i = 0; i < 40; i++) made(B.inn, B.A, `({ name: 'M${i}', things: { a: { look: [${BOX}] } } })`);
+    B.inn.cages.get(B.A.id).kill();
+    B.inn.cage(B.A.id);
+    assert([...B.inn.moves.values()].every((m) => !m.err));
   });
 
   await test('can: a sky keeps what can be read, inside its limits, and only in an inner world', () => {

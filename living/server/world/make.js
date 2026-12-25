@@ -12,6 +12,9 @@ const { L, f1, plan, text } = require('../laws.js'),
   Beyond = require('../beyond.js'),
   Models = require('../models.js'),
   { W, base, blockOf, xOf, zOf, FAR } = require('../cells.js');
+// A cage that has died is filled anew with all moves of its player, and the world waits for it: so many milliseconds for all of them together. A move alone may
+// take 300, and somebody has hundreds of them
+const WAKE = 800;
 // The stages of make(). J is the job: the player p, the text, what was asked (o) and what the stages before have found out. What a stage returns
 // is why the move can not be made, in words for the player; nothing in the world has changed then.
 // where: which move goes (old), in whose world (host, into) and on which field it stands (fd, home, r), and how much force is left for it
@@ -156,11 +159,11 @@ function weight(builds) {
 function grounded(world, { p, o, old, ground }) {
   const { world: ONE, all: ALL, piece } = L.GROUND,
     gone = (old && old.ground) || 0,
-    here = world.laid() - gone,
-    laid = world.spaces.laid(),
-    most = world.folk.stock.share(p.id, ONE, laid, ALL);
+    here = world.laid() - gone;
   if (!ground || o.stood || ground <= gone) return '';
-  const size = `This move needs ${ground} cells of floors, walls and water (of every piece of land of 32 by 32 steps that it touches at least ${piece} count)`,
+  const laid = world.spaces.laid(),
+    most = world.folk.stock.share(p.id, ONE, laid, ALL),
+    size = `This move needs ${ground} cells of floors, walls and water (of every piece of land of 32 by 32 steps that it touches at least ${piece} count)`,
     why = 'It is the size of the machine, not a rule of the game.';
   if (here + ground > most)
     return `${size}, and this inner world has room for ${Math.max(0, most - here)} more: it carries ${most}${most < ONE ? ` in the first ${L.YOUNG.days} days of its owner, because more than half of the room for everybody is taken` : ''}, and ${here} are laid. ${why} Lay it smaller or in one piece, or first remove ground that is not needed any more.`;
@@ -466,13 +469,21 @@ const Make = {
     const b = this.book(pid),
       s = b.nap;
     b.nap = null;
-    for (const m of this.mine(pid))
-      if (m.code)
-        try {
-          c.run(wrap(m.id, m.code), 400);
-        } catch (e) {
-          m.err = text(e.message, 160);
-        }
+    let left = WAKE;
+    for (const m of this.mine(pid)) {
+      if (!m.code) continue;
+      const from = performance.now();
+      try {
+        if (left <= 0)
+          throw new Error(
+            'its think sleeps: to read all moves of this player takes too long. Make their code do less, or remove some',
+          );
+        c.run(wrap(m.id, m.code), Math.min(400, Math.ceil(left)));
+      } catch (e) {
+        m.err = text(e.message, 160);
+      }
+      left -= performance.now() - from;
+    }
     // the player was away and the cage was put away too: what the things remember comes back
     if (s) {
       c.rest = s.rest;
