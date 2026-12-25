@@ -1,0 +1,6 @@
+{
+  "_note": "Hosts that a keeper of the game has looked at. It grows by pull request (docs/beyond.md). A star stands for exactly one name in front. worlds: an inner world that runs there may be open to everybody. models: a model from there is loaded without a question first; the sum in the move pins the file. ours: never a world or a model from there, it would share our site.",
+  "worlds": [],
+  "models": ["*.github.io", "raw.githubusercontent.com", "huggingface.co"],
+  "ours": ["flyreelstudio.eu"]
+}

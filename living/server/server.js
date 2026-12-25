@@ -36,7 +36,14 @@ const PARTS = [
     require('./solving.js'),
     require('./giving.js'),
   ],
-  ...[require('./doors/hello.js'), answer, require('./doors/mcp.js'), require('./doors/pages.js'), http],
+  ...[
+    require('./doors/hello.js'),
+    answer,
+    require('./doors/mcp.js'),
+    require('./doors/pages.js'),
+    require('./doors/beyond.js'),
+    http,
+  ],
 ];
 const VOICE = {
   near: (a, b) => a === b || game.desk.P.home(a, b),

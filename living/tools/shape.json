@@ -3,6 +3,7 @@
   "parts": {
     "laws": [
       "asks.js",
+      "beyond.js",
       "checks.js",
       "event.js",
       "gate.js",
@@ -10,10 +11,12 @@
       "laws.js",
       "limit.js",
       "manners.js",
+      "pass.js",
       "problems/clean.js",
       "problems/terms.js",
       "qr.js",
       "say.js",
+      "seats.js",
       "shape.js",
       "shelf.js",
       "sky.js",
@@ -161,6 +164,7 @@
       "access/who.js",
       "address.js",
       "doors/answer.js",
+      "doors/beyond.js",
       "doors/card.js",
       "doors/hello.js",
       "doors/files.js",

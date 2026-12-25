@@ -1,4 +1,5 @@
 // Every picture: the light, the things on their way, the camera.
+import { away } from './beyond.js';
 import { levels } from './eye.js';
 import { far, rock, well, woods } from './ground.js';
 import { led } from './hulls.js';
@@ -337,6 +338,7 @@ function eye(now, dt, h0) {
 }
 function frame(now) {
   requestAnimationFrame(frame);
+  if (away()) return; // a world on another server is before ours, and the graphics card belongs to it
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   const t = now / 1000,
