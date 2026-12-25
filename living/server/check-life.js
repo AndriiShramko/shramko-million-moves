@@ -20,7 +20,7 @@ const HOMES = {
     high: 2.6,
     where: ['free', 'world'],
   },
-  road: { way: ['drive'], does: ['stop', 'ride'], speed: [5, 5], wide: 1.8, high: 3.2, where: ['road'] },
+  road: { way: ['drive'], does: ['stop', 'ride'], speed: [5, 5], wide: 1.1, high: 1.6, long: 1.15, where: ['road'] },
   sky: { way: ['line', 'circle'], does: ['tip', 'ride'], speed: [2, 14], wide: 10, high: 6, where: ['sky'] },
 };
 const VERBS = ['feed', 'pet', 'call', 'shoo', 'wave', 'ride'],
@@ -77,6 +77,8 @@ function faults(name, K) {
   num('round', 4, 16);
   num('many', 2, 9);
   num('size', 0.3, 3);
+  // two of them pass each other between two fences: that is as wide as a street is (client/streets.js)
+  if (K.home === 'road' && K.size !== undefined) say('what drives is as big as its boxes: it has no "size"');
   if (K.home === 'grass' && !(K.rest >= 3))
     say('"rest" of an animal is at least 3 seconds: whoever never stops can not be looked at');
   if (
@@ -117,7 +119,7 @@ function faults(name, K) {
       say(`box ${i + 1} makes it wider than ${H.wide} steps`);
     if (b[1] + b[4] > H.high || b[1] < (K.home === 'sky' ? -2 : -0.01))
       say(`box ${i + 1} stands ${b[1] < 0 ? 'under the ground' : `higher than ${H.high} steps`}`);
-    if (Math.abs(b[2]) + b[5] / 2 > (K.home === 'grass' ? 1.6 : K.home === 'road' ? 2 : 5))
+    if (Math.abs(b[2]) + b[5] / 2 > (H.long || (K.home === 'grass' ? 1.6 : 5)) + 0.01)
       say(`box ${i + 1} makes it too long`);
   });
   // what can be done with it

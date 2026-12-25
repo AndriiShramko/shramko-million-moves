@@ -2,11 +2,10 @@
 // when somebody touches a creature. A place follows from the clock of the server and from the number of the plot, so nothing about
 // it goes over the net and nothing is saved. What a kind looks like and what it answers is data: life/<kind>.json.
 import * as KART from './karting.js';
+import * as STREETS from './streets.js';
 
 const PLOT = 32,
   SIDE = 1024,
-  LANE = 1.08,
-  BEAT = 7,
   TAU = Math.PI * 2,
   { floor, min, max, sin, cos, hypot, atan2, PI } = Math,
   mod = (a, n) => ((a % n) + n) % n,
@@ -82,11 +81,19 @@ function tour(i, j, n, ok, clear, first) {
   return best.length < 2 ? [] : best.concat(best.slice(1, -1).reverse());
 }
 
-// W: kinds is { hare: {...}, ... }; land(i, j) says what is known of a plot: { free: nobody lives there, wild: outside the land, life: what the server found for a world, cuts }
+// a number from 0 to 1 that belongs to a creature: always the same for the same id
+const seed = (id, n) => {
+  let h = 7;
+  for (let k = 0; k < id.length; k++) h = (h * 31 + id.charCodeAt(k)) | 0;
+  return dice(h, n);
+};
+// W: kinds is { hare: {...}, ... }; land(i, j) says what is known of a plot: { free: nobody lives there, wild: outside the land, life: what the server found for a world, cuts,
+// juts: what of its things reaches into a street or over it, shut: the sides where the road belongs to the owner }
 // On the race track of everybody (karting.js) no animal lives, no road leads through it, and what flies climbs over its bridges
 const TRACK = { life: [], cuts: [], shut: 15 };
 function make(kinds, known) {
-  const land = (i, j) => (KART.kept(i, j) ? TRACK : known(i, j));
+  const land = (i, j) => (KART.kept(i, j) ? TRACK : known(i, j)),
+    C = STREETS.cover(land);
   const names = Object.keys(kinds).sort(),
     at = (home) => names.filter((k) => kinds[k].home === home),
     GRASS = at('grass'),
@@ -121,12 +128,15 @@ function make(kinds, known) {
   const treesOf = (i, j, wild) => keep('t' + i + ',' + j, () => trees(i, j, wild));
 
   // ---------- who lives on a plot ----------
-  // on free land from the dice alone; in a world only what the server found room for: [kind, [x, z, x, z ...], turn at its place or null]
+  // on free land from the dice alone; in a world only what the server found room for: [kind, [x, z, x, z ...], turn at its place or null].
+  // What a neighbour has built out over this plot is in the way here too
   function crew(i, j) {
     const q = land(i, j);
     if (!q) return [];
-    if (!q.free)
-      return keep(q.life || q, () =>
+    const l = C.on(i, j).filter((r) => r[4]),
+      by = (a, b) => l.every((r) => !STREETS.crosses(r, a, b, 0.7));
+    if (!q.free) {
+      const all = keep(q.life || q, () =>
         (q.life || [])
           .filter((e) => kinds[e[0]] && kinds[e[0]].home === 'grass')
           .map((e, n) => ({
@@ -139,10 +149,12 @@ function make(kinds, known) {
             face: e[2] === undefined ? null : e[2],
           })),
       );
-    return keep('a' + i + ',' + j, () => {
+      return l.length ? all.filter((c) => c.way.every((p, k) => by(p, c.way[(k + 1) % c.way.length]))) : all;
+    }
+    return keep(`a${i},${j}|${l.join(';')}`, () => {
       const T = treesOf(i, j, q.wild),
-        ok = (p) => T.every((t) => hypot(t[0] - p[0], t[1] - p[1]) > 1.6),
-        clear = (a, b) => T.every((t) => off(t[0], t[1], a, b) > 1.15),
+        ok = (p) => T.every((t) => hypot(t[0] - p[0], t[1] - p[1]) > 1.6) && by(p, p),
+        clear = (a, b) => T.every((t) => off(t[0], t[1], a, b) > 1.15) && by(a, b),
         o = [],
         n = [1, 1, 1, 2][floor(roll(i, j, 1) * 4)];
       for (let k = 0; k < n; k++) {
@@ -283,194 +295,16 @@ function make(kinds, known) {
   }
 
   // ---------- the roads ----------
-  // The land is laid out in blocks of two by two plots, and each block in one, two or four loops. A car drives round its own loop, always on the
-  // right side of the road and always turning right, so it never meets another one and never enters a yard. The square with the well lies inside a big loop
-  // The road between two fields of one owner is their ground (shut in what land() says: 1 north, 2 east, 4 south, 8 west): nobody drives a loop that needs it
-  const closed = ([a, b, w, h]) => {
-    const no = (i, j, side) => {
-      const q = land(i, j);
-      return !!q && (q.shut & side) > 0;
-    };
-    for (let i = a; i < a + w; i++) if (no(i, b, 1) || no(i, b + h - 1, 4)) return true;
-    for (let j = b; j < b + h; j++) if (no(a, j, 8) || no(a + w - 1, j, 2)) return true;
-    return false;
-  };
-  function loops(u, v) {
-    if (u < 0 || v < 0 || u * 2 >= SIDE || v * 2 >= SIDE) return [];
-    const all = keep('l' + u + ',' + v, () => {
-      const h = roll(u, v, 80),
-        a = u * 2,
-        b = v * 2,
-        l =
-          (u === 1 && v === 1) || h < 0.4
-            ? [[a, b, 2, 2]]
-            : h < 0.66
-              ? [
-                  [a, b, 1, 2],
-                  [a + 1, b, 1, 2],
-                ]
-              : h < 0.92
-                ? [
-                    [a, b, 2, 1],
-                    [a, b + 1, 2, 1],
-                  ]
-                : [
-                    [a, b, 1, 1],
-                    [a + 1, b, 1, 1],
-                    [a, b + 1, 1, 1],
-                    [a + 1, b + 1, 1, 1],
-                  ],
-        o = [];
-      l.forEach((q, k) => {
-        const per = 2 * (q[2] + q[3]),
-          r = roll(q[0], q[1], 81),
-          n = per > 6 ? 2 : per > 4 ? (r < 0.35 ? 2 : 1) : r < 0.55 ? 1 : 0,
-          ph = roll(q[0], q[1], 82) * per;
-        for (let c = 0; c < n; c++) {
-          const kind = pick(ROAD, roll(q[0], q[1], 83 + c), 'road');
-          if (kind) o.push({ id: `c:${u}:${v}:${k}:${c}`, kind, q, per, s0: ph + (per / n) * c, n: c });
-        }
-      });
-      return o;
-    });
-    return all.some((c) => closed(c.q)) ? all.filter((c) => !closed(c.q)) : all;
-  }
-  // where a wide car may leave the road over open land: past the trees of a plot where nobody lives, or where the owner of a world lets cars in. corner: 0 top left, then clockwise
-  function cut(i, j, corner) {
-    const q = land(i, j);
-    if (!q) return null;
-    const to = (x, z) =>
-      corner === 0 ? [x, z] : corner === 1 ? [PLOT - x, z] : corner === 2 ? [PLOT - x, PLOT - z] : [x, PLOT - z];
-    if (!q.free) {
-      const e = (q.cuts || []).find((r) => r[0] === corner);
-      return e ? { via: [e[1], e[2]], jump: !!e[3] } : null;
-    }
-    if (q.wild) return null;
-    return keep(`x${i},${j},${corner}`, () => {
-      const T = treesOf(i, j),
-        A = to(LANE, 16),
-        B = to(16, LANE);
-      for (const v of [9, 12, 6.5, 15, 18, 21]) {
-        const V = to(v, v);
-        if (T.every((t) => off(t[0], t[1], A, V) > 2 + t[2] * 0.5 && off(t[0], t[1], V, B) > 2 + t[2] * 0.5))
-          return { via: V, jump: false };
-      }
-      return null;
-    });
-  }
-  // the way of one car: its corners with the length so far, and what part of it is driven in which time
-  function track(c) {
-    const [a, b, w, h] = c.q,
-      K = kinds[c.kind],
-      x0 = a * PLOT + LANE,
-      z0 = b * PLOT + LANE,
-      x1 = (a + w) * PLOT - LANE,
-      z1 = (b + h) * PLOT - LANE,
-      N = []; // the crossings of the loop, clockwise from the top left
-    N.push([x0, z0, 0]);
-    if (w > 1) N.push([(a + 1) * PLOT, z0]);
-    N.push([x1, z0, 1]);
-    if (h > 1) N.push([x1, (b + 1) * PLOT]);
-    N.push([x1, z1, 2]);
-    if (w > 1) N.push([(a + 1) * PLOT, z1]);
-    N.push([x0, z1, 3]);
-    if (h > 1) N.push([x0, (b + 1) * PLOT]);
-    const m = N.length,
-      mid = (k) => {
-        const p = N[mod(k, m)],
-          q = N[mod(k + 1, m)];
-        return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
-      },
-      cuts = N.map((p, k) => {
-        if (!K.cuts || p[2] === undefined || roll(a * 4 + p[2], b * 4 + c.n, 90) > 0.75) return null;
-        const i = p[2] === 1 || p[2] === 2 ? a + w - 1 : a,
-          j = p[2] > 1 ? b + h - 1 : b,
-          e = cut(i, j, p[2]);
-        return e ? { x: i * PLOT + e.via[0], z: j * PLOT + e.via[1], jump: e.jump, k } : null;
-      });
-    return keep('w' + c.id + '|' + cuts.map((e) => (e ? e.x + ',' + e.z + (e.jump ? 'j' : '') : '-')).join(';'), () => {
-      const V = [],
-        P = [];
-      let L = 0;
-      const put = (x, z) => {
-        const p = V[V.length - 1];
-        if (p) L += hypot(x - p[0], z - p[1]);
-        V.push([x, z, L]);
-        return L;
-      };
-      // it starts in the middle of the last road, so that a cut over the first corner is one piece
-      const s = mid(m - 1);
-      put(s[0], s[1]);
-      for (let k = 0; k < m; k++) {
-        const e = cuts[k],
-          l0 = L,
-          z = mid(k),
-          len = (q) => {
-            const p = N[mod(q, m)],
-              r = N[mod(q + 1, m)];
-            return hypot(p[0] - r[0], p[1] - r[1]);
-          };
-        if (e) {
-          const via = put(e.x, e.z);
-          put(z[0], z[1]);
-          P.push({ l: l0, n: L - l0, cut: 1, via, jump: e.jump, v0: len(k - 1) * 1.55, v1: len(k) * 1.55 });
-        } else {
-          const c0 = put(N[k][0], N[k][1]);
-          put(z[0], z[1]);
-          P.push({ l: l0, n: L - l0, c: c0 - l0, a: len(k - 1), b: len(k) });
-        }
-      }
-      return { V, P, L, m };
-    });
-  }
-  const along = (tr, d) => {
-    d = mod(d, tr.L);
-    const V = tr.V;
-    let k = 1;
-    while (k < V.length - 1 && V[k][2] < d) k++;
-    const a = V[k - 1],
-      b = V[k],
-      l = b[2] - a[2];
-    const u = l > 0 ? (d - a[2]) / l : 0;
-    return [mix(a[0], b[0], u), mix(a[1], b[1], u)];
-  };
-  const slow = (u) => u - (0.55 * sin(TAU * u)) / TAU; // slow at both ends of a road, faster in its middle
-  function drive(c, t) {
-    const tr = track(c),
-      s = mod(t / BEAT + c.s0 + 0.5, tr.m),
-      k = min(tr.m - 1, floor(s)),
-      u = s - k,
-      P = tr.P[k];
-    let D,
-      y = 0,
-      rough = 0; // u .5 is the crossing itself
-    if (!P.cut) D = P.l + (u < 0.5 ? (slow(0.5 + u) - 0.5) * P.a : P.c + slow(u - 0.5) * P.b);
-    else {
-      const a = min(P.v0 / P.n, 2.1),
-        b = min(P.v1 / P.n, 2.1),
-        u2 = u * u,
-        u3 = u2 * u;
-      D = P.l + P.n * ((u3 - 2 * u2 + u) * a + (-2 * u3 + 3 * u2) + (u3 - u2) * b);
-      rough = 1;
-      if (P.jump) {
-        const e = (D - P.via) / 3.4;
-        if (e > -0.35 && e < 1) y = e < 0 ? (1 + e / 0.35) * 0.9 : max(0, 0.9 + 1.6 * e - 2.5 * e * e);
-      }
-    }
-    const f = along(tr, D + 0.95),
-      g = along(tr, D - 0.95);
-    return {
-      x: (f[0] + g[0]) / 2,
-      z: (f[1] + g[1]) / 2,
-      y,
-      a: atan2(f[0] - g[0], f[1] - g[1]),
-      v: 1,
-      d: D,
-      rough,
-      act: 'drive',
-      q: 0,
-    };
-  }
+  const { loops, drive } = STREETS.streets({
+    kinds,
+    ROAD,
+    land,
+    keep,
+    on: C.on,
+    pick,
+    roll,
+    open: (i, j, a, b) => treesOf(i, j).every((t) => off(t[0], t[1], a, b) > 2 + t[2] * 0.5),
+  });
 
   // ---------- the sky ----------
   // planes fly high along lines from edge to edge, one behind the other; paragliders turn over one place, sink slowly and are lifted again
@@ -556,6 +390,8 @@ function make(kinds, known) {
     const p = String(id).split(':'),
       n = p.slice(1).map(Number);
     if (!n.every(Number.isInteger)) return null;
+    if (p[0] === 'a') C.look(n[0], n[1], n[0], n[1]);
+    if (p[0] === 'c') C.look(n[0] * 2, n[1] * 2, n[0] * 2 + 1, n[1] * 2 + 1);
     if (p[0] === 'a' && n.length === 3) return crew(n[0], n[1]).find((c) => c.id === id) || null;
     if (p[0] === 'c' && n.length === 4) return loops(n[0], n[1]).find((c) => c.id === id) || null;
     if (p[0] === 'p' && n.length === 2 && PLANES.length && n[0] >= 0 && n[0] * GAP < SIDE * PLOT)
@@ -574,6 +410,7 @@ function make(kinds, known) {
       b = floor((x + r + 12) / PLOT),
       e = floor((z - r - 12) / PLOT),
       f = floor((z + r + 12) / PLOT);
+    C.look(a - 1, e - 1, b + 1, f + 1);
     for (let j = e; j <= f; j++) for (let i = a; i <= b; i++) for (const c of crew(i, j)) add(c);
     for (let v = floor(e / 2); v <= floor(f / 2); v++)
       for (let u = floor(a / 2); u <= floor(b / 2); u++) for (const c of loops(u, v)) add(c);
@@ -750,23 +587,18 @@ function make(kinds, known) {
     };
   // the boxes of one creature with the colour of its own coat: [x, y, z, wide, high, deep, '#rrggbb', part]
   const dark = (c) =>
-      '#' +
-      [1, 3, 5]
-        .map((k) =>
-          floor(parseInt(c.slice(k, k + 2), 16) * 0.72)
-            .toString(16)
-            .padStart(2, '0'),
-        )
-        .join(''),
-    seed = (id) => {
-      let h = 7;
-      for (let k = 0; k < id.length; k++) h = (h * 31 + id.charCodeAt(k)) | 0;
-      return dice(h, 11);
-    };
+    '#' +
+    [1, 3, 5]
+      .map((k) =>
+        floor(parseInt(c.slice(k, k + 2), 16) * 0.72)
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('');
   const look = (c) => {
     const K = kinds[c.kind],
       l = K.coats || [],
-      n = l.length ? floor(seed(c.id) * l.length) : 0;
+      n = l.length ? floor(seed(c.id, 11) * l.length) : 0;
     return keep('b' + c.kind + n, () =>
       K.look.map((b) =>
         b[6] === 'coat' ? [...b.slice(0, 6), l[n], b[7]] : b[6] === 'coat-' ? [...b.slice(0, 6), dark(l[n]), b[7]] : b,
@@ -782,16 +614,37 @@ function make(kinds, known) {
     near,
     base,
     place,
-    crew,
-    loops,
+    // Does a car that stands at s touch something that reaches out of a yard, or is it on the ground of the track? l, w: half its length and width.
+    // As far as near() has looked last
+    built(s, l, w) {
+      const i = floor(s.x / PLOT),
+        j = floor(s.z / PLOT);
+      if (KART.kept(i, j)) return true;
+      for (let b = j - 1; b <= j + 1; b++)
+        for (let a = i - 1; a <= i + 1; a++)
+          if (C.on(a, b).some((r) => STREETS.under(s, l, w, r, a * PLOT, b * PLOT))) return true;
+      return false;
+    },
+    // who lives on one plot, and what drives round one block of two by two
+    crew(i, j) {
+      C.look(i, j, i, j);
+      return crew(i, j);
+    },
+    loops(u, v) {
+      C.look(u * 2, v * 2, u * 2 + 1, v * 2 + 1);
+      return loops(u, v);
+    },
     span,
     behind,
     apart,
-    forget: () => kept.clear(),
+    forget() {
+      kept.clear();
+      C.forget();
+    },
     animal: (c) => c.id[0] === 'a',
     GRASS,
     ROAD,
     SKY,
   };
 }
-export { make, tour, trees, roll, dice, off, LANE, BEAT, PLOT, SIDE };
+export { make, tour, trees, roll, dice, seed, off, PLOT, SIDE };
