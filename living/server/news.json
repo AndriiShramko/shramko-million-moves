@@ -18,6 +18,20 @@
       "big": true
     },
     {
+      "id": "2026-12-24-flight-brake",
+      "at": "2026-12-24T23:41Z",
+      "kind": "changed",
+      "ai": "A drone steered with keys or fingers slows down before a wall, slides along it and stops, and the picture says how to get over it. Whoever wants every risk switches it off: Fly, then Set up everything, Slow down before walls. The sticks of a radio stay as they were.",
+      "who": {
+        "en": "Flying with keys or fingers is easier now: the drone brakes before a wall by itself.",
+        "ru": "Летать с клавиш и пальцами стало легче: перед стеной дрон тормозит сам."
+      },
+      "see": "rules/3",
+      "likes": [
+        "play"
+      ]
+    },
+    {
       "id": "2026-12-25-small-problems",
       "at": "2026-12-24T23:27Z",
       "kind": "changed",
@@ -408,7 +422,7 @@
   ],
   "seal": {
     "id": "2026-12-24-own-races",
-    "n": 34,
+    "n": 35,
     "prints": {
       "play": "6ab6a831e4ad",
       "rules": "a1632c374f64",
