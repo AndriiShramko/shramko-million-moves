@@ -1,12 +1,17 @@
 // The quiet page. app.js draws the world and says what is in it; this file decides what is said about it on the screen: the few texts
 // over the world (texts.js finds their places), the card of the thing one taps (cards.js knows what it says), the news, the bar and
 // the first look. Nothing here changes the world: orders go through app.js, the way a click does.
-window.QUIET = function (app) {
-  'use strict';
+import * as CARDS from './cards.js';
+import * as JOBS from './jobs.js';
+import * as KART from './karting.js';
+import * as PROBLEMS from './problems.js';
+import * as TELL from './tell.js';
+import * as X from './texts.js';
+
+export function QUIET(app) {
   const { S, T, A, P, CH, cam, target, $, esc, LH } = app,
-    X = window.TEXTS,
-    C = window.CARDS.cards(S),
-    FACE = window.CARDS.FACE,
+    C = CARDS.cards(S),
+    FACE = CARDS.FACE,
     say = S.say,
     V = new T.Vector3(),
     M3 = 3 * 60000;
@@ -450,6 +455,7 @@ window.QUIET = function (app) {
             n: p.n,
             name: w && w.name !== p.name ? w.name : '',
             by: p.name,
+            thx: p.thx,
             about: w && w.about,
             let: w ? w.let : { build: 'friends', take: 'all' },
             own: !!app.me && id === app.me.id,
@@ -459,6 +465,7 @@ window.QUIET = function (app) {
         )
       : null;
   };
+  // what "this" is now, for the chat: a thing, a world, a spot; {} when they touched something that has no name for a chat
   const point = async (b) => {
     if (!mine()) return null;
     try {
@@ -637,7 +644,7 @@ window.QUIET = function (app) {
     }
     if (a.d.kind === 'person' && o) {
       open(C.person(o, worldOf(o.id), app.me), { a });
-      if (o.id !== (app.me || {}).id) point({ id: a.id });
+      point(o.id === (app.me || {}).id ? {} : { id: a.id });
       return;
     }
     const l = app.M.moves.filter((m) => m.p === a.p),
@@ -710,9 +717,10 @@ window.QUIET = function (app) {
     bar();
     tapped = null;
     open(C.treasure(c, worldOf(lordAt(c.x, c.z)), s.l.length - 1), { s, i, c });
+    point({});
   }
   // problems that people have brought (problems.js): the same card, the same line at the top
-  const PB = window.PROBLEMS.page({
+  const PB = PROBLEMS.page({
     S,
     app,
     open: (d, ctx) => {
@@ -727,9 +735,10 @@ window.QUIET = function (app) {
     tasks: () => tasks,
     task: (t) => taskCard(t),
     facts: (t) => C.task(t, Object.assign(life(), { other: null })),
+    report: TELL.report,
   });
   // what waits for a helper in the game itself (jobs.js), with the same card and the same line at the top
-  const JB = window.JOBS.page({
+  const JB = JOBS.page({
     S,
     app,
     open: (d, ctx) => {
@@ -786,7 +795,7 @@ window.QUIET = function (app) {
       close();
       app.connect();
     } else if (id === 'link') app.copy(`${o}/world/?see=${(P.get(x.world) || {}).n}`, e, S.friendLink);
-    else if (id === 'report') window.TELL.report(e, x.a.id);
+    else if (id === 'report') TELL.report(e, x.a.id);
     else if (id === 'hunt') {
       store('mm-hunt', '1');
       huntTill = now() + 10 * 60000;
@@ -887,7 +896,7 @@ window.QUIET = function (app) {
         id ||
         (Math.hypot(target.x - 96, target.z - 96) < 14
           ? '*'
-          : window.MMKarting.kept(Math.floor(target.x / 32), Math.floor(target.z / 32))
+          : KART.kept(Math.floor(target.x / 32), Math.floor(target.z / 32))
             ? '~'
             : '-');
     if (k !== hereNew) {
@@ -1035,7 +1044,7 @@ window.QUIET = function (app) {
     if (e.prob && e.type === 'make')
       e = Object.assign({}, e, {
         type: 'prob',
-        what: (window.PROBLEMS.near(e.w, S.tongue) || {}).title || String(e.what || '').replace(/^Problem: /, ''),
+        what: (PROBLEMS.near(e.w, S.tongue) || {}).title || String(e.what || '').replace(/^Problem: /, ''),
       });
     const f = S.f[e.type];
     if (!f || (e.type === 'remove' && !mineIs(e))) return '';
@@ -1262,7 +1271,7 @@ window.QUIET = function (app) {
     return q;
   }
 
-  if (window.TELL) window.TELL.join({ S, app, open, room, COVER });
+  TELL.join({ S, app, open, room, COVER });
   return {
     help: (box, find) => {
       const a = document.createElement('div'),
@@ -1282,6 +1291,7 @@ window.QUIET = function (app) {
     inbox,
     bar,
     info,
+    point,
     asks,
     tap,
     ground,
@@ -1310,4 +1320,4 @@ window.QUIET = function (app) {
       return card;
     },
   };
-};
+}

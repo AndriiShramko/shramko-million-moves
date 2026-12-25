@@ -7,7 +7,7 @@
   "type": "commonjs",
   "main": "server.js",
   "scripts": { "start": "node server.js", "test": "node test/run.js" },
-  "engines": { "node": ">=20" },
+  "engines": { "node": ">=20.19" },
   "dependencies": {
     "@jitl/quickjs-wasmfile-release-sync": "0.32.0",
     "quickjs-emscripten-core": "0.32.0"

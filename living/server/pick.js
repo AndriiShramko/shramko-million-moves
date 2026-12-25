@@ -85,10 +85,15 @@ class Pick {
   }
 
   // ---------- "this" ----------
-  // b: { id } a thing, { world } the id of an owner, or { x, z } a spot. The names come from the world, never from the page
+  // b: { id } a thing, { world } the id of an owner, or { x, z } a spot. The names come from the world, never from the page. Nothing of these:
+  // they touched an animal, a treasure, themselves; no older thing is "this" any more
   point(p, b) {
     if (!p || p.guest) return { error: 'only for a player with an AI', code: 403 };
     if (!this.limit('point', p.id, 40, 60)) return { error: 'slow down', code: 429 };
+    if (!['id', 'world', 'x', 'z'].some((k) => b[k] !== undefined)) {
+      this.at.delete(p.id);
+      return { ok: true };
+    }
     const W = this.W();
     let e = null;
     if (b.id !== undefined) {

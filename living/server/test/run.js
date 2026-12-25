@@ -34,6 +34,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
 (async () => {
   await ready();
   await require('./page.js')(test);
+  await require('./first.js').pure(test);
   await require('./tell.js').pure(test);
   await require('./fields.js').pure(test);
   await require('./finds.js').pure(test);
@@ -1807,18 +1808,13 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
       a = { id: 'p1', name: 'Ola' },
       en = w.en;
     // every place of the page that copies something or carries a sentence to an AI: where its words come from
-    const files = [
-        'app.js',
-        'cards.js',
-        'quiet.js',
-        'problems.js',
-        'jobs.js',
-        'entry.js',
-        'tell.js',
-        'fly.js',
-        'settings.js',
-        'pilot.js',
-      ].map((f) => [f, fs.readFileSync(path.join(dir, f), 'utf8')]),
+    // what drives, flies and draws by numbers has a line() of its own that is no sentence
+    const files = fs
+        .readdirSync(dir)
+        .filter(
+          (f) => /\.js$/.test(f) && !/^(?:three\.min|gsfpv|karting|race|radio|radio-dji|ribbon|ways)\.js$/.test(f),
+        )
+        .map((f) => [f, fs.readFileSync(path.join(dir, f), 'utf8')]),
       keys = new Set(),
       places = [];
     const args = (s, i) => {
@@ -1852,7 +1848,8 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     assert(keys.size > 30, 'the check reads nothing: ' + keys.size);
     assert(!open.length, 'a player can rewrite what a person copies to their AI: ' + open.join(', '));
     const known = new Set([
-        'app.js writeText t',
+        'windows.js writeText t',
+        'give.js writeText t',
         'cards.js line k',
         'quiet.js app.copy l.t',
         'quiet.js wish t',
@@ -1931,12 +1928,15 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   });
   await test('the page has every word it asks for, in every language of the repository', async () => {
     const dir = path.join(__dirname, '..', '..', 'client'),
-      app = ['app.js', 'quiet.js', 'cards.js', 'problems.js', 'jobs.js']
-        .map((f) => fs.readFileSync(path.join(dir, f), 'utf8'))
+      app = fs
+        .readdirSync(dir)
+        .filter((f) => /\.js$/.test(f))
+        .map((f) => [f, fs.readFileSync(path.join(dir, f), 'utf8')])
+        .filter(([f, s]) => s.includes('WORDS as S') || /^(?:quiet|cards|problems|jobs)\.js$/.test(f))
         .join('\n'),
       said = [...new Set([...app.matchAll(/\b(?:say|line)\('([a-zA-Z_]+)'(?! \+)/g)].map((m) => m[1]))],
-      src = fs.readFileSync(path.join(dir, 'words.js'), 'utf8'),
-      vm = require('vm');
+      { build } = require('../../client/words.js'),
+      words = (code) => JSON.parse(fs.readFileSync(path.join(dir, 'lang', code + '.json'), 'utf8'));
     const asked = [
         ...new Set(
           [...app.matchAll(/\bS\.([a-zA-Z]+)(?:\.([a-zA-Z]+))?/g)].map(
@@ -1954,38 +1954,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     ];
     assert(asked.length > 30 && types.length > 5, 'the check reads nothing: ' + asked.length + ' ' + types.length);
     for (const code of fs.readdirSync(path.join(dir, 'lang')).map((f) => f.replace('.json', ''))) {
-      const el = () => ({
-          append() {},
-          replaceChildren() {},
-          setAttribute() {},
-          querySelectorAll: () => [],
-          style: {},
-        }),
-        win = {},
-        box = {
-          window: win,
-          console,
-          URL,
-          URLSearchParams,
-          Intl,
-          location: { search: '?lang=' + code, href: 'http://x/world/?lang=' + code },
-          navigator: { language: 'en' },
-          localStorage: { getItem: () => null, setItem() {} },
-          document: { documentElement: {}, body: { append() {} }, createElement: el, getElementById: () => null },
-          fetch: async (u) => {
-            const f = /words\/(.+)$/.exec(u),
-              j = u === 'lang/en.json' ? 'en' : f && f[1];
-            return {
-              ok: Boolean(j),
-              json: async () => JSON.parse(fs.readFileSync(path.join(dir, 'lang', j + '.json'), 'utf8')),
-            };
-          },
-        };
-      box.localStorage.getItem = () => code;
-      vm.runInNewContext(src, box);
-      for (let i = 0; i < 50 && !win.WORDS; i++) await sleep(5);
-      const S = win.WORDS;
-      assert(S, 'no words came: ' + code);
+      const S = build(words('en'), code === 'en' ? {} : words(code), code);
       const none = [...asked, ...types.map((t) => 'f.' + t)].filter((k) => {
         const v = k.split('.').reduce((o, x) => (o === undefined ? o : o[x]), S);
         return v === undefined || v === '' || (calls.has(k) && typeof v !== 'function');
@@ -3052,7 +3021,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     ])
       assert(gv.t.includes(w), 'the GitHub way does not say ' + w + ': ' + gv.t);
     {
-      const cl = fs.readFileSync(path.join(__dirname, '..', '..', 'client', 'app.js'), 'utf8'),
+      const cl = fs.readFileSync(path.join(__dirname, '..', '..', 'client', 'give.js'), 'utf8'),
         ix = fs.readFileSync(path.join(__dirname, '..', '..', 'client', 'index.html'), 'utf8'),
         en = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'client', 'lang', 'en.json'), 'utf8'));
       assert(

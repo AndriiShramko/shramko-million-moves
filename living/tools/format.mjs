@@ -34,6 +34,9 @@ export function files(root = HERE) {
   return FOLDERS.flatMap(walk).sort();
 }
 
+// the files of the page are modules of the browser, the files of the server are not
+export const isModule = (file) => /\.mjs$|(?:^|\/)client\/[^/]+\.js$/.test(file);
+
 // what the code says, without places, spaces and remarks
 export function tree(text, file) {
   const clean = (n) => {
@@ -44,7 +47,7 @@ export function tree(text, file) {
     for (const k of Object.keys(n)) if (k !== 'start' && k !== 'end' && k !== 'raw') o[k] = clean(n[k]);
     return o;
   };
-  const sourceType = /\.mjs$/.test(file) ? 'module' : 'script';
+  const sourceType = isModule(file) ? 'module' : 'script';
   const how = { ecmaVersion: 'latest', sourceType, allowHashBang: true, allowReturnOutsideFunction: true };
   return JSON.stringify(clean(parse(text, how)));
 }

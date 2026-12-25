@@ -650,20 +650,11 @@ async function pure(test) {
       }
       assert.equal(n, /friday/.test(at) ? 53 : /day/i.test(at) ? 52 : 365, at + ': starts in a year');
     }
-    // the same moments for whoever asks, in whatever order: the page and the judge have to agree, and the page has to have the file before it needs it
+    // the same moments for whoever asks, in whatever order: the page and the judge have to agree
     {
-      const fs = require('fs'),
-        vm = require('vm'),
-        dir = require('path').join(__dirname, '../../client/'),
-        html = fs.readFileSync(dir + 'index.html', 'utf8'),
-        at = (f) => html.indexOf(`src="${f}"`);
-      assert(at('starts.js') > 0 && at('starts.js') < at('race.js'));
-      const w = {};
-      w.window = w.self = w;
-      vm.createContext(w);
-      vm.runInContext(fs.readFileSync(dir + 'starts.js', 'utf8'), w);
+      const page = require('./module.js').inside('starts.js', { Intl });
       const d = read({ at: 'friday 18:00', zone: 'Europe/Warsaw' });
-      assert.equal(w.MMStarts.next({ ...d }, 1.8e12), Starts.next(d, 1.8e12));
+      assert.equal(page.next({ ...d }, 1.8e12), Starts.next(d, 1.8e12));
     }
     const d = read({ at: '18:00', zone: 'Europe/Warsaw' }),
       e = { ...d },

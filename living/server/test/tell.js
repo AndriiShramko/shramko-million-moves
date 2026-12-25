@@ -158,11 +158,11 @@ function page(o = {}) {
         return tid;
       },
     };
-  require('vm').runInNewContext(fs.readFileSync(path.join(ROOT, 'living', 'client', 'tell.js'), 'utf8'), box);
+  const TELL = require('./module.js').inside('tell.js', box);
   on.load();
   const app = { key: 'TheKeyOfThisOne12', me: { guest: !!o.guest }, copy() {} },
     join = () =>
-      W.TELL.join({
+      TELL.join({
         S: words,
         app,
         open: (d) => {

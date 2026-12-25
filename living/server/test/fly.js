@@ -9,6 +9,7 @@ const Track = require('../track.js'),
   { World } = require('../world.js'),
   M = require('../../client/solid.js'),
   Brake = require('../../client/brake.js'),
+  { MMPilot } = require('../../client/pilot.js'),
   CLIENT = path.join(__dirname, '..', '..', 'client');
 const text = (s, n) => String(s || '').slice(0, n),
   local = (p) => p;
@@ -61,12 +62,8 @@ const simulator = () => {
 };
 // the settings of one pilot over the simulator, as the page has them
 const pilotOf = (G, set = {}) => {
-  const w = { console };
-  w.window = w;
-  vm.createContext(w);
-  vm.runInContext(fs.readFileSync(path.join(CLIENT, 'pilot.js'), 'utf8'), w);
   Object.assign(set, Object.assign({ drone: 'five', speed: 'normal', mode: 'angle', sticks: 2 }, set));
-  return w.MMPilot({ G, S: { fkSpace: 'Space' }, set, keep() {} });
+  return MMPilot({ G, S: { fkSpace: 'Space' }, set, keep() {} });
 };
 // a drone in the air over flat ground, steered with the keys: how high it gets, whether it holds the height
 const hover = (G, p, name, far = 0.6) => {

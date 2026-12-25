@@ -44,7 +44,7 @@ The game leads you: `GET https://moves.flyreelstudio.eu/w/<key>/wish` lists thei
 
 ## Working on the engine
 
-- Where what stands: [docs/architecture.md](docs/architecture.md). A new thing goes into a file of its own; `server.js`, `world.js` and `client/app.js` are being cut into parts ([docs/cutting-plan.md](docs/cutting-plan.md)).
+- Where what stands: [docs/architecture.md](docs/architecture.md). A new thing goes into a file of its own; `server.js` and `world.js` are being cut into parts ([docs/cutting-plan.md](docs/cutting-plan.md)). The files of the page are modules of the browser: what a file needs stands in its `import` lines.
 - `living/server/`: the world (`server.js`, `world.js`, `laws.js`, `cage.js`, `tasks.js`, `checks.js`, `fame.js`, `library.js`, `play.md`, `rules.md`). `living/client/`: the page. `living/seed/`: the first characters. `site/`: the static site. `api/`: its feedback API. `deploy/`: maintainer only. `library/`: things players gave.
 - Run the checks your change touches and report their real output:
 

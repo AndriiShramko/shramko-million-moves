@@ -205,7 +205,13 @@ const pool = async (n, k, f) => {
   out.save = { ms: saveMs, longestHoldMs: hold, bytes: b.save.bytes, records: b.save.n };
   // what a new page loads: its files, the first live and the plots around a player in the middle of the crowd, the looks of the things there
   const parts = {};
-  for (const f of ['index.html', 'app.css', 'three.min.js', 'words.js', 'app.js'])
+  const first = await ask(1, '/world/index.html');
+  for (const f of [
+    'index.html',
+    'app.css',
+    'three.min.js',
+    ...[...first.b.toString().matchAll(/modulepreload" href="([^"]+)"/g)].map((m) => m[1]),
+  ])
     parts[f] = (await ask(1, '/world/' + f)).b;
   const q = `x=${near[0].x}&z=${near[0].z}&r=54`;
   parts.live = (await ask(1, '/api/world/live?since=0&' + q)).b;
