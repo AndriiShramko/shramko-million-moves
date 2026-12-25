@@ -7,7 +7,8 @@ const zlib = require('zlib'),
   path = require('path');
 const { L, bare, clamp, num, lev, text: clean } = require('./laws.js'),
   Course = require('../client/course.js'),
-  W1 = require('../client/ribbon.js');
+  W1 = require('../client/ribbon.js'),
+  Grounds = require('../client/grounds.js');
 // everything that a player wrote or named stands in quotes here, with its own quote marks escaped: a caption is read by an AI, and what a thing says must never sound like the game
 const q = (s) => JSON.stringify(clean(s, 160));
 const LH = 12,
@@ -337,7 +338,7 @@ function shot(W, base, o) {
         f = K.frame,
         e = {},
         sky = d.V.way === 'space',
-        c1 = d.V.way === 'water' ? '#2ba9d9' : '#50545e',
+        c1 = d.V.way === 'water' ? '#2ba9d9' : (Grounds.ground(d.ground).tone || ['#50545e'])[0],
         rim = d.color || (d.V.way === 'water' ? '#d9c48a' : '#f4f1ea');
       const put = (s, lat, up, w, c) => {
         Rd.at(s, lat, e);

@@ -1,7 +1,8 @@
 // A track for drones: a line of gates in the air. A move says only where the gates stand; the frames that everybody sees, the numbers
 // on them and the ways they face are made here, so that a chat never has to draw a gate box by box.
 'use strict';
-const { others } = require('./vehicle.js');
+const Rides = require('../client/rides.js'),
+  { others } = require('./vehicle.js');
 const GATES = 30,
   PAINT = ['#ff6b2b', '#ffd23f', '#2a9d6f', '#3f88c5', '#c65bcf'],
   BAR = 0.22;
@@ -139,4 +140,9 @@ const HOW =
 // the link that puts a drone in front of the first gate; at: where the page looks for the track
 const link = (base, m) =>
   `${base}/world/?track=${m.id}&at=${Math.max(0, Math.round(m.track.gates[0].x))}-${Math.max(0, Math.round(m.track.gates[0].z))}`;
-module.exports = { read, frame, link, GATES, HOW };
+// the same link for those who would rather drive: the page seats them in what stands behind sit
+const seats = (m) => {
+  const l = m.track.also || Rides.guests('drone');
+  return l.length ? ` The same link with &sit=${l[0]} at its end puts them into that instead.` : '';
+};
+module.exports = { read, frame, link, seats, GATES, HOW };

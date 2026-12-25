@@ -92,6 +92,24 @@ exports.pure = async (test) => {
     );
   });
 
+  await test('ride: the rules say the least and the most of every number, as they really are', () => {
+    const line = require('fs')
+      .readFileSync(require('path').join(__dirname, '../rules.md'), 'utf8')
+      .split('\n')
+      .find((l) => l.startsWith('In `ride`, all of it may be left out'));
+    const part = {
+      wheels: line.slice(line.indexOf('with wheels'), line.indexOf('; a boat mass')),
+      hull: line.slice(line.indexOf('; a boat mass'), line.indexOf('; what flies')),
+      glide: line.slice(line.indexOf('; what flies'), line.indexOf('; a drone none')),
+    };
+    for (const [law, dials] of Object.entries(Rides.DIALS))
+      for (const [n, [, lo, hi]] of Object.entries(dials))
+        if (n !== 'speed')
+          assert(
+            part[law].includes(`${n} ${lo} to ${hi}`),
+            `${law}: ${n} goes from ${lo} to ${hi}, and the rules say something else`,
+          );
+  });
   await test('ride: the server believes as much speed as a thing can really have, and no more than it should', () => {
     const solid = new M.Space();
     for (const like of Object.keys(Rides.RIDES))

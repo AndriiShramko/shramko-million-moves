@@ -1073,6 +1073,7 @@ async function server(test, req) {
     assert(/car, offroad, boat, ship, submarine; what drives or swims passes under the gates/.test(d), d);
     const to = /\/world\/\?track=(m\d+)&at=(\d+)-(\d+) /.exec(d);
     assert(to, 'the pilot gets no link to the first gate: ' + d);
+    assert(/The same link with &sit=car at its end/.test(d), 'nobody hears how a car gets there: ' + d);
     assert(
       (await req(`/w/${k}/next`)).t.includes(to[0].trim()),
       'next does not offer to fly the track that was built just now',

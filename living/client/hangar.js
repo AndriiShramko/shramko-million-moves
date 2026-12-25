@@ -10,6 +10,7 @@ import { choose, mode } from './mode.js';
 import { get } from './net.js';
 import { lets } from './laps.js';
 import { call, others } from './pilots.js';
+import * as Rides from './rides.js';
 import { DRONES, app, btn, el, nameOf, pos, seat, set, time, touchy } from './seat.js';
 import { $ } from './state.js';
 import { MMSticksMenu } from './sticks-menu.js';
@@ -441,6 +442,7 @@ async function open(like) {
   try {
     list = await get('fly?x=' + Math.round(p.x) + '&z=' + Math.round(p.z) + (seat.mateLink ? '&g=' + seat.group : ''));
     const t = wanted && list.tracks.find((t) => t.m === wanted);
+    if (t && !lets(t)) Garage.choose('drone'); // the maker keeps this one away
     if (t && seat.front) seat.front = front(t);
     lead();
     tell();
@@ -486,7 +488,7 @@ function start() {
 
 let way = null; // the way in for goggles (goggles.js), when the page was opened from them
 
-// the link of a friend: /world/?fly=code&at=x-z, the place where the friend was then; the link of a track: /world/?track=<move>&at=x-z
+// the link of a friend: /world/?fly=code&at=x-z, the place where the friend was then; the link of a track: /world/?track=<move>&at=x-z, with &sit=car for a car
 function invited() {
   const q = new URLSearchParams(location.search),
     c = q.get('fly'),
@@ -496,7 +498,7 @@ function invited() {
   if (a) mateAt = { x: +a[1], z: +a[2] };
   if (wanted) {
     seat.front = mateAt; // until the list has said where its first gate stands
-    open('drone');
+    open(Rides.kind(q.get('sit') || 'drone') || 'drone');
     return true;
   }
   way = MMGoggles({ S, F: api, el, aiButton: () => S.ai });

@@ -92,7 +92,7 @@ function made(p, r, key) {
       ? `\nRACE: ${Event.told(r.move.race, `${PUBLIC}/world/?race=${r.move.race.id}`)}. ${Vehicle.besides(r.move.race.ride, r.move.race.also)} Nobody has ridden it yet: give your player the link and ask how it rides; every number in race can be changed with make?replace=${r.move.id}, the link stays the same.${inWay(W, r.move)}`
       : '') +
     (r.move.track && !r.move.track.race
-      ? `\nTRACK: ${q(r.move.track.name)} stands, ${r.move.track.gates.length} gates, ${r.move.track.way} steps ${r.move.track.line ? 'from the start to the finish' : 'for a lap'}. This link puts a drone in front of the first gate, for them and for whoever they send it to: ${Track.link(PUBLIC, r.move)} ${Vehicle.besides('drone', r.move.track.also)} The straight way from each gate to the next must be free: a drone breaks on everything that is drawn there, also on walls that people walk through. Nobody has tried it: give the player the link and ask them to fly one lap.`
+      ? `\nTRACK: ${q(r.move.track.name)} stands, ${r.move.track.gates.length} gates, ${r.move.track.way} steps ${r.move.track.line ? 'from the start to the finish' : 'for a lap'}. This link puts a drone in front of the first gate, for them and for whoever they send it to: ${Track.link(PUBLIC, r.move)} ${Vehicle.besides('drone', r.move.track.also)}${Track.seats(r.move)} The straight way from each gate to the next must be free: a drone breaks on everything that is drawn there, also on walls that people walk through. Nobody has tried it: give the player the link and ask them to fly one lap.`
       : '') +
     `\nThings: ${
       us

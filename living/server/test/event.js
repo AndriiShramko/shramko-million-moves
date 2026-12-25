@@ -3,7 +3,7 @@
 const assert = require('assert'),
   { Fly, CEILING } = require('../fly.js'),
   { Race, LEAD } = require('../race.js'),
-  { World } = require('../world.js'),
+  { World, base } = require('../world.js'),
   W = require('../../client/ribbon.js'),
   Vehicle = require('../vehicle.js'),
   Rides = require('../../client/rides.js'),
@@ -214,6 +214,18 @@ async function pure(test) {
         [['Anna', best]],
       );
     }
+  });
+  await test('events: a road of snow is white on the photo of the chat too', () => {
+    const light = (ground) => {
+      const x = place(),
+        s = set(x, 'Olga', { ride: 'car', ground }),
+        b = require('../photo.js').shot(x.w, base, { x: x.w.home(s.p)[0], z: x.w.home(s.p)[1], view: 'top' }).png,
+        raw = require('zlib').inflateSync(b.subarray(b.indexOf('IDAT') + 4, b.indexOf('IEND') - 8));
+      let n = 0;
+      for (const v of raw) n += v;
+      return n / raw.length;
+    };
+    assert(light('snow') > light('asphalt') + 5, 'the road has the colour of tarmac');
   });
   await test('events: a way from the first point to the last one ends at the last one', () => {
     const x = place(),
