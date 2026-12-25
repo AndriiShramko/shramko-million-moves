@@ -22,13 +22,18 @@ export function build(en, D, lang) {
   };
   // a treasure that nobody has given a name has one in the language of the page
   const own = (x) => (x === 'treasure chest' ? raw('chest') : x);
+  // the words of the page for somebody without a name (net.js puts them in): what the server calls that person. Of every other name: ''
+  const unnamed = (s) => {
+    const n = (/\d+/.exec(s) || [''])[0];
+    return n && String(s).toLowerCase() === raw('newcomer').replace('{n}', n).toLowerCase() ? 'Newcomer ' + n : '';
+  };
   // a sentence for an AI: the names and titles in it are words of others, they stand in quotes and can not close them
   const mild = (k, v) =>
     v && k.startsWith('c_') && k !== 'c_wish'
       ? Object.fromEntries(
           Object.entries(v).map(([x, s]) => [
             x,
-            typeof s === 'string' ? s.replace(/["“”„«»]/g, '’').replace(/\s+/g, ' ') : s,
+            typeof s === 'string' ? (unnamed(s) || s).replace(/["“”„«»]/g, '’').replace(/\s+/g, ' ') : s,
           ]),
         )
       : v;
@@ -110,6 +115,7 @@ export function build(en, D, lang) {
     npc,
     say,
     tongue: lang || 'en',
+    unnamed,
     let: { all: raw('let_all'), friends: raw('let_friends'), nobody: raw('let_nobody') },
     pop: (p, g) => [say('players', { n: p }), say('guests', { n: g })].join(', '),
     lvl: (n) => (n > 0 ? say('lvl_sky', { n }) : n < 0 ? say('lvl_under', { n: -n }) : raw('lvl_ground')),

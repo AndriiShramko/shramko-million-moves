@@ -247,7 +247,7 @@ function browser(ua) {
 const MAP = `- a word or a sentence on the page: living/client/lang/en.json, and the same key in the file of the language
 - the look of the page (sizes, colours, something covers something): living/client/app.css, living/client/index.html
 - cards, news, buttons, what happens after a tap: living/client/quiet.js, the words of the cards in living/client/cards.js
-- names and bubbles over the world: living/client/texts.js. The picture itself, walking, floors, the connection: living/client/app.js
+- names and bubbles over the world: living/client/texts.js. The picture itself: living/client/frame.js, floors: ground.js, clicks and keys: input.js, the connection: live.js
 - an answer of the server to a chat: living/server/server.js; what next offers: living/server/path.js; what chats read: living/server/play.md, rules.md
 - a rule or a limit: living/server/laws.js; what happens in the world: living/server/world.js; laws of owners: living/server/lands.js
 - real problems and how answers are checked: living/server/tasks.js, checks.js. Pictures for chats: living/server/photo.js
