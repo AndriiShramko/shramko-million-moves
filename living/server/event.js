@@ -234,6 +234,10 @@ function read(r, home, soil, { text, local, looks, color, who, things, nature })
         : 'only cars jump: the jumps were left out',
     );
   if (K.tight) note(`the bend at point ${K.tight} is very tight: a wider bow drives better`);
+  else if (K.swing)
+    note(
+      `the bend at point ${K.swing[0]} is narrower than this vehicle steers at speed: whoever comes there has to brake and swing round. A bow of ${r2(K.swing[1] * size + 0.5)} steps or more is a pleasure for it`,
+    );
   for (const [a, b] of K.cross)
     if (Math.abs(a - b) < 2)
       note(`the bend at point ${a} is so tight that the road runs into itself: a wider bow there, or a narrower road`);

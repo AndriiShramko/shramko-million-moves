@@ -1,5 +1,6 @@
 // A race course made from data: a line of places becomes a road with gates, coins and a grid. The page draws it and drives on it, the server judges on it: both build it here.
 // Everything is counted in the size of the vehicle: a car of half the size on a road of half the size drives like a big one. frame says how the course lies in the world.
+import { trial } from './bodies.js';
 import { ground } from './grounds.js';
 import * as W from './ribbon.js';
 
@@ -75,6 +76,11 @@ function build(d) {
       if (k * main.hw[i] > 1.05) K.tight = share(K, d, i);
     }
   }
+  // the narrowest bend of all, when this vehicle has to brake and swing to get round it
+  let m = 0;
+  for (let i = 1; i < n; i++) if (Math.abs(main.k[i]) > Math.abs(main.k[m])) m = i;
+  const turn = trial(V, K.place).tight;
+  if (Math.abs(main.k[m]) * turn > 1.2) K.swing = [share(K, d, m), turn];
   d.road.forEach((p, i) => {
     if (p[4] & GAP && !jump(K, d, p)) K.shut.push(i + 1);
   });

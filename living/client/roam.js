@@ -119,9 +119,11 @@ function make(o, place = {}) {
           : room(place.solid, B, x, y, z);
       c = L.stand(V, { ...p, yaw: (turn * Math.PI) / 180 });
       A.swum = null;
+      A.lay(1, null);
       const sea = V.way === 'water' ? A.water(c) : null;
       if (sea !== null) c.y = Math.max(c.y, sea);
-      else if (V.way !== 'space') along(c, A.lie(c));
+      else if (V.way === 'water') A.lay(1, A.lie(c));
+      else if (V.way === 'ground') along(c, A.lie(c));
       rest = push = tried = 0;
       px = c.x;
       pz = c.z;
@@ -199,14 +201,16 @@ function make(o, place = {}) {
     const a = X.at,
       i = 1 - k,
       j = old.q0 * c.q0 + old.q1 * c.q1 + old.q2 * c.q2 + old.q3 * c.q3 < 0 ? -k : k,
-      q = [0, 1, 2, 3].map((n) => old['q' + n] * i + c['q' + n] * j),
+      // a boat stands in its pond as it swims, and the pond lies on the hill
+      p = along({ q0: old.q0 * i + c.q0 * j, q1: old.q1 * i + c.q1 * j, q2: old.q2 * i + c.q2 * j, q3: old.q3 * i + c.q3 * j }, A.tilt),
+      q = [p.q0, p.q1, p.q2, p.q3],
       l = Math.hypot(...q) || 1;
     a.x = old.x * i + c.x * k;
     a.y = old.y * i + c.y * k;
     a.z = old.z * i + c.z * k;
     a.q = q.map((n) => n / l);
     a.yaw = c.yaw;
-    a.lean = nose(c);
+    a.lean = nose({ q0: a.q[0], q1: a.q[1], q2: a.q[2], q3: a.q[3] });
     a.v = [c.vx, c.vy, c.vz];
   }
   return X;

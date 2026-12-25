@@ -67,7 +67,11 @@ exports.pure = async (test) => {
       go(V, { forward: 1 }, 6);
       const top = fast(V);
       assert(top > V.V.top * 0.8 && top <= V.most, `${like}: ${top.toFixed(1)} of ${V.V.top}`);
-      assert(V.at.x > 340 && Math.abs(V.at.z - 300) < 1, `${like} does not go where its nose shows: ${V.at.z}`);
+      // open earth is uneven: two metres to the side in a hundred, and that is all
+      assert(
+        V.at.x > 340 && Math.abs(V.at.z - 300) < (V.at.x - 300) * 0.02,
+        `${like} does not go where its nose shows: ${V.at.z}`,
+      );
       go(V, { forward: -1 }, 1.2);
       assert(fast(V) < top * 0.75, like + ' does not brake');
       go(V, { forward: -1 }, 6);

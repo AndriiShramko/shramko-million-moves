@@ -13,6 +13,7 @@ const OWN = ['w0', 'w1', 'w2', 'w3', 'g0', 'g1', 'g2', 'g3', 'turn', 'gear', 'sh
   H = ['g0', 'g1', 'g2', 'g3'];
 const RISE = 2.4, // the slope of the curve of a tyre at its beginning, against its peak
   SLOW = 1.2, // metres a second: below it the slip is counted against this speed
+  SPIN = 0.6, // and a wheel that slips by less than this is not yet a spinning one
   FADE = 0.06, // a tyre with twice the load does not hold twice as much
   LOST = 0.83, // what is left of the engine behind gears and chains, and what it needs to turn itself faster
   WIDE = 0.6, // radians: with help a drift settles near this angle
@@ -198,11 +199,13 @@ function tyre(c, i, dt, V, P, drive, stop, dir) {
     q = hypot(a, b),
     most = t.mu * t.load;
   curve(q, t.g.tail, C);
-  const k = (most * (q < 1e-4 ? RISE : C.f / q)) / pa,
+  // how much force each metre a second of slip gives. What the car gains by it in this step is counted in: near a stand a tyre is stiffer than a step is short
+  const hard = (most * (q < 1e-4 ? RISE : C.f / q)) / pa,
+    k = hard / (1 + (hard * dt) / P.load[i]),
     soft = 1 / (1 + (((most * C.d) / ps) * dt) / P.load[i]);
   // help: engine and brakes leave the tyre what it needs for the bend, and let go of a wheel that spins or locks. The hand brake knows no help
   if (V.help) {
-    const left = most * sqrt(max(0.12, 1 - min(1, b * b))) * (abs(a) > 1 ? 0.4 : 1);
+    const left = most * sqrt(max(0.12, 1 - min(1, b * b))) * (abs(was - va) > max(pa, SPIN) ? 0.4 : 1);
     if (dir || abs(a) > 4) drive = clamp(drive, -left, left);
     if (stop < 1e8) stop = min(stop, left * 0.97);
   }
@@ -213,7 +216,6 @@ function tyre(c, i, dt, V, P, drive, stop, dir) {
   c[W[i]] = w;
   let fa = k * (w - va),
     fs = ((most * (q < 1e-4 ? RISE : C.f / q)) / ps) * -vs * soft;
-  if (abs(va) < SLOW) fa /= 1 + (((most * RISE) / pa) * dt) / P.load[i];
   const all = hypot(fa, fs);
   if (all > most) {
     fa *= most / all;

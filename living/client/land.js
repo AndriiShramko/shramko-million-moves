@@ -8,6 +8,7 @@ const { abs, cos, hypot, max, min, sin } = Math,
   clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const HIGH = 160, // nobody flies higher over the ground
   LEDGE = 3, // so many metres a second water rises that a boat brings along
+  TILT = 8,
   WAVE = 0.05, // the waves of a pond, from the middle to the top
   OUT = 0.8; // pushed further than that all at once: something was built where it stands
 const F = { y: 0, b: null },
@@ -28,7 +29,7 @@ function nature(place) {
 class Land {
   // way: what the vehicle needs, B: its body as roam.js shapes it
   constructor(way, B, place) {
-    Object.assign(this, nature(place), { way, B, place, S: place.solid, own: false, swum: null });
+    Object.assign(this, nature(place), { way, B, place, S: place.solid, own: false, swum: null, tilt: { x: 0, y: 1, z: 0 } });
   }
   // the height of the open water at a place, or null
   water(c) {
@@ -56,7 +57,7 @@ class Land {
   sea(x, z, t, o) {
     if (this.way !== 'water') return false;
     waves(x, z, t, this.own ? 0 : WAVE, o);
-    o.y += this.high + this.gx * (x - this.x) + this.gz * (z - this.z);
+    o.y += this.high;
     return true;
   }
   lead() {
@@ -67,30 +68,39 @@ class Land {
     const c = R.c;
     this.S.slope(c.x, c.y, c.z, N);
     if (N.y < 0.5) Object.assign(N, { x: 0, y: 1, z: 0 });
-    if (this.way === 'water') this.swim(c, dt);
+    if (this.way === 'water') this.swim(R, dt);
     c.held = max(0, (c.held || 0) - dt);
     if (this.way === 'space') this.hang(R, dt);
     else if (!c.held) this.touch(R);
   }
-  // where there is no water a boat brings its own along: a pond that lies on the ground or on the floor under it
-  swim(c, dt) {
-    const w = this.water(c);
-    this.x = c.x;
-    this.z = c.z;
-    this.gx = this.gz = 0;
+  // Where there is no water a boat brings its own along: a pond that lies on the ground or on the floor under it. In this pond it swims as on every still water. The pond as a whole
+  // rises, falls and tilts with the hills (tilt: what points straight out of it, for the picture), it carries its boat with it, and downhill it runs quicker
+  swim(R, dt) {
+    const c = R.c,
+      w = this.water(c);
     this.own = w === null;
     if (!this.own) {
       this.high = this.swum = w;
+      this.lay(1, null);
       return;
     }
     this.S.floor(c.x, max(c.y, this.swum === null ? -1e9 : min(this.swum, c.y + 1)), c.z, this.B.step + 0.02, F);
-    if (!F.b) {
-      this.gx = clamp(-N.x / N.y, -0.6, 0.6);
-      this.gz = clamp(-N.z / N.y, -0.6, 0.6);
-    }
-    const up = LEDGE + (F.b ? 0 : hypot(c.vx, c.vz));
-    this.high = this.swum === null ? F.y : min(F.y, this.swum + up * dt);
-    this.swum = this.high;
+    this.lay(min(1, TILT * dt), F.b ? null : N);
+    const most = (LEDGE + (F.b ? 0 : hypot(c.vx, c.vz))) * dt,
+      was = this.swum === null ? F.y : this.swum;
+    this.high = this.swum = min(F.y, was + most);
+    // off an edge the boat falls by itself
+    if (c.air) return;
+    R.gy += max(this.high - was, -most);
+    c.vx += this.pull * this.tilt.x * dt;
+    c.vz += this.pull * this.tilt.z * dt;
+  }
+  // it needs a moment to tilt
+  lay(k, n) {
+    const t = this.tilt;
+    t.x += ((n ? n.x : 0) - t.x) * k;
+    t.z += ((n ? n.z : 0) - t.z) * k;
+    t.y = Math.sqrt(1 - t.x * t.x - t.z * t.z);
   }
   // balls from the nose to the tail against what is higher than a step and lower than the roof. It slides along a wall, and is not rolled over by it
   touch(R) {
