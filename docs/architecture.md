@@ -129,6 +129,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `beyond.js` | an address of a player on another server: may a browser open it (`host`, with `hosts.json`); the word `elsewhere` of a move, who sees it, what an AI reads of it | laws where |
 | `seats.js` | who is in a world on another server: one seat for a person, free again after silence; only in memory | |
 | `pass.js` | the signed line with which the owner of such a world knows who comes; its key in `pass-key.pem` in the folder of the world | |
+| `models.js` | the words `models` and `model`: address, sum and size of real models in an inner world, who sees which | laws beyond |
 | `track.js` | gates in the air: from a short line in a move to boxes | laws |
 | `say.js` | small words for an AI: names in quotes, how long ago, how many | laws |
 | `limit.js` | how often somebody may ask: counters that forget | |
@@ -358,6 +359,9 @@ Modules of the browser, sent as they are, without a build. A file says with `imp
 | `client/style.js`, `client/sky.js`, `client/lens.js` | `real`, `dressed`, `picture` | the real style of an inner world: materials; sky and sun; shade, bloom, film and the lens of a drone |
 | `client/skins.js` | `wall`, `shops`, `soil`, `leaves`, `puff`, `evening` | pictures of walls, ground, leaves and smoke, drawn on the page |
 | `client/town.js`, `client/town-build.js`, `client/town-street.js` | `tend`, `walls`, `raise`, `street` | a town from its plan: fetching it, what one can hit; houses and roads; trees, lamps, cars |
+| `client/models.js` | `tend`, `figure`, `laid` | real models of an inner world: which ones the things around need, the question to the visitor, one after the other, giving memory back; `client/plots.js:redress` draws their things anew |
+| `client/model-bytes.js`, `client/courier.html`, `client/courier.js` | `bytesOf` | the bytes of a model by its sum: from the store of the browser, or by a page without an origin that alone may talk to other servers (its rules: `doors/files.js:COURIER`) |
+| `client/glb.js`, `client/glb-mesh.js` | `read`, `LIMITS`; `made` | a strict reader of .glb files that strangers made: numbers in, a sentence when something is odd; geometry and materials of what it read |
 | `client/clay.js`, `client/clay-kit.js`, `client/clay-sky.js` | `clay`, `kit`, `shine` | the clay style of an inner world: its stuff with marks of fingers; modelling small forms; sky, clouds, moon and light |
 | `client/clay-town.js`, `client/clay-near.js`, `client/clay-marks.js`, `client/clay-folk.js` | `raise`, `crowd`, `marks`, `walkers` | a town of clay from its plan; what is modelled only around the eye; famous things; its people |
 | `client/fumes.js`, `client/guns.js` | `blast`, `blaze`, `fumes`, `shown`, `nose` | fire and smoke; what a button of a driven thing shows at once, and the nose that its pilot sees |
@@ -506,6 +510,8 @@ These are the places where a change in one file breaks another without a word:
 | `test/town.js` | the plan of a town within its limits, and every form of a look inside its box |
 | `test/beyond.js` | worlds on servers of their owners: every trick with an address, seats, the pass, messages of the frame, our headers, the whole way over HTTP |
 | `test/own-server.js` | no checks: a server of a check's own, with an old save, that can be killed and started anew |
+| `test/models.js` | real models: the words of a move, who sees them, the courier, the question, and the reader with good, broken and spoiled files |
+| `test/make-glb.js` | no checks: makes small .glb files. `node living/server/test/make-glb.js car.glb` writes one and says its sum |
 | `test/ride.js` | things of players that somebody drives: the word `ride`, seats, no strength on the way, the way home |
 | `test/creatures.js` | animals, cars, things in the sky |
 | `test/roads.js` `test/streets.js` | nothing solid stands on a road: the Crater Ring, the streets of the cars and the paths of the animals. `node living/tools/roads.mjs <address>` asks the same of a running world |

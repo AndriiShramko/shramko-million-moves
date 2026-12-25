@@ -67,7 +67,7 @@ function change(v, scene) {
   if (v === on) return false;
   on = v;
   scene.traverse((o) => {
-    if (!o.isMesh || o.userData.air || !o.material.vertexColors) return;
+    if (!o.isMesh || o.userData.air || o.userData.model || !o.material.vertexColors) return;
     o.material = plain.get(o.material) || o.material;
     if (v && (o.material.isMeshLambertMaterial || o.material.isMeshBasicMaterial)) o.material = twin(o.material);
   });

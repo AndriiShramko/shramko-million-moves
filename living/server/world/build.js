@@ -18,6 +18,7 @@ const Build = {
       name: T.name,
       tr: T.tr,
       look: T.look,
+      model: T.model,
       poses: T.poses,
       flies: T.flies,
       walks: T.speed > 0 ? 1 : 0,

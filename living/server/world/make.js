@@ -8,6 +8,7 @@ const { L, f1, plan, text } = require('../laws.js'),
   { rules } = require('../lands.js'),
   Town = require('../town.js'),
   Beyond = require('../beyond.js'),
+  Models = require('../models.js'),
   { W, base, blockOf, xOf, zOf, FAR } = require('../cells.js');
 // The stages of make(). J is the job: the player p, the text, what was asked (o) and what the stages before have found out. What a stage returns
 // is why the move can not be made, in words for the player; nothing in the world has changed then.
@@ -96,6 +97,8 @@ function weighed(world, J) {
   made.notes.push(...laid.notes);
   if (laid.town && !Town.room(world, laid.town, old))
     return 'The towns of this inner world are too big together. It is the size of the machine, not a rule of the game: remove one, or draw this one with fewer corners.';
+  const skins = dressed(world, J, made);
+  if (typeof skins === 'string') return skins;
   const far = beyond(world, p, data.elsewhere);
   made.notes.push(...far.notes);
   if (!T.length && !made.builds.length && !R && !made.race && !made.track && !laid.town && !far.elsewhere)
@@ -112,8 +115,21 @@ function weighed(world, J) {
     if (!o.built) return `The name of the world: ${notOurs(sign)}`;
     R.name = sign + A_PLAYER;
   }
-  Object.assign(J, { soil, made, T, R, town: laid.town, elsewhere: far.elsewhere });
+  Object.assign(J, { soil, made, T, R, town: laid.town, elsewhere: far.elsewhere, models: skins });
   return '';
+}
+// the real models of a move (models.js): a Map, null when it has none, or a sentence that says why the move can not be made
+function dressed(world, { data, old }, made) {
+  if (!world.id) {
+    if (data.models)
+      made.notes.push(
+        'models stand only in the inner world of a player, so things are their boxes here. The way in: the tool inside',
+      );
+    return null;
+  }
+  const { models, notes } = Models.read(data.models);
+  made.notes.push(...notes, ...Models.wear(data.things, made.types, models));
+  return (models && Models.room(world, models, old)) || models;
 }
 // what the ground of a move weighs in an inner world, laid or still to be laid by its workers
 function weight(builds) {
@@ -284,6 +300,7 @@ function moveOf(world, J) {
     race: made.race || undefined,
     town: J.town || undefined,
     elsewhere: J.elsewhere || undefined,
+    models: J.models || undefined,
     types: made.types,
     builds: made.builds,
     todo,

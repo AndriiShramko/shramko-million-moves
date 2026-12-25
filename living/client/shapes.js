@@ -161,12 +161,13 @@ function body(look, tint) {
   g.userData.mv = mv;
   return g;
 }
-function many(look, n, ext, id, tint) {
-  if (!(n > 1)) return body(look, tint);
+// one: makes a single figure, when it is not the usual one (models.js)
+function many(look, n, ext, id, tint, one = body) {
+  if (!(n > 1)) return one(look, tint);
   const g = new T.Group(),
     mv = [];
   for (let i = 0; i < n; i++) {
-    const b = body(look, tint),
+    const b = one(look, tint),
       a = i * 2.4 + id,
       r = i ? ext * (1.5 + Math.sqrt(i) * 1.1) : 0;
     b.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
