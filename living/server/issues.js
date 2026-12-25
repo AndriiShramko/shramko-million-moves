@@ -12,7 +12,7 @@ const REPO = 'AndriiShramko/shramko-million-moves',
   WEEK = 7 * DAY;
 // new ones a day and a week, changed ones in one run, and the pause between two new ones. Everybody who writes in the name of the project shares one bigger
 // ceiling, 100 a day: four runs by the clock are 70 at most
-const LIMITS = { day: 10, week: 40, edits: 15, pause: 65000, breath: 5000 };
+const LIMITS = { day: 10, week: 20, edits: 15, pause: 65000, breath: 5000 };
 const MONTHS = [
     'January',
     'February',

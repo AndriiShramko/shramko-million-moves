@@ -283,7 +283,7 @@ async function pure(test) {
     );
     for (const x of [null, [], 'x', { jobs: 5 }]) assert.strictEqual(stateOf(x), null);
   });
-  await test('issues: never more than ten new ones a day and forty a week, the easy and near ones first', () => {
+  await test('issues: never more than ten new ones a day and twenty a week, the easy and near ones first', () => {
     const many = jobs(
         Array.from({ length: 60 }, (_, i) => FAULT('f' + i, { hard: i < 40 ? 'hard' : 'easy' })),
         [WORLD()],
@@ -291,15 +291,16 @@ async function pure(test) {
       a = go(many).acts;
     assert.strictEqual(a.length, LIMITS.day);
     assert.strictEqual(LIMITS.day, 10);
+    assert.strictEqual(LIMITS.week, 20);
     assert(a.every((x) => x.labels.includes('good first issue')));
     const made = (n, at) =>
       Array.from({ length: n }, (_, i) =>
         asIssue(200 + i, a[0], { body: `<!-- smm:job/z${i} -->`, state: 'closed', created_at: at }),
       );
     assert.strictEqual(go(many, made(7, '2026-12-24T01:00:00Z')).acts.length, 3);
-    assert.strictEqual(go(many, made(38, '2026-12-19T01:00:00Z')).acts.length, 2);
-    assert.strictEqual(go(many, made(40, '2026-12-19T01:00:00Z')).acts.length, 0);
-    assert.strictEqual(go(many, made(40, '2026-12-01T01:00:00Z')).acts.length, 10);
+    assert.strictEqual(go(many, made(18, '2026-12-19T01:00:00Z')).acts.length, 2);
+    assert.strictEqual(go(many, made(20, '2026-12-19T01:00:00Z')).acts.length, 0);
+    assert.strictEqual(go(many, made(20, '2026-12-01T01:00:00Z')).acts.length, 10);
     const old = jobs(Array.from({ length: 60 }, (_, i) => FAULT('f' + i, { title: 'new words ' + i }))),
       l60 = Array.from({ length: 60 }, (_, i) =>
         asIssue(300 + i, Object.assign({}, a[0], { body: `<!-- smm:known/f${i} -->\nold` })),

@@ -561,6 +561,7 @@ async function pure(test) {
     const e2 = x.meet(A, 'dog');
     h = c({ x: A.u.x + 40, z: A.u.z });
     assert.equal(A.do('pet', undefined, e2.c.id).e.w, 'come', 'a second time on the same day');
+    x.B.on.clear();
     const B = x.join('Boris'),
       e3 = x.meet(B, 'dog');
     h = c({ x: B.u.x + 400, z: B.u.z });
