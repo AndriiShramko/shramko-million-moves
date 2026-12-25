@@ -2,7 +2,7 @@
   "entries": [
     {
       "id": "2026-12-25-every-vehicle",
-      "at": "2026-12-25T14:40Z",
+      "at": "2026-12-25T13:59Z",
       "kind": "new",
       "ai": "Cars and boats drive like real ones now, on every track and in every world. Numbers in ride tune one: mass, power, grip, springs, height, hull, drive (1 is the usual one). In a race ground: 'snow' changes the grip, also says who else may come. GET library/snow-rally: ready to change.",
       "who": {
@@ -15,6 +15,20 @@
         "build"
       ],
       "big": true
+    },
+    {
+      "id": "2026-12-25-race-board",
+      "at": "2026-12-25T13:58Z",
+      "kind": "new",
+      "ai": "Every race shows a live board now: who is where, how many seconds behind, which lap; also for laps with a drone. Robots begin calmly, so a beginner can win, and drive better with every lap, up to what a very good person can do. Races of your person have both without a word.",
+      "who": {
+        "en": "In every race you see now who is where, at each moment, and the robots learn with every lap: at first you pass them all, later they push you.",
+        "ru": "В каждой гонке теперь видно, кто на каком месте прямо сейчас, а роботы учатся с каждым кругом: сначала обгонишь всех, потом придётся постараться."
+      },
+      "see": "rules/3",
+      "likes": [
+        "play"
+      ]
     },
     {
       "id": "2026-12-25-track-link",
@@ -54,20 +68,6 @@
       "who": {
         "en": "You can drive here with the remote of your model car now, and an ordinary gamepad flies at once.",
         "ru": "Теперь здесь можно ездить с пультом от радиоуправляемой машинки, а обычный геймпад летает сразу."
-      },
-      "see": "rules/3",
-      "likes": [
-        "play"
-      ]
-    },
-    {
-      "id": "2026-12-25-race-board",
-      "at": "2026-12-25T10:40Z",
-      "kind": "new",
-      "ai": "Every race shows a live board now: who is where, how many seconds behind, which lap; also for laps with a drone. Robots begin calmly, so a beginner can win, and drive better with every lap, up to what a very good person can do. Races of your person have both without a word.",
-      "who": {
-        "en": "In every race you see now who is where, at each moment, and the robots learn with every lap: at first you pass them all, later they push you.",
-        "ru": "В каждой гонке теперь видно, кто на каком месте прямо сейчас, а роботы учатся с каждым кругом: сначала обгонишь всех, потом придётся постараться."
       },
       "see": "rules/3",
       "likes": [
