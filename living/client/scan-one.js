@@ -22,7 +22,8 @@ class One {
     this.state = 'wait'; // open, shut
     this.todo = [];
     this.gap = 0;
-    this.last = this.since = 0;
+    this.last = this.since = this.firm = 0;
+    this.cut = null; // { gap, from }: how slow it was before there were fewer splats, and how many there were
     // a third of the room is for what comes while something else still stands (scan-pages.js)
     this.splats = new Splats(o.gl, o.most / 0.66);
     const { root } = this.splats;
@@ -125,8 +126,22 @@ class One {
     this.gap = this.gap ? this.gap * 0.96 + ms * 0.04 : ms;
     if (now - this.since < (this.gap > SLOW ? 1500 : 5000)) return;
     this.since = now;
-    if (this.gap > SLOW) this.budget = Math.max(LEAST, Math.round(this.budget * 0.75));
-    else if (this.gap < QUICK) this.budget = Math.min(this.most, Math.round(this.budget * 1.2));
+    if (this.gap > SLOW) {
+      // The last cut did not help: something else is slow, or this window shows no more than 30 pictures whatever one draws. The good picture comes back
+      if (this.cut && this.gap > this.cut.gap * 0.88) {
+        this.budget = this.cut.from;
+        this.firm = now + 60000;
+        this.cut = null;
+      } else if (now > this.firm && this.budget > LEAST) {
+        if (!this.cut) this.cut = { gap: this.gap, from: this.budget };
+        else this.cut.gap = this.gap;
+        this.budget = Math.max(LEAST, Math.round(this.budget * 0.6));
+        this.gap = 0; // what was measured until now does not count any more
+      }
+      return;
+    }
+    this.cut = null;
+    if (this.gap < QUICK) this.budget = Math.min(this.most, Math.round(this.budget * 1.2));
   }
   stop() {
     this.read.terminate();
