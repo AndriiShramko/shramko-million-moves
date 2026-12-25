@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'acorn';
-import { files, HERE } from './format.mjs';
+import { files, HERE, isModule } from './format.mjs';
 
 const LIST = path.join(path.dirname(fileURLToPath(import.meta.url)), 'shape.json');
 export const LIMIT = { file: 800, test: 1200, func: 150 };
@@ -67,7 +67,7 @@ export function measure(read, all) {
       n = text.replace(/\n$/, '').split('\n').length;
     if (n > (isTest(f) ? LIMIT.test : LIMIT.file)) lines[f] = n;
     if (isTest(f)) continue; // a test file is one list of checks
-    for (const x of functions(text, /\.mjs$/.test(f))) {
+    for (const x of functions(text, isModule(f))) {
       if (x.lines > LIMIT.func) func[`${f}:${x.name}`] = Math.max(x.lines, func[`${f}:${x.name}`] || 0);
     }
   }

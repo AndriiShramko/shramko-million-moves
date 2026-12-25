@@ -7,7 +7,8 @@ const assert = require('assert'),
   path = require('path'),
   vm = require('vm'),
   { spawnSync } = require('child_process'),
-  { Browser } = require('./entry.js');
+  { Browser } = require('./entry.js'),
+  { inside } = require('./module.js');
 const { World } = require('../world.js'),
   { Beings, WAYS, waiting, pulled } = require('../beings.js'),
   LIFE = require('../check-life.js'),
@@ -61,15 +62,9 @@ function land(o = {}) {
   };
   return x;
 }
-// the page: the same file as the browser loads it, with the plots exactly as the server sends them
+// the page: the same file as the browser loads it, fresh, with the plots exactly as the server sends them
 function page(W, B) {
-  const w = {};
-  w.window = w.self = w;
-  vm.createContext(w);
-  for (const f of ['ribbon.js', 'karting.js', 'ways.js'])
-    vm.runInContext(fs.readFileSync(path.join(CLIENT, f), 'utf8'), w);
-  const M = w.WAYS;
-  assert(M && M.make, 'ways.js gives nothing to a browser');
+  const M = inside('ways.js', {}, { KART: require('../../client/karting.js') });
   const plots = new Map();
   for (const r of W.regs.values()) {
     const o = JSON.parse(W.plot(r, 0, new Set()));
@@ -86,7 +81,7 @@ function page(W, B) {
     }),
   };
 }
-const inside = (home, s, more = 0) => Math.abs(s.x - home[0]) < 14.5 + more && Math.abs(s.z - home[1]) < 14.5 + more;
+const within = (home, s, more = 0) => Math.abs(s.x - home[0]) < 14.5 + more && Math.abs(s.z - home[1]) < 14.5 + more;
 
 async function pure(test) {
   await test('animals: every file in life/ is good, and the example of docs/add-an-animal.md is one too', () => {
@@ -296,7 +291,7 @@ async function pure(test) {
       let n = 0;
       for (let t = 0; t < s; t += 0.25)
         for (const [c, p] of x.B.ways.near(A.home[0], A.home[1], 24, x.W.t + t))
-          if (KINDS[c.kind].home === 'road' && inside(A.home, p, -0.4)) n++;
+          if (KINDS[c.kind].home === 'road' && within(A.home, p, -0.4)) n++;
       return n;
     };
     assert.equal(through(900), 0, 'a car in a world without rules');
@@ -353,7 +348,7 @@ async function pure(test) {
     x.run(6);
     for (let i = 0; i < 40; i++) {
       x.W.step();
-      assert(!inside(A.home, x.B.where(e.c), -1), 'the dog went in');
+      assert(!within(A.home, x.B.where(e.c), -1), 'the dog went in');
     }
     // and whoever is sent away never flees into such a world, also when that is the straight way away from the person
     B.to(A.home[0] + 19.5, A.home[1] + 6);

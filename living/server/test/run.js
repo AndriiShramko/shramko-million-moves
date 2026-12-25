@@ -1932,8 +1932,8 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
         .map((f) => fs.readFileSync(path.join(dir, f), 'utf8'))
         .join('\n'),
       said = [...new Set([...app.matchAll(/\b(?:say|line)\('([a-zA-Z_]+)'/g)].map((m) => m[1]))],
-      src = fs.readFileSync(path.join(dir, 'words.js'), 'utf8'),
-      vm = require('vm');
+      { build } = require('../../client/words.js'),
+      words = (code) => JSON.parse(fs.readFileSync(path.join(dir, 'lang', code + '.json'), 'utf8'));
     const asked = [
         ...new Set(
           [...app.matchAll(/\bS\.([a-zA-Z]+)(?:\.([a-zA-Z]+))?/g)].map(
@@ -1951,38 +1951,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     ];
     assert(asked.length > 30 && types.length > 5, 'the check reads nothing: ' + asked.length + ' ' + types.length);
     for (const code of fs.readdirSync(path.join(dir, 'lang')).map((f) => f.replace('.json', ''))) {
-      const el = () => ({
-          append() {},
-          replaceChildren() {},
-          setAttribute() {},
-          querySelectorAll: () => [],
-          style: {},
-        }),
-        win = {},
-        box = {
-          window: win,
-          console,
-          URL,
-          URLSearchParams,
-          Intl,
-          location: { search: '?lang=' + code, href: 'http://x/world/?lang=' + code },
-          navigator: { language: 'en' },
-          localStorage: { getItem: () => null, setItem() {} },
-          document: { documentElement: {}, body: { append() {} }, createElement: el, getElementById: () => null },
-          fetch: async (u) => {
-            const f = /words\/(.+)$/.exec(u),
-              j = u === 'lang/en.json' ? 'en' : f && f[1];
-            return {
-              ok: Boolean(j),
-              json: async () => JSON.parse(fs.readFileSync(path.join(dir, 'lang', j + '.json'), 'utf8')),
-            };
-          },
-        };
-      box.localStorage.getItem = () => code;
-      vm.runInNewContext(src, box);
-      for (let i = 0; i < 50 && !win.WORDS; i++) await sleep(5);
-      const S = win.WORDS;
-      assert(S, 'no words came: ' + code);
+      const S = build(words('en'), code === 'en' ? {} : words(code), code);
       const none = asked.filter((k) => {
         const v = k.split('.').reduce((o, x) => (o === undefined ? o : o[x]), S);
         return v === undefined || v === '' || (calls.has(k) && typeof v !== 'function');

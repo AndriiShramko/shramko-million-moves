@@ -3,25 +3,23 @@
 const assert = require('assert'),
   fs = require('fs'),
   os = require('os'),
-  path = require('path'),
-  vm = require('vm');
+  path = require('path');
 const { Pilots, MAX } = require('../pilots.js'),
-  { Store } = require('../store.js');
-const KEPT = fs.readFileSync(path.join(__dirname, '..', '..', 'client', 'kept.js'), 'utf8');
+  { Store } = require('../store.js'),
+  { inside } = require('./module.js');
 const quiet = () => new Promise((go) => setImmediate(() => setImmediate(go)));
 
 // a browser: its own memory and its own clock. who: the player it belongs to, or null
 function browser(server, who, disk = {}) {
   const b = { who, disk, other: 0, waits: [] };
   const box = {
-    window: {},
     localStorage: disk,
     clearTimeout: () => {
       b.waits = [];
     },
     setTimeout: (f) => b.waits.push(f),
   };
-  vm.runInNewContext(KEPT, box);
+  const { MMKept } = inside('kept.js', box);
   b.set = { drone: 'five', by: 'keys', profiles: {}, last: '' };
   const ask = async (post, body) => {
     if (b.offline) throw new Error('no network');
@@ -33,7 +31,7 @@ function browser(server, who, disk = {}) {
     if (code !== 200) throw new Error('http ' + code);
     return JSON.parse(JSON.stringify(r));
   };
-  b.kept = box.window.MMKept({
+  b.kept = MMKept({
     set: b.set,
     me: () => b.who,
     get: () => ask(false),

@@ -1196,37 +1196,9 @@ module.exports = async (test) => {
   // ---------- who did it ----------
   // Four people read what happened: the owner, a friend whom the own chat let in, the friend of the stranger, somebody who passes by. The owner did much with the same chat that the stranger came in by, and that chat is
   // disconnected too. No sentence may name the owner for a deed of the stranger, or somebody else for a deed of the owner
-  const WORDS = {};
-  for (const lang of ['en', 'ru']) {
-    const vm = require('vm'),
-      at = path.join(__dirname, '..', '..', 'client'),
-      el = () => ({ style: {}, append() {} }),
-      box = {
-        URLSearchParams,
-        Intl,
-        location: { search: '' },
-        navigator: { languages: [lang] },
-        localStorage: { getItem: () => lang, setItem() {} },
-        document: {
-          cookie: '',
-          documentElement: {},
-          body: { append() {} },
-          createElement: el,
-          getElementById: () => null,
-        },
-      };
-    box.window = box;
-    box.fetch = async (u) => ({
-      ok: true,
-      json: async () =>
-        u.endsWith('words')
-          ? []
-          : JSON.parse(fs.readFileSync(path.join(at, 'lang', (u.endsWith('ru') ? 'ru' : 'en') + '.json'), 'utf8')),
-    });
-    vm.runInNewContext(fs.readFileSync(path.join(at, 'words.js'), 'utf8'), box);
-    while (!box.WORDS) await sleep(20);
-    WORDS[lang] = box.WORDS;
-  }
+  const { build } = require('../../client/words.js'),
+    words = (lang) => require(`../../client/lang/${lang}.json`),
+    WORDS = { en: build(words('en'), {}, 'en'), ru: build(words('en'), words('ru'), 'ru') };
   // the lines behind the bell, as quiet.js puts them together
   const bell = async (x, lang) => {
     const S = WORDS[lang],

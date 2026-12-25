@@ -151,34 +151,35 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 
 ## The page, file by file
 
-Plain scripts, loaded in this order by `client/index.html`. No build, no modules: each file puts one name on `window`, the next ones use it.
+Modules of the browser, sent as they are, without a build. A file says with `import` what it needs, so their order means nothing. `client/index.html` starts `client/tell.js` and `client/main.js` and names all others in `modulepreload`, or they would come one round after another; `test/page.js` holds that list complete. On `window` stand only things of others (`THREE`, `GSFPV`, `MMStat` of the main site) and `__mm`, a handle for checks from outside.
 
-| File | Gives | What it does |
+| File | Exports | What it does |
 |---|---|---|
-| `client/tell.js` | `TELL` | first, so that it sees faults of all others; "Something wrong or missing?" |
-| `client/three.min.js` | `THREE` | three.js r128, not ours |
-| `client/texts.js` | `TEXTS` | which words may stand over the world; pure, tested without a browser |
-| `client/cards.js` | `CARDS` | facts in, card out; pure |
-| `client/problems.js` | `PROBLEMS` | problems of people: list, card, steps |
+| `client/tell.js` | `join`, `report`, `speak` | first and without any import, so that it sees faults of all others; "Something wrong or missing?" |
+| `client/main.js` | | the start: which language, the words, then `client/app.js` |
+| `client/words.js` | `WORDS`, `build` | every word of the page in the language of the person |
+| `client/three.js`, `client/three.min.js` | `THREE` | three.js r128, not ours; the first file takes it from `window` |
+| `client/texts.js` | `layout` and others | which words may stand over the world; pure, tested without a browser |
+| `client/cards.js` | `cards` | facts in, card out; pure |
+| `client/problems.js` | `cards`, `page` and others | problems of people: list, card, steps |
 | `client/quiet.js` | `QUIET` | puts words, cards, news and the bar on the screen |
 | `client/entry.js` | `MMEntry` | coming in, coming back, who is connected, what changed |
-| `client/ribbon.js` | `MMRibbon` | a road through the air and how a car drives on it; the server uses the same file |
-| `client/karting.js` | `MMKarting` | the Crater Ring: its road, its coins, its earth (the only ground of the game that is not flat); the server uses the same file |
-| `client/solid.js` | `MMSolid` | walls and ground for a drone; the server uses the same file |
-| `client/brake.js` | `MMBrake` | who flies with keys or fingers slows down before a wall |
+| `client/ribbon.js` | the road | a road through the air and how a car drives on it; the server uses the same file |
+| `client/karting.js` | the ring | the Crater Ring: its road, its coins, its earth (the only ground of the game that is not flat); the server uses the same file |
+| `client/solid.js` | the boxes | walls and ground for a drone; the server uses the same file |
+| `client/brake.js` | the brake | who flies with keys or fingers slows down before a wall |
 | `client/radio-dji.js`, `client/radio.js` | `MMRadioDji`, `MMRadio` | a DJI controller with a screen; every radio or gamepad |
 | `client/kept.js`, `client/pilot.js`, `client/settings.js` | `MMKept`, `MMPilot`, `MMSettings` | where the settings of a pilot live, what they are, the window for them |
 | `client/sticks-menu.js`, `client/goggles.js` | `MMSticksMenu`, `MMGoggles` | the sticks as a mouse; the way in for a pilot with goggles on |
 | `client/horizon.js` | `MMHorizon` | how far one sees from high up |
 | `client/fly.js` | `MMFly` | a flight; loads `client/gsfpv.js` (the simulator, built by `living/tools/gsfpv/build.mjs`, never edited by hand) |
 | `client/arena.js` | `MMArena` | how the Crater Ring looks |
-| `client/rides.js`, `client/course.js`, `client/starts.js` | `MMRides`, `MMCourse`, `MMStarts` | vehicles as numbers, a road out of points, when a race begins; the server uses the same files |
+| `client/rides.js`, `client/course.js`, `client/starts.js` | the numbers, `build`, `next` | vehicles as numbers (only the server reads them), a road out of points, when a race begins; the server uses the same files |
 | `client/stage.js`, `client/race.js` | `MMStage`, `MMRace` | how a race of a player looks; driving, windows, instruments |
-| `client/ways.js` | `WAYS` | where the animals and cars are at a moment; the server uses the same file |
+| `client/ways.js` | `make` | where the animals and cars are at a moment; the server uses the same file |
 | `client/life.js` | `MMLife` | draws them, and what a tap on one does |
 | `client/npc.js` | `MMNpc` | the sentences of the characters of the game in the language of the page |
-| `client/words.js` | `WORDS` | the languages; when the words are here it starts `client/app.js` |
-| `client/app.js` | `__mm` | the window into the world: scene, ground, things, events, hands, sound, every frame |
+| `client/app.js` | | the window into the world: scene, ground, things, events, hands, sound, every frame |
 
 Styles: `client/app.css`, `client/entry.css`, `client/fly.css`, `client/race.css`, `client/goggles.css`. The page decides nothing. It draws what the server says and sends where somebody clicked.
 
@@ -259,7 +260,7 @@ These are the places where a change in one file breaks another without a word:
 - `docs/mechanics.md` and `site/content/facts.json` quote pieces of the code with the name of the file. Move or rewrite such a line and `test/mechanics.js` or `site/tools/check-facts.mjs` turns red. **One part stays silent:** the list `cannot` in the facts holds until certain words appear in a certain file. Move that code to another file and nobody notices when the sentence stops being true.
 - Tests read the text of files too: `test/run.js`, `test/life.js`, `test/news.js`, `test/tell.js`, `test/fly.js` look for words and patterns in `client/*.js` and `server.js`.
 - `.github/workflows/ci.yml` takes the three checks of what strangers give from the main branch, with the whole folders `living/server` and `living/client`. If one of them needs a file outside of these two, the check of every pull request turns red.
-- Eight files of the page run on the server too: `client/solid.js`, `client/karting.js`, `client/ribbon.js`, `client/rides.js`, `client/course.js`, `client/starts.js`, `client/ways.js` and, in tests, `client/brake.js`. No `window` and no `THREE` in them. Even `laws.js` needs four of them, through `event.js`.
+- Eight files of the page run on the server too: `client/solid.js`, `client/karting.js`, `client/ribbon.js`, `client/rides.js`, `client/course.js`, `client/starts.js`, `client/ways.js` and, in tests, `client/brake.js`. No `window` and no `THREE` in them. The server takes them with `require`, which reads modules since Node 20.19; `client/package.json` tells it that they are modules. Even `laws.js` needs four of them, through `event.js`.
 - **The earth of the Crater Ring** goes down to 27 m below zero. `client/solid.js:dist` knows it, `client/brake.js` does not, and `near.js`, `world.js` and `client/ways.js` leave its sixteen places alone (`client/karting.js:kept`).
 - Lines are long here. A remark with `//` in the middle of one switches off all that stands behind it; `test/swallowed.js` looks for that.
 - `deploy/world.sh` lays out folders by name; it parses every file of the server, in folders too.
@@ -279,6 +280,7 @@ These are the places where a change in one file breaks another without a word:
 | `test/names.js` | words like `__proto__` in every place where a word is taken |
 | `test/checks.js` | every judge with a good and a broken answer |
 | `test/page.js` `test/window.js` `test/life.js` | page and chat of one player |
+| `test/module.js` | no test: a file of the page in a made-up browser, with a clock and a memory of its own |
 | `test/tell.js` `test/news.js` `test/mechanics.js` | faults, news, the map of the mechanics |
 | `test/fly.js` `test/pilots.js` | flying, the settings of a pilot |
 | `test/race.js` `test/event.js` | the race track and its judge, races that players make |
