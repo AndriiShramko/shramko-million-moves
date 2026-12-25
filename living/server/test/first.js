@@ -37,6 +37,46 @@ const page = (answers) => {
 const guest = { id: 'p7', name: 'Guest', guest: true, at: [100, 102, 0] },
   rita = { id: 'p8', name: 'Newcomer 8', at: [178, 114, 0] };
 
+const three = () => {
+  const box = { exports: {}, module: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(CLIENT, 'three.min.js'), 'utf8'), box);
+  return box.exports;
+};
+// input.js with a finger: gives back a tap in the middle of the screen. What is not given does nothing
+const finger = (T, given, parts) => {
+  const on = {},
+    nothing = () => {};
+  inside(
+    'input.js',
+    { innerWidth: 800, innerHeight: 600, addEventListener: nothing, performance, console },
+    {
+      T,
+      cam: new T.PerspectiveCamera(),
+      canvas: { addEventListener: (k, f) => (on[k] = f), setPointerCapture: nothing },
+      scene: new T.Scene(),
+      $: () => ({}),
+      A: new Map(),
+      EDGE: 100,
+      LH: 6,
+      M: { moves: [], loot: [], circles: [] },
+      target: new T.Vector3(),
+      vis: () => true,
+      level: nothing,
+      press: nothing,
+      order: nothing,
+      alone: nothing,
+      windowKey: nothing,
+      under: () => null,
+      ...given,
+      here: { ST: [], VL: 0, dist: 40, me: null, ...parts },
+    },
+  );
+  return () => {
+    on.pointerdown({ pointerId: 1, clientX: 400, clientY: 300 });
+    on.pointerup({ pointerId: 1, clientX: 400, clientY: 300, type: 'pointerup' });
+  };
+};
+
 exports.pure = async (test) => {
   await test('page: a new player sees their own place the moment it is ready, whichever clock of the page hears of it first', async () => {
     const { P, here, eye, seen } = page([guest, rita, rita]);
@@ -57,9 +97,7 @@ exports.pure = async (test) => {
 
   // more than 24 of them stopped the drawing of all circles and chests from there on
   await test('page: a world with many thank-yous has 24 flowers, and its card says how many there are', () => {
-    const box = { exports: {}, module: {} };
-    vm.runInNewContext(fs.readFileSync(path.join(CLIENT, 'three.min.js'), 'utf8'), box);
-    const T = box.exports,
+    const T = three(),
       M = { plots: [{ p: 'p1', x: 48, z: 48, k: 3 }], circles: [], worlds: [], loot: [] },
       R = inside(
         'rings.js',
@@ -122,52 +160,25 @@ exports.pure = async (test) => {
 
   // they touched their tower, then a cat, said "make it blue" to their AI, and it went for the tower
   await test('page: a touch of something that a chat can not name ends what "this" was before', () => {
-    const three = { exports: {}, module: {} },
-      on = {},
-      said = [];
-    vm.runInNewContext(fs.readFileSync(path.join(CLIENT, 'three.min.js'), 'utf8'), three);
-    const T = three.exports,
+    const said = [],
       cat = { v: 'cat', d: 0 };
     let beast = null,
       wide = null,
       race = false;
-    inside(
-      'input.js',
-      { innerWidth: 800, innerHeight: 600, addEventListener() {}, performance, console },
-      {
-        T,
-        cam: new T.PerspectiveCamera(),
-        canvas: { addEventListener: (k, f) => (on[k] = f), setPointerCapture() {} },
-        scene: new T.Scene(),
-        $: () => ({}),
-        A: new Map(),
-        EDGE: 100,
-        LH: 6,
-        M: { moves: [], loot: [], circles: [] },
-        target: new T.Vector3(),
-        vis: () => true,
-        level() {},
-        press() {},
-        order() {},
-        alone() {},
-        windowKey() {},
-        here: {
-          ST: [],
-          VL: 0,
-          dist: 40,
-          me: null,
+    const click = finger(
+        three(),
+        {},
+        {
           Q: { touched() {}, tap: () => false, ground: () => said.push('ground'), point: (b) => said.push(b) },
           Y: { at: (x, y, w) => (w ? wide : beast), tap: (v) => said.push(v) },
           RC: { tap: () => race },
         },
-      },
-    );
-    const tap = () => {
-      said.length = 0;
-      on.pointerdown({ pointerId: 1, clientX: 400, clientY: 300 });
-      on.pointerup({ pointerId: 1, clientX: 400, clientY: 300, type: 'pointerup' });
-      return JSON.stringify(said);
-    };
+      ),
+      tap = () => {
+        said.length = 0;
+        click();
+        return JSON.stringify(said);
+      };
     beast = cat;
     assert.equal(tap(), '["cat",{}]', 'an animal');
     beast = null;
@@ -175,6 +186,85 @@ exports.pure = async (test) => {
     assert.equal(tap(), '["cat",{}]', 'an animal close beside the finger');
     race = true;
     assert.equal(tap(), '[{}]', 'the board of a race');
+  });
+
+  // "make this blue": the finger was on the roof of the house, the page took it for the ground behind and told the chat nothing
+  await test('page: a thing is touched wherever it is seen, on its roof and in its corner, but not through a wall and not on a floor', () => {
+    const T = three(),
+      scene = new T.Scene(),
+      cam = new T.PerspectiveCamera(42, 800 / 600, 0.1, 400),
+      looks = [
+        [[0, 0, 0, 6, 3, 6, '#ffffff']],
+        [[0, 0, 0, 30, 0.2, 30, '#ffffff']],
+        [
+          [0, 0, 0, 6, 3, 6, '#ffffff'],
+          [0, 3, 0, 1, 1, 1, '#ff0000', 'spin'],
+        ],
+      ],
+      own = { T, scene, A: new Map(), CH: new Map(), LH: 6, M: { hands: [] }, vis: () => true },
+      here = { D: looks.map((look) => ({ look, poses: {}, ext: look[0][3] / 2 })), ST: [], VL: 0, dist: 40, me: null },
+      shapes = inside('shapes.js', { console }, { T }),
+      { body, formOf, many, parts, tinted } = shapes,
+      { stills } = inside(
+        'things.js',
+        {},
+        { T, scene, body, formOf, many, parts, tinted, A: own.A, here, LH: 6, M: own.M },
+      ),
+      { under } = inside(
+        'under.js',
+        { innerWidth: 800, innerHeight: 600 },
+        { T, cam, A: own.A, CH: own.CH, here, LH: 6, vis: own.vis },
+      );
+    // one still thing with this look in the middle of a place, as the server tells it
+    const place = (id, look) => {
+      const ch = { k: 1, ox: 0, oz: 0, g: new T.Group(), used: new Set(), d: { still: [[id, 0, 0, 0, 1, look]] } };
+      for (const c of [...scene.children]) scene.remove(c);
+      own.A.clear();
+      own.CH.set(1, ch);
+      scene.add(ch.g);
+      stills(ch);
+      here.ST = ch.st;
+      return ch;
+    };
+    let said = '';
+    const nobody = { at: () => null, tap: () => false },
+      click = finger(
+        T,
+        { cam, under, A: own.A },
+        {
+          Q: {
+            touched() {},
+            tap: () => false,
+            asks: () => true,
+            info: (a) => (said = 'thing ' + a.id),
+            ground: () => (said = 'ground'),
+          },
+          Y: nobody,
+          RC: nobody,
+        },
+      );
+    // the eye looks at one spot, from the front and from above
+    const tap = (x, y, z) => {
+      said = '';
+      cam.position.set(x, y + 30, z + 25);
+      cam.lookAt(x, y, z);
+      cam.updateMatrixWorld(true);
+      scene.updateMatrixWorld(true);
+      click();
+      return said;
+    };
+    place(7, 0);
+    assert.equal(tap(2.8, 3, -2.8), 'thing 7', 'the far corner of the roof');
+    assert.equal(tap(-2.8, 0.7, 3), 'thing 7', 'the foot of its wall');
+    assert.equal(tap(5, 0, 5), 'ground', 'the grass beside it');
+    place(8, 2);
+    assert.equal(tap(2.8, 3, -2.8), 'thing 8', 'a thing with a part that turns');
+    place(9, 1);
+    assert.equal(tap(11, 0.2, 9), 'ground', 'a floor is for walking');
+    const wall = new T.Mesh(new T.BoxGeometry(12, 9, 0.5), new T.MeshBasicMaterial());
+    wall.position.set(0, 4.5, 5);
+    place(7, 0).g.add(wall);
+    assert.equal(tap(-2.8, 0.7, 3), 'ground', 'a house behind a wall');
   });
 
   await test('page: ... and then the chat hears of no "this" any more', () => {

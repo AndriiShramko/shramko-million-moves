@@ -187,7 +187,7 @@ Modules of the browser, sent as they are, without a build. A file says with `imp
 | `client/plots.js`, `client/live.js` | `fit`, `build`, `poll` and others | places come and go with the look; the server is asked again and again |
 | `client/me.js` | `mine`, `hud`, `told` | the person of this page: letters, treasure |
 | `client/show.js`, `client/sound.js` | `happen`, `burst`, `notes` and others | what happens is seen and heard |
-| `client/eye.js`, `client/input.js` | `look`, `level`, `flag` and others | where one looks; click, finger, wheel, keys |
+| `client/eye.js`, `client/input.js`, `client/under.js` | `look`, `level`, `flag`, `under` and others | where one looks; click, finger, wheel, keys; the thing that the finger is on |
 | `client/windows.js`, `client/worlds.js`, `client/give.js` | `alone`, `toast`, `worlds`, `givePage` and others | one window at a time; the worlds of others; the page of a gift |
 | `client/frame.js` | `frame` | every picture: light, things on their way, camera |
 | `client/app.js` | | puts the parts together and starts them |

@@ -164,6 +164,7 @@ function stills(ch) {
         m.receiveShadow = true;
         m.frustumCulled = false;
         m.userData.lv = lv;
+        m.userData.ids = l.map((u) => u[0]);
         ch.g.add(m);
       };
     if (s.still) add(s.still, lit1, true);

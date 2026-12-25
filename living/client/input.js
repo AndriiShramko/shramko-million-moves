@@ -4,6 +4,7 @@ import { order } from './net.js';
 import { cam, canvas, scene } from './scene.js';
 import { $, A, EDGE, here, LH, M, target, vis } from './state.js';
 import { THREE as T } from './three.js';
+import { under } from './under.js';
 import { alone, windowKey } from './windows.js';
 
 const ray = new T.Raycaster(),
@@ -52,21 +53,7 @@ function click(x, y) {
     here.Y.tap(beast.v);
     return other();
   }
-  // a board of a problem is wide: a finger anywhere on it means the board, not the ground behind it
-  if (!hit) {
-    const ids = new Set(M.moves.flatMap((m) => m.pu || [])),
-      on = (a) => {
-        const w = a.d.look.reduce((m, b) => Math.max(m, Math.abs(b[0]) + b[3] / 2), 0.5),
-          at = (p, q) => {
-            V.set(p, q + a.fly + a.ly, a.z).project(cam);
-            return [((V.x + 1) / 2) * innerWidth, ((1 - V.y) / 2) * innerHeight, V.z];
-          },
-          p = at(a.x - w, a.tall),
-          q = at(a.x + w, 0);
-        return p[2] < 1 && x > p[0] && x < q[0] && y > p[1] && y < q[1];
-      };
-    for (const a of [...A.values(), ...here.ST]) if (!hit && ids.has(a.id) && vis(a.lv) && on(a)) hit = a;
-  }
+  if (!hit) hit = under(x, y);
   const by = hit ? null : here.Y.at(x, y, true);
   if (by) {
     here.Y.tap(by.v);
