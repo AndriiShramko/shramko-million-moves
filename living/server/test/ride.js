@@ -264,6 +264,28 @@ exports.pure = async (test) => {
     assert(!x.r.seats.size && !a.u.live);
   });
 
+  await test('ride: with somebody who shut out the driver or the owner of the thing it is not left standing', () => {
+    const x = place(),
+      a = x.add('Ola', 'boat'),
+      b = x.add('Bo', 'car'),
+      c = x.add('Cy', 'car'),
+      home = a.u.x,
+      leaveAt = (P, u) => {
+        assert.equal(x.r.seat(P, a.u.id).ok, true);
+        x.r.moved(a.u.id, { x: u.x + 3, y: 0, z: u.z, q: [1, 0, 0, 0] });
+        x.r.left(a.u.id);
+        return a.u.x === home;
+      },
+      out = (host, who) => (x.w.closed = (h, pid) => h === host.p.id && pid === who.p.id);
+    assert.equal(leaveAt(b.P, c.u), false, 'it stands with whoever says nothing');
+    out(c, b);
+    assert.equal(leaveAt(b.P, c.u), true, 'the driver is shut out');
+    assert.equal(leaveAt(x.guest(1), c.u), false, 'a guest is not');
+    out(c, a);
+    assert.equal(leaveAt(x.guest(1), c.u), true, 'the owner of the thing is shut out');
+    assert(!x.r.seats.size);
+  });
+
   await test('ride: the person of the owner may come along, and gets off at any time', () => {
     const x = place(),
       a = x.add('Ola', 'ship', { up: 0 }),

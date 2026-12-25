@@ -2,7 +2,8 @@
 // looks are its own boxes. The page of the driver moves it (client/roam.js), this file says who may sit down, where the thing is, and when it goes home.
 //  1. One seat, one driver, and only whoever asked for it sits in it. The owner may always, and says for the others: everybody, friends or nobody.
 //  2. Driving is a pleasure and no weapon. While it is driven, and until it is home again, a thing hits nobody, holds nobody up, digs and carries nothing.
-//  3. It stays where one got out. When nobody used it for some minutes it is back in its place by itself, so nobody can take it away from anybody.
+//  3. It stays where one got out. When nobody used it for some minutes it is back in its place by itself, so nobody can take it away from anybody. Left on
+//     the land of somebody who shut out its driver or its owner, it goes back at once.
 //  4. Its program goes on while it is driven, and hears the hands of the driver: numbers from -1 to 1 and two buttons, nothing else.
 'use strict';
 const { most } = require('./vehicle.js');
@@ -79,6 +80,7 @@ class Ride {
     let S = this.seats.get(u.id);
     if (!S) S = this.lift(u);
     S.by = P.id;
+    S.pid = P.pid;
     S.name = P.name || '';
     S.at = W.t;
     S.hand = {};
@@ -179,8 +181,14 @@ class Ride {
     S.press = [0, 0];
     S.at = this.world().t;
     S.u.roll = S.u.lean = 0;
-    // at home already, in its own place: nothing to wait for
-    if (Math.hypot(S.u.x - S.home.x, S.u.z - S.home.z) < 1 && S.u.lv === S.home.lv) this.back(S);
+    // at home already, or left with somebody who shut the driver or its owner out: nothing to wait for
+    if ((Math.hypot(S.u.x - S.home.x, S.u.z - S.home.z) < 1 && S.u.lv === S.home.lv) || this.unwelcome(S)) this.back(S);
+  }
+  unwelcome(S) {
+    const W = this.world(),
+      r = W.regAt(S.u.x, S.u.z),
+      host = r && r.owner;
+    return !!host && host !== S.u.p && (W.closed(host, S.u.p) || (!!S.pid && W.closed(host, S.pid)));
   }
   // to its own place, with all that it was before
   back(S) {
