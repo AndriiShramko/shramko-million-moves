@@ -160,7 +160,7 @@ async function pure(test) {
       ['physics.vCrash', true],
       ['physics.vCrashGround', false],
     ]) {
-      const { min, max } = MMPilot({ G, S: {}, set: { drone: 'five' }, keep() {} }).D[id];
+      const { min, max } = MMPilot({ G: simulator(), S: {}, set: { drone: 'five' }, keep() {} }).D[id];
       assert(min < 4 && max > 4, id);
       assert.equal(hit(id, min, wall), true, `${id} ${min}: four metres a second do not break it`);
       assert.equal(hit(id, max, wall), false, `${id} ${max}: four metres a second break it`);
