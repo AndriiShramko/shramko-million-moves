@@ -444,6 +444,9 @@ function load() {
     if (words.dirty) keepWords();
   }
   disk.back();
+  // whoever is not in the list of the owner any more, but wears a name like the game's own, is a player like everybody
+  for (const p of [...W.players.values()])
+    if (!p.npc && !p.guest && official(p.name) && !p.name.endsWith(A_PLAYER) && !owner(p)) nick(p, p.name + A_PLAYER);
   for (const f of fs.existsSync(SEED)
     ? fs
         .readdirSync(SEED)
@@ -1766,7 +1769,7 @@ function nick(p, nm) {
   W.stir(W.homeOf(p));
   mark(p);
 }
-// the players of the one who made the game may wear his own name: "owner": [ids] in admin.json (or OWNER_PLAYERS, a list with commas). Read before the names from before are looked at (load)
+// the players of the one who made the game may wear his own name: "owner": [ids] in admin.json (or OWNER_PLAYERS, a list with commas). Read before the names are looked at (load)
 let OWNERS = new Set();
 function owners(a) {
   OWNERS = new Set(
