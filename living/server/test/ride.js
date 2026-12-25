@@ -7,7 +7,8 @@ const assert = require('assert'),
   Roam = require('../../client/roam.js'),
   M = require('../../client/solid.js'),
   { read, most, body } = require('../vehicle.js'),
-  { Ride, turned, HOME, LOST } = require('../ride.js');
+  { Ride, turned, HOME, LOST } = require('../ride.js'),
+  { Fly } = require('../fly.js');
 const code = (o) => '(' + JSON.stringify(o) + ')',
   hull = [
     [0, 0.2, 0, 1.4, 0.8, 3.2, '#c0392b'],
@@ -337,5 +338,177 @@ exports.pure = async (test) => {
     x.r.left(a.u.id);
     x.r.hands(a.u.id, { a: 1 });
     assert.equal(x.r.news(a.u), undefined, 'the hands of whoever got out are not heard');
+  });
+
+  // ---------- from the page of the driver to the thing ----------
+  const sky = () => {
+    const x = place(),
+      fly = new Fly({ world: () => x.w, now: () => x.c.t, rides: x.r });
+    // a page that says ten times a second where it is. from: the start, to: where it wants to be; n: how many words
+    x.fly = fly;
+    x.sit = (me, id, more) => {
+      const g = fly.go(me, { d: 'boat', n: id, ...more });
+      const p = { ...g, id, at: g.at && [g.at.x, g.at.y, g.at.z] };
+      p.say = (l, o) => {
+        x.c.t += 100;
+        p.r = fly.tick({ k: g.k, d: 'boat', n: id, p: l, q: [1, 0, 0, 0], v: [0, 0, 0], a: 1, ...o });
+        return p.r;
+      };
+      p.to = (q, speed) => {
+        const a = p.at,
+          n = Math.ceil(Math.hypot(...q.map((v, i) => v - a[i])) / (speed / 10));
+        for (let i = 1; i <= n; i++) p.say([[x.c.t, ...a.map((v, j) => v + ((q[j] - v) * i) / n)]]);
+        p.at = q;
+      };
+      return p;
+    };
+    return x;
+  };
+
+  await test('ride: a move says ride, the page gets the seat, the thing goes where its driver goes, and stays there when he gets out', () => {
+    const x = sky(),
+      p = x.w.join({ name: 'Ola' }),
+      m = x.w.make(
+        p,
+        code({
+          name: 'Harbour',
+          things: { yacht: { look: hull, at: [5, 5], ride: { like: 'boat', top: 1.2, acts: ['anchor'] } } },
+        }),
+      ).move,
+      u = [...m.us][0];
+    assert(u.T.ride && u.T.ride.top === 1.2, 'the word came through the laws');
+    assert.equal(x.w.defs[u.T.def].ride.like, 'boat', 'the page hears that one may get in');
+    const d = x.sit(null, u.id),
+      from = [u.x, u.z];
+    assert(d.k && Math.abs(d.at[0] - u.x) < 0.01 && d.at[1] === 0 && Number.isFinite(d.r === undefined ? 0 : 1));
+    d.say([[x.c.t, ...d.at, 1]]);
+    assert.equal(d.r.why, undefined);
+    d.to([from[0] + 30, 2, from[1]], 20);
+    assert(Math.abs(u.x - from[0] - 30) < 0.1 && u.hi === 2, 'the thing came along: ' + (u.x - from[0]));
+    assert(!d.r.c.length && !d.r.lap, 'free driving pays nothing');
+    // the others hear in which thing he sits, those who fly and those who only look
+    const w = x.fly.go(null, { d: 'five' });
+    const r = x.fly.tick({ k: w.k, d: 'five', p: [[x.c.t, u.x + 9, 5, u.z, 1]], q: [1, 0, 0, 0], v: [0, 0, 0], a: 1 });
+    assert.equal(r.o[0][19], u.id);
+    assert.equal(x.fly.shown({ x: u.x, z: u.z, r: 50 })[0][15], u.id);
+    assert.equal(x.fly.go(null, { d: 'boat', n: u.id }).why, 'taken');
+    assert.equal(x.fly.pilots.size, 2, 'who got no seat is no pilot');
+    x.fly.bye(d.k);
+    assert(u.drv && !u.drv.by && u.x > from[0] + 29, 'it stays where he got out');
+    assert(x.fly.go(null, { d: 'boat', n: u.id }).k, 'and the next one gets in there');
+  });
+
+  await test('ride: nobody makes a thing faster than it is, however the page counts, and nobody puts it somewhere else', () => {
+    const x = sky(),
+      a = x.add('Ola', 'boat'),
+      top = most(a.u.T.ride),
+      far = (q) => Math.hypot(a.u.x - q[0], a.u.z - q[2]);
+    const d = x.sit(null, a.u.id),
+      home = d.at;
+    d.say([[x.c.t, ...home, 1]]);
+    // far away at once, with a word that it was put there
+    for (const jump of [undefined, 1, true]) d.say([[x.c.t, home[0] + 900, 0, home[2], jump]]);
+    assert(far(home) < 40, 'jumped ' + far(home));
+    // a great many short steps in no time
+    d.say([[x.c.t, ...home, 1]]);
+    const was = far(home),
+      t0 = x.c.t;
+    for (let i = 0; i < 30; i++)
+      d.say(Array.from({ length: 40 }, (_, k) => [x.c.t + k * 0.01, home[0] + i * 60 + k * 1.4, 0, home[2]]));
+    assert(far(home) - was < (top * (x.c.t - t0)) / 1000 + top / 2 + 3, `${far(home)} in ${(x.c.t - t0) / 1000} s`);
+    // a clock that runs ahead
+    const x1 = a.u.x;
+    for (let i = 1; i < 11; i++) d.say([[x.c.t + i * 60000, home[0] + 9000, 0, home[2]]]);
+    assert(a.u.x - x1 < top * 6, 'the clock of the page is not ours: ' + (a.u.x - x1));
+    // back to its own place it may always
+    d.say([[x.c.t, ...home, 1]]);
+    assert(far(home) < 0.1);
+    // nonsense moves nothing
+    for (const bad of [[], [[1]], [[NaN, 1, 1, 1]], [['a', 'b', 'c', 'd']], [null], 'x', [[x.c.t, 5, null, 5]]])
+      d.say(bad, { q: 'x', h: { a: 1 }, v: 7 });
+    assert(far(home) < 0.1 && !d.r.why);
+  });
+
+  await test('ride: whose thing is gone, or who was silent too long, hears it and sits there no more; a seat is not taken over by a number', () => {
+    const x = sky(),
+      a = x.add('Ola', { like: 'boat', who: 'friends', acts: ['anchor'] }),
+      b = x.add('Bo', 'car'),
+      c = x.add('Cy', 'car');
+    assert.equal(x.sit(null, a.u.id).why, 'friends');
+    const d = x.sit(null, b.u.id);
+    // from one thing into the next by the number alone: the same door
+    d.say([], { n: a.u.id });
+    assert(d.r.why === 'friends' && !b.u.drv?.by, 'out of the first, not into the second');
+    d.say([], { n: b.u.id, h: [2, 0, -9, 0, 0, 1, 0] });
+    assert.deepStrictEqual([b.u.drv.hand.forward, b.u.drv.hand.turn, b.u.drv.press[0]], [1, -1, 1]);
+    d.say([], { n: undefined });
+    assert(!b.u.drv?.by && x.fly.pilots.get(d.k).thing === 0, 'got into something of his own');
+    d.say([], { n: b.u.id });
+    x.w.remove(b.m.id);
+    assert.equal(d.say([], { n: b.u.id }).why, 'gone');
+    assert.equal(d.say([], { n: b.u.id }).why, 'gone');
+    for (const n of [-1, 1.5, '7', null, {}, [c.u.id], 1e15]) d.say([], { n });
+    assert.equal(x.fly.pilots.get(d.k).thing, 0);
+    // a page that says nothing any more is swept away and the thing is free
+    const e = x.sit(null, c.u.id);
+    assert(e.k && c.u.drv.by);
+    x.c.t += 9000;
+    x.fly.sweep();
+    assert(!c.u.drv?.by, 'free again');
+  });
+
+  await test('ride: its program hears the driver in think and may answer him, and what it says about height and lean waits', () => {
+    const x = sky(),
+      p = x.w.join({ name: 'Ola' }),
+      r = x.w.make(
+        p,
+        "({name:'Harbour',things:{yacht:{look:[[0,0,0,1,1,2,'#fff']],at:[5,5],solid:false,ride:{like:'boat',acts:['anchor']},think(me,w){const d=w.driver;return d?{label:d.by+' '+d.forward+' '+d.a+' '+d.acts.join(),up:9,roll:90,mem:d.a}:{label:'free',up:3}}}}})",
+      );
+    assert(!r.error, r.error);
+    const u = [...r.move.us][0];
+    x.w.rides = x.r;
+    x.pass(8);
+    assert(u.label === 'free' && u.hi === 3, 'alone it does as it likes: ' + u.label);
+    const d = x.sit(p, u.id);
+    for (let i = 0; i < 40 && !/anchor/.test(u.label); i++) {
+      d.say([[x.c.t, ...d.at]], { h: [0.5, 0, 0, 0, 0, i % 2, 0] });
+      x.w.step();
+    }
+    assert(/^Ola 0\.5 \d+ anchor$/.test(u.label), 'it says: ' + u.label);
+    assert(u.hi === 3 && !u.roll, 'the driver steers it, not the program: ' + u.hi);
+    x.fly.bye(d.k);
+  });
+
+  await test('ride: the answer to a move says how to get in, what was changed, and offers the word to what looks like a vehicle', () => {
+    const { told } = require('../vehicle.js'),
+      T = (o) => {
+        const x = place(),
+          m = x.w.make(
+            x.w.join({ name: 'Ola' }),
+            code({ name: 'H', things: { it: { look: hull, at: [5, 5], ...o } } }),
+          );
+        return told(Object.values(m.move.types));
+      };
+    assert(/DRIVE: "Swan" drives like a boat, everybody may.*Get in/.test(T({ name: 'Swan', ride: 'boat' })));
+    assert(/"anchor".*w\.driver\.a/.test(T({ ride: { like: 'boat', acts: ['anchor'] } })));
+    assert(/NOTE: .*top \(0\.5 to 1\.5\)/.test(T({ ride: { like: 'boat', top: 9 } })));
+    assert(/OFFER.*"White yacht".*ride: 'boat'/.test(T({ name: 'White yacht' })));
+    assert.equal(T({ name: 'Bench' }), '', 'a bench does not drive');
+    assert.equal(T({ name: 'Yacht', item: true }), '', 'what lies on the ground to be taken neither');
+  });
+
+  await test('ride: driving about writes nothing on the disk, so after a restart everything stands in its own place', () => {
+    const x = sky(),
+      a = x.add('Ola', 'boat'),
+      d = x.sit(null, a.u.id),
+      kept = [];
+    x.w.marked.clear();
+    x.w.keep = x.w.lose = (m) => kept.push(m.id);
+    d.say([[x.c.t, ...d.at, 1]]);
+    d.to([d.at[0] + 60, 0, d.at[2]], 15);
+    x.pass(3);
+    x.fly.bye(d.k);
+    x.pass(HOME + 3);
+    assert(!kept.length && !x.w.marked.size && !a.u.drv, JSON.stringify([kept, [...x.w.marked]]));
   });
 };

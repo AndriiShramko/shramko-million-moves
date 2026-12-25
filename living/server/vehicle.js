@@ -84,4 +84,35 @@ function read(o, t = {}) {
 // the fastest such a thing can ever be, in metres in a second. null: the server believes what it believes a drone
 const most = (ride) => (ride && ride.like !== 'drone' ? Roam.make(ride).most : null);
 
-module.exports = { read, most, body, HOW };
+// what the answer to a move says about driving: that it can be driven, what was changed, or, for what looks like a vehicle, the one word that makes it drive
+const WAY = 'they tap it on the page and press Get in (or key F beside it): keyboard, phone, or their own radio';
+function told(types) {
+  const l = types.filter((t) => t.ride).slice(0, 6),
+    notes = types.flatMap((t) => t.rideNotes || []).slice(0, 8),
+    one = l.find((t) => t.ride.who !== 'nobody') || l[0];
+  if (l.length)
+    return (
+      `\nDRIVE: ${l.map((t) => `"${t.name}" drives like a ${t.ride.like}, ${WHOM[t.ride.who]}`).join('; ')}. Tell your player: ${WAY}. It comes home by itself some minutes after the last one got out.` +
+      (one.ride.acts
+        ? ` Its buttons ${one.ride.acts.map((a) => `"${a}"`).join(' and ')} reach think as w.driver.a and w.driver.b.`
+        : '') +
+      (notes.length ? `\nNOTE: ${notes.join('. ')}` : '')
+    );
+  for (const t of types) {
+    const like = t.item || t.ride ? '' : guess(t);
+    if (like)
+      return `\nOFFER, one sentence: your player could drive "${t.name}" with keyboard, phone or their own radio. ride: '${like}' in the thing is all it takes.`;
+  }
+  return '';
+}
+const WHOM = { everybody: 'everybody may', friends: 'only its owner and their friends', nobody: 'only its owner' };
+// a word in the name or the kind of a thing that says it is a vehicle
+function guess(t) {
+  for (const w of `${t.name} ${t.kind}`.toLowerCase().split(/[^a-z-]+/)) {
+    const like = w && Rides.kind(w);
+    if (like) return like;
+  }
+  return '';
+}
+
+module.exports = { read, told, most, body, HOW };

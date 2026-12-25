@@ -108,9 +108,26 @@ class Ride {
       if (u.reg) u.reg.src.delete(u);
     }
     u.T = calm(u.T);
+    if (u.face !== undefined) u.a = u.face;
     Object.assign(u, { path: null, blocked: null, busy: 0, rise: 0, sp: 0, face: undefined, drv: S });
     this.seats.set(u.id, S);
     return S;
+  }
+  // where it stands now, how it is turned (degrees, 0 looks north, as the page counts) and where its own place is. null: nobody sits in it
+  at(id) {
+    const W = this.world(),
+      S = this.seats.get(Number(id)),
+      u = S && S.u;
+    if (!u || !S.by || W.units.get(u.id) !== u || u.out) return null;
+    const y = (e) => +(e.lv * LH + (e.hi || 0) + (u.T.up || 0) + (u.T.flies ? 2.6 : 0)).toFixed(2),
+      a = u.face === undefined ? u.a : u.face;
+    return {
+      x: +u.x.toFixed(2),
+      y: y(u),
+      z: +u.z.toFixed(2),
+      turn: Math.round(180 - ((a || 0) * 180) / Math.PI),
+      home: [S.home.x, y(S.home), S.home.z],
+    };
   }
   // where the page of the driver says that it is: at = { x, y, z, q }. fly.js has looked already whether anybody can be there that fast. False: one sits there no more
   moved(id, at) {

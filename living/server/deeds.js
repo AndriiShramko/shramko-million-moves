@@ -10,6 +10,7 @@ const { L, bare, text, pt, num, lev } = require('./laws.js'),
   { FULL } = require('./bin.js'),
   { inkWide } = require('./photo.js'),
   { Library } = require('./library.js'),
+  Vehicle = require('./vehicle.js'),
   { nobody } = require('./look.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
 let W, entry, way, kind, picks, fame, lib, desk, mark;
@@ -122,6 +123,7 @@ function made(p, r, key) {
           )}. To turn or lift a thing use roll, lean, face and up in the answer of think, not a pose for every angle.`
       : '') +
     W.beings.told(r.move) +
+    Vehicle.told(Object.values(r.move.types)) +
     W.relawed(r.move) +
     (faint(r.move.types).length
       ? `\nNOTE, WORDS NOBODY CAN READ, the box is too small for them: ${faint(r.move.types).join('; ')}. Send the move anew with a bigger box or fewer words.`

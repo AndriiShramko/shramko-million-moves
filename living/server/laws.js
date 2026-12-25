@@ -2,6 +2,7 @@
 // Only strength over others has a price, the force: to hit, to shoot, to dig for treasures, to carry, to guard, to shut the way.
 'use strict';
 const Track = require('./track.js'),
+  Vehicle = require('./vehicle.js'),
   Event = require('./event.js');
 const L = {
   W: 32768,
@@ -333,6 +334,11 @@ function norm(kind, o) {
   if (look.cut) t.cut = look.cut;
   if (o.poses && typeof o.poses === 'object' && Object.keys(o.poses).length > 12)
     t.lost = Object.keys(o.poses).length - 12;
+  const R = t.item ? null : Vehicle.read(o.ride, t);
+  if (R) {
+    t.ride = R.ride;
+    if (R.notes.length) t.rideNotes = R.notes;
+  }
   return weigh(t);
 }
 // the one law instead of prohibitions: strength costs, and nothing else does
