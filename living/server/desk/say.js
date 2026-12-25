@@ -187,6 +187,14 @@ const Say = {
         : `DONE. Step ${r.x.n} of ${r.s.id} is free for others again. Nothing is lost; if they found out anything, even half of it, it can still be sent. Do not ask why.`;
     }
     if (!id) return `NOT DONE. Say which problem: ${at}/problem/r12/${act}. GET ${at}/problem lists them.`;
+    return this.deed(p, at, id, act, n, b, by, ip);
+  },
+  // one deed at one problem
+  deed(p, at, id, act, n, b, by, ip) {
+    const P = this.P,
+      q = this.q,
+      F = this.foundWay,
+      no = (r) => 'NOT DONE. ' + r.error;
     const url = `${at}/problem/${text(id, 12)}`;
     // solved, and its land waits for a keeper: the word of this player is kept as a note for them (problems.js, later), and what they hear is that
     const noted = (r, more) =>
