@@ -108,7 +108,7 @@
     "server/test/prizes.js": 2327,
     "server/test/problems.js": 2777,
     "server/test/run.js": 3875,
-    "server/world.js": 3429
+    "server/world.js": 3431
   },
   "functions": {
     "client/app.js:frame": 256,
@@ -153,6 +153,6 @@
     "server/server.js:look": 235,
     "server/server.js:route": 450,
     "server/tasks.js:solve": 159,
-    "server/world.js:make": 352
+    "server/world.js:make": 353
   }
 }
