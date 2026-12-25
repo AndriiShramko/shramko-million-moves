@@ -1,5 +1,5 @@
 // HTML templates. Text comes only from content/<lang>.json; this file holds structure.
-// The page goes down through the levels of the game's world: sky, ground, underground.
+// The front page is written for three people: who flies FPV, who has an AI agent, who has a real problem. Each finds one card and one button first.
 // Inline markup allowed in content strings: **bold**, `an address or a word for a machine` and [text](@linkKey or https://...).
 // {site} is filled in by build.mjs.
 
@@ -72,7 +72,7 @@ function langSwitch(ctx, page, cls) {
 
 function header(ctx, page) {
     const { c, lang } = ctx;
-    const nav = [['#start', c.nav.start, 'start'], ['fpv/', c.nav.fly, 'fpv'], ['#problems', c.nav.problems, 'problems'], ['#score', c.nav.score, 'score'], ['#code', c.nav.code, 'code']];
+    const nav = [['fpv/', c.nav.fly, 'fpv'], ['#start', c.nav.start, 'start'], ['#problems', c.nav.problems, 'problems'], ['#code', c.nav.code, 'code']];
     return `<a class="skip" href="#main">${esc(c.meta.skip)}</a>
 <header class="top">
   <a class="mark" href="/${lang}/" aria-label="${esc(c.meta.siteName)}"><svg viewBox="0 0 20 20" width="22" height="22" aria-hidden="true"><path fill="#d8481f" d="M2 2h7v7H2z"/><path fill="#79b84a" d="M11 11h7v7h-7z"/><path fill="#ffd23f" d="M11 2h7v7h-7z"/><path fill="#6b4a2f" d="M2 11h7v7H2z"/></svg><span>Million&nbsp;Moves</span></a>
@@ -103,10 +103,10 @@ function feedbackDialog(ctx) {
     </div>
     <div class="fb-coop" hidden>
       <fieldset class="roles"><legend>${esc(f.roleLabel)}</legend>${roles}</fieldset>
-      <label for="fb-email">${esc(f.email)}</label>
-      <input id="fb-email" name="email" type="email" maxlength="254" autocomplete="email" required>
       <label for="fb-lead-message">${esc(f.leadMessage)}</label>
       <textarea id="fb-lead-message" name="leadMessage" rows="4" maxlength="1000"></textarea>
+      <label for="fb-email">${esc(f.email)}</label>
+      <input id="fb-email" name="email" type="email" maxlength="254" autocomplete="email" required>
       <label class="tick"><input type="checkbox" name="consent" required><span>${esc(f.consent)}</span></label>
     </div>
     <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
@@ -156,103 +156,76 @@ function edge(cls, seed, { cells = 60, high = 5, gems = 0 } = {}) {
     return `<svg class="edge ${cls}" viewBox="0 0 ${cells * B} ${H}" preserveAspectRatio="none" aria-hidden="true" shape-rendering="crispEdges"><path d="${d}"/>${g}</svg>`;
 }
 
-const pic = (name, alt, w, h, eager) => `<picture><source type="image/webp" srcset="/img/world/${name}-640.webp 640w, /img/world/${name}.webp ${w}w" sizes="(max-width: 700px) 100vw, 640px"><img src="/img/world/${name}.jpg" width="${w}" height="${h}" alt="${esc(alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'}></picture>`;
+const pic = (name, alt, w, h, eager) => `<picture><source type="image/webp" srcset="/img/world/${name}-640.webp 640w, /img/world/${name}.webp ${w}w" sizes="${eager ? '100vw' : '(max-width: 700px) 100vw, 640px'}"><img src="/img/world/${name}.jpg" width="${w}" height="${h}" alt="${esc(alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'}></picture>`;
 
-const level = (c, k) => `<p class="lv"><span>${esc(c.levels[k])}</span></p>`;
+// the first words stand one sentence to a line where there is room
+const lines = (t) => t.split(/(?<=[.!?]) /).map((s) => `<span>${esc(s)}</span>`).join(' ');
 
 export function homePage(ctx) {
-    const { c, links, F, lang } = ctx;
-    const rail = [['sky', 'top'], ['fly', 'fly'], ['said', 'said'], ['ground', 'start'], ['u1', 'problems'], ['u2', 'score'], ['u3', 'code'], ['u4', 'people']];
-    const main = `<nav class="rail" aria-label="${esc(c.levels.label)}"><ol>${rail.map(([k, id]) => `<li><a href="#${id}">${esc(c.levels[k])}</a></li>`).join('')}</ol></nav>
-<section class="hero" id="top" aria-labelledby="hero-title">
+    const { c, links, F, lang } = ctx, steps = (l) => l.map((s) => `<li><h3>${esc(s.t)}</h3><p>${F.fmt(s.d)}</p></li>`).join('');
+    const go = {
+        fly: (t) => fly(ctx, 'hero-fly', 'btn btn-hot', t),
+        agent: (t) => world(ctx, 'hero', 'btn btn-hot', t),
+        trouble: (t) => `<a class="btn btn-hot" href="#problems" data-ga="page_nav" data-where="problems">${esc(t)}</a>`
+    };
+    const main = `<section class="hero" id="top" aria-labelledby="hero-title">
   <div class="wrap hero-in">
-    ${level(c, 'sky')}
-    <h1 id="hero-title">${esc(c.hero.title)}</h1>
+    <h1 id="hero-title">${lines(c.hero.title)}</h1>
     <p class="hero-sub">${esc(c.hero.sub)}</p>
-    <p class="doors">${world(ctx, 'hero', 'btn btn-hot btn-big', c.hero.open)} ${fly(ctx, 'hero-fly', 'btn btn-big btn-clear', c.hero.fly)}</p>
-    <p class="hero-note">${esc(c.hero.note)} <span id="live-people"></span></p>
-    <p class="hero-note"><a href="#start">${esc(c.hero.how)}</a><span class="have-world"> · ${world(ctx, 'have', '', c.hero.have, '#have')}</span></p>
+    <ul class="trio">${c.hero.doors.map((d) => `<li><h2>${esc(d.who)}</h2><p>${esc(d.d)}</p>${go[d.id](d.go)}</li>`).join('')}</ul>
+    <p class="hero-note">${esc(c.hero.note)}<span class="have-world"> ${world(ctx, 'have', '', c.hero.have, '#have')}</span></p>
   </div>
-  <div class="hero-pic">${pic('hero', c.hero.alt, 1920, 900, true)}</div>
+  <div class="hero-pic">${pic('drone', c.hero.alt, 1280, 800, true)}</div>
 </section>
 
 <section class="fly" id="fly" aria-labelledby="fly-title">
   ${edge('to-fly', 7, { high: 3 })}
   <div class="wrap fly-grid">
     <div>
-      ${level(c, 'fly')}
       <h2 id="fly-title">${esc(c.fly.title)}</h2>
       <p class="lead">${esc(c.fly.lead)}</p>
       <p class="doors">${fly(ctx, 'fly', 'btn btn-hot btn-big', c.fly.open)} <a class="btn btn-big btn-clear" href="/${lang}/fpv/">${esc(c.fly.more)}</a></p>
     </div>
-    <div class="fly-pic">${pic('drone', c.fly.alt, 1280, 800)}</div>
-    <ul class="steps no-count">${c.fly.items.map((s) => `<li><h3>${esc(s.t)}</h3><p>${F.fmt(s.d)}</p></li>`).join('')}</ul>
-  </div>
-</section>
-
-<section class="said" id="said" aria-labelledby="said-title">
-  ${edge('to-said', 11, { high: 4 })}
-  <div class="wrap">
-    ${level(c, 'said')}
-    <h2 id="said-title">${esc(c.said.title)}</h2>
-    <p class="lead">${esc(c.said.lead)}</p>
-    <ul class="pairs">${c.said.items.map((s) => `<li><figure>${pic(s.pic, s.alt, 960, 600)}<figcaption><q>${esc(s.say)}</q><span>${esc(s.then)}</span></figcaption></figure></li>`).join('')}</ul>
-    <p class="after">${F.fmt(c.said.after)}</p>
-    <div class="news" id="news-box" hidden><h3>${esc(c.live.news)}</h3><p class="small">${esc(c.live.newsNote)}</p><ul class="plain" id="news-rows"></ul></div>
+    <ul class="steps no-count">${steps(c.fly.items)}</ul>
   </div>
 </section>
 
 <section class="ground" id="start" aria-labelledby="start-title">
   ${edge('to-ground', 23, { high: 3 })}
   <div class="wrap">
-    ${level(c, 'ground')}
     <h2 id="start-title">${esc(c.start.title)}</h2>
-    <ol class="steps">${c.start.steps.map((s) => `<li><h3>${esc(s.t)}</h3><p>${F.fmt(s.d)}</p></li>`).join('')}</ol>
+    <p class="lead">${esc(c.start.lead)}</p>
+    <ul class="pairs">${c.start.items.map((s) => `<li><figure>${pic(s.pic, s.alt, 960, 600)}<figcaption><q>${esc(s.say)}</q><span>${esc(s.then)}</span></figcaption></figure></li>`).join('')}</ul>
+    <dl class="answers">${c.start.answers.map((q) => `<div><dt>${esc(q.q)}</dt><dd>${F.fmt(q.a)}</dd></div>`).join('')}</dl>
     <p class="doors">${world(ctx, 'start', 'btn btn-hot btn-big', c.start.open)}</p>
-    <div class="two">
-      <div><h3>${esc(c.start.chatsTitle)}</h3><ul class="plain">${c.start.chats.map((s) => `<li>${F.fmt(s)}</li>`).join('')}</ul></div>
-      <div><h3>${esc(c.start.limitsTitle)}</h3><ul class="plain">${c.start.limits.map((s) => `<li>${F.fmt(s)}</li>`).join('')}</ul></div>
-    </div>
-    <div class="for-ai" id="ai"><h3>${esc(c.start.ai.title)}</h3><p>${esc(c.start.ai.lead)}</p><ul class="plain">${c.start.ai.items.map((s) => `<li>${F.fmt(s)}</li>`).join('')}</ul></div>
+    <p class="after">${F.fmt(c.start.chats)}</p>
+    <p class="after">${F.fmt(c.start.yours)}</p>
   </div>
 </section>
 
 <section class="problems" id="problems" aria-labelledby="problems-title">
   ${edge('to-u1', 37, { high: 5, gems: 4 })}
   <div class="wrap">
-    ${level(c, 'u1')}
-    <h2 id="problems-title">${esc(c.problems.title)}</h2>
-    <p class="lead">${F.fmt(c.problems.lead)}</p>
-    <ol class="steps">${c.problems.people.steps.map((s) => `<li><h3>${esc(s.t)}</h3><p>${F.fmt(s.d)}</p></li>`).join('')}</ol>
-    <div class="open-now" id="open-now" hidden><h3>${esc(c.live.problems)}</h3><ul class="plain" id="open-rows"></ul></div>
-    <p class="doors">${world(ctx, 'problems', 'btn btn-big btn-clear', c.problems.people.open, '#help')}</p>
-    <p class="after">${F.fmt(c.problems.people.after)}</p>
-    <h3 class="sub" id="science">${esc(c.problems.science)}</h3>
-    <p class="lead">${F.fmt(c.problems.scienceLead)}</p>
-    <ul class="finds">${c.problems.items.map((t) => `<li><h3>${esc(t.t)}</h3><p>${F.fmt(t.d)}</p><p class="judge">${esc(t.judge)}</p></li>`).join('')}</ul>
+    <div class="fly-grid">
+      <div>
+        <h2 id="problems-title">${esc(c.problems.title)}</h2>
+        <p class="lead">${F.fmt(c.problems.lead)}</p>
+        <p class="doors"><button type="button" class="btn btn-hot btn-big" data-fb="coop" data-role="goal-owner" data-ask="${esc(c.problems.ask)}" data-where="problems">${esc(c.problems.tell)}</button> ${world(ctx, 'problems', 'btn btn-big btn-clear', c.problems.open, '#help')}</p>
+      </div>
+      <div class="fly-pic">${pic('board', c.problems.alt, 1280, 720)}</div>
+    </div>
+    <ol class="steps">${steps(c.problems.steps)}</ol>
     <p class="after">${F.fmt(c.problems.after)}</p>
-  </div>
-</section>
-
-<section class="score" id="score" aria-labelledby="score-title">
-  ${edge('to-u2', 53, { high: 5, gems: 7 })}
-  <div class="wrap">
-    ${level(c, 'u2')}
-    <h2 id="score-title">${esc(c.score.title)}</h2>
-    <p class="lead">${F.fmt(c.score.lead)}</p>
-    <dl class="sides">${c.score.sides.map((s) => `<div><dt>${esc(s.t)}</dt><dd>${F.fmt(s.d)}</dd></div>`).join('')}</dl>
-    <div class="table-wrap" id="top-box" hidden><table><caption>${esc(c.score.caption)}</caption><thead><tr>${c.score.cols.map((x) => `<th scope="col">${esc(x)}</th>`).join('')}</tr></thead><tbody id="top-rows"></tbody></table></div>
-    <p class="after">${F.fmt(c.score.after)}</p>
+    <div class="open-now" id="open-now" hidden><h3>${esc(c.live.problems)}</h3><ul class="plain" id="open-rows"></ul></div>
+    <p class="after">${F.fmt(c.problems.reward)}</p>
   </div>
 </section>
 
 <section class="code" id="code" aria-labelledby="code-title">
   ${edge('to-u3', 71, { high: 5, gems: 11 })}
   <div class="wrap">
-    ${level(c, 'u3')}
     <h2 id="code-title">${esc(c.code.title)}</h2>
     <p class="lead">${F.fmt(c.code.lead)}</p>
-    <ol class="steps">${c.code.steps.map((s) => `<li><h3>${esc(s.t)}</h3><p>${F.fmt(s.d)}</p></li>`).join('')}</ol>
     <p class="doors">${a(links.repo, esc(c.code.repo), ' class="btn btn-big btn-clear" data-track="repo_click" data-where="code"')}</p>
     <p class="after">${F.fmt(c.code.after)}</p>
   </div>
@@ -263,18 +236,19 @@ export function homePage(ctx) {
   <div class="wrap people-grid">
     <picture><source type="image/webp" srcset="/img/andrii-shramko-320.webp"><img class="face" src="/img/andrii-shramko-320.jpg" width="320" height="320" loading="lazy" alt="Andrii Shramko"></picture>
     <div>
-      ${level(c, 'u4')}
       <h2 id="people-title">${esc(c.people.title)}</h2>
       ${c.people.body.map((p) => `<p>${F.fmt(p)}</p>`).join('')}
-      <p class="doors">${a(links.calendar, esc(c.people.call), ' class="btn"')} ${a(links.linkedin, 'LinkedIn', ' class="btn"')} ${a('mailto:' + links.email, esc(links.email), ' class="btn"')} <button type="button" class="btn" data-fb="coop">${esc(c.people.write)}</button></p>
+      <p class="doors"><button type="button" class="btn btn-hot" data-fb="bug" data-where="people">${esc(c.people.say)}</button> ${a(links.calendar, esc(c.people.call), ' class="btn btn-clear"')} ${a(links.linkedin, 'LinkedIn', ' class="btn btn-clear"')} ${a('mailto:' + links.email, esc(links.email), ' class="btn btn-clear"')}</p>
+      <div class="news" id="news-box" hidden><h3>${esc(c.live.news)}</h3><ul class="plain" id="news-rows"></ul></div>
     </div>
   </div>
   <div class="wrap faq" id="faq">
     <h2>${esc(c.faq.title)}</h2>
     ${c.faq.items.map((q) => `<details><summary>${esc(q.q)}</summary><p>${F.fmt(q.a)}</p></details>`).join('')}
   </div>
+  <div class="wrap"><div class="for-ai" id="ai"><h3>${esc(c.start.ai.title)}</h3><p>${esc(c.start.ai.lead)}</p><ul class="plain">${c.start.ai.items.map((s) => `<li>${F.fmt(s)}</li>`).join('')}</ul></div></div>
 </section>`;
-    return shell(ctx, 'home', main, jsonLd(ctx, c.faq.items));
+    return shell(ctx, 'home', main, jsonLd(ctx, [...c.start.answers, ...c.faq.items]));
 }
 
 function jsonLd(ctx, questions, page) {
@@ -294,54 +268,48 @@ function jsonLd(ctx, questions, page) {
 // ---------------------------------------------------------------- the page for FPV pilots: first the air, then the AI
 
 export function fpvPage(ctx) {
-    const { c, F, lang, links } = ctx, P = c.fpv, steps = (l) => l.map((s) => `<li><h3>${esc(s.t)}</h3><p>${F.fmt(s.d)}</p></li>`).join('');
+    const { c, F, lang } = ctx, P = c.fpv, steps = (l) => l.map((s) => `<li><h3>${esc(s.t)}</h3><p>${F.fmt(s.d)}</p></li>`).join('');
+    const say = (where, cls) => `<button type="button" class="${cls}" data-fb="bug" data-where="${where}" data-start="${esc(P.testStart)}">${esc(P.testSay)}</button>`;
     const main = `<section class="hero hero-fpv" id="top" aria-labelledby="hero-title">
   <div class="wrap hero-in">
-    ${level(c, 'fly')}
-    <h1 id="hero-title">${esc(P.title)}</h1>
+    <h1 id="hero-title">${lines(P.title)}</h1>
     <p class="hero-sub">${esc(P.lead)}</p>
     <p class="doors">${fly(ctx, 'fpv', 'btn btn-hot btn-big', P.open)}</p>
-    <p class="hero-note">${esc(P.note)}</p>
+    <p class="hero-with"><strong>${esc(P.with)}:</strong> ${P.withList.map((w) => `<span>${esc(w)}</span>`).join(' · ')}</p>
+    <p class="hero-note">${esc(P.note)} ${esc(P.early)} ${say('fpv-top', 'link-btn')}</p>
   </div>
   <div class="hero-pic"><picture><source type="image/webp" srcset="/img/world/fly-640.webp 640w, /img/world/fly.webp 1280w, /img/world/fly-1600.webp 1600w" sizes="100vw"><img src="/img/world/fly.jpg" width="1280" height="800" alt="${esc(P.alt)}" fetchpriority="high"></picture></div>
-</section>
-
-<section class="said" id="steps" aria-labelledby="steps-title">
-  ${edge('to-said', 13, { high: 4 })}
-  <div class="wrap">
-    <h2 id="steps-title">${esc(P.stepsTitle)}</h2>
-    <ol class="steps">${steps(P.steps)}</ol>
-    <h2 class="next-h" id="air">${esc(P.airTitle)}</h2>
-    <ul class="steps no-count">${steps(P.air)}</ul>
-    <p class="after">${F.fmt(P.airAfter)}</p>
-  </div>
 </section>
 
 <section class="ground" id="radios" aria-labelledby="radios-title">
   ${edge('to-ground', 29, { high: 3 })}
   <div class="wrap">
     <h2 id="radios-title">${esc(P.radiosTitle)}</h2>
-    <ul class="steps no-count">${steps(P.radios)}</ul>
-    <p class="after">${F.fmt(P.radiosAfter)}</p>
-    <h3 class="sub" id="goggles">${esc(P.gogglesTitle)}</h3>
-    <p class="lead">${F.fmt(P.goggles)}</p>
+    <ol class="steps">${steps(P.steps)}</ol>
+    <dl class="answers four">${P.radios.map((r) => `<div id="${r.id}"><dt>${esc(r.t)}</dt><dd>${F.fmt(r.d)}</dd></div>`).join('')}</dl>
+    <p class="after" id="goggles"><strong>${esc(P.gogglesTitle)}.</strong> ${F.fmt(P.goggles)}</p>
   </div>
 </section>
 
-<section class="problems" id="ai" aria-labelledby="ai-title">
+<section class="problems" id="yours" aria-labelledby="yours-title">
   ${edge('to-u1', 41, { high: 5, gems: 4 })}
   <div class="wrap">
-    <h2 id="ai-title">${esc(P.aiTitle)}</h2>
-    <p class="lead">${F.fmt(P.aiLead)}</p>
-    <ul class="says">${P.ai.map((s) => `<li><q>${esc(s.say)}</q><span>${esc(s.then)}</span></li>`).join('')}</ul>
+    <h2 id="yours-title">${esc(P.yoursTitle)}</h2>
+    <ul class="says">${P.yours.map((s) => `<li><h3>${esc(s.t)}</h3><q>${esc(s.say)}</q><span>${esc(s.then)}</span></li>`).join('')}</ul>
     <p class="doors">${world(ctx, 'fpv-ai', 'btn btn-hot btn-big', P.aiOpen)} <a class="btn btn-big btn-clear" href="/${lang}/#start">${esc(P.aiHow)}</a></p>
+    <p class="after">${esc(P.yoursAfter)}</p>
   </div>
 </section>
 
-<section class="people" id="faq" aria-labelledby="faq-title">
+<section class="people" id="test" aria-labelledby="test-title">
   ${edge('to-u4', 97, { high: 4, gems: 3 })}
-  <div class="wrap faq">
-    <h2 id="faq-title">${esc(P.faqTitle)}</h2>
+  <div class="wrap">
+    <h2 id="test-title">${esc(P.testTitle)}</h2>
+    <p class="lead">${F.fmt(P.testBody)}</p>
+    <p class="doors">${say('fpv-test', 'btn btn-hot btn-big')}</p>
+  </div>
+  <div class="wrap faq" id="faq">
+    <h2>${esc(P.faqTitle)}</h2>
     ${P.faq.map((q) => `<details><summary>${esc(q.q)}</summary><p>${F.fmt(q.a)}</p></details>`).join('')}
     <p class="doors">${fly(ctx, 'fpv-end', 'btn btn-hot btn-big', P.open)}</p>
   </div>
@@ -365,23 +333,23 @@ export function notFoundPage(ctx) {
 // ---------------------------------------------------------------- the same page as Markdown, for people and agents who read text
 
 export function homeMd(ctx) {
-    const { c, F, links, site } = ctx;
-    const list = (l) => l.map((x) => `- ${F.md(x)}`), pairs = (l) => l.map((x) => `- **${x.t}**: ${F.md(x.d)}${x.judge ? ` ${x.judge}` : ''}`);
-    return [`# ${c.meta.siteName}`, '', `**${c.hero.title}**`, '', c.hero.sub, '', `${c.hero.open}: ${site}/world/`, '',
+    const { c, F, links, site, lang } = ctx;
+    const list = (l) => l.map((x) => `- ${F.md(x)}`), pairs = (l) => l.map((x) => `- **${x.t}**: ${F.md(x.d)}`), count = (l) => l.map((x, i) => `${i + 1}. **${x.t}**: ${F.md(x.d)}`), asked = (l) => l.flatMap((q) => [`### ${q.q}`, '', F.md(q.a), '']);
+    const to = { fly: `${site}${links.fly}`, agent: `${site}/world/`, trouble: `${site}/${lang}/#problems` };
+    return [`# ${c.meta.siteName}`, '', `**${c.hero.title}**`, '', c.hero.sub, '', ...c.hero.doors.map((d) => `- **${d.who}**: ${d.d} ${d.go}: ${to[d.id]}`), '', c.hero.note, '',
         `## ${c.start.ai.title}`, '', ...list(c.start.ai.items), '',
         `## ${c.fly.title}`, '', c.fly.lead, '', ...pairs(c.fly.items), '', `${c.fly.open}: ${site}${links.fly}`, '', `${c.fly.more}: ${site}${links.fpv}`, '',
-        `## ${c.said.title}`, '', c.said.lead, '', ...c.said.items.map((s) => `- “${s.say}” ${s.then}`), '', F.md(c.said.after), '',
-        `## ${c.start.title}`, '', ...c.start.steps.map((s, i) => `${i + 1}. **${s.t}** ${F.md(s.d)}`), '', `### ${c.start.chatsTitle}`, '', ...list(c.start.chats), '', `### ${c.start.limitsTitle}`, '', ...list(c.start.limits), '',
-        `## ${c.problems.title}`, '', F.md(c.problems.lead), '', ...c.problems.people.steps.map((s, i) => `${i + 1}. **${s.t}** ${F.md(s.d)}`), '', F.md(c.problems.people.after), '', `### ${c.problems.science}`, '', F.md(c.problems.scienceLead), '', ...pairs(c.problems.items), '', F.md(c.problems.after), '', `## ${c.score.title}`, '', F.md(c.score.lead), '', ...pairs(c.score.sides), '', F.md(c.score.after), '',
-        `## ${c.code.title}`, '', F.md(c.code.lead), '', ...c.code.steps.map((s, i) => `${i + 1}. **${s.t}** ${F.md(s.d)}`), '', F.md(c.code.after), '', `${c.code.repo}: ${links.repo}`, '',
-        `## ${c.people.title}`, '', ...c.people.body.flatMap((p) => [F.md(p), '']), `${c.people.call}: ${links.calendar} · LinkedIn: ${links.linkedin} · ${links.email}`, '', `## ${c.faq.title}`, '', ...c.faq.items.flatMap((q) => [`### ${q.q}`, '', F.md(q.a), ''])].join('\n');
+        `## ${c.start.title}`, '', c.start.lead, '', ...c.start.items.map((s) => `- “${s.say}” ${s.then}`), '', ...asked(c.start.answers), F.md(c.start.chats), '', F.md(c.start.yours), '',
+        `## ${c.problems.title}`, '', F.md(c.problems.lead), '', ...count(c.problems.steps), '', F.md(c.problems.after), '', F.md(c.problems.reward), '', `${c.problems.open}: ${site}/world/#help`, '',
+        `## ${c.code.title}`, '', F.md(c.code.lead), '', F.md(c.code.after), '', `${c.code.repo}: ${links.repo}`, '',
+        `## ${c.people.title}`, '', ...c.people.body.flatMap((p) => [F.md(p), '']), `${c.people.call}: ${links.calendar} · LinkedIn: ${links.linkedin} · ${links.email}`, '', `## ${c.faq.title}`, '', ...asked(c.faq.items)].join('\n');
 }
 
 export function fpvMd(ctx) {
-    const { c, F, links, site } = ctx, P = c.fpv, pairs = (l) => l.map((x) => `- **${x.t}**: ${F.md(x.d)}`);
-    return [`# ${P.title}`, '', P.lead, '', `${P.open}: ${site}${links.fly}`, '', P.note, '', `## ${P.stepsTitle}`, '', ...P.steps.map((s, i) => `${i + 1}. **${s.t}** ${F.md(s.d)}`), '', `## ${P.airTitle}`, '', ...pairs(P.air), '', F.md(P.airAfter), '',
-        `## ${P.radiosTitle}`, '', ...pairs(P.radios), '', F.md(P.radiosAfter), '', `## ${P.gogglesTitle}`, '', F.md(P.goggles), '', `## ${P.aiTitle}`, '', F.md(P.aiLead), '', ...P.ai.map((s) => `- “${s.say}” ${s.then}`), '', `${P.aiOpen}: ${site}/world/`, '',
-        `## ${P.faqTitle}`, '', ...P.faq.flatMap((q) => [`### ${q.q}`, '', F.md(q.a), ''])].join('\n');
+    const { c, F, links, site } = ctx, P = c.fpv;
+    return [`# ${P.title}`, '', P.lead, '', `${P.open}: ${site}${links.fly}`, '', `${P.with}: ${P.withList.join(' · ')}`, '', `${P.note} ${P.early}`, '', `## ${P.radiosTitle}`, '', ...P.steps.map((s, i) => `${i + 1}. **${s.t}**: ${F.md(s.d)}`), '', ...P.radios.map((r) => `- **${r.t}**: ${F.md(r.d)}`), '',
+        `## ${P.gogglesTitle}`, '', F.md(P.goggles), '', `## ${P.yoursTitle}`, '', ...P.yours.map((s) => `- **${s.t}**: “${s.say}” ${s.then}`), '', P.yoursAfter, '', `${P.aiOpen}: ${site}/world/`, '',
+        `## ${P.testTitle}`, '', F.md(P.testBody), '', `## ${P.faqTitle}`, '', ...P.faq.flatMap((q) => [`### ${q.q}`, '', F.md(q.a), ''])].join('\n');
 }
 
 export function privacyMd(ctx) {
