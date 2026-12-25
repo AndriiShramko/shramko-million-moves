@@ -267,7 +267,7 @@ async function pure(test) {
     // at the rim of the place too: a drone starts four metres inside, a thing is where it is
     x.answer = () => ({ k: 'k', g: 'g', sum: [0, 0, 0], air: [], at: { ...at, x: 98.5 } });
     await x.getIn(7, yacht);
-    x.run(0.2);
+    x.run(1);
     assert.equal(x.pos[0], 98.5, 'a thing at the rim starts beside its place');
   });
   await test('cockpit: a thing of a player drives with the numbers of its kind, keeps its own picture, pays nothing, and gives back what one sat in before', () => {
