@@ -12,7 +12,7 @@ const clamp = (v) => (v > 1 ? 1 : v > 0 ? v : 0); // what is no number is no mov
 const STILL = 500, // ms: so long nothing moves, and that is where everything rests
   QUIET = 0.05, // of an axis from -1 to 1: it trembles so much by itself
   MOVED = 0.4, // that much is meant
-  HOME = 0.3, // let go: back so near to where it rests, a part of its way
+  HOME = 0.3, // back so near to where it rests, a part of its way: that is let go
   BACK = 100, // ms it has to stay there
   LONG = 1800; // ms after which somebody who does not let go is asked to
 
