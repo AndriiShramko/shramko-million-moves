@@ -77,7 +77,7 @@ const Page = {
       to: j.to,
       why: j.why,
       till: h ? h.till : undefined,
-      marks: this.steps_(j.ref),
+      marks: this.steps_(j.ref, p && p.id),
     });
   },
   // easy ones first, and among them one of every field before the second of one: ten riddles of numbers in a row tell somebody who likes music that nothing is there for them
