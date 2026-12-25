@@ -156,7 +156,7 @@ for (const [lang, wide] of [
   for (const t of ['hour', '10min', 'evening', 'weekend']) {
     await P.go('/world/?jobs=' + t);
     await open(t);
-    ok((await P.on()) === S['jFor_' + t], `${w}: the link of a post opens the tasks for ${t}`, await P.on());
+    ok((await P.on()) === S['c_j_for_' + t], `${w}: the link of a post opens the tasks for ${t}`, await P.on());
     const rows = await P.page.evaluate(() => document.querySelectorAll('#w-in .w').length);
     ok(rows > 0 && rows <= counts[t], `${w}: ${rows} rows of ${counts[t]}`);
   }
@@ -170,9 +170,9 @@ for (const [lang, wide] of [
     `${w}: only this list, without the search for worlds`,
   );
   await P.shot(`list-${lang}`);
-  await P.press(S.jFor_evening, '#w-in');
-  ok((await P.on()) === S.jFor_evening, `${w}: another size is one tap away`, await P.on());
-  await P.press(S.jFor_hour, '#w-in');
+  await P.press(S.c_j_for_evening, '#w-in');
+  ok((await P.on()) === S.c_j_for_evening, `${w}: another size is one tap away`, await P.on());
+  await P.press(S.c_j_for_hour, '#w-in');
   await P.page.evaluate(() => document.querySelector('#w-in .w button').click());
   await P.until(() => !document.getElementById('card').hidden, 'the card of a task');
   await sleep(700);
@@ -181,7 +181,7 @@ for (const [lang, wide] of [
   await P.shot(`card-${lang}`);
   await P.press(S.jOthers, '#card').catch(() => P.go('/world/?jobs=hour'));
   await open('hour');
-  ok((await P.on()) === S.jFor_hour, `${w}: and back to them`, await P.on());
+  ok((await P.on()) === S.c_j_for_hour, `${w}: and back to them`, await P.on());
   // the ordinary window with the worlds has its search again, and the four sizes above the tasks
   await P.press(S.jWhole, '#w-in');
   await P.until(
@@ -208,7 +208,7 @@ for (const [lang, wide] of [
     if (key) {
       await fetch(`${base}/w/${key}/start`, { method: 'POST', body: 'Tilda ' + lang });
       const l = await (await fetch(`${base}/w/${key}/job?time=hour`)).text();
-      ok(/Tasks for about an hour/.test(l), `${w}: and the AI gets those tasks`, l.slice(0, 300));
+      ok(/Tasks for up to an hour/.test(l), `${w}: and the AI gets those tasks`, l.slice(0, 300));
     }
   }
   await P.ctx.close();

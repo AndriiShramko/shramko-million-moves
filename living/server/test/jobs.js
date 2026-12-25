@@ -1636,7 +1636,7 @@ async function server(test) {
     assert(!Object.keys(await state()).some((k) => /note/.test(k)));
     t = (await W(B.k, 'next')).t;
     assert(
-      !/Nothing of this player stands/.test(t) && /What they sent for the list of tasks is with a keeper now/.test(t),
+      !/Nothing of this player stands/.test(t) && /What came out of the task they did is with a keeper now/.test(t),
       'what they sent is forgotten: ' + t.slice(0, 900),
     );
   });

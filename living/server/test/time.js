@@ -76,9 +76,9 @@ async function pure(test) {
       const D = JSON.parse(fs.readFileSync(path.join(LANG, f), 'utf8')),
         S = { ...D, say: (k, v) => D[k].replace(/\{(\w+)\}/g, (m, x) => (x in v ? v[x] : m)) };
       for (const t of TIMES) {
-        assert(D['jFor_' + t], `${f}: no name for ${t}`);
+        assert(D['c_j_for_' + t], `${f}: no name for ${t}`);
         const w = line(S, t);
-        assert(w.includes(D['jFor_' + t]) && w.includes(`time=${t}`) && !/[{}]/.test(w), `${f}: ${w}`);
+        assert(w.includes(D['c_j_for_' + t]) && w.includes(`time=${t}`) && !/[{}]/.test(w), `${f}: ${w}`);
       }
     }
     const card = () => ({ text: [] }),

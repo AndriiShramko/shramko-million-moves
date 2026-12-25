@@ -12,9 +12,9 @@ const SIZES = [
   ],
   TIMES = SIZES.map((e) => e[0]),
   WORDS = {
-    '10min': 'about ten minutes',
-    hour: 'about an hour',
-    evening: 'an evening',
+    '10min': 'ten to twenty minutes',
+    hour: 'up to an hour',
+    evening: 'an evening, one to three hours',
     weekend: 'a weekend or longer',
   };
 const timeOf = (minutes) => SIZES.find(([, most]) => !(minutes > most))[0];
@@ -71,7 +71,7 @@ const Time = {
       world.length ? `REAL ONES, OPEN IN THE WORLD:\n${world.join('\n')}` : '',
       game.length ? `THE GAME ITSELF, only when they want to help here:\n${game.join('\n')}` : '',
       world.length || game.length ? '' : 'Nothing of this size waits now. Take a neighbour of it.',
-      `One of them: GET ${at}/job/ID (the word before the colon). They say yes: POST ${at}/job/ID/take, it is theirs for three days. The minutes are for the two of you together; you alone are mostly quicker. They can stop at any time, and a half result counts as well: hand it in and say where the next one goes on.`,
+      `Read its page before you offer it: GET ${at}/job/ID (the word before the colon). It says what to do, whether it wants the eyes or an account of your person, and how it becomes theirs when they say yes: most by POST ${at}/job/ID/take, for three days. The time you name is the one of that task. The minutes are for the two of you together; you alone are mostly quicker. They can stop at any time, and a half result counts as well: hand it in and say where the next one goes on.`,
       `Another size: ${TIMES.filter((t) => t !== time)
         .map((t) => `GET ${at}/job?time=${t} (${n[t]})`)
         .join(

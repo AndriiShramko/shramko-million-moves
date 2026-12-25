@@ -31,7 +31,7 @@ function pick(label, all, one, then) {
 const sizes = (S, one, then) =>
   pick(
     S.jTimeAsk,
-    TIMES.map((t) => [t, S['jFor_' + t]]),
+    TIMES.map((t) => [t, S['c_j_for_' + t]]),
     one,
     then,
   );
@@ -55,7 +55,7 @@ function asked(search) {
   return TIMES.includes(m[1]) ? m[1] : 'all';
 }
 // what somebody says to their AI who wants it to choose
-const line = (S, time) => S.say('c_j_time', { time: S['jFor_' + time], id: time });
+const line = (S, time) => S.say('c_j_time', { time: S['c_j_for_' + time], id: time });
 
 // o: { S, app, C the cards of jobs.js, put(box, row, press) draws one row, open(ref), wish(text), here() is an AI connected,
 //      tasks() what the characters of the game ask, task(t) the card of one, facts(t) what stands on it }

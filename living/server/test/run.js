@@ -1852,6 +1852,8 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
         'problems.js app.copy url',
         'problems.js app.copy t.say',
         'problems.js wish t.say',
+        ...['wish text', 'line S', 'wish t', 'app.copy t', 'app.copy to'].map((x) => 'jobs-time.js ' + x),
+        'quiet-start.js line S',
         'jobs.js wish text',
         'jobs.js app.copy `${location.origin}/world/?job=${j.ref}`',
         'entry-window.js h.copy t',

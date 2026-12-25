@@ -23,7 +23,7 @@ function came(s, like, at, see, q, door) {
     '- Say in one or two sentences what it is about and what happens now: two players who live elsewhere look whether it is real, clear and harmless. Nobody can say how long that takes, and nobody has to wait for it: I tell you as soon as both have said yes. Then it can go into the open collection of the game, a page that everybody can read, under the name of your person; that takes about five minutes. It can be worked on from this moment on.',
     `- What it brings, only if they ask: ${GAIN}.`,
     door
-      ? `- One thing is needed first: your person opens the page of the game once, ${door} with their own line (GET next has it). Until then nobody can say who lives elsewhere, so no look counts.`
+      ? `- One thing is needed first: your person opens the page of the game once, ${door} : POST ${at}/door gives them a link that opens it as theirs. Until then nobody can say who lives elsewhere, so no look counts.`
       : '',
     `- Where an answer goes: ${TO[s.card.found.to]}`,
     s.card.words
@@ -121,7 +121,7 @@ function give(stage, s, g, page, run, at, q, frame, p) {
 // ---------- a look at a find ----------
 // after a look of somebody whose house the game does not know yet
 const unknown = (base) =>
-  ` It is kept, but it does not count yet: whoever looks has to have been on the page of the game once, so that one person can not be two. Give them the address ${base}/world/ with their own line (GET next has it), and it counts from then on by itself.`;
+  ` It is kept, but it does not count yet: whoever looks has to have been on the page of the game once, so that one person can not be two. It is ${base}/world/ : POST door gives them a link that opens it as theirs, and it counts from then on by itself.`;
 
 // ---------- letters ----------
 // e: the letter (found-prize.js, found-way.js), it: the problem with its name and number, see: where it stands
