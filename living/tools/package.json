@@ -5,7 +5,7 @@
   "license": "MIT",
   "scripts": {
     "format": "node format.mjs",
-    "check": "node format.mjs --check && node check-map.mjs && node check-shape.mjs"
+    "check": "node format.mjs --check && node check-map.mjs && node check-shape.mjs && node check-names.mjs"
   },
   "devDependencies": {
     "acorn": "8.19.2",

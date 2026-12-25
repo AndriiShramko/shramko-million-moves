@@ -326,5 +326,5 @@ These are the places where a change in one file breaks another without a word:
 1. A test that is red without your change.
 2. An AI works from what you changed (`play.md`, `rules.md`, tools, addresses, mechanics)? One entry at the top of `news.json`, then `node living/server/news.js --seal`.
 3. A new thing goes into a file of its own, not into `server.js`, `world.js` or `client/app.js`. A new file gets a row in this map, and a file of the server its part in `living/tools/shape.json`.
-4. Once `npm ci --ignore-scripts --prefix living/tools`; then `node living/tools/format.mjs`, `npm run check --prefix living/tools` (look, map, shape), and all tests.
+4. Once `npm ci --ignore-scripts --prefix living/tools`; then `node living/tools/format.mjs`, `npm run check --prefix living/tools` (look, map, shape, names), and all tests.
 5. You only moved code? `node living/tools/same-answers.mjs <checkout before> <checkout after> <folder of a saved world>` shows that the game still says the same.

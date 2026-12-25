@@ -40,6 +40,7 @@ On a formatted copy 7 checks of the suite turned red, and none of them was about
 | `server.js` | everything; nobody knows it |
 
 - **The map.** `check-map.mjs`, run by CI too, is red when a file is not in `docs/architecture.md`, or a name in the map does not exist.
+- **Names.** `check-names.mjs`, run by CI too, is red when a file uses a name that nobody in it knows: a constant that stayed behind when its function moved. The tests see it only if one of them comes to that very line. Of the page it looks at the files that are modules. It can not see a name that is known but means something else in its new file: compare the names that were local there by hand.
 
 The release, the version of the game and CI walk through folders. Files that exist stay where they are; only new parts go into folders. So a pull request that is open meanwhile still finds its file.
 
