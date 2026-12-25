@@ -18,7 +18,8 @@ function hear(l) {
 // rows in their order: a best lap first, then who has none yet, by the gates of the lap that is being flown
 const order = (l) => l.sort((a, b) => !a.best - !b.best || a.best - b.best || b.gates - a.gates);
 
-function rows(now) {
+// small: a phone shows one column only, there the first one has his time in it
+function rows(now, small) {
   const [, here, table] = told,
     me = seat.me && seat.me.id,
     l = here.map(([id, name, no, best, last, laps, run, gates]) => ({
@@ -37,8 +38,8 @@ function rows(now) {
   return l.map((r, i) => ({
     ...r,
     cells: [
-      r.best ? (i ? '+' + ((r.best - top) / 1000).toFixed(2) : time(r.best)) : '',
-      r.best && i ? time(r.best) : '',
+      r.best && i ? '+' + ((r.best - top) / 1000).toFixed(2) : r.best && small ? time(r.best) : '',
+      r.best ? time(r.best) : '',
       r.run ? time(r.run).slice(0, -1) : '',
     ],
   }));
@@ -56,7 +57,7 @@ function paint(now) {
     board = new Board($('fly-ui'), { rows: small ? 5 : 8, cols: [S.bdGap, S.bdBest, S.bdNow], cls: 'laps' });
     board.small = small;
   }
-  const l = rows(now),
+  const l = rows(now, small),
     n = l.findIndex((r) => r.me) + 1;
   board.title(n + '/' + l.length);
   board.show(l);

@@ -5,6 +5,7 @@ const assert = require('assert'),
   KART = require('../../client/karting.js'),
   B = require('../../client/robots.js'),
   S = require('../../client/standing.js'),
+  { inside } = require('./module.js'),
   { driver, GOOD } = require('./driver.js');
 const K = KART.road(),
   R = K.main,
@@ -112,6 +113,43 @@ async function pure(test) {
     );
     assert.equal(key(S.order([r('a', 50, { fin: 9 }), r('b', 70, { fin: 9 }), r('c', 60)], { limit: 9 }, last)), 'bca');
     assert.equal(S.order([], {}, []).length, 0);
+  });
+  await test('board: a best lap stands under its name, and on a phone the first one has his time in the only column', () => {
+    const shown = {},
+      page = (wide) => {
+        const { hear, paint } = inside(
+          'laps-rank.js',
+          { performance: { now: () => 0 }, innerWidth: wide ? 1200 : 390, innerHeight: 800 },
+          {
+            $: () => null,
+            Board: class {
+              constructor(box, o) {
+                Object.assign(this, { el: { remove() {} }, cols: o.cols.length });
+              }
+              title() {}
+              show(l) {
+                shown.l = l.map((r) => [r.name, ...r.cells]);
+              }
+            },
+            nameOf: (n) => n,
+            S: { raYou: 'You', bdGap: 'behind', bdBest: 'best lap', bdNow: 'this lap' },
+            seat: { me: { id: 1 }, lap: null },
+            time: (ms) => (ms / 1000).toFixed(3),
+          },
+        );
+        hear([
+          5,
+          [
+            [1, 'A', 1, 12000, 12000, 1, -1, 0],
+            [2, 'B', 2, 13500, 13500, 1, -1, 0],
+          ],
+          [['Old', 11000]],
+        ]);
+        paint(1000);
+        return shown.l;
+      };
+    assert.deepEqual([...page(true).map((r) => r.join('|'))], ['Old||11.000|', 'You|+1.00|12.000|', 'B|+2.50|13.500|']);
+    assert.equal(page(false)[0].join('|'), 'Old|11.000|11.000|');
   });
   await test('board: the gap is the time since the first one was at the same point', () => {
     const T = new S.Trail();
