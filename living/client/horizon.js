@@ -7,9 +7,12 @@
 //   H.step(eye, far, high)   once a picture: how far things are drawn, how high the pilot is above the ground; far 0: no flight
 (function () {
   'use strict';
-  const FIELD = 32, ROAD = 14; // metres from road to road (a plot), and from the middle of a plot to its road
-  const LOW = 18, HIGH = 70;   // metres: here the haze begins to grow thinner, and here it is as thin as it gets
-  const VERTEX = 'varying vec3 way; void main() { way = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+  const FIELD = 32,
+    ROAD = 14; // metres from road to road (a plot), and from the middle of a plot to its road
+  const LOW = 18,
+    HIGH = 70; // metres: here the haze begins to grow thinner, and here it is as thin as it gets
+  const VERTEX =
+    'varying vec3 way; void main() { way = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
   // Every colour is made from the colour of the haze, so that evening and rain change the far land too.
   const FRAGMENT = `
     uniform vec3 haze, from, ahead; uniform float side, near, end, edge, veil, reach; varying vec3 way;
@@ -33,22 +36,49 @@
 
   window.MMHorizon = function (T, scene, side) {
     const value = {
-      haze: { value: scene.fog.color }, from: { value: new T.Vector3() }, ahead: { value: new T.Vector3() },
-      side: { value: side }, near: { value: 40 }, end: { value: 100 }, edge: { value: 100 }, veil: { value: 1 }, reach: { value: 200 },
+      haze: { value: scene.fog.color },
+      from: { value: new T.Vector3() },
+      ahead: { value: new T.Vector3() },
+      side: { value: side },
+      near: { value: 40 },
+      end: { value: 100 },
+      edge: { value: 100 },
+      veil: { value: 1 },
+      reach: { value: 200 },
     };
-    const paint = new T.ShaderMaterial({ uniforms: value, vertexShader: VERTEX, fragmentShader: FRAGMENT, side: T.BackSide, depthWrite: false, depthTest: false });
+    const paint = new T.ShaderMaterial({
+      uniforms: value,
+      vertexShader: VERTEX,
+      fragmentShader: FRAGMENT,
+      side: T.BackSide,
+      depthWrite: false,
+      depthTest: false,
+    });
     paint.extensions.derivatives = true;
     const dome = new T.Mesh(new T.SphereGeometry(1, 32, 16), paint);
-    dome.renderOrder = -1000; dome.frustumCulled = false; dome.visible = false; scene.add(dome);
+    dome.renderOrder = -1000;
+    dome.frustumCulled = false;
+    dome.visible = false;
+    scene.add(dome);
 
     function step(eye, far, high) {
       dome.visible = far > 0;
       if (!(far > 0)) return;
-      const smooth = T.MathUtils.smoothstep, near = far * .42, end = far * (1 + 1.2 * smooth(high, LOW, HIGH));
-      scene.fog.near = near; scene.fog.far = end; eye.far = far + 4;
-      value.from.value.set(eye.position.x, Math.max(1, high), eye.position.z); eye.getWorldDirection(value.ahead.value);
-      value.near.value = near; value.end.value = end; value.edge.value = far; value.veil.value = smooth(far, near, end); value.reach.value = far + high * 7;
-      dome.position.copy(eye.position); dome.scale.setScalar(eye.far * .5);
+      const smooth = T.MathUtils.smoothstep,
+        near = far * 0.42,
+        end = far * (1 + 1.2 * smooth(high, LOW, HIGH));
+      scene.fog.near = near;
+      scene.fog.far = end;
+      eye.far = far + 4;
+      value.from.value.set(eye.position.x, Math.max(1, high), eye.position.z);
+      eye.getWorldDirection(value.ahead.value);
+      value.near.value = near;
+      value.end.value = end;
+      value.edge.value = far;
+      value.veil.value = smooth(far, near, end);
+      value.reach.value = far + high * 7;
+      dome.position.copy(eye.position);
+      dome.scale.setScalar(eye.far * 0.5);
     }
     return { step };
   };
