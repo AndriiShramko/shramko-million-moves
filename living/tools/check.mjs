@@ -17,7 +17,8 @@ import * as log from './checks/log.mjs';
 import { many } from './checks/run.mjs';
 import { share } from './checks/suite.mjs';
 
-const [what = 'help', ...rest] = process.argv.slice(2),
+const words = process.argv.slice(2),
+  [what = 'help', ...rest] = words.some((a) => /^(--help|-h)$/.test(a)) ? ['help'] : words,
   flags = rest.filter((a) => a.startsWith('--')),
   args = rest.filter((a) => !a.startsWith('--')),
   say = console.log,
@@ -27,6 +28,12 @@ const stop = (text) => {
   console.error(text);
   process.exit(2);
 };
+// a word that nobody knows starts nothing: a release run takes minutes and the whole computer
+const FLAGS = { release: ['--gate'], functions: ['--check', '--holes', '--page'] },
+  strange =
+    flags.find((f) => !(FLAGS[what] || []).includes(f)) ||
+    (/^(commit|release|rare|due|list|log|share)$/.test(what) && args[0]);
+if (strange) stop(`"${what}" knows no "${strange}". node living/tools/check.mjs help`);
 const the = (name) => named(name) || stop(`There is no check "${name}". node living/tools/check.mjs list`);
 
 // runs them, a line for each, every one into the log. What this computer cannot do is said and never counts as green

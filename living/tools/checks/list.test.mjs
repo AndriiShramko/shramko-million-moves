@@ -1,9 +1,11 @@
 // Is the list of checks whole, and does the machinery round it say what it should?   node --test living/tools/checks/list.test.mjs
 // A new check file without a line in list.json, a line without a file, or a file of the code that no check speaks of turns this red.
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
+import path from 'node:path';
 import { test } from 'node:test';
-import { LIST, covers, forFile, wrong } from './list.mjs';
+import { LIST, ROOT, covers, forFile, wrong } from './list.mjs';
 import { due, shaky, trusted } from './log.mjs';
 import { read } from './suite.mjs';
 
@@ -74,4 +76,20 @@ test('what a part of the suite wrote is read right, also one that broke off', ()
   const r = read('ok   one 12 ms\nFAIL two\n-- with a server\nok   three 5 ms\ngroup jobs 1200 ms\n1 FAILED\n');
   assert.deepEqual([r.green, r.red, r.groups, r.whole], [['one', 'three'], ['two'], { jobs: 1.2 }, true]);
   assert(!read('ok   one 12 ms\n').whole);
+});
+
+test('a word that nobody knows starts no run, and --help only explains', () => {
+  const ask = (...w) =>
+    spawnSync(process.execPath, [path.join(ROOT, 'living/tools/check.mjs'), ...w], { encoding: 'utf8', timeout: 9000 });
+  const help = ask('release', '--help');
+  assert.equal(help.status, 0);
+  assert.match(help.stdout, /before every commit/);
+  for (const w of [
+    ['release', '--gait'],
+    ['commit', 'race'],
+  ]) {
+    const r = ask(...w);
+    assert.equal(r.status, 2, w.join(' '));
+    assert(r.stderr.includes(`"${w[1]}"`), r.stderr);
+  }
 });
