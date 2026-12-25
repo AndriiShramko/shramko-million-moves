@@ -278,6 +278,13 @@
   ],
   "words": [
     {
+      "at": "2026-12-25T00:16Z",
+      "why": "the first page is shorter, races have one line there",
+      "parts": [
+        "play"
+      ]
+    },
+    {
       "at": "2026-12-24T20:55Z",
       "why": "what visitors may carry off, how much room a land has",
       "parts": [
@@ -375,9 +382,9 @@
   ],
   "seal": {
     "id": "2026-12-24-own-races",
-    "n": 32,
+    "n": 33,
     "prints": {
-      "play": "dcb036b5eee0",
+      "play": "b0a421081be4",
       "rules": "391331bdbdd1",
       "tools": "a3222e231b29",
       "addresses": "47221aa4b41d",
