@@ -1,7 +1,7 @@
 // The list as the AI of a player reads it: the menu, one task with everything needed to do it, and what it can do with it.
 // Methods of Works (../works.js): inside them `this` is the whole list and who is at it.
 'use strict';
-const { HAND } = require('../tell.js'),
+const { HAND } = require('../tell/page.js'),
   { JUDGE } = require('../jobs.js'),
   { TO } = require('../gate.js'),
   { HOLD, day, q } = require('./terms.js');

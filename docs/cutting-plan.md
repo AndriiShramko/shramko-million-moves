@@ -64,7 +64,7 @@ Order: what most people touch comes first. Sizes are of today, in KB.
 | 12 | all of `client/` | modules of the browser | `import` instead of `window` and the order in `index.html` |
 | 13, done | `problems.js` 81 | `problems/` | the class, reading what a person writes, the page of a card |
 | 14 | `access.js` 37 | `access/` | one function of 30 KB: codes, guests, the shut door |
-| 15, `tasks.js` done | `tasks.js` 71, `tell.js` 52, `desk.js` 37 | texts beside them | sentences go into a file for their subject |
+| 15, done | `tasks.js` 71, `tell.js` 52, `desk.js` 37 | texts beside them | sentences go into a file for their subject |
 | 16 | `test/run.js` | one file for one subject | with the subject that was cut |
 | 17 | `client/three.min.js` and all files of the page | version in the address | kept by the browser for a year; the only commit here that a visitor can feel |
 

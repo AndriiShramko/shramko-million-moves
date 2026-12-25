@@ -4,7 +4,7 @@
 const crypto = require('crypto'),
   shelf = require('../shelf.js'),
   { text, unseen } = require('../laws.js'),
-  { scrub } = require('../tell.js'),
+  { scrub } = require('../tell/clean.js'),
   { fine, keyed, open_, cut } = require('../jobs.js'),
   { ANSWER, answerOf } = require('../check-problems.js'),
   { WAIT, MANY, q } = require('./terms.js'),

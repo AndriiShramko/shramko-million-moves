@@ -7,7 +7,7 @@
 const fs = require('fs'),
   path = require('path');
 const { DIR } = require('./check-problems.js'),
-  { readKnown } = require('./tell.js'),
+  { readKnown } = require('./tell/known.js'),
   { nasty } = require('./problems/clean.js'),
   { topic, twin, since, TO } = require('./gate.js'),
   { found } = require('./found-jobs.js');

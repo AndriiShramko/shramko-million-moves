@@ -169,7 +169,7 @@ class Owner {
 // what lies there for the keepers, in numbers only: the same files that inbox.js reads to them in words. Of a very long file the end is enough
 function waiting(dir, { P = null, moves = null, now = Date.now() } = {}) {
   const { notes, heaps } = require('./inbox.js'),
-    { readKnown } = require('./tell.js'),
+    { readKnown } = require('./tell/known.js'),
     out = { answers: 0, solved: 0, problems: 0, reports: 0, rules: 0, safety: 0, notes: 0, much: false };
   try {
     for (const e of JSON.parse(fs.readFileSync(path.join(dir, 'prizes-waiting.json'), 'utf8')))

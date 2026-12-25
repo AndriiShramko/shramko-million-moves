@@ -48,7 +48,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | an answer that stands in the world as a thing | `finds.js` | `test/finds.js` |
 | from a thing somebody built to a real problem | `lead.js` | `test/lead.js` |
 | coins laid on a problem | `stake.js` | `test/stake.js` |
-| problems that people bring | the laws `problems.js`: a deed in `problems/deeds.js`, what follows from it in `problems/state.js`, a number in `problems/terms.js`; the sentences `desk.js`, the board in the world `board.js`, the folder on GitHub `folder.js`, the window `client/problems.js` | `test/problems.js` |
+| problems that people bring | the laws `problems.js`: a deed in `problems/deeds.js`, what follows from it in `problems/state.js`, a number in `problems/terms.js`; the sentences `desk/say.js`, the board in the world `board.js`, the folder on GitHub `folder.js`, the window `client/problems.js` | `test/problems.js` |
 | keys, browsers, who may come in | `access.js`, `entry.js`, `client/entry.js` | `test/access.js`, `test/entry.js` |
 | the bin, "What changed", back to a moment | `bin.js` keeps, `story.js:plan` decides, `entry.js:restore` makes the old moves again, and with them the laws of the world. `acts.js` takes back the rest: friends, letters, coins, what strangers built under a law that is gone | `test/story.js`, `test/after.js` |
 | the picture an AI looks at | `photo.js:shot` | |
@@ -140,7 +140,11 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `problems/state.js` | what a problem is now: the votes, the end, the word of a keeper | votes card clean terms replay |
 | `problems/deeds.js` | what a player can do with it, one method for each deed | laws shelf shape gate card clean terms page |
 | `problems/page.js` | how it looks: data for the page, a text for an AI, what is offered to whom | laws tongues gate card clean terms |
-| `desk.js`, `board.js`, `folder.js` | the sentences, the board, the folder on GitHub for these problems | problems stake laws library check-problems |
+| `desk.js` | what is said about these problems: the class, its letters and lines of news. The rest are methods of it in files of their own | problems folder prizes stake, the three below |
+| `desk/say.js` | what a chat hears after each of its words | problems laws shape hunt stake |
+| `desk/offer.js` | which problem is offered to whom, and what somebody has in hand | problems |
+| `desk/tower.js`, `board.js` | the board and the tower in the world | laws |
+| `folder.js` | the folder of a problem on GitHub | library check-problems |
 | `manners.js` | words that hurt, asking for passwords, tricks with money | |
 | `library.js` | things that every player can use | laws |
 | `pick.js` | what a person points at on the page, the task they took, "Report" | shelf |
@@ -186,7 +190,13 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 |---|---|---|
 | `news.js`, `news.json` | what is new, told once to every AI; a fingerprint makes sure nobody forgets it | library path mechanics |
 | `mechanics.js` | gives `docs/mechanics.md` to the AI of a player | library |
-| `tell.js`, `ideas.js` | faults, opinions, wishes | laws library shelf |
+| `tell.js`, `ideas.js` | faults, opinions, wishes: the class, who is known to have the same. The rest are methods of it in files of their own | laws library shelf, the six below |
+| `tell/terms.js` | its numbers and small helpers | |
+| `tell/clean.js` | keys and private things out of what players write, and whether two of them say the same; other files use it too | laws |
+| `tell/known.js` | reads `known.json`, the list of what the keepers know to be broken | jobs |
+| `tell/version.js` | which version of the game runs, which browser somebody has | terms |
+| `tell/note.js` | a note comes in, is answered, is taken back | ideas laws shelf clean terms version |
+| `tell/page.js` | what a chat reads about its notes, and the ways to mend the game itself | ideas library known terms |
 | `words.js` | languages of the page, translated by players | laws problems |
 | `stats.js` | sums of days: how many people came, played, came back; no name, no address | |
 | `report.js`, `owner.js`, `qr.js` | the page of the owner of the game under `/admin/`: the numbers, who gets in, the link as a picture for the phone | stats inbox tell |
