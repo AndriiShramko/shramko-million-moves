@@ -1,7 +1,7 @@
 // What one rides in the races of players, besides the cars (karts.js): boat, space ship, submarine, off-road car, or the boxes of the player. How each is drawn,
 // where one sits, how it leans; and the ghost of the best lap. The nose looks to the north.
 import { body } from './arena-state.js';
-import { kart, PAINT, person, pose as lean, robot, safe, spot1, tyre } from './karts.js';
+import { kart, PAINT, person, pose as lean, robot as figure, safe, spot1, tyre } from './karts.js';
 import { block, bright, col, geo, heap, lit, quad } from './mesh.js';
 import { THREE as T } from './three.js';
 
@@ -149,7 +149,7 @@ function craft(d, color, no) {
       ...(no === null
         ? []
         : seat
-          ? lift(robot ? robot : person(who), ...seat)
+          ? lift(robot ? figure : person(who), ...seat)
           : robot
             ? [
                 [0, 0.95, 0.3, 0.04, 0.3, 0.04, '#5b6673'],
