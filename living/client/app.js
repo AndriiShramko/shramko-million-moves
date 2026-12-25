@@ -95,6 +95,7 @@ here.Q = QUIET({
   inside: (where) => go(where),
   connect: (want) => here.E.open(want),
   came: (want) => here.E.came(want),
+  long: (o) => here.E.long(o),
   when: (t) => here.E.when(t),
   changed: () => here.E.changed(),
   alone: (id) => alone(id),

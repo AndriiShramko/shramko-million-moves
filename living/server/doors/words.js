@@ -281,22 +281,23 @@ function problems(G) {
       ),
       id = m ? m[1] || m[2] || '' : x.at,
       act = m && m[3] ? m[3] : post ? 'take' : '';
-    if (!post && act) return [405, `Send job/${id}/${act} with POST.`];
+    if (!post && act && act !== 'long') return [405, `Send job/${id}/${act} with POST.`];
     if (!post && x.get('file')) {
       const f = works.file_(c.p, id);
       return f ? [200, f, PAGE] : [404, 'There is no such task.'];
     }
-    const j = act === 'change' ? json(x.raw) || {} : {},
+    const j = ['change', 'mark', 'long'].includes(act) ? json(x.raw) || {} : {},
       shell = x.get('terminal');
-    if (lost(j.note, j.tested)) return [400, LOST];
+    if (lost(j.note, j.tested, j.part, j.tried, j.found, j.next)) return [400, LOST];
     const t = listed(
       c.p,
       c.key,
       id,
       act,
-      x.raw,
+      act === 'mark' ? j : x.raw,
       shell === null ? undefined : !/^(0|false|no)$/i.test(shell),
       x.get('time'),
+      act === 'long' && post ? (j.hours === undefined ? null : j.hours) : undefined,
     );
     return [t.startsWith('NOT') ? (/no such task/.test(t) ? 404 : 400) : 200, t, PAGE];
   }
@@ -304,10 +305,11 @@ function problems(G) {
     job: {
       most: 200000,
       tool: (c, a) => {
-        const change = { note: a.note, tested: a.tested, files: a.files, links: a.links };
-        return lost(a.note, a.tested)
+        const change = { note: a.note, tested: a.tested, files: a.files, links: a.links },
+          said = { change, mark: { part: a.part, tried: a.tried, found: a.found, next: a.next, stop: a.stop } }[a.act];
+        return lost(a.note, a.tested, a.part, a.tried, a.found, a.next)
           ? LOST
-          : listed(c.p, c.key, a.job, a.act, a.act === 'change' ? change : undefined, a.terminal, a.time);
+          : listed(c.p, c.key, a.job, a.act, said, a.terminal, a.time, a.hours);
       },
       ask: (c, x) => listAt(c, x, false),
       send: (c, x) => listAt(c, x, true),

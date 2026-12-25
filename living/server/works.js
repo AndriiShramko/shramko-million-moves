@@ -14,7 +14,8 @@ const fs = require('fs'),
   { News } = require('./works/news.js'),
   { Page } = require('./works/page.js'),
   { Chat } = require('./works/chat.js'),
-  { Time } = require('./works/time.js');
+  { Time } = require('./works/time.js'),
+  { Long } = require('./works/long.js');
 
 class Works {
   // o: W() the world, jobs the list, dir the data folder, base the address, mark(p), limit, isKey(word), read(file) the text of a file of the game as it runs or null,
@@ -50,12 +51,15 @@ class Works {
     this.sent = new Map();
     this.sums = new Map();
     this.wants = new Map();
+    this.marks = new Map();
+    this.topMark = 0;
     this.kept = '';
     this.top = 0;
     this.room = Object.assign({}, this.room);
     for (const p of this.W().players.values()) if (Array.isArray(p.jobs)) for (const h of p.jobs) this.index(p.id, h);
     if (this.dir) {
       for (const r of shelf.rows(this.file('changes.jsonl'))) this.learn(r);
+      for (const r of shelf.rows(this.file('marks.jsonl'))) this.remember(r);
       try {
         for (const [k, v] of JSON.parse(fs.readFileSync(this.file('job-wants.json'), 'utf8'))) this.wants.set(k, v);
       } catch (e) {
@@ -71,7 +75,7 @@ class Works {
   index(pid, h) {
     if (!h || typeof h.ref !== 'string') return;
     if (!this.of.has(h.ref)) this.of.set(h.ref, new Map());
-    this.of.get(h.ref).set(pid, h.at);
+    this.of.get(h.ref).set(pid, this.till(h));
   }
   learn(r) {
     const n = /^c(\d{1,9})$/.exec(r.n || '');
@@ -114,8 +118,8 @@ class Works {
     const p = this.W().players.get(pid),
       now = this.now();
     return ((p && Array.isArray(p.jobs) && p.jobs) || [])
-      .filter((h) => h && h.at + HOLD > now)
-      .map((h) => ({ h, ref: h.ref, at: h.at, j: this.find(p, h.ref) }))
+      .filter((h) => h && this.till(h) > now)
+      .map((h) => ({ h, ref: h.ref, at: h.at, till: this.till(h), j: this.find(p, h.ref) }))
       .filter((e) => e.j.title && e.j.state === 'open');
   }
   held(pid, ref) {
@@ -128,7 +132,7 @@ class Works {
   }
   hands(ref) {
     const now = this.now();
-    return [...(this.of.get(ref) || [])].filter(([, at]) => at + HOLD > now).map(([id]) => id);
+    return [...(this.of.get(ref) || [])].filter(([, till]) => till > now).map(([id]) => id);
   }
   // for next: what is in hand and not handed in yet; always when nothing else stands there, otherwise once in a day, so that nobody forgets it
   inhand(p, at, bare) {
@@ -141,13 +145,13 @@ class Works {
       e.h.said = now;
       this.mark(p);
     }
-    return `IN HAND, until ${day(e.at + HOLD)}: ${q(e.j.title)}. GET ${at}/job/${this.way(e.ref)}. ${bare ? 'They took it, so go on with it now; it is no question.' : 'Ask in half a sentence whether you two go on with it.'} They would rather not: POST ${at}/job/${this.way(e.ref)}/drop, that is fine too.`;
+    return `IN HAND, until ${day(e.till)}: ${q(e.j.title)}. GET ${at}/job/${this.way(e.ref)}. ${bare ? 'They took it, so go on with it now; it is no question.' : 'Ask in half a sentence whether you two go on with it.'} They would rather not: POST ${at}/job/${this.way(e.ref)}/drop, that is fine too.`;
   }
   steps(pid) {
     return this.holds(pid).map((e) => ({
       at: e.at,
       id: e.ref,
-      words: `${e.ref}, ${q(e.j.title)}, until ${day(e.at + HOLD)}`,
+      words: `${e.ref}, ${q(e.j.title)}, until ${day(e.till)}`,
     }));
   }
   take(p, id, page) {
@@ -159,10 +163,10 @@ class Works {
       full = !had && this.full(p.id);
     if (full) return { error: full, full: 1 };
     const h = { ref: j.ref, at: this.now(), page: page ? 1 : undefined };
-    p.jobs = [h, ...(p.jobs || []).filter((e) => e && e.ref !== j.ref && e.at + HOLD > this.now())].slice(0, 10);
+    p.jobs = [h, ...(p.jobs || []).filter((e) => e && e.ref !== j.ref && this.till(e) > this.now())].slice(0, 10);
     this.index(p.id, h);
     this.mark(p);
-    return { ok: true, j, again: had ? 1 : 0, till: h.at + HOLD };
+    return { ok: true, j, again: had ? 1 : 0, till: this.till(h) };
   }
   drop(p, ref) {
     const l = p.jobs || [],
@@ -174,6 +178,7 @@ class Works {
       m.delete(p.id);
       if (!m.size) this.of.delete(h.ref);
     }
+    if (p.long && p.long.ref === h.ref) delete p.long;
     this.mark(p);
     return { ok: true, ref: h.ref };
   }
@@ -225,7 +230,7 @@ class Works {
   line(p, at) {
     const e = this.holds(p.id).find((x) => x.h.page && !x.h.seen);
     if (!e || this.last(p.id) > e.at) return '';
-    return `YOUR PERSON HAS TAKEN A TASK on the page: ${q(e.j.title)}, theirs until ${day(e.at + HOLD)}. That is their yes, do not ask again. Do this now: GET ${at}/job/${this.way(e.ref)}, tell them in two sentences what it is about, and do the first step with your own means. They want to stop: POST ${at}/job/${this.way(e.ref)}/drop.\n\n`;
+    return `YOUR PERSON HAS TAKEN A TASK on the page: ${q(e.j.title)}, theirs until ${day(e.till)}. That is their yes, do not ask again. Do this now: GET ${at}/job/${this.way(e.ref)}, tell them in two sentences what it is about, and do the first step with your own means. They want to stop: POST ${at}/job/${this.way(e.ref)}/drop.\n\n`;
   }
   // ---------- for the chat ----------
   // what stands in the list of news of a player, as one line (server.js, MINE)
@@ -238,6 +243,6 @@ class Works {
     };
   }
 }
-join(Works, Hand, News, Page, Chat, Time);
+join(Works, Hand, News, Page, Chat, Time, Long);
 
 module.exports = { Works, units, HOLD, gate, twin };

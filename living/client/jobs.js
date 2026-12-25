@@ -3,6 +3,7 @@
 // screen with the card and the line at the top that quiet.js has. Whoever reads it need not know where the game is kept or how a change comes in:
 // that part belongs to their AI (living/server/works.js). Everything goes to the page as text, never as markup.
 
+import { road } from './jobs-long.js';
 import { clock, likes, sizes, timed } from './jobs-time.js';
 
 const SHOW = 3,
@@ -217,7 +218,7 @@ function page(o) {
     } catch (e) {
       return null;
     }
-    if (n === turnN) o.open(clock(S, C.card(j, life()), j), { job: j });
+    if (n === turnN) o.open(clock(S, road(S, C.card(j, life()), j), j), { job: j });
     return j;
   }
   // the buttons of the card (quiet-touch.js, act)
@@ -226,6 +227,7 @@ function page(o) {
     if (id === 'tellConnect') o.wish(S.say('c_j_new'));
     else if (id === 'link') app.copy(`${location.origin}/world/?job=${j.ref}`, e, S.jShare);
     else if (id === 'others') o.times(j.time);
+    else if (id === 'long') app.long({ ref: j.ref, what: C.local(j).title });
     else if (id === 'takeConnect') o.wish(S.say('c_j_came', { what: C.local(j).title, id: j.ref }), j.ref);
     else if (id === 'take' || id === 'leave') await choose(id, j, e);
   }
@@ -382,8 +384,7 @@ function page(o) {
     const m = /[?&]job=([^&]{1,120})/.exec(location.search),
       ref = m && decodeURIComponent(m[1]);
     if (!ref || !REF.test(ref)) return null;
-    const j = await open(ref);
-    return j;
+    return open(ref);
   }
   return { open, act, turn, list, came, board, C, byTime: timed({ ...o, C, put, open }) };
 }

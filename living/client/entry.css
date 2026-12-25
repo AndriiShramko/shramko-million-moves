@@ -50,4 +50,4 @@ body:has(#panel:not([hidden]), #worlds:not([hidden]), #give:not([hidden]), #lang
 #bar > .more { order: -1; }
 #bar > .more:not(:has(> button:not([hidden]))) { display: none; }
 /* which AI one has: the chosen one is seen at once */
-#en-ai button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+#en-ai button[aria-pressed="true"], .en-one button[aria-pressed="true"] { background: var(--ink); color: #fff; }

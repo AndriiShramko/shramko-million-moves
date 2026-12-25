@@ -16,8 +16,8 @@ const Page = {
       return !!j && j.state === 'open';
     };
     for (const [ref, m] of this.of) {
-      const l = [...m.values()].filter((at) => at + HOLD > now);
-      if (l.length && open(ref)) out[ref] = { s: 'hands', day: day(Math.max(...l) + HOLD) };
+      const l = [...m.values()].filter((till) => till > now);
+      if (l.length && open(ref)) out[ref] = { s: 'hands', day: day(Math.max(...l)) };
     }
     for (const c of this.sent.values())
       if (!c.over && (c.do === 'in' || (!c.do && c.at + WAIT > now)) && open(c.ref))
@@ -76,7 +76,8 @@ const Page = {
       since: j.since,
       to: j.to,
       why: j.why,
-      till: h ? h.at + HOLD : undefined,
+      till: h ? h.till : undefined,
+      marks: this.steps_(j.ref),
     });
   },
   // easy ones first, and among them one of every field before the second of one: ten riddles of numbers in a row tell somebody who likes music that nothing is there for them
@@ -119,7 +120,7 @@ const Page = {
     };
   },
   mine(p) {
-    const l = this.holds(p.id).map((e) => ({ ref: e.ref, title: e.j.title, said: e.j.said, till: e.at + HOLD }));
+    const l = this.holds(p.id).map((e) => ({ ref: e.ref, title: e.j.title, said: e.j.said, till: e.till }));
     return l.length ? l : null;
   },
   // who: the player, or the claim of a page whose chat has not come yet

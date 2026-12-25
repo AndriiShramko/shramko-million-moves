@@ -111,6 +111,8 @@ async function pure(test) {
       }
     }
   });
+
+  await require('./long.js').pure(test);
 }
 
 async function server(test) {
@@ -197,6 +199,7 @@ async function server(test) {
     assert(/Tasks for an evening/.test(mcp), mcp.slice(0, 600));
   });
 
+  await require('./long.js').server(test, { b, chat, W, key });
   srv.kill();
   await sleep(300);
   try {

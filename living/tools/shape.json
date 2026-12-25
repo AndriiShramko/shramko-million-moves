@@ -128,6 +128,7 @@
       "works/chat.js",
       "works/files.js",
       "works/hand.js",
+      "works/long.js",
       "works/news.js",
       "works/page.js",
       "works/terms.js",
@@ -207,7 +208,7 @@
     "server/test/jobs.js": 1740,
     "server/test/prizes.js": 2328,
     "server/test/problems.js": 2782,
-    "server/test/run.js": 3831
+    "server/test/run.js": 3830
   },
   "functions": {
     "client/cards.js:cards": 448,

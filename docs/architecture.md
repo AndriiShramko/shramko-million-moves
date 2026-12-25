@@ -205,12 +205,13 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 |---|---|---|
 | `jobs.js` | the list: everything somebody can take and do, each with one number for the game and for GitHub | tell tasks problems check-problems found-jobs gate laws |
 | `standing.js` | work that is never over, as entries of the list | client/lang/en.json |
-| `works.js` | what a player does with the list: the class, who holds which task and for how long. The rest are methods of it in files of their own | shelf ideas, the seven below |
+| `works.js` | what a player does with the list: the class, who holds which task and for how long. The rest are methods of it in files of their own | shelf ideas, the eight below |
 | `works/terms.js` | its numbers: how long, how many, how much a task counts | |
 | `works/files.js` | which files of the game a player may change without GitHub; `take.js` asks it too | |
 | `works/hand.js` | somebody hands in files, an answer or a link: read, measured, written down, never run | shelf laws tell jobs check-problems terms files |
 | `works/news.js` | what a keeper says, and what follows: a line for the person, Fame, a sign in their world | laws plaque terms hand |
 | `works/time.js` | the four sizes of a task, from ten minutes to a weekend, and the list of one size for the AI of a player | terms |
+| `works/long.js` | work that takes hours: the order for the AI, the time the person gave, the marks (`marks.jsonl`), where it stands for whoever goes on | shelf laws problems/clean time terms |
 | `works/page.js` | the list as data for the page and for the robot of GitHub | jobs terms time |
 | `works/chat.js` | the list as a text for the AI of a player | tell jobs gate terms time |
 | `plaque.js` | the sign in the world of whoever did a work, an ordinary move | board |
@@ -274,6 +275,7 @@ Modules of the browser, sent as they are, without a build. A file says with `imp
 | `client/cards.js` | `cards` | facts in, card out; pure |
 | `client/problems.js` | `cards`, `page` and others | problems of people: list, card, steps |
 | `client/jobs-time.js` | `asked`, `clock`, `likes`, `line`, `sizes`, `timed` | the tasks by the time that somebody's AI has left, `/world/?jobs=hour`; what a task costs |
+| `client/jobs-long.js` | `road` | on the card of a big task: the way to let an AI work alone, and where the last one stopped |
 | `client/jobs.js` | `cards`, `page` and others | the list of tasks: cards, one task, taking it |
 | `client/quiet.js` | `QUIET` | puts words, cards, news and the bar on the screen: `client/app.js` gives it the world and gets what others may ask |
 | `client/quiet-state.js` | `quiet`, `app`, small tools | which card is open, what `client/app.js` lends it; it knows none of the files below |
@@ -285,6 +287,7 @@ Modules of the browser, sent as they are, without a build. A file says with `imp
 | `client/entry.js` | `MMEntry` | coming in: the start of a page, the wait for its chat |
 | `client/entry-state.js` | `entry`, `h`, small tools | how far this page has come, what `client/app.js` lends it; it knows none of the files below |
 | `client/entry-window.js`, `client/entry-bar.js` | `show`, `note`, `once`; `hud`, `alarm` | the window and the pieces it is built of; the line over the buttons |
+| `client/entry-long.js` | `long`, `order` | the window for long work: how many hours, which AI, one order to copy |
 | `client/entry-chat.js`, `client/entry-back.js`, `client/entry-keep.js` | `chat`, `open`; `have`, `inside`, `gone`; `keep` | the line for a chat; the ways back and the farewell; the passkey and the code on paper |
 | `client/entry-names.js`, `client/entry-who.js`, `client/entry-out.js` | `title`, `deed`; `who`; `stranger`, `sure` | what everybody is called; who is connected; throwing somebody out |
 | `client/entry-plan.js`, `client/entry-story.js` | `will`, `fates`; `story`, `turn` | what a way back does, by names; what changed, and back to a moment |
@@ -463,7 +466,7 @@ These are the places where a change in one file breaks another without a word:
 | `test/access.js` `test/entry.js` `test/story.js` `test/after.js` | who comes in, the way back, what stays after a stranger |
 | `test/problems.js` `test/stake.js` | problems of people, coins on them |
 | `test/prizes.js` `test/fields.js` `test/finds.js` `test/lead.js` | land for work, answers as things, the way to a problem |
-| `test/jobs.js` `test/time.js` `test/standing.js` `test/workshop.js` `test/issues.js` | the one list of tasks, those for the time somebody has, its boards in the world, the robot that writes the issues |
+| `test/jobs.js` `test/time.js` `test/long.js` `test/standing.js` `test/workshop.js` `test/issues.js` | the one list of tasks, those for the time somebody has, the work that takes hours, its boards in the world, the robot that writes the issues |
 | `test/found.js` `test/found-file.js` `test/found-jobs.js` `test/found-prize.js` | the way of a problem that a player found, its file, what it brings |
 | `test/check-found.js` `test/keep-found.js` | the check of such a file on GitHub, the sheets of a keeper |
 | `test/shape.js` | a JSON of a stranger with every trick inside |

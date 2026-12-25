@@ -100,4 +100,4 @@ function open(o) {
   return ask();
 }
 
-export { chat, open, told };
+export { chat, fresh, open, told };

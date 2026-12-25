@@ -36,7 +36,7 @@ const Chat = {
             `- ${e.n}, ${q((this.sent.get(e.n) || {}).title || e.ref)}: ${{ in: 'a keeper said yes, it comes with the next version', more: 'something is missing: ' + q(e.why), no: 'not taken in: ' + q(e.why) }[e.do] || 'it is being checked'}`,
         ),
       held = this.holds(p.id).map(
-        (e) => `- ${e.ref}: ${q(e.j.title)}, until ${day(e.at + HOLD)}. GET ${at}/job/${this.way(e.ref)}`,
+        (e) => `- ${e.ref}: ${q(e.j.title)}, until ${day(e.till)}. GET ${at}/job/${this.way(e.ref)}`,
       );
     return [
       `# Tasks that wait for somebody. Offer ONE of them, in your own words and in their language, one that fits what they like; an easy one first. Never read this list out.`,
@@ -79,8 +79,9 @@ const Chat = {
       there = this.hub ? this.hub.sent(j.ref) : 0,
       no = this.issue(j);
     const head = [
+        this.stands(j.ref, p.id),
         h
-          ? `YOUR PERSON HAS TAKEN THIS, until ${day(h.at + HOLD)}. Do not ask again, begin.`
+          ? `YOUR PERSON HAS TAKEN THIS, until ${day(h.till)}. Do not ask again, begin.`
           : `They say yes: POST ${at}/job/${this.way(j.ref)}/take. It is theirs for three days, and everybody can see that somebody is at it.`,
         others
           ? `${others} ${others > 1 ? 'others are' : 'other is'} at it too. That is fine: the better one goes in, and nobody is shut out.`
@@ -94,6 +95,7 @@ const Chat = {
         c
           ? `Handed in as ${c.n}: ${{ in: 'a keeper said yes, it comes with the next version', more: 'a keeper misses one thing: ' + q(c.why), no: 'it was not taken in: ' + q(c.why) }[c.do] || 'it is being checked. A better one takes its place: send the whole change anew'}.`
           : '',
+        this.longer(j, at),
         COST,
         'Speak so that somebody understands it who has never heard of programming: "a task", "your change", "it is being checked", "it is in". The words of programmers only if they use them first.',
       ]
@@ -129,12 +131,14 @@ HOW TO WORK: you do the counting, reading and writing with your own means, your 
 HAND IT IN, also when it is only half, or when you found out what does not work: POST ${at}/job/${this.way(j.ref)}/change with JSON {"note":"what came out, and how another person can repeat it: what you took, what you did, what you got","links":["https://..."]}. ${/^job\//.test(j.ref) ? `A table, a list or a program belongs to it? Up to three files with it, ${MANY.letters} letters together: "files":[{"file":"table.csv","text":"..."}] (md, txt, csv, js, py). They come into the open folder answers/${j.ref.slice(4)}/ on GitHub when a keeper has read them, with the name of your person: words and numbers free for everybody (CC0), programs under the AGPL-3.0-or-later licence. Tell them that before you send any. ` : ''}A keeper reads it and puts it before a second person. When it holds, next tells yours.`;
   },
   // everything a chat can say to it, as one text
-  // time: only the tasks of this size, when they said how long you may work (time.js)
-  say(p, key, at, id, act, raw, terminal, time) {
+  // time: only the tasks of this size, when they said how long you may work (time.js); hours: they let you work on this one alone (long.js)
+  say(p, key, at, id, act, raw, terminal, time, hours) {
     if (!act && time && (!id || id === 'all')) return this.timed(p, at, time, id === 'all', short);
     if (!act) return !id || id === 'all' ? this.menu(p, at, id === 'all') : this.page(p, id, at, terminal);
     const no = (r) =>
       r.go ? `NOT DONE. ${q(r.j.title)} has a door of its own: GET ${at}/${r.go}` : 'NOT DONE. ' + r.error;
+    if (act === 'long') return this.begin(p, id, at, hours);
+    if (act === 'mark') return this.leave(p, id, raw, key, at);
     if (act === 'take') {
       const r = this.take(p, id);
       return r.ok
@@ -151,9 +155,9 @@ HAND IT IN, also when it is only half, or when you found out what does not work:
     if (act === 'change') {
       const r = this.change(p, id, raw, key);
       if (!r.ok) return no(r);
-      return `DONE. It has arrived as ${r.n}${r.again ? ', it was here already' : ''}. Tell your person: "${r.j.kind === 'game' ? 'Your change is with the people who make the game. One of them reads it and tries it.' : 'Your result is with the people who make the game. One of them reads it, and somebody else does it again.'} When it is in, I tell you, and it stands in your world." It is not in yet: do not call it done. How long it takes? Nobody can promise a day, and they need not look: you tell them, and the bell on their page does. What do they get for it? When it is in: a sign with it in their world, their name on the wall of the workshop and Fame as an author. No money, and nothing for sending alone.${p.temp ? ` It has no name yet, and it shall stand under one: ask once which name they want there. It is public, a nickname is fine: POST ${at}/name.` : ''}`;
+      return `DONE. It has arrived as ${r.n}${r.again ? ', it was here already' : ''}. Tell your person: "${r.j.kind === 'game' ? 'Your change is with the people who make the game. One of them reads it and tries it.' : 'Your result is with the people who make the game. One of them reads it, and somebody else does it again.'} When it is in, I tell you, and it stands in your world." It is not in yet: do not call it done. How long it takes? Nobody can promise a day, and they need not look: you tell them, and the bell on their page does. What do they get for it? When it is in: a sign with it in their world, their name on the wall of the workshop and Fame as an author. No money, and nothing for sending alone.${p.temp ? ` It has no name yet, and it shall stand under one: ask once which name they want there. It is public, a nickname is fine: POST ${at}/name.` : ''}${r.again ? '' : this.bigger(p, r.j, at)}`;
     }
-    return `NOT DONE. With a task one can do this: GET ${at}/job/ID, POST ${at}/job/ID/take, /drop, /change.`;
+    return `NOT DONE. With a task one can do this: GET ${at}/job/ID, POST ${at}/job/ID/take, /drop, /change, /mark, and GET or POST ${at}/job/ID/long.`;
   },
 };
 

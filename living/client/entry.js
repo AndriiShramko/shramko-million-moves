@@ -5,6 +5,7 @@
 import { failed, farewell, gone, guest, have } from './entry-back.js';
 import { hud, readyBar } from './entry-bar.js';
 import { chat, open, told } from './entry-chat.js';
+import { long } from './entry-long.js';
 import { be, dead, entry, go, h, hi, lend, me, store, when } from './entry-state.js';
 import { changed, story } from './entry-story.js';
 import { box, close, readyWindow } from './entry-window.js';
@@ -91,5 +92,5 @@ export function MMEntry(pages) {
   readyBar();
   readyWindow();
   setInterval(wait, 2500);
-  return { enter, open, came, close, lost: gone, tick: hud, story, changed, when };
+  return { enter, open, came, long, close, lost: gone, tick: hud, story, changed, when };
 }

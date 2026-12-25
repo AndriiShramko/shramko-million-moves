@@ -77,6 +77,9 @@ const Time = {
       game.length ? `THE GAME ITSELF, only when they want to help here:\n${game.join('\n')}` : '',
       world.length || game.length ? '' : 'Nothing of this size waits now. Take a neighbour of it.',
       `Read its page before you offer it: GET ${at}/job/ID (the word before the colon). It says what to do, whether it wants the eyes or an account of your person, and how it becomes theirs when they say yes: most by POST ${at}/job/ID/take, for three days. The time you name is the one of that task. ${COST}`,
+      ['evening', 'weekend'].includes(time)
+        ? `They let you work on one of these alone, for hours or days: GET ${at}/job/ID/long is the order for it.`
+        : '',
       `Another size: ${TIMES.filter((t) => t !== time)
         .map((t) => `GET ${at}/job?time=${t} (${n[t]})`)
         .join(

@@ -53,7 +53,7 @@ function job(p, key, id, act, by) {
     mark(p);
   }
   if (t)
-    return `${t}\n\n${id && !['number', 'claim'].includes(TASKS[id].judge) ? 'Their own world gets nothing from this one: say so if they ask, and what it is good for outside the game.' : `WHAT THEIR OWN WORLD GETS, say it in half a sentence when you offer one that the game checks itself: "${ground.gain(p)}"`}`;
+    return `${id ? works.before(p, id, at) : ''}${t}\n\n${id && !['number', 'claim'].includes(TASKS[id].judge) ? 'Their own world gets nothing from this one: say so if they ask, and what it is good for outside the game.' : `WHAT THEIR OWN WORLD GETS, say it in half a sentence when you offer one that the game checks itself: "${ground.gain(p)}"`}`;
   return 'There is no such task. GET task lists them all.';
 }
 // a problem judged outside the game: the person says what they did on the site of that project. The game can not check it, so it only notes it
@@ -239,11 +239,11 @@ function problem(p, key, id, act, n, b, by, ip) {
   return t;
 }
 // a task of the one list (works.js), for the chat. raw: the change it hands in; time: how long the person lets it work
-function listed(p, key, id, act, raw, terminal, time) {
+function listed(p, key, id, act, raw, terminal, time, hours) {
   W.touch(p);
   way.touch(p);
   picks.works(p);
-  const t = works.say(p, key, `${PUBLIC}/w/${key}`, id, act, raw, terminal, time);
+  const t = works.say(p, key, `${PUBLIC}/w/${key}`, id, act, raw, terminal, time, hours);
   if (!t.startsWith('NOT')) fame.first(p, 'trouble');
   mark(p);
   return t;
