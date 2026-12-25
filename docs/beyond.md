@@ -71,3 +71,20 @@ things: { taxi: { name: 'Taxi', at: [0, 5], model: { name: 'car', size: 4.5, tur
 One page, `GET /w/<key>/can` (tool `can`): what can be built, which way for which wish, the real limits with their reason, what each way costs its owner. `rules.md` names it in one line, and every refusal that comes from a limit names the way that is wider. `starters/` in the repository holds worlds that work and can be copied: `starters/web` (three.js, one folder, for a free static address) and `starters/stream` (what stands between an Unreal stream and the game: pass and seats).
 
 Said honestly there: a photo-like square or a race track is within reach of one person with an AI; a game like the big studios make is years of many people. Files taken out of a game that is sold may not be used.
+
+## Way 4: `splat`, a real place inside our own engine
+
+Decided by the owner of the game on 25.12.2026, together with "no video streams". A scan of a real place (Gaussian splats) becomes the ground and the walls of an inner world, and everything of the game works in it: things, drones, shots, villagers.
+
+What the AI tells its person: make a free account on SuperSplat (superspl.at), upload the splat there, publish it, copy the link of the scene, give it to me. The same way as in the simulator ShramkoGSFPV.
+
+```js
+splat: { url: 'https://superspl.at/scene/70b50d42', name: 'Old town', at: [0, 0], up: 0, turn: 0, size: 1 }
+```
+
+- Our server reads only the id of the scene (6 to 32 hex signs) out of the link and keeps it. It never opens it. Every other address is refused with the four steps above.
+- The page of the visitor fetches the scene from the public store of SuperSplat (one fixed host in `connect-src` of /world) and draws it in the same picture as our things, so that a thing behind a wall is behind it.
+- The walls of the scene (its voxels) are where a drone hits and a person stands.
+- Our server knows no walls. The page of the owner measures the ground once and sends it as a small grid of heights, so things stand on the street and the AI can read where the street is.
+- Weak graphics cards first: a budget of splats for each step of quality, levels of detail, near first.
+- Only scenes that a person may show: own ones, or ones whose author allows it. The author and the licence stand under the scene.
