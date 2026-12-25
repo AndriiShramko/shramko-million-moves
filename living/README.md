@@ -56,7 +56,7 @@ The world itself is open code too. Ideas that a move cannot do (a new law, anoth
 - **Travellers.** A thing that left an awake world keeps the place where it stands awake, and so does whoever carries a treasure, for ten minutes at most: nobody is robbed in sleep. It ends there, a place that is awake only through a thing wakes nothing more. When its own world falls asleep, the traveller sleeps too.
 - **Fair turns.** The time for thinking is shared between the players whose things are awake. A heavy world gets slower itself and does not slow down the others.
 - **The page** gets only the places around the spot it looks at, and loads the next ones on the way.
-- **The save file** is `world.jsonl` in the data folder: every player and every move is a line, only what changed is written again, at the end of the file. A save that was cut off is thrown away at the next start and the one before it counts. A `world.json` of the time before is read once and never changed.
+- **The save file** is `world.jsonl` in the data folder: every player and every move is a line, only what changed is written again, at the end of the file. A save that was cut off is thrown away at the next start and the one before it counts.
 
 `node test/load.js` in `server/` builds 5000 worlds and measures the step, the memory, the first load of the page and the save.
 

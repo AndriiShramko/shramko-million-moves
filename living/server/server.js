@@ -81,7 +81,6 @@ let W = null,
 
 // ---------- memory on disk: every few seconds what has changed goes to the end of one file (store.js) ----------
 const FILE = path.join(DATA, 'world.jsonl'),
-  V1 = path.join(DATA, 'world.json'),
   LOG = path.join(DATA, 'moves.jsonl'),
   LATELY = 400;
 const mark = (p) => {
@@ -699,12 +698,8 @@ function load() {
     words = new Words(path.join(CLIENT, 'lang'), db.get('words') || undefined, VOICE);
     if (words.dirty) keepWords();
     for (const k of db.keys('l:')) {
-      const e = db.get(k),
-        r = e && World.fold(W.log, e);
-      if (r) {
-        /* a line of a finder from before they were one (world.js, fold) */ db.del(k);
-        W.reline(r);
-      } else if (e) {
+      const e = db.get(k);
+      if (e) {
         lineOf.set(e, db.at.get(k).n);
         W.log.push(e);
       }
@@ -733,42 +728,6 @@ function load() {
         memoOf.set(id, JSON.stringify(o));
       } else db.del(k);
     }
-  } else if (fs.existsSync(V1)) {
-    // the world as it was kept before: read once, written anew into the new file, and left as it is for a way back
-    let s = null;
-    try {
-      s = JSON.parse(fs.readFileSync(V1, 'utf8'));
-    } catch (e) {
-      fs.copyFileSync(V1, V1 + '.broken-' + Date.now());
-    }
-    if (s) {
-      W.t = s.t || 0;
-      W.nid = s.nid || 1;
-      W.log = s.log || [];
-      W.seq = W.log.reduce((n, e) => Math.max(n, e.n || 0), 0);
-      tasks = new Tasks(s.tasks);
-      keepTasks();
-      words = new Words(path.join(CLIENT, 'lang'), s.words, VOICE);
-      if (s.words) keepWords();
-      for (const [k, v] of s.invites || []) {
-        A.openInvite(k, v);
-        db.put('i:' + k, v.at, () => (A.invites.has(k) ? JSON.stringify(A.invites.get(k)) : null));
-      }
-      const ks = new Map();
-      for (const [k, id] of s.keys) ks.set(id, [...(ks.get(id) || []), k]);
-      for (const q of s.players) {
-        back(q, ks.get(q.id) || []);
-        mark(q);
-      }
-      for (const m of [...s.moves, ...(s.broken || [])]) {
-        const r = again(m);
-        if (r && r.error) {
-          const o = Object.assign({ ord: ++W.ord }, m);
-          db.put('m:' + m.id, o.ord, () => JSON.stringify(o));
-        }
-      }
-      console.log('the world of', s.players.length, 'players was read from world.json');
-    }
   }
   W.hold = 0;
   for (const [p, q] of inside) {
@@ -780,9 +739,6 @@ function load() {
     }
   }
   W.vet();
-  // a name from before that sounds like the game stays, and says that it is one of a player
-  for (const p of [...W.players.values()])
-    if (!p.npc && !p.guest && official(p.name) && !p.name.endsWith(A_PLAYER) && !owner(p)) nick(p, p.name + A_PLAYER);
   for (const f of fs.existsSync(SEED)
     ? fs
         .readdirSync(SEED)

@@ -778,13 +778,10 @@ async function server(test, req, o) {
     assert.equal(s, 429, 'no end to it');
     {
       await new Promise((ok) => setTimeout(ok, 2500));
-      const f = ['world.jsonl', 'world.json'].map((n) => path.join(o.dir, n)).filter((n) => fs.existsSync(n));
-      assert(f.length, 'the world was not written');
-      for (const n of f)
-        assert(
-          !/"shy|"aboard"|"[acpy]:-?\d+:-?\d+/.test(fs.readFileSync(n, 'utf8')),
-          'an animal stands in the file of the world',
-        );
+      assert(
+        !/"shy|"aboard"|"[acpy]:-?\d+:-?\d+/.test(fs.readFileSync(path.join(o.dir, 'world.jsonl'), 'utf8')),
+        'an animal stands in the file of the world',
+      );
     }
   });
 }

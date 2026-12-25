@@ -3659,7 +3659,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     for (const u of [
       '/world/../server/server.js',
       '/world/..%2fserver%2fserver.js',
-      '/world/%2e%2e/server/data/world.json',
+      '/world/%2e%2e/server/data/world.jsonl',
       '/world/....//server.js',
     ])
       assert((await req(u)).s >= 301 && !(await req(u)).t.includes('require('), u);
