@@ -6,7 +6,8 @@ const MANY = 2000; // things in all
 
 // one sentence when it is something else, or ''
 function odd(o) {
-  let level = [o], n = 0;
+  let level = [o],
+    n = 0;
   for (let d = 0; level.length; d++) {
     const next = [];
     for (const v of level) {
@@ -25,7 +26,11 @@ function odd(o) {
 function tame(v, d = 0) {
   if (!v || typeof v !== 'object' || d > DEEP) return v;
   if (Array.isArray(v)) return v.map((x) => tame(x, d + 1));
-  return Object.fromEntries(Object.entries(v).filter(([k]) => !own(k)).map(([k, x]) => [k, tame(x, d + 1)]));
+  return Object.fromEntries(
+    Object.entries(v)
+      .filter(([k]) => !own(k))
+      .map(([k, x]) => [k, tame(x, d + 1)]),
+  );
 }
 const own = (k) => k in {} || k === 'toJSON';
 const SAY = 'Only plain words can stand here: each field is a sentence, a number, or a list of them.';

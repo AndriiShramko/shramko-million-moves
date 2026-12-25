@@ -14,7 +14,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function pure(test) {
   await test('house: only an open page tells where somebody lives, and the mark of an older server, where a chat had it too, says nothing', () => {
-    const p = { id: 'p1' }, f = new Fame({ players: new Map([['p1', p]]) }, { now: () => 1.9e12 });
+    const p = { id: 'p1' },
+      f = new Fame({ players: new Map([['p1', p]]) }, { now: () => 1.9e12 });
     assert(!housed(p));
     assert(!housed(null));
     assert(!housed({ id: 'p2', clicked: 1 }), 'a chat can send somebody walking too');
@@ -28,7 +29,8 @@ async function pure(test) {
 
 async function server(test) {
   const { Browser } = require('./entry.js');
-  const port = 27000 + Math.floor(Math.random() * 900), base = `http://127.0.0.1:${port}`;
+  const port = 27000 + Math.floor(Math.random() * 900),
+    base = `http://127.0.0.1:${port}`;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-house-'));
   const env = Object.assign({}, process.env, { PORT: String(port), DATA_DIR: dir, PUBLIC_URL: base });
   const srv = spawn(process.execPath, [path.join(HERE, 'server.js')], { env, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -36,7 +38,11 @@ async function server(test) {
   for (const s of [srv.stdout, srv.stderr]) s.on('data', (d) => (log += d));
   const up = async () => {
     for (let i = 0; i < 150; i++) {
-      try { if ((await fetch(base + '/api/world/health')).ok) return; } catch (e) { /* not yet */ }
+      try {
+        if ((await fetch(base + '/api/world/health')).ok) return;
+      } catch (e) {
+        /* not yet */
+      }
       await sleep(100);
     }
     throw new Error('the server did not start\n' + log.slice(-800));
@@ -51,28 +57,50 @@ async function server(test) {
       c.from = from;
       return c.ask(u, d === undefined ? d : JSON.stringify(d));
     };
-    const W = (u, d) => ai(`/w/${key}/${u}`, d), s = await W('start', { name });
+    const W = (u, d) => ai(`/w/${key}/${u}`, d),
+      s = await W('start', { name });
     assert.equal(s.s, 200, s.t);
-    return { name, W, page: () => b.ask('/api/world/me'), order: (o) => ai('/api/world/order', Object.assign({ key }, o)) };
+    return {
+      name,
+      W,
+      page: () => b.ask('/api/world/me'),
+      order: (o) => ai('/api/world/order', Object.assign({ key }, o)),
+    };
   };
   // what is kept of a player: the last line of the world that has them
   const kept = async (name) => {
     const t = Date.now();
     while ((await (await fetch(base + '/api/world/health')).json()).save.at <= t) await sleep(200);
-    const all = fs.readFileSync(path.join(dir, 'world.jsonl'), 'utf8').split('\n').filter((l) => l.includes(`"${name}"`));
+    const all = fs
+      .readFileSync(path.join(dir, 'world.jsonl'), 'utf8')
+      .split('\n')
+      .filter((l) => l.includes(`"${name}"`));
     const find = (o) => {
       if (!o || typeof o !== 'object') return null;
       if (o.name === name && /^p\d+$/.test(o.id || '')) return o;
-      for (const v of Object.values(o)) { const r = find(v); if (r) return r; }
+      for (const v of Object.values(o)) {
+        const r = find(v);
+        if (r) return r;
+      }
       return null;
     };
-    return all.map((l) => { try { return find(JSON.parse(l)); } catch (e) { return null; } }).filter(Boolean).pop();
+    return all
+      .map((l) => {
+        try {
+          return find(JSON.parse(l));
+        } catch (e) {
+          return null;
+        }
+      })
+      .filter(Boolean)
+      .pop();
   };
   const linked = (a, b) => [a, b].some((p) => (p.home || []).length || (p.crowd || []).length);
   try {
     await up();
     await test('house, over HTTP: the AIs of two strangers ask from one address and make them no house, their pages do', async () => {
-      const a = await born('Vera H', '127.0.7.1'), b = await born('Emil H', '127.0.7.1');
+      const a = await born('Vera H', '127.0.7.1'),
+        b = await born('Emil H', '127.0.7.1');
       for (const x of [a, b]) {
         assert.equal((await x.W('next')).s, 200);
         const r = await x.order({ orders: [{ go: [3, 3] }] });
@@ -88,23 +116,53 @@ async function server(test) {
       assert(housed(C) && housed(D));
     });
     await test('house, over HTTP: the keeper reads of everybody whose AI alone was here that their house is not known', async () => {
-      const [V, C, D] = [await born('Vera K', '127.0.7.2'), await born('Cora K', '127.0.7.3'), await born('Dan K', '127.0.7.4')];
-      const done = async (x, u, o) => { const r = await x.W(u, o); assert(/DONE/.test(r.t), r.t); return r.t; };
-      const id = /\b(r\d+)\b/.exec(await done(V, 'problem', {
-        title: 'Frogs die on the road by our school', wrong: 'Every spring the frogs cross the road at night and many of them are run over.',
-        who: 'the children of a school', known: 'Nobody has counted them.', own: 'We carry them over in buckets.', solved: 'there is a plan that the town accepts',
-        by: 'asker', steps: [{ what: 'Look which roads other towns close at night in spring', min: 10 }],
-      }))[1];
+      const [V, C, D] = [
+        await born('Vera K', '127.0.7.2'),
+        await born('Cora K', '127.0.7.3'),
+        await born('Dan K', '127.0.7.4'),
+      ];
+      const done = async (x, u, o) => {
+        const r = await x.W(u, o);
+        assert(/DONE/.test(r.t), r.t);
+        return r.t;
+      };
+      const id = /\b(r\d+)\b/.exec(
+        await done(V, 'problem', {
+          title: 'Frogs die on the road by our school',
+          wrong: 'Every spring the frogs cross the road at night and many of them are run over.',
+          who: 'the children of a school',
+          known: 'Nobody has counted them.',
+          own: 'We carry them over in buckets.',
+          solved: 'there is a plan that the town accepts',
+          by: 'asker',
+          steps: [{ what: 'Look which roads other towns close at night in spring', min: 10 }],
+        }),
+      )[1];
       fs.writeFileSync(path.join(dir, 'problems.json'), JSON.stringify({ [id]: { do: 'class', class: 'middle' } }));
-      const n = /result (\d+)/.exec(await done(C, `problem/${id}/result`, { text: 'A list of twelve towns that close such roads in the nights of spring, and how they decide.' }))[1];
-      await done(D, `problem/${id}/check/${n}`, { same: true, how: 'I looked at three of them, and they are the same as in the list.' });
+      const n = /result (\d+)/.exec(
+        await done(C, `problem/${id}/result`, {
+          text: 'A list of twelve towns that close such roads in the nights of spring, and how they decide.',
+        }),
+      )[1];
+      await done(D, `problem/${id}/check/${n}`, {
+        same: true,
+        how: 'I looked at three of them, and they are the same as in the list.',
+      });
       await done(V, `problem/${id}/solved/${n}`, { text: 'The town has said yes to this plan.' });
       const told = async (name) => {
         const sheet = require('../inbox.js').report(dir, { known: [] });
         const line = sheet.split('\n').find((l) => l.includes(`"${name}"`) && /helped|brought by/.test(l));
         return line ? /the house is not known/.test(line) : undefined;
       };
-      const wait = async (name, want) => { let r; for (let i = 0; i < 60; i++) { r = await told(name); if (r === want) return; await sleep(200); } assert.equal(r, want, name); };
+      const wait = async (name, want) => {
+        let r;
+        for (let i = 0; i < 60; i++) {
+          r = await told(name);
+          if (r === want) return;
+          await sleep(200);
+        }
+        assert.equal(r, want, name);
+      };
       for (const x of [V, C]) await wait(x.name, true);
       assert.equal((await C.page()).s, 200);
       await wait(C.name, false);
@@ -113,19 +171,30 @@ async function server(test) {
   } finally {
     srv.kill();
     await sleep(200);
-    try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) { /* a temporary folder may stay */ }
+    try {
+      fs.rmSync(dir, { recursive: true, force: true });
+    } catch (e) {
+      /* a temporary folder may stay */
+    }
   }
   return log;
 }
 module.exports = { pure, server };
 
-if (require.main === module) (async () => {
-  let bad = 0;
-  const test = async (n, f) => {
-    try { await f(); console.log('ok  ', n); } catch (e) { bad++; console.log('FAIL', n, '\n', e.stack.split('\n').slice(0, 6).join('\n')); }
-  };
-  await pure(test);
-  await server(test);
-  console.log(bad ? `${bad} FAILED` : 'all checks passed');
-  process.exit(bad ? 1 : 0);
-})();
+if (require.main === module)
+  (async () => {
+    let bad = 0;
+    const test = async (n, f) => {
+      try {
+        await f();
+        console.log('ok  ', n);
+      } catch (e) {
+        bad++;
+        console.log('FAIL', n, '\n', e.stack.split('\n').slice(0, 6).join('\n'));
+      }
+    };
+    await pure(test);
+    await server(test);
+    console.log(bad ? `${bad} FAILED` : 'all checks passed');
+    process.exit(bad ? 1 : 0);
+  })();

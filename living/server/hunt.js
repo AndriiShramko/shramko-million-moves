@@ -4,12 +4,30 @@
 'use strict';
 const { GAIN } = require('./found-words.js');
 const WHERE = [
-  ['numbers, puzzles, code', 'questions without an answer on MathOverflow, Mathematics, Puzzling or Code Golf of Stack Exchange; sequences whose next member nobody has calculated; tables of records with empty places'],
-  ['nature, the sky, the weather', 'unidentified plants, insects, stones, clouds on Wikimedia Commons; open lists of comets, tides, earthquakes, birds that nobody has counted for one question'],
-  ['history, old things, languages', 'handwriting, seals, maps, tools and photos of buildings that no archive could place; two old books that contradict each other; a word whose first use nobody has found'],
-  ['music, films, art', 'melodies, posters and paintings without a known author or year; questions without an answer on Music, Movies or Literature of Stack Exchange'],
-  ['their town, travelling, sport', 'what their town could count from its open data and has not: shade, benches, crossings, stops; photos of places that nobody could name'],
-  ['helping others', 'a small free tool of a library, a school or a club that has lacked one simple piece for years: old open issues in public repositories'],
+  [
+    'numbers, puzzles, code',
+    'questions without an answer on MathOverflow, Mathematics, Puzzling or Code Golf of Stack Exchange; sequences whose next member nobody has calculated; tables of records with empty places',
+  ],
+  [
+    'nature, the sky, the weather',
+    'unidentified plants, insects, stones, clouds on Wikimedia Commons; open lists of comets, tides, earthquakes, birds that nobody has counted for one question',
+  ],
+  [
+    'history, old things, languages',
+    'handwriting, seals, maps, tools and photos of buildings that no archive could place; two old books that contradict each other; a word whose first use nobody has found',
+  ],
+  [
+    'music, films, art',
+    'melodies, posters and paintings without a known author or year; questions without an answer on Music, Movies or Literature of Stack Exchange',
+  ],
+  [
+    'their town, travelling, sport',
+    'what their town could count from its open data and has not: shade, benches, crossings, stops; photos of places that nobody could name',
+  ],
+  [
+    'helping others',
+    'a small free tool of a library, a school or a club that has lacked one simple piece for years: old open issues in public repositories',
+  ],
 ];
 const EVERYWHERE = [
   '"open problems", "future work" and "we could not determine" at the end of papers. An old one is as good as a new one.',

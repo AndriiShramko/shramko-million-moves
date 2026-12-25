@@ -8,7 +8,11 @@ const NAMES = ['__proto__', 'constructor', 'toString', 'valueOf', 'hasOwnPropert
 module.exports.pure = async (test) => {
   await test('shape: a field with a name that every object has is left out, and the rest is read as always', () => {
     for (const k of NAMES) {
-      const o = tame(JSON.parse(`{"${k}":{"a":1},"title":"A dead lamp","words":{"${k}":"x","de":{"${k}":1,"title":"Lampe"}},"links":[{"${k}":1,"url":"u"}]}`));
+      const o = tame(
+        JSON.parse(
+          `{"${k}":{"a":1},"title":"A dead lamp","words":{"${k}":"x","de":{"${k}":1,"title":"Lampe"}},"links":[{"${k}":1,"url":"u"}]}`,
+        ),
+      );
       assert.deepEqual(o, { title: 'A dead lamp', words: { de: { title: 'Lampe' } }, links: [{ url: 'u' }] }, k);
       assert.equal(odd(o), '', k);
       assert.equal(String(o.links), '[object Object]', k);

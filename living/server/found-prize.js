@@ -33,12 +33,15 @@ class FoundPrize {
     if (!w[key]) w[key] = Object.assign({ n: 0, got: 0, at: this.now() }, o);
     return w[key];
   }
-  finder(s) { return s.finder ? this.W().players.get(s.finder) : null; }
+  finder(s) {
+    return s.finder ? this.W().players.get(s.finder) : null;
+  }
 
   // ---------- coins for the finder ----------
   // how many are theirs by now; gives what is new
   coins(r, p, due) {
-    const e = this.row(p, 'find/' + r.id, { coins: 0 }), more = Math.max(0, due - e.coins);
+    const e = this.row(p, 'find/' + r.id, { coins: 0 }),
+      more = Math.max(0, due - e.coins);
     if (!more) return 0;
     e.coins = due;
     p.coins += more;
@@ -46,9 +49,14 @@ class FoundPrize {
     return more;
   }
   // ---------- trust ----------
-  purse(p) { return this.row(p, 'eyes', { day: '', of: 0, all: 0, early: 0, sure: 0 }); }
+  purse(p) {
+    return this.row(p, 'eyes', { day: '', of: 0, all: 0, early: 0, sure: 0 });
+  }
   // is there room for one more payment before a keeper has read the find?
-  trusted(p) { const w = this.purse(p); return w.early < F.trust + w.sure; }
+  trusted(p) {
+    const w = this.purse(p);
+    return w.early < F.trust + w.sure;
+  }
   // both who looked say yes: the first coins, as far as there is trust
   early(r, p) {
     const w = this.Z.won(p)['find/' + r.id];
@@ -59,7 +67,8 @@ class FoundPrize {
 
   // it was taken into the main line just now (found-way.js, sweep)
   came(r, s) {
-    const p = this.finder(s), eye = s.ayes[0];
+    const p = this.finder(s),
+      eye = s.ayes[0];
     for (const x of [p, ...s.ayes.map((e) => this.P().who(e.p, e.at))]) if (x) this.purse(x).sure++;
     if (!p) return 0;
     if (this.fame) {
@@ -72,9 +81,12 @@ class FoundPrize {
   // ---------- looks ----------
   // the looks that turned out to be right, as far as one can say it today
   right(r, s) {
-    const out = [], card = s.card, looks = card ? [...s.looks.values()] : [];
+    const out = [],
+      card = s.card,
+      looks = card ? [...s.looks.values()] : [];
     const till = r.main || r.live ? r.yes || r.main || 0 : 0;
-    const yes = new Set((s.ayes || []).map((e) => e.p)), told = new Set((s.told || []).map((e) => e.p));
+    const yes = new Set((s.ayes || []).map((e) => e.p)),
+      told = new Set((s.told || []).map((e) => e.p));
     for (const e of looks) {
       if (e.ok && yes.has(e.p) && e.at <= till) out.push(e);
       if (e.link && told.has(e.p) && s.state === 'known') out.push(e);
@@ -86,7 +98,8 @@ class FoundPrize {
     return out.filter((e) => !e.off && !had.has(e.p) && had.add(e.p));
   }
   pay(r, e) {
-    const p = this.P().who(e.p, e.at), day = new Date(this.now()).toISOString().slice(0, 10);
+    const p = this.P().who(e.p, e.at),
+      day = new Date(this.now()).toISOString().slice(0, 10);
     if (!p) return true;
     const w = this.purse(p);
     if (w.day !== day) Object.assign(w, { day, of: 0 });
@@ -106,7 +119,8 @@ class FoundPrize {
   // ---------- alive ----------
   // a result to a step of the card, from somebody who does not live with the finder, and a third house got the same
   lives(s) {
-    const P = this.P(), far = (id) => this.placed(id) && !P.near(id, s.by);
+    const P = this.P(),
+      far = (id) => this.placed(id) && !P.near(id, s.by);
     return s.results.some((x) => {
       const step = s.steps.find((t) => t.n === x.s);
       if (x.mark !== 'checked' || !['whole', 'half'].includes(x.kind)) return false;
@@ -130,12 +144,17 @@ class FoundPrize {
 
   // ---------- solved ----------
   solved(r, s) {
-    const p = this.finder(s), P = this.P(), K = P.keep[r.id] || {};
+    const p = this.finder(s),
+      P = this.P(),
+      K = P.keep[r.id] || {};
     if (!p || !r.main || this.Z.word(r, s) !== 'pay') return;
     const out = (Array.isArray(K.not) ? K.not : []).map(String);
-    const team = this.Z.due(s, out).map(([id]) => id), others = team.some((id) => !P.near(id, s.by));
+    const team = this.Z.due(s, out).map(([id]) => id),
+      others = team.some((id) => !P.near(id, s.by));
     if (!others || out.includes(p.id)) return;
-    const w = this.row(p, 'find/' + r.id, { coins: 0 }), small = K.class === 'small', due = !small && (K.class === 'big' || K.new) ? F.big : F.field;
+    const w = this.row(p, 'find/' + r.id, { coins: 0 }),
+      small = K.class === 'small',
+      due = !small && (K.class === 'big' || K.new) ? F.big : F.field;
     if (w.small && !small) delete w.small; // bigger than the keeper thought: it takes no room from the easy ones any more
     if (due <= w.n) return;
     w.n = due;
@@ -146,14 +165,22 @@ class FoundPrize {
   told(r, p, what, why) {
     const l = this.Z.give(p);
     this.mark(p);
-    this.P().tell(p.id, { what, id: r.id, title: this.P().title(r), nos: l.map((f) => f.no), n: l.length, text: String(why || '').slice(0, 200) });
+    this.P().tell(p.id, {
+      what,
+      id: r.id,
+      title: this.P().title(r),
+      nos: l.map((f) => f.no),
+      n: l.length,
+      text: String(why || '').slice(0, 200),
+    });
   }
 
   // ---------- when ----------
   // something changed at this problem, or some time went by. Gives true as long as something may still come
   settle(r) {
     if (!isFind(r)) return false;
-    const s = this.P().state(r), p = this.finder(s);
+    const s = this.P().state(r),
+      p = this.finder(s);
     if (s.card) {
       if (p && r.yes && !r.main) this.ready(r, s, p);
       this.alive(r, s);
@@ -172,7 +199,9 @@ class FoundPrize {
     r.heard = this.now();
     this.P().save(r);
   }
-  over(r, s) { return OVER.includes(s.state) || !!(r.land && s.state === 'solved'); }
+  over(r, s) {
+    return OVER.includes(s.state) || !!(r.land && s.state === 'solved');
+  }
   // once a minute: houses that became known since, looks of yesterday that had no room, the word of a keeper
   sweep() {
     const P = this.P();

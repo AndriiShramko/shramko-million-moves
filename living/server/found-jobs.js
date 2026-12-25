@@ -9,7 +9,8 @@ const JUDGE = { count: 'count', repeat: 'second', official: 'official' };
 const FIRST = 'Read the card and ask one question that nobody has asked yet.';
 
 function entry(f) {
-  const c = f.card, step = c.steps[0];
+  const c = f.card,
+    step = c.steps[0];
   return {
     ref: 'problem/' + f.id,
     kind: 'world',
@@ -34,7 +35,11 @@ function entry(f) {
 // dir: the folder problems/. What is no find is said and left out
 function found(dir) {
   let names = [];
-  try { names = fs.readdirSync(path.join(dir, 'found')).filter((n) => F.NAME.test(n)); } catch (e) { /* nobody has found anything yet */ }
+  try {
+    names = fs.readdirSync(path.join(dir, 'found')).filter((n) => F.NAME.test(n));
+  } catch (e) {
+    /* nobody has found anything yet */
+  }
   names.sort((a, b) => Number(a.slice(1, -5)) - Number(b.slice(1, -5)));
   const out = [];
   for (const name of names) {

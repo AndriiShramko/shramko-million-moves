@@ -20,7 +20,9 @@ function votes({ yes, no, told, boss }) {
 // old: the looks that sent it back before its words were changed; same(a, b) are these two players one house
 function finds({ yes, no, told, boss, old = [], same = (a, b) => a === b, word = 0, main = false }) {
   const holds = (e) => (!word || e.at > word) && (!main || boss(e));
-  const nays = no.filter(holds), links = told.filter(holds), once = (e) => old.some((x) => same(x.p, e.p));
+  const nays = no.filter(holds),
+    links = told.filter(holds),
+    once = (e) => old.some((x) => same(x.p, e.p));
   const good = !!word || !!main || yes.some(boss) || (yes.length > 1 && yes.length >= nays.length);
   const back = nays.some(boss) || (nays.length > 1 && nays.length > yes.length && !nays.every(once));
   const known = links.some(boss) || (links.length > 1 && links.length > yes.length);

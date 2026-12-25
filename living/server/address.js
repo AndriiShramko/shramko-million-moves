@@ -6,12 +6,22 @@ const net = require('net');
 const HALF = 4; // groups of four signs, of eight
 
 function lane(ip) {
-  const s = String(ip || '').trim().toLowerCase().replace(/%.*$/, '').replace(/^::ffff:(?=\d+\.)/, '');
+  const s = String(ip || '')
+    .trim()
+    .toLowerCase()
+    .replace(/%.*$/, '')
+    .replace(/^::ffff:(?=\d+\.)/, '');
   if (net.isIP(s) !== 6) return s;
   const [front, back] = s.split('::');
-  const a = front ? front.split(':') : [], b = back ? back.split(':') : [];
+  const a = front ? front.split(':') : [],
+    b = back ? back.split(':') : [];
   const all = back === undefined ? a : [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill('0'), ...b];
-  return all.slice(0, HALF).map((g) => parseInt(g, 16).toString(16)).join(':') + '::';
+  return (
+    all
+      .slice(0, HALF)
+      .map((g) => parseInt(g, 16).toString(16))
+      .join(':') + '::'
+  );
 }
 
 module.exports = { lane };

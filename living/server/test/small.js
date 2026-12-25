@@ -15,23 +15,54 @@ async function pure(test) {
     assert(R.small >= R.find.field);
     assert(Math.ceil(R.middle / 2) >= R.find.big, 'the half of the one who solved a middle one');
     // all of it to the one whose result solved it: a half of two would be less than the finder has
-    assert.deepEqual([...shares([['p1', 0, 1], ['p2', 3], ['p3', 1]], R.small)].filter(([, n]) => n), [['p1', R.small]]);
-    assert.deepEqual([...shares([['p1', 0, 1], ['p2', 3], ['p3', 1]], R.middle)], [['p1', 4], ['p2', 3], ['p3', 1]]);
+    assert.deepEqual(
+      [
+        ...shares(
+          [
+            ['p1', 0, 1],
+            ['p2', 3],
+            ['p3', 1],
+          ],
+          R.small,
+        ),
+      ].filter(([, n]) => n),
+      [['p1', R.small]],
+    );
+    assert.deepEqual(
+      [
+        ...shares(
+          [
+            ['p1', 0, 1],
+            ['p2', 3],
+            ['p3', 1],
+          ],
+          R.middle,
+        ),
+      ],
+      [
+        ['p1', 4],
+        ['p2', 3],
+        ['p3', 1],
+      ],
+    );
   });
 
   await test('small: the land comes after the word of a keeper, for a trouble that somebody brought as well, and one word more brings only the rest', () => {
-    const g = game(2), [friend] = g.F;
+    const g = game(2),
+      [friend] = g.F;
     g.probs.keep.r1 = { do: 'class', class: 'small' };
     g.help('r1', friend.id, g.me.id, 'solved');
     g.Z.sweep();
     assert.equal(g.fields(), 0, 'land before a keeper has looked');
     g.probs.keep.r1 = PAY;
-    g.Z.sweep(); g.Z.sweep();
+    g.Z.sweep();
+    g.Z.sweep();
     assert.equal(g.fields(), R.small);
     assert.equal((friend.fields || []).length, 0, 'the one who brought it');
     assert(plain(g.me, { work: 'r1' }), 'it counts among those without anything new');
     g.probs.keep.r1 = { do: 'pay', class: 'middle' };
-    g.Z.sweep(); g.Z.sweep();
+    g.Z.sweep();
+    g.Z.sweep();
     assert.equal(g.fields(), R.middle, 'it was more than small after all');
     assert(!plain(g.me, { work: 'r1' }), 'and it takes no room from the others then');
   });

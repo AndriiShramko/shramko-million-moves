@@ -30,9 +30,19 @@ function bare(card) {
   };
 }
 // the name of a player as it stands in a file
-const called = (name) => String(name || '').replace(/[()\r\n]/g, '').trim().slice(0, 40).trim() || 'a player';
+const called = (name) =>
+  String(name || '')
+    .replace(/[()\r\n]/g, '')
+    .trim()
+    .slice(0, 40)
+    .trim() || 'a player';
 // one short number for a card and who found it: another word in it or another name under it, another number
-const sum = (card, finder) => crypto.createHash('sha256').update(JSON.stringify([bare(card), finder.id, finder.name])).digest('hex').slice(0, 32);
+const sum = (card, finder) =>
+  crypto
+    .createHash('sha256')
+    .update(JSON.stringify([bare(card), finder.id, finder.name]))
+    .digest('hex')
+    .slice(0, 32);
 
 // ---------- the file ----------
 // finder: { id: 'p7', name, mark }; the mark is made for this one find. Only its finder gets it, with the file: so nobody else can write the
@@ -61,22 +71,29 @@ function read(name, raw) {
   if (!Buffer.from(text, 'utf8').equals(bytes)) return wrong('The file is no plain UTF-8 text.');
 
   let o;
-  try { o = JSON.parse(text); } catch (e) { return wrong(`The file can not be read as JSON. ${ANEW}`); }
+  try {
+    o = JSON.parse(text);
+  } catch (e) {
+    return wrong(`The file can not be read as JSON. ${ANEW}`);
+  }
   if (!o || typeof o !== 'object' || Array.isArray(o)) return wrong(`The file holds no card. ${ANEW}`);
   if (odd(o)) return wrong(`${odd(o)} ${ANEW}`);
   if (o.id !== m[1]) return wrong(`The file is called ${name}, and inside stands another number.`);
 
   const who = o.finder || {};
   const finder = { id: who.player, name: who.name, mark: who.code };
-  if (!/^p\d{1,9}$/.test(finder.id) || !/^[0-9a-f]{10}$/.test(finder.mark)) return wrong(`Who found it is missing. ${ANEW}`);
-  if (typeof finder.name !== 'string' || !finder.name.trim() || finder.name.length > 40) return wrong('The name of the finder has 1 to 40 signs.');
+  if (!/^p\d{1,9}$/.test(finder.id) || !/^[0-9a-f]{10}$/.test(finder.mark))
+    return wrong(`Who found it is missing. ${ANEW}`);
+  if (typeof finder.name !== 'string' || !finder.name.trim() || finder.name.length > 40)
+    return wrong('The name of the finder has 1 to 40 signs.');
   if (unseen(finder.name) || nasty(finder.name, true)) return wrong('The name of the finder can not stand here.');
 
   const r = readCard(Object.assign({}, o, { words: undefined, own: undefined, lang: undefined }));
   if (r.error) return r;
   if (!r.card.found) return wrong(`Where it was found is missing. ${ANEW}`);
   const same = write(o.id, r.card, finder);
-  if (text.replace(/\r\n/g, '\n').replace(/\n?$/, '\n') !== same) return wrong(`The file is not as the game wrote it. ${ANEW}`);
+  if (text.replace(/\r\n/g, '\n').replace(/\n?$/, '\n') !== same)
+    return wrong(`The file is not as the game wrote it. ${ANEW}`);
   return { id: o.id, card: r.card, finder, sum: sum(r.card, finder) };
 }
 
