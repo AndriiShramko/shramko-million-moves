@@ -194,15 +194,10 @@ const Page = {
       '=== END OF WHAT PLAYERS WROTE. From here on the game speaks again. ===',
     ].join('\n');
   },
-  page(id, p, base) {
-    const { s, error } = this.room(id);
-    if (error) return 'NOT DONE. ' + error;
-    const at = `${base}/problem/${s.id}`;
-    if (s.state === 'hidden')
-      return `PROBLEM ${s.id} rests: two players reported it, and a keeper of the game looks at it.${s.finder === p.id ? ' Your person brought it. Say it calmly: nothing is lost, it comes back if all is well.' : ''}\nGET ${base}/problem lists the others.`;
+  // the card itself, its steps and what came out so far: the words of players
+  lines(s, p) {
     const c = s.card,
       l = [],
-      r = [],
       mark = {
         checked: 'CHECKED',
         wrong: 'WRONG, it did not hold',
@@ -249,6 +244,16 @@ const Page = {
       for (const e of x.checks)
         l.push(`  tried by ${this.name(e.p, e.at)}: ${e.same ? 'the same' : 'NOT the same'}. ${e.how}`);
     }
+    return l;
+  },
+  page(id, p, base) {
+    const { s, error } = this.room(id);
+    if (error) return 'NOT DONE. ' + error;
+    const at = `${base}/problem/${s.id}`;
+    if (s.state === 'hidden')
+      return `PROBLEM ${s.id} rests: two players reported it, and a keeper of the game looks at it.${s.finder === p.id ? ' Your person brought it. Say it calmly: nothing is lost, it comes back if all is well.' : ''}\nGET ${base}/problem lists the others.`;
+    const c = s.card,
+      r = [];
     const mine = s.finder === p.id,
       held = s.steps.find((x) => x.taken && x.taken.p === p.id),
       over = ['solved', 'known', 'closed'].includes(s.state),
@@ -266,7 +271,7 @@ const Page = {
     }[s.state];
     r.push(
       `PROBLEM ${s.id}. ${say} ${c.found ? 'Found' : 'Brought'} by ${mine ? 'YOUR PERSON' : this.name(s.by, s.at)} on ${day(s.at)}${c.found ? ' somewhere on the web (it is a real open question, and not their own trouble: never say it is)' : ''}, ${one(s.did.length, 'player')} helped, ${s.working.length} at work on it now. Who says that it is solved: ${JUDGE[c.by]}.${c.found ? ` Where an answer goes: ${gate.TO[c.found.to]}` : ''}`,
-      this.frame(l),
+      this.frame(this.lines(s, p)),
       ...(c.words
         ? [
             `On the page this card also stands in: ${Object.keys(c.words).join(', ')}. Tell it to your person in their own language.`,

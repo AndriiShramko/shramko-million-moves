@@ -132,11 +132,12 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `finds.js` | a checked answer stands in the world as a thing | board cells checks laws |
 | `prizes.js` | how much land which work brings; waits for a keeper before the large part | laws problems |
 | `stake.js` | coins that people lay on a problem | |
-| `problems.js` | problems that people bring: the class, its rows in the save, who holds what. Every deed is one row that never changes. The rest are methods of it in files of their own | the six below |
+| `problems.js` | problems that people bring: the class, its rows in the save, who holds what. Every deed is one row that never changes. The rest are methods of it in files of their own | the seven below |
 | `problems/terms.js` | its numbers: how long, how many, how large | |
 | `problems/clean.js` | what a text of a player may be (`nasty`) and how it is cleaned; other files use it too | laws manners asks terms |
 | `problems/card.js` | reads a card, a step, the words of a card in other languages | laws gate shape clean terms |
-| `problems/state.js` | what a problem is now, read out of its rows | votes card clean terms |
+| `problems/replay.js` | goes through the rows of a problem one after another and adds them up; decides nothing | card clean terms |
+| `problems/state.js` | what a problem is now: the votes, the end, the word of a keeper | votes card clean terms replay |
 | `problems/deeds.js` | what a player can do with it, one method for each deed | laws shelf shape gate card clean terms page |
 | `problems/page.js` | how it looks: data for the page, a text for an AI, what is offered to whom | laws tongues gate card clean terms |
 | `desk.js`, `board.js`, `folder.js` | the sentences, the board, the folder on GitHub for these problems | problems stake laws library check-problems |

@@ -26,6 +26,22 @@ const markOf = (b) => crypto.createHash('sha256').update(printed(b)).digest('bas
 const digits = (v) => ((/\.(\d+)$/.exec(String(v)) || [])[1] || '').length,
   HAIR = 1e-6;
 const paid = (share) => STEPS.reduce((n, [s, c]) => n + (share >= s ? c : 0), 0);
+// how much of the best known answer this one is: 1 as good as it, more than 1 better
+function part(T, v, world, r) {
+  return T.judge === 'claim'
+    ? r.candidate === false
+      ? 0
+      : 1
+    : T.better === 'less'
+      ? v > 0
+        ? world / v
+        : world < 0 && v < 0
+          ? v / world
+          : 0
+      : world > 0
+        ? v / world
+        : 0;
+}
 
 const Solve = {
   // the judge: what the answer is worth; the coins are paid by the server
@@ -77,24 +93,10 @@ const Solve = {
       out.rate = r.score;
       return out;
     }
-    const share =
-      T.judge === 'claim'
-        ? r.candidate === false
-          ? 0
-          : 1
-        : T.better === 'less'
-          ? v > 0
-            ? world / v
-            : world < 0 && v < 0
-              ? v / world
-              : 0
-          : world > 0
-            ? v / world
-            : 0;
     out.rate = r.score;
     out.plain = r.plain;
     out.view = r.view;
-    out.share = Math.max(0, share);
+    out.share = Math.max(0, part(T, v, world, r));
     let coins = 0;
     for (const [s, c] of STEPS) if (out.share >= s && before < s) coins += c;
     // the very same answer from a second account of one house counts for that player like any other, but coins for it were paid already

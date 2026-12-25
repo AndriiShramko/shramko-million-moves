@@ -72,6 +72,7 @@
       "problems/card.js",
       "problems/deeds.js",
       "problems/page.js",
+      "problems/replay.js",
       "problems/state.js",
       "race.js",
       "report.js",
@@ -184,14 +185,11 @@
     "server/inbox.js:report": 260,
     "server/path.js:page": 248,
     "server/photo.js:shot": 448,
-    "server/problems/page.js:page": 165,
-    "server/problems/state.js:state": 241,
     "server/server.js:begin": 383,
     "server/server.js:doit": 300,
     "server/server.js:load": 202,
     "server/server.js:look": 235,
     "server/server.js:route": 785,
-    "server/tasks/solve.js:solve": 159,
     "server/world.js:make": 352
   }
 }

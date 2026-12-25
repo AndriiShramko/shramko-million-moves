@@ -3,7 +3,8 @@
 const { votes, finds } = require('../votes.js'),
   { DAY, HOLD, SLEEP, FIRST } = require('./terms.js'),
   { bare } = require('./clean.js'),
-  { changed, moment, spoke, readWords } = require('./card.js');
+  { moment, spoke, readWords } = require('./card.js'),
+  { replay, marks } = require('./replay.js');
 
 const State = {
   // the words that the keepers give in their list ("r1": { "words": { "ru": {...} } }) go through the same checks and stand before those of the finder
@@ -53,12 +54,6 @@ const State = {
             : e,
         ),
       born = ev.find((e) => e.k === 'brought');
-    let since = 0,
-      reports = new Map(),
-      done = null,
-      rest = 0,
-      solved = null,
-      known = null;
     if (r.wiped || !ev.length) {
       s.state = 'gone';
       return s;
@@ -76,112 +71,23 @@ const State = {
       return s;
     }
     s.steps.push(Object.assign({}, FIRST), ...(base.card.steps || []).map((e, i) => Object.assign({ n: i + 1 }, e)));
-    const help = (e) => {
-      if (e.p && e.p !== s.by && !s.helpers.some((h) => h.p === e.p)) s.helpers.push({ p: e.p, at: e.at });
-    };
-    for (const e of ev) {
-      if (!['asked', 'report', 'stake', 'later'].includes(e.k)) {
-        since = e.at;
-        if (e.k !== 'still') rest = 0;
-      }
-      if (e.k === 'change') {
-        const heavy = changed(s.card, e.card);
-        Object.assign(s.card, e.card, { solved: bare(e.card.solved) });
-        if (heavy) {
-          s.fresh = e.at;
-          s.turn = e.n;
-          s.looks.clear();
-          s.work.clear();
-        }
-      }
-      if (e.k === 'look') {
-        s.looks.delete(e.p);
-        s.looks.set(e.p, e);
-        help(e);
-      }
-      if (e.k === 'step') s.steps.push(Object.assign({ n: e.s, from: e.p, since: e.at }, e.step));
-      if (e.k === 'take') {
-        for (const x of s.steps) if (x.taken && x.taken.p === e.p) delete x.taken;
-        const t = s.steps.find((x) => x.n === e.s);
-        if (t) t.taken = e;
-        help(e);
-      }
-      if (e.k === 'drop') for (const x of s.steps) if (x.taken && x.taken.p === e.p) delete x.taken;
-      if (e.k === 'result') {
-        const t = s.steps.find((x) => x.n === e.s);
-        if (t && t.taken && t.taken.p === e.p) delete t.taken;
-        s.results.push({
-          n: e.n,
-          p: e.p,
-          at: e.at,
-          s: e.s,
-          kind: e.kind,
-          text: e.text,
-          links: e.links || [],
-          checks: [],
-          git: e.git,
-          thing: e.thing,
-        });
-        help(e);
-      }
-      if (e.k === 'check') {
-        const t = s.results.find((x) => x.n === e.res);
-        if (t) {
-          t.checks = t.checks.filter((c) => c.p !== e.p);
-          t.checks.push(e);
-          help(e);
-        }
-      }
-      if (e.k === 'report') reports.set(e.p, e);
-      if (e.k === 'solved') {
-        if (e.known) known = e;
-        else solved = e;
-      }
-      if (e.k === 'still') {
-        if (e.a === 'rest') rest = 1;
-        if (e.a === 'lead') s.lead = true;
-        if (e.a === 'close') done = e;
-        else done = null;
-      }
-      if ((e.k === 'result' && e.kind !== 'known') || (e.k === 'check' && s.results.some((x) => x.n === e.res)))
-        s.work.set(e.p, e);
-      if (['step', 'result', 'check', 'solved'].includes(e.k))
-        s.last = { k: e.k, p: e.p, at: e.at, kind: e.kind, same: e.same, res: e.res };
-    }
-    for (const x of s.results) {
-      const yes = x.checks.filter((c) => c.same).length,
-        no = x.checks.length - yes;
-      x.yes = yes;
-      x.no = no;
-      x.mark =
-        x.kind === 'known'
-          ? yes > no
-            ? 'known'
-            : no > yes
-              ? 'wrong'
-              : ''
-          : no > yes
-            ? 'wrong'
-            : yes > no
-              ? 'checked'
-              : '';
-    }
-    for (const x of s.steps) {
-      if (x.taken && x.taken.at + HOLD < now) delete x.taken;
-      x.got = s.results.filter((e) => e.s === x.n && e.mark !== 'wrong').length;
-      x.wait = s.results.some(
-        (e) => e.s === x.n && e.mark === '' && !e.checks.length && ['whole', 'known'].includes(e.kind),
-      );
-      x.done = s.results.some(
-        (e) => e.s === x.n && e.kind !== 'half' && e.kind !== 'failed' && ['checked', 'known'].includes(e.mark),
-      );
-    }
+    const m = replay(s, ev);
+    s.idle = now - m.since;
+    s.since = m.since;
+    marks(s, now);
     s.working = s.steps.filter((x) => x.taken).map((x) => ({ p: x.taken.p, s: x.n, till: x.taken.at + HOLD }));
     if (K.words) s.card.words = this.kept_(K, s);
     if (s.card.words && !Object.keys(s.card.words).length) delete s.card.words;
     s.did = [
       ...new Set(ev.filter((e) => ['look', 'result', 'check'].includes(e.k) && e.p && e.p !== s.by).map((e) => e.p)),
     ];
+    this.decide(r, s, K, m, this.weigh(r, s, K), wait);
+    s.again = again.size > 0;
+    this.fate(r, s, K, m);
+    return s;
+  },
+  // the looks at a card: who said yes, who no, who knows it already; the votes say what follows
+  weigh(r, s, K) {
     // looked at: two say yes, or one keeper
     // Whoever sent a result or tried one has understood it: that is a yes too, one for each house, as long as nobody of that house has looked and said something else
     const hand = this.hand(),
@@ -204,7 +110,7 @@ const State = {
         .reverse()
         .map((e) => e.why)
         .filter(Boolean)[0] || '';
-    const v = (s.card.found ? finds : votes)({
+    return (s.card.found ? finds : votes)({
       yes,
       no,
       told,
@@ -214,10 +120,11 @@ const State = {
       word: spoke(K, s),
       main: r.main,
     });
+  },
+  // open, asleep, known or solved. m: what replay() found, v: what the votes say
+  decide(r, s, K, { rest, solved, known }, v, wait) {
     if (v.state) s.state = v.state;
     s.good = s.state === 'open';
-    s.idle = now - since;
-    s.since = since;
     if (rest || s.idle > SLEEP) s.state = 'sleeping';
     const link1 = known ? known.link : v.link;
     if (link1) {
@@ -242,7 +149,9 @@ const State = {
         };
       }
     }
-    s.again = again.size > 0;
+  },
+  // closed, reported, or put somewhere by a keeper: that comes after everything else
+  fate(r, s, K, { reports, done }) {
     if (done) {
       s.state = 'closed';
       s.why = done.why || '';
@@ -263,7 +172,6 @@ const State = {
       s.state = 'closed';
       s.why = K.why || '';
     }
-    return s;
   },
   // since when it is over (ms), 0 while it is open or when there is no such problem here
   ended(id) {
