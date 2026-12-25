@@ -206,7 +206,7 @@
     "server/test/jobs.js": 1740,
     "server/test/prizes.js": 2328,
     "server/test/problems.js": 2782,
-    "server/test/run.js": 3840
+    "server/test/run.js": 3831
   },
   "functions": {
     "client/cards.js:cards": 448,

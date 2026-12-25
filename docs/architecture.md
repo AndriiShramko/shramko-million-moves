@@ -452,6 +452,7 @@ These are the places where a change in one file breaks another without a word:
 | File | Guards |
 |---|---|
 | `test/run.js` | runs everything, and holds most checks of the world and of HTTP |
+| `test/report.js` | what a run says: on GitHub every red check is a public annotation and is made again once alone |
 | `test/far.js` | places, sleep, fair turns, the store, an old save |
 | `test/spaces.js` | the common land and an inner world next to each other: the same people, nothing else in common |
 | `test/door.js` | whoever may not be in an inner world does nothing there through their things either: these stand still, write to nobody who may not be there, and what happens inside pushes nothing out of the news of the common land |
