@@ -12,9 +12,9 @@ const AT_ONCE = 3, // files on the way
 let S = null, // the scene: { folder, L, most }
   port = null,
   queue = [],
-  going = 0,
   closed = false;
-const had = new Map(); // file -> what it will be; for the survey, which needs some of the same files
+const going = new Set(), // files on the way: the sorting asks for a file again until it has it
+  had = new Map(); // file -> what it will be; for the survey, which needs some of the same files
 
 async function read(i) {
   if (S.ready) return { n: S.ready[i].length / WORDS, data: S.ready[i].slice() };
@@ -33,19 +33,22 @@ const once = (i) => {
 };
 // one file after the other, the most wanted first, until so much has come that it is enough for one visit
 async function next() {
-  if (closed || going >= AT_ONCE) return;
-  const i = queue.shift();
+  if (closed || going.size >= AT_ONCE) return;
+  let i = queue.shift();
+  while (going.has(i)) i = queue.shift();
   if (i === undefined || S.folder.sum > S.most) return;
-  going++;
+  going.add(i);
   try {
-    const f = had.has(i) ? await had.get(i) : await read(i),
-      data = had.has(i) ? f.data.slice() : f.data;
+    // what is sent is gone here, so a file that the survey needs too goes as a copy
+    const both = had.get(i),
+      f = await (both || read(i)),
+      data = both ? f.data.slice() : f.data;
     port.postMessage({ file: i, data }, [data.buffer]);
   } catch (e) {
     port.postMessage({ file: i, data: null });
     self.postMessage({ t: 'lost', file: S.L.files[i], why: e.message });
   }
-  going--;
+  going.delete(i);
   self.postMessage({ t: 'came', mb: S.folder.sum / MB });
   next();
 }
@@ -114,7 +117,10 @@ self.onmessage = async ({ data: m }) => {
     S = { ...f, L, ready, most: m.most * MB };
     port.postMessage({ L });
     self.postMessage({ t: 'open', camera: eye });
-    await walls(eye);
+    await walls(eye).catch((e) => {
+      self.postMessage({ t: 'lost', file: 'walls', why: e.message });
+      self.postMessage({ t: 'walls', V: Vox.build(new Map(), [0, 0, 0], 1), begin: null, grid: null });
+    });
   } catch (e) {
     closed = true;
     self.postMessage({ t: 'shut', why: e.why || 'broken', more: e.message });

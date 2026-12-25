@@ -131,8 +131,8 @@ const V = new T.Vector3(),
   I = new T.Matrix4(),
   O = new T.Vector3(),
   UP = new T.Vector3(0, 1, 0);
-// once a picture. eye: the camera, n: how much of a night it is, from 0 to 1
-function shine(eye, n) {
+// once a picture. eye: the camera, n: how much of a night it is, from 0 to 1. bare: a real place stands here and brings a sky of its own
+function shine(eye, n, bare) {
   dark.value = n;
   const [a, b] = HOURS,
     u = set.dome.material.uniforms;
@@ -141,7 +141,8 @@ function shine(eye, n) {
   set.dome.scale.setScalar(eye.far * 0.5);
   set.clouds.rotation.y = performance.now() * 2e-6;
   set.clouds.material.color.setScalar(1 - 0.35 * n);
-  set.stars.visible = n > 0.3;
+  set.stars.visible = n > 0.3 && !bare;
+  set.clouds.visible = !bare;
   ['high', 'mid', 'low'].forEach((k, i) => u[k].value.lerpColors(a.sky[i], b.sky[i], n));
   sun.color.lerpColors(a.s, b.s, n);
   sun.intensity = a.a + (b.a - a.a) * n;

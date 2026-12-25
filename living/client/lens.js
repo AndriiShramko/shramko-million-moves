@@ -215,7 +215,7 @@ function picture(eye, dt, night, under) {
   eye.near = here.F.on ? 0.08 : 1;
   eye.updateProjectionMatrix();
   eye.updateMatrixWorld();
-  sky.shine(eye, night);
+  sky.shine(eye, night, Scan.up());
   if (over(eye, own, want)) skied = true;
   else if (skied) {
     skied = false;

@@ -337,6 +337,85 @@ async function pure(test) {
   });
 
   await store(test);
+  await reader(test);
+}
+// scan-read.js without a browser: the scene comes in two files, the second one is slow
+async function reader(test) {
+  const run = async (spoil) => {
+    const s = scan(yard()),
+      n = s.meta.count,
+      heard = [],
+      self = { postMessage: (m) => heard.push(m) },
+      sent = [],
+      bound = { min: [-20, -12, -20], max: [20, 0, 20] },
+      lod = {
+        lodLevels: 1,
+        filenames: ['0_0/meta.json', '0_1/meta.json'],
+        tree: { bound, children: [0, 1].map((file) => ({ bound, lods: { 0: { file, offset: 0, count: n } } })) },
+      };
+    let asked = false;
+    const port = {
+        postMessage: (m, move) => {
+          sent.push(move ? structuredClone(m, { transfer: move }) : m);
+          // and once more at once: this is how the survey was left with an empty file
+          if (sent.length === 2) port.onmessage({ data: [0] });
+        },
+      },
+      folder = {
+        sum: 0,
+        json: async (name) => {
+          if (name === 'lod-meta.json') return lod;
+          if (name === 'settings.json') return {};
+          // the sorting asks for the first file while the survey waits for the second one
+          if (!asked) queueMicrotask(() => port.onmessage({ data: [0] }));
+          asked = true;
+          if (name.startsWith('0_1')) await new Promise((r) => setTimeout(r, 60));
+          return s.meta;
+        },
+        get: async (name) =>
+          s.files[s.meta.means.files.concat('scales.webp', 'quats.webp', 'sh0.webp').indexOf(name.slice(4))],
+      };
+    inside(
+      'scan-read.js',
+      { self, console, Uint32Array },
+      {
+        ...{
+          start: Ground.start,
+          measure: Ground.survey,
+          Levels,
+          Vox,
+          list: Sog.list,
+          sog: Sog.sog,
+          grow: Sog.grow,
+          WORDS: 8,
+        },
+        cubes: spoil ? () => JSON.parse('{') : Ground.cubes,
+        ...{
+          camera: () => CAMERA,
+          MB: 1048576,
+          Shut: Error,
+          find: async () => ({ folder, kind: 'levels', walls: false }),
+        },
+      },
+    );
+    await self.onmessage({ data: { t: 'open', port, id: 'x', most: 9 } });
+    return { heard, sent };
+  };
+  await test('splat files: the picture and the survey need the same file at the same time, and both get it whole', async () => {
+    const { heard, sent } = await run(),
+      walls = heard.find((m) => m.t === 'walls');
+    assert(!heard.some((m) => m.t === 'shut'), JSON.stringify(heard.find((m) => m.t === 'shut')));
+    assert(walls.V.nodes.length > 100 && walls.grid, 'the survey found nothing');
+    assert(
+      sent.some((m) => m.file === 0 && m.data.length > 1000),
+      'the picture has no file',
+    );
+  });
+  await test('splat files: a place that can not be measured is still shown', async () => {
+    const { heard } = await run(true);
+    assert(!heard.some((m) => m.t === 'shut'));
+    assert.equal(heard.find((m) => m.t === 'walls').V.nodes.length, 0);
+  });
 }
 
 // a made-up store: what lies there, and what is asked for
@@ -376,11 +455,12 @@ async function store(test) {
       s = shelf({
         [id + '/v1/settings.json']: '{}',
         [id + '/v3/settings.json']: '{}',
-        [id + '/v3/lod-meta.json']: '{"a":1}',
-        [id + '/v3/bad.json']: '{',
+        [id + '/v6/settings.json']: '{}',
+        [id + '/v6/lod-meta.json']: '{"a":1}',
+        [id + '/v6/bad.json']: '{',
       }),
       r = await s.find(id);
-    assert.deepEqual([r.folder.at, r.kind, r.walls], [`${s.STORE}/${id}/v3/`, 'levels', false]);
+    assert.deepEqual([r.folder.at, r.kind, r.walls], [`${s.STORE}/${id}/v6/`, 'levels', false]);
     for (const [url, o] of s.asked) {
       assert(url.startsWith(s.STORE + '/' + id + '/v'), url);
       assert.deepEqual([o.credentials, o.redirect, o.referrerPolicy], ['omit', 'error', 'no-referrer']);
