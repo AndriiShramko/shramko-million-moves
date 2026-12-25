@@ -51,8 +51,7 @@ let W = null,
 const A = access.create({
   url: PUBLIC,
   changed: (id) => mark(W && W.players.get(id)),
-  keep: (h, v) =>
-    v ? db.put('i:' + h, v.at, () => (A.invites.has(h) ? JSON.stringify(A.invites.get(h)) : null)) : db.del('i:' + h),
+  keep: (h, v) => disk.invite(h, v),
   worked: (id, a) => !!bin && [...bin.events(id), ...bin.acted(id)].some((e) => e.by === a),
 });
 // the translations of the page that players sent, and the answers to real problems: one row each, written when they change

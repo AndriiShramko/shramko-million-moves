@@ -289,6 +289,11 @@ function back() {
   }
   W.vet();
 }
+// an invitation: h is the sha256 of its key, v is empty when nobody can come in with it any more
+function invite(h, v) {
+  if (v) db.put('i:' + h, v.at, () => (A.invites.has(h) ? JSON.stringify(A.invites.get(h)) : null));
+  else db.del('i:' + h);
+}
 // a player who has left the world for good
 function forget(id) {
   for (const k of ['p:', 'o:', 'q:']) db.del(k + id);
@@ -300,4 +305,4 @@ function forget(id) {
   broken = broken.filter((m) => m.p !== id);
 }
 const waits = (id) => broken.some((m) => m.p === id); // a move of theirs did not start this time
-module.exports = { open, back, forget, waits, mark, gather, memos, save, savedAt: () => savedAt };
+module.exports = { open, back, forget, invite, waits, mark, gather, memos, save, savedAt: () => savedAt };

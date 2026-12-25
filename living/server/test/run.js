@@ -60,7 +60,15 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     const dir = path.join(__dirname, '..'),
       whose = new Map(),
       bad = [];
-    for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.js') && f !== 'store.js'))
+    // the files of the server lie in folders too (doors/, world/)
+    const files = fs
+      .readdirSync(dir, { recursive: true })
+      .filter((f) => f.endsWith('.js') && f !== 'store.js' && !/^(node_modules|test)[\\/]/.test(f));
+    assert(
+      files.some((f) => /^doors/.test(f)) && files.some((f) => /^world[\\/]/.test(f)),
+      'the folders were not read',
+    );
+    for (const f of files)
       for (const m of fs
         .readFileSync(path.join(dir, f), 'utf8')
         .matchAll(/\bdb\.(?:put|get|del|keys)\((['`])([a-z]+:)/g)) {
