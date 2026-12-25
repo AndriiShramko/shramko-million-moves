@@ -447,6 +447,7 @@ Which check when, and how to add one: [testing.md](testing.md). All of them with
 | `test/roam.js` | driving in the open: walls, steps, hills, water, gravity |
 | `test/ride.js` | things of players that somebody drives: the word `ride`, seats, no strength on the way, the way home |
 | `test/creatures.js` | animals, cars, things in the sky |
+| `test/roads.js` | nothing solid stands on a road: the Crater Ring, the streets of the cars and the paths of the animals |
 | `test/stats.js` `test/owner.js` | the numbers, the page of the owner |
 | `test/swallowed.js` | code that a remark in the middle of a line switches off |
 | `test/load.js` | a crowd: 5,000 worlds; run by hand |
