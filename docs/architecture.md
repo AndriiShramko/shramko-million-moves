@@ -177,7 +177,9 @@ Modules of the browser, sent as they are, without a build. A file says with `imp
 | `client/arena-road.js`, `client/arena-land.js`, `client/arena-things.js`, `client/arena-coins.js` | `lay`, `crater`, `things`, `shine1` | the road with tunnel and bridges; crater, water and meadow; tower, flags, trees, gates; the coins |
 | `client/karts.js`, `client/mesh.js` | `kart`, `heap` | the cars out of boxes; triangles with a colour, for everything of the races |
 | `client/rides.js`, `client/course.js`, `client/starts.js` | the numbers, `build`, `next` | vehicles as numbers (only the server reads them), a road out of points, when a race begins; the server uses the same files |
-| `client/stage.js`, `client/race.js` | `MMStage`, `MMRace` | how a race of a player looks; driving: puts the parts below together and draws one picture after the other |
+| `client/stage.js`, `client/stage-road.js`, `client/stage-water.js`, `client/stage-space.js` | `draw`, `ground`, `water`, `space` | how a race of a player looks: start, name, coins; its road, its channel or its rings |
+| `client/crafts.js` | `craft`, `pose` | how boat, ship, submarine, off-road car or the boxes of a player look and lean |
+| `client/race.js` | `MMRace` | driving: puts the parts below together and draws one picture after the other |
 | `client/race-state.js`, `client/race-places.js`, `client/race-seat.js` | `race`, `enter`, `take` | what the parts share; the Crater and the courses of players; sitting down, pause, getting out |
 | `client/race-hands.js`, `client/race-drive.js`, `client/race-net.js` | `wish`, `drive`, `send` | keys, gamepad, radio, thumbs; the own car step by step; the talk with the judge |
 | `client/race-others.js`, `client/race-view.js`, `client/race-sound.js` | `others`, `camera`, `hum` | the other drivers; camera, ghost, how much a slow computer draws; the engine |

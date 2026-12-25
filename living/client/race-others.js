@@ -1,9 +1,10 @@
 // Everybody else: virtual drivers, who follow from the clock alone, and the others, as the server tells it. Their names stand over their cars.
 import { clock } from './race-net.js';
-import { arena, craft, crater, find, pl, places, pose, stage, world } from './race-places.js';
+import { arena, craft, crater, find, pl, places, pose, world } from './race-places.js';
 import { told } from './race-seat.js';
 import { app, clamp, el, eye, hyp, mix, names, race, target, turnOf, txt } from './race-state.js';
 import * as W from './ribbon.js';
+import * as stage from './stage.js';
 import { THREE as T } from './three.js';
 import { WORDS as S } from './words.js';
 

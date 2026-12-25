@@ -1,13 +1,14 @@
 // The places where one can race: the Crater and the courses of players. pl is the place where this page drives, everything is counted in its own size.
 // The best lap of a place stays in this browser.
 import { MMArena } from './arena.js';
+import * as crafts from './crafts.js';
 import * as KART from './karting.js';
 import { app, gl, kept, race, scene } from './race-state.js';
 import * as W from './ribbon.js';
-import { MMStage } from './stage.js';
+import * as stage from './stage.js';
 import { WORDS as S } from './words.js';
 
-let arena, stage, crater;
+let arena, crater;
 // the place where this page drives: its courses, its main road, how long one lap is
 let pl, K, R, L;
 let best;
@@ -31,8 +32,8 @@ const enter = (z) => {
   find = (id) => (id === 'karting' ? crater : stage.list.get(id)),
   places = () => [crater, ...stage.list.values()],
   world = (p, z = pl) => stage.out(z, p),
-  craft = (z, color, no) => (z === crater ? arena.kart(color, no) : stage.craft(z.d, color, no)),
-  pose = (z, ...a) => (z === crater ? arena.pose(...a) : stage.pose(...a));
+  craft = (z, color, no) => (z === crater ? arena.kart(color, no) : crafts.craft(z.d, color, no)),
+  pose = (z, ...a) => (z === crater ? arena.pose(...a) : crafts.pose(...a));
 const record = (z) => {
   try {
     const o = JSON.parse(kept(z.sig ? 'mmRace:' + z.sig : 'mmRace') || 'null');
@@ -61,7 +62,6 @@ const keepBest = () => {
 function readyPlaces() {
   arena = MMArena({ scene, gl, body: app.body, say: (k) => S[k] });
   arena.open(app.far);
-  stage = MMStage(app, arena.tools);
   crater = {
     id: 'karting',
     ver: '',
@@ -99,22 +99,4 @@ function readyPlaces() {
   best = record(crater);
 }
 
-export {
-  arena,
-  best,
-  craft,
-  crater,
-  enter,
-  find,
-  K,
-  keepBest,
-  L,
-  pl,
-  places,
-  pose,
-  R,
-  readyPlaces,
-  record,
-  stage,
-  world,
-};
+export { arena, best, craft, crater, enter, find, K, keepBest, L, pl, places, pose, R, readyPlaces, record, world };

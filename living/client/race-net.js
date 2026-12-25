@@ -2,10 +2,11 @@
 import { judged, mend } from './race-drive.js';
 import { big, counts } from './race-hud.js';
 import { crowd, spotOf } from './race-others.js';
-import { best, enter, pl, stage } from './race-places.js';
+import { best, enter, pl } from './race-places.js';
 import { fresh, land, told } from './race-seat.js';
 import { app, post, race, toast } from './race-state.js';
 import { end, panel, table } from './race-windows.js';
+import * as stage from './stage.js';
 import { WORDS as S } from './words.js';
 
 const sync = (t, sent, got) => {

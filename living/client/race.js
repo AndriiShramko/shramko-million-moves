@@ -8,13 +8,14 @@ import { readyHands, u, wish } from './race-hands.js';
 import { hud, ready, readyHud } from './race-hud.js';
 import { again, clock, send, sending, sentAt } from './race-net.js';
 import { cars, live, others, shown } from './race-others.js';
-import { arena, best, crater, pl, pose, readyPlaces, stage, world } from './race-places.js';
+import { arena, best, crater, pl, pose, readyPlaces, world } from './race-places.js';
 import { go, invited, land, led, pause, readySeat, resume, take } from './race-seat.js';
 import { hum } from './race-sound.js';
 import { near, readyStart, sit, tap } from './race-start.js';
 import { app, clamp, eye, lend, race, scene, target } from './race-state.js';
 import { camera, LOOKS, looks, pace, readyView, spirit } from './race-view.js';
 import * as W from './ribbon.js';
+import * as stage from './stage.js';
 
 // called by the page for every picture, before it is drawn. seen: the ground is in sight
 function frame(now, dt, seen) {

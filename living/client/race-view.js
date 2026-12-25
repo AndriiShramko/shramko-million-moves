@@ -1,6 +1,7 @@
 // The picture: where the eye is, how much a slow computer is asked to draw, the own car and the ghost of the best lap.
+import * as crafts from './crafts.js';
 import { mark, O, V } from './race-others.js';
-import { arena, best, craft, crater, pl, pose, R, stage, world } from './race-places.js';
+import { arena, best, craft, crater, pl, pose, R, world } from './race-places.js';
 import { clamp, el, eye, gl, mix, names, race, scene, touchy, turnOf } from './race-state.js';
 import * as W from './ribbon.js';
 import { THREE as T } from './three.js';
@@ -160,7 +161,7 @@ function own(b) {
   }
   if (race.mine) race.mine.visible = b;
   if (b && !race.ghost) {
-    race.ghost = pl === crater ? arena.shadow() : stage.shadow(pl.d);
+    race.ghost = pl === crater ? arena.shadow() : crafts.shadow(pl.d);
     pl.root.add(race.ghost);
   }
 }

@@ -7,8 +7,8 @@ import { add, gl, group, HALF, K, lend, movers } from './arena-state.js';
 import { frames, next1, things } from './arena-things.js';
 import * as KART from './karting.js';
 import { CX, CZ, LAKE } from './karting.js';
-import { kart, PAINT, person, pose, robot, safe, shadow, spot1, thin, tyre } from './karts.js';
-import { block, bright, col, geo, heap, lit, quad, round, tri } from './mesh.js';
+import { kart, pose, shadow, thin } from './karts.js';
+import { bright, heap, lit } from './mesh.js';
 import { THREE as T } from './three.js';
 
 let built = false;
@@ -92,8 +92,6 @@ function frame(now, seen, eye, flying, goal) {
 
 export function MMArena(o) {
   lend(o);
-
-  // tools: what draws the courses of players as well (stage.js)
   return {
     K,
     group,
@@ -107,27 +105,6 @@ export function MMArena(o) {
     gone,
     get built() {
       return built;
-    },
-    tools: {
-      heap,
-      quad,
-      tri,
-      block,
-      round,
-      geo,
-      col,
-      lit,
-      bright,
-      kart,
-      pose,
-      tyre,
-      spot: spot1,
-      frames,
-      next1,
-      person,
-      robot,
-      PAINT,
-      safe,
     },
   };
 }

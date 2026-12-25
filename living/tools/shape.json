@@ -123,7 +123,6 @@
     "client/radio.js:MMRadio/draw": 162,
     "client/settings.js:MMSettings": 855,
     "client/settings.js:MMSettings/hands": 152,
-    "client/stage.js:MMStage": 719,
     "client/ways.js:make": 709,
     "server/access.js:create": 940,
     "server/acts.js:plan": 221,

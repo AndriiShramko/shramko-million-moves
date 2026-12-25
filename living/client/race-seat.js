@@ -3,12 +3,13 @@ import { down, radio, wheel } from './race-hands.js';
 import { big, counts, worth } from './race-hud.js';
 import { clock, sync } from './race-net.js';
 import { cars } from './race-others.js';
-import { enter, find, K, pl, record, stage, world } from './race-places.js';
+import { enter, find, K, pl, record, world } from './race-places.js';
 import { hum } from './race-sound.js';
 import { $, app, gl, post, race, toast, ui } from './race-state.js';
 import { dear, looks, own, quality, shade1 } from './race-view.js';
 import { known, menu, panel } from './race-windows.js';
 import * as W from './ribbon.js';
+import * as stage from './stage.js';
 import { WORDS as S } from './words.js';
 
 async function take(id = 'karting') {

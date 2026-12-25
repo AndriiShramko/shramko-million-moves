@@ -2,9 +2,10 @@
 import * as KART from './karting.js';
 import { clock } from './race-net.js';
 import { V } from './race-others.js';
-import { crater, places, stage } from './race-places.js';
+import { crater, places } from './race-places.js';
 import { take } from './race-seat.js';
 import { $, app, hyp, race, target, txt } from './race-state.js';
+import * as stage from './stage.js';
 import * as STARTS from './starts.js';
 import { WORDS as S } from './words.js';
 
