@@ -10,21 +10,15 @@ const { ready, Cage } = require('../cage.js'),
 // node test/run.js 2/4 runs the second quarter of the checks; the four parts side by side are the whole suite; node test/run.js "every word" runs the checks with these words in the name (not those that need the server)
 const [part, parts] = (/^\d+\/\d+$/.test(process.argv[2] || '') ? process.argv[2] : '1/1').split('/').map(Number);
 const only = process.argv[2] && !process.argv[2].includes('/') ? process.argv[2] : '';
-let failed = 0,
-  nth = 0,
+const report = new (require('./report.js').Report)().watch();
+let nth = 0,
   ran = 0,
   chain = false;
-async function test(name, f) {
+async function test(name, f, again) {
   if (only ? !name.includes(only) : !chain && nth++ % parts !== part - 1) return;
   ran++;
-  const t = Date.now();
-  try {
-    await f();
-    console.log('ok  ', name, Date.now() - t + ' ms');
-  } catch (e) {
-    failed++;
-    console.log('FAIL', name, '\n     ', e && e.message);
-  }
+  // one of the long row on one server builds on those before it: it cannot be made again alone
+  await report.one(name, f, again || (chain ? null : (t) => t(name, f)));
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // every file of the server, wherever it stands (check-shape.mjs sees to it that the list is whole): a check that reads the code finds what was moved
@@ -34,6 +28,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
 (async () => {
   await ready();
   await require('./page.js')(test);
+  await require('./report.js').pure(test);
   await require('./first.js').pure(test);
   await require('./tell.js').pure(test);
   await require('./fields.js').pure(test);
@@ -2775,8 +2770,8 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     process.exit(1);
   }
   if (part !== parts || only) {
-    console.log(failed ? failed + ' FAILED' : 'all checks passed');
-    process.exit(failed ? 1 : 0);
+    await report.twice();
+    process.exit(report.end() ? 1 : 0);
   }
   chain = true;
   await start();
@@ -3789,52 +3784,48 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
       assert(/^DONE/.test(r.t), f + ': ' + r.t.slice(0, 300));
     }
   });
-  await require('./window.js')(test, req, base);
-  await require('./access.js')(test);
   // an address may bring 15 new players an hour, and all checks come from one address: a fresh server counts from zero
   const fresh = async () => {
     srv.kill();
     await sleep(500);
     await start();
   };
-  await fresh();
-  await require('./life.js')(test, req, base);
-  await fresh();
-  await require('./fly.js').server(test, req);
-  await require('./race.js').server(test, req);
-  await require('./pilots.js').server(test, Object.assign(req, { base }));
-  await fresh();
-  await require('./creatures.js').server(test, req, { dir, base });
-  await fresh();
-  await require('./tell.js').server(test, req, { dir, base, fresh });
-  await fresh();
-  await require('./mechanics.js').server(test, req, { dir });
-  await require('./mechanics.js').tried(test);
-  const logs = await Promise.all([
-    require('./far.js')(test),
-    require('./entry.js')(test),
-    require('./story.js')(test),
-    require('./after.js')(test),
-    require('./fields.js').server(test),
-    require('./finds.js').server(test),
-    require('./names.js').server(test),
-    require('./problems.js').server(test),
-    require('./jobs.js').server(test),
-    require('./found.js').server(test),
-    require('./house.js').server(test),
-    require('./stake.js').server(test),
-    require('./prizes.js').server(test),
-    ...['stats', 'news', 'inside'].map((f) => require(`./${f}.js`).server(test)),
-  ]);
+  // the checks of a file, or of those that share a server: a red one of them is made again with its whole group
+  const group = (run) => run((name, f) => test(name, f, run)),
+    anew = async (run) => {
+      const all = async (t) => {
+        await fresh();
+        return run(t);
+      };
+      return all((name, f) => test(name, f, all));
+    };
+  await group((t) => require('./window.js')(t, req, base));
+  await group(require('./access.js'));
+  await anew((t) => require('./life.js')(t, req, base));
+  await anew(async (t) => {
+    await require('./fly.js').server(t, req);
+    await require('./race.js').server(t, req);
+    await require('./pilots.js').server(t, Object.assign(req, { base }));
+  });
+  await anew((t) => require('./creatures.js').server(t, req, { dir, base }));
+  await anew((t) => require('./tell.js').server(t, req, { dir, base, fresh }));
+  await anew(async (t) => {
+    await require('./mechanics.js').server(t, req, { dir });
+    await require('./mechanics.js').tried(t);
+  });
+  const own = 'far entry story after fields finds names problems jobs found house stake prizes stats news inside'.split(
+      ' ',
+    ),
+    logs = await Promise.all(own.map((n) => require(`./${n}.js`)).map((m) => group(m.server || m)));
+  await report.twice();
   log += logs.join('\n');
   srv.kill();
   await sleep(300);
   fs.rmSync(dir, { recursive: true, force: true });
   const errors = log.split('\n').filter((s) => /^(step|route|save|sweep|seed)/.test(s));
   if (errors.length) {
-    failed++;
+    report.red.push({ name: 'server log', why: errors.slice(0, 5).join('\n') });
     console.log('FAIL server log:', errors.slice(0, 5).join('\n'));
   }
-  console.log(failed ? failed + ' FAILED' : 'all checks passed');
-  process.exit(failed ? 1 : 0);
+  process.exit(report.end() ? 1 : 0);
 })();

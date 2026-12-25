@@ -1,5 +1,6 @@
 // The page of the world starts here: it finds out the language of the person, gets the words, and only then loads everything else (app.js),
 // because every part of the page takes its words from words.js while it is loaded.
+import { failed, stands } from './late.js';
 import * as TELL from './tell.js';
 import { WORDS, build } from './words.js';
 
@@ -18,8 +19,9 @@ const q = new URLSearchParams(location.search).get('lang'),
 const okCode = (v) => /^[a-z]{2,3}(-[a-z0-9]{1,8}){0,3}$/i.test(v || ''),
   site = (/(?:^|;\s*)moves_lang=([a-z]{2,3})(?:;|$)/.exec(document.cookie) || [])[1];
 const chosen = (okCode(q) ? keep(q) : keep()) || site || '',
-  get = (u) =>
-    fetch(u)
+  // the words of a language may be late: the page goes on in English then
+  get = (u, ms) =>
+    fetch(u, ms ? { signal: AbortSignal.timeout(ms) } : {})
       .then((r) => (r.ok ? r.json() : null))
       .catch(() => null);
 const browser = (list) => {
@@ -99,37 +101,17 @@ function menu(S, list, lang) {
     };
 }
 
-// how often this page was opened anew because one of its files did not come
-const tries = (n) => {
-  try {
-    if (n !== undefined) sessionStorage.setItem('mm-anew', String(n));
-    return Number(sessionStorage.getItem('mm-anew')) || 0;
-  } catch (e) {
-    return 3;
-  }
-};
-// a file did not come: the page says so and opens itself again, each time later, and a crowd not all at the same moment.
-// A fault inside a file is something else: it goes to the window that tells about faults
-const anew = (e) => {
-  if (!(e instanceof TypeError && /import|module/i.test(e.message))) throw e;
-  const n = tries(),
-    box = document.getElementById('busy');
-  tries(n + 1);
-  box.textContent = WORDS.lost;
-  box.hidden = false;
-  setTimeout(() => location.reload(), Math.min(60, 2 ** (n + 1)) * (500 + 1000 * Math.random()));
-};
-
 (async () => {
-  const [en, list] = await Promise.all([get('lang/en.json'), get('/api/world/words')]),
+  const [en, list] = await Promise.all([get('lang/en.json'), get('/api/world/words', 9000)]),
     code = chosen || browser(list),
-    D = code === 'en' ? null : await get('/api/world/words/' + code),
+    D = code === 'en' ? null : await get('/api/world/words/' + code, 9000),
     lang = D ? code : 'en';
   document.documentElement.lang = lang;
   document.documentElement.dir = /^(ar|he|fa|ur|yi|dv|ps|sd|ug)\b/.test(lang) ? 'rtl' : 'ltr';
   Object.assign(WORDS, build(en || {}, D || {}, lang));
   TELL.speak(WORDS);
+  document.getElementById('busy').textContent = WORDS.lost;
   menu(WORDS, list || [{ code: 'en', name: 'English', share: 1, by: [] }], lang);
-  import('./app.js').then(() => tries(0), anew);
+  import('./app.js').then(stands, failed);
   stat(lang);
 })();
