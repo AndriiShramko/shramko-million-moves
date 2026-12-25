@@ -1,6 +1,7 @@
 // A thing of a player that somebody drives: a yacht, a dragon, a broom, a walking castle. The word `ride` of a thing (vehicle.js) says how it moves; how it
 // looks are its own boxes. The page of the driver moves it (client/roam.js), this file says who may sit down, where the thing is, and when it goes home.
 //  1. One seat, one driver, and only whoever asked for it sits in it. The owner may always, and says for the others: everybody, friends or nobody.
+//     Whom the owner shuts out on the way gets out there, and the thing is home at once.
 //  2. Driving is a pleasure and no weapon. While it is driven, and until it is home again, a thing hits nobody, holds nobody up, digs and carries nothing.
 //  3. It stays where one got out. When nobody used it for some minutes it is back in its place by itself, so nobody can take it away from anybody. Left on
 //     the land of somebody who shut out its driver or its owner, it goes back at once.
@@ -60,15 +61,26 @@ class Ride {
     if (S && S.by === P.id) return '';
     if (S && S.by) return 'taken';
     if (u.out) return 'broken';
-    if (P.pid !== u.p || !P.pid) {
-      if (u.T.ride.who === 'nobody') return 'nobody';
-      if (u.T.ride.who === 'friends' && !(P.pid && W.friendly(P.pid, u.p))) return 'friends';
-      if (P.pid && W.closed(u.p, P.pid)) return 'shut';
-    }
+    const no = this.barred(P.pid, u);
+    if (no) return no;
     // what keeps a treasure or carries something has work to do
     if (u.carry || u.by || (u.hides && u.hides.size)) return 'busy';
     if (!u.live && !W.room(u.p)) return 'many';
     return this.limit('seat', P.id, 20, 60) ? '' : 'often';
+  }
+  // may this player drive it, as its owner wants it now? '' or the word why not. It is asked of whoever sits there already too (step)
+  barred(pid, u) {
+    const W = this.world(),
+      who = u.T.ride.who;
+    if (pid && pid === u.p) return '';
+    if (who === 'nobody') return who;
+    if (who === 'friends' && !(pid && W.friendly(pid, u.p))) return who;
+    return pid && W.closed(u.p, pid) ? 'shut' : '';
+  }
+  // the same by the number of the thing, for whoever has just lost the seat
+  no(P, id) {
+    const u = this.world().units.get(Number(id));
+    return u && u.T.ride ? this.barred(P.pid, u) : '';
   }
   // somebody sits down. { ok, most } or { why }: gone, taken, broken, nobody, friends, shut, busy, many, often
   seat(P, id) {
@@ -181,8 +193,9 @@ class Ride {
     S.press = [0, 0];
     S.at = this.world().t;
     S.u.roll = S.u.lean = 0;
-    // at home already, or left with somebody who shut the driver or its owner out: nothing to wait for
-    if ((Math.hypot(S.u.x - S.home.x, S.u.z - S.home.z) < 1 && S.u.lv === S.home.lv) || this.unwelcome(S)) this.back(S);
+    // at home already, taken back by its owner, or left with somebody who shut the driver or the owner out: nothing to wait for
+    const near = Math.hypot(S.u.x - S.home.x, S.u.z - S.home.z) < 1 && S.u.lv === S.home.lv;
+    if (near || this.barred(S.pid, S.u) || this.unwelcome(S)) this.back(S);
   }
   unwelcome(S) {
     const W = this.world(),
@@ -216,7 +229,7 @@ class Ride {
     const W = this.world();
     for (const S of [...this.seats.values()]) {
       if (W.units.get(S.u.id) !== S.u) this.seats.delete(S.u.id);
-      else if (S.by && (S.u.out || W.t - S.at > LOST)) this.left(S.u.id);
+      else if (S.by && (S.u.out || W.t - S.at > LOST || this.barred(S.pid, S.u))) this.left(S.u.id);
       else if (!S.by && !S.u.out && W.t - S.at > HOME) this.back(S);
     }
   }

@@ -388,6 +388,27 @@ exports.pure = async (test) => {
     return x;
   };
 
+  await test('ride: whom the owner of the thing shuts out on the way gets out, hears why, and the thing is home', () => {
+    const x = sky(),
+      a = x.add('Ola', { like: 'boat', who: 'friends' }),
+      b = x.add('Bo', 'car'),
+      home = [a.u.x, a.u.z];
+    let friends = true;
+    x.w.friendly = () => friends;
+    const d = x.sit(b.p, a.u.id);
+    assert(d.k, 'a friend may');
+    d.say([[x.c.t, ...d.at, 1]]);
+    d.to([home[0] + 30, 0, home[1]], 10);
+    x.r.step();
+    assert(a.u.x > home[0] + 20 && a.u.drv && a.u.drv.by, 'a friend stays in it');
+    friends = false;
+    x.r.step();
+    d.say([]);
+    assert.equal(d.r.why, 'friends');
+    assert.deepEqual([a.u.x, a.u.z], home);
+    assert(!a.u.drv && !x.r.seats.size);
+  });
+
   await test('ride: a move says ride, the page gets the seat, the thing goes where its driver goes, and stays there when he gets out', () => {
     const x = sky(),
       p = x.w.join({ name: 'Ola' }),

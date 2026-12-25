@@ -430,8 +430,9 @@ class Fly {
       at = { ...at, x: P.at[0], y: P.at[1], z: P.at[2] };
     }
     if (!at || !this.rides.moved(P.thing, { ...at, q })) {
+      const id = P.thing;
       this.sit(P, 0);
-      return 'gone';
+      return this.rides.no(P, id) || 'gone';
     }
     const [forward, strafe, turn, lift, slide, x, y] = Array.isArray(b.h) ? b.h : [];
     this.rides.hands(P.thing, { forward, strafe, turn, lift, slide, a: x, b: y });
