@@ -300,7 +300,7 @@ Modules of the browser, sent as they are, without a build. A file says with `imp
 | `client/hangar.js`, `client/instruments.js`, `client/tips.js` | `open`, `draw`, `invited`; `cfg`, `dress`, `hud`, `drive` and others; `tip` | the window before a flight; what stands over the picture; the one line of advice |
 | `client/mode.js`, `client/mark.js` | `mode`, `choose`, `next`, `switched`; `turn`, `nod`, `draw` | acro, horizon or level: the last one who spoke; the mark for it and for the angle of the camera |
 | `client/air.js`, `client/pilots.js` | `net`, `pts`; `others`, `call`, `live` and others | what the server hears and says; the others in the air |
-| `client/coins.js`, `client/laps.js` | `coins`, `paint`; `gates`, `tracks`, `next` | coins in the air; tracks, gates and the lap |
+| `client/coins.js`, `client/laps.js` | `coins`, `paint`; `gates`, `tracks`, `next`, `toGate` | coins in the air; tracks, gates and the lap |
 | `client/looks.js` | `quality`, `looks`, `quick`, `dear` | how good the picture is while it stays quick |
 | `client/arena.js` | `MMArena` | how the Crater Ring looks: puts its parts together, `client/arena-state.js` is what they share |
 | `client/arena-road.js`, `client/arena-land.js`, `client/arena-things.js`, `client/arena-coins.js` | `lay`, `crater`, `things`, `shine1` | the road with tunnel and bridges; crater, water and meadow; tower, flags, trees, gates; the coins |

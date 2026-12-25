@@ -14,6 +14,7 @@ What the picture says while one flies (`living/client/tips.js`, `coins.js`, `lap
 - whoever flies past the next gate: that it is more to the left or right, higher or lower. A gate counts only from one side: from the other side it is red, with a sign, and whoever flew through it that way reads that he can turn around and come back through it. Whoever only backs away for another try reads nothing;
 - in a browser that does not let a page catch the mouse: that one holds a button to look around;
 - that the evening or the morning comes, for eight seconds;
+- at the start the nose goes to the first gate of a track that stands within 45 metres, as long as the way there is open: the page speaks of that gate at once;
 - from high up, where the next track is and how far, as long as no gate is near. A track further away than 900 metres is not shown.
 
 ## Acro or level, and where the camera looks

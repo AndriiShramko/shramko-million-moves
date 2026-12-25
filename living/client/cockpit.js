@@ -9,7 +9,7 @@ import { how, lead, mateAt, open, status } from './hangar.js';
 import { MMHorizon } from './horizon.js';
 import { hull, led, spin } from './hulls.js';
 import { big, cfg, counts, dress, fit, hud, stickL, stickR } from './instruments.js';
-import { gates } from './laps.js';
+import { gates, toGate } from './laps.js';
 import { LOOKS, dear, looks, quality, quick } from './looks.js';
 import { hum } from './motor.js';
 import { post } from './net.js';
@@ -239,7 +239,7 @@ function begin() {
   else if (g) put(gateFront(L, g));
   else if (!stands() && from.y - floor(L, from.x, from.z) > 6 && L.solid.clear(from.x + 2, from.y, from.z, 1))
     put({ x: from.x + 2, y: from.y, z: from.z, turn: view(L, from.x + 2, from.y, from.z) });
-  else put(free(L, from.x, from.z, from.turn, seat.ride.body));
+  else put(free(L, from.x, from.z, from.turn ?? toGate(from.x, from.z), seat.ride.body));
   home = trail[0];
   if (from.thing || L.name) big(from.thing ? seat.like.name : L.name, 3000);
   st = 'fly';

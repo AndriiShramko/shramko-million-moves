@@ -140,6 +140,7 @@ function sit(place, vehicle) {
       stickL: { free: nothing },
       stickR: { free: nothing },
       gates: () => x.count.gates++,
+      toGate: () => x.gate,
       LOOKS: [[1, 1, 1, 100, 0.01]],
       dear: nothing,
       looks: 0,
@@ -491,6 +492,27 @@ async function pure(test) {
       const s = free({ solid, size: q }, 0, 0, undefined, b);
       assert(Math.abs(s.x) <= 3 && Math.abs(s.z) <= 3 && Number.isFinite(s.turn), JSON.stringify(s));
     }
+  });
+  await test('cockpit: the nose of the first flight goes to the nearest gate that begins a track, unless the way there is shut', async () => {
+    const box = vm.createContext({ console, performance }),
+      gate = (x, z) => ({ m: x, sig: 'a', gates: [{ x, y: 3, z, turn: 0, size: 3 }] }),
+      seat = { ride: {}, place: { play: () => ({ tracks: [gate(60, 0), gate(0, 30), gate(-40, 0)] }) } },
+      given = Object.fromEntries('st list big app eye pos time M S'.split(' ').map((k) => [k, null])),
+      { toGate } = inside('laps.js', box, { ...given, seat });
+    assert.deepEqual([toGate(0, 0), toGate(30, 0), toGate(0, 200)], [180, 90, undefined]);
+    seat.ride = { pays: false };
+    assert.equal(toGate(0, 0), undefined, 'no lap counts in a car, and nothing speaks of gates there');
+    // the wall of the plateau stands sixty metres to the north of its middle
+    const x = sit(plateau({ start: () => ({ x: 0, z: -30 }) }), (p) => Object.assign(sledge(p), { kind: 'air' }));
+    x.gate = -95;
+    await x.take();
+    x.run(1);
+    assert.equal(x.trail[0].turn, 270, 'to the gate');
+    x.land();
+    x.gate = 5;
+    await x.take();
+    x.run(1);
+    assert.notEqual(x.trail[0].turn, 0, 'not into the wall before it');
   });
   await test('cockpit: free driving wins no coins and no laps, and a car next to somebody in the air starts on the ground', async () => {
     const L = plateau({}),
