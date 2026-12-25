@@ -191,4 +191,16 @@ const box = (mass, w, h, l, k = 1) => ({
   iz: ((mass * (w * w + h * h)) / 12) * k,
 });
 
-export { box, clamp, MOVES, nose, Rigid, rise, tidy, upright, yaw };
+// the same on ground that slopes: n is what points straight out of it
+function along(c, n) {
+  const w = 1 + n.y,
+    l = Math.hypot(w, n.z, n.x),
+    [a, x, z] = [w / l, n.z / l, -n.x / l],
+    { q0, q2 } = c;
+  c.q0 = a * q0;
+  c.q1 = x * q0 - z * q2;
+  c.q2 = a * q2;
+  c.q3 = x * q2 + z * q0;
+}
+
+export { along, box, clamp, MOVES, nose, Rigid, rise, tidy, upright, yaw };

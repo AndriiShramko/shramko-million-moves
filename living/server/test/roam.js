@@ -5,7 +5,8 @@ const assert = require('assert'),
   path = require('path'),
   R = require('../../client/roam.js'),
   M = require('../../client/solid.js'),
-  Rides = require('../../client/rides.js');
+  Rides = require('../../client/rides.js'),
+  { upright } = require('../../client/rigid.js');
 const ALL = Object.keys(Rides.RIDES),
   ROLL = ['car', 'offroad', 'boat'],
   AIR = ['ship', 'submarine'],
@@ -199,7 +200,7 @@ exports.pure = async (test) => {
       const S = land([box(50, 0, 46.2, 30, 4, 4), box(50, 0, 53.8, 30, 4, 4)]),
         U = R.make(like, S);
       U.put(50, 0, 50, 90);
-      Object.assign(U.c, { x: 50, z: 50, yaw: 0 });
+      Object.assign(U.c, { x: 50, z: 50, yaw: 0, ...upright(0) });
       go(U, (t) => ({ forward: t % 1 < 0.5 ? 1 : -1 }), 5);
       assert.equal(U.state, 'stuck', `${like} between two walls: ${U.at.z}`);
       U.put(50, 0, 80, 0);

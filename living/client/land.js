@@ -35,6 +35,13 @@ class Land {
     const v = this.place.water ? this.place.water(c.x, c.z) : null;
     return Number.isFinite(v) ? v : null;
   }
+  // how the ground lies there: what points straight out of it. Floors are even
+  lie(c) {
+    this.S.floor(c.x, c.y, c.z, this.B.step + 0.02, F);
+    if (!F.b) this.S.slope(c.x, c.y, c.z, N);
+    if (F.b || N.y < 0.5) Object.assign(N, { x: 0, y: 1, z: 0 });
+    return N;
+  }
   floor(x, y, z, o) {
     if (this.own) return false;
     this.S.floor(x, y, z, this.B.step + 0.02, F);
@@ -62,7 +69,7 @@ class Land {
     if (N.y < 0.5) Object.assign(N, { x: 0, y: 1, z: 0 });
     if (this.way === 'water') this.swim(c, dt);
     c.held = max(0, (c.held || 0) - dt);
-    if (this.way === 'space') this.hang(R);
+    if (this.way === 'space') this.hang(R, dt);
     else if (!c.held) this.touch(R);
   }
   // where there is no water a boat brings its own along: a pond that lies on the ground or on the floor under it
@@ -122,20 +129,21 @@ class Land {
     R.gz += z;
   }
   // the same for what hangs in space: from all sides, and it ends high over the ground
-  hang(R) {
+  hang(R, dt) {
     const { B, S } = this,
       c = R.c,
       fx = sin(c.yaw),
       fz = -cos(c.yaw),
       d = max(0, B.l - B.r);
-    S.floor(c.x, c.y, c.z, 0, F);
+    // where it is a step later: over a hill it is led along the ground, not pushed out of it
+    S.floor(c.x + c.vx * dt, c.y, c.z + c.vz * dt, 0, F);
     const top = (F.b ? 0 : F.y) + HIGH;
     if (c.y > top) {
       R.gy += top - c.y;
       c.vy = min(0, c.vy);
-    } else if (c.y < F.y && !F.b) {
-      R.gy += F.y - c.y;
-      c.vy = max(0, c.vy);
+    } else if (!F.b) {
+      if (c.y < F.y - 0.5) R.gy += F.y - c.y;
+      else c.vy = max(c.vy, (F.y - c.y) / dt);
     }
     let x = 0,
       y = 0,

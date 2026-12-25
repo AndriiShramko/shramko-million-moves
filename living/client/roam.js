@@ -6,7 +6,7 @@
 import { law } from './bodies.js';
 import { HIGH, Land, nature } from './land.js';
 import * as Rides from './rides.js';
-import { nose } from './rigid.js';
+import { along, nose } from './rigid.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
   FALL = 45, // metres a second: nobody falls faster, or the server would not believe it
@@ -121,6 +121,7 @@ function make(o, place = {}) {
       A.swum = null;
       const sea = V.way === 'water' ? A.water(c) : null;
       if (sea !== null) c.y = Math.max(c.y, sea);
+      else if (V.way !== 'space') along(c, A.lie(c));
       rest = push = tried = 0;
       px = c.x;
       pz = c.z;
