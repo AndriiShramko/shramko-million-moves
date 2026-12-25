@@ -63,7 +63,9 @@ function mark(e, x, y, z, edge) {
   e.hidden = false;
   e.classList.toggle('out', out);
   e.style.transform = `translate(${(((X + 1) / 2) * w).toFixed(1)}px,${(((1 - Y) / 2) * h).toFixed(1)}px)`;
-  if (out) e.style.setProperty('--turn', Math.atan2(X * w, Y * h).toFixed(2) + 'rad');
+  if (!out) return;
+  e.style.setProperty('--turn', Math.atan2(X * w, Y * h).toFixed(2) + 'rad');
+  e.style.setProperty('--side', X.toFixed(2)); // at the left edge the words stand to the right of the arrow, so none is cut off
 }
 
 function fleet(now, dt) {

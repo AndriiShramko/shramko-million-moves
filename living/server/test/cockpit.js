@@ -412,10 +412,11 @@ async function pure(test) {
     const T = box.THREE,
       made = [],
       el = (tag, cls, text) => {
-        const e = { cls, text, kids: [], gone: false };
+        const e = { cls, text, kids: [], gone: false, style: {} };
         Object.defineProperty(e, 'firstChild', { get: () => e.kids[0] });
         return Object.assign(e, { append: (k) => e.kids.push(k), remove: () => (e.gone = true) }, made.push(e) && {});
       },
+      eye = { position: { x: 0, y: 5.5, z: 6 } },
       C = inside('coins.js', box, {
         Q1: new T.Quaternion(),
         counts: nothing,
@@ -427,6 +428,7 @@ async function pure(test) {
         VALUE: [1, 3, 10],
         app: { tune: nothing },
         el,
+        eye,
         pos,
         prev: [0, 0, 0],
         seat: Object.assign(seat, { place: { play: () => ({ coins: null }) } }),
@@ -453,6 +455,13 @@ async function pure(test) {
     assert(!plus.gone);
     C.paint(2600);
     assert(plus.gone);
+    // whoever sits in the drone has the coin behind him a moment later
+    C.coins.set(1, [{ ...coin, off: 0 }]);
+    eye.position.z = -2;
+    C.take1(3000);
+    C.paint(3300);
+    const mine = made.filter((e) => e.cls === 'fl-plus k2')[1];
+    assert.match(mine.style.transform, /^translate\(50vw, 3\d/, 'what one got stands before the eyes');
     C.clear();
     assert.equal(C.coins.size, 0);
   });

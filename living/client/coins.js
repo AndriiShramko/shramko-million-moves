@@ -4,7 +4,7 @@ import { counts } from './instruments.js';
 import { next } from './laps.js';
 import { scene } from './scene.js';
 import { dist, mark } from './pilots.js';
-import { RAD, VALUE, app, el, pos, prev, seat, txt, ui } from './seat.js';
+import { RAD, VALUE, app, el, eye, pos, prev, seat, txt, ui } from './seat.js';
 import { burst } from './show.js';
 import * as M from './solid.js';
 import { THREE as T } from './three.js';
@@ -40,14 +40,16 @@ const heap = [
   return m;
 });
 
-// what one got stands for a moment where the coin was
-const paid = [];
+// what one got stands for a moment where the coin was, or before the eyes of whoever flew right through it: a moment later it is behind him
+const paid = [],
+  STAYS = 1200;
 
 function pay(c, now) {
   const e = el('div', 'fl-plus k' + c.kind);
   e.append(el('b', '', '+' + VALUE[c.kind]));
   ui.append(e);
-  paid.push({ e, c, till: now + 1200 });
+  const near = Math.hypot(c.x - eye.position.x, c.y - eye.position.y, c.z - eye.position.z) < 3;
+  paid.push({ e, c, near, at: now });
 }
 
 // one flies over a coin and gets nothing: how much lower or higher the nearest one hangs, as long as one is about to pass it
@@ -129,11 +131,13 @@ function paint(now) {
     m.instanceMatrix.needsUpdate = true;
   });
   for (let i = paid.length - 1; i >= 0; i--) {
-    const { e, c, till } = paid[i];
-    if (now > till) {
+    const { e, c, near, at } = paid[i],
+      up = (now - at) / STAYS;
+    if (up > 1) {
       e.remove();
       paid.splice(i, 1);
-    } else mark(e, c.x, c.y + 0.6 + (1200 - till + now) / 900, c.z, false);
+    } else if (near) e.style.transform = `translate(50vw, ${(42 - up * 14).toFixed(1)}vh)`;
+    else mark(e, c.x, c.y + 0.6 + up * 1.4, c.z, false);
   }
   aside(now);
   const g = next();
