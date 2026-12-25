@@ -23,8 +23,17 @@ WORLD = os.environ.get("MM_WORLD", "").rstrip("/")
 TO_WORLD = re.compile(r"/(play|w|mcp|world|api/world)(/|$)")
 CARDS = {"/.well-known/ai-catalog.json": "application/ai-catalog+json", "/.well-known/api-catalog": "application/linkset+json"}
 CONF = (ROOT.parent / "deploy" / "nginx.conf").read_text(encoding="utf-8")
-CSP = re.search(r'map \$uri \$moves_csp \{\s*default "([^"]+)";', CONF).group(1)
-CSP_OF = dict(re.findall(r'^    (/\S+) "([^"]+)";$', re.search(r'map \$uri \$moves_csp \{(.*?)\n\}', CONF, re.S).group(1), re.M))  # a page with rules of its own
+
+
+def rules(name):
+    """The lines of `map $uri $name` in nginx.conf, with the other maps of $uri that they name put in (their default)."""
+    block = re.search(r"map \$uri \$%s \{(.*?)\n\}" % name, CONF, re.S).group(1)
+    found = dict((k.strip('"'), v.strip('"')) for k, v in re.findall(r'^\s+("[^"]*"|\S+)\s+("[^"]*"|\S+);', block, re.M))
+    return {k: re.sub(r"\$(moves_\w+)", lambda m: rules(m[1])["default"], v) for k, v in found.items()}
+
+
+CSP_OF = {k: v for k, v in rules("moves_csp").items() if k.startswith("/")}  # a page with rules of its own
+CSP = rules("moves_csp")["default"]
 LANGS = ("en", "es", "pl", "ru")
 FAIL = os.environ.get("MM_API_FAIL") == "1"
 STEPS = os.environ.get("MM_LOG", "")
