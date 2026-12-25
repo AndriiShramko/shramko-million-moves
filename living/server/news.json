@@ -325,6 +325,14 @@
   ],
   "words": [
     {
+      "at": "2026-12-25T06:26Z",
+      "why": "the boat in the first example hung 2.6 steps over the water; the example and the rule say now how it is set on it",
+      "parts": [
+        "play",
+        "rules"
+      ]
+    },
+    {
       "at": "2026-12-25T05:34Z",
       "why": "the words of an AI stand in the order of the tools, the word job among them",
       "parts": [
@@ -458,10 +466,10 @@
   ],
   "seal": {
     "id": "2026-12-24-own-races",
-    "n": 40,
+    "n": 41,
     "prints": {
-      "play": "085efc3067b0",
-      "rules": "a1632c374f64",
+      "play": "0d19aee32058",
+      "rules": "ae499a848063",
       "tools": "8feef2d203ed",
       "addresses": "d3ffb8e7f6eb",
       "hello": "cbb12ce3a7df",
