@@ -237,7 +237,7 @@ module.exports = async (test, req, base) => {
     T.solve(P, 'fold', { id: 'S1-1', moves: F.hp['S1-1'] });
     const o = T.offer(P, ['The Observatory without a Roof']);
     assert(o.id === 'comets' && /about an hour/.test(o.say), all(o));
-    const first = /const PRETTY = \['([^']+)'/.exec(fs.readFileSync(path.join(CLIENT, 'quiet.js'), 'utf8'))[1],
+    const first = /const PRETTY = \['([^']+)'/.exec(fs.readFileSync(path.join(CLIENT, 'quiet-start.js'), 'utf8'))[1],
       l = Object.entries(TASKS)
         .filter(([, t]) => t.world === first && !t.quiet)
         .map(([id, t]) => ({ id, judge: t.judge, quick: t.quick }));

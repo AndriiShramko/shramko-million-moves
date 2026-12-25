@@ -34,7 +34,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | floors, walls, water, levels | `cells.js` keeps them, `laws.js:plan` reads a move, `client/ground.js:paint` draws | |
 | what the page hears | `view.js:frame` (moving things, events), `view.js:plot` (one place), `view.js:chart` (the big map), `view.js:face` (a person), `view.js:card` (a world in a list) | |
 | something visible that happens | `world.js:ev` sends it, `client/show.js:happen` shows it | |
-| a line in the news of the whole world | `world.js:news` sends it, `LINE` in `server.js` says it to an AI, `client/quiet.js:news` to a person | `client/lang/en.json` |
+| a line in the news of the whole world | `world.js:news` sends it, `LINE` in `server.js` says it to an AI, `client/quiet-news.js:news` to a person | `client/lang/en.json` |
 | a letter to one player ("somebody found your treasure") | `world.js:inbox` sends it with a type. The sentences for that type stand in three places: `MINE` in `server.js` (AI), `mine_<type>` in `client/lang/en.json` (person), `path.js:news` (AI, when the player comes back) | other uses of the type: search `'found'` in `path.js`, `kind.js` |
 | a new word (tool) for the AI | what is said about it: `doors/tools.js`, in `TOOLS` for a connector and in `WORDS` for an address. What it does: `server.js:tool` for a connector and a branch in `server.js:route` for an address. Both, they are two doors to one thing. Then the sets in `server.js`: `READS` or `DEEDS` (without it this word never brings the news of the game), `QUIET` when it only looks something up | `play.md` or `rules.md`, `news.json` |
 | what an AI reads first | `play.md`, `rules.md` (parts begin at `<<<PART n>>>`), `server.js:guide` | `news.json`, then `--seal` |
@@ -54,8 +54,8 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | the library | `library.js`, `server.js:giving`, the check `check-library.js` | `library/README.md` |
 | faults and wishes that players tell | `tell.js`, `ideas.js`, `known.json`; from the page: `client/tell.js`; the keepers read them with `inbox.js` | |
 | a word on the page | `client/lang/en.json`, `client/lang/ru.json`; other languages come from players: `words.js` | no text inside the code |
-| which words may stand over the world | `client/texts.js:layout`, `client/quiet.js:gather` | `test/page.js` |
-| the card of a thing, the bar, the bell | `client/cards.js`, `client/quiet.js:open`, `client/quiet.js:bar`, `client/quiet.js:news` | `test/life.js` |
+| which words may stand over the world | `client/texts.js:layout`, `client/quiet-over.js:gather` | `test/page.js` |
+| the card of a thing, the bar, the bell | `client/cards.js`, `client/quiet-card.js:open`, `client/quiet-bar.js:bar`, `client/quiet-news.js:news` | `test/life.js` |
 | how the world is drawn, camera, sound, weather (which weather it is: the laws of that world, `feel.weather` in `lands.js:rules`) | `client/frame.js:frame` (every picture), `client/live.js:refresh`, `client/ground.js:paint`, `client/ground.js:sheet`, `client/input.js:click`, `client/sound.js:notes`, `client/show.js:weather` | |
 | flying | `client/fly.js`; walls and the ground under a drone `client/solid.js` (also used by the server), slowing down before a wall `client/brake.js`; on the server `fly.js` (times of laps, coins caught in the air, others in the air), `track.js` (gates). These coins are points of the pilots, not money of the purse, and a finished lap pays nothing. The sentences: `flBtn`, `flHead` and the like in `client/lang/en.json`. More: [flying.md](flying.md), and before anything new is built, the cockpit paper of the flight | `docs/mechanics.md`, `test/fly.js` |
 | radios, sticks, keys | `client/radio.js`, a DJI controller with a screen `client/radio-dji.js`, the sticks as a mouse for a window `client/sticks-menu.js`, the way in for goggles `client/goggles.js` | `docs/flying.md` |
@@ -170,7 +170,13 @@ Modules of the browser, sent as they are, without a build. A file says with `imp
 | `client/texts.js` | `layout` and others | which words may stand over the world; pure, tested without a browser |
 | `client/cards.js` | `cards` | facts in, card out; pure |
 | `client/problems.js` | `cards`, `page` and others | problems of people: list, card, steps |
-| `client/quiet.js` | `QUIET` | puts words, cards, news and the bar on the screen |
+| `client/quiet.js` | `QUIET` | puts words, cards, news and the bar on the screen: `client/app.js` gives it the world and gets what others may ask |
+| `client/quiet-state.js` | `quiet`, `app`, small tools | which card is open, what `client/app.js` lends it; it knows none of the files below |
+| `client/quiet-over.js`, `client/quiet-room.js` | `gather`, `frame`; `room`, `COVER` | the texts over the world in every picture; what covers the world and where a card may stand |
+| `client/quiet-say.js`, `client/quiet-hunt.js` | `talk`, `voice`; `ring`, `spots` | who speaks and what stays unsaid; the rings of treasures |
+| `client/quiet-card.js`, `client/quiet-cards.js`, `client/quiet-touch.js` | `open`, `close`; `info`, `worldCard`, `taskCard`; `tap`, `act` | the card on the screen; which card comes for what; what a tap and a button do |
+| `client/quiet-tasks.js`, `client/quiet-bar.js` | `tasks`, `load`; `bar`, `place`, `hint` | who asks for what; the bar |
+| `client/quiet-news.js`, `client/quiet-start.js` | `news`, `inbox`; `start`, `home`, `built` | the news and the bell; where the camera goes by itself |
 | `client/entry.js` | `MMEntry` | coming in: the start of a page, the wait for its chat |
 | `client/entry-state.js` | `entry`, `h`, small tools | how far this page has come, what `client/app.js` lends it; it knows none of the files below |
 | `client/entry-window.js`, `client/entry-bar.js` | `show`, `note`, `once`; `hud`, `alarm` | the window and the pieces it is built of; the line over the buttons |

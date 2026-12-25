@@ -5,7 +5,7 @@
       "title": "A link to a world that does not exist shows another world without a word",
       "see": "Open the page of the world with ?see= and a number that nobody has, for example ?see=999999. The Meadow of Small Things appears, as if it were the right one. Expected: one calm sentence that this world is not there, and then the meadow.",
       "where": [
-        { "file": "living/client/quiet.js", "what": "start(): when the number is not found, the search goes on with the list PRETTY" },
+        { "file": "living/client/quiet-start.js", "what": "start(): when the number is not found, the search goes on with the list PRETTY" },
         { "file": "living/client/lang/en.json", "what": "the new sentence, and the same key in ru.json" }
       ],
       "hard": "easy",
@@ -19,7 +19,7 @@
       "see": "Only a new best answer makes a line, so do it in a copy of the game on your own computer, where nobody has solved anything: send an answer for 31 barrels and one for 37 to the task with the barrels. In the news two lines stand under each other that say exactly the same. Expected: one line, the newest.",
       "where": [
         { "file": "living/server/server.js", "what": "solve(): W.news('solve', ...) for every size that is new" },
-        { "file": "living/client/quiet.js", "what": "named(): both lines get the name of the task without the number; the list of the news could make one of them" }
+        { "file": "living/client/quiet-news.js", "what": "named(): both lines get the name of the task without the number; the list of the news could make one of them" }
       ],
       "hard": "easy",
       "likes": ["code"],
@@ -32,7 +32,7 @@
       "see": "Open the world on a phone, or in a window 390 wide, and tap a character. While the card is open the row of buttons at the bottom is gone, also the button of the own AI. Expected: the most important button stays in reach.",
       "where": [
         { "file": "living/client/app.css", "what": "body.carded #bar in the part for narrow windows" },
-        { "file": "living/client/quiet.js", "what": "room(): where the card gets its place" }
+        { "file": "living/client/quiet-room.js", "what": "room(): where the card gets its place" }
       ],
       "file": "living/client/app.css",
       "hard": "middle",

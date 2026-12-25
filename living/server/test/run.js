@@ -1851,9 +1851,9 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
         'windows.js writeText t',
         'give.js writeText t',
         'cards.js line k',
-        'quiet.js app.copy l.t',
-        'quiet.js wish t',
-        'quiet.js app.copy `${o}/world/?see=${(P.get(x.world) || {}).n}`',
+        'quiet-card.js app.copy l.t',
+        'quiet-cards.js wish t',
+        'quiet-touch.js app.copy `${o}/world/?see=${(P.get(x.world) || {}).n}`',
         'problems.js wish text',
         'problems.js app.copy url',
         'problems.js app.copy t.say',
@@ -1932,17 +1932,17 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
         .map((f) => [f, fs.readFileSync(path.join(dir, f), 'utf8')])
         .filter(([f, s]) => s.includes('WORDS as S') || /^(?:quiet|cards|problems)\.js$/.test(f))
         .join('\n'),
-      said = [...new Set([...app.matchAll(/\b(?:say|line)\('([a-zA-Z_]+)'/g)].map((m) => m[1]))],
+      said = [...new Set([...app.matchAll(/\b(?:say|line)\('([a-zA-Z_]+)'(?! \+)/g)].map((m) => m[1]))],
       { build } = require('../../client/words.js'),
       words = (code) => JSON.parse(fs.readFileSync(path.join(dir, 'lang', code + '.json'), 'utf8'));
     const asked = [
         ...new Set(
-          [...app.matchAll(/\bS\.([a-zA-Z]+)(?:\.([a-zA-Z]+))?/g)].map(
+          [...app.matchAll(/\bS\.(\w+)(?:\.([a-zA-Z]+))?/g)].map(
             (m) => m[1] + (['let'].includes(m[1]) && m[2] ? '.' + m[2] : ''),
           ),
         ),
       ],
-      calls = new Set([...app.matchAll(/\bS\.([a-zA-Z]+)\(/g)].map((m) => m[1]));
+      calls = new Set([...app.matchAll(/\bS\.(\w+)\(/g)].map((m) => m[1]));
     const types = [
       ...new Set(
         ['world.js', 'server.js', 'lands.js', 'laws.js'].flatMap((f) =>
