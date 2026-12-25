@@ -23,7 +23,8 @@ if (words.length < 3) {
   process.exit(2);
 }
 const [before, after, data, data2 = data] = words.map((w) => path.resolve(w));
-const PORTS = [8871, 8872],
+const FIRST = Number(process.env.PORT) || 8871, // PORT=... when somebody else has these two
+  PORTS = [FIRST, FIRST + 1],
   KEY = (id) => `frozen${id}`.padEnd(24, 'x');
 // what is new with every release and says nothing about the game
 const plain = (s) => s.replace(/\d{4}-\d\d-\d\d-[0-9a-f]{7}\b/g, '<version>').replace(/"rss":\d+/, '"rss":0');
