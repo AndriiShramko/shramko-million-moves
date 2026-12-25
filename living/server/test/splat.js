@@ -200,6 +200,21 @@ async function pure(test) {
       assert.equal(Splat.back(bad), undefined);
   });
 
+  await test('splat: a world keeps the heights of one place only, however many have stood there', () => {
+    const { s, A } = game(),
+      w = s.move(A, A.id),
+      [x, z] = w.home(A),
+      all = [];
+    for (let i = 0; i < 5; i++) {
+      const m = made(w, A, `({ name: 'S${i}', splat: { url: '7000000${i}' } })`);
+      assert.equal(Splat.measured(w, ground(x, z, { m: m.id, sig: m.splat.sig })), '');
+      all.push(m);
+    }
+    assert.equal([...w.moves.values()].filter((m) => m.earth).length, 1);
+    assert.equal(w.scan.m, all[4]);
+    assert(w.scan.g);
+  });
+
   await test('splat: a height between two squares is smooth on a slope', () => {
     const g = { x: 0, z: 0, step: 2, n: 2, k: 2, h: [0, 20, 0, 20], open: '1111' };
     assert.equal(Heights.wrong(g, 0, 0, 9, 9), '');

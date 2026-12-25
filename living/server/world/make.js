@@ -5,6 +5,7 @@ const { L, f1, plan, text } = require('../laws.js'),
   { under } = require('../event.js'),
   { official, notOurs, A_PLAYER } = require('../bin.js'),
   { Cage, plain } = require('../cage.js'),
+  { held } = require('../stock.js'),
   { rules } = require('../lands.js'),
   Sky = require('../sky.js'),
   Town = require('../town.js'),
@@ -12,6 +13,9 @@ const { L, f1, plan, text } = require('../laws.js'),
   Beyond = require('../beyond.js'),
   Models = require('../models.js'),
   { W, base, blockOf, xOf, zOf, FAR } = require('../cells.js');
+// A cage that has died is filled anew with all moves of its player, and the world waits for it: so many milliseconds for all of them together. A move alone may
+// take 300, and somebody has hundreds of them
+const WAKE = 800;
 // The stages of make(). J is the job: the player p, the text, what was asked (o) and what the stages before have found out. What a stage returns
 // is why the move can not be made, in words for the player; nothing in the world has changed then.
 // where: which move goes (old), in whose world (host, into) and on which field it stands (fd, home, r), and how much force is left for it
@@ -160,21 +164,24 @@ function weight(builds) {
   return n;
 }
 // is there room for that ground. What stood here a moment ago, or before the server was started, stays (o.stood)
-function grounded(world, { o, old, ground }) {
+function grounded(world, { p, o, old, ground }) {
   const { world: ONE, all: ALL, piece } = L.GROUND,
     gone = (old && old.ground) || 0,
     here = world.laid() - gone;
   if (!ground || o.stood || ground <= gone) return '';
-  const size = `This move needs ${ground} cells of floors, walls and water (of every piece of land of 32 by 32 steps that it touches at least ${piece} count)`,
+  const laid = world.spaces.laid(),
+    most = world.folk.stock.share(p.id, ONE, laid, ALL),
+    size = `This move needs ${ground} cells of floors, walls and water (of every piece of land of 32 by 32 steps that it touches at least ${piece} count)`,
     why = 'It is the size of the machine, not a rule of the game.';
-  if (here + ground > ONE)
-    return `${size}, and this inner world has room for ${Math.max(0, ONE - here)} more: it carries ${ONE}, and ${here} are laid. ${why} Lay it smaller or in one piece, or first remove ground that is not needed any more.`;
-  const rest = ALL - world.spaces.laid() + gone;
+  if (here + ground > most)
+    return `${size}, and this inner world has room for ${Math.max(0, most - here)} more: it carries ${most}${most < ONE ? ` in the first ${L.YOUNG.days} days of its owner, because more than half of the room for everybody is taken` : ''}, and ${here} are laid. ${why} Lay it smaller or in one piece, or first remove ground that is not needed any more.`;
+  const rest = ALL - laid + gone;
   if (ground > rest)
     return `${size}, and all inner worlds together have room for ${Math.max(0, rest)} more now. ${why} All that stands stays. Lay it smaller, or build without big floors for now and try again another day; a wish (wish) tells the makers of the game that more is needed.`;
   return '';
 }
 const thinkers = (bk, old) => [...bk.units].filter((u) => u.T.thinks && u.m !== (old && old.id)).length;
+const drawn = (l) => l.reduce((n, [t, many]) => n + t.look.length * (t.crowd || 1) * many, 0);
 // carried: is there room for it in the memory of the server
 function carried(world, J) {
   const { p, o, made, old, T } = J;
@@ -195,6 +202,13 @@ function carried(world, J) {
   const room = world.bounds(p);
   if (mine + count > room.things)
     return `The server carries ${room.things} things of one player (you have ${mine}, this move adds ${count}). It is the size of the machine, not a rule of the game; ${room.things < L.FIELD.total ? `every new field brings room for ${L.FIELD.things} more, up to ${L.FIELD.total}, and in the inner world of your person (inside) ${L.INNER.things} have room at once` : 'more than that it does not carry for one person in one place'}. Draw many small parts as boxes of one thing (a thing holds ${boxes} boxes), or remove an old move. ${world.id ? 'Houses, roads and trees of a town cost no things at all: the word town.' : ''}`.trim();
+  if (world.id && !o.stood) {
+    const n =
+      drawn(T.map((t) => [t, t.count])) +
+      drawn([...bk.units].map((u) => [u.T, u.m && u.m !== (old && old.id) ? 1 : 0]));
+    if (n > L.INNER.drawn)
+      return `The page of a visitor draws every box of every thing, and in an inner world the things of one player may have ${L.INNER.drawn} boxes together. With this move it would be ${n}. It is for the sake of weak graphics cards. Fewer boxes in the kinds that stand there many times, or fewer of them; houses and trees of a town cost no boxes.`;
+  }
   if (alive && live + alive > room.alive)
     return `The server moves ${room.alive} things of one player at once: those that walk, fly, think or can be carried (you have ${live}, this move adds ${alive}). Things that stand still and do not think can be ${room.things}. For a big herd write crowd: 12 in a kind: one thing is drawn as twelve.${world.id ? '' : ` In the inner world of your person (inside) ${L.INNER.moving} move.`}`;
   const minds = room.thinking && thinkers(bk, old) + T.reduce((n, t) => n + (t.thinks ? t.count : 0), 0);
@@ -205,7 +219,8 @@ function carried(world, J) {
   J.size = o.stood
     ? o.size || 0
     : Buffer.byteLength(J.code) + Buffer.byteLength(o.data ? JSON.stringify(o.data) : world.read1);
-  const heavy = o.stood ? '' : world.folk.stock.refuse(p.id, J.size, old);
+  J.held = held(J.code, made.types, count);
+  const heavy = o.stood ? '' : world.folk.stock.refuse(p.id, J.size, old, J.held);
   if (heavy) return heavy;
   J.count = count;
   J.ground = world.id ? weight(made.builds) : 0;
@@ -338,6 +353,7 @@ function moveOf(world, J) {
     units: count,
     ground: J.ground,
     size: J.size, // of its text, for the stock
+    held: J.held, // and in the memory
     err: '',
     rev: old ? (old.rev || 1) + 1 : 1,
     cut: Array.isArray(o.cut) && o.cut.length ? o.cut.slice(0, 200) : undefined,
@@ -473,13 +489,21 @@ const Make = {
     const b = this.book(pid),
       s = b.nap;
     b.nap = null;
-    for (const m of this.mine(pid))
-      if (m.code)
-        try {
-          c.run(wrap(m.id, m.code), 400);
-        } catch (e) {
-          m.err = text(e.message, 160);
-        }
+    let left = WAKE;
+    for (const m of this.mine(pid)) {
+      if (!m.code) continue;
+      const from = performance.now();
+      try {
+        if (left <= 0)
+          throw new Error(
+            'its think sleeps: to read all moves of this player takes too long. Make their code do less, or remove some',
+          );
+        c.run(wrap(m.id, m.code), Math.min(400, Math.ceil(left)));
+      } catch (e) {
+        m.err = text(e.message, 160);
+      }
+      left -= performance.now() - from;
+    }
     // the player was away and the cage was put away too: what the things remember comes back
     if (s) {
       c.rest = s.rest;

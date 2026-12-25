@@ -67,6 +67,8 @@ function read(o, at) {
 function settle(w) {
   let m = null;
   for (const e of w.moves.values()) if (e.splat && (!m || e.at > m.at || (e.at === m.at && e.ord > m.ord))) m = e;
+  // one grid of heights for a world: with one for each move that ever stood here a player could fill the memory. An older place is measured again
+  for (const e of w.moves.values()) if (e.earth && e !== m) e.earth = undefined;
   w.scan = m ? { m, s: m.splat, g: m.earth && m.earth.sig === m.splat.sig ? m.earth.g : null } : null;
 }
 // what the page has to know of it; the heights have an address of their own, with a sign that changes with them

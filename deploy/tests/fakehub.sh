@@ -298,7 +298,7 @@ echo "== 9. --sync-config puts the repo's nginx.conf live, then deploys"
 run "$D" --dist "$WORK/dist3" --sync-config
 expect "exit code" "$RC" 0
 ID3=$(printf '%s\n' "$OUT" | sed -n 's/^artifact: release \([0-9a-f]\{12\}\).*/\1/p')
-has "config written in place and reloaded" "$OUT" "nginx.conf: written in place, tested in moves-web, reloaded"
+has "config written in place and reloaded" "$OUT" "nginx.conf: written in place, tested in moves-web, in force"
 expect "hub nginx.conf = repo" "$(on_hub 'sha256sum /srv/hub/moves/nginx.conf' | cut -c1-64)" "$(sha256sum "$DEPLOY/nginx.conf" | cut -c1-64)"
 has "previous config kept" "$(on_hub 'tail -n 1 /srv/hub/moves/nginx.conf.prev')" "# edited on the hub"
 expect "live release" "$(live_id)" "$ID3"

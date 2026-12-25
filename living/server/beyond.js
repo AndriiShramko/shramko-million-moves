@@ -22,7 +22,7 @@ const listed = (name, kind) =>
   );
 
 // Is this an address that the browser of a visitor may open? kind: the list of hosts.json that counts, `models` or `worlds`.
-// { ok: true, why: '', host, known, url, origin }, or { ok: false, why } with a sentence for the AI. url is the address as a browser reads it: only this
+// { ok: true, why: '', host, known, jumps, url, origin }, or { ok: false, why } with a sentence for the AI. url is the address as a browser reads it: only this
 // one is kept and handed on, never the text that came in, because the two can mean different servers
 function host(url, kind = 'models') {
   const no = (why) => ({ ok: false, why, host: '', known: false });
@@ -60,7 +60,15 @@ function host(url, kind = 'models') {
   u.hash = '';
   if (u.href.length > LONG)
     return no(`The address is longer than ${LONG} signs once a browser has read it: use a shorter one.`);
-  return { ok: true, why: '', host: name, known: listed(name, kind), url: u.href, origin: u.origin };
+  return {
+    ok: true,
+    why: '',
+    host: name,
+    known: listed(name, kind),
+    jumps: listed(name, 'jumps'),
+    url: u.href,
+    origin: u.origin,
+  };
 }
 
 // ---------- the word of a move ----------

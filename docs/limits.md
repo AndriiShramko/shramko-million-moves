@@ -13,6 +13,7 @@ What a limit protects: **machine** (900 MB for the container, 512 MB of heap for
 | boxes of one kind (`look`) | 300 | **1,200** (was 300) | `laws.js` `BOXES`, `INNER.boxes` | cards; on a plot neighbours have to draw it too | 1,200 boxes: 30 KB of text, 0.5 MB, 11 ms more to read than 300 |
 | boxes of all poses of a kind | 900, at most 300 a pose | the same | `laws.js:norm` | cards | guessed |
 | poses | 12 | the same | `laws.js:norm` | nobody remembers | guessed |
+| boxes of all things of one player, each as often as it stands | at most 1.8 million by the lines around | **1.8 million** (new) | `INNER.drawn` | cards: 6,000 things of 1,200 boxes would be 7.2 million boxes, 86 million triangles, for every visitor | counted, not seen on a card |
 | pieces of one kind (`count`, `at`) | 200 | **1,000** (was 200) | `COUNT`, `INNER.count` | neighbours | 6,000 things made in 0.3 s |
 | `spread` | 14 steps | **300** (was 14) | `INNER.spread` | a plot is 14 steps to a side; an inner world is not | no cost |
 | kinds in a move | **200** (was 40) | **200** | `KINDS` | the text of the move holds it anyway | 200 kinds of 12 boxes: 29 ms more than 40 |
@@ -37,6 +38,9 @@ Before 25.12.2026 a kind too much, a box too much and a place too much were left
 | ground: floors, walls, water | the plot | 65,536 cells a move, 270,000 a world, 2,000,000 all | `open.js`, `GROUND` | machine | measured before ([inner-worlds.md](inner-worlds.md), section 8). One full move takes about 80 ms while everybody waits, so a move does not get more; the next move goes on |
 | **text of one player**: code and plan of all moves | **4 MB** (new, was without end) | together | `TEXT.player`, `stock.js` | machine: the code is in memory and on the disk | 400 moves of 58 KB: 22 MB of text and 23 MB of memory in 0.9 s |
 | **text of all players** | **120 MB** (new) | together | `TEXT.all` | machine | from the line above |
+| **memory of one player's moves**: 130 bytes for a box, 900 for a thing, one or two for a sign of code | **20 MB** (new) | together | `HELD.player`, `stock.js` | machine: a loop of 100 signs makes 42,000 boxes, 5.4 MB for 0.6 MB of text | 42,000 boxes: 5.4 MB, the same nearly to the byte |
+| **memory of the moves of all players** | **300 MB** (new) | together | `HELD.all` | machine: with 15 players at their ceiling of text and boxes it would have been over 500 MB, more than the program has | filled to the last with boxes, see the line above |
+| **new players**, less than 3 days here, once more than half of a common room (text, memory, ground) is taken | a twentieth: 200 KB of text, 1 MB of memory, 13,500 cells | the same | `YOUNG`, `stock.js:share` | fairness: a key costs nothing, and 15 new ones could have taken the rest from everybody | counted: more than 200 keys now. It is slower and dearer, not impossible |
 | **free disk** | nothing new under **1 GB** (new) | together | `TEXT.free` | the save needs room to be written anew | only with a made-up disk |
 | races of a player | 40 | none | `RACES` | guessed | |
 | thinking time | 36 ms a step for all; whoever takes more thinks more rarely | the same, and 40 ms a step for all inner worlds together | `world/minds.js:BUDGET`, `spaces.js:ROOM` | fairness | yes ([inner-worlds.md](inner-worlds.md)) |

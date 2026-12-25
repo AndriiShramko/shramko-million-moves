@@ -10,7 +10,7 @@ const MOST = { kb: 12 * 1024, all: 60 * 1024, models: 40, size: 60 },
   NAME = /^[a-z][a-z0-9_-]{0,23}$/i,
   plain = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
 
-// one entry of `models`: { sum, url, host, kb, known }, or a sentence that says what is wrong with it
+// one entry of `models`: { sum, url, host, kb, known, jumps }, or a sentence that says what is wrong with it
 function entry(o) {
   if (!plain(o)) return `it is written like this: ${HOW}`;
   const h = host(o.url, 'models');
@@ -24,7 +24,7 @@ function entry(o) {
   if (!(kb > 0)) return 'kb is missing: the size of the file in units of 1024 bytes, rounded up';
   if (kb > MOST.kb)
     return `the file has ${kb} kB, and one model has ${MOST.kb} at most, for the sake of weak graphics cards: fewer corners, or skins of 1024 by 1024 dots as JPEG or WebP. A whole world that needs more than that can stand on a server of its own (elsewhere)`;
-  return { sum, url: h.url, host: h.host, kb, known: h.known };
+  return { sum, url: h.url, host: h.host, kb, known: h.known, jumps: h.jumps };
 }
 // what a move says about models: { models: a Map by name or null, notes }. A model that can not be is left out with a reason, its things stay boxes
 function read(o) {
@@ -98,11 +98,12 @@ function room(world, models, old) {
   if (l.size <= MOST.models && kb <= MOST.all) return '';
   return `This inner world would have ${l.size} models with ${Math.ceil(kb / 1024)} MB together, and it carries ${MOST.models} models and ${MOST.all / 1024} MB, for the sake of weak graphics cards. One file may be worn by as many things as you like and counts once. Make the files smaller, or take a move with models away. A whole world that needs more can stand on a server of its own (elsewhere).`;
 }
-// what the page of a visitor gets: [name, sum, url, kB, 1 when its host is on the list]. close: the owner and their friends. Everybody else, in a world that
+// what the page of a visitor gets: [name, sum, url, kB, 1 when its host is on the list, 2 when that host
+// may also send on to another address]. close: the owner and their friends. Everybody else, in a world that
 // is open to all, sees only what lies on a host that a keeper has looked at. It is asked anew every time, so a host that leaves the list is gone at once
 function shown(world, close) {
   const l = [...all(world).values()].filter((e) => close || e.known);
-  return l.length ? l.map((e) => [e.name, e.sum, e.url, e.kb, e.known ? 1 : 0]) : undefined;
+  return l.length ? l.map((e) => [e.name, e.sum, e.url, e.kb, e.known ? (e.jumps ? 2 : 1) : 0]) : undefined;
 }
 
 module.exports = { read, wear, room, shown, MOST, HOW };
