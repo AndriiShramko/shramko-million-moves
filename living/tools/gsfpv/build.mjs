@@ -2,6 +2,7 @@
 //   git clone https://github.com/AndriiShramko/ShramkoGSFPV && npm install --no-save esbuild
 //   node living/tools/gsfpv/build.mjs <the clone> [the folder with node_modules/esbuild]
 // The page loads the result only when somebody flies. The commit of the simulator is written in the first line.
+// It also flies every drone with the source of the simulator and keeps where each flight ends (flights.cjs): a check flies the same in the game.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -15,7 +16,8 @@ if (!sim) {
   console.error('usage: node build.mjs <clone of ShramkoGSFPV> [folder with node_modules/esbuild]');
   process.exit(2);
 }
-const { buildSync } = createRequire(path.join(kit, 'x.js'))('esbuild'),
+const need = createRequire(import.meta.url),
+  { buildSync } = createRequire(path.join(kit, 'x.js'))('esbuild'),
   commit = execFileSync('git', ['-C', sim, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 
 // the settings of the simulator that a pilot of the world has too (what is not taken, and why, is said in client/pilot.js)
@@ -97,6 +99,13 @@ for (const l of ['en', 'ru', 'es', 'pl']) {
       read(path.join(LOCALES, d.name, l + '.json'));
 }
 
+const alias = {
+    '@gsfpv/sim-core': path.join(sim, 'packages/sim-core/src/index.ts'),
+    '@gsfpv/input': path.join(sim, 'packages/input/src/index.ts'),
+    '@gsfpv/presets': path.join(sim, 'packages/sim-core/presets'),
+    '@gsfpv/defs': path.join(sim, 'packages/prefs/src/defs'),
+    '@fly': path.join(sim, 'apps/fly/src'),
+  };
 const r = buildSync({
   entryPoints: [path.join(here, 'entry.ts')],
   bundle: true,
@@ -106,13 +115,7 @@ const r = buildSync({
   target: 'es2020',
   charset: 'utf8',
   legalComments: 'none',
-  alias: {
-    '@gsfpv/sim-core': path.join(sim, 'packages/sim-core/src/index.ts'),
-    '@gsfpv/input': path.join(sim, 'packages/input/src/index.ts'),
-    '@gsfpv/presets': path.join(sim, 'packages/sim-core/presets'),
-    '@gsfpv/defs': path.join(sim, 'packages/prefs/src/defs'),
-    '@fly': path.join(sim, 'apps/fly/src'),
-  },
+  alias,
   define: {
     GSFPV_COMMIT: JSON.stringify(commit.slice(0, 10)),
     GSFPV_WORDS: JSON.stringify(words),
@@ -125,3 +128,32 @@ const text =
   r.outputFiles[0].text;
 writeFileSync(path.join(here, '../../client/gsfpv.js'), text);
 console.log('living/client/gsfpv.js', text.length, 'characters, simulator', commit.slice(0, 10));
+
+// the flights of the simulator itself, out of its own source and not out of what the page gets
+const plain = buildSync({
+    stdin: {
+      contents:
+        "export { S, Sim, Runner, compileParams } from '@gsfpv/sim-core'; export { SimClock } from '@fly/simclock';",
+      resolveDir: here,
+    },
+    bundle: true,
+    write: false,
+    format: 'cjs',
+    target: 'es2022',
+    alias,
+  }).outputFiles[0].text,
+  own = { exports: {} };
+new Function('module', 'exports', plain)(own, own.exports);
+const F = need('./flights.cjs'),
+  flights = {};
+for (const [, name, file] of readFileSync(path.join(here, 'entry.ts'), 'utf8').matchAll(
+  /^import (\w+) from '@gsfpv\/presets\/(.+)\.json';/gm,
+)) {
+  const sheet = JSON.parse(readFileSync(path.join(sim, 'packages/sim-core/presets', file + '.json'), 'utf8'));
+  for (const mode of F.MODES) flights[name + ' ' + mode] = F.fly(own.exports, sheet, mode, F.air);
+}
+writeFileSync(
+  path.join(here, '../../server/test/flights.json'),
+  JSON.stringify({ simulator: commit.slice(0, 10), flights }, null, 1) + '\n',
+);
+console.log('living/server/test/flights.json', Object.keys(flights).length, 'flights');

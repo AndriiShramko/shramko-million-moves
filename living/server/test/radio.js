@@ -9,7 +9,9 @@ const assert = require('assert'),
 const M = require('../../client/solid.js'),
   Brake = require('../../client/brake.js'),
   { MMPilot } = require('../../client/pilot.js'),
-  { inside, CLIENT } = require('./module.js');
+  { inside, CLIENT } = require('./module.js'),
+  F = require('../../tools/gsfpv/flights.cjs'),
+  FLOWN = require('./flights.json');
 
 const RAD = Math.PI / 180,
   N = 1 << 6, // the mode switch of the DJI remote: N is where it rests, S is the middle, M the other end
@@ -117,7 +119,8 @@ function flight(set = {}, dji = true, prof0, pad) {
   Sticks.rc.dev = { kind: dji ? 'hid' : 'gamepad', key, name: 'DJI', prof, src: { pollNow: nothing, index: 0 } };
   set.profiles[key] = prof;
   Sticks.reset();
-  seat.ride = Drone.make({ like: 'five' }, field());
+  x.drone = (like) => (seat.ride = Drone.make({ like }, field()));
+  x.drone('five');
   seat.ride.put(0, 300, 0, 0);
   // so many seconds with these sticks and this switch, a frame of the radio and a picture sixty times a second
   x.fly = (seconds, sticks, buttons = N, see) => {
@@ -819,6 +822,136 @@ async function pure(test) {
     x.fly(0.8, { roll: 0.05 });
     push(0.05);
     assert.equal(x.ride.on, true, 'it has rested, a little beside the middle, and is pushed again');
+  });
+
+  // how far two drones are apart: metres, and the largest difference in how they are turned
+  const apart = (a, b) => [
+    Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]),
+    Math.max(...[6, 7, 8, 9].map((i) => Math.abs(a[i] - b[i]))),
+  ];
+
+  await test('radio: the same sticks fly the same way in the simulator and in the game, every drone, acro, horizon and level, zero apart', () => {
+    const x = flight({}, false),
+      G = x.G,
+      names = Object.keys(G.drones);
+    Object.assign(x.cfg, { drain: true });
+    assert.equal(names.length, 11);
+    assert.deepEqual(
+      Object.keys(FLOWN.flights).sort(),
+      names.flatMap((n) => F.MODES.map((m) => n + ' ' + m)).sort(),
+      'the flights of the simulator: node living/tools/gsfpv/build.mjs',
+    );
+    assert.equal(G.commit, FLOWN.simulator, 'the page and the flights come from one simulator');
+    for (const like of names)
+      for (const mode of F.MODES) {
+        x.set.drone = like;
+        const ride = x.drone(like),
+          who = like + ' ' + mode,
+          marks = [];
+        ride.put(0, F.HIGH, 0, 0);
+        let last = F.sticks(0, mode),
+          far = 0,
+          turned = 0,
+          n = 0,
+          top = 0;
+        const { end } = F.fly(G, G.drones[like], mode, F.air, (sim) => marks.push(Float64Array.from(sim.s)));
+        for (const p of F.moments(mode)) {
+          for (const w of p.said) {
+            ride.hear(w.ch, w.t);
+            last = w.ch;
+          }
+          ride.step({ raw: last }, p.dt, p.now);
+          const [m, q] = apart(ride.sim.s, marks[n++]);
+          far = Math.max(far, m);
+          turned = Math.max(turned, q);
+          top = Math.max(top, Math.hypot(...ride.at.v));
+        }
+        assert.equal(far, 0, who + ' is so many metres away from the simulator');
+        assert.equal(turned, 0, who + ' is turned another way');
+        // the model of the page is the one of the source, and somebody really flew
+        const own = FLOWN.flights[who];
+        assert.deepEqual([...ride.sim.s.slice(0, 13), ride.sim.s[G.S.soc]], own.end, who + ' ends elsewhere');
+        assert.deepEqual(end, own.end, who);
+        assert(top === own.top && top > 12, who + ' was too slow for a proof: ' + top);
+        assert(own.end[13] < 0.97 && own.end[13] > 0.5, who + ' has used its battery');
+      }
+  });
+
+  await test('radio: from the word of the radio to the drone every step is the one of the simulator: the moment of the stick, a slow picture, the delay of the link', () => {
+    const stick = (index) => ({ index, center: 0, min: -1, max: 1, invert: false }),
+      prof = () => ({
+        version: 1,
+        deviceKey: 'pad',
+        deviceName: 'TX',
+        mode: 2,
+        deadband: 0,
+        axes: { roll: stick(0), pitch: stick(1), throttle: stick(2), yaw: stick(3) },
+        arm: { kind: 'axis', index: 4, threshold: 0, onAbove: true },
+        throttleStyle: 'zero',
+      });
+    for (const [mode, control] of [
+      ['acro', 0],
+      ['angle', 0],
+      ['acro', 40],
+    ]) {
+      const x = flight({ mode, by: 'radio' }, false, prof),
+        G = x.G,
+        marks = [];
+      Object.assign(x.cfg, { drain: true, lag: { video: 0, control } });
+      x.now = F.START;
+      x.ride.put(0, F.HIGH, 0, 0);
+      // the simulator: the same frames through its own gate and its own clock
+      const sim = new G.Sim(G.compileParams(G.drones.five, { vCrashGround: 7 }), F.air),
+        run = new G.Runner(sim, null),
+        clock = new G.SimClock(),
+        gate = new G.ArmGate({ keepArmedAfterCrash: true });
+      sim.respawn(0, F.HIGH, 0, 0, { soc: 1, platform: true, keepArmed: true });
+      clock.restart(F.START - sim.tick);
+      clock.delayMs = control;
+      let n = 0,
+        far = 0,
+        top = 0;
+      const c = new Float32Array(8);
+      for (const p of F.moments(mode)) {
+        for (const w of p.said) {
+          x.now = w.t;
+          const f = { t: w.t, axes: w.ch, buttons: 0 };
+          G.mapFrame(prof(), f, c);
+          c[4] = gate.update(prof(), Object.assign(c, { 4: w.ch[4] > 0 ? 1 : -1 }), 0, true, sim.crashed);
+          c[5] = G.MODE_CHANNEL[mode];
+          clock.push(c, w.t);
+          x.Sticks.heard(f);
+        }
+        x.now = p.now;
+        clock.advance(run, p.now);
+        marks.push(Float64Array.from(sim.s));
+        x.Sticks.step(p.now);
+        x.ride.step({ raw: x.Sticks.forDrone(x.ride) }, p.dt, p.now);
+        far = Math.max(far, ...apart(x.ride.sim.s, marks[n++]));
+        top = Math.max(top, Math.hypot(...x.ride.at.v));
+      }
+      assert(top > 30, 'nobody flew: ' + top);
+      assert.equal(far, 0, `${mode}, ${control} ms of delay`);
+    }
+  });
+
+  await test('radio: a slow picture is caught up to a quarter of a second, and a pause takes no time from the drone', () => {
+    const lives = (gap) => {
+      const x = flight({}, false),
+        r = x.ride,
+        a = r.sim.tick;
+      let now = 5000;
+      for (let t = 0; t < 3000; t += gap) r.step({ raw: x.Sticks.forDrone(r) }, gap / 1000, (now += gap));
+      return { of: (r.sim.tick - a) / (now - 5000), x, r, now };
+    };
+    for (const gap of [16, 100, 200, 250]) assert(Math.abs(lives(gap).of - 1) < 0.002, gap + ' ms: ' + lives(gap).of);
+    const slow = lives(500).of;
+    assert(slow > 0.45 && slow < 0.55, 'what is longer is left out: ' + slow);
+    const { r, x, now } = lives(20),
+      a = r.sim.tick;
+    for (let t = 10; t < 60000; t += 1000) r.still(now + t);
+    r.step({ raw: x.Sticks.forDrone(r) }, 0.02, now + 60020);
+    assert(r.sim.tick - a <= 40, 'a minute of pause became ' + (r.sim.tick - a) + ' ms of flight');
   });
 
   await test('radio: who changes to acro with a stick that springs back hears that its middle is half the power', () => {
