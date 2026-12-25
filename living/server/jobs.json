@@ -1616,6 +1616,10 @@
         {
           "file": "living/client/fly.css",
           "what": "how the words over the picture look"
+        },
+        {
+          "file": "docs/simulator-and-game.md",
+          "what": "the address of the simulator and what it has that the game has not"
         }
       ],
       "hard": "easy",
@@ -1655,6 +1659,10 @@
         {
           "file": "living/client/entry.js",
           "what": "what the page does with its address when it opens"
+        },
+        {
+          "file": "docs/simulator-and-game.md",
+          "what": "the address of the simulator and what it has that the game has not"
         }
       ],
       "hard": "easy",
@@ -1754,9 +1762,9 @@
       "id": "try-your-remote",
       "kind": "wish",
       "title": "Hold your own remote in your hand and say if it works",
-      "what": "Radios, gamepads, steering wheels and the remotes of model cars were played by a program here, only a few were held in a hand. Every make numbers its sticks and buttons in its own way. One evening with a real one finds more than a week of guessing.",
+      "what": "Radios, gamepads, steering wheels and the remotes of model cars were played by a program here, none of them was held in a hand yet. Every make numbers its sticks and buttons in its own way. One evening with a real one finds more than a week of guessing.",
       "first": "Connect your remote to the computer, open the world, choose a drone, a car or a boat and go through the setup. Write down each place where you had to think.",
-      "done": "The table in the docs has a line with the make of your remote, what you drove or flew with it, and the browser. Whatever did not work stands as a fault with the steps.",
+      "done": "The table in the docs has a line with the make of your remote, what you drove or flew with it, and the browser. Whatever did not work stands as a fault with the steps. On GitHub a comment with the make, the browser and what happened is enough, a keeper writes the line.",
       "who": "Pilots who fly here with a radio, a gamepad or a phone",
       "judge": "keeper",
       "where": [
@@ -1778,9 +1786,9 @@
       "said": {
         "ru": {
           "title": "Возьми в руки свой пульт и скажи, работает ли он",
-          "what": "Пульты дронов, геймпады, рули и пульты от моделей машин здесь изображала программа, в руках держали только некоторые. Каждая марка нумерует стики и кнопки по-своему. Один вечер с настоящим пультом находит больше, чем неделя догадок.",
+          "what": "Пульты дронов, геймпады, рули и пульты от моделей машин здесь изображала программа, в руках пока не держали ни одного. Каждая марка нумерует стики и кнопки по-своему. Один вечер с настоящим пультом находит больше, чем неделя догадок.",
           "first": "Подключи свой пульт к компьютеру, открой мир, выбери дрон, машину или лодку и пройди настройку. Запиши каждое место, где пришлось задуматься.",
-          "done": "В таблице документации есть строка с маркой твоего пульта, на чём ты с ним ездил или летал и в каком браузере. Что не сработало, записано ошибкой с шагами."
+          "done": "В таблице документации есть строка с маркой твоего пульта, на чём ты с ним ездил или летал и в каком браузере. Что не сработало, записано ошибкой с шагами. На GitHub хватит комментария: марка, браузер и что вышло, строку впишет хранитель."
         }
       },
       "state": "open"
