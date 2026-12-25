@@ -5,9 +5,9 @@ import { G, P, R } from './engine.js';
 import { cfg } from './instruments.js';
 import * as Nature from './nature.js';
 import { RAD, set } from './seat.js';
+import { SOFT } from './spot.js';
 
 const MOST = 66, // m/s: whatever somebody sets, nobody gets faster here than the server believes a drone to be
-  SOFT = 4, // metres before the end of a place: from here on it is led back
   BEFORE = 2.5; // metres: whoever stands that near to the wall that held him back sees nothing but the wall
 
 const TONE = {

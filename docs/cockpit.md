@@ -13,7 +13,7 @@ A plain object of the page. Every answer is there at once, without waiting for t
 |---|---|---|
 | `id` | `''` the common land, `'p12'` an inner world | sent with every message to the server; a lap belongs to it |
 | `name` | what the person reads, or `''` | the line at the start |
-| `size` | `{ x0, z0, x1, z1, low, high }`, never `null` | soft edge, soft lid and the deepest a submarine may go: one is led back, never stopped in the air. What a link says is cut to it |
+| `size` | `{ x0, z0, x1, z1, low, high }`, never `null` | soft edge, soft lid and the deepest a submarine may go: one is led back, never stopped in the air. What a link says is cut to it, and whoever starts near it looks into the place: behind it stands no wall, so there one would see farthest |
 | `roads` | `true`: streets run between the plots here and are drawn far away too. Missing: none | the line between the ground and the sky, from high up |
 | `start(kind)` | `{ x, z }` for `air`, `ground`, `water`, `space`, never `null`: the point beside which room is looked for; `turn` when one should look a certain way, `y` when one starts high up. Without water `water` is the same as `ground` | the first second, and the way back when no good place is remembered |
 | `solid` | an `MMSolid.Space` | the flight model, the brake before walls, the wheels, the camera |

@@ -86,6 +86,7 @@ function flight(set = {}, dji = true, prof0, pad) {
     Nature,
     RAD,
     set,
+    SOFT: 4,
   });
   const key = dji ? '2ca3:1021' : 'pad',
     stick = (index) => ({ index, center: 0, min: -1, max: 1, invert: false }),

@@ -238,7 +238,7 @@ function begin() {
   if (from.thing) put(from);
   else if (g) put(gateFront(L, g));
   else if (!stands() && from.y - floor(L, from.x, from.z) > 6 && L.solid.clear(from.x + 2, from.y, from.z, 1))
-    put({ x: from.x + 2, y: from.y, z: from.z, turn: view(L.solid, from.x + 2, from.y, from.z) });
+    put({ x: from.x + 2, y: from.y, z: from.z, turn: view(L, from.x + 2, from.y, from.z) });
   else put(free(L, from.x, from.z, from.turn, seat.ride.body));
   home = trail[0];
   if (from.thing || L.name) big(from.thing ? seat.like.name : L.name, 3000);

@@ -3,17 +3,36 @@
 const RAD = Math.PI / 180,
   AIR = 1.3, // metres over the ground: here a flight begins
   SEE = 40, // metres: farther nobody looks for a way
-  WAY = 12; // so much of it is enough to drive off
+  WAY = 12, // so much of it is enough to drive off
+  SOFT = 4; // metres before the end of a place: from here on a drone is led back, and whoever comes here hears that it ends
 
 const floor = (place, x, z) => (place.ground ? place.ground(x, z) : 0);
 
-// the way that goes farthest, a little sooner the way one came from. go(a): how far one gets that way
-function best(go, like) {
+// how far the end of the place is from here, less than nothing behind it
+function brink(place, x, z) {
+  const q = place.size;
+  return q ? Math.min(x - q.x0, q.x1 - x, z - q.z0, q.z1 - z) : Infinity;
+}
+
+// how far one gets this way before that end leads one back: behind it stands no wall, so there one would see farthest of all
+function rim(place, x, z, dx, dz) {
+  const q = place.size,
+    to = (at, d, lo, hi) => (Math.abs(d) < 1e-9 ? SEE : ((d > 0 ? hi - SOFT : lo + SOFT) - at) / d);
+  return q ? Math.max(0, Math.min(to(x, dx, q.x0, q.x1), to(z, dz, q.z0, q.z1))) : SEE;
+}
+
+// the way that goes farthest, rather into the place than along its end, a little sooner the way one came from. go(a): how far one gets that way
+function best(place, x, z, go, like) {
   const b = { turn: 0, far: 0 };
   let most = -Infinity;
   for (let a = 0; a < 360; a += 30) {
-    const far = go(a),
-      d = far + (like === undefined ? 0 : Math.cos((a - like) * RAD) * 12);
+    const dx = Math.sin(a * RAD),
+      dz = -Math.cos(a * RAD),
+      far = Math.min(go(a), rim(place, x, z, dx, dz)),
+      d =
+        far +
+        Math.min(SEE, brink(place, x + dx * far, z + dz * far)) +
+        (like === undefined ? 0 : Math.cos((a - like) * RAD) * 12);
     if (d > most) {
       most = d;
       b.turn = a;
@@ -24,8 +43,8 @@ function best(go, like) {
 }
 
 // through the air
-const view = (space, x, y, z, like) =>
-  best((a) => space.ray(x, y, z, Math.sin(a * RAD), 0, -Math.cos(a * RAD), 0.5, SEE), like).turn;
+const view = (place, x, y, z, like) =>
+  best(place, x, z, (a) => place.solid.ray(x, y, z, Math.sin(a * RAD), 0, -Math.cos(a * RAD), 0.5, SEE), like).turn;
 
 // over the ground or the water, as wide as the vehicle: until something is in the way that is higher than its step, or the ground breaks off
 function road(place, B, x, z, a) {
@@ -54,9 +73,9 @@ function free(place, x, z, like, body) {
       const X = x + Math.cos(a * 0.628) * r,
         Z = z + Math.sin(a * 0.628) * r,
         Y = floor(place, X, Z) + AIR;
-      if (!S.clear(X, Y, Z, 1.1) || !S.open(X, Y, Z)) continue;
-      if (!body) return { x: X, y: Y, z: Z, turn: view(S, X, Y, Z, like) };
-      const b = best((t) => road(place, body, X, Z, t), like),
+      if (brink(place, X, Z) < 0 || !S.clear(X, Y, Z, 1.1) || !S.open(X, Y, Z)) continue;
+      if (!body) return { x: X, y: Y, z: Z, turn: view(place, X, Y, Z, like) };
+      const b = best(place, X, Z, (t) => road(place, body, X, Z, t), like),
         p = { x: X, y: Y, z: Z, turn: b.turn };
       if (b.far >= WAY) return p;
       if (!some || b.far > some.far) some = { p, far: b.far };
@@ -64,7 +83,7 @@ function free(place, x, z, like, body) {
   if (some) return some.p;
   const low = floor(place, x, z);
   for (let y = low + 4; y < low + 150; y += 3)
-    if (S.clear(x, y, z, 1.8) && S.open(x, y, z)) return { x, y, z, turn: view(S, x, y, z, like) };
+    if (S.clear(x, y, z, 1.8) && S.open(x, y, z)) return { x, y, z, turn: view(place, x, y, z, like) };
   return { x, y: low + 150, z, turn: 0 };
 }
 
@@ -82,4 +101,4 @@ function gateFront(place, g) {
   return { x: g.x, y: g.y, z: g.z, turn: g.turn };
 }
 
-export { floor, free, gateFront, view };
+export { brink, floor, free, gateFront, SOFT, view };
