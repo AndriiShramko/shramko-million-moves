@@ -12,6 +12,7 @@
       "limit.js",
       "manners.js",
       "pass.js",
+      "models.js",
       "problems/clean.js",
       "problems/terms.js",
       "qr.js",

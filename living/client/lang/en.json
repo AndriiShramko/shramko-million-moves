@@ -1924,5 +1924,16 @@
  "bw_again": "The page in there wanted to open another one, so we closed it. You can go in again.",
  "bw_none": "This world does not run elsewhere any more.",
  "bw_shut": "This world is not open to you any more.",
- "bw_often": "That was many times in a few minutes. Wait a little."
+ "bw_often": "That was many times in a few minutes. Wait a little.",
+ "mo_h": "Real models stand here",
+ "mo_ask": {
+  "one": "The maker of this world has laid {n} model on a server of their own ({host}): {mb} MB. Shall I load it?",
+  "other": "The maker of this world has laid {n} models on a server of their own ({host}): {mb} MB. Shall I load them?"
+ },
+ "mo_ip": "That server then sees your internet address, as with every page you open. It learns nothing else, and it never needs a key or a password. Without the models you see boxes.",
+ "mo_yes": "Load",
+ "mo_no": "Boxes are fine",
+ "mo_lost": "The model {name} did not come: {why}. Tell your AI.",
+ "mo_full": "there is no room for more models on this graphics card",
+ "mo_card": "the graphics card could not take it"
 }

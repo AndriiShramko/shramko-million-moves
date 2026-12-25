@@ -24,6 +24,7 @@ const { L, num, text } = require('../laws.js'),
   Town = require('../town.js'),
   Beyond = require('../beyond.js'),
   frames = require('./beyond.js'),
+  Models = require('../models.js'),
   { show } = require('./card.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
 let W, spaces, A, NEWS, db, entry, way, stats, picks, desk, fame, tell, tasks, words, fly, race, pilots;
@@ -285,6 +286,7 @@ const PAGES = {
                 world: w.laws.has(w.id) ? w.worldOf(w.laws.get(w.id)) : undefined,
                 towns: Town.towns(w),
                 elsewhere: Beyond.shown(w, me),
+                models: Models.shown(w, !!me && (me.id === w.id || W.folk.friendly(me.id, w.id))),
               },
             }
           : {

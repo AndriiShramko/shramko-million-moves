@@ -233,7 +233,21 @@ exports.pure = async (test) => {
       { stills } = inside(
         'things.js',
         {},
-        { T, scene, body, formOf, many, parts, tinted, A: own.A, here, LH: 6, M: own.M },
+        {
+          T,
+          scene,
+          body,
+          formOf,
+          many,
+          parts,
+          tinted,
+          A: own.A,
+          here,
+          LH: 6,
+          M: own.M,
+          figure: null,
+          laid: () => null,
+        },
       ),
       { under } = inside(
         'under.js',

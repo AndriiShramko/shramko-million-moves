@@ -1,4 +1,5 @@
 // The things of the server on the screen: each moving one by itself, the still ones of a plot together.
+import { figure, laid } from './models.js';
 import { scene } from './scene.js';
 import { body, formOf, many, parts, tinted } from './shapes.js';
 import { A, here, LH, M } from './state.js';
@@ -21,11 +22,13 @@ const ringOf = (a) => {
   c.position.y = 0.07 - a.fly;
   a.g.add(c);
 };
+// a figure of a kind: its real model when it has come, else its boxes
+const wears = (d) => (d.model ? (look, tint) => figure(d) || body(look, tint) : body);
 function actor(u) {
   const d = here.D[u[5]];
   if (!d) return null;
   const tint = u[12] || '',
-    g = many(d.look, d.crowd, d.ext, u[0], tint),
+    g = many(d.look, d.crowd, d.ext, u[0], tint, wears(d)),
     lf = u[10] || 0,
     lv = Math.round(lf),
     a = {
@@ -147,15 +150,16 @@ function stills(ch) {
       s = formOf(d),
       lv = u0[10] || 0,
       [lit1, glow1] = tinted(u0[12] || ''),
-      add = (geo, mat, shade) => {
+      real = laid(d),
+      add = (geo, mat, shade, size = 1, turn = 0) => {
         const m = new T.InstancedMesh(geo, mat, l.length);
         l.forEach((u, i) => {
-          const k = (u[11] || 10) / 10;
+          const k = ((u[11] || 10) / 10) * size;
           m.setMatrixAt(
             i,
             m4.compose(
               P3.set(u[1] / 20 - ch.ox, lv * LH + (d.up || 0), u[2] / 20 - ch.oz),
-              qt.setFromAxisAngle(up, u[3] / 20),
+              qt.setFromAxisAngle(up, u[3] / 20 + turn),
               S3.set(k, k * (u[6] === 1 ? 0.25 : 1), k),
             ),
           );
@@ -164,16 +168,18 @@ function stills(ch) {
         m.receiveShadow = true;
         m.frustumCulled = false;
         m.userData.lv = lv;
+        if (real) m.userData.model = 1;
         m.userData.ids = l.map((u) => u[0]);
         ch.g.add(m);
       };
-    if (s.still) add(s.still, lit1, true);
-    if (s.glow) add(s.glow, glow1, false);
+    if (real) for (const [geo, mat, shade] of real.parts) add(geo, mat, shade, real.size, real.turn);
+    if (s.still && !real) add(s.still, lit1, true);
+    if (s.glow && !real) add(s.glow, glow1, false);
   }
 }
 function dress(a) {
   const l = a.pose && a.d.poses[a.pose] ? a.d.poses[a.pose] : a.d.look,
-    g = many(l, a.d.crowd, a.d.ext, a.id, a.tint);
+    g = many(l, a.d.crowd, a.d.ext, a.id, a.tint, wears(a.d));
   g.position.copy(a.g.position);
   g.rotation.copy(a.g.rotation);
   scene.remove(a.g);
@@ -191,7 +197,8 @@ function hands(a, h) {
     a.hand = null;
   }
   if (!h) return;
-  let l = null;
+  let l = null,
+    one = body;
   if (h === -1) {
     const q = M.hands.find((e) => e.u === a.id);
     if (!q) {
@@ -200,12 +207,15 @@ function hands(a, h) {
       return;
     }
     l = q.look;
-  } else l = here.D[h] && here.D[h].look;
+  } else if (here.D[h]) {
+    l = here.D[h].look;
+    one = wears(here.D[h]);
+  }
   if (l) {
-    a.hand = body(l);
+    a.hand = one(l);
     a.hand.position.set(0, a.tall + 0.1, 0);
     a.g.add(a.hand);
   }
 }
 
-export { actor, apply, gone, stills };
+export { actor, apply, dress, gone, stills };

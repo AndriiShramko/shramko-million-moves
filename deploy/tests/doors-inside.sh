@@ -87,6 +87,7 @@ want '/world/ for an AI is the card' "$(type_of -H "Accept: $MD" "$U/world/?lang
 want '/play for an AI goes to the world' "$(h "$(head_of -H "Accept: $MD" $U/play)" X-Was)" '*GET|'
 want '/mcp goes to the world' "$(h "$(head_of -X POST $U/mcp)" X-Was)" '*POST|'
 want '/api/world/health goes to the world' "$(h "$(head_of $U/api/world/health)" X-Was)" '*GET|'
+a=$(head_of $U/world/courier.html); want 'the courier has the rules of the world server only' "$(h "$a" X-Was)$(h "$a" Content-Security-Policy)$(h "$a" X-Frame-Options)" '*GET|'
 want '/api/nope' "$(type_of $U/api/nope)" '404 application/json*'
 fi
 
