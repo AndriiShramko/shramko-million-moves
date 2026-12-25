@@ -60,6 +60,8 @@ const L = {
   CODE: 60000,
 };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
+  d2 = (a, b, c, d) => Math.hypot(a - c, b - d), // how far two places are from each other
+  f1 = (v) => +v.toFixed(1),
   num = (v, d) => {
     v = typeof v === 'string' ? Number(v) : v;
     return typeof v === 'number' && Number.isFinite(v) ? v : d;
@@ -623,6 +625,8 @@ module.exports = {
   L,
   bare,
   clamp,
+  d2,
+  f1,
   num,
   color,
   lev,

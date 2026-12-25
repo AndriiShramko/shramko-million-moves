@@ -26,7 +26,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | what the program of a thing can see | `world.js:ask`; is it night there: `lands.js:dark` | `rules.md` |
 | what the program of a thing can do | `world.js:once` | `rules.md` |
 | a helper inside the cage (`dist`, `nearest`…) | `PRELUDE` in `cage-thread.js` | `rules.md` |
-| walking, hitting, falling, healing | `world.js:act`, `world.js:route`, `world.js:hurt`, `world.js:mend`, `world.js:upkeep` | |
+| walking, hitting, falling, healing | `world.js:act`, `world/paths.js:route`, `world.js:hurt`, `world.js:mend`, `world.js:upkeep` | |
 | what a player can order their person to do | `deeds.js:doit` checks it, `world.js:orders` does it | `play.md`, tool `do` in `doors/tools.js` |
 | treasures | hide it: `world.js:hide`. Dig up the own one: `world.js:cash`. Somebody finds it: `world.js:dig`, carries it home: `world.js:arrive`. Its worth: `world.js:worth`. The circle around it: `near.js:hints` | `docs/mechanics.md`; both letters to the owner: see "a letter to one player" |
 | the laws a player gives to their own world (who may build, how it feels, weather) | A law is a part of the code of a move and is kept with it. `lands.js:rules` reads it, `lands.js:relaw` picks the one in force, `lands.js:rule` gives it out, `lands.js:may` is asked everywhere, `lands.js:event` and `lands.js:obey` run what it wants to happen | `rules.md` |
@@ -96,6 +96,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | File | What it does | needs |
 |---|---|---|
 | `world.js` | the class `World`: players, moves, things, one step, fights, treasures, building | laws track bin cage, and the five below |
+| `world/paths.js` | how a thing comes to a place: `seek` looks for a way, `walk` goes it, `route` changes the floor; one path finder for all worlds | laws cells |
 | `cells.js` | the ground: places, floors, walls, water, kept only where something is built | laws |
 | `beings.js` | animals, cars and things in the sky: what somebody does to one of them. Where they are follows from the clock (`client/ways.js`), nothing is kept | laws cells problems check-life |
 | `near.js` | who is where, who is awake, search, memory of things | laws cells client/karting.js |

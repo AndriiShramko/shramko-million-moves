@@ -25,7 +25,8 @@
       "lands.js",
       "near.js",
       "view.js",
-      "world.js"
+      "world.js",
+      "world/paths.js"
     ],
     "game": [
       "acts.js",
@@ -124,7 +125,7 @@
     "server/test/prizes.js": 2327,
     "server/test/problems.js": 2777,
     "server/test/run.js": 3869,
-    "server/world.js": 3430
+    "server/world.js": 3038
   },
   "functions": {
     "client/app.js:frame": 256,
