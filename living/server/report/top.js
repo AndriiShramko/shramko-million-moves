@@ -28,7 +28,8 @@ function counts(l, n, { since, from, start }) {
     webMid: has(() => middle(heap(know, 'hs'))),
     game: played(() => sum(game, (r) => (r.page || 0) + (r.gsec || 0))),
     gameMid: played(() => middle(heap([...game.map((r) => ({ h: r.hp })), ...game.map((r) => ({ h: r.hg }))], 'h'))),
-    both: has(() => sum(know, (r) => r.web + r.page + r.gsec)),
+    // the two lines above it together, also while the game is known for longer than the site
+    both: has(() => sum(know, (r) => r.web) + sum(game, (r) => (r.page || 0) + (r.gsec || 0))),
     bothMid: has(() => middle(heap(know, 'ht'))),
     own: has(() => [0, 1, 2, 3].map(own)),
     ais: has(() => (n === 1 ? last.ais : last['i' + n][0])),

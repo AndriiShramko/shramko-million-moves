@@ -540,7 +540,7 @@ module.exports.pure = async (test) => {
         from: T0 - 3 * DAY,
       }),
       T = R.spans[7].top;
-    assert.deepEqual([T.who, T.play, T.web, T.game, T.both], [24, 15, 7200, 4200, 2 * 5400]);
+    assert.deepEqual([T.who, T.play, T.web, T.game, T.both], [24, 15, 7200, 4200, 7200 + 4200]);
     assert.deepEqual([T.ais, T.aip, T.req, T.chat], [6, 5, 480, 1860]);
     assert.deepEqual(T.own, [1200, 2400, 600, 80]);
     assert.deepEqual(T.kinds, { Claude: 6, terminal: 4 });
