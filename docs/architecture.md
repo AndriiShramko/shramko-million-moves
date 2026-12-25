@@ -10,7 +10,7 @@ For people and their AIs who want to change the game itself. It covers `living/s
 
 ```
 the AI of a player ── /w/<key>/… or /mcp ─┐
-                                          ├─ doors/ ── server.js ── world.js + cells near view lands fields ── cage.js (code of players)
+                                          ├─ doors/ ── server.js ── world.js + world/ cells near view lands fields ── cage.js (code of players)
 the page (client/) ── /api/world/… ───────┘                │
    asks again 0.38 s after every answer                    └─ store.js ── data/world.jsonl
 ```
@@ -23,11 +23,11 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 |---|---|---|
 | a price, a limit, a ceiling | `laws.js` (the object `L`; `laws.js:price`, `laws.js:norm`); for flying at the top of `fly.js` | the row in `docs/mechanics.md` |
 | a new property of a thing (`look`, `speed`, `teeth`…) | `laws.js:norm` reads it, `world/build.js:def` sends it to the page, `client/app.js:shape` or `client/app.js:actor` draws it | `rules.md` tells the AI |
-| what the program of a thing can see | `world.js:ask`; is it night there: `lands.js:dark` | `rules.md` |
-| what the program of a thing can do | `world.js:once` | `rules.md` |
+| what the program of a thing can see | `world/minds.js:ask`; is it night there: `lands.js:dark` | `rules.md` |
+| what the program of a thing can do | `world/minds.js:once` | `rules.md` |
 | a helper inside the cage (`dist`, `nearest`…) | `PRELUDE` in `cage-thread.js` | `rules.md` |
-| walking, hitting, falling, healing | `world.js:act`, `world/paths.js:route`, `world.js:hurt`, `world.js:mend`, `world.js:upkeep` | |
-| what a player can order their person to do | `deeds.js:doit` checks it, `world.js:orders` does it | `play.md`, tool `do` in `doors/tools.js` |
+| walking, hitting, falling, healing | `world/orders.js:act`, `world/paths.js:route`, `world.js:hurt`, `world.js:mend`, `world.js:upkeep` | |
+| what a player can order their person to do | `deeds.js:doit` checks it, `world/orders.js:orders` does it | `play.md`, tool `do` in `doors/tools.js` |
 | treasures | hide it: `world/treasures.js:hide`. Dig up the own one: `world/treasures.js:cash`. Somebody finds it: `world/treasures.js:dig`, carries it home: `world/treasures.js:arrive`. Its worth: `world/treasures.js:worth`. The circle around it: `near.js:hints` | `docs/mechanics.md`; both letters to the owner: see "a letter to one player" |
 | the laws a player gives to their own world (who may build, how it feels, weather) | A law is a part of the code of a move and is kept with it. `lands.js:rules` reads it, `lands.js:relaw` picks the one in force, `lands.js:rule` gives it out, `lands.js:may` is asked everywhere, `lands.js:event` and `lands.js:obey` run what it wants to happen | `rules.md` |
 | who gets which place, who is awake | `near.js:freePlot`, `near.js:drowse`, `near.js:stow` | `test/far.js` |
@@ -95,7 +95,9 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 
 | File | What it does | needs |
 |---|---|---|
-| `world.js` | the class `World`: players, moves, things, one step, fights, treasures, building | laws track bin cage, and the five below |
+| `world.js` | the class `World`: who comes and leaves, one step of the clock, what hurts and what mends, news and letters | laws bin, the files of `world/` and the five below |
+| `world/minds.js` | what the program of a thing sees (`ask`), when it may think (`think`), and how its wishes are carried out (`once`) | laws cells near |
+| `world/orders.js` | what a thing does: `act` is its turn in a step, `strike`, `fire`, `give`, `take`, `labour`; what a player told their person (`orders`) | laws cells |
 | `world/make.js` | a move becomes a part of the world: read in the cage, checked, fitted, paid for (`make`), or only tried (`rehearse`) | laws lands bin cage |
 | `world/build.js` | things come into the world and leave it: `lay`, `cellAt`, `put`, `place`, `drop`, `trim` | laws cells near |
 | `world/treasures.js` | treasures: `hide`, `worth`, `dig`, `arrive`, `cash` | laws cells |
@@ -118,7 +120,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `race.js` | the judge of all races: the page says what was pressed, the same car is driven here once more | laws event, and of the page course karting ribbon solid |
 | `pilots.js` | the settings of a pilot, one small plain object for each player | |
 
-`cells.js` stands alone. `near.js`, `lands.js`, `view.js` and `Fields` of `fields.js` are methods of `World` in files of their own: inside them `this` is the world, so they see and change everything `world.js` has. `beings.js` is a class of its own that stands on the world as `W.beings`.
+`cells.js` stands alone. The files of `world/`, `near.js`, `lands.js`, `view.js` and `Fields` of `fields.js` are methods of `World` in files of their own: inside them `this` is the world, so they see and change everything `world.js` has. `beings.js` is a class of its own that stands on the world as `W.beings`.
 
 **Who comes in, and the way back**
 
@@ -237,8 +239,8 @@ MCP takes the same way through other functions: `doors/mcp.js:mcp`, `doors/mcp.j
 1. Time goes on; those who were down stand up again.
 2. Every 5th step `near.js:drowse`: who may sleep, who must wake. Every 3rd: the fields of things that push, slow, light.
 3. Every 5th step `world.js:upkeep`: walls heal, open chests, things that make things. Then `lands.js:cross`: who walked into which world.
-4. Every 2nd step `world.js:think`: the programs of things run in the cage, at most 36 ms in one step, shared fairly between players (`world.js:ponder`, `world.js:ask`). Their wishes wait and `world.js:once` carries them out.
-5. `world.js:act` for everything that moves, `near.js:settle` puts it into the right place, shots land.
+4. Every 2nd step `world/minds.js:think`: the programs of things run in the cage, at most 36 ms in one step, shared fairly between players (`world/minds.js:ponder`, `world/minds.js:ask`). Their wishes wait and `world/minds.js:once` carries them out.
+5. `world/orders.js:act` for everything that moves, `near.js:settle` puts it into the right place, shots land.
 
 A thing thinks about once in 1.2 seconds. A heavy world slows down itself, not the others.
 
@@ -289,7 +291,7 @@ These are the places where a change in one file breaks another without a word:
 - Tests read the text of files too: `test/run.js`, `test/life.js`, `test/news.js`, `test/tell.js`, `test/fly.js` look for words and patterns in `client/*.js`, `server.js` and `doors/`.
 - `.github/workflows/ci.yml` takes the three checks of what strangers give from the main branch, with the whole folders `living/server` and `living/client`. If one of them needs a file outside of these two, the check of every pull request turns red.
 - Eight files of the page run on the server too: `client/solid.js`, `client/karting.js`, `client/ribbon.js`, `client/rides.js`, `client/course.js`, `client/starts.js`, `client/ways.js` and, in tests, `client/brake.js`. No `window` and no `THREE` in them. Even `laws.js` needs four of them, through `event.js`.
-- **The earth of the Crater Ring** goes down to 27 m below zero. `client/solid.js:dist` knows it, `client/brake.js` does not, and `near.js`, `world.js` and `client/ways.js` leave its sixteen places alone (`client/karting.js:kept`).
+- **The earth of the Crater Ring** goes down to 27 m below zero. `client/solid.js:dist` knows it, `client/brake.js` does not, and `near.js`, `world/paths.js`, `world/build.js` and `client/ways.js` leave its sixteen places alone (`client/karting.js:kept`).
 - Lines are long here. A remark with `//` in the middle of one switches off all that stands behind it; `test/swallowed.js` looks for that.
 - `deploy/world.sh` lays out folders by name; it parses every file of the server, in folders too.
 

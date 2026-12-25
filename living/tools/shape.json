@@ -28,6 +28,8 @@
       "world.js",
       "world/build.js",
       "world/make.js",
+      "world/minds.js",
+      "world/orders.js",
       "world/paths.js",
       "world/treasures.js"
     ],
@@ -127,8 +129,7 @@
     "server/test/after.js": 1843,
     "server/test/prizes.js": 2327,
     "server/test/problems.js": 2777,
-    "server/test/run.js": 3869,
-    "server/world.js": 1743
+    "server/test/run.js": 3869
   },
   "functions": {
     "client/app.js:frame": 256,
