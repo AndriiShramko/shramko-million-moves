@@ -96,7 +96,7 @@ What players have today: 25 moves, 157 KB together, the largest player 51 KB, th
 
 ## 7. Flying and driving in a space
 
-Every space can be flown and driven in from its first second, the empty one too, with every radio, keys and thumbs (D9). **The first release of inner worlds is not finished without it.** The cockpit is one and the same everywhere. It does not know what an inner world is: it asks the place it is in, and the place answers. The questions are the subject of `docs/cockpit.md`, which the line of the flight writes; what follows is what a space answers. Its draft of 24.12.2026 has the names of this table. This line has agreed to it with the changes that are already written in here; `docs/cockpit.md` is there when the line of the flight has taken them over and the line of the races has answered.
+Every space can be flown and driven in from its first second, the empty one too, with every radio, keys and thumbs (D9). **The first release of inner worlds is not finished without it.** The cockpit is one and the same everywhere. It does not know what an inner world is: it asks the place it is in, and the place answers. The questions are the subject of `docs/cockpit.md`, which the line of the flight writes; what follows is what a space answers. Its draft of 24.12.2026 has the names of this table. This line has agreed to it with the changes that are already written in here, and the line of the flight has taken them over on 25.12.2026; `docs/cockpit.md` is there when the line of the races has answered.
 
 ### The answers
 
@@ -107,7 +107,7 @@ Every space can be flown and driven in from its first second, the empty one too,
 | `start(kind)` | a free spot and the direction to look, for `air`, `ground`, `water` or `space`, or nothing: then this kind is not offered | as today | beside the way in | beside the way in |
 | `solid` | the solid things near a point: the same object the flight model asks today (`MMSolid.Space`) | walls of the plots around | walls of that space | nothing but the ground |
 | `ground(x, z)` | height of the firm ground, under water the height of the bottom | 0 | what its owner made | 0 |
-| `floor(x, y, z)` | how far the ground is and which way is out of it, `{ d, x, y, z }`. A place with flat ground does not have this answer | none | where the ground is not flat | none |
+| `hill(x, y, z)` | how far the ground is and which way is out of it, `{ d, x, y, z }`. A place with flat ground does not have this answer | none | where the ground is not flat | none |
 | `water(x, z)` | height of the surface, or nothing | where there is water | `sea` of its nature, or water that was built | nothing, see "Lent water" |
 | `nature` | gravity, air, wind. Nothing means: as the pilot has set it | nothing | what its owner set, inside the limits below | nothing |
 | `light` | day or night, for lamps and screens | as today | its own | day |
@@ -168,7 +168,9 @@ Heights are enough, the flight model needs no slopes from us. So that the model,
 - one height for each corner of a square metre; each square is two triangles, always cut from the corner (0, 0) to the corner (1, 1), and the picture draws the same two;
 - two neighbouring corners differ by 0.7 m at most, that is 45 degrees across the square. What is steeper is squeezed when the world is made and said back. A real wall comes as boxes.
 
-Tried on 24.12.2026 with the flight model, eight lands, two drones, flown with keys. The distance to the ground is the height times the cosine of the slope right below. At the foot of a hill that is up to 0.34 m too much, and a drone was still never under the ground; the exact distance costs nine times as much and the flights are the same. **The brake before walls has to know the ground too**: today it leaves it out, and 6 of 32 flights at a slope of 30 or 45 degrees crashed at 4 to 8 m/s. When it asks `floor`, none of 32 does, and on flat ground every decision stays as it is today. Not tried: hills together with walls, a landing with a radio on a slope, wheels.
+Tried on 24.12.2026 with the flight model, eight lands, two drones, flown with keys. The distance to the ground is the height times the cosine of the slope right below. At the foot of a hill that is up to 0.34 m too much, and a drone was still never under the ground; the exact distance costs nine times as much and the flights are the same. **The brake before walls has to know the ground too**: today it leaves it out, and 6 of 32 flights at a slope of 30 or 45 degrees crashed at 4 to 8 m/s. When it asks `hill`, none of 32 does, and on flat ground every decision stays as it is today. Not tried: hills together with walls, a landing with a radio on a slope, wheels.
+
+**`hill` is not `floor`.** `solid.floor(x, y, z, up, out)` of the wheels is the highest floor under a point, and it starts from the bare earth at 0. On a place with hills it has to start from `ground(x, z)` instead, also where the ground lies below 0; otherwise a car drives through the hill. The space gives its `solid` this height, the wheels ask as before.
 
 ### Lent water
 
@@ -184,7 +186,7 @@ A boat in a world without water gets a lake, for as long as somebody there drive
 ### Still open between the lines
 
 1. The size and the depth of a lent lake, and the highest `sea` that makes sense: from the line of the races.
-2. Do wheels need more than `solid` and `ground`? From the line of the races, after trying.
+2. Do wheels need more than `solid`, with `ground` inside its `floor`, and `water`? Read in their `roam.js` they do not; from the line of the races, after trying on a hill. Their gravity is a number of its own, 21 at home, and nature has to change it in the same measure.
 
 ## What this changes in the decisions
 
