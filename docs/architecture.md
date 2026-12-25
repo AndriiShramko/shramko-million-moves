@@ -48,7 +48,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | from a thing somebody built to a real problem | `lead.js` | `test/lead.js` |
 | coins laid on a problem | `stake.js` | `test/stake.js` |
 | problems that people bring | the laws `problems.js`, the sentences `desk.js`, the board in the world `board.js`, the folder on GitHub `folder.js`, the window `client/problems.js` | `test/problems.js` |
-| keys, browsers, who may come in | `access.js` and the folder `access/`, `entry.js`, `client/entry.js` | `test/access.js`, `test/entry.js` |
+| keys, browsers, who may come in | `access.js` and the folder `access/`, `entry.js`, `client/entry.js` and its parts `client/entry-*.js` | `test/access.js`, `test/entry.js` |
 | the bin, "What changed", back to a moment | `bin.js` keeps, `story.js:plan` decides, `entry.js:restore` makes the old moves again, and with them the laws of the world. `acts.js` takes back the rest: friends, letters, coins, what strangers built under a law that is gone | `test/story.js`, `test/after.js` |
 | the picture an AI looks at | `photo.js:shot` | |
 | the library | `library.js`, `server.js:giving`, the check `check-library.js` | `library/README.md` |
@@ -171,7 +171,12 @@ Modules of the browser, sent as they are, without a build. A file says with `imp
 | `client/cards.js` | `cards` | facts in, card out; pure |
 | `client/problems.js` | `cards`, `page` and others | problems of people: list, card, steps |
 | `client/quiet.js` | `QUIET` | puts words, cards, news and the bar on the screen |
-| `client/entry.js` | `MMEntry` | coming in, coming back, who is connected, what changed |
+| `client/entry.js` | `MMEntry` | coming in: the start of a page, the wait for its chat |
+| `client/entry-state.js` | `entry`, `h`, small tools | how far this page has come, what `client/app.js` lends it; it knows none of the files below |
+| `client/entry-window.js`, `client/entry-bar.js` | `show`, `note`, `once`; `hud`, `alarm` | the window and the pieces it is built of; the line over the buttons |
+| `client/entry-chat.js`, `client/entry-back.js`, `client/entry-keep.js` | `chat`, `open`; `have`, `inside`, `gone`; `keep` | the line for a chat; the ways back and the farewell; the passkey and the code on paper |
+| `client/entry-names.js`, `client/entry-who.js`, `client/entry-out.js` | `title`, `deed`; `who`; `stranger`, `sure` | what everybody is called; who is connected; throwing somebody out |
+| `client/entry-plan.js`, `client/entry-story.js` | `will`, `fates`; `story`, `turn` | what a way back does, by names; what changed, and back to a moment |
 | `client/ribbon.js` | the road | a road through the air and how a car drives on it; the server uses the same file |
 | `client/karting.js` | the ring | the Crater Ring: its road, its coins, its earth (the only ground of the game that is not flat); the server uses the same file |
 | `client/solid.js` | the boxes | walls and ground for a drone; the server uses the same file |
