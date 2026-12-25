@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DIST = Path(os.environ.get("MM_DIST") or ROOT / "dist").resolve()
 WORLD = os.environ.get("MM_WORLD", "").rstrip("/")
 TO_WORLD = re.compile(r"/(play|w|mcp|world|api/world)(/|$)")
-CARDS = {"/mcp/server-card": "application/mcp-server-card+json", "/.well-known/ai-catalog.json": "application/ai-catalog+json", "/.well-known/api-catalog": "application/linkset+json"}
+CARDS = {"/.well-known/ai-catalog.json": "application/ai-catalog+json", "/.well-known/api-catalog": "application/linkset+json"}
 CONF = (ROOT.parent / "deploy" / "nginx.conf").read_text(encoding="utf-8")
 CSP = re.search(r'map \$uri \$moves_csp \{\s*default "([^"]+)";', CONF).group(1)
 CSP_OF = dict(re.findall(r'^    (/\S+) "([^"]+)";$', re.search(r'map \$uri \$moves_csp \{(.*?)\n\}', CONF, re.S).group(1), re.M))  # a page with rules of its own
@@ -84,7 +84,7 @@ class H(SimpleHTTPRequestHandler):
         if WORLD and TO_WORLD.match(path) and path not in CARDS:
             return self._to_world()
         if path in CARDS:
-            return self._file(DIST / ("mcp-server-card.json" if path == "/mcp/server-card" else path.lstrip("/")), CARDS[path])
+            return self._file(DIST / path.lstrip("/"), CARDS[path])
         terminal = self.headers.get("Accept", "*/*") == "*/*" and re.match(r"(curl|wget)/", self.headers.get("User-Agent", ""), re.I)
         if path == "/" and (markdown or terminal) and (DIST / "index.md").is_file():
             return self._file(DIST / "llms.txt", "text/markdown; charset=utf-8")

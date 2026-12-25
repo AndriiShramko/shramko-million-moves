@@ -15,6 +15,9 @@ class Folk {
     this.twins = new Map();
     this.tones = new Map();
     this.marked = new Set(); // who is to be written to the disk again (save.js)
+    this.people = [0, 0]; // how many players and how many guests there are now
+    this.stands = new Map(); // where a move stands: its number and the number of the place ('' is the common land)
+    this.books = new Map(); // in which places somebody has anything: their number and the numbers of the places
     this.log = [];
     // the last numbers given: to a player, a thing or a move, to the order of the moves, and to an event
     this.nid = 1;
@@ -60,15 +63,31 @@ class Folk {
     };
   }
   enter(p) {
+    if (!this.players.has(p.id)) this.count(p, 1);
     this.players.set(p.id, p);
     this.names.set(p.name.toLowerCase(), p.id);
     if (!p.guest) this.tones.set(p.color, (this.tones.get(p.color) || 0) + 1);
   }
   gone(p) {
+    if (this.players.has(p.id)) this.count(p, -1);
     if (!p.guest) this.tones.set(p.color, (this.tones.get(p.color) || 1) - 1);
     this.players.delete(p.id);
     this.names.delete(p.name.toLowerCase());
     this.twins.delete(p.name.toLowerCase().replace(/ \d+$/, ''));
+  }
+  count(p, n) {
+    if (p.guest) this.people[1] += n;
+    else if (!p.npc) this.people[0] += n;
+  }
+  // somebody has a book in a place from now on (Near.book), or none any more
+  booked(id, place) {
+    const l = this.books.get(id);
+    if (l) l.add(place);
+    else this.books.set(id, new Set([place]));
+  }
+  unbooked(id, place) {
+    const l = this.books.get(id);
+    if (l && l.delete(place) && !l.size) this.books.delete(id);
   }
   // the colour that the fewest have
   tone() {

@@ -34,13 +34,9 @@ const CEILING = 1500,
 const f2 = (v) => +(+v).toFixed(2),
   id6 = () => crypto.randomBytes(5).toString('hex').slice(0, 8),
   CODE = /^[a-z0-9]{6,12}$/;
-// the times belong to the gates themselves: a move that is made again with the same track keeps its table. w: the place where the gates stand
-const way = (sig, w) =>
-  crypto
-    .createHash('sha256')
-    .update(w ? w + ' ' + sig : sig)
-    .digest('hex')
-    .slice(0, 20);
+// the times belong to the gates themselves: a move that is made again with the same track keeps its table. w: the place where the gates
+// stand; it is the end of the name, so that the tables of one place can be found on the disk (save.js)
+const way = (sig, w) => crypto.createHash('sha256').update(sig).digest('hex').slice(0, 20) + (w ? ':' + w : '');
 // the name of a place as a page says it, '' for the common land
 const place = (w) => (typeof w === 'string' ? w.slice(0, 20) : '');
 const DRONES = [

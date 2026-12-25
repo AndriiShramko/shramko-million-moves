@@ -1,5 +1,6 @@
 // The memory of the game on the disk: every few seconds what has changed goes to the end of one file (store.js), and at the start it comes back
-// from there. A move that stands in an inner world (spaces.js) says so in its row, `w`, and what things remember is kept for every place by itself
+// from there. Whose row it is stands in its name: a move is m:12 on the common land and m:12:p7 in the inner world of p7, what the things of p3 remember
+// is q:p3 and q:p3:p7, the times of a track in the air are t:9f… and t:9f…:p7 (fly.js). So all rows of one place can be found, copied and read elsewhere without the others (test/inside.js does it)
 'use strict';
 const path = require('path');
 const { Store } = require('./store.js'),
@@ -75,9 +76,10 @@ function letters(p) {
   box.l = [...now];
   boxes.set(p.id, box);
 }
+const moveKey = (m) => 'm:' + m.id + (m.w ? ':' + m.w : '');
 // a move is kept with the plain data that its code gave: at the next start nothing has to run. The data lies in the memory only until it is on the disk
 function moveRow(m) {
-  const data = m.json || JSON.stringify((db.get('m:' + m.id) || {}).data || null);
+  const data = m.json || JSON.stringify((db.get(moveKey(m)) || {}).data || null);
   wrote.push(m);
   return (
     JSON.stringify({
@@ -191,9 +193,9 @@ function open(places, access) {
   spaces.each((w) => {
     w.keep = (m) => {
       if (!(w.players.get(m.p) || {}).npc)
-        db.put('m:' + m.id, m.ord, () => (w.moves.get(m.id) === m ? moveRow(m) : null));
+        db.put(moveKey(m), m.ord, () => (w.moves.get(m.id) === m ? moveRow(m) : null));
     };
-    w.lose = (m) => db.del('m:' + m.id);
+    w.lose = (m) => db.del(moveKey(m));
     w.slept = (id) => memo(w, id);
     if (reading) w.hold = 1;
   });
@@ -222,7 +224,7 @@ function back() {
       w = spaces.open(m.w),
       f = W.acres.get(m.in),
       host = f ? (f.of === m.p ? undefined : f.of) : m.in;
-    if (!p || !w || (host && !W.players.has(host))) return db.del('m:' + m.id);
+    if (!p || !w || (host && !W.players.has(host))) return db.del(moveKey(m));
     const r = w.make(p, m.code, {
       id: m.id,
       in: host,
@@ -325,7 +327,7 @@ function forget(id) {
       memoOf.delete(row);
       db.del('q:' + row);
     }
-  for (const m of broken) if (m.p === id) db.del('m:' + m.id);
+  for (const m of broken) if (m.p === id) db.del(moveKey(m));
   broken = broken.filter((m) => m.p !== id);
 }
 const waits = (id) => broken.some((m) => m.p === id); // a move of theirs did not start this time

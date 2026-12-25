@@ -151,6 +151,7 @@
       "access/who.js",
       "address.js",
       "doors/answer.js",
+      "doors/card.js",
       "doors/hello.js",
       "doors/http.js",
       "doors/letters.js",

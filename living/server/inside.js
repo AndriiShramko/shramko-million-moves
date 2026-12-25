@@ -48,7 +48,7 @@ function allow(p, who) {
   if (who === 'nobody') delete p.lets;
   else p.lets = who;
   mark(p);
-  for (const e of W.players.values()) if (e.place === p.id) spaces.at(e);
+  for (const e of spaces.guests(p.id)) spaces.at(e);
   return true;
 }
 const stand = (n) => `${n === 1 ? 'stands' : 'stand'} ${some(n, 'move')}`,

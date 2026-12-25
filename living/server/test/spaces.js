@@ -121,5 +121,49 @@ async function pure(test) {
     assert.equal(s.open(A.id), undefined, 'a world without an owner');
     assert.equal(s.open('p999'), undefined);
   });
+  // nobody goes through all places to find one: the list of people knows it (folk.js). Here all of them are gone through, and both ways say the same
+  await test('spaces: the list of people knows at any time where a move stands, where somebody has anything and how many people there are', () => {
+    const { s, A, B, w } = game(),
+      right = (when) => {
+        const stands = [],
+          books = [];
+        for (const q of s) {
+          for (const m of q.moves.keys()) stands.push(m + ' ' + q.id);
+          for (const p of q.books.keys()) books.push(p + ' ' + q.id);
+        }
+        const l = [...s.folk.players.values()];
+        assert.deepEqual([...s.folk.stands].map((e) => e.join(' ')).sort(), stands.sort(), when);
+        assert.deepEqual(
+          [...s.folk.books].flatMap(([p, at]) => [...at].map((q) => p + ' ' + q)).sort(),
+          books.sort(),
+          when,
+        );
+        assert.deepEqual(s.folk.people, [l.filter((p) => !p.guest).length, l.filter((p) => p.guest).length], when);
+      };
+    right('at the start');
+    const a = made(s.common, A, BOX),
+      b = made(w, A, BOX);
+    assert.deepEqual([s.with(a.id), s.with(b.id), s.with('m999')], [s.common, w, undefined]);
+    assert.deepEqual(s.living(A), [a, b]);
+    const anew = made(w, A, BOX, { replace: b.id });
+    right('after a move was made again');
+    assert.equal(s.thing(anew.id), anew);
+    const g = s.common.join({ name: 'Guest', guest: true });
+    B.place = A.id;
+    A.lets = 'all';
+    s.at(B);
+    assert.deepEqual(s.guests(A.id), [B]);
+    right('with a guest and a visitor');
+    s.leave(g.id);
+    s.leave(A.id);
+    assert.equal(s.at(B), s.common);
+    right('after two have left');
+    s.move(B, B.id);
+    right('in an empty world');
+    s.move(B, '');
+    s.tidy();
+    assert.equal(s.of(B.id), undefined);
+    right('after it was closed');
+  });
 }
 module.exports = { pure };

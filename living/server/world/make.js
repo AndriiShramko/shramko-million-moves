@@ -238,6 +238,7 @@ function stand(world, J, m) {
   const { p, id, old, r, soil, made, T } = J;
   // a move sent anew keeps its place in the order: the floors of the later ones stay on top
   world.moves.set(id, m);
+  world.folk.stands.set(id, world.id);
   if (m.race) {
     m.race.id = 'g' + m.ord;
     world.races.set(m.race.id, m);

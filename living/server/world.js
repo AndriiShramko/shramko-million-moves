@@ -302,6 +302,7 @@ class World {
     this.vacate(p);
     this.here.delete(id);
     this.books.delete(id);
+    this.folk.unbooked(id, this.id);
     this.laws.delete(id);
     const c = this.cages.get(id);
     if (c) {

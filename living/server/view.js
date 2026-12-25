@@ -80,20 +80,7 @@ const View = {
       if (this.heard(e, v, me) || (e.news && LOUD.has(e.type) && far++ < 6)) ev.push(e);
     }
     const life = this.beings ? this.beings.live(v) : '';
-    return `{"t":${+this.t.toFixed(2)},"day":${+this.day.toFixed(3)},"seq":${this.folk.seq},"v":[${nums}],"people":[${this.crowd()}],${life ? `"life":${life},` : ''}"u":[${u}],"ev":${JSON.stringify(ev.reverse())}}`;
-  },
-  // how many players and guests there are, counted anew every few seconds
-  crowd() {
-    if (!this.pop || this.t - this.popAt > 4) {
-      let a = 0,
-        g = 0;
-      for (const p of this.players.values())
-        if (p.guest) g++;
-        else if (!p.npc) a++;
-      this.pop = [a, g];
-      this.popAt = this.t;
-    }
-    return this.pop;
+    return `{"t":${+this.t.toFixed(2)},"day":${+this.day.toFixed(3)},"seq":${this.folk.seq},"v":[${nums}],"people":[${this.folk.people}],${life ? `"life":${life},` : ''}"u":[${u}],"ev":${JSON.stringify(ev.reverse())}}`;
   },
   // cells that follow each other are told as a start and a length
   runs(ix, i) {

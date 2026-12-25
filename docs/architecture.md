@@ -87,6 +87,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `doors/http.js` | the door over HTTP: who asks, how often, for what; the words of an AI as addresses, the files of the page | laws limit where address, answer hello letters mcp pages tools |
 | `doors/pages.js` | every address of the page, `/api/world/<what>`: one row for each | laws limit say where access bin tasks, answer hello letters |
 | `doors/mcp.js` | the door for a chat with connectors | laws limit where access entry, hello tools |
+| `doors/card.js` | the card of the connector at `/mcp/server-card`, with the version that runs; the site takes its line about the game from here | where, answer tools |
 | `doors/answer.js` | how an answer goes out, with the news of the game in it | hello |
 | `doors/hello.js` | how an AI comes in and what it hears first: the rules, what is new, the first message, `start` | laws limit say where access bin entry |
 | `doors/letters.js` | what comes in over the net, made readable: spoiled letters, the body of a request | |
@@ -382,16 +383,18 @@ All in `DATA_DIR` (on the server `data/world`). `save.js:save` runs every 5 seco
 | `p:<id>` | a player: who they are and what they have, also their accesses | `save.js:playerRows` |
 | `o:<id>` | the numbers of a player (coins, counters, times) and when each access was here last: what changes with every word | `save.js:playerRows` |
 | `e:<id>:<n>` | one letter in the box of a player | `save.js:letters` |
-| `m:<id>` | a move: its code and the data read from it, `w` when it stands in an inner world | `save.js:moveRow` |
+| `m:<id>` | a move: its code and the data read from it; in an inner world `m:<id>:<whose world>` | `save.js:moveRow` |
 | `q:<id>` | what the things of a player remember; in an inner world `q:<id>:<whose world>` | `save.js:memos` |
 | `l:<n>` | the last 400 lines of the news | `save.js:gather` |
 | `b:` `d:` `n:` | the bin, the diary, former names of a world | `bin.js` |
 | `r:<problem>:<n>` | one deed around a problem of somebody | `problems.js` |
-| `t:` `f:` `w:` | times of laps, points of pilots, how many flights another program opened | `fly.js` |
+| `t:` `f:` `w:` | times of laps (in an inner world `t:<track>:<whose world>`), points of pilots, how many flights another program opened | `fly.js` |
 | `race:<road>` | the best times on a road | `race.js` |
 | `s:<id>` | the settings of a pilot | `pilots.js` |
 | `i:` | invitations that wait for a chat | `access.js` through `server.js` |
 | `tasks` `words` `news` `problems` | answers to tasks, translations, news of the game, the counter of problems | `server.js`, `problems.js` |
+
+**The rows of one place** are the ones of `m:`, `q:` and `t:` whose name has that place at its end. Together with the people (`p:` `o:` `e:` `i:` `h`) they are all that another server needs to wake that inner world; `test/inside.js` puts one to sleep on one server and wakes it on another.
 
 A row that would be the same is not written again (`store.js:same`). The server reads one form of the save (`save.js:FORM`) and stops at every other one before it touches anything. Whoever changes the form of a row raises the number and turns the save over once, on a copy, with a script that proves that everybody and everything came along.
 

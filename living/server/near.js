@@ -189,7 +189,8 @@ const Near = {
   // ---------- the book of a player: all that belongs to them ----------
   book(id) {
     let b = this.books.get(id);
-    if (!b)
+    if (!b) {
+      this.folk.booked(id, this.id);
       this.books.set(
         id,
         (b = {
@@ -207,6 +208,7 @@ const Near = {
           lies: null,
         }),
       );
+    }
     return b;
   },
   mine(id) {

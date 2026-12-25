@@ -13,6 +13,7 @@ const { Spaces } = require('../spaces.js'),
   { FAR } = require('../open.js'),
   { ci } = require('../cells.js'),
   { ready } = require('../cage.js'),
+  { Store } = require('../store.js'),
   { Browser } = require('./entry.js');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -250,25 +251,21 @@ async function pure(test) {
   });
 }
 const way = (sig, w) =>
-  require('crypto')
-    .createHash('sha256')
-    .update(w ? w + ' ' + sig : sig)
-    .digest('hex')
-    .slice(0, 20);
+  require('crypto').createHash('sha256').update(sig).digest('hex').slice(0, 20) + (w ? ':' + w : '');
 
 // the whole way over HTTP, from an old save: Anna and Boris have things on the common land already
 const ANNA = 'v1ZBrf1k62AdtHjn',
   BORIS = 'UOFymzeN5LzT2RqF';
 async function server(test) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-inside-')),
-    port = 28000 + Math.floor(Math.random() * 1500),
+  let dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-inside-'));
+  const port = 28000 + Math.floor(Math.random() * 1500),
     base = 'http://localhost:' + port;
   let srv = null,
     log = '';
   fs.copyFileSync(path.join(__dirname, 'saved-world.jsonl'), path.join(dir, 'world.jsonl'));
   const start = async () => {
     srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
-      env: Object.assign({}, process.env, { PORT: String(port), DATA_DIR: dir, PUBLIC_URL: base }),
+      env: Object.assign({}, process.env, { PORT: String(port), DATA_DIR: dir, PUBLIC_URL: base, MEMO_SEC: '1' }),
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     for (const s of [srv.stdout, srv.stderr])
@@ -286,12 +283,18 @@ async function server(test) {
     throw new Error('the server did not start: ' + log.slice(-600));
   };
   // what was built is on the disk with the next save; then the server is killed as by a power cut
-  const again = async () => {
+  const saved = async () => {
     const t = Date.now(),
       b = new Browser(base);
     while ((await b.ask('/api/world/health')).j.save.at <= t) await sleep(200);
+  };
+  const stop = async () => {
+    await saved();
     srv.kill('SIGKILL');
     await sleep(400);
+  };
+  const again = async () => {
+    await stop();
     await start();
   };
   const chat = new Browser(base, 'curl/8'),
@@ -485,6 +488,49 @@ async function server(test) {
     assert.equal((await anna.ask('/api/world/inside', { in: 'p53' }, { origin: 'https://evil.example' })).s, 403);
     assert.equal((await anna.ask('/api/world/inside', { let: 'x' })).s, 400);
     assert.equal((await anna.ask('/api/world/inside', { in: 'p999' })).j.error, 'closed');
+  });
+  // another server gets the people of the game (folk.js), who are the same everywhere, and of all places only this one. Its rows are known by their names
+  await test('inside: an inner world falls asleep on one server and wakes on another from its own rows: the same things at the same places', async () => {
+    const id = (await anna.me()).id,
+      CLOCK = `({ name: 'Clock', words: 'a clock', things: { clock: { name: 'Clock', at: [-6, 4], ${look},
+        think(me, w) { if (!me.mem.no) me.mem.no = 'No ' + Math.round(w.t * 1000); return { label: me.mem.no }; } } } })`,
+      WALL = "({ name: 'Wall', words: 'a wall', build: [{ wall: 'stone', from: [-9, -8], to: [-5, -8] }] })";
+    await done(ANNA, 'inside');
+    await done(ANNA, 'make', CLOCK);
+    await done(ANNA, 'make', WALL);
+    // things get new numbers at every start: a thing is its row without the number of itself and of its shape
+    const stand = async () => {
+      const hero = (await anna.me()).hero;
+      const s = await seen(anna, ...mid);
+      assert.equal(s.live.w, id);
+      return {
+        things: s.live.u
+          .filter((u) => u[0] !== hero)
+          .map((u) => [u[1], u[2], u[9], u[10], u.slice(11)].join())
+          .sort(),
+        ground: JSON.stringify(s.map),
+        moves: (await W(ANNA, 'look')).t.match(/YOUR MOVES HERE:[^]*?\n\n/)[0],
+      };
+    };
+    for (let i = 0; i < 50 && !/No \d+/.test(JSON.stringify((await seen(anna, ...mid)).live)); i++) await sleep(200);
+    await saved(); // what things remember is written with the second save after it began
+    const was = await stand();
+    await stop();
+    const to = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-inside-')),
+      a = new Store(path.join(dir, 'world.jsonl')).load(),
+      b = new Store(path.join(to, 'world.jsonl')).load();
+    const own = [...a.at.keys()].filter((k) => /^[mqt]:/.test(k) && k.split(':')[2] === id);
+    assert(own.filter((k) => k[0] === 'm').length === 3 && own.some((k) => k[0] === 'q'), own.join());
+    for (const k of [...a.at.keys()].filter((e) => /^([hpoei]$|[poei]:)/.test(e)).concat(own))
+      b.put(k, a.at.get(k).n, () => JSON.stringify(a.get(k)));
+    await b.flush();
+    for (const s of [a, b]) s.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+    dir = to;
+    await start();
+    assert.deepEqual(await stand(), was);
+    await done(ANNA, 'inside/out');
+    assert(!/House/.test((await W(ANNA, 'look')).t), 'the common land came along');
   });
   srv.kill();
   await sleep(300);

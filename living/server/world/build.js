@@ -207,6 +207,7 @@ const Build = {
       if (q.over) q.over.delete(m);
     }
     this.moves.delete(id);
+    this.folk.stands.delete(id);
     if (m.race && this.races.get(m.race.id) === m) this.races.delete(m.race.id);
     this.book(m.p).moves.delete(m);
     {

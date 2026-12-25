@@ -1,4 +1,4 @@
-// Every address of the page, /api/world/<what>: one row for each. A row is a function for all who ask, or one for GET and one for POST;
+// Every address of the page, /api/world/<what>, and the card of the connector: one row for each. A row is a function for all who ask, or one for GET and one for POST;
 // a way of asking that has none finds nothing. An address that ends in / answers for everything below it.
 // x, what a row gets: { req, res, P, ip, ua, par, post } the request, the answer, the address, who asks from where and with what program,
 // what stands behind the question mark, whether it is a POST. A row answers with send
@@ -19,7 +19,8 @@ const { L, num, text } = require('../laws.js'),
   { mark } = require('../save.js'),
   { body, json } = require('./letters.js'),
   { FULL, waits, newcomer, settle, seen } = require('./hello.js'),
-  { send } = require('./answer.js');
+  { send } = require('./answer.js'),
+  { show } = require('./card.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
 let W, spaces, A, NEWS, db, entry, way, stats, picks, desk, fame, tell, tasks, words, fly, race, pilots;
 let pulse, works;
@@ -160,8 +161,8 @@ const PAGES = {
     send(res, 200, {
       ok: true,
       t: Math.round(W.t),
-      players: [...W.players.values()].filter((p) => !p.npc && !p.guest).length,
-      guests: [...W.players.values()].filter((p) => p.guest).length,
+      players: W.folk.people[0],
+      guests: W.folk.people[1],
       things: W.units.size,
       moving: [...W.awake].reduce((n, r) => n + r.act.size, 0),
       moves: W.moves.size,
@@ -342,6 +343,8 @@ const PAGES = {
     limit('news', ip, 600, 60)
       ? send(res, 200, NEWS.open(par.get('since')))
       : send(res, 429, 'Too many requests. Wait a minute.'),
+  // what a program reads before it connects. It stands before the door of the connector, where it would be a key
+  '/mcp/server-card': ({ res }) => show(res, NEWS.version),
   '/api/world/words': ({ res }) => send(res, 200, words.list()),
   '/api/world/words/': ({ res, P }) => {
     const c = P.slice(17).toLowerCase(),

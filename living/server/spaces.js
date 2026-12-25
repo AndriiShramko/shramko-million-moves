@@ -32,8 +32,8 @@ class Spaces {
   }
   // the place where this move stands, and the move
   with(id) {
-    for (const w of this) if (w.moves.has(id)) return w;
-    return undefined;
+    const at = this.folk.stands.get(id);
+    return at === undefined ? undefined : this.of(at);
   }
   thing(id) {
     const w = this.with(id);
@@ -42,11 +42,21 @@ class Spaces {
   // all moves of a player, wherever they stand, and what others have built on their land
   living(p) {
     const l = [];
-    for (const w of this) {
-      if (w.books.has(p.id)) l.push(...w.book(p.id).moves);
+    for (const w of this.having(p.id)) {
+      l.push(...w.book(p.id).moves);
       for (const r of w.lands(p)) for (const m of r.moves) if (m.p !== p.id) l.push(m);
     }
     return l;
+  }
+  // the places where somebody has anything: things, land or their own person
+  having(id) {
+    return [...(this.folk.books.get(id) || [])].map((at) => this.of(at)).filter(Boolean);
+  }
+  // who else is in the inner world of this player now. Whoever is about to be there again after a restart is not: they are asked at their next word (at)
+  guests(id) {
+    const w = this.inner.get(id),
+      all = this.folk.players;
+    return w ? [...w.books.keys()].map((q) => all.get(q)).filter((q) => q && q.id !== id && q.place === id) : [];
   }
   // how many moves stand in the inner world of a player
   own(p) {
@@ -73,6 +83,8 @@ class Spaces {
     const w = this.inner.get(id);
     if (!w) return false;
     for (const c of w.cages.values()) c.kill();
+    for (const q of w.books.keys()) this.folk.unbooked(q, id);
+    for (const m of w.moves.keys()) this.folk.stands.delete(m);
     return this.inner.delete(id);
   }
   // an empty inner world is nothing to keep: it is there while somebody is in it, and it is made anew for the next one
@@ -123,9 +135,9 @@ class Spaces {
     if (!p) return;
     const own = this.inner.get(id);
     if (own) for (const m of [...own.moves.values()]) own.remove(m.id, true);
-    for (const q of this.folk.players.values()) if (q.place === id && q !== p) this.move(q, '');
+    for (const q of this.guests(id)) this.move(q, '');
     this.close(id);
-    for (const w of this) w.leave(id);
+    for (const w of new Set([this.common, ...this.having(id)])) w.leave(id);
     this.folk.gone(p);
   }
 
@@ -135,8 +147,9 @@ class Spaces {
   step() {
     this.run(this.common);
     const end = performance.now() + (this.opt.room === undefined ? ROOM : this.opt.room);
-    for (const [id, w] of [...this.inner]) {
-      if (performance.now() >= end) break;
+    let left = this.inner.size; // whoever had their step goes to the end of the list, and nobody is asked twice
+    for (const [id, w] of this.inner) {
+      if (!left-- || performance.now() >= end) break;
       this.inner.delete(id);
       this.inner.set(id, w);
       w.t = Math.max(w.t, this.common.t - L.DT);
