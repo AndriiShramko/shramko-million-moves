@@ -6,13 +6,14 @@ import { api } from './fly.js';
 import * as Garage from './garage.js';
 import { MMGoggles } from './goggles.js';
 import { big, drive } from './instruments.js';
+import { choose, mode } from './mode.js';
 import { get } from './net.js';
 import { lets } from './laps.js';
 import { call, others } from './pilots.js';
 import { DRONES, app, btn, el, nameOf, pos, seat, set, time, touchy } from './seat.js';
 import { $ } from './state.js';
 import { MMSticksMenu } from './sticks-menu.js';
-import { keysHelp, wheels } from './tips.js';
+import { keysHelp, pilotHelp, wheels } from './tips.js';
 import { WORDS as S } from './words.js';
 
 let X = null;
@@ -47,6 +48,14 @@ const chips = (name, all, cur, f, note) => {
   return d;
 };
 
+// another vehicle. A remote that is being set up at this moment is asked for what this one needs
+function pick(like) {
+  Garage.choose(like);
+  renew();
+  if (R) R.change();
+  draw();
+}
+
 // how one steers what is chosen. The names of the keys come with the engine
 function help() {
   if (Garage.kind() !== 'drone') {
@@ -55,6 +64,7 @@ function help() {
     return '';
   }
   if (set.by === 'keys') return keysHelp();
+  if (set.by === 'radio') return P ? pilotHelp() : '';
   if (set.by !== 'touch') return '';
   return P && P.get('input.thumbs') ? S.flTouchHelpR : S.flTouchHelp;
 }
@@ -78,7 +88,7 @@ function how() {
     w.scrollIntoView({ block: 'start' });
     return;
   }
-  if (!(way && set.by === 'radio' && R && R.dev && R.dev.prof))
+  if (!(way && set.by === 'radio' && R && R.fits(Garage.way())))
     box.append(
       chips(
         S.flHow,
@@ -104,37 +114,43 @@ function how() {
       load().then(redo, () => status(S.lost));
       return;
     }
-    const d = R.dev && R.dev.prof ? R.dev : null,
+    const d = R.dev && R.dev.prof && !R.gone ? R.dev : null,
       box2 = el('div', 'fl-dev'),
       note = el('p', 'dim'),
       say = (t) => {
         note.textContent = t;
       };
     if (d) {
-      box2.append(
-        el('p', 'fact', S.say('flDev', { name: R.title() })),
-        (() => {
-          const r = el('div', 'row');
-          r.append(
-            btn(S.flCheckIt, () => R.check()),
-            btn(S.flAgain, () => R.anew()),
-            btn(S.flOther, () => {
-              R.drop();
-              how();
-            }),
-          );
-          return r;
-        })(),
+      const r = el('div', 'row'),
+        fits = R.fits(Garage.way());
+      if (fits)
+        r.append(
+          btn(S.flCheckIt, () => R.check()),
+          btn(S.flAgain, () => R.anew()),
+        );
+      else
+        r.append(
+          btn(S.fl_car, () => pick('car'), 'hot'),
+          btn(S.fl_boat, () => pick('boat'), 'hot'),
+          btn(S.whSticks, () => R.check()),
+        );
+      r.append(
+        btn(S.flOther, () => {
+          R.drop();
+          how();
+        }),
       );
+      box2.append(el('p', 'fact', S.say('flDev', { name: R.title() })), ...(fits ? [] : [el('p', '', S.whFour)]), r);
     } else {
       const r = el('div', 'row');
       if (G.HidSource.supported()) r.append(btn(S.flHid, () => R.cable(say), 'big'));
       r.append(btn(S.flPad, () => R.gamepad(say), 'big'));
       if (G.usbApi()) r.append(btn(S.rcBtn, () => R.dji(say), 'big'));
+      if (['ground', 'water'].includes(Garage.way())) box2.append(el('p', '', S.whAny));
       box2.append(el('p', '', G.HidSource.supported() ? S.flHidHelp : S.flHidNo), r);
       if (G.usbApi()) box2.append(el('p', 'dim', S.rcHint));
     }
-    if (d && !way) box2.append(el('p', 'dim', S.ggMenu));
+    if (d && !way && Garage.way() === 'air') box2.append(el('p', 'dim', S.ggMenu));
     box2.append(note);
     box.append(box2);
     if (Garage.kind() === 'drone')
@@ -146,9 +162,9 @@ function how() {
             ['horizon', S.flHorizon],
             ['acro', S.flAcro],
           ],
-          set.mode,
+          mode(),
           (v) => {
-            set.mode = v;
+            choose(v);
             redo();
           },
         ),
@@ -287,10 +303,7 @@ function draw() {
       ],
       thing ? '' : kind,
       (v) => {
-        if (!v) return;
-        Garage.choose(v);
-        renew();
-        draw();
+        if (v) pick(v);
       },
       air || thing ? '' : S['fl_' + kind + 'P'],
     ),
@@ -351,6 +364,9 @@ const line = (h, p, dim, ...b) => {
   return d;
 };
 
+// the place in front of the first gate of a track
+const front = (t) => ({ x: t.x, z: t.z, m: t.m, gate: { x: t.x, y: t.y, z: t.z, turn: t.turn, size: 3 } });
+
 function tell() {
   const box = $('fl-lists');
   if (!box) return;
@@ -391,9 +407,7 @@ function tell() {
         ]
           .filter(Boolean)
           .join('. '),
-        btn(drone ? S.flGo : S.flGoR, () =>
-          take({ x: t.x, z: t.z, m: t.m, gate: { x: t.x, y: t.y, z: t.z, turn: t.turn, size: 3 } }),
-        ),
+        btn(drone ? S.flGo : S.flGoR, () => take(front(t))),
       ),
     );
   }
@@ -408,13 +422,15 @@ function tell() {
   if (!app.me || app.me.guest) box.append(el('p', 'dim fl-more', S.flGuestNote));
 }
 
-async function open() {
+// like: the vehicle for which it is opened, as in a race; nothing: the one that was chosen last
+async function open(like) {
+  if (like) Garage.choose(like);
   app.alone('hangar');
   draw();
   $('hangar').hidden = false;
   $('hangar').scrollTop = 0;
   kept.join();
-  const p = on ? { x: pos[0], z: pos[2] } : app.place();
+  const p = on ? { x: pos[0], z: pos[2] } : (wanted && mateAt) || app.place();
   if (set.by === 'radio' && !on)
     load()
       .then(() => R.again())
@@ -424,6 +440,8 @@ async function open() {
       );
   try {
     list = await get('fly?x=' + Math.round(p.x) + '&z=' + Math.round(p.z) + (seat.mateLink ? '&g=' + seat.group : ''));
+    const t = wanted && list.tracks.find((t) => t.m === wanted);
+    if (t && seat.front) seat.front = front(t);
     lead();
     tell();
   } catch (e) {
@@ -448,7 +466,8 @@ async function mates() {
   }
 }
 
-let mateAt = null;
+let mateAt = null,
+  wanted = ''; // the track of the link
 
 function start() {
   setInterval(mates, 4000);
@@ -467,10 +486,19 @@ function start() {
 
 let way = null; // the way in for goggles (goggles.js), when the page was opened from them
 
-// the link of a friend: /world/?fly=code&at=x-z, the place where the friend was then
+// the link of a friend: /world/?fly=code&at=x-z, the place where the friend was then; the link of a track: /world/?track=<move>&at=x-z
 function invited() {
-  const c = new URLSearchParams(location.search).get('fly');
-  if (c === null) return false;
+  const q = new URLSearchParams(location.search),
+    c = q.get('fly'),
+    a = /^(\d{1,5})-(\d{1,5})$/.exec(q.get('at') || '');
+  wanted = (/^m\d{1,9}$/.exec(q.get('track') || '') || [''])[0];
+  if (c === null && !wanted) return false;
+  if (a) mateAt = { x: +a[1], z: +a[2] };
+  if (wanted) {
+    seat.front = mateAt; // until the list has said where its first gate stands
+    open('drone');
+    return true;
+  }
   way = MMGoggles({ S, F: api, el, aiButton: () => S.ai });
   if (way) {
     way.start();
@@ -479,8 +507,6 @@ function invited() {
   if (/^[a-z0-9]{6,12}$/.test(c)) {
     seat.group = c;
     seat.mateLink = true;
-    const a = /^(\d{1,5})-(\d{1,5})$/.exec(new URLSearchParams(location.search).get('at') || '');
-    if (a) mateAt = { x: +a[1], z: +a[2] };
   }
   open();
   return true;
@@ -504,4 +530,4 @@ const stickMenu = MMSticksMenu({
 setInterval(stickMenu.step, 45);
 start();
 
-export { all, draw, how, invited, lead, list, mateAt, open, status, X };
+export { all, draw, how, invited, lead, list, mateAt, open, pick, status, X };

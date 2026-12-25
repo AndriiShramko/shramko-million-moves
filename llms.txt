@@ -85,7 +85,7 @@ Flying needs no AI and no account: https://moves.flyreelstudio.eu/world/?fly=1 .
 - DJI RC 2. Press “DJI RC 2” on the page and pick it in the list of the browser. Windows needs one small setup the first time; the page shows it step by step, with the way back. The sticks fly, Space starts the motors.
 - Any other radio, adapter or gamepad that the computer sees as a joystick. The page asks to move the sticks once and learns them.
 
-Tried so far with a simulated EdgeTX radio, a simulated DJI RC 2 and a recording of a real DJI remote, not yet with every real radio.
+The checks of the game use a simulated EdgeTX radio and a simulated DJI RC 2, not real ones.
 
 ## Addresses
 

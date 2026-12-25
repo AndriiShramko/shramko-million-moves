@@ -9,7 +9,10 @@ const fs = require('fs'),
   { read, VERBS } = require('./check-life.js'),
   { nasty } = require('./problems/clean.js'),
   { L, text } = require('./laws.js'),
-  { SIDE, ci } = require('./cells.js');
+  { SIDE, ci } = require('./cells.js'),
+  { high, boxes, juts, inStreet } = require('./juts.js'),
+  { blocks, reach, grown, line } = require('./room.js'),
+  STREETS = require('../client/streets.js');
 const WAYS = require(
   [process.env.CLIENT_DIR, path.join(__dirname, '..', 'client')]
     .map((d) => d && path.join(d, 'ways.js'))
@@ -81,7 +84,7 @@ class Beings {
       key = r.cv + '|' + (law ? JSON.stringify([law.let.animals, law.let.cars]) : '');
     if (r.lifeKey === key) return r.life;
     r.lifeKey = key;
-    const o = { life: [], cuts: [], shut: 0 };
+    const o = { life: [], cuts: [], shut: 0, juts: juts(W, r) };
     r.life = o;
     const cars = this.drives(r.owner),
       any = !law || law.let.animals !== 'nobody',
@@ -110,49 +113,24 @@ class Beings {
           const q = b.made.get(k);
           if (q && q.k !== 'bridge') busy[k] = 1;
         }
+    const stand = blocks(busy); // everything an animal walks around, each with its real edges
     for (const u of [...r.units].sort((a, b) => a.id - b.id)) {
-      if (u.out || u.lv || u.hero || u.T.item) continue;
-      if (u.T.brings && u.T.brings.length && !u.T.speed && lures.length < 6) lures.push(u);
-      if (u.live && u.T.speed) continue;
-      const a = u.face !== undefined ? u.face : u.T.solid ? 0 : u.a || 0,
-        co = Math.cos(a),
-        si = Math.sin(a),
-        s = (u.size || 1) * (u.fit || 1),
-        up = (u.T.up || 0) + (u.hi || 0);
-      for (const b of u.T.look) {
-        const y = up + b[1] * s;
-        if (y > 1.6 || y + b[4] * s < 0.3) continue;
-        const x = u.x - X + (b[0] * co + b[2] * si) * s,
-          z = u.z - Z + (-b[0] * si + b[2] * co) * s,
-          w = ((Math.abs(co) * b[3] + Math.abs(si) * b[5]) / 2) * s,
-          d = ((Math.abs(si) * b[3] + Math.abs(co) * b[5]) / 2) * s;
-        if (w > 13 && d > 13) continue;
-        put(x - w, z - d, x + w - 1e-6, z + d - 1e-6);
-      }
+      if (u.T.brings && u.T.brings.length && !u.T.speed && lures.length < 6 && !high(u) && !u.out) lures.push(u);
+      // a floor under everything is no wall for an animal
+      for (const q of boxes(u, r))
+        if (q[2] - q[0] <= 26 || q[3] - q[1] <= 26) {
+          put(q[0], q[1], q[2] - 1e-6, q[3] - 1e-6);
+          stand.push(q);
+        }
     }
-    const grown = (m) => {
-        const o2 = m.slice();
-        for (let z = 0; z < 32; z++)
-          for (let x = 0; x < 32; x++)
-            if (m[z * 32 + x]) {
-              if (x) o2[z * 32 + x - 1] = 1;
-              if (x < 31) o2[z * 32 + x + 1] = 1;
-              if (z) o2[(z - 1) * 32 + x] = 1;
-              if (z < 31) o2[(z + 1) * 32 + x] = 1;
-            }
-        return o2;
-      },
-      at = (m, x, z) => x < 0 || z < 0 || x >= 32 || z >= 32 || m[Math.floor(z) * 32 + Math.floor(x)] === 1,
-      line = (m) => (a, b) => {
-        const n = Math.ceil(d2(b[0] - a[0], b[1] - a[1]) * 2);
-        for (let k = 0; k <= n; k++)
-          if (at(m, a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n)) return false;
-        return true;
-      };
-    const wide = grown(busy),
-      K = this.kinds,
+    const K = this.kinds,
       ways = this.ways,
       inn = (k) => K[k] && K[k].home === 'grass' && this.lets(r.owner, k),
+      // may this kind walk from a to b, with its nose and its tail
+      clear = (k) => {
+        const by = reach(K[k]);
+        return (a, b) => stand.every((q) => !STREETS.crosses(q, a, b, by));
+      },
       row = (kind, way, face) => {
         o.life.push([kind, way.flat().map(f1), ...(face === undefined ? [] : [+face.toFixed(2)])]);
       };
@@ -168,53 +146,41 @@ class Beings {
         if (!kind || o.life.length >= CREW) continue;
         const ux = u.x - X,
           uz = u.z - Z,
-          e = Math.min(u.T.ext, 8) + 0.9;
+          e = Math.min(u.T.ext, 8) + reach(K[kind]) + 0.05,
+          go = clear(kind);
         let spot = null;
         for (let k = 0; k < 24 && !spot; k++) {
           const g = Math.PI / 2 + ((k % 2 ? 1 : -1) * Math.ceil((k % 12) / 2) * Math.PI) / 6,
             q = e + (k > 11 ? 1 : 0),
             p = [ux + Math.cos(g) * q, uz + Math.sin(g) * q];
-          if (p[0] > 2.6 && p[0] < 30 && p[1] > 2.6 && p[1] < 30 && !at(busy, p[0], p[1])) spot = p;
+          if (p[0] > 2.6 && p[0] < 30 && p[1] > 2.6 && p[1] < 30 && go(p, p)) spot = p;
         }
         if (spot)
           row(
             kind,
-            WAYS.tour(i, j, o.life.length + 1, (p) => !at(wide, p[0], p[1]), line(busy), spot),
+            WAYS.tour(i, j, o.life.length + 1, (p) => go(p, p), go, spot),
             Math.atan2(ux - spot[0], uz - spot[1]),
           );
       }
       const n = r.owner ? [1, 1, 1, 2][Math.floor(WAYS.roll(i, j, 1) * 4)] : 1;
       for (let k = 0; k < n && o.life.length < CREW; k++) {
         const kind = ways.pick(ways.GRASS.filter(inn), WAYS.roll(i, j, 2 + k), 'world'),
+          go = kind && clear(kind),
           way =
             kind &&
             WAYS.tour(
               i,
               j,
               k + 11,
-              (p) => !at(wide, p[0], p[1]),
-              line(wide),
-              r.owner && !o.life.length ? this.hearth(i, j, (x, z) => !at(wide, x, z)) : undefined,
+              (p) => go(p, p),
+              go,
+              r.owner && !o.life.length ? this.hearth(i, j, (x, z) => go([x, z], [x, z])) : undefined,
             );
         if (way && way.length) row(kind, way);
       }
     }
-    if (cars && own) {
-      const stands = (f) => {
-        for (let k = 0; k < 32; k++) if (f(k)) return true;
-        return false;
-      };
-      [
-        [1, (k) => busy[k] || busy[32 + k]],
-        [2, (k) => busy[k * 32 + 31]],
-        [4, (k) => busy[31 * 32 + k]],
-        [8, (k) => busy[k * 32] || busy[k * 32 + 1]],
-      ].forEach(([side, f]) => {
-        if (own & side && stands(f)) o.shut |= side;
-      });
-    }
     if (cars) {
-      const fat = grown(wide),
+      const fat = grown(grown(busy)),
         ok = line(fat),
         to = (c, x, z) => (c === 0 ? [x, z] : c === 1 ? [32 - x, z] : c === 2 ? [32 - x, 32 - z] : [x, 32 - z]);
       for (let c = 0; c < 4; c++) {
@@ -247,7 +213,7 @@ class Beings {
     return o;
   }
 
-  // the sides of a plot where the road belongs to its owner, because the plot beyond it is theirs too: cars need their yes there, and a road on which something stands is none
+  // the sides of a plot where the road belongs to its owner, because the plot beyond it is theirs too: cars need their yes there
   own(r) {
     return r.owner
       ? [
@@ -379,7 +345,7 @@ class Beings {
               : `${T.kind}: the rules of this world let no ${this.name(k)} in`,
           );
       }
-    return o.length ? '\nANIMALS AND CARS: ' + o.slice(0, 6).join('; ') + '.' : '';
+    return (o.length ? '\nANIMALS AND CARS: ' + o.slice(0, 6).join('; ') + '.' : '') + inStreet(this.W, m);
   }
   // the kind that somebody means: cat, cats, or its name in a language of its file
   named(s) {

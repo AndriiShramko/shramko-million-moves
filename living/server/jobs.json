@@ -1436,6 +1436,354 @@
         }
       },
       "state": "open"
+    },
+    {
+      "id": "flight-card",
+      "kind": "wish",
+      "title": "A card after the flight: how long, how fast, how high, how far",
+      "what": "In the simulator ShramkoGSFPV a pilot sees a small card when the motors go off: time in the air, top speed, highest point, length of the way, crashes. In the game the flight just ends, and what was good about it is forgotten.",
+      "first": "Fly for a minute here and in the simulator and put the two ends of the flight side by side. Then say which three numbers a pilot wants to see first.",
+      "done": "Land and switch the motors off: the card stands at the edge, covers nothing in the middle, and goes by itself when the motors start. Its numbers agree with what the instruments showed. A setting switches it off.",
+      "who": "Pilots who fly here with a radio, a gamepad or a phone",
+      "judge": "keeper",
+      "where": [
+        {
+          "file": "living/client/cockpit.js",
+          "what": "one flight from getting in to getting out; the moment of a crash"
+        },
+        {
+          "file": "living/client/instruments.js",
+          "what": "speed, height and the clock of the motors are already counted here"
+        },
+        {
+          "file": "living/client/fly.css",
+          "what": "how the windows of the flight look"
+        },
+        {
+          "file": "living/client/lang/en.json",
+          "what": "every word on the page, the same keys in ru.json"
+        }
+      ],
+      "hard": "middle",
+      "minutes": 90,
+      "likes": [
+        "code",
+        "build"
+      ],
+      "said": {
+        "ru": {
+          "title": "Карточка после полёта: сколько, как быстро, как высоко, как далеко",
+          "what": "В симуляторе ShramkoGSFPV, когда моторы выключаются, пилот видит карточку: время в воздухе, наибольшая скорость, высота, длина пути, аварии. В игре полёт просто заканчивается, и всё хорошее в нём забывается.",
+          "first": "Полетай минуту здесь и в симуляторе и сравни, чем кончается полёт. Потом скажи, какие три числа пилот хочет увидеть первыми.",
+          "done": "Сел и выключил моторы: карточка стоит с краю, середину не закрывает и сама уходит, когда моторы запускаются. Числа совпадают с тем, что показывали приборы. В настройках её можно выключить."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "see-it-again",
+      "kind": "wish",
+      "title": "Look at the last flight again, from behind or from the ground",
+      "what": "After a crash or a good lap a pilot wants to see it once more. The simulator keeps the flight and plays it back. The game keeps only a few points behind the drone, to bring it back after a crash.",
+      "first": "Say how many seconds should be kept and what has to be written down each moment so that the drone can be drawn again. Work out how much memory ten minutes would need.",
+      "done": "Fly, crash, press one key: the last half minute runs again with the camera behind the drone, can be stopped, and any stick or key goes back to the flight. Nothing of it is sent to the server.",
+      "who": "Pilots who fly here with a radio, a gamepad or a phone",
+      "judge": "keeper",
+      "where": [
+        {
+          "file": "living/client/cockpit.js",
+          "what": "the trail of the last seconds is kept here for the way back"
+        },
+        {
+          "file": "living/client/drone.js",
+          "what": "where the drone is and how it is turned, 1000 steps a second"
+        },
+        {
+          "file": "living/client/eye.js",
+          "what": "where the camera stands"
+        }
+      ],
+      "hard": "hard",
+      "minutes": 240,
+      "likes": [
+        "code",
+        "build"
+      ],
+      "said": {
+        "ru": {
+          "title": "Посмотреть последний полёт ещё раз, сзади или с земли",
+          "what": "После аварии или хорошего круга пилоту хочется увидеть это снова. Симулятор хранит полёт и проигрывает его. Игра помнит только несколько точек позади дрона, чтобы вернуть его после аварии.",
+          "first": "Скажи, сколько секунд надо хранить и что записывать каждый миг, чтобы дрон можно было нарисовать заново. Посчитай, сколько памяти займут десять минут.",
+          "done": "Полетел, разбился, нажал одну клавишу: последние полминуты идут снова, камера позади дрона, просмотр можно остановить, а любой стик или клавиша возвращает в полёт. На сервер ничего не уходит."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "flight-as-video",
+      "kind": "wish",
+      "title": "Save a flight as a video file with one key",
+      "what": "A pilot who wants to show a flight has to film the screen with another program. The simulator records with F9. The browser can write what it draws into a video file by itself, and the file stays on the computer of the pilot.",
+      "first": "Find out which kinds of video your browser can write from a canvas, and try ten seconds of it in the world.",
+      "done": "One key starts, the same key ends, a red dot shows that it runs, and the file lands in the downloads. The names of other players are not in the picture unless the pilot wants them. The flight stays as smooth as before on a middling computer.",
+      "who": "Pilots who fly here with a radio, a gamepad or a phone",
+      "judge": "keeper",
+      "where": [
+        {
+          "file": "living/client/scene.js",
+          "what": "the canvas the world is drawn on"
+        },
+        {
+          "file": "living/client/instruments.js",
+          "what": "what stands over the picture in flight"
+        },
+        {
+          "file": "living/client/pilot-list.js",
+          "what": "the keys of a pilot and which of them are free"
+        }
+      ],
+      "hard": "middle",
+      "minutes": 120,
+      "likes": [
+        "code"
+      ],
+      "said": {
+        "ru": {
+          "title": "Сохранить полёт видеофайлом одной клавишей",
+          "what": "Чтобы показать полёт, пилоту приходится снимать экран другой программой. Симулятор пишет по F9. Браузер умеет сам записать в видео то, что рисует, и файл остаётся на компьютере пилота.",
+          "first": "Узнай, какие виды видео твой браузер умеет писать с холста, и попробуй десять секунд в мире.",
+          "done": "Одна клавиша начинает, она же заканчивает, красная точка показывает, что запись идёт, файл ложится в загрузки. Имён других игроков на картинке нет, если пилот сам не захотел. На среднем компьютере полёт остаётся таким же плавным."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "feel-a-crash",
+      "kind": "wish",
+      "title": "Feel a hit in the gamepad or in the phone",
+      "what": "When the drone hits something, the gamepad and the phone stay still. Both can shake: the browser offers it for many gamepads and for most phones with Android. The simulator already shakes the phone at a crash.",
+      "first": "Connect a gamepad and try the shaking of the browser in an empty page. Say how long and how strong feels right for a touch, for a crash and for a car that hits a wall.",
+      "done": "A touch gives a short shake, a crash a longer one, on the gamepad and on the phone. A setting switches it off, and a device that can not shake makes no error.",
+      "who": "Pilots who fly here with a radio, a gamepad or a phone",
+      "judge": "keeper",
+      "where": [
+        {
+          "file": "living/client/cockpit.js",
+          "what": "the moment of a hit and of a crash"
+        },
+        {
+          "file": "living/client/pilot-list.js",
+          "what": "the list of all settings of a pilot"
+        },
+        {
+          "file": "living/client/sticks.js",
+          "what": "which gamepad is in use"
+        }
+      ],
+      "hard": "easy",
+      "minutes": 45,
+      "likes": [
+        "code"
+      ],
+      "said": {
+        "ru": {
+          "title": "Почувствовать удар в геймпаде или в телефоне",
+          "what": "Когда дрон обо что-то ударяется, геймпад и телефон молчат. Оба умеют вибрировать: браузер даёт это многим геймпадам и большинству телефонов на Android. Симулятор уже вибрирует телефоном при аварии.",
+          "first": "Подключи геймпад и попробуй вибрацию браузера на пустой странице. Скажи, как долго и как сильно правильно для касания, для аварии и для машины, которая въехала в стену.",
+          "done": "Касание даёт короткую вибрацию, авария подлиннее, на геймпаде и на телефоне. В настройках это выключается, а устройство без вибрации не даёт ошибок."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "frame-times",
+      "kind": "wish",
+      "title": "Show how smooth the picture is and how late the sticks are",
+      "what": "Whoever flies badly wants to know if it is the hand or the computer. The simulator shows with F3 how long each picture takes and how late a move of the stick is on the screen. The game shows nothing of it.",
+      "first": "Press F3 in the simulator and read what stands there. Say which two of these numbers help a pilot who is not a programmer.",
+      "done": "One key shows pictures a second, the longest picture of the last seconds and the age of the last move of the sticks when it is drawn. Switched off, it costs no time.",
+      "who": "Pilots who fly here with a radio, a gamepad or a phone",
+      "judge": "keeper",
+      "where": [
+        {
+          "file": "living/client/frame.js",
+          "what": "one picture after another is drawn from here"
+        },
+        {
+          "file": "living/client/pilot-list.js",
+          "what": "the keys of a pilot and the list of settings"
+        },
+        {
+          "file": "living/client/fly.css",
+          "what": "how the words over the picture look"
+        }
+      ],
+      "hard": "easy",
+      "minutes": 60,
+      "likes": [
+        "code",
+        "science"
+      ],
+      "said": {
+        "ru": {
+          "title": "Показать, насколько плавная картинка и как опаздывают стики",
+          "what": "Кто летит плохо, хочет знать, дело в руке или в компьютере. Симулятор по F3 показывает, сколько времени занимает каждый кадр и с каким опозданием движение стика видно на экране. Игра об этом молчит.",
+          "first": "Нажми F3 в симуляторе и прочитай, что там написано. Скажи, какие два числа помогут пилоту, который не программист.",
+          "done": "Одна клавиша показывает кадры в секунду, самый долгий кадр последних секунд и сколько лет последнему движению стиков к моменту рисования. Выключено — не тратит времени."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "profile-link",
+      "kind": "wish",
+      "title": "Send a friend your drone and rates as a link",
+      "what": "A profile can be copied as one line of text, and the friend has to paste it at the right place. In the simulator a link is enough. The line is already read word by word and nothing foreign comes through.",
+      "first": "Copy a profile in the game as a line and send it to yourself. Count the steps until it flies. Say what a friend should see when they open the link, before anything changes for them.",
+      "done": "A click on the link opens the world and shows what is in the profile. Nothing changes until the friend says yes, and one click brings the old settings back. A broken link says so in one sentence.",
+      "who": "Pilots who fly here with a radio, a gamepad or a phone",
+      "judge": "keeper",
+      "where": [
+        {
+          "file": "living/client/pilot-line.js",
+          "what": "a profile as one line of text: written, read and checked word by word"
+        },
+        {
+          "file": "living/client/settings-feel.js",
+          "what": "the screen with the profiles"
+        },
+        {
+          "file": "living/client/entry.js",
+          "what": "what the page does with its address when it opens"
+        }
+      ],
+      "hard": "easy",
+      "minutes": 60,
+      "likes": [
+        "code"
+      ],
+      "said": {
+        "ru": {
+          "title": "Отправить другу свой дрон и рейты ссылкой",
+          "what": "Профиль можно скопировать строкой текста, а друг должен вставить её в нужное место. В симуляторе хватает ссылки. Строку игра уже читает по словам, и чужое через неё не проходит.",
+          "first": "Скопируй профиль в игре строкой и пришли себе. Посчитай шаги до полёта с ним. Скажи, что друг должен увидеть, открыв ссылку, до того как у него что-то изменится.",
+          "done": "Щелчок по ссылке открывает мир и показывает, что в профиле. Ничего не меняется, пока друг не сказал да, а один щелчок возвращает прежние настройки. Сломанная ссылка говорит об этом одной фразой."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "turtle-mode",
+      "kind": "wish",
+      "title": "Turtle mode: turn a drone over with its own motors",
+      "what": "A real racing drone that lies on its back is turned over by two of its motors that spin the other way, and the pilot flies on. Here the drone is brought back to a safe place instead. The simulator can not do it either, so this is new work with real physics.",
+      "first": "Read how Betaflight does it: which motors turn, what the sticks do, when it stops. Write it down in five sentences and say what our model of the drone lacks for it.",
+      "done": "A drone on its back, the switch for turtle mode, a push of the pitch or roll stick: it tips over the edge of its frame to the right side and flies on. A weak push only rocks it. Without the switch everything stays as it is.",
+      "who": "Pilots who fly here with a radio, a gamepad or a phone",
+      "judge": "keeper",
+      "where": [
+        {
+          "file": "living/client/drone.js",
+          "what": "how a drone breaks, lies on its back and is stuck"
+        },
+        {
+          "file": "living/client/cockpit.js",
+          "what": "today a drone on its back goes back by itself"
+        },
+        {
+          "file": "living/client/sticks.js",
+          "what": "the functions of the switches of a radio"
+        }
+      ],
+      "hard": "hard",
+      "minutes": 240,
+      "likes": [
+        "code",
+        "science"
+      ],
+      "said": {
+        "ru": {
+          "title": "Режим черепахи: перевернуть дрон его же моторами",
+          "what": "Настоящий гоночный дрон, лёжа на спине, переворачивается двумя моторами, которые крутятся в обратную сторону, и пилот летит дальше. Здесь дрон вместо этого переносится в безопасное место. Симулятор этого тоже не умеет, так что это новая работа с настоящей физикой.",
+          "first": "Прочитай, как это делает Betaflight: какие моторы крутятся, что делают стики, когда это кончается. Запиши пятью фразами и скажи, чего для этого не хватает нашей модели дрона.",
+          "done": "Дрон на спине, тумблер режима черепахи, толчок стика тангажа или крена: он переваливается через край рамы на нужную сторону и летит дальше. Слабый толчок только качает его. Без тумблера всё как раньше."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "fly-by-ear",
+      "kind": "wish",
+      "title": "Fly by ear: a way through the gates for pilots who do not see the picture",
+      "what": "The simulator has Fly by Sound: tones say where the next gate is, how high the drone flies and how near a wall is, so that a blind pilot can fly. The game has only the hum of the motors and is silent about everything else.",
+      "first": "Close your eyes in the simulator and take its first lesson of Fly by Sound. Write down which tone you understood at once and which one not.",
+      "done": "With closed eyes and headphones a pilot finds the next gate of an easy track and passes it, three times out of five. It is switched on with one key, and a voice of the browser says so.",
+      "who": "Pilots who fly here with a radio, a gamepad or a phone",
+      "judge": "keeper",
+      "where": [
+        {
+          "file": "living/client/sound.js",
+          "what": "everything that is heard in the world"
+        },
+        {
+          "file": "living/client/motor.js",
+          "what": "the hum of the own motors"
+        },
+        {
+          "file": "living/client/laps.js",
+          "what": "the tracks and which gate is the next one"
+        }
+      ],
+      "hard": "hard",
+      "minutes": 300,
+      "likes": [
+        "code",
+        "science"
+      ],
+      "said": {
+        "ru": {
+          "title": "Полёт на слух: путь через ворота для тех, кто не видит картинку",
+          "what": "В симуляторе есть Fly by Sound: звуки говорят, где следующие ворота, как высоко дрон и близко ли стена, чтобы летать мог и незрячий пилот. В игре слышен только гул моторов, об остальном она молчит.",
+          "first": "Закрой глаза в симуляторе и пройди первый урок полёта на слух. Запиши, какой звук был понятен сразу, а какой нет.",
+          "done": "С закрытыми глазами и в наушниках пилот находит следующие ворота простой трассы и проходит их три раза из пяти. Включается одной клавишей, и голос браузера об этом говорит."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "try-your-remote",
+      "kind": "wish",
+      "title": "Hold your own remote in your hand and say if it works",
+      "what": "Radios, gamepads, steering wheels and the remotes of model cars were played by a program here, only a few were held in a hand. Every make numbers its sticks and buttons in its own way. One evening with a real one finds more than a week of guessing.",
+      "first": "Connect your remote to the computer, open the world, choose a drone, a car or a boat and go through the setup. Write down each place where you had to think.",
+      "done": "The table in the docs has a line with the make of your remote, what you drove or flew with it, and the browser. Whatever did not work stands as a fault with the steps.",
+      "who": "Pilots who fly here with a radio, a gamepad or a phone",
+      "judge": "keeper",
+      "where": [
+        {
+          "file": "docs/flying.md",
+          "what": "the table of remotes and how each one was tried"
+        },
+        {
+          "file": "living/client/radio-wizard.js",
+          "what": "the setup of a radio with four sticks or with a wheel and a trigger"
+        }
+      ],
+      "hard": "easy",
+      "minutes": 20,
+      "likes": [
+        "build",
+        "talk"
+      ],
+      "said": {
+        "ru": {
+          "title": "Возьми в руки свой пульт и скажи, работает ли он",
+          "what": "Пульты дронов, геймпады, рули и пульты от моделей машин здесь изображала программа, в руках держали только некоторые. Каждая марка нумерует стики и кнопки по-своему. Один вечер с настоящим пультом находит больше, чем неделя догадок.",
+          "first": "Подключи свой пульт к компьютеру, открой мир, выбери дрон, машину или лодку и пройди настройку. Запиши каждое место, где пришлось задуматься.",
+          "done": "В таблице документации есть строка с маркой твоего пульта, на чём ты с ним ездил или летал и в каком браузере. Что не сработало, записано ошибкой с шагами."
+        }
+      },
+      "state": "open"
     }
   ]
 }

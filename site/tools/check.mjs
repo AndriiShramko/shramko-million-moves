@@ -72,16 +72,25 @@ await each(['en', 'es', 'pl', 'ru'], async (lang) => {
     const q = await open(`/${lang}/`, 1200);
     const [hl, sections, pics, worldLinks] = await q.evaluate(() => [document.documentElement.lang, [...document.querySelectorAll('main section[id]')].map((e) => e.id).join(','), document.querySelectorAll('main picture').length, [...document.querySelectorAll('a[href]')].filter((a) => a.getAttribute('href').startsWith('/world/')).length]);
     ok(`/${lang}/ has its language`, hl === lang, hl);
-    ok(`/${lang}/ has all sections`, sections === 'top,fly,said,start,problems,score,code,people', sections);
+    ok(`/${lang}/ has all sections`, sections === 'top,fly,start,problems,code,people', sections);
     ok(`/${lang}/ has the pictures of the world`, pics >= 3, String(pics));
     ok(`/${lang}/ opens the world`, worldLinks >= 2, String(worldLinks));
-    for (const w of [1101, 1281]) { await q.setViewport({ width: w, height: 700 }); const h = await q.evaluate(() => { const t = document.querySelector('.top'); return { h: Math.round(t.getBoundingClientRect().height), over: t.scrollWidth - t.clientWidth, links: [...document.querySelectorAll('.nav a')].filter((e) => e.offsetParent).length }; }); ok(`/${lang}/ the menu stands on one line at ${w}`, h.h < 74 && h.over <= 0 && h.links >= 6, JSON.stringify(h)); }
+    for (const w of [1101, 1281]) { await q.setViewport({ width: w, height: 700 }); const h = await q.evaluate(() => { const t = document.querySelector('.top'); return { h: Math.round(t.getBoundingClientRect().height), over: t.scrollWidth - t.clientWidth, links: [...document.querySelectorAll('.nav a')].filter((e) => e.offsetParent).length }; }); ok(`/${lang}/ the menu stands on one line at ${w}`, h.h < 74 && h.over <= 0 && h.links >= 5, JSON.stringify(h)); }
     await q.setViewport({ width: 1200, height: 900 });
     if (LOCAL) ok(`/${lang}/ shows who waits for help and the news, as text`, await q.evaluate(() => { const [a, b] = ['open', 'news'].map((n) => document.querySelectorAll(`#${n}-rows li`)); return a.length === 2 && b.length === 1 && a[1].textContent.includes('<img src=x') && !document.querySelector('main ul img[src="x"]'); }));
     ok(`/${lang}/ speaks to an AI that reads it for somebody`, await q.$eval('#ai', (e) => getComputedStyle(e).display !== 'none' && e.innerText.length > 600 && !/\{site\}|`/.test(e.innerText)));
+    // three people come here, on a phone first: who flies, who has an AI, who has a real problem. Each has one card and one button before any scrolling.
+    await q.setViewport({ width: 390, height: 844 });
+    const three = await q.$$eval('.trio li', (l) => l.map((e) => ({ go: [...e.querySelectorAll('a, button')].map((b) => b.getAttribute('href')).join(' '), under: Math.round(e.getBoundingClientRect().bottom) })));
+    ok(`/${lang}/ gives each of the three people one button on the first screen of a phone`, three.length === 3 && three[0].go.startsWith('/world/?fly=1') && three[1].go.startsWith('/world/') && three[2].go === '#problems' && three[2].under <= 844, JSON.stringify(three));
+    await q.setViewport({ width: 1200, height: 900 });
+    await tap(q, '#problems [data-fb]');
+    ok(`/${lang}/ takes a problem of a person without an AI`, await q.evaluate(() => document.querySelector('#fb').open && !document.querySelector('.fb-coop').hidden && document.querySelector('input[name=role]:checked')?.value === 'goal-owner' && document.querySelector('.tabs').hidden && document.querySelector('#fb-title').textContent === document.querySelector('#problems [data-fb]').textContent && document.activeElement.id === 'fb-lead-message'));
     await q.goto(`${BASE}/${lang}/fpv/`, { waitUntil: 'networkidle0' });
     const f = await q.evaluate(() => ({ lang: document.documentElement.lang, sections: [...document.querySelectorAll('main section[id]')].map((e) => e.id).join(','), fly: [...document.querySelectorAll('a[href^="/world/?fly=1"]')].map((a) => a.getAttribute('href')) }));
-    ok(`/${lang}/fpv/ is whole`, f.lang === lang && f.sections === 'top,steps,radios,ai,faq', JSON.stringify(f));
+    ok(`/${lang}/fpv/ is whole`, f.lang === lang && f.sections === 'top,radios,yours,test', JSON.stringify(f));
+    await tap(q, '#test [data-fb]'); await tap(q, '#fb-send'); await sleep(100);
+    ok(`/${lang}/fpv/ asks for the radio, and the first words alone are no message`, await q.evaluate(() => document.querySelector('#fb-message').value.includes('\n') && document.querySelector('#fb .form-status').textContent === JSON.parse(document.querySelector('#mm-data').textContent).feedback.empty));
     ok(`/${lang}/fpv/ takes off in its language`, f.fly.length >= 2 && f.fly.every((h) => h === (lang === 'en' ? '/world/?fly=1' : `/world/?fly=1&lang=${lang}`)), f.fly.join(' '));
     await q.close();
 });
@@ -96,7 +105,6 @@ const words = await p.evaluate(() => document.body.innerText);
 for (const gone of ['eight ideas', 'goal card', 'Find me', 'theory']) ok(`no old words: ${gone}`, !words.toLowerCase().includes(gone.toLowerCase()));
 const broken = await p.$$eval('img', async (els) => { for (const e of els) { e.loading = 'eager'; e.scrollIntoView(); } await new Promise((r) => setTimeout(r, 1500)); return els.filter((e) => !e.complete || !e.naturalWidth).map((e) => e.currentSrc || e.src); });
 ok('every picture loads', broken.length === 0, broken.join(' '));
-ok('the level rail leads to every level', await p.$$eval('.rail a[href^="#"]', (as) => as.length >= 5 && as.every((a) => document.querySelector(a.getAttribute('href')))));
 
 // feedback dialog
 ok('dialog closed is hidden', await p.$eval('#fb', (d) => getComputedStyle(d).display === 'none'));

@@ -4,7 +4,22 @@ import { btn, el, set } from './seat.js';
 import { W, box, fill, page, refresh, rows, t, touch } from './settings.js';
 import { WORDS as S } from './words.js';
 
-const SWITCHES = ['arm', 'act.a', 'act.b', 'respawn.rewind', 'respawn.start', 'pause.toggle', 'hud.toggle'];
+const SWITCHES = [
+  'arm',
+  'mode.next',
+  'tilt.up',
+  'tilt.down',
+  'act.a',
+  'act.b',
+  'slide',
+  'respawn.rewind',
+  'respawn.start',
+  'pause.toggle',
+  'hud.toggle',
+];
+
+// these four belong to a drone, and a wheel with a trigger flies none
+const AIR = ['arm', 'mode.next', 'tilt.up', 'tilt.down'];
 
 const source = (i, p) => {
   const n = G.inputName(i, radio().dev.kind, p.channels);
@@ -29,6 +44,81 @@ const armOf = (a) =>
         ? 'CH' + (a.index + 1)
         : S.fkSpace;
 
+// the order of the channels: a channel that another stick had changes places with it
+function order(p, channels, save) {
+  const out = [el('h4', '', S.fsChannels), el('p', 'dim', S.fsChannelsH)],
+    name = (fn) => W['axis.' + fn];
+  for (const fn of ['roll', 'pitch', 'throttle', 'yaw']) {
+    const r = el('div', 'fs-line'),
+      s = el('select'),
+      n = Math.max(channels, ...Object.values(p.axes).map((a) => a.index + 1));
+    s.setAttribute('aria-label', name(fn));
+    for (let i = 0; i < Math.min(n, 16); i++) {
+      const o = el('option', '', 'CH' + (i + 1));
+      o.value = i;
+      s.append(o);
+    }
+    s.value = p.axes[fn].index;
+    s.onchange = () => {
+      const x = JSON.parse(JSON.stringify(p.axes)),
+        other = Object.keys(x).find((k) => k !== fn && x[k].index === +s.value),
+        own = x[fn];
+      if (other) {
+        x[fn] = x[other];
+        x[other] = own;
+      } else x[fn] = Object.assign({}, own, { index: +s.value });
+      save(Object.assign({}, p, { axes: x }));
+    };
+    const v = btn(W['btn.reverse'], () => {
+      const x = JSON.parse(JSON.stringify(p.axes));
+      x[fn].invert = !x[fn].invert;
+      save(Object.assign({}, p, { axes: x }));
+    });
+    v.setAttribute('aria-pressed', String(!!p.axes[fn].invert));
+    r.append(el('span', 'n', name(fn)), s, v);
+    out.push(r);
+  }
+  return out;
+}
+
+// the switch of the flight mode, and which mode each of its places is
+function modes(p, sw, into, ask) {
+  const out = [];
+  const mi = G.modeInput(sw),
+    m = el('div', 'fs-line');
+  m.append(el('span', 'n', t('switches.mode')), el('span', 'v', mi ? source(mi, p) : '–'), ask('mode'));
+  if (mi)
+    m.append(
+      btn(t('switches.remove'), () =>
+        into({ v: 1, ranges: sw.ranges.filter((r) => r.fn !== 'angle' && r.fn !== 'horizon') }),
+      ),
+    );
+  out.push(m);
+  if (mi) {
+    const at = G.modePositions(sw, mi),
+      l = el('div', 'fs-line sub');
+    ['low', 'mid', 'high'].forEach((k, i) => {
+      const s = el('select'),
+        b = el('label', '', t('switches.pos.' + k) + ' ');
+      for (const o of ['acro', 'horizon', 'angle']) {
+        const e = el('option', '', o[0].toUpperCase() + o.slice(1));
+        e.value = o;
+        s.append(e);
+      }
+      s.value = at[i];
+      s.onchange = () => {
+        const q = [...at];
+        q[i] = s.value;
+        into(G.setModePositions(sw, mi, q));
+      };
+      b.append(s);
+      l.append(b);
+    });
+    out.push(l);
+  }
+  return out;
+}
+
 function hands() {
   const d = el('div');
   let seen = null;
@@ -44,44 +134,12 @@ function hands() {
       return;
     }
     const H = (x) => el('h4', '', x),
-      name = (fn) => W['axis.' + fn],
       save = (q) => {
         R.setProfile(q);
         seen = null;
         refresh();
       };
-    // the order of the channels: a channel that another stick had changes places with it
-    d.append(H(S.fsChannels), el('p', 'dim', S.fsChannelsH));
-    for (const fn of ['roll', 'pitch', 'throttle', 'yaw']) {
-      const r = el('div', 'fs-line'),
-        s = el('select'),
-        n = Math.max(R.channels(), ...Object.values(p.axes).map((a) => a.index + 1));
-      s.setAttribute('aria-label', name(fn));
-      for (let i = 0; i < Math.min(n, 16); i++) {
-        const o = el('option', '', 'CH' + (i + 1));
-        o.value = i;
-        s.append(o);
-      }
-      s.value = p.axes[fn].index;
-      s.onchange = () => {
-        const x = JSON.parse(JSON.stringify(p.axes)),
-          other = Object.keys(x).find((k) => k !== fn && x[k].index === +s.value),
-          own = x[fn];
-        if (other) {
-          x[fn] = x[other];
-          x[other] = own;
-        } else x[fn] = Object.assign({}, own, { index: +s.value });
-        save(Object.assign({}, p, { axes: x }));
-      };
-      const v = btn(W['btn.reverse'], () => {
-        const x = JSON.parse(JSON.stringify(p.axes));
-        x[fn].invert = !x[fn].invert;
-        save(Object.assign({}, p, { axes: x }));
-      });
-      v.setAttribute('aria-pressed', String(!!p.axes[fn].invert));
-      r.append(el('span', 'n', name(fn)), s, v);
-      d.append(r);
-    }
+    if (p.axes) d.append(...order(p, R.channels(), save));
     const sw = p.switches || G.switchesFromProfile(p),
       into = (q) => {
         page.flipping = '';
@@ -118,39 +176,8 @@ function hands() {
             )
           : btn(S.fsAssign, () => flip(what));
     d.append(H(t('switches.title')), el('p', 'dim', S.fsSwitchesH));
-    const mi = G.modeInput(sw),
-      m = el('div', 'fs-line');
-    m.append(el('span', 'n', t('switches.mode')), el('span', 'v', mi ? source(mi, p) : '–'), ask('mode'));
-    if (mi)
-      m.append(
-        btn(t('switches.remove'), () =>
-          into({ v: 1, ranges: sw.ranges.filter((r) => r.fn !== 'angle' && r.fn !== 'horizon') }),
-        ),
-      );
-    d.append(m);
-    if (mi) {
-      const at = G.modePositions(sw, mi),
-        l = el('div', 'fs-line sub');
-      ['low', 'mid', 'high'].forEach((k, i) => {
-        const s = el('select'),
-          b = el('label', '', t('switches.pos.' + k) + ' ');
-        for (const o of ['acro', 'horizon', 'angle']) {
-          const e = el('option', '', o[0].toUpperCase() + o.slice(1));
-          e.value = o;
-          s.append(e);
-        }
-        s.value = at[i];
-        s.onchange = () => {
-          const q = [...at];
-          q[i] = s.value;
-          into(G.setModePositions(sw, mi, q));
-        };
-        b.append(s);
-        l.append(b);
-      });
-      d.append(l);
-    }
-    for (const fn of SWITCHES) {
+    if (p.axes) d.append(...modes(p, sw, into, ask));
+    for (const fn of SWITCHES.filter((n) => p.axes || !AIR.includes(n))) {
       const l = el('div', 'fs-line'),
         r = sw.ranges.find((e) => e.fn === fn),
         light = el('i', 'fs-light');

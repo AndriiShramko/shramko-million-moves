@@ -5,6 +5,7 @@ import { back, height, home, on, pause, paused, st } from './cockpit.js';
 import { P, R } from './engine.js';
 import { acts, taps, thumb } from './hands.js';
 import { away, next, wrong } from './laps.js';
+import { draw as marks } from './mark.js';
 import { offered, steer } from './padoffer.js';
 import { accept, dist, mark } from './pilots.js';
 import { app, btn, el, names, points, pos, seat, set, time, txt, ui } from './seat.js';
@@ -17,7 +18,7 @@ let cfg = {
   brake: true,
   lag: { video: 0, control: 0 },
   fov: 0,
-  tilt: null,
+  tilt: {},
   noise: 0,
   drain: false,
   own: false,
@@ -153,7 +154,7 @@ function dress() {
     brake: g('crash.brake'),
     lag: P.delay(),
     fov: c('camera.fovDeg') ? g('camera.fovDeg') : 0,
-    tilt: c('camera.uptiltDeg') ? g('camera.uptiltDeg') : null,
+    tilt: Object.fromEntries(['uptiltDeg', 'levelDeg', 'handsDeg'].map((k) => ['camera.' + k, g('camera.' + k)])),
     noise: g('screen.noise') / 100,
     drain: g('battery.drain'),
     own: cfg.own,
@@ -170,7 +171,8 @@ function dress() {
     hum: g('sound.motors') ? g('sound.volume') / 50 : 0,
   };
   ui.classList.toggle('large', g('screen.big'));
-  for (const k of ['speed', 'coins', 'lap', 'goal']) ui.classList.toggle('no-' + k, seat.bare || !g('screen.' + k));
+  for (const k of ['speed', 'mode', 'coins', 'lap', 'goal'])
+    ui.classList.toggle('no-' + k, seat.bare || !g('screen.' + k));
   names.classList.toggle('off', seat.bare || !g('screen.names'));
   const px = Math.max(5, (g('crosshair.size') / 100) * Math.min(innerWidth, innerHeight));
   dot.innerHTML = seat.bare || !AIM[shape] ? '' : AIM[shape];
@@ -212,7 +214,17 @@ function snow(now) {
 }
 
 // how fast, for what leaves the ground how high over it, how full the battery, and what is heavier or lighter here than at home
-function numbers(ride) {
+// how long the motors have run on this trip: with it a pilot knows when to come home
+let ran = { trip: null, ms: 0, at: 0 };
+function clock(ride, now) {
+  if (ran.trip !== seat.me) ran = { trip: seat.me, ms: 0, at: now };
+  if (ride.on) ran.ms += Math.min(500, now - ran.at);
+  ran.at = now;
+  const s = Math.floor(ran.ms / 1000);
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+
+function numbers(ride, now) {
   const n = seat.place.nature,
     up = ride.kind === 'air' || ride.kind === 'space',
     l = [
@@ -221,6 +233,8 @@ function numbers(ride) {
         h: Math.max(0, Math.round(height() * (cfg.feet ? 3.28084 : 1))),
       }),
     ];
+  if (ride.sim && set.by === 'radio')
+    l.push(S.say('flGas', { n: Math.round((R.forDrone(ride)[2] + 1) * 50) }), clock(ride, now));
   if (ride.charge !== undefined) l.push(S.say('flBat', { n: Math.ceil(ride.charge * 100) }));
   if (n && n.gravity !== undefined) l.push(S.say('flGrav', { n: n.gravity }));
   return l.join(' · ');
@@ -255,6 +269,7 @@ function hud(now) {
   else goal.hidden = true;
   goal.classList.toggle('not', not && !back);
   snow(now);
+  marks(now);
   if (now < hudAt) return;
   hudAt = now + 60;
   if (g || far) {
@@ -267,7 +282,7 @@ function hud(now) {
   L.hidden = !seat.lap && !seat.last && !g;
   txt(L.firstChild, seat.lap ? time(now - seat.lap.t0) : seat.last ? time(seat.last.ms) : '');
   txt(L.lastChild, seat.lap ? S.say('flGate', { i: seat.lap.i, n: seat.lap.t.gates.length }) : g ? S.flToStart : '');
-  if (st === 'fly') txt($('fl-air'), numbers(seat.ride));
+  if (st === 'fly') txt($('fl-air'), numbers(seat.ride, now));
   speaks();
   const thing = (seat.beside = beside());
   txt($('fl-tip'), tip(now));

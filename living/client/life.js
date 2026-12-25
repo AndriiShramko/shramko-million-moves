@@ -3,6 +3,7 @@
 // Whoever asked the browser for less motion sees them stand still; only what is high and far goes on.
 import * as PROBLEMS from './problems.js';
 import * as WAYS from './ways.js';
+import { detours, leave } from './detour.js';
 
 export function MMLife(app) {
   const { S, T, scene, A, CH, target, cam, LH, burst } = app,
@@ -38,6 +39,7 @@ export function MMLife(app) {
     seenN = 0,
     told = 0;
   const V = new Map(),
+    turned = detours(),
     on = new Map(),
     mine = new Map();
 
@@ -265,9 +267,7 @@ export function MMLife(app) {
     if (!ch) return null;
     if (ch.wild) return WILD;
     if (ch.trees) return FREE;
-    return ch.d
-      ? ch.d.lifeOf || (ch.d.lifeOf = { life: ch.d.life || [], cuts: ch.d.cuts || [], shut: ch.d.shut || 0 })
-      : null;
+    return ch.d || null;
   };
   async function start() {
     if (load) return;
@@ -326,7 +326,7 @@ export function MMLife(app) {
       z = eye ? eye.z : target.z - app.dist * 0.12,
       r = eye ? 100 : min(118, 20 + app.dist * 1.05),
       l = W.near(x, z, r, clock)
-        .map(([c, s]) => ({ c, d: hypot(s.x - x, s.z - z) * (c.id[0] === 'a' ? 1 : 0.8) }))
+        .map(([c, s]) => ({ c, s, d: hypot(s.x - x, s.z - z) * (c.id[0] === 'a' ? 1 : 0.8) }))
         .sort((a, b) => a.d - b.d);
     for (const e of on.values()) {
       const c = W.get(e.c);
@@ -335,6 +335,7 @@ export function MMLife(app) {
         if (hypot(s.x - x, s.z - z) < r) l.unshift({ c, d: 0 });
       }
     }
+    const now = performance.now();
     let room = CROWD();
     const keep = new Set();
     for (const q of l) {
@@ -344,6 +345,7 @@ export function MMLife(app) {
       room -= n;
       keep.add(q.c.id);
       let v = V.get(q.c.id);
+      if (!v && q.s && !turned.may(q.c, eyes.intersectsSphere(ball.set(P3.set(q.s.x, 1, q.s.z), 3)), now)) continue;
       if (!v)
         V.set(
           q.c.id,
@@ -352,7 +354,7 @@ export function MMLife(app) {
             K: k,
             f: form(q.c),
             k: 0,
-            r: W_dice(q.c.id),
+            r: WAYS.seed(q.c.id, 3),
             pose: Object.assign({}, POSE),
             ox: 0,
             oz: 0,
@@ -364,13 +366,11 @@ export function MMLife(app) {
         );
       else v.c = q.c;
     }
-    for (const v of V.values()) v.stay = keep.has(v.c.id);
+    for (const v of V.values()) {
+      if (v.c.id[0] === 'c' && v.seen && !calm.matches && !W.get(v.c.id)) turned.lost(v, now);
+      v.stay = v.lost ? v.seen && !v.lost.end : keep.has(v.c.id);
+    }
   }
-  const W_dice = (s) => {
-    let h = 7;
-    for (let k = 0; k < s.length; k++) h = (h * 31 + s.charCodeAt(k)) | 0;
-    return WAYS.dice(h, 3);
-  };
 
   // ---------- every frame ----------
   // where it is drawn: the pure place, and for a moment the rest of what it has left when something changed its way all at once
@@ -379,7 +379,7 @@ export function MMLife(app) {
       ground = v.c.id[0] === 'a' || v.c.id[0] === 'c',
       fix = calm.matches && ground && !(e && e.w === 'ride'),
       T1 = fix ? (e ? (e.at + min(e.to, e.at + 60)) / 2 : still) : t;
-    let s = W.place(v.c, T1, e, e ? who(e) : null);
+    let s = v.lost ? leave(W, v, t, dt, burst) : W.place(v.c, T1, e, e ? who(e) : null);
     if (fix) {
       if (!e && s.v && v.c.id[0] === 'a') for (let k = 1; k < 26 && s.v; k++) s = W.place(v.c, still + k, null);
       s.v = 0;
@@ -675,7 +675,7 @@ export function MMLife(app) {
       return P3.z > 1 ? null : [((P3.x + 1) / 2) * innerWidth, ((1 - P3.y) / 2) * innerHeight];
     };
     for (const v of V.values()) {
-      if (!v.seen || !v.s) continue;
+      if (!v.seen || !v.s || v.lost) continue;
       const s = v.s,
         a = on(s, v.f.tall * 0.5, 0),
         b = a && on(s, v.f.tall * 0.5, s.v || s.air ? LATE * v.K.speed : 0);

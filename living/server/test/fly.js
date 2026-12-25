@@ -1071,11 +1071,19 @@ async function server(test, req) {
     const d = (await req(`/w/${k}/make`, RING)).t;
     assert(/^DONE/.test(d) && /\nTRACK: "Ring" stands, 4 gates/.test(d) && !/FITTED/.test(d), d);
     assert(/car, offroad, boat, ship, submarine; what drives or swims passes under the gates/.test(d), d);
+    const to = /\/world\/\?track=(m\d+)&at=(\d+)-(\d+) /.exec(d);
+    assert(to, 'the pilot gets no link to the first gate: ' + d);
+    assert(
+      (await req(`/w/${k}/next`)).t.includes(to[0].trim()),
+      'next does not offer to fly the track that was built just now',
+    );
     const seen = (await req(`/w/${k}/look`)).t;
     assert(/TRACK "Ring": 4 gates, best laps: nobody has flown a whole lap yet/.test(seen), seen.slice(0, 1500));
     assert(!/force/i.test(d.split('\n')[0]), d);
     const go = (await req('/api/world/fly', { go: 1, d: 'whoop' })).j;
     assert(go.k && go.id && /^[a-z0-9]{8}$/.test(go.g), JSON.stringify(go));
+    const t0 = (await req(`/api/world/fly?x=${to[2]}&z=${to[3]}`)).j.tracks[0];
+    assert(t0.m === to[1] && Math.hypot(t0.x - to[2], t0.z - to[3]) < 1.5, 'the link does not lead to the track');
     const l = (await req('/api/world/fly?x=96&z=96')).j,
       t = l.tracks.find((e) => e.name === 'Ring');
     assert(t && t.gates === 4, JSON.stringify(l).slice(0, 400));
