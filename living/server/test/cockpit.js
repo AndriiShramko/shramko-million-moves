@@ -272,6 +272,32 @@ async function pure(test) {
     x.run(0.5);
     assert(x.pos[0] <= 100 && x.pos[2] >= -100, 'a link never leads out of a place: ' + x.pos);
   });
+  await test('cockpit: what needs a way over the ground starts where there is one, a stone in the grass counts too', () => {
+    const { free } = inside('spot.js', { Math }),
+      R = require('../../client/roam.js'),
+      go = (body, more = {}) => {
+        const solid = new M.Space(),
+          // a ring of stones, higher than a step and lower than the eye of a drone, with one gap in the south-east
+          ring = [];
+        for (let a = 0; a < 360; a += 15)
+          if (a !== 135) ring.push(M.box(Math.sin(a * RAD) * 5, 0.4, -Math.cos(a * RAD) * 5, 1.4, 0.8, 1.4));
+        solid.put('stones', ring);
+        return free({ solid, water: () => null, ...more }, 0, 0, 0, body);
+      };
+    const air = go();
+    assert.deepEqual([air.x, air.z, air.turn], [0, 0, 0], 'a drone looks over them');
+    for (const like of ['car', 'offroad', 'boat', 'submarine']) {
+      const B = R.make(like, { solid: new M.Space() }).body,
+        p = go(B),
+        V = R.make(like, { solid: new M.Space() });
+      const out = Math.hypot(p.x, p.z);
+      assert(out > 5.5, `${like} starts between the stones: ${JSON.stringify(p)}`);
+      assert(V.body.r === B.r);
+    }
+    // the ground breaks off after four metres everywhere: then the best there is
+    const mesa = go({ r: 0.75, step: 0.5 }, { ground: (x, z) => (Math.hypot(x, z) < 4 ? 0 : -9) });
+    assert(Math.hypot(mesa.x, mesa.z) < 19 && Number.isFinite(mesa.turn));
+  });
   await test('cockpit: free driving wins no coins and no laps, and a car next to somebody in the air starts on the ground', async () => {
     const L = plateau({}),
       x = sit(L, sledge);

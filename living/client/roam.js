@@ -249,6 +249,7 @@ function make(o, place = {}) {
   let c = stand(0, 0, 0, 0),
     rest = 0,
     push = 0,
+    tried = 0, // 1: forward, 2: back, 3: both and it still stands
     px = 0,
     pz = 0,
     old = [0, 0, 0, 0, 0];
@@ -275,7 +276,7 @@ function make(o, place = {}) {
     hit: 0,
     land: 0,
     get state() {
-      return push > 1.4 ? 'stuck' : 'ok';
+      return tried === 3 && push > 1.4 ? 'stuck' : 'ok'; // before a wall one only has to go back
     },
     get c() {
       return c;
@@ -292,7 +293,7 @@ function make(o, place = {}) {
           : room(place.solid, B, x, y, z);
       c = stand(p.x, p.y, p.z, (turn * Math.PI) / 180);
       if (V.way === 'water') c.y = Math.max(c.y, sea());
-      rest = push = 0;
+      rest = push = tried = 0;
       px = c.x;
       pz = c.z;
       old = [c.x, c.y, c.z, c.yaw, c.lean];
@@ -319,10 +320,13 @@ function make(o, place = {}) {
         X.hit = Math.max(X.hit, c.hit);
         X.land = Math.max(X.land, c.land);
         if (Math.abs(f) < 0.4 || c.air || Math.hypot(c.x - px, c.z - pz) > 0.7) {
-          push = 0;
+          if (c.air || Math.hypot(c.x - px, c.z - pz) > 0.7) push = tried = 0;
           px = c.x;
           pz = c.z;
-        } else push += TICK;
+        } else {
+          push += TICK;
+          tried |= f > 0 ? 1 : 2;
+        }
       }
       tell(rest / TICK);
       return X.at;
@@ -340,9 +344,10 @@ function make(o, place = {}) {
       c.z = Z;
       c.vz = 0;
     }
-    if (V.way === 'space' && c.y > z.high) {
-      c.y = z.high;
-      c.vy = Math.min(0, c.vy);
+    const y = clamp(c.y, z.low, z.high);
+    if (V.way === 'space' && y !== c.y) {
+      c.vy = y < c.y ? Math.min(0, c.vy) : Math.max(0, c.vy);
+      c.y = y;
     }
   }
   function tell(k) {

@@ -18,6 +18,10 @@ const api = {
   get on() {
     return on;
   },
+  // the person sits in what they drive; whoever flies a drone stands on the ground and looks up
+  get sits() {
+    return on && seat.ride.kind !== 'air';
+  },
   get goal() {
     return on && !paused ? next() : null;
   },

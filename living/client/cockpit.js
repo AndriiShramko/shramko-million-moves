@@ -98,7 +98,7 @@ function back() {
   if (g && room(g, 0.5)) return put({ x: g.x, y: g.y, z: g.z, turn: g.turn });
   const old = trail[Math.max(0, trail.length - Math.round(cfg.back * 2))];
   if (old && room(old, 0.8)) return put(old);
-  put(free(seat.place, pos[0], pos[2]));
+  put(free(seat.place, pos[0], pos[2], undefined, seat.ride.body));
 }
 
 // ---------- getting in ----------
@@ -205,7 +205,7 @@ function begin() {
   if (g) put(gateFront(L, g));
   else if (!stands() && from.y - floor(L, from.x, from.z) > 6 && L.solid.clear(from.x + 2, from.y, from.z, 1))
     put({ x: from.x + 2, y: from.y, z: from.z, turn: view(L.solid, from.x + 2, from.y, from.z) });
-  else put(free(L, from.x, from.z, from.turn));
+  else put(free(L, from.x, from.z, from.turn, seat.ride.body));
   home = trail[0];
   if (L.name) big(L.name, 3000);
   st = 'fly';

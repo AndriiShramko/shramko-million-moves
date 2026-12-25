@@ -1199,6 +1199,8 @@
  "flM": "{n} m",
  "flAlone": "Nobody but you at the moment.",
  "flAirNow": "{v} km/h · {h} m up",
+ "flGoNow": "{v} km/h",
+ "flGoFeet": "{v} mph",
  "flGuest": "Guest pilot {n}",
  "flAsk": "{name} is calling you to fly together. F: yes",
  "flAskT": "{name} is calling you to fly together.",

@@ -42,8 +42,9 @@ A plain object of the page. Every answer is there at once, without waiting for t
 | `at` | `{ x, y, z, q, v, yaw }`: where, how it is turned (w x y z), how fast, and its direction in radians. Read by camera, instruments, network |
 | `eye` | `fov` its width in degrees; `back`, `up`, `look`: how far behind and over the vehicle the view from outside stands, and how high over it that view looks. With only these it is always seen from outside. A seat to look out from: `high` over the middle, and `q` with `tilt` (the eye is fixed to the vehicle) or `turn`, up, side, roll in degrees (the pilot turns it). `p` and `o`: where the picture shows the vehicle, when that is not `at` |
 | `aim(dx, dy)` | the mouse or a finger looks around. Missing: it can not |
-| `state` | `'ok'`, `'off'` (motors not running), `'stuck'`, `'broken'` |
+| `state` | `'ok'`, `'off'` (motors not running), `'stuck'` (it gets out by no hands, so it is brought back; who only stands before a wall is not), `'broken'` |
 | `on`, `turns`, `charge` | do the motors run, how hard do they work (0 to 1, for the sound), how full is the battery (0 to 1). Each may be missing: they run, the speed is heard, no battery is shown |
+| `body` | `{ r, step }`: half its width and how high a step it drives up, in metres. Where it starts there is a way of this width. Missing: it goes through the air and needs none |
 | `most` | the fastest it can ever be: the server believes no more |
 | `fits` | which groups of the settings of the pilot mean something here (`rates` for a drone, not for a boat). The others are not shown, never changed |
 | `look`, `sound` | `{ ride, … }`, which `client/hulls.js` turns into boxes, and the tone of the motors in hertz |

@@ -81,6 +81,7 @@ function fit(ride) {
   const e = ride.eye;
   viewB.hidden = !(e.q || e.turn);
   $('fl-coins').hidden = ride.pays === false;
+  $('fl-dot').style.visibility = e.high === undefined ? 'hidden' : ''; // seen only from outside there is nothing to aim at
   acts.clear();
   free.replaceChildren(
     ...ride.acts.map((name, i) => {
@@ -195,11 +196,12 @@ function snow(now) {
   b.style.transform = `translateY(${(((now / 14) % 130) - 20).toFixed(1)}vh)`;
 }
 
-// how fast, how high over the ground, how full the battery, and what is heavier or lighter here than at home
+// how fast, for what leaves the ground how high over it, how full the battery, and what is heavier or lighter here than at home
 function numbers(ride) {
   const n = seat.place.nature,
+    up = ride.kind === 'air' || ride.kind === 'space',
     l = [
-      S.say(cfg.feet ? 'flAirFeet' : 'flAirNow', {
+      S.say((up ? 'flAir' : 'flGo') + (cfg.feet ? 'Feet' : 'Now'), {
         v: Math.round(Math.hypot(...ride.at.v) * (cfg.feet ? 2.23694 : 3.6)),
         h: Math.max(0, Math.round(height() * (cfg.feet ? 3.28084 : 1))),
       }),

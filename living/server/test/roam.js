@@ -163,7 +163,10 @@ exports.pure = async (test) => {
       });
       assert(Math.abs(high - 0.5) < 0.01, `${like} went up to ${high}`);
       assert(V.at.z > 6 && V.at.z < 9.5, `${like} did not stop at the wall: ${V.at.z}`);
-      assert.strictEqual(V.state, 'stuck');
+      assert.strictEqual(V.state, 'ok', 'before a wall one goes back by oneself');
+      const from = V.at.z;
+      go(V, { forward: -1 }, 2);
+      assert(V.at.z > from + 3 && V.state === 'ok', `${like} does not get away from the wall`);
       V.put(50, 5, 0, 180);
       assert(Math.abs(V.at.y - 4) < 0.01, like + ' does not stand on the roof');
       let land1 = 0;
@@ -171,6 +174,22 @@ exports.pure = async (test) => {
         land1 = Math.max(land1, V.land);
       });
       assert(V.at.y < 0.6 && land1 > 6, `${like} fell with ${land1}`);
+    }
+  });
+  await test('roam: only who gets out neither forward nor back is stuck', () => {
+    for (const like of ROLL) {
+      const V = R.make(like, land([box(50, 0, 40, 30, 4, 12), box(50, 0, 60, 30, 4, 12)]));
+      V.put(50, 0, 50, 0);
+      go(V, { forward: 1 }, 6);
+      assert.equal(V.state, 'ok', like + ' is thrown back from a wall');
+      const S = land([box(50, 0, 46.2, 30, 4, 4), box(50, 0, 53.8, 30, 4, 4)]),
+        U = R.make(like, S);
+      U.put(50, 0, 50, 90);
+      Object.assign(U.c, { x: 50, z: 50, yaw: 0 });
+      go(U, (t) => ({ forward: t % 1 < 0.5 ? 1 : -1 }), 5);
+      assert.equal(U.state, 'stuck', `${like} between two walls: ${U.at.z}`);
+      U.put(50, 0, 80, 0);
+      assert.equal(U.state, 'ok');
     }
   });
   await test('roam: on hills wheels stay on the ground, up and down, also below the ground of home', () => {
@@ -289,9 +308,16 @@ exports.pure = async (test) => {
       assert(V.at.x > x + 6 && Math.abs(V.at.yaw) < 0.01, like + ' does not go sideways');
       go(V, { lift: 1 }, 30);
       assert(Math.abs(V.at.y - 60) < 0.01, like + ' above the lid');
+      go(V, { forward: 1 }, 10);
+      assert.equal(V.state, 'ok', like + ' is thrown back from the edge');
       go(V, { forward: 1, lift: -1 }, 30);
       assert(V.at.y > -0.01 && V.at.z >= V.body.r - 0.01, like + ' left the place');
     }
+    // where the ground is open the deepest place is the end
+    const D = R.make('submarine', land([], { size, ground: () => -400 }));
+    D.put(100, 0, 100, 0);
+    go(D, { lift: -1 }, 40);
+    assert(Math.abs(D.at.y + 50) < 0.01, 'deeper than the place: ' + D.at.y);
     const U = R.make('ship', land());
     U.put(10, 10, 10, 0);
     go(U, { lift: 1 }, 60);

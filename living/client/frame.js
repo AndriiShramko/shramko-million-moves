@@ -106,6 +106,7 @@ function light(dt, n, under) {
 }
 // every moving thing: its way between two answers of the server, its steps, its look
 function things(t, T0, dt) {
+  const seated = here.F.sits && here.me ? here.me.hero : null; // nobody stands beside the car in which they sit
   for (const a of A.values()) {
     const q = a.q;
     if (q && q.length) {
@@ -128,7 +129,7 @@ function things(t, T0, dt) {
     }
     a.ly += ((a.lf === undefined ? a.lv : a.lf) * LH - a.ly) * Math.min(1, dt * 4.5);
     const g = a.g,
-      on = vis(a.lv),
+      on = vis(a.lv) && a.id !== seated,
       walk = (a.v || 0) > 0.25 && a.st !== 1;
     a.hs = (a.hs || 0) + ((a.hi || 0) - (a.hs || 0)) * Math.min(1, dt * 5);
     const base = a.ly + (a.d.up || 0) + a.hs;
