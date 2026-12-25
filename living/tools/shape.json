@@ -168,7 +168,6 @@
     "server/photo.js:shot": 448,
     "server/problems.js:page": 158,
     "server/problems.js:state": 229,
-    "server/tasks.js:solve": 159,
-    "server/world/make.js:make": 353
+    "server/tasks.js:solve": 159
   }
 }

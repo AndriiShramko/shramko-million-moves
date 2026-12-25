@@ -7,6 +7,331 @@ const { L, f1, plan, text } = require('../laws.js'),
   { Cage } = require('../cage.js'),
   { rules } = require('../lands.js'),
   { xOf, zOf, FAR } = require('../cells.js');
+// The stages of make(). J is the job: the player p, the text, what was asked (o) and what the stages before have found out. What a stage returns
+// is why the move can not be made, in words for the player; nothing in the world has changed then.
+// where: which move goes (old), in whose world (host, into) and on which field it stands (fd, home, r), and how much force is left for it
+function where(world, J) {
+  const { p, o } = J;
+  const old = o.replace ? world.moves.get(String(o.replace)) : null;
+  if (o.replace && (!old || old.p !== p.id))
+    return 'You have no move ' + text(o.replace, 12) + '. Your moves are listed by look.';
+  const at =
+      o.in !== undefined && o.in !== ''
+        ? world.players.get(o.in) || world.who(o.in)
+        : old && old.in
+          ? world.players.get(old.in)
+          : p,
+    host = at && at.plot >= 0 ? at : null,
+    into = host && host !== p ? host.id : '';
+  if (!host) return 'There is no world of ' + text(o.in, 24) + '. The names are listed by look.';
+  if (into && !o.built && !o.dry && !world.may(p.id, 'build', into))
+    return `The rules of the world of ${JSON.stringify(host.name)} do not let you build there. Ask the owner with do {"tell":{"to":${JSON.stringify(host.name)},"text":"..."}}, or build at home.`;
+  const fl =
+    o.fd !== undefined
+      ? world.acres.get(o.fd) || null
+      : o.field !== undefined && o.field !== ''
+        ? world.field(host, o.field)
+        : old && old.fd && (old.in || old.p) === host.id
+          ? world.acres.get(old.fd) || null
+          : null;
+  if (fl === undefined)
+    return `There is no field ${text(o.field, 12)} in ${into ? 'the world of ' + host.name : 'your world'}. It has ${['the home (1)', ...(host.fields || []).map((f) => 'field ' + f.no)].join(', ')}.${into ? '' : ' How they get one more, and what it costs: GET field.'}`;
+  const fd = fl ? fl.id : '',
+    home = world.mid(host, fd),
+    r = fd ? world.regAt(home[0], home[1]) : world.homeOf(host),
+    left = o.given || p.force - world.used(p) + (old ? old.cost : 0);
+  Object.assign(J, { old, host, into, fd, home, r, left });
+  return '';
+}
+// weighed: the plan of the move (made), its kinds (T), the ground it may use (soil) and the laws it brings (R)
+function weighed(world, J) {
+  const { p, o, data, old, host, into, home, r, left } = J;
+  const soil = world.soil(host, r, o.id ? o.on || [] : undefined),
+    made = plan(data, o.dry ? Math.max(left, p.force) : left, home, soil),
+    T = Object.values(made.types),
+    kids = new Set(T.filter((t) => t.makes).map((t) => t.makes.kind));
+  for (const t of T) if (kids.has(t.kind) && !(data.things[t.kind] || {}).count) t.count = 0;
+  const thinks = new Set(Array.isArray(data.__thinks) ? data.__thinks : []);
+  for (const t of T) {
+    t.thinks = thinks.has(t.kind);
+    t.dyn = t.speed > 0 || t.item || t.thinks;
+  }
+  if (made.asked > 0 && left < 2 && !o.dry)
+    return `All your force is in use (${p.force}), and this move asks for strength. Everything without strength is free and has no limit of force: take hit, shot, digs, carries, keeps, work, gate, blocks, hide, the fields and the strong walls out of the move, or replace or remove one of your moves.`;
+  const R = into ? null : rules(data.rules, data.__on, home);
+  if (!T.length && !made.builds.length && !R && !made.race && !made.track)
+    return data.track
+      ? 'The track needs at least two gates. ' + HOW
+      : 'The move has nothing in it. Add things: { kind: { name, look, ... } }, build: [ ... ], track: { ... }, race: { ... } or rules: { ... }.';
+  const sign =
+    R && !p.npc && !(world.owner && world.owner(p)) && official(R.name || data.name)
+      ? text(R.name || data.name, 40)
+      : '';
+  if (sign) {
+    if (!o.built) return `The name of the world: ${notOurs(sign)}`;
+    R.name = sign + A_PLAYER;
+  }
+  Object.assign(J, { soil, made, T, R });
+  return '';
+}
+// carried: is there room for it in the memory of the server
+function carried(world, J) {
+  const { p, made, old, T } = J;
+  const count = T.reduce((n, t) => n + t.count, 0),
+    alive = T.reduce((n, t) => n + (t.dyn ? t.count : 0), 0);
+  const bk = world.book(p.id);
+  let mine = bk.units.size,
+    live = bk.alive;
+  if (old)
+    for (const u of old.us) {
+      mine--;
+      if (u.live) live--;
+    }
+  if (world.units.size + count > L.MAX_THINGS)
+    return `The memory of the server is full: it holds ${world.units.size} things of all players now. It is the size of the machine, not a rule of the game. Try again later, or draw many small parts as boxes of one thing (a thing holds ${L.BOXES} boxes).`;
+  const room = world.bounds(p);
+  if (mine + count > room.things)
+    return `The server carries ${room.things} things of one player (you have ${mine}, this move adds ${count}). It is the size of the machine, not a rule of the game; ${room.things < L.FIELD.total ? `every new field brings room for ${L.FIELD.things} more, up to ${L.FIELD.total}` : 'more than that it does not carry for one person, however many fields there are'}. Draw many small parts as boxes of one thing (a thing holds ${L.BOXES} boxes), or remove an old move.`;
+  if (alive && live + alive > room.alive)
+    return `The server moves ${room.alive} things of one player at once: those that walk, fly, think or can be carried (you have ${live}, this move adds ${alive}). Things that stand still and do not think can be ${room.things}. For a big herd write crowd: 12 in a kind: one thing is drawn as twelve.`;
+  if (made.race && !(old && old.race) && [...bk.moves].filter((q) => q.race).length >= L.RACES)
+    return `The server carries ${L.RACES} races of one player, and that many stand already. Change one of them with make?replace=…, or remove one that nobody rides any more.`;
+  J.count = count;
+  return '';
+}
+// the player hears when a table of best times begins anew
+function newTimes({ old, made }) {
+  // the times belong to the gates: a wider gate makes another lap, and a chat has to know that before it promises anything about records
+  if (old && old.track && made.track && old.track.sig !== made.track.sig)
+    made.notes.push(
+      'the gates are not the same as before, so the table of the best laps of this track begins anew. With exactly the old gates the old times are back',
+    );
+  if (old && old.race && made.race && old.race.sig && made.race.sig && old.race.sig !== made.race.sig)
+    made.notes.push(
+      'the road or the vehicle is not the same as before, so the table of the best times of this race begins anew. With exactly the old ones the old times are back',
+    );
+}
+function layCells(J) {
+  const { o, old, made, soil, r } = J;
+  // the cells of a build are kept as places inside the plot, two bytes each
+  const ox = r.px * L.PLOT,
+    oz = r.pz * L.PLOT,
+    had = new Set();
+  if (old && old.reg === r && !!old.soil === !!soil)
+    for (const b of old.builds)
+      b.cells.forEach((e, i) => {
+        if (!b.by || b.done.has(i)) had.add(b.kind + e);
+      });
+  let todo = 0;
+  for (const b of made.builds) {
+    b.cells = soil
+      ? Int32Array.from(b.cells, (e) => ((e[1] - oz + FAR) << 14) | (e[0] - ox + FAR))
+      : Uint16Array.from(b.cells, (e) => ((e[1] - oz) << 5) | (e[0] - ox));
+    if (!b.by) continue;
+    b.done = new Set();
+    b.taken = new Map();
+    b.cells.forEach((e, i) => {
+      if (o.built || had.has(b.kind + e)) b.done.add(i);
+      else todo++;
+    });
+  }
+  Object.assign(J, { ox, oz, todo });
+}
+// the old move goes: what lies in its things, who rides them and what they remember is kept for the new ones
+function oldGoes(world, J) {
+  const { p, old } = J;
+  // treasures kept inside the things of the old move wait and go into the new things of the same kind
+  const kept = [];
+  if (old)
+    for (const u of old.us)
+      if (u.hides)
+        for (const pid of [...u.hides]) {
+          const q = world.players.get(pid),
+            K = q.treasure;
+          kept.push([q, u.T.kind]);
+          K.x = u.x;
+          K.z = u.z;
+          K.in = 0;
+          world.post(q);
+        }
+  let mems = null;
+  if (old) {
+    const c = world.cages.get(p.id),
+      ids = [...old.us].filter((u) => u.T.thinks && !u.born && u.kn !== undefined);
+    if (c && !c.dead && ids.length)
+      try {
+        const r = JSON.parse(c.call('__mems', JSON.stringify(ids.map((u) => u.id)), 30));
+        mems = {};
+        for (const u of ids) if (r[u.id]) mems[u.T.kind + '#' + u.kn] = r[u.id];
+      } catch (e) {
+        mems = null;
+      }
+  }
+  const sat = [];
+  if (old)
+    for (const h of world.riding) {
+      const r = h.ride ? world.units.get(h.ride) : null;
+      if (r && r.m === old.id && r.kn !== undefined) sat.push([h, r.T.kind, r.kn]);
+    }
+  if (old) {
+    world.hold = (world.hold || 0) + 1;
+    try {
+      world.remove(old.id, true);
+    } finally {
+      world.hold--;
+    }
+  } // the floor of the new move is laid first, then treasures are checked
+  Object.assign(J, { kept, mems, sat });
+}
+function moveOf(world, J) {
+  const { p, code, o, id, data, old, into, fd, home, r, left, soil, made, T, R, count, ox, oz, todo } = J;
+  return {
+    id,
+    ord: old ? old.ord : o.ord || ++world.ord,
+    reg: r,
+    ox,
+    oz,
+    us: new Set(),
+    soil,
+    on: soil ? soil.on : undefined,
+    over: null,
+    json: o.data ? '' : world.read1,
+    p: p.id,
+    in: into,
+    fd,
+    rules: R,
+    problem: /^r\d{1,9}$/.test(data.problem || '') ? data.problem : undefined,
+    name: text(data.name, 60) || 'A move',
+    say: text(data.say, 140),
+    words: text(o.words || data.words, 300),
+    code,
+    cost: made.cost,
+    given: left,
+    at: o.at || world.now(),
+    abs: made.abs ? 1 : 0,
+    track: made.track,
+    race: made.race || undefined,
+    types: made.types,
+    builds: made.builds,
+    todo,
+    notes: made.notes,
+    units: count,
+    err: '',
+    rev: old ? (old.rev || 1) + 1 : 1,
+    cut: Array.isArray(o.cut) && o.cut.length ? o.cut.slice(0, 200) : undefined,
+    tints: Array.isArray(o.tints) && o.tints.length ? o.tints.slice(0, 200) : undefined,
+  };
+}
+// floors and walls first, then the things
+function stand(world, J, m) {
+  const { p, id, old, r, soil, made, T } = J;
+  // a move sent anew keeps its place in the order: the floors of the later ones stay on top
+  world.moves.set(id, m);
+  if (m.race) {
+    m.race.id = 'g' + m.ord;
+    world.races.set(m.race.id, m);
+  }
+  if (old && old.id !== id && world.newer) world.newer(p.id, old.id, id);
+  world.enlist(r, m);
+  if (soil) {
+    const l = new Set();
+    for (const b of m.builds)
+      b.cells.forEach((e) => {
+        const c = world.cellAt(m, e, 0);
+        l.add((zOf(c) >> 5) * L.SIDE + (xOf(c) >> 5));
+      });
+    for (const [x, z] of under(m.race)) l.add((z >> 5) * L.SIDE + (x >> 5));
+    world.reaches(
+      m,
+      [...l].map((k) => world.reg1(k)).filter((q) => soil.k.has(q.k)),
+    );
+  }
+  {
+    const c = world.cages.get(p.id);
+    if (c) c.rest = 0;
+  }
+  world.build(m);
+  if (old) for (const o of world.tied([r, ...(m.over || [])])) if (o.ord > m.ord) world.build(o);
+  {
+    const gaps = made.builds.reduce((n, b) => n + (b.left || 0), 0);
+    if (gaps)
+      made.notes.push(
+        `${gaps} cell${gaps > 1 ? 's' : ''} of the hedge ${gaps > 1 ? 'were' : 'was'} left open: a free wall never cuts a place off from the stairs in the middle of the world, so there is a way in. For a place that is closed all around use wood, stone or iron walls (they cost force)`,
+      );
+  }
+  for (const t of T) {
+    t.move = id;
+    world.def(t);
+  }
+  for (const t of T.filter((q) => !q.from)) world.place(m, t, p);
+  for (const t of T.filter((q) => q.from)) world.place(m, t, p);
+  if (soil)
+    world.reaches(
+      m,
+      [...m.us]
+        .map((u) => u.home0)
+        .concat([...m.us].filter((u) => u.reg).map((u) => u.reg.k))
+        .map((k) => world.regs.get(k))
+        .filter((q) => q && soil.k.has(q.k)),
+    );
+}
+// riders and treasures come back to the new things of the same kind and number
+function seatedAgain(world, J, m) {
+  const { sat, kept } = J;
+  for (const [h, kind, kn] of sat) {
+    const r = [...m.us].find((e) => e.T.kind === kind && e.kn === kn);
+    if (r && !h.out) h.ride = r.id;
+  }
+  for (const [q, kind] of kept) {
+    const l = [...m.us].filter((u) => !u.T.item),
+      u = l.find((e) => e.T.kind === kind) || l.find((e) => e.T.keeps);
+    if (u) {
+      q.treasure.in = u.id;
+      world.post(q);
+    } else world.surface(q, 'the thing that kept it was changed');
+  }
+}
+// and so does what the things remembered, after the trial of the new move
+function remember(world, J, m) {
+  const { p, mems } = J;
+  if (mems) {
+    const back = {};
+    for (const u of m.us)
+      if (u.kn !== undefined && !u.born && mems[u.T.kind + '#' + u.kn]) back[u.id] = mems[u.T.kind + '#' + u.kn];
+    const c = world.cages.get(p.id);
+    if (c && !c.dead && Object.keys(back).length)
+      try {
+        c.call('__setmems', JSON.stringify(back), 30);
+      } catch (e) {
+        void e;
+      }
+  }
+}
+// everybody who has to know it: the laws, the owner of the place, the pages that look at it, the news
+function tellAll(world, J, m) {
+  const { p, o, id, old, host, into, home, r, R } = J;
+  if (R || (old && old.rules)) world.relaw(p.id);
+  if (into && !o.quiet) {
+    world.event(into, 'build', world.units.get(p.hero), { what: m.name });
+    world.inbox(host, 'guest_move', { who: p.name, what: m.name, m: id });
+  }
+  world.vet(r);
+  world.stir(r, true);
+  if (!o.data) world.dirty(m);
+  if (!o.quiet) world.wake(r);
+  if (!o.quiet)
+    world.news(old ? 'change' : 'make', {
+      p: p.id,
+      who: p.name,
+      what: m.name,
+      say: m.say,
+      m: id,
+      x: home[0],
+      z: home[1],
+      to: into ? host.name : '',
+      prob: m.problem || undefined,
+    });
+}
 const Make = {
   // ---------- moves: somebody's words turned into things ----------
   cage(pid) {
@@ -85,331 +410,32 @@ const Make = {
             : 'The whole body must be ONE JavaScript object in round brackets: ({ name, say, things: {...}, build: [...] })'),
       };
     }
-    const old = o.replace ? this.moves.get(String(o.replace)) : null;
-    if (o.replace && (!old || old.p !== p.id)) {
+    const J = { p, code, o, id, data },
+      no = where(this, J) || weighed(this, J) || carried(this, J);
+    if (no) {
       this.forget(p.id, id);
-      return { error: 'You have no move ' + text(o.replace, 12) + '. Your moves are listed by look.' };
+      return { error: no };
     }
-    const at =
-        o.in !== undefined && o.in !== ''
-          ? this.players.get(o.in) || this.who(o.in)
-          : old && old.in
-            ? this.players.get(old.in)
-            : p,
-      host = at && at.plot >= 0 ? at : null,
-      into = host && host !== p ? host.id : '';
-    if (!host) {
-      this.forget(p.id, id);
-      return { error: 'There is no world of ' + text(o.in, 24) + '. The names are listed by look.' };
-    }
-    if (into && !o.built && !o.dry && !this.may(p.id, 'build', into)) {
-      this.forget(p.id, id);
-      return {
-        error: `The rules of the world of ${JSON.stringify(host.name)} do not let you build there. Ask the owner with do {"tell":{"to":${JSON.stringify(host.name)},"text":"..."}}, or build at home.`,
-      };
-    }
-    const fl =
-      o.fd !== undefined
-        ? this.acres.get(o.fd) || null
-        : o.field !== undefined && o.field !== ''
-          ? this.field(host, o.field)
-          : old && old.fd && (old.in || old.p) === host.id
-            ? this.acres.get(old.fd) || null
-            : null;
-    if (fl === undefined) {
-      this.forget(p.id, id);
-      return {
-        error: `There is no field ${text(o.field, 12)} in ${into ? 'the world of ' + host.name : 'your world'}. It has ${['the home (1)', ...(host.fields || []).map((f) => 'field ' + f.no)].join(', ')}.${into ? '' : ' How they get one more, and what it costs: GET field.'}`,
-      };
-    }
-    const fd = fl ? fl.id : '',
-      home = this.mid(host, fd),
-      r = fd ? this.regAt(home[0], home[1]) : this.homeOf(host),
-      left = o.given || p.force - this.used(p) + (old ? old.cost : 0);
-    const soil = this.soil(host, r, o.id ? o.on || [] : undefined),
-      made = plan(data, o.dry ? Math.max(left, p.force) : left, home, soil),
-      T = Object.values(made.types),
-      kids = new Set(T.filter((t) => t.makes).map((t) => t.makes.kind));
-    for (const t of T) if (kids.has(t.kind) && !(data.things[t.kind] || {}).count) t.count = 0;
-    const thinks = new Set(Array.isArray(data.__thinks) ? data.__thinks : []);
-    for (const t of T) {
-      t.thinks = thinks.has(t.kind);
-      t.dyn = t.speed > 0 || t.item || t.thinks;
-    }
-    if (made.asked > 0 && left < 2 && !o.dry) {
-      this.forget(p.id, id);
-      return {
-        error: `All your force is in use (${p.force}), and this move asks for strength. Everything without strength is free and has no limit of force: take hit, shot, digs, carries, keeps, work, gate, blocks, hide, the fields and the strong walls out of the move, or replace or remove one of your moves.`,
-      };
-    }
-    const count = T.reduce((n, t) => n + t.count, 0),
-      alive = T.reduce((n, t) => n + (t.dyn ? t.count : 0), 0);
-    const bk = this.book(p.id);
-    let mine = bk.units.size,
-      live = bk.alive;
-    if (old)
-      for (const u of old.us) {
-        mine--;
-        if (u.live) live--;
-      }
-    const R = into ? null : rules(data.rules, data.__on, home);
-    if (!T.length && !made.builds.length && !R && !made.race && !made.track) {
-      this.forget(p.id, id);
-      return {
-        error: data.track
-          ? 'The track needs at least two gates. ' + HOW
-          : 'The move has nothing in it. Add things: { kind: { name, look, ... } }, build: [ ... ], track: { ... }, race: { ... } or rules: { ... }.',
-      };
-    }
-    const sign =
-      R && !p.npc && !(this.owner && this.owner(p)) && official(R.name || data.name)
-        ? text(R.name || data.name, 40)
-        : '';
-    if (sign) {
-      if (!o.built) {
-        this.forget(p.id, id);
-        return { error: `The name of the world: ${notOurs(sign)}` };
-      }
-      R.name = sign + A_PLAYER;
-    }
-    if (this.units.size + count > L.MAX_THINGS) {
-      this.forget(p.id, id);
-      return {
-        error: `The memory of the server is full: it holds ${this.units.size} things of all players now. It is the size of the machine, not a rule of the game. Try again later, or draw many small parts as boxes of one thing (a thing holds ${L.BOXES} boxes).`,
-      };
-    }
-    const room = this.bounds(p);
-    if (mine + count > room.things) {
-      this.forget(p.id, id);
-      return {
-        error: `The server carries ${room.things} things of one player (you have ${mine}, this move adds ${count}). It is the size of the machine, not a rule of the game; ${room.things < L.FIELD.total ? `every new field brings room for ${L.FIELD.things} more, up to ${L.FIELD.total}` : 'more than that it does not carry for one person, however many fields there are'}. Draw many small parts as boxes of one thing (a thing holds ${L.BOXES} boxes), or remove an old move.`,
-      };
-    }
-    if (alive && live + alive > room.alive) {
-      this.forget(p.id, id);
-      return {
-        error: `The server moves ${room.alive} things of one player at once: those that walk, fly, think or can be carried (you have ${live}, this move adds ${alive}). Things that stand still and do not think can be ${room.things}. For a big herd write crowd: 12 in a kind: one thing is drawn as twelve.`,
-      };
-    }
-    if (made.race && !(old && old.race) && [...bk.moves].filter((q) => q.race).length >= L.RACES) {
-      this.forget(p.id, id);
-      return {
-        error: `The server carries ${L.RACES} races of one player, and that many stand already. Change one of them with make?replace=…, or remove one that nobody rides any more.`,
-      };
-    }
-    // the times belong to the gates: a wider gate makes another lap, and a chat has to know that before it promises anything about records
-    if (old && old.track && made.track && old.track.sig !== made.track.sig)
-      made.notes.push(
-        'the gates are not the same as before, so the table of the best laps of this track begins anew. With exactly the old gates the old times are back',
-      );
-    if (old && old.race && made.race && old.race.sig && made.race.sig && old.race.sig !== made.race.sig)
-      made.notes.push(
-        'the road or the vehicle is not the same as before, so the table of the best times of this race begins anew. With exactly the old ones the old times are back',
-      );
+    newTimes(J);
+    const { made, T, R } = J;
     if (o.dry) {
       this.forget(p.id, id);
       return {
         dry: true,
         made,
-        left: Math.max(0, Math.round(left)),
-        shut: into && !this.may(p.id, 'build', into) ? host.name : '',
+        left: Math.max(0, Math.round(J.left)),
+        shut: J.into && !this.may(p.id, 'build', J.into) ? J.host.name : '',
       };
     }
-    // the cells of a build are kept as places inside the plot, two bytes each
-    const ox = r.px * L.PLOT,
-      oz = r.pz * L.PLOT,
-      had = new Set();
-    if (old && old.reg === r && !!old.soil === !!soil)
-      for (const b of old.builds)
-        b.cells.forEach((e, i) => {
-          if (!b.by || b.done.has(i)) had.add(b.kind + e);
-        });
-    let todo = 0;
-    for (const b of made.builds) {
-      b.cells = soil
-        ? Int32Array.from(b.cells, (e) => ((e[1] - oz + FAR) << 14) | (e[0] - ox + FAR))
-        : Uint16Array.from(b.cells, (e) => ((e[1] - oz) << 5) | (e[0] - ox));
-      if (!b.by) continue;
-      b.done = new Set();
-      b.taken = new Map();
-      b.cells.forEach((e, i) => {
-        if (o.built || had.has(b.kind + e)) b.done.add(i);
-        else todo++;
-      });
-    }
-    // treasures kept inside the things of the old move wait and go into the new things of the same kind
-    const kept = [];
-    if (old)
-      for (const u of old.us)
-        if (u.hides)
-          for (const pid of [...u.hides]) {
-            const q = this.players.get(pid),
-              K = q.treasure;
-            kept.push([q, u.T.kind]);
-            K.x = u.x;
-            K.z = u.z;
-            K.in = 0;
-            this.post(q);
-          }
-    let mems = null;
-    if (old) {
-      const c = this.cages.get(p.id),
-        ids = [...old.us].filter((u) => u.T.thinks && !u.born && u.kn !== undefined);
-      if (c && !c.dead && ids.length)
-        try {
-          const r = JSON.parse(c.call('__mems', JSON.stringify(ids.map((u) => u.id)), 30));
-          mems = {};
-          for (const u of ids) if (r[u.id]) mems[u.T.kind + '#' + u.kn] = r[u.id];
-        } catch (e) {
-          mems = null;
-        }
-    }
-    const sat = [];
-    if (old)
-      for (const h of this.riding) {
-        const r = h.ride ? this.units.get(h.ride) : null;
-        if (r && r.m === old.id && r.kn !== undefined) sat.push([h, r.T.kind, r.kn]);
-      }
-    if (old) {
-      this.hold = (this.hold || 0) + 1;
-      try {
-        this.remove(old.id, true);
-      } finally {
-        this.hold--;
-      }
-    } // the floor of the new move is laid first, then treasures are checked
-    const m = {
-      id,
-      ord: old ? old.ord : o.ord || ++this.ord,
-      reg: r,
-      ox,
-      oz,
-      us: new Set(),
-      soil,
-      on: soil ? soil.on : undefined,
-      over: null,
-      json: o.data ? '' : this.read1,
-      p: p.id,
-      in: into,
-      fd,
-      rules: R,
-      problem: /^r\d{1,9}$/.test(data.problem || '') ? data.problem : undefined,
-      name: text(data.name, 60) || 'A move',
-      say: text(data.say, 140),
-      words: text(o.words || data.words, 300),
-      code,
-      cost: made.cost,
-      given: left,
-      at: o.at || this.now(),
-      abs: made.abs ? 1 : 0,
-      track: made.track,
-      race: made.race || undefined,
-      types: made.types,
-      builds: made.builds,
-      todo,
-      notes: made.notes,
-      units: count,
-      err: '',
-      rev: old ? (old.rev || 1) + 1 : 1,
-      cut: Array.isArray(o.cut) && o.cut.length ? o.cut.slice(0, 200) : undefined,
-      tints: Array.isArray(o.tints) && o.tints.length ? o.tints.slice(0, 200) : undefined,
-    };
-    // a move sent anew keeps its place in the order: the floors of the later ones stay on top
-    this.moves.set(id, m);
-    if (m.race) {
-      m.race.id = 'g' + m.ord;
-      this.races.set(m.race.id, m);
-    }
-    if (old && old.id !== id && this.newer) this.newer(p.id, old.id, id);
-    this.enlist(r, m);
-    if (soil) {
-      const l = new Set();
-      for (const b of m.builds)
-        b.cells.forEach((e) => {
-          const c = this.cellAt(m, e, 0);
-          l.add((zOf(c) >> 5) * L.SIDE + (xOf(c) >> 5));
-        });
-      for (const [x, z] of under(m.race)) l.add((z >> 5) * L.SIDE + (x >> 5));
-      this.reaches(
-        m,
-        [...l].map((k) => this.reg1(k)).filter((q) => soil.k.has(q.k)),
-      );
-    }
-    {
-      const c = this.cages.get(p.id);
-      if (c) c.rest = 0;
-    }
-    this.build(m);
-    if (old) for (const o of this.tied([r, ...(m.over || [])])) if (o.ord > m.ord) this.build(o);
-    {
-      const gaps = made.builds.reduce((n, b) => n + (b.left || 0), 0);
-      if (gaps)
-        made.notes.push(
-          `${gaps} cell${gaps > 1 ? 's' : ''} of the hedge ${gaps > 1 ? 'were' : 'was'} left open: a free wall never cuts a place off from the stairs in the middle of the world, so there is a way in. For a place that is closed all around use wood, stone or iron walls (they cost force)`,
-        );
-    }
-    for (const t of T) {
-      t.move = id;
-      this.def(t);
-    }
-    for (const t of T.filter((q) => !q.from)) this.place(m, t, p);
-    for (const t of T.filter((q) => q.from)) this.place(m, t, p);
-    if (soil)
-      this.reaches(
-        m,
-        [...m.us]
-          .map((u) => u.home0)
-          .concat([...m.us].filter((u) => u.reg).map((u) => u.reg.k))
-          .map((k) => this.regs.get(k))
-          .filter((q) => q && soil.k.has(q.k)),
-      );
-    for (const [h, kind, kn] of sat) {
-      const r = [...m.us].find((e) => e.T.kind === kind && e.kn === kn);
-      if (r && !h.out) h.ride = r.id;
-    }
-    for (const [q, kind] of kept) {
-      const l = [...m.us].filter((u) => !u.T.item),
-        u = l.find((e) => e.T.kind === kind) || l.find((e) => e.T.keeps);
-      if (u) {
-        q.treasure.in = u.id;
-        this.post(q);
-      } else this.surface(q, 'the thing that kept it was changed');
-    }
-    if (R || (old && old.rules)) this.relaw(p.id);
-    if (into && !o.quiet) {
-      this.event(into, 'build', this.units.get(p.hero), { what: m.name });
-      this.inbox(host, 'guest_move', { who: p.name, what: m.name, m: id });
-    }
-    this.vet(r);
-    this.stir(r, true);
-    if (!o.data) this.dirty(m);
-    if (!o.quiet) this.wake(r);
-    if (!o.quiet)
-      this.news(old ? 'change' : 'make', {
-        p: p.id,
-        who: p.name,
-        what: m.name,
-        say: m.say,
-        m: id,
-        x: home[0],
-        z: home[1],
-        to: into ? host.name : '',
-        prob: m.problem || undefined,
-      });
+    layCells(J);
+    oldGoes(this, J);
+    const m = moveOf(this, J);
+    stand(this, J, m);
+    seatedAgain(this, J, m);
+    tellAll(this, J, m);
     const bad = o.data ? [] : this.trial(p, m);
     if (!o.data && code && (T.some((t) => t.thinks) || (R && R.on))) this.afresh(p.id, m);
-    if (mems) {
-      const back = {};
-      for (const u of m.us)
-        if (u.kn !== undefined && !u.born && mems[u.T.kind + '#' + u.kn]) back[u.id] = mems[u.T.kind + '#' + u.kn];
-      const c = this.cages.get(p.id);
-      if (c && !c.dead && Object.keys(back).length)
-        try {
-          c.call('__setmems', JSON.stringify(back), 30);
-        } catch (e) {
-          void e;
-        }
-    }
+    remember(this, J, m);
     return { move: m, notes: made.notes, left: Math.round(p.force - this.used(p)), bad };
   },
   trial(p, m) {
