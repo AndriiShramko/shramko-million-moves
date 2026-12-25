@@ -213,7 +213,10 @@ function goTo(p) {
   seat.chosen = p.gate ? p.m : '';
   big(S.flWait);
   const low = floor(seat.place, p.x, p.z);
-  eye.position.set(p.x, low + 60, p.z + 60);
+  // one waits behind the thing, where one drives it from; a place is seen from above until it is there
+  const t = p.thing ? (p.turn || 0) * RAD : 0,
+    { back: far, up } = p.thing ? seat.ride.eye : { back: 60, up: 60 };
+  eye.position.set(p.x - Math.sin(t) * far, (p.thing ? Math.max(low, p.y || 0) : low) + up, p.z + Math.cos(t) * far);
   eye.lookAt(p.x, low, p.z);
   seat.place.near(p.x, p.z, performance.now(), true);
 }

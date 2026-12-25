@@ -390,7 +390,7 @@ class Fly {
         T.asks.push([P.id, P.name, P.no, P.group]);
     }
     const got = [],
-      why = this.sit(P, b.n) || this.drive(P, b);
+      why = this.sit(P, b.n) || this.drive(P, b, q && P.q);
     P.done = null;
     if (!P.thing) for (const e of Array.isArray(b.p) ? b.p.slice(0, 40) : []) this.point(P, e, t, got);
     const r = { t, o: this.others(P), sum: P.sum, got, c: this.around(P) };
@@ -409,8 +409,9 @@ class Fly {
     return r;
   }
   // the way of a thing of a player goes on from where the thing stands, never faster than it can: what its page says beyond that it reaches later.
-  // Put back on its wheels (e[4]) it stands a little way off or in its own place, nowhere else. Gives '' or the word why nobody sits in it any more
-  drive(P, b) {
+  // Put back on its wheels (e[4]) it stands a little way off or in its own place, nowhere else. q: how the page has turned it, nothing while it still
+  // waits for the place: then the thing stays as it stands. Gives '' or the word why nobody sits in it any more
+  drive(P, b, q) {
     if (!P.thing) return '';
     let at = this.rides.at(P.thing);
     for (const e of at && Array.isArray(b.p) ? b.p.slice(0, 40) : []) {
@@ -428,7 +429,7 @@ class Fly {
       P.at = [at.x + (to[0] - at.x) * can, at.y + (to[1] - at.y) * can, at.z + (to[2] - at.z) * can].map(f2);
       at = { ...at, x: P.at[0], y: P.at[1], z: P.at[2] };
     }
-    if (!at || !this.rides.moved(P.thing, { ...at, q: P.q })) {
+    if (!at || !this.rides.moved(P.thing, { ...at, q })) {
       this.sit(P, 0);
       return 'gone';
     }

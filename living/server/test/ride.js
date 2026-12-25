@@ -404,6 +404,9 @@ exports.pure = async (test) => {
     const d = x.sit(null, u.id),
       from = [u.x, u.z];
     assert(d.k && Math.abs(d.at[0] - u.x) < 0.01 && d.at[1] === 0 && Number.isFinite(d.r === undefined ? 0 : 1));
+    const way = u.a;
+    d.say([], { q: undefined, v: undefined });
+    assert.equal(u.a, way, 'it turned round before its driver has done anything');
     d.say([[x.c.t, ...d.at, 1]]);
     assert.equal(d.r.why, undefined);
     d.to([from[0] + 30, 2, from[1]], 20);
