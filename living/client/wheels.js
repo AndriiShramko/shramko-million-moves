@@ -11,8 +11,7 @@ const OWN = ['w0', 'w1', 'w2', 'w3', 'g0', 'g1', 'g2', 'g3', 'turn', 'gear', 'sh
   PART = [...MOVES, ...OWN],
   W = ['w0', 'w1', 'w2', 'w3'],
   H = ['g0', 'g1', 'g2', 'g3'];
-const G = 9.81,
-  RISE = 2.4, // the slope of the curve of a tyre at its beginning, against its peak
+const RISE = 2.4, // the slope of the curve of a tyre at its beginning, against its peak
   SLOW = 1.2, // metres a second: below it the slip is counted against this speed
   FADE = 0.06, // a tyre with twice the load does not hold twice as much
   LOST = 0.83, // what is left of the engine behind gears and chains, and what it needs to turn itself faster
@@ -318,21 +317,4 @@ function step(c, u, dt, V, A) {
   }
 }
 
-// How fast such a car can be on a ground, for the pace of a road (ribbon.js, pace): in bends, with brakes, with the engine
-function limits(V, A) {
-  const g = A.ground,
-    mu = V.grip * (g.mu + (1 - g.mu) * (g.peak > 0.4 ? V.bite : 0)),
-    grip = mu * A.pull * 0.93,
-    // how much of the weight lies on the driven wheels when it speeds up
-    on = min(1, V.drive * V.front + (1 - V.drive) * (1 - V.front + (mu * V.high) / V.base) + min(V.drive, 1 - V.drive)),
-    air = (0.6 * A.air * V.drag) / V.mass,
-    acc = (s) =>
-      min(mu * A.pull * on * 0.92, (V.power * LOST * 0.86) / (V.mass * max(s, 3))) - air * s * s - g.roll * A.pull;
-  let top = V.top;
-  while (top > 3 && acc(top) < 0.05) top -= 0.25;
-  return { grip, top, acc, brake: min(V.brake, mu * A.pull * 0.93), climb: 1 };
-}
-
-export { curve, limits, PART, plan, stand, step };
-const way = 'ground';
-export { G, way };
+export { curve, PART, plan, stand, step };

@@ -1,6 +1,7 @@
 // The Crater Ring: the race track of everybody, on land that belongs to nobody. Two floors up, two floors down, one jump and one short cut.
 // Read by the page (it draws and drives), by the server (it judges) and by the drones (what is solid there and what is free air).
 import * as W from './ribbon.js';
+import { RIDES } from './rides.js';
 
 const { Ribbon, TUNNEL, GAP, LEFT, RIGHT, CUT } = W,
   RAD = Math.PI / 180,
@@ -169,11 +170,11 @@ function build() {
     gates,
     slots: grid(),
     coins: [],
+    V: RIDES.car,
     dark: [(i0 + i1) >> 1, (i1 - i0) / 2 + 4],
   };
   K.coins = coins(K);
-  K.pace = W.pace(main, W.CAR, { use: 0.55 });
-  K.best = W.pace(main, W.CAR, { use: 1, grip: W.CAR.slide, top: W.CAR.top * 1.19 });
+  K.pace = W.pace(main, K.V, { use: 0.55 });
   return K;
 }
 // where the cars stand before the start: two and two behind the line

@@ -1,5 +1,6 @@
 // A race course made from data: a line of places becomes a road with gates, coins and a grid. The page draws it and drives on it, the server judges on it: both build it here.
 // Everything is counted in the size of the vehicle: a car of half the size on a road of half the size drives like a big one. frame says how the course lies in the world.
+import { ground } from './grounds.js';
 import * as W from './ribbon.js';
 
 const { Ribbon, GAP, LEFT, RIGHT, CROSS } = W,
@@ -8,7 +9,7 @@ const { Ribbon, GAP, LEFT, RIGHT, CROSS } = W,
 const GRID = 8,
   HIGH = 3,
   RUN = 12,
-  FALL = 21;
+  HOME = 9.81;
 // d: { road: [[x, y, z, width, flags]] in steps of the world, size, V, line, laps, coins }. GAP at a point: a jump there; LEFT, RIGHT: from there to the next point no wall on that side
 function build(d) {
   const s = d.size,
@@ -41,6 +42,7 @@ function build(d) {
     slots,
     coins: [],
     V,
+    place: { ground: ground(d.ground), pull: d.pull || HOME, air: d.air === undefined ? 1 : d.air, high: d.high || 0 },
     frame,
     line: !!d.line,
     timed: !!d.time,
@@ -54,7 +56,7 @@ function build(d) {
   const n = main.n;
   // how fast the good drivers of nobody are: from the start line on
   const drive = () => {
-    K.pace = W.pace(main, V, { use: 0.55 });
+    K.pace = W.pace(main, V, { use: 0.55, place: K.place });
     K.pace.s0 = s0;
     K.pace.t0 = K.pace.t[Math.min(n, Math.round(s0 / main.step))];
     K.lap = d.line ? K.pace.t[Math.min(n, Math.round((s0 + goal) / main.step))] - K.pace.t0 : K.pace.lap;
@@ -120,15 +122,18 @@ function jump(K, d, p) {
   let far = 0;
   while (far < most + 3 && free(far + 1)) far++;
   const v = K.pace.v[c] * 0.85,
-    lip = R.y[c] + 0.9,
-    vy = (R.sl[c] + 0.24) * v;
+    fall = K.place.pull,
+    // the lighter one is here, the lower the lip: the flight stays as long
+    high = 0.043 * fall,
+    lip = R.y[c] + high,
+    vy = (R.sl[c] + (2 * high) / 7) * v;
   let m = far - 3;
   for (; m >= least; m--) {
     const t = ((m + 1) * R.step) / v;
-    if (lip + vy * t - (FALL / 2) * t * t >= R.y[at(c + m + 1)] - 0.3) break;
+    if (lip + vy * t - (fall / 2) * t * t >= R.y[at(c + m + 1)] - 0.3) break;
   }
   if (m < least) return false;
-  for (let q = 0; q <= up; q++) R.y[at(c - q)] += 0.9 * (1 - q / up) ** 2;
+  for (let q = 0; q <= up; q++) R.y[at(c - q)] += high * (1 - q / up) ** 2;
   for (let q = 1; q <= m; q++) R.fl[at(c + q)] |= GAP;
   return true;
 }
