@@ -2,7 +2,7 @@
 import { st } from './cockpit.js';
 import { list } from './hangar.js';
 import { big } from './instruments.js';
-import { app, pos, seat, time } from './seat.js';
+import { app, eye, pos, seat, time } from './seat.js';
 import * as M from './solid.js';
 import { WORDS as S } from './words.js';
 
@@ -58,6 +58,13 @@ const PAST = 5; // metres beside the opening: further away nobody tried it
 let miss = '',
   missAt = -1e9;
 
+// does the pilot look the way the gate counts? Then he only backs away from it for another try
+function backs(g) {
+  const { x, y, z, w } = eye.quaternion,
+    t = (g.turn * Math.PI) / 180;
+  return (1 - 2 * (x * x + y * y)) * Math.cos(t) - 2 * (x * z + w * y) * Math.sin(t) > 0;
+}
+
 function look(a, b, now) {
   const g = next(),
     c = g && M.cross(g, a, b);
@@ -67,7 +74,7 @@ function look(a, b, now) {
     dv = Math.abs(c.v) - h;
   miss = '';
   if (du > PAST || dv > PAST) return;
-  if (c.back) miss = S.flMissBack;
+  if (c.back) miss = backs(g) ? '' : S.flMissBack;
   else if (du > 0 || dv > 0)
     miss = du > dv ? (c.u > 0 ? S.flMissRight : S.flMissLeft) : c.v > 0 ? S.flMissDown : S.flMissUp;
   missAt = now;

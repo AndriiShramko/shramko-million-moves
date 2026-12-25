@@ -34,7 +34,7 @@ function crowd(l, now) {
 const eyes = new T.Vector3(),
   dist = (m) => S.say(cfg.feet ? 'flFeet' : 'flM', { n: Math.round(m * (cfg.feet ? 3.28084 : 1)) });
 
-// a mark on the screen over a place in the world; outside the picture it stays at the edge and becomes an arrow
+// a mark on the screen over a place in the world; outside the picture it stays at the edge and becomes an arrow. Says whether the place is behind the eye
 // an arrow at the edge stays clear of the lap above and of the speed below, also on a low window
 function mark(e, x, y, z, edge) {
   const c = on ? eye : app.cam,
@@ -54,7 +54,7 @@ function mark(e, x, y, z, edge) {
   const out = behind1 || Math.abs(X) > 0.94 || Y > (edge ? lim + 0.05 : 0.88) || Y < -(edge ? low + 0.05 : 0.88);
   if (out && !edge) {
     e.hidden = true;
-    return;
+    return behind1;
   }
   if (out) {
     const k = Math.max(Math.abs(X) / 0.9, Math.abs(Y) / (Y < 0 ? low : lim), 1e-3);
@@ -64,9 +64,10 @@ function mark(e, x, y, z, edge) {
   e.hidden = false;
   e.classList.toggle('out', out);
   e.style.transform = `translate(${(((X + 1) / 2) * w).toFixed(1)}px,${(((1 - Y) / 2) * h).toFixed(1)}px)`;
-  if (!out) return;
+  if (!out) return false;
   e.style.setProperty('--turn', Math.atan2(X * w, Y * h).toFixed(2) + 'rad');
   e.style.setProperty('--side', X.toFixed(2)); // at the left edge the words stand to the right of the arrow, so none is cut off
+  return behind1;
 }
 
 function fleet(now, dt) {

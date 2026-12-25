@@ -121,7 +121,7 @@ function tip(now) {
     dark = dusk(now);
   if (first || !cfg.tips) return first;
   const keyed = ride.sim && set.by !== 'radio',
-    word = (keyed && barred(now, ride)) || dark || missed(now) || (keyed && rise(now));
+    word = (keyed && barred(now, ride)) || missed(now) || dark || (keyed && rise(now));
   if (word) return word;
   const since = now - ((ride.sim && seat.risen) || startAt);
   if (ride.aim && set.by === 'keys' && !locked && since < 15000) return refused ? S.flMouseHeld : S.flMouse;

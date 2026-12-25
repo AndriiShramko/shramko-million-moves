@@ -409,7 +409,18 @@ async function pure(test) {
           { name: 'near', x: 0, y: 2, z: -120 },
         ],
       },
-      { away } = inside('laps.js', box, { st: 'fly', list, big: nothing, app: {}, pos, seat, time: nothing, M, S });
+      { away } = inside('laps.js', box, {
+        st: 'fly',
+        list,
+        big: nothing,
+        app: {},
+        eye: {},
+        pos,
+        seat,
+        time: nothing,
+        M,
+        S,
+      });
     assert.equal(away().name, 'near');
     seat.risen = 0;
     assert.equal(away(), null, 'on the ground nobody needs it');
@@ -432,6 +443,8 @@ async function pure(test) {
         scene: new T.Scene(),
         dist: (m) => m.toFixed(0) + ' m',
         mark: nothing,
+        wrong: () => false,
+        S: { say: (k, o) => k + ' ' + o.d },
         RAD,
         VALUE: [1, 3, 10],
         app: { tune: nothing },
@@ -451,7 +464,7 @@ async function pure(test) {
     C.coins.set(1, [{ ...coin, y: 25 }, coin]);
     pos[1] = 9;
     C.paint(1000);
-    assert(!over.hidden && over.firstChild.text === '▼ 4 m', 'one flies over it: ' + over.firstChild.text);
+    assert(!over.hidden && over.firstChild.text === 'flCoinDown 4 m', 'one flies over it: ' + over.firstChild.text);
     pos[1] = 5.5;
     C.paint(1100);
     assert(over.hidden, 'nothing is said about a coin at the height of the drone');
@@ -480,6 +493,9 @@ async function pure(test) {
       gate = { x: 0, y: 3, z: 0, turn: 0, size: 3 }, // one flies through it to the north
       place = { play: () => ({ tracks: [{ m: 1, sig: 'a', gates: [gate, { ...gate, z: -20 }] }] }) },
       pos = [0, 3, 5],
+      north = { x: 0, y: 0, z: 0, w: 1 },
+      south = { x: 0, y: 1, z: 0, w: 0 },
+      eye = { quaternion: south },
       seat = { place, chosen: 1, lap: null };
     let clock = 1000;
     const { gates, missed, wrong } = inside('laps.js', box, {
@@ -487,6 +503,7 @@ async function pure(test) {
         list: null,
         big: nothing,
         app: { tune: nothing },
+        eye,
         pos,
         seat,
         time: nothing,
@@ -504,6 +521,8 @@ async function pure(test) {
     assert.equal(fly([0, 6, 1], [0, 6, -1]), 'flMissDown');
     assert.equal(fly([0, 1, 1], [0, 1, -1]), 'flMissUp');
     assert.equal(fly([0, 3, -1], [0, 3, 1]), 'flMissBack');
+    eye.quaternion = north;
+    assert.equal(fly([0, 3, -1], [0, 3, 1]), '', 'he backs away for another try and does it right');
     assert.equal(fly([30, 3, 1], [30, 3, -1]), '', 'far away nobody tried it');
     assert(!seat.lap);
     assert(!wrong(gate));

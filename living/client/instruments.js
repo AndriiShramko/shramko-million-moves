@@ -214,20 +214,27 @@ function hud(now) {
   const g = next(),
     far = g ? null : away(),
     goal = $('fl-goal');
+  let back = false,
+    not = false;
   goal.classList.toggle('far', !g);
-  if (g && !paused) {
-    mark(goal, g.x, g.y + (Math.hypot(g.x - pos[0], g.z - pos[2]) > 14 ? g.size * 0.5 + 2 : 0), g.z, true);
-    if (!wrong(g) && !goal.classList.contains('out') && Math.hypot(g.x - pos[0], g.y - pos[1], g.z - pos[2]) < 14)
+  if (paused || seat.ride.on === false)
+    goal.hidden = true; // who stands on the ground is not on the way anywhere
+  else if (g) {
+    not = wrong(g);
+    back = mark(goal, g.x, g.y + (Math.hypot(g.x - pos[0], g.z - pos[2]) > 14 ? g.size * 0.5 + 2 : 0), g.z, true);
+    if (!not && !goal.classList.contains('out') && Math.hypot(g.x - pos[0], g.y - pos[1], g.z - pos[2]) < 14)
       goal.hidden = true;
-  } else if (far && !paused) mark(goal, far.x, far.y + 3, far.z, true);
+  } else if (far) back = mark(goal, far.x, far.y + 3, far.z, true);
   else goal.hidden = true;
+  goal.classList.toggle('not', not && !back);
   snow(now);
   if (now < hudAt) return;
   hudAt = now + 60;
   if (g || far) {
     const e = g || far,
       d = dist(Math.hypot(e.x - pos[0], e.y - pos[1], e.z - pos[2]));
-    txt(goal.lastChild, far ? S.say('flFar', { name: far.name, d }) : S.say(wrong(g) ? 'flGoalBack' : 'flGoal', { d }));
+    if (far) txt(goal.lastChild, S.say(back ? 'flFarBehind' : 'flFar', { name: far.name, d }));
+    else txt(goal.lastChild, S.say(back ? 'flGoalBehind' : not ? 'flGoalBack' : 'flGoal', { d }));
   }
   const L = $('fl-lap');
   L.hidden = !seat.lap && !seat.last && !g;

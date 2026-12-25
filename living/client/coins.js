@@ -1,13 +1,14 @@
 // Coins in the air, and the gate that shines because it is the next one.
 import { Q1 } from './cockpit.js';
 import { counts } from './instruments.js';
-import { next } from './laps.js';
+import { next, wrong } from './laps.js';
 import { scene } from './scene.js';
 import { dist, mark } from './pilots.js';
 import { RAD, VALUE, app, el, eye, pos, prev, seat, txt, ui } from './seat.js';
 import { burst } from './show.js';
 import * as M from './solid.js';
 import { THREE as T } from './three.js';
+import { WORDS as S } from './words.js';
 
 const coins = new Map(),
   lin = (c) => new T.Color(c).convertSRGBToLinear(),
@@ -72,7 +73,7 @@ function aside(now) {
   const h = best ? best.y - pos[1] : 0;
   over.hidden = Math.abs(h) < REACH;
   if (over.hidden) return;
-  txt(over.firstChild, (h > 0 ? '▲ ' : '▼ ') + dist(Math.abs(h)));
+  txt(over.firstChild, S.say(h > 0 ? 'flCoinUp' : 'flCoinDown', { d: dist(Math.abs(h)) }));
   mark(over, best.x, best.y + 0.9, best.z, false);
 }
 
@@ -146,14 +147,18 @@ function paint(now) {
     glowGate.position.set(g.x, g.y, g.z);
     glowGate.rotation.y = -g.turn * RAD;
     glowGate.scale.set(g.size, g.size, 1);
-    glowGate.material.opacity = 0.16 + 0.1 * Math.sin(now / 180);
+    const not = wrong(g); // red from the side from which it does not count
+    glowGate.material.color.copy(not ? NOT : YES);
+    glowGate.material.opacity = (not ? 0.32 : 0.16) + 0.1 * Math.sin(now / 180);
   }
 }
 
+const YES = lin('#ffe14d'),
+  NOT = lin('#ff3b30');
 const glowGate = new T.Mesh(
   new T.PlaneGeometry(1, 1),
   new T.MeshBasicMaterial({
-    color: lin('#ffe14d'),
+    color: YES.clone(),
     transparent: true,
     opacity: 0.2,
     side: T.DoubleSide,
