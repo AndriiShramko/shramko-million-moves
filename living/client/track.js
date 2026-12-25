@@ -4,7 +4,9 @@ import { waves } from './afloat.js';
 import { ground } from './grounds.js';
 import { GAP, LEFT, RIGHT } from './ribbon.js';
 
-const HOME = 9.81;
+const HOME = 9.81,
+  LEAD = 7, // slower than this, a wall turns a nose that looks into it along the road, so nobody gets stuck there
+  RUB = 0.6; // a wall takes so much speed that nobody is quicker along it than by steering
 const O = {},
   Q = {},
   E = { x: 0, y: 0, z: 0 },
@@ -94,6 +96,11 @@ class Track {
   lead(c) {
     return c.sl * Math.sign(c.tx * Math.sin(c.yaw) - c.tz * Math.cos(c.yaw) || 1);
   }
+  // where two roads meet, the wall of the one is no wall inside the other
+  beside(dx, dz) {
+    const o = this.other;
+    return !!o && Math.abs(o.lat - dx * o.tz + dz * o.tx) < o.hw;
+  }
   // the corners of the body against the walls of the road, the ends of a way from here to there, and above and below against the rings
   walls(R, half) {
     const c = R.c,
@@ -102,7 +109,8 @@ class Track {
     this.find(c);
     const out = this.y;
     let push = 0,
-      far = 0;
+      far = 0,
+      near = 0;
     if (c.y > out - 2 - (this.way === 'space' ? c.hw : 0) && c.y < out + 4 + (this.way === 'space' ? c.hw : 0))
       for (let i = 0; i < 4; i++) {
         R.spot(i & 1 ? w : -w, R.P.cg, i & 2 ? l : -l, E);
@@ -111,12 +119,13 @@ class Track {
           lat = e.lat - dx * e.tz + dz * e.tx,
           side = Math.sign(lat),
           over = Math.abs(lat) - e.hw;
-        if (over > 0 && over < 3 && !(e.fl & (side > 0 ? RIGHT : LEFT)) && !this.end) {
+        if (over > -0.3) near = side;
+        if (over > 0 && over < 3 && !(e.fl & (side > 0 ? RIGHT : LEFT)) && !this.end && !this.beside(dx, dz)) {
           // it rubs along the wall, that takes speed; it does not roll the vehicle over
           const into = R.hit(E.x, E.y, E.z, e.tz * side, 0, -e.tx * side, 0.12, 0),
             v = Math.hypot(c.vx, c.vz);
           if (into > 0 && v > 0.1) {
-            const k = 1 - Math.min(0.5, (0.12 * into) / v);
+            const k = 1 - Math.min(0.5, (RUB * into) / v);
             c.vx *= k;
             c.vz *= k;
           }
@@ -134,6 +143,10 @@ class Track {
           }
         }
       }
+    if (near && Math.hypot(c.vx, c.vz) < LEAD) {
+      const d = Math.atan2(R.bx * c.tz - R.bz * c.tx, -R.bx * c.tx - R.bz * c.tz);
+      if (d * near > 0 || Math.abs(d) > 1.6) c.wy = Math.max(-1.5, Math.min(1.5, d * 3));
+    }
     if (push || far) {
       R.gx += e.tz * push - e.tx * far;
       R.gz += -e.tx * push - e.tz * far;

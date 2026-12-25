@@ -58,7 +58,14 @@ exports.pure = async (test) => {
     // the page drives with the same numbers that the server has read
     const V = Roam.make(a.ride).V,
       U = Roam.make('boat').V;
-    assert(Math.abs(V.top / U.top - 1.4) < 0.01 && Math.abs(V.grip / U.grip - 0.6) < 0.01, 'the shares');
+    assert(Math.abs(V.top / U.top - 1.4) < 0.01 && Math.abs(V.keel / U.keel - 0.6) < 0.01, 'the shares');
+    // what the wheels of a car can have, a hull has not: said, and nothing of it is kept
+    const W = read({ like: 'car', mass: 2, power: 1.5, springs: 0.7, height: 1.5, drive: 'front', help: false }, t);
+    assert.deepStrictEqual(W.notes, []);
+    assert(W.ride.mass === 2 && W.ride.drive === 'front' && W.ride.help === false, JSON.stringify(W.ride));
+    assert(Roam.make(W.ride).V.drive === 1 && Roam.make(W.ride).V.help === false, 'the page has the same ones');
+    const H = read({ like: 'boat', springs: 0.7, drive: 'front', hull: 1.5 }, t);
+    assert(H.ride.hull === 1.5 && !('springs' in H.ride) && /"springs"/.test(H.notes[0]), H.notes[0]);
     assert.deepStrictEqual(Roam.make(a.ride).acts, ['anchor', 'horn']);
     assert.equal(Roam.make(a.ride).body.h, Roam.make({ like: 'boat', size: [1.4, 1.9, 3.2] }).body.h);
     const b = read({ like: 'boat', top: 90, wings: 4, who: 'cats', acts: ['a', 'b', 'c'] }, t);

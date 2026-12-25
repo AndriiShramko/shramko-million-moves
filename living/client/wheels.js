@@ -76,22 +76,26 @@ const R = new Rigid(),
 // ---------- the parts of one step ----------
 // springs and dampers: how hard each wheel is pressed onto the ground. A wheel rolls up over an edge, it does not jump up at once
 function springs(c, dt, V, P, A) {
-  const quick = hypot(c.vx, c.vz) * 1.3 + 1.2,
-    climb = max(CLIMB, quick * 0.2);
+  const fast = hypot(c.vx, c.vz);
   let on = 0,
     deep = 0,
     fall = 0;
   for (let i = 0; i < 4; i++) {
     const t = T[i];
+    // nothing is left of the last step: it may have been the one of another car
+    t.load = t.mu = 0;
+    t.edge = false;
     R.spot(P.x[i], 0, P.z[i], p);
     t.on = R.uy > 0.25 && A.floor(p.x, p.y, p.z, t);
-    t.load = 0;
     if (!t.on) {
       c[H[i]] = p.y;
       continue;
     }
+    // as quickly as the slope of the ground lifts it; what rises quicker is a step
     const y = t.y + bump(t.g, p.x, p.z),
-      up = (c[H[i]] = y > c[H[i]] ? min(y, max(c[H[i]], p.y - V.travel) + (t.edge ? climb : quick) * dt) : y),
+      tan = t.edge ? 0 : sqrt(1 - t.ny * t.ny) / t.ny,
+      climb = max(CLIMB, fast * (tan + 0.15) + 1),
+      up = (c[H[i]] = y > c[H[i]] ? min(y, max(c[H[i]], p.y - V.travel) + climb * dt) : y),
       e = (up - p.y) * t.ny;
     t.x = p.x;
     t.y = up;
@@ -99,7 +103,11 @@ function springs(c, dt, V, P, A) {
     R.speed(p.x, up, p.z, v);
     const n = v.x * t.nx + v.y * t.ny + v.z * t.nz,
       over = e - V.travel,
-      f = P.load[i] * A.pull + P.stiff[i] * (e + (over > 0 ? over * 8 : 0)) - P.damp[i] * n;
+      // a spring that is through hits its stop: that is hard, gives little back, and what is left hits the floor of the car (shell)
+      f =
+        P.load[i] * A.pull +
+        P.stiff[i] * (min(e, V.travel) + (over > 0 ? min(over * (n > 0 ? 2 : 8), V.travel * 6) : 0)) -
+        P.damp[i] * n;
     if (e < (-P.load[i] * A.pull) / P.stiff[i] || f <= 0) continue;
     if (n < fall) fall = n;
     if (over > deep) deep = over;
@@ -125,7 +133,7 @@ function steering(c, u, dt, V, P, A, f) {
       R.speed(p.x, p.y, p.z, v);
       return f > 2 ? atan2(v.x * R.rx + v.y * R.ry + v.z * R.rz, f) : 0;
     }),
-    mu = max(T[0].mu, T[1].mu, 0.05),
+    mu = max(T[0].mu, T[1].mu) || V.grip,
     most = V.help ? min(V.lock, atan((V.base * mu * A.pull) / max(1, f * f)) + V.slip[0] * 1.1) : V.lock,
     k = V.help ? clamp((abs(tail) - V.slip[1]) / 0.12, 0, 1) : 0,
     // the further the tail is out, the less a hand that holds on turns it further in

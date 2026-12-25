@@ -90,7 +90,7 @@ const A = new T.Vector3(),
 function camera(now, dt) {
   const tall = innerWidth < innerHeight,
     v = W.speed(race.c),
-    cy = race.c.y + race.c.up,
+    cy = race.c.y,
     d = tall ? 6.6 : 5.7,
     way = v > 4 && !race.c.air ? Math.atan2(race.c.vx, -race.c.vz) : race.c.yaw,
     back = Math.abs(turnOf(way, race.c.yaw)) > 1.6,
@@ -182,7 +182,7 @@ function spirit(now, dt) {
     x = mix(a[1], b[1], k) / 20,
     y = mix(a[2], b[2], k) / 20,
     z = mix(a[3], b[3], k) / 20;
-  if (Math.hypot(x - race.c.x, y - race.c.y - race.c.up, z - race.c.z) < 2.2 || Math.hypot(x - A.x, z - A.z) < 4)
+  if (Math.hypot(x - race.c.x, y - race.c.y, z - race.c.z) < 2.2 || Math.hypot(x - A.x, z - A.z) < 4)
     return;
   race.ghost.visible = true;
   mark(shade1, ...world([x, y + 1.9, z]), Math.hypot(x - race.c.x, z - race.c.z) < 45 && Math.abs(y - race.c.y) < 5);

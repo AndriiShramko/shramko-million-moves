@@ -50,14 +50,15 @@ function hum(k) {
     snd = { ac: AC, a, b, f, g: g1, n };
   }
   const v = race.c ? W.speed(race.c) : 0,
-    gear = (v % 8.5) / 8.5,
-    hz = (52 + v * 3.1 + gear * 34 + (race.c.boost > 0 ? 30 : 0)) * Rides.BODY[pl.d.ride].hum,
+    // the engine as its law turns it, through its gears
+    revs = race.c ? race.c.revs : 0,
+    hz = (48 + revs * 150 + (race.c && race.c.boost > 0 ? 20 : 0)) * Rides.BODY[pl.d.ride].hum,
     t = AC.currentTime;
   snd.a.frequency.setTargetAtTime(hz, t, 0.05);
   snd.b.frequency.setTargetAtTime(hz * 0.5, t, 0.05);
-  snd.f.frequency.setTargetAtTime(380 + v * 38 + u.gas * 260, t, 0.06);
+  snd.f.frequency.setTargetAtTime(380 + revs * 900 + v * 8 + u.gas * 260, t, 0.06);
   snd.g.gain.setTargetAtTime(0.022 + u.gas * 0.018, t, 0.08);
-  snd.n.gain.setTargetAtTime(race.c.slide && !race.c.air ? 0.03 : 0, t, 0.05);
+  snd.n.gain.setTargetAtTime(race.c && !race.c.air ? race.c.slide * 0.04 : 0, t, 0.05);
 }
 
 export { hum };

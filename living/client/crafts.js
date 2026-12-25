@@ -209,6 +209,10 @@ function stir(g, v, steer, dt) {
     roll(g, v, steer, dt);
     return;
   }
+  if (u.real) {
+    parts(u, v, dt);
+    return;
+  }
   const k = clamp(v / 14, 0, 1),
     t = performance.now() / 1000;
   u.lean = (u.lean || 0) + (-(steer || 0) * k - (u.lean || 0)) * Math.min(1, dt * 7);
@@ -216,13 +220,17 @@ function stir(g, v, steer, dt) {
     u.b.position.y = Math.sin(t * 2.3 + x * 0.3) * 0.05;
     u.b.rotation.x = k * 0.09 + Math.sin(t * 1.7 + z * 0.3) * 0.02;
     u.b.rotation.z = u.lean * 0.16;
+  } else u.b.rotation.z = u.lean * { offroad: 0.07, ship: 0.7 }[u.ride] || 0.25;
+  parts(u, v, dt);
+}
+// what turns, burns and foams on it
+function parts(u, v, dt) {
+  const k = clamp(v / 14, 0, 1);
+  if (u.flame) u.flame.scale.set(1, 1, 0.15 + k * (0.9 + Math.sin(performance.now() / 25) * 0.12));
+  if (u.screw) u.screw.rotation.z += dt * (2 + v);
+  if (u.wake) {
     u.wake.visible = v > 2;
     u.wake.scale.set(0.6 + k * 0.5, 1, 0.4 + k * 0.8);
-  } else if (u.ride === 'offroad') u.b.rotation.z = u.lean * 0.07;
-  else {
-    u.b.rotation.z = u.lean * (u.ride === 'ship' ? 0.7 : 0.25);
-    if (u.flame) u.flame.scale.set(1, 1, 0.15 + k * (0.9 + Math.sin(t * 40) * 0.12));
-    if (u.screw) u.screw.rotation.z += dt * (2 + v);
   }
 }
 // where it stands on the road, and the same
@@ -231,6 +239,27 @@ function pose(g, x, y, z, yaw, sl, v, steer, slide, dt) {
   g.rotation.order = 'YXZ';
   g.rotation.set(Math.atan(sl || 0), -yaw - (slide || 0) * 0.34, 0);
   stir(g, v, steer, dt);
+}
+
+// The own vehicle as its law has it: how it stands, leans and jumps, and every wheel on its spring. c: its state, V: its numbers (rides.js)
+const Q = new T.Vector3();
+function ride(g, c, V, steer, dt) {
+  const u = g.userData,
+    s = Math.sin(c.yaw),
+    k = Math.cos(c.yaw);
+  u.real = true;
+  g.position.set(c.x, c.y, c.z);
+  g.quaternion.set(c.q1, c.q2, c.q3, c.q0);
+  stir(g, c.vx * s - c.vz * k, steer, dt);
+  if (u.sh) u.sh.visible = !c.air;
+  if (V.law !== 'wheels') return;
+  u.ws.forEach((w, i) => {
+    if (w.y === undefined) w.y = w.t.position.y;
+    const p = w.t.position;
+    // the ground under this wheel against where the wheel hangs when the car stands
+    Q.set(p.x, 0, p.z).multiplyScalar(g.scale.x).applyQuaternion(g.quaternion);
+    p.y = w.y + clamp(c.air ? -V.travel * 0.6 : c['g' + i] - c.y - Q.y, -V.travel, V.travel) / g.scale.x;
+  });
 }
 
 // the best lap: the same vehicle, one can see through it
@@ -258,4 +287,4 @@ function shadow(d) {
   return g;
 }
 
-export { craft, pose, shadow, stir };
+export { craft, pose, ride, shadow, stir };

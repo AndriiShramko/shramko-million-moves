@@ -85,11 +85,10 @@ class Race {
           (c = {
             id,
             K: Object.assign(KART.road(), { id, frame: { x: 0, y: 0, z: 0, s: 1 } }),
-            C: W.CAR,
             deep: KART.deep,
             name: 'Crater Ring',
             laps: LAPS,
-            sig: sigOf('crater-ring-1'),
+            sig: sigOf('crater-ring-2'),
             x: KART.CX,
             z: KART.CZ,
             r: KART.EDGE,
@@ -115,7 +114,6 @@ class Race {
       of: d,
       m,
       K,
-      C: d.V,
       deep: K.deep,
       name: d.name,
       laps: d.laps,
@@ -543,7 +541,7 @@ class Race {
     for (const e of l) {
       if (!e[0]) {
         if (e[1] === 1) {
-          if (!D.i && e === l[0] && l[1] && l[1][1] > 50) D.r.c.boost = 0.8;
+          if (!D.i && e === l[0] && l[1] && l[1][1] > 50) D.r.c.boost = W.KICK;
         } else W.back(K, D.r);
         a = here();
         continue;
@@ -552,7 +550,7 @@ class Race {
       for (let j = 0; j < e[0]; j++) {
         const was = D.r.g.top;
         at += MS;
-        if (W.step(K, D.r, u, c.C, c.deep)) {
+        if (W.step(K, D.r, u, c.deep)) {
           a = here();
           continue;
         }

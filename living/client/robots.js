@@ -6,7 +6,7 @@ import { hash } from './ribbon.js';
 // LIMIT: the best lap that this model gives to human hands, 0.2 s between seeing and doing. Measured, test/robots.js drives it again
 // LEARN: how much of the way to the limit is still ahead after one more lap. BELOW: so much under what a person can do the first lap of the next race begins
 // SPAN: a race against the clock or a climb has no laps, there so many seconds count as one
-const LIMIT = 0.93,
+const LIMIT = 0.95,
   LEARN = 0.8,
   BELOW = 0.1,
   LEAST = 0.4,

@@ -82,8 +82,8 @@ const RIDES = {
     top: 30, // what the propeller is made for
     back: 4,
     lock: 0.6,
-    keel: 1, // how little it goes sideways
-    rudder: 1,
+    keel: 0.7, // how little it goes sideways
+    rudder: 2.5, // how big the foot of the engine is that steers in the water
     skin: 0.45, // how much of its bottom rubs: two hulls on a cushion of air rub less
     drag: 0.4,
     help: true,
@@ -180,23 +180,26 @@ const kind = (s) => {
     .toLowerCase();
   return s === 'drone' || own(RIDES, s) ? s : own(SAME, s) ? SAME[s] : '';
 };
-// like: one of RIDES. The numbers of a player are shares of the usual one: 1 as it is, 1.3 a third more. Gives { ride, V, odd: words nobody knows, cut: words that were too much } or null
+// like: one of RIDES. The numbers of a player are shares of the usual one: 1 as it is, 1.3 a third more.
+// Gives { ride, V, taken: the words that count, odd: words nobody knows, cut: words that were too much } or null
 function tune(o) {
   const like = kind(typeof o === 'string' ? o : o && typeof o === 'object' ? o.like || o.kind : ''),
     base = own(RIDES, like) ? RIDES[like] : null;
   if (!base) return null;
   const V = Object.assign({}, base),
+    taken = {},
     odd = [],
     cut = [];
   if (o && typeof o === 'object')
     for (const k of Object.keys(o)) {
       if (NOTE.includes(k)) continue;
       if (HELP.includes(k) && V.help !== undefined && typeof o[k] === 'boolean') {
-        V[k] = o[k];
+        V[k] = taken[k] = o[k];
         continue;
       }
       if (k === 'drive' && V.law === 'wheels' && own(AXLES, String(o[k]).toLowerCase())) {
-        V.drive = AXLES[String(o[k]).toLowerCase()];
+        taken.drive = String(o[k]).toLowerCase();
+        V.drive = AXLES[taken.drive];
         continue;
       }
       const d = own(DIALS[V.law], k) ? DIALS[V.law][k] : null,
@@ -211,9 +214,10 @@ function tune(o) {
       }
       const w = clamp(v, d[1], d[2]);
       if (w !== v) cut.push(`${k} (${d[1]} to ${d[2]})`);
+      taken[k === 'speed' ? 'top' : k] = +w.toFixed(3);
       for (const q of d[0]) V[q] = +(base[q] * w).toFixed(4);
     }
-  return { ride: like, V, odd, cut };
+  return { ride: like, V, taken, odd, cut };
 }
 // the same vehicle in another size: whoever is twice as long is eight times as heavy, and needs the engine for it (Froude). usual: the size in which it is as it is
 function resize(V, size, usual) {
@@ -238,4 +242,10 @@ const BODY = {
   ship: { size: [2.4, 1.2, 3], hum: 1.5 },
   submarine: { size: [1.8, 1.8, 4], hum: 0.45 },
 };
-export { AXLES, BODY, DIALS, kind, resize, RIDES, tune };
+// the same for people and their AIs: which words there are for such a vehicle, and how far each goes
+const words = (like) =>
+  Object.entries(DIALS[RIDES[like].law])
+    .filter(([k]) => k !== 'speed')
+    .map(([k, d]) => `${k} ${d[1]} to ${d[2]}`)
+    .join(', ');
+export { AXLES, BODY, DIALS, kind, resize, RIDES, tune, words };

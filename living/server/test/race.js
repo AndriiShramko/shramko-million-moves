@@ -7,7 +7,8 @@ const assert = require('assert'),
   { SIDE, plotXY, plotNo, ci } = require('../cells.js'),
   W = require('../../client/ribbon.js'),
   KART = require('../../client/karting.js'),
-  M = require('../../client/solid.js');
+  M = require('../../client/solid.js'),
+  { driver, GOOD } = require('./driver.js');
 const K = KART.road(),
   R = K.main,
   L = R.len,
@@ -23,49 +24,12 @@ function place(db) {
   race.load();
   return { c, w, fly, race };
 }
-// somebody who steers a car along the road. nerve: how fast into the bends (1: as fast as the grip allows), hand: how quick the hands are, plank: takes the short cut
-function auto(o = {}) {
-  o = { nerve: 0.8, gain: 3, hand: 10, look: 4, ...o };
-  let steer = 0;
-  const A = {},
-    B = {};
-  return (c) => {
-    const v = W.speed(c),
-      on = c.on || R;
-    let T = R,
-      s = c.s;
-    if (on === K.cut) T = K.cut;
-    else if (o.plank && s > K.cut.from + 2 && s < K.cut.from + 30) {
-      T = K.cut;
-      s = K.cut.find(c.x, c.y, c.z, -1, 0, {}).s;
-    }
-    let f = s + (T === K.cut ? 2.5 + v * 0.33 : o.look + v * 0.42);
-    if (T === K.cut && f > K.cut.len) {
-      f = K.cut.to + f - K.cut.len;
-      T = R;
-    }
-    T.at(f, 0, A);
-    const w = Math.atan2(A.x - c.x, -(A.z - c.z)),
-      d = Math.atan2(Math.sin(w - c.yaw), Math.cos(w - c.yaw));
-    let k = 0;
-    for (const q of [0, 6, 12, 18, 24]) {
-      on.at(s + q + v * 0.3, 0, B);
-      k = Math.max(k, Math.abs(B.k));
-    }
-    let max = Math.sqrt((W.CAR.grip * o.nerve) / Math.max(k, 1e-4));
-    if (o.plank && on === R && c.s > K.cut.from - 8 && c.s < K.cut.from + 40) max = 15;
-    if (on === K.cut) max = 15;
-    steer += (clamp1(d * o.gain) - steer) * Math.min(1, DT * o.hand);
-    return { gas: v < max ? 1 : 0, brake: v > max + 2 ? 1 : 0, steer, slide: 0 };
-  };
-}
-const clamp1 = (v) => Math.max(-1, Math.min(1, v));
 // the page of a driver, as short as it can be: drives, says every 100 ms what was pressed since the last answer
 function page(x, me, o = {}) {
   const go = x.race.go(me, o.go || {}, o.ip);
   assert(go.k, JSON.stringify(go));
   const p = { go, r: null, got: [], done: [], fin: 0, falls: 0, fixes: 0, slot: go.slot },
-    hand = auto(o);
+    hand = driver(K, K.V, o);
   let sim = W.stand(K, go.slot),
     log = [],
     base = 0,
@@ -79,8 +43,8 @@ function page(x, me, o = {}) {
     x.c.t += (DT * 1000) / (o.speed || 1);
     const h = p.r ? p.r.heat : p.heat;
     if (x.c.t >= h[1]) {
-      const q = W.press((o.drive || hand)(sim.c));
-      if (W.step(K, sim, W.keys(q), W.CAR, KART.deep)) p.falls++;
+      const q = W.press((o.drive || hand)(sim.c), K.V);
+      if (W.step(K, sim, W.keys(q), KART.deep)) p.falls++;
       const e = log[log.length - 1];
       if (e && !e.shut && q.every((v, i) => v === e.u[i + 1])) e.u[0]++;
       else log.push({ u: [1, ...q] });
@@ -210,9 +174,9 @@ async function pure(test) {
   });
   await test('racing: good, usual and very clumsy hands all come round, nobody gets stuck', () => {
     for (const [name, o, most] of [
-      ['good', { nerve: 1, hand: 12 }, 60],
-      ['usual', { nerve: 0.6, gain: 2, hand: 5 }, 80],
-      ['clumsy', { nerve: 9, gain: 6, hand: 2, look: 1 }, 130],
+      ['good', GOOD, 60],
+      ['usual', { nerve: 0.5, hand: 5 }, 80],
+      ['clumsy', { nerve: 3, gain: 1.5, hand: 3, look: 2, far: 0.3, react: 40 }, 130],
       ['on the plank', { plank: true }, 70],
     ]) {
       const x = place(),
@@ -246,7 +210,7 @@ async function pure(test) {
   await test('racing: the laps bring a time, a place among all, coins, and a line in the table', () => {
     const x = place(),
       A = x.w.join({ name: 'Anna' }),
-      p = page(x, A, { nerve: 1, hand: 12 });
+      p = page(x, A, GOOD);
     assert.equal(p.go.heat[5].length, FIELD - 1);
     assert(
       p.run(75 * LAPS, () => p.fin),
@@ -548,7 +512,7 @@ async function pure(test) {
     const ride = (o) => {
         const x = place(),
           A = x.w.join({ name: 'Anna' }),
-          p = page(x, A, { nerve: 1, hand: 12, ...o });
+          p = page(x, A, { ...GOOD, ...o });
         if (o.mute) {
           let a = x.c.t,
             b = a;
@@ -587,7 +551,7 @@ async function pure(test) {
     // the clock of the page stands still for the last metres: the time counts the steps of the car, not what the page says
     const x = place(),
       A = x.w.join({ name: 'Anna' }),
-      p = page(x, A, { nerve: 1, hand: 12 }),
+      p = page(x, A, GOOD),
       say = p.say;
     p.say = (m) => say(p.g().top > L - 70 && !m ? { t: 0 } : m);
     assert(p.run(80 * LAPS, () => p.fin));
@@ -596,7 +560,7 @@ async function pure(test) {
   await test('racing: an answer that got lost, or another browser that counts differently, costs nobody the race', () => {
     const x = place(),
       A = x.w.join({ name: 'Anna' }),
-      p = page(x, A, { nerve: 0.8 }),
+      p = page(x, A),
       D = x.race.drivers.get(p.go.k),
       say = p.say,
       tick = x.race.tick.bind(x.race);

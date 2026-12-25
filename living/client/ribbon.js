@@ -291,7 +291,10 @@ function pace(R, V, o = {}) {
   return { v, t, lap: t[n] };
 }
 
-const speed = (c) => Math.hypot(c.vx, c.vz);
+// seconds of more power for whoever gives gas right when the lights go out
+const KICK = 2;
+const speed = (c) => Math.hypot(c.vx, c.vz),
+  spot = (c) => [c.x, c.y, c.z];
 
 // ---------- how far somebody is ----------
 // g.far: metres since the line of the start, below zero before it, over all laps; g.top: the farthest so far. A place on a branch counts as its share of the main road.
@@ -443,6 +446,7 @@ export {
   Ribbon,
   pace,
   speed,
+  spot,
   share,
   join,
   gone,
@@ -450,6 +454,7 @@ export {
   passed,
   round,
   STEP,
+  KICK,
   stand,
   back,
   step,

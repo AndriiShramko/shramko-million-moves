@@ -42,7 +42,12 @@ function build(d) {
     slots,
     coins: [],
     V,
-    place: { ground: ground(d.ground), pull: d.pull || HOME, air: d.air === undefined ? 1 : d.air, high: d.high || 0 },
+    place: {
+      ground: ground(d.ground),
+      pull: d.pull || HOME,
+      air: d.air === undefined ? 1 : d.air,
+      high: d.waves === undefined ? 0.04 : d.waves,
+    },
     frame,
     line: !!d.line,
     timed: !!d.time,

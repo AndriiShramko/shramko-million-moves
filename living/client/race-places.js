@@ -33,7 +33,8 @@ const enter = (z) => {
   places = () => [crater, ...stage.list.values()],
   world = (p, z = pl) => stage.out(z, p),
   craft = (z, color, no) => (z === crater ? arena.kart(color, no) : crafts.craft(z.d, color, no)),
-  pose = (z, ...a) => crafts.pose(...a);
+  pose = (z, ...a) => crafts.pose(...a),
+  ride = crafts.ride;
 const record = (z) => {
   try {
     const o = JSON.parse(kept(z.sig ? 'mmRace:' + z.sig : 'mmRace') || 'null');
@@ -68,7 +69,7 @@ function readyPlaces() {
     sig: '',
     d: { ride: 'car' },
     K: arena.K,
-    V: W.CAR,
+    V: arena.K.V,
     deep: KART.deep,
     frame: { x: 0, z: 0, s: 1 },
     laps: 2,
@@ -99,4 +100,4 @@ function readyPlaces() {
   best = record(crater);
 }
 
-export { arena, best, craft, crater, enter, find, K, keepBest, L, pl, places, pose, R, readyPlaces, record, world };
+export { arena, best, craft, crater, enter, find, K, keepBest, L, pl, places, pose, R, readyPlaces, record, ride, world };

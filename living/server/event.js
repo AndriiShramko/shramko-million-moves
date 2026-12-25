@@ -5,6 +5,7 @@
 const crypto = require('crypto'),
   Rides = require('../client/rides.js'),
   Course = require('../client/course.js'),
+  Grounds = require('../client/grounds.js'),
   W = require('../client/ribbon.js'),
   Starts = require('../client/starts.js');
 const { GAP, LEFT, RIGHT } = W,
@@ -13,7 +14,8 @@ const { GAP, LEFT, RIGHT } = W,
   LONG = 2600,
   SHORT = 7,
   COINS = 40,
-  EDGE = 15.4;
+  EDGE = 15.4,
+  WAVES = 0.5;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
   num = (v, d) => {
     v = typeof v === 'string' && v.trim() ? Number(v) : v;
@@ -39,6 +41,8 @@ const KNOWN = [
   'robots',
   'size',
   'level',
+  'ground',
+  'waves',
 ];
 const HOW =
   'race: { name, ride: "car" | "offroad" | "boat" | "ship" | "submarine" | "drone", road: [[x, height, z, width], ...], laps }, 3 to 60 points in the order in which one drives';
@@ -62,7 +66,8 @@ function point(p, wide) {
 
 // r: what the move says under race. home: the middle of the world where it stands, soil: its ground when it is more than one plot. looks: cuts the boxes of a vehicle to size, things: the kinds
 // of the same move, one of which may be the look of the vehicle. Gives { race } and what the chat has to be told (notes), for drones { track } instead
-function read(r, home, soil, { text, local, looks, color, who, things }) {
+// nature: { gravity, air } of the world where it stands, when that is not as usual
+function read(r, home, soil, { text, local, looks, color, who, things, nature }) {
   if (!obj(r)) return null;
   const notes = [],
     odd = Object.keys(r)
@@ -103,11 +108,7 @@ function read(r, home, soil, { text, local, looks, color, who, things }) {
     );
   if (T.odd.length)
     note(
-      `the vehicle does not know ${T.odd.map((k) => '"' + k + '"').join(', ')}: it can be changed with ${Object.keys(
-        Rides.DIALS,
-      )
-        .filter((k) => k !== 'top')
-        .join(', ')} (1 is the usual one), look, color`,
+      `the vehicle does not know ${T.odd.map((k) => '"' + k + '"').join(', ')}: it can be changed with ${Rides.words(T.ride)} (1 is the usual one)${T.V.law === 'wheels' ? ', drive: front, rear or all' : ''}, look, color`,
     );
   if (T.cut.length) note(`the vehicle was made to fit: ${T.cut.join(', ')}`);
   // ---------- the road ----------
@@ -190,6 +191,7 @@ function read(r, home, soil, { text, local, looks, color, who, things }) {
     line,
     laps: line ? 1 : clamp(Math.round(num(r.laps, 3)), 1, 10),
     coins: clamp(Math.round(num(r.coins, 12)), 0, COINS),
+    ...around(r, V, nature, note),
   };
   // counted by hand first: a road of a hundred floors is not built only to be told that it is too long
   let way = 0;
@@ -264,10 +266,33 @@ function read(r, home, soil, { text, local, looks, color, who, things }) {
   race.lap = +K.lap.toFixed(1);
   race.sig = crypto
     .createHash('sha256')
-    .update(JSON.stringify([race.road, race.V, race.size, race.line]))
+    .update(JSON.stringify([race.road, race.V, race.size, race.line, race.ground, race.waves, race.pull, race.air]))
     .digest('hex')
     .slice(0, 20);
   return { race, air: air(K, race), notes };
+}
+// what the road is made of, how high the waves of a channel go, and what pulls the vehicles down there. Only what is not as usual is written down
+function around(r, V, nature, note) {
+  const o = {},
+    g = Grounds.word(r.ground),
+    { gravity, air } = nature || {};
+  if (r.ground !== undefined) {
+    if (V.way !== 'ground') note('ground is for vehicles with wheels, it was left out');
+    else if (!g)
+      note(`ground in a race is one of ${Object.keys(Grounds.GROUNDS).join(', ')}. The road is of asphalt now`);
+    else if (g !== 'asphalt') o.ground = g;
+  }
+  if (r.waves !== undefined) {
+    const v = clamp(num(r.waves, 0), 0, WAVES);
+    if (V.way !== 'water') note('waves are for boats, they were left out');
+    else {
+      o.waves = r2(v);
+      if (v !== r.waves) note(`waves go from 0 to ${WAVES} (metres for a boat of the usual size), they are ${v} now`);
+    }
+  }
+  if (gravity !== undefined && gravity !== 9.81) o.pull = gravity;
+  if (air !== undefined && air !== 1) o.air = air;
+  return o;
 }
 // how far from the middle the road reaches with its walls
 function wide1(K, d, home) {
@@ -376,6 +401,10 @@ const ver = (d) =>
           line: d.line ? 1 : undefined,
           laps: d.laps,
           coins: d.coins,
+          ground: d.ground,
+          waves: d.waves,
+          pull: d.pull,
+          air: d.air,
           win: d.win,
           time: d.time || undefined,
           at: d.at || undefined,
@@ -397,7 +426,7 @@ function told(d, link, t = Date.now()) {
         : d.who === 'friends'
           ? 'Its maker and their friends may ride'
           : `Only ${d.who.map((n) => JSON.stringify(n)).join(', ')} and its maker may ride`;
-  return `${JSON.stringify(d.name)} stands: ${d.look.length ? 'their own vehicle, it drives like the ' + d.ride : KINDS[d.ride]}, ${d.line ? `${d.len} steps from the start to the finish` : `${d.len} steps for a lap, a good driver needs about ${Math.round(d.lap)} s`}${d.time ? `, ${d.time} s to ${d.win === 'coins' ? 'collect the most coins' : 'come as far as one can'}` : d.line ? '' : `, ${d.laps} ${d.laps === 1 ? 'lap' : 'laps'}${d.win === 'coins' ? ', the most coins win' : ''}`}${d.robots ? `, ${d.robots} robots fill the free places` : ''}${d.every || d.at ? ', ' + Starts.told(d, t) : ''}. ${who}: the yellow button over the start, or this link${d.who === 'all' ? ', no account needed' : ''}: ${link}${d.who === 'all' ? '' : d.who === 'nobody' ? '. The link opens the race for its maker alone until who is changed' : ` . For everybody else the link stays closed. Whoever is invited connects an AI of their own once (the page offers it) and says their name to your player; then ${d.who === 'friends' ? 'you do {"friend":"that name"}' : 'the name goes into who'}. Say this when they ask for the link, or offer who: "all"`}`;
+  return `${JSON.stringify(d.name)} stands: ${d.look.length ? 'their own vehicle, it drives like the ' + d.ride : KINDS[d.ride]}, ${d.ground ? `on ${d.ground}, ` : ''}${d.line ? `${d.len} steps from the start to the finish` : `${d.len} steps for a lap, a good driver needs about ${Math.round(d.lap)} s`}${d.time ? `, ${d.time} s to ${d.win === 'coins' ? 'collect the most coins' : 'come as far as one can'}` : d.line ? '' : `, ${d.laps} ${d.laps === 1 ? 'lap' : 'laps'}${d.win === 'coins' ? ', the most coins win' : ''}`}${d.robots ? `, ${d.robots} robots fill the free places` : ''}${d.every || d.at ? ', ' + Starts.told(d, t) : ''}. ${who}: the yellow button over the start, or this link${d.who === 'all' ? ', no account needed' : ''}: ${link}${d.who === 'all' ? '' : d.who === 'nobody' ? '. The link opens the race for its maker alone until who is changed' : ` . For everybody else the link stays closed. Whoever is invited connects an AI of their own once (the page offers it) and says their name to your player; then ${d.who === 'friends' ? 'you do {"friend":"that name"}' : 'the name goes into who'}. Say this when they ask for the link, or offer who: "all"`}`;
 }
 // the standing things on the road of a race: a vehicle drives through them, and that looks wrong. An arch over the road is none of them. list: the things of the world around
 function blocks(d, list) {

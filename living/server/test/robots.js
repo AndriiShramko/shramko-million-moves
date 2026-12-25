@@ -4,45 +4,20 @@ const assert = require('assert'),
   W = require('../../client/ribbon.js'),
   KART = require('../../client/karting.js'),
   B = require('../../client/robots.js'),
-  S = require('../../client/standing.js');
+  S = require('../../client/standing.js'),
+  { driver, GOOD } = require('./driver.js');
 const K = KART.road(),
   R = K.main,
-  L = R.len,
-  clamp = (v) => Math.max(-1, Math.min(1, v));
+  L = R.len;
 
-// the quickest way round that hands of a human can drive: 0.2 s pass between seeing and doing, and the wheel does not turn at once. The numbers were found by a search
-// over many of them (nerve: how fast into a bend, cut: how much over its inner side)
-function human({ nerve = 1.1, cut = 30, gain = 2.5, look = 5, hand = 10, wait = 24 } = {}) {
+// the quickest way round that hands of a person can drive (driver.js)
+function human() {
   const r = W.stand(K, 0),
-    A = {},
-    Q = {},
-    q = [],
+    hand = driver(K, K.V, GOOD),
     laps = [];
-  let steer = 0;
-  for (let t = 0, last = 0; t < 200 && laps.length < 3;) {
-    const c = r.c,
-      v = W.speed(c);
-    R.at(c.s + 8 + v * 0.5, 0, Q);
-    R.at(c.s + look + v * 0.42, clamp(Q.k * cut) * (Q.hw - 1.4), A);
-    const w = Math.atan2(A.x - c.x, -(A.z - c.z)),
-      d = Math.atan2(Math.sin(w - c.yaw), Math.cos(w - c.yaw));
-    let max = 99;
-    for (let m = 0; m <= 40; m += 4) {
-      R.at(c.s + m + v * 0.15, 0, Q);
-      max = Math.min(max, Math.sqrt((W.CAR.grip * nerve) / Math.max(Math.abs(Q.k), 1e-4) + 1.2 * W.CAR.brake * m));
-    }
-    q.push([d * gain, max]);
-    const [turn, top] = q[Math.max(0, q.length - 1 - wait)],
-      was = r.g.top;
-    steer += (clamp(turn) - steer) * Math.min(1, W.STEP * hand);
-    W.step(
-      K,
-      r,
-      W.keys(W.press({ gas: v < top ? 1 : 0, brake: v > top + 2 ? 1 : 0, steer, slide: 0 })),
-      W.CAR,
-      KART.deep,
-    );
-    t += W.STEP;
+  for (let t = 0, last = 0; t < 200 && laps.length < 3; t += W.STEP) {
+    const was = r.g.top;
+    W.step(K, r, W.keys(W.press(hand(r.c), K.V)), KART.deep);
     if (r.g.top > 0 && Math.floor(r.g.top / L) > Math.floor(Math.max(0, was) / L)) {
       laps.push(t - last);
       last = t;
