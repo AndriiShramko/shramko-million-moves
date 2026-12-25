@@ -341,7 +341,7 @@ async function pure(test) {
 }
 // scan-read.js without a browser: the scene comes in two files, the second one is slow
 async function reader(test) {
-  const run = async (spoil) => {
+  const run = async (spoil, levels = 1) => {
     const s = scan(yard()),
       n = s.meta.count,
       heard = [],
@@ -349,10 +349,19 @@ async function reader(test) {
       sent = [],
       bound = { min: [-20, -12, -20], max: [20, 0, 20] },
       lod = {
-        lodLevels: 1,
-        filenames: ['0_0/meta.json', '0_1/meta.json'],
-        tree: { bound, children: [0, 1].map((file) => ({ bound, lods: { 0: { file, offset: 0, count: n } } })) },
-      };
+        lodLevels: levels,
+        filenames: Array.from({ length: levels * 2 }, (_, i) => `${i >> 1}_${i & 1}/meta.json`),
+        tree: {
+          bound,
+          children: [0, 1].map((k) => ({
+            bound,
+            lods: Object.fromEntries(
+              Array.from({ length: levels }, (_, l) => [l, { file: l * 2 + k, offset: 0, count: n >> (l * 3) }]),
+            ),
+          })),
+        },
+      },
+      names = [];
     let asked = false;
     const port = {
         postMessage: (m, move) => {
@@ -366,6 +375,7 @@ async function reader(test) {
         json: async (name) => {
           if (name === 'lod-meta.json') return lod;
           if (name === 'settings.json') return {};
+          names.push(name);
           // the sorting asks for the first file while the survey waits for the second one
           if (!asked) queueMicrotask(() => port.onmessage({ data: [0] }));
           asked = true;
@@ -377,7 +387,7 @@ async function reader(test) {
       };
     inside(
       'scan-read.js',
-      { self, console, Uint32Array },
+      { self, console, Uint32Array, setTimeout },
       {
         ...{
           start: Ground.start,
@@ -399,7 +409,7 @@ async function reader(test) {
       },
     );
     await self.onmessage({ data: { t: 'open', port, id: 'x', most: 9 } });
-    return { heard, sent };
+    return { heard, sent, names };
   };
   await test('splat files: the picture and the survey need the same file at the same time, and both get it whole', async () => {
     const { heard, sent } = await run(),
@@ -410,6 +420,11 @@ async function reader(test) {
       sent.some((m) => m.file === 0 && m.data.length > 1000),
       'the picture has no file',
     );
+  });
+  await test('splat files: the coarsest files of all pieces come first, so that the whole place is seen after little has come', async () => {
+    const { names } = await run(false, 3);
+    assert.deepEqual(names.slice(0, 2).sort(), ['2_0/meta.json', '2_1/meta.json'], names.join());
+    assert(names.length > 2, 'the walls never came');
   });
   await test('splat files: a place that can not be measured is still shown', async () => {
     const { heard } = await run(true);

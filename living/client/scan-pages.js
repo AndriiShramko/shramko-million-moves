@@ -1,10 +1,10 @@
-// What of a big place is on the graphics card, and in which order it is drawn. The card holds the splats in pages of 256; a piece of the place that
+// What of a big place is on the graphics card, and in which order it is drawn. The card holds the splats in pages of 64; a piece of the place that
 // changes its level gets new pages first and loses the old ones when nothing draws them any more, so nothing ever blinks. Splats let light through, so they
 // have to be drawn from far to near, and that order is made anew whenever the eye has moved. All of it runs beside the page, in scan-sort.js.
 import { choose } from './scan-levels.js';
 import { WORDS } from './sog.js';
 
-const PAGE = 256,
+const PAGE = 64, // small, because the last page of each piece is half empty, and a place has thousands of pieces
   PUT = 90000, // splats that go to the card at once, about 3 MB
   STEPS = 1 << 17; // drawers of the sorting: 2048 for every doubling of the distance squared
 const D = new Float32Array(1),
@@ -45,7 +45,7 @@ class Pages {
   // Which level each piece should have, and as much of the way there as one turn may take. True: there is still something to do that needs no new file
   plan(view, budget) {
     const { L, now } = this,
-      { levels } = choose(L, view, Math.min(budget, this.room * 0.7)),
+      { levels } = choose(L, view, Math.min(budget, Math.max(0, this.room - (L.pieces.length * PAGE) / 2) * 0.75)),
       wish = new Map();
     let left = PUT,
       more = false;
@@ -105,7 +105,7 @@ class Pages {
       need = Math.ceil(n / PAGE);
     if (this.free.length < need) return false;
     const f = this.files.get(file),
-      pages = this.free.splice(-need),
+      pages = this.free.splice(-need).sort((a, b) => a - b), // side by side they go to the card at once
       data = new Uint32Array(need * PAGE * WORDS);
     f.at = ++this.clock;
     data.set(f.data.subarray(first * WORDS, (first + n) * WORDS));
@@ -152,7 +152,7 @@ class Pages {
         if (a - Math.asin(Math.min(1, r / d)) > wide) return;
       }
       for (let k = 0; k < e.n; k++) {
-        const s = e.pages[k >> 8] * PAGE + (k & 255),
+        const s = e.pages[(k / PAGE) | 0] * PAGE + (k % PAGE),
           X = place[s * 3] - ex,
           Y = place[s * 3 + 1] - ey,
           Z = place[s * 3 + 2] - ez;

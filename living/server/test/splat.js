@@ -222,7 +222,7 @@ async function pure(test) {
     assert.equal(Heights.rise(g, 1, 1), 0);
     assert.equal(Heights.rise(g, 5, 1), 0);
   });
-  for (const f of ['splat-files'])
+  for (const f of ['splat-files', 'splat-ask'])
     if (fs.existsSync(path.join(__dirname, f + '.js'))) await require(`./${f}.js`).pure(test);
 }
 

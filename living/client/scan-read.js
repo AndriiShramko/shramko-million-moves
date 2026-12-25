@@ -5,15 +5,17 @@ import { camera, find, MB, Shut } from './scan-store.js';
 import { grow, list, sog, WORDS } from './sog.js';
 import * as Vox from './voxels.js';
 
-const AT_ONCE = 3, // files on the way
+const AT_ONCE = 3, // files on the way. The coarsest ones are small, so more of them; and while the walls are not there yet, only one beside theirs
   SURVEY = 400000, // splats from which walls are made
   ONE = 2000000, // splats of a scene that comes as one file: more do not fit into the memory of a weak computer
-  WALLS = 96 * MB;
-let S = null, // the scene: { folder, L, most }
+  WALLS = 96 * MB,
+  WAIT = 6000;
+let S = null, // the scene: { folder, L, ready, full: nothing more may come, seen(): the whole place is there in rough }
   port = null,
   queue = [],
   closed = false;
 const going = new Set(), // files on the way: the sorting asks for a file again until it has it
+  rough = new Set(), // the coarsest files, which come before all others: with them the whole place is there after a megabyte or two
   had = new Map(); // file -> what it will be; for the survey, which needs some of the same files
 
 async function read(i) {
@@ -31,12 +33,12 @@ const once = (i) => {
   if (!had.has(i)) had.set(i, read(i));
   return had.get(i);
 };
-// one file after the other, the most wanted first, until so much has come that it is enough for one visit
+// one file after the other, the most wanted first, until so much has come as the visitor was told
 async function next() {
-  if (closed || going.size >= AT_ONCE) return;
+  if (closed || S.full || going.size >= (S.surveyed ? AT_ONCE : rough.size ? 6 : 1)) return;
   let i = queue.shift();
   while (going.has(i)) i = queue.shift();
-  if (i === undefined || S.folder.sum > S.most) return;
+  if (i === undefined) return;
   going.add(i);
   try {
     // what is sent is gone here, so a file that the survey needs too goes as a copy
@@ -45,10 +47,13 @@ async function next() {
       data = both ? f.data.slice() : f.data;
     port.postMessage({ file: i, data }, [data.buffer]);
   } catch (e) {
-    port.postMessage({ file: i, data: null });
+    // full: the coarser picture stays, this file is not broken
+    if (e.why === 'full') S.full = true;
+    else port.postMessage({ file: i, data: null });
     self.postMessage({ t: 'lost', file: S.L.files[i], why: e.message });
   }
   going.delete(i);
+  if (rough.delete(i) && !rough.size) S.seen();
   self.postMessage({ t: 'came', mb: S.folder.sum / MB });
   next();
 }
@@ -73,7 +78,7 @@ async function walls(eye) {
   if (S.walls)
     try {
       const m = Vox.list(await folder.json('scene.voxel.json', MB));
-      V = Vox.open(m, (await folder.get('scene.voxel.bin', WALLS)).buffer);
+      V = Vox.open(m, (await folder.get('scene.voxel.bin', Math.min(WALLS, folder.most / 3))).buffer);
     } catch (e) {
       self.postMessage({ t: 'lost', file: 'scene.voxel', why: e.message });
     }
@@ -86,7 +91,10 @@ async function walls(eye) {
         files.get(f).push([first, n]);
       }
     const l1 = [];
-    for (const [i, parts] of files) {
+    const wanted = [...files];
+    for (const [k, [i, parts]] of wanted.entries()) {
+      // the next two are on their way already
+      for (const [j] of wanted.slice(k + 1, k + 3)) once(j).catch(() => 0);
       const f = await once(i).catch(() => null);
       if (f) l1.push({ data: f.data, l: parts.filter(([a, n]) => a + n <= f.n) });
       had.delete(i);
@@ -94,30 +102,39 @@ async function walls(eye) {
     V = cubes(l1, mid, far + 10, Math.max(0.15, Math.min(0.5, far / 250)));
   }
   had.clear();
+  S.surveyed = true;
+  order(queue);
   const W = new Vox.Voxels(V, { x: 0, y: 0, z: 0, turn: 0, scale: 1 }),
     begin = start(W, eye, mid, far),
     grid = begin && measure(W, begin, far);
   self.postMessage({ t: 'walls', V, begin, grid });
 }
 
+const order = (l) => {
+  queue = [...rough, ...l.filter((i) => !rough.has(i))];
+  for (let i = 0; i < 6; i++) next();
+};
 self.onmessage = async ({ data: m }) => {
   if (m.t !== 'open') return;
   port = m.port;
-  port.onmessage = ({ data }) => {
-    queue = data;
-    for (let i = 0; i < AT_ONCE; i++) next();
-  };
+  port.onmessage = ({ data }) => S && order(data);
   try {
-    const f = await find(m.id),
+    const f = await find(m.id, m.most * MB),
       eye = camera(await f.folder.json('settings.json', 4 * MB).catch(() => null));
     const { L, ready } =
       f.kind === 'levels'
         ? { L: Levels.list(await f.folder.json('lod-meta.json', 24 * MB)) }
         : Levels.cut((await part(f.folder, 'meta.json')).data, grow);
-    S = { ...f, L, ready, most: m.most * MB };
+    S = { ...f, L, ready };
+    const seen = new Promise((r) => (S.seen = r));
+    for (const p of L.pieces) rough.add(p.of.filter(Boolean).pop()[0]);
     port.postMessage({ L });
     self.postMessage({ t: 'open', camera: eye });
+    order([]);
+    // the walls need larger files: they wait until there is something to see, but not for ever
+    await Promise.race([seen, new Promise((r) => setTimeout(r, WAIT))]);
     await walls(eye).catch((e) => {
+      S.surveyed = true;
       self.postMessage({ t: 'lost', file: 'walls', why: e.message });
       self.postMessage({ t: 'walls', V: Vox.build(new Map(), [0, 0, 0], 1), begin: null, grid: null });
     });

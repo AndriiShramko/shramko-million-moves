@@ -17,7 +17,7 @@ const STORE = 'https://d28zzqy0iyovbz.cloudfront.net',
 class Shut extends Error {
   constructor(why, more) {
     super(`scan: ${why} ${more || ''}`);
-    this.why = why; // gone, net, old, moves, broken, big
+    this.why = why; // gone, net, old, moves, broken, big, full: as much has come as the visitor was told
   }
 }
 const ask = (url, method) =>
@@ -36,8 +36,8 @@ async function there(url, method = 'HEAD') {
   }
 }
 // the bytes of an answer, not more than `most`: the size is counted while they come, whatever the store says about it
-async function bytes(r, most) {
-  if (Number(r.headers.get('content-length')) > most) throw new Shut('big');
+// count(n) hears of every part and may throw
+async function bytes(r, most, count) {
   const l = [],
     from = r.body.getReader();
   let n = 0;
@@ -45,9 +45,12 @@ async function bytes(r, most) {
     const { done, value } = await from.read();
     if (done) break;
     n += value.length;
-    if (n > most) {
+    try {
+      count(value.length);
+      if (n > most) throw new Shut('big');
+    } catch (e) {
       from.cancel().catch(() => {});
-      throw new Shut('big');
+      throw e;
     }
     l.push(value);
   }
@@ -61,12 +64,13 @@ async function bytes(r, most) {
 }
 
 // The folder of one scene. get(name, most) gives the bytes of a file; what was fetched once stays in the browser until another scene is opened, because
-// a folder never changes. sum: how many bytes have come over the line
+// a folder never changes. most: so many bytes may come, the visitor was told so; sum: so many have come over the line, due: are on their way
 class Folder {
-  constructor(id, v, keep) {
+  constructor(id, v, keep, most) {
     this.at = `${STORE}/${id}/v${v}/`;
     this.keep = keep;
-    this.sum = 0;
+    this.most = most;
+    this.sum = this.due = 0;
   }
   async get(name, most = 24 * MB) {
     const url = this.at + name,
@@ -74,13 +78,28 @@ class Folder {
     if (had) return new Uint8Array(await had.arrayBuffer());
     const r = await there(url, 'GET');
     if (!r) throw new Shut('broken', name + ' is missing');
-    let b;
+    // what is too much is not begun: its size stands in the answer
+    const size = Number(r.headers.get('content-length')) || 0,
+      full = this.sum + this.due + size > this.most;
+    if (full || size > most) {
+      if (r.body) r.body.cancel().catch(() => {});
+      throw new Shut(full ? 'full' : 'big');
+    }
+    this.due += size;
+    let b,
+      rest = size;
     try {
-      b = await bytes(r, most);
+      b = await bytes(r, most, (n) => {
+        this.due -= Math.min(rest, n);
+        rest = Math.max(0, rest - n);
+        this.sum += n;
+        if (this.sum > this.most) throw new Shut('full');
+      });
     } catch (e) {
       throw e instanceof Shut ? e : new Shut('net', e.message);
+    } finally {
+      this.due -= rest;
     }
-    this.sum += b.length;
     if (this.keep) this.keep.put(url, new Response(b)).catch(() => {});
     return b;
   }
@@ -102,8 +121,8 @@ async function kept(id, v) {
     return null; // a private window
   }
 }
-// Finds the newest folder of a scene and what is in it: { folder, kind: 'levels' or 'one', walls: are there voxels }
-async function find(id) {
+// Finds the newest folder of a scene and what is in it, most: how many bytes may come: { folder, kind: 'levels' or 'one', walls: are there voxels }
+async function find(id, most = Infinity) {
   if (!ID.test(id)) throw new Shut('gone');
   let best = 0;
   for (const [a, b] of VERSIONS) {
@@ -126,7 +145,7 @@ async function find(id) {
     if (await there(at + 'scene.gsaf')) throw new Shut('moves');
     throw new Shut('gone');
   }
-  return { folder: new Folder(id, best, await kept(id, best)), kind: levels ? 'levels' : 'one', walls: !!walls };
+  return { folder: new Folder(id, best, await kept(id, best), most), kind: levels ? 'levels' : 'one', walls: !!walls };
 }
 
 // where the camera of the scene stands and looks, from its settings, or nothing: { at, to }

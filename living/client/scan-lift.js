@@ -12,4 +12,6 @@ function lay(g, tag) {
   sign = g ? tag : '';
 }
 
-export { lift, lifted, lay };
+const heights = () => grid;
+
+export { heights, lift, lifted, lay };

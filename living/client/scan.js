@@ -4,19 +4,21 @@
 import { rise, wrong } from './heights.js';
 import { API, guest, post } from './net.js';
 import { todo } from './plots.js';
-import { lay, lift, lifted } from './scan-lift.js';
+import { left, may, question, size, spend, unasked, weak } from './scan-ask.js';
+import { heights as land, lay, lift, lifted } from './scan-lift.js';
 import { One } from './scan-one.js';
+import * as Plain from './scan-plain.js';
 import { gl, scene } from './scene.js';
 import { CH, here } from './state.js';
 import { modelled, styled } from './style.js';
 import { WORDS as S } from './words.js';
 
-const LOOK = { few: { most: 500000, mb: 250 }, many: { most: 2000000, mb: 800 } }, // splats and megabytes: for a weak graphics card, and when somebody asks for more
-  WISH = 'mm-scan-look';
+const WISH = 'mm-scan-look';
 let one = null, // the place that stands (scan-one.js)
   p = null, // what the server says about it
   key = '',
   shut = '',
+  slow, // is this a weak computer; found out with the first place
   asked = '', // the heights that were asked for
   told = '', // the scene for which this page has sent heights
   begun = ''; // the scene in which this page has flown already
@@ -29,35 +31,53 @@ const wish = () => {
   }
 };
 // is a real place drawn: then our own meadow and the ground far away are not
-const up = () => !!one && one.state === 'open';
+const up = () => !!one && one.state === 'open' && one.shown > 0;
+const need = () => size(slow === undefined ? (slow = weak(gl)) : slow, wish() === 'many');
 
 // ---------- the line under the picture ----------
 const line = document.createElement('div');
 line.id = 'scan-from';
 line.hidden = true;
 document.body.append(line);
+// the finer picture is larger, so it has a question of its own
+function swap() {
+  const to = wish() === 'many' ? 'few' : 'many',
+    { mb } = size(slow, to === 'many'),
+    go = (yes) => {
+      if (!yes) return;
+      try {
+        localStorage.setItem(WISH, to);
+      } catch (e) {
+        return;
+      }
+      key = '';
+    };
+  if (may(p.id, mb) === 'yes') go(true);
+  else question(p.id, mb, go, true);
+}
+const button = (text, f) =>
+  Object.assign(document.createElement('button'), { type: 'button', textContent: text, onclick: f });
 function named() {
   line.hidden = !p;
   if (!p) return;
-  const link = document.createElement('a'),
-    more = document.createElement('button');
+  const link = document.createElement('a');
   link.href = 'https://superspl.at/scene/' + p.id;
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
   link.textContent = 'SuperSplat';
-  more.type = 'button';
-  more.textContent = wish() === 'many' ? S.scFew : S.scMany;
-  more.onclick = () => {
-    try {
-      localStorage.setItem(WISH, wish() === 'many' ? 'few' : 'many');
-    } catch (e) {
-      return;
-    }
-    key = '';
-  };
   const words = [p.name, p.by && S.say('scBy', { who: p.by }), p.licence].filter(Boolean).join(' · ');
-  if (shut) line.replaceChildren(S['sc_' + shut] || S.sc_broken, ' ', link);
-  else line.replaceChildren(words + (words ? ' · ' : ''), link, ...(up() ? [' ', more] : [' · ' + S.scWait]));
+  if (shut && shut !== 'full') line.replaceChildren(S['sc_' + shut] || S.sc_broken, ' ', link);
+  else
+    line.replaceChildren(
+      words + (words ? ' · ' : ''),
+      link,
+      ' ',
+      ...(up()
+        ? [button(wish() === 'many' ? S.scFew : S.scMany, swap)]
+        : one && !shut
+          ? ['· ' + S.scWait]
+          : [button(S.say('scLoad', { mb: need().mb }), () => question(p.id, need().mb, again))]),
+    );
 }
 
 // ---------- the heights ----------
@@ -106,7 +126,9 @@ const grid = () => {
 };
 
 // ---------- opening and closing ----------
+const again = () => (key = '');
 function close() {
+  if (one) spend(one.id, one.mb);
   if (one && one.state !== 'shut') one.stop();
   one = null;
   shut = '';
@@ -116,13 +138,13 @@ function open() {
     shut = 'card';
     return;
   }
-  const { most, mb } = LOOK[wish()],
+  const { most } = need(),
     me = new One({
       gl,
       id: p.id,
       at: { x: p.at[0], y: p.up, z: p.at[1], turn: (p.turn * Math.PI) / 180, scale: p.size },
       most,
-      mb,
+      mb: left(p.id),
       told: (what, why, more) => {
         if (one !== me) return;
         if (what === 'shut') {
@@ -139,23 +161,30 @@ function open() {
 // once a picture: does what stands here fit what the server says. eye: the camera
 function tend(eye) {
   const q = (here.place && here.place.splat) || null,
-    now = q ? q.sig + q.m + wish() : '';
+    ok = q ? may(q.id, need().mb) : '',
+    now = q ? [q.sig, q.m, wish(), ok].join() : '';
   if (now !== key) {
     key = now;
     close();
     p = q;
-    if (q) open();
+    unasked();
+    if (ok === 'yes') open();
     named();
   }
+  // again and again, because the card may be taken by the question about models
+  if (q && !ok) question(q.id, need().mb, again);
   if (q && q !== p) {
     p = q; // told anew with another object: a name or the heights may be new
     named();
   }
   const tag = (q && q.earth) || '';
   if (tag !== asked) heights(tag);
-  if (!up()) return;
+  const seen = up();
+  Plain.plain(seen ? null : land());
+  if (!one || one.state !== 'open') return;
   eye.updateMatrixWorld();
   one.draw(eye, performance.now(), !styled() ? 0 : modelled() ? 2 : 1, document.hidden);
+  if (up() !== seen) named();
 }
 // a graphics card that was away has forgotten everything
 gl.domElement.addEventListener('webglcontextrestored', () => {
@@ -164,14 +193,15 @@ gl.domElement.addEventListener('webglcontextrestored', () => {
 
 // ---------- for whoever flies (place.js) ----------
 // the walls and the earth of this place go into the space of a pilot, and out of it again
-function harden(space) {
+function harden(space, x, z) {
   space.rock = up() ? one.walls : null;
-  space.ground = up() ? one.low : null;
+  space.ground = up() ? one.low : Plain.earth();
+  Plain.blocks(space, x, z);
 }
 // how high one stands: on the street, or on a roof
 const floor = (x, z) => (up() && one.grid ? rise(one.grid, x, z) : lift(x, z));
 // are the walls there, or will none come
-const stands = () => !here.place || !here.place.splat || !!shut || (!!one && !!one.walls);
+const stands = () => !one || !!shut || !!one.walls;
 // where the first flight begins: where the scene itself does
 function begin() {
   if (!up() || !one.grid || begun === p.sig) return null;

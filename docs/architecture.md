@@ -373,6 +373,8 @@ Modules of the browser, sent as they are, without a build. A file says with `imp
 | `client/town.js`, `client/town-build.js`, `client/town-street.js` | `tend`, `walls`, `raise`, `street` | a town from its plan: fetching it, what one can hit; houses and roads; trees, lamps, cars |
 | `client/scan.js`, `client/scan-one.js`, `client/scan-lift.js` | `tend`, `One`, `lift` | a real place in a world: opening and closing it, whose it is, sending its heights; one scene from its number to the picture; how high the ground is for all that is drawn |
 | `client/scan-draw.js`, `client/scan-pages.js`, `client/scan-sort.js`, `client/scan-levels.js` | `Splats`, `Pages`, `choose` | drawing splats on the graphics card; what lies there and in which order (beside the page); which pieces are fine and which coarse |
+| `client/ask.js`, `client/scan-ask.js`, `client/scan-plain.js` | `ask`, `question`, `plain` | the one card that asks before something large is loaded; may a scan be loaded and how much of it; the land of a place whose scan is not drawn |
+| `client/self.js` | `unseen` | when the own little person is not drawn |
 | `client/scan-read.js`, `client/scan-store.js`, `client/sog.js`, `client/webp.js` | `find`, `sog`, `webp` | fetching a scene (beside the page): the one store; the files of splats; the pictures in which their numbers lie |
 | `client/voxels.js`, `client/scan-ground.js`, `client/heights.js` | `Voxels`, `survey`, `rise` | the walls of a real place; measuring its ground; the grid of heights, read by the page and the server |
 | `client/models.js` | `tend`, `figure`, `laid` | real models of an inner world: which ones the things around need, the question to the visitor, one after the other, giving memory back; `client/plots.js:redress` draws their things anew |
@@ -525,7 +527,7 @@ These are the places where a change in one file breaks another without a word:
 | `test/robots.js` | robots that learn: calm at first, better with every lap, never past the measured limit; the board and the order of a race |
 | `test/can.js` | the limits, the ceiling of text, the sky, the page `can` with its examples, and the pass and the server of `starters/` |
 | `test/town.js` | the plan of a town within its limits, and every form of a look inside its box |
-| `test/splat.js`, `test/splat-files.js` | real places: links, heights, who may send them; reading a scene, broken files, walls, ground, levels |
+| `test/splat.js`, `test/splat-files.js`, `test/splat-ask.js` | real places: links, heights, who may send them; reading a scene, broken files, walls, ground, levels; nothing is loaded before a yes, and never more than was said |
 | `test/splat-page.js`, `test/client/splat-page.js` (with `test/splat-page.html`) | no check: one real place in a browser, to look at |
 | `test/beyond.js` | worlds on servers of their owners: every trick with an address, seats, the pass, messages of the frame, our headers, the whole way over HTTP |
 | `test/own-server.js` | no checks: a server of a check's own, with an old save, that can be killed and started anew |

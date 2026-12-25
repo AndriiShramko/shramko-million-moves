@@ -49,7 +49,7 @@ function place(crater, own) {
     }
     if (!crater) {
       Town.walls(space, x, z);
-      Scan.harden(space);
+      Scan.harden(space, x, z);
     }
     solidAt = now + 120;
   }

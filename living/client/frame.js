@@ -12,7 +12,10 @@ import { build, fit, redress, todo } from './plots.js';
 import { chestG, ringG } from './rings.js';
 import { up } from './scan.js';
 import { lift } from './scan-lift.js';
+import { hides } from './scan-plain.js';
 import { cam, gl, hemi, scene, sun } from './scene.js';
+import { seat } from './seat.js';
+import { unseen } from './self.js';
 import { C } from './shapes.js';
 import { bitM, bits, burst, tracers, weather } from './show.js';
 import { $, A, CH, EDGE, here, landOf, LH, plotOf, target, vis } from './state.js';
@@ -64,7 +67,7 @@ function storey(under) {
   }
   if (++frames % 45 === 0) levels();
   woods.visible = well.visible = !under && !here.place;
-  far.visible = !under && !here.F.on && !up();
+  far.visible = !under && !here.F.on && !up() && !hides();
   /* a flight has a far land of its own (horizon.js) */ far.position.set(target.x, -0.12, target.z);
   rock.visible = under;
   if (under) rock.position.set(target.x, here.VL * LH - 0.34, target.z);
@@ -90,7 +93,11 @@ function ground(now, under) {
   eyes.setFromProjectionMatrix(eyeM.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse));
   for (const ch of CH.values()) {
     ch.ground.visible =
-      !under && !up() && (!!here.place || !KART.kept(ch.i, ch.j)) && !(paved() && ch.ground.material !== ch.mat);
+      !under &&
+      !up() &&
+      !hides(ch.x, ch.z) &&
+      (!!here.place || !KART.kept(ch.i, ch.j)) &&
+      !(paved() && ch.ground.material !== ch.mat);
     ch.ground.position.y = paved() ? 0.06 : 0;
     room.min.set(ch.x - 40, Math.min(0, here.VL * LH, lift(ch.x, ch.z) - 40) - 2, ch.z - 40);
     room.max.set(ch.x + 40, 9 * LH + lift(ch.x, ch.z), ch.z + 40);
@@ -153,8 +160,8 @@ function stirs(a, t, walk) {
 }
 // every moving thing: its way between two answers of the server, its steps, its look
 function things(t, T0, dt) {
-  // nobody stands beside the car in which they sit, nor before the lens of a drone in a style of its own
-  const seated = (here.F.sits || (here.F.on && styled())) && here.me ? here.me.hero : null;
+  const me = here.me ? here.me.hero : null,
+    seated = unseen(here.F, !!styled(), seat.behind, A.get(me), here.F.eye && here.F.eye.position) ? me : null;
   for (const a of A.values()) {
     const to = led.get(a.id);
     if (to) {

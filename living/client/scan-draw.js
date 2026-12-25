@@ -164,17 +164,20 @@ class Splats {
     const c = this.gl.getContext(),
       each = PAGE * WORDS,
       line = ROW / PAGE;
-    pages.forEach((p, i) =>
+    for (let i = 0, n; i < pages.length; i += n) {
+      const p = pages[i];
+      // pages that lie side by side in one row go together
+      for (n = 1; i + n < pages.length && pages[i + n] === p + n && (p + n) % line;) n++;
       this.send(
         this.data,
         (p % line) * PAGE * 2,
         Math.floor(p / line),
-        PAGE * 2,
+        n * PAGE * 2,
         1,
         c.RGBA_INTEGER,
-        data.subarray(i * each, (i + 1) * each),
-      ),
-    );
+        data.subarray(i * each, (i + n) * each),
+      );
+    }
   }
   // the first n numbers of `list` say what is drawn, from far to near. The list is as long as the sheet
   sorted(list, n) {

@@ -4,6 +4,7 @@
 // The ground is not simply the highest thing: over a street hang wires and trees, and over a hall its roof. So it is walked: from the start on, to every
 // square that lies no more than a big step higher or lower and where a person fits. What nobody gets to that way is a roof, a wall or a tree, and there
 // the highest point counts, because that is what one sees from above and where a thing can be put.
+import { over, rise } from './heights.js';
 import { SIDE, build, LEAF } from './voxels.js';
 import { sides, WORDS } from './sog.js';
 
@@ -219,4 +220,18 @@ function spread(g, at, begin) {
   };
 }
 
-export { cubes, filled, floors, start, survey, spread };
+// The earth of a drone. The street itself is hard already (walls); under it, and under every roof, lies an earth at the height of the nearest street, so
+// that nobody falls out of the world through a hole in the scan, and one can fly into a hall. g: the grid in the world (spread), under: tenths of a step
+// lower than the street. Gives low(x, z)
+function deep(g, under) {
+  const h = filled(
+      Float32Array.from(g.h, (v, i) => (g.open[i] === '1' ? v : NaN)),
+      new Uint8Array(g.h.length),
+      g.n,
+    ),
+    flat = { ...g, h: Array.from(h, (v) => v - under), open: '1'.repeat(g.h.length) },
+    least = flat.h.reduce((a, b) => Math.min(a, b), Infinity) / 10;
+  return (x, z) => (over(flat, x, z) < 0 ? least : rise(flat, x, z));
+}
+
+export { cubes, deep, filled, floors, start, survey, spread };

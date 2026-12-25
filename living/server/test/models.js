@@ -581,6 +581,14 @@ async function page(test) {
       },
       far = (host, kb) =>
         ['far', 'near', 'unseen'].map((s) => [s, s, `https://${host}/${s}.glb`, kb, host === 'a.github.io' ? 1 : 0]);
+    const page = {
+      createElement: () => {
+        const n = node();
+        cards.push(n);
+        return n;
+      },
+      body: { append() {} },
+    };
     let now = 0;
     class G {
       constructor() {
@@ -601,16 +609,10 @@ async function page(test) {
           performance: { now: () => now },
           setTimeout: (f) => later.push(f),
           localStorage: { getItem: (k) => keep.get(k) || null, setItem: (k, v) => keep.set(k, v) },
-          document: {
-            createElement: () => {
-              const n = node();
-              cards.push(n);
-              return n;
-            },
-            body: { append() {} },
-          },
+          document: page,
         },
         {
+          ...inside('ask.js', { document: page }),
           made: async (d) => ({ parts: [{ geo: d.sum, mats: ['good', 'plain'] }], free: () => freed.push(d.sum) }),
           read: (b) => ({ sum: b, memory: 1000, triangles: 1e5 }),
           bytesOf: async (s, u, k, stay) => (loaded.push(s), stays.push(stay), s),

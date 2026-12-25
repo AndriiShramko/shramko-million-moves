@@ -1,5 +1,6 @@
 // The real models of an inner world (docs/beyond.md, way 2): which of them the things around need, the question to the visitor before anything is loaded, one
 // after the other, the near ones first, and giving their memory back. Until its model stands a thing is its boxes, and its boxes stay what one hits.
+import { ask, unask } from './ask.js';
 import { made } from './glb-mesh.js';
 import { read } from './glb.js';
 import { bytesOf, Lost } from './model-bytes.js';
@@ -24,6 +25,7 @@ let busy = '', // the sum of the one that is on its way
   at = 0,
   looks = 1, // how much this computer draws, 0 is the most (looks.js)
   rich = true, // the materials for a good graphics card
+  asked = '', // the place whose question may stand on the card
   no = ''; // the place where the visitor does not want them, until the page is opened again
 
 // ---------- what a thing wears ----------
@@ -85,40 +87,18 @@ function allowed(l) {
     yes = [...yeses(), ...session].some(
       (e) => e[0] === id && hosts.every((h) => e[1].includes(h)) && kb / 1024 <= Number(e[2]) + 10,
     );
-  if (!yes && no !== id && card.hidden) question(id, l, hosts, Math.max(1, Math.ceil(kb / 1024)));
+  if (!yes && no !== id) question(id, l, hosts, Math.max(1, Math.ceil(kb / 1024)));
   return yes;
 }
-const card = document.createElement('section');
-card.id = 'models-ask';
-card.hidden = true;
-document.body.append(card);
-function question(id, l, hosts, mb) {
-  const piece = (t, k) => Object.assign(document.createElement(k || 'p'), { textContent: t }),
-    button = (t, hot, f) => {
-      const b = piece(t, 'button');
-      b.type = 'button';
-      b.className = hot ? 'big hot' : 'big';
-      b.onclick = () => {
-        card.hidden = true;
-        f();
-      };
-      return b;
-    },
-    row = piece('', 'div');
-  row.className = 'row';
-  row.append(
-    button(S.mo_yes, true, () => agreed(id, hosts, mb)),
-    button(S.mo_no, false, () => (no = id)),
-  );
-  card.dataset.of = id;
-  card.replaceChildren(
-    piece(S.mo_h, 'b'),
-    piece(S.say('mo_ask', { n: l.length, mb, host: [...new Set(l.map((e) => hostOf(e[2])))].join(', ') })),
-    piece(S.mo_ip),
-    row,
-  );
-  card.hidden = false;
-}
+const question = (id, l, hosts, mb) =>
+  ask('models ' + id, {
+    title: S.mo_h,
+    words: [S.say('mo_ask', { n: l.length, mb, host: [...new Set(l.map((e) => hostOf(e[2])))].join(', ') }), S.mo_ip],
+    yes: S.mo_yes,
+    no: S.mo_no,
+    sure: () => agreed(id, hosts, mb),
+    never: () => (no = id),
+  });
 
 // ---------- loading ----------
 let fresh = new Set(); // the models whose things have to be drawn anew
@@ -199,7 +179,9 @@ export function tend(level) {
         drop(sum);
         fresh.add(sum);
       }
-    if (!card.hidden && (!l.length || card.dataset.of !== here.place.id)) card.hidden = true;
+    const id = (l.length && here.place.id) || '';
+    if (id !== asked) unask('models ' + asked);
+    asked = id;
     if (rich !== looks < 2) {
       rich = looks < 2;
       for (const sum of up.keys()) fresh.add(sum);

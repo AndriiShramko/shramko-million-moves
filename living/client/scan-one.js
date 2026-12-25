@@ -1,9 +1,8 @@
 // One real place on the page, from its number to the picture: two workers fetch, unpack and sort (scan-read.js, scan-sort.js), this file gives them the
 // place of the eye and hands what they send to the graphics card, a little with every picture. It knows nothing of the game: scan.js puts it into a
-// world, scan-try.js shows one alone.
-import { over, rise } from './heights.js';
+// world, test/splat-page.js shows one alone.
 import { Splats } from './scan-draw.js';
-import { filled, spread } from './scan-ground.js';
+import { deep, spread } from './scan-ground.js';
 import { Voxels } from './voxels.js';
 
 const UNDER = 3, // tenths of a metre: so far under the street the earth begins, for a hole in the scan
@@ -16,16 +15,16 @@ const UNDER = 3, // tenths of a metre: so far under the street the earth begins,
 class One {
   // o: { gl, id, at: { x, y, z, turn (radians), scale }, most: how many splats at most, mb: how much may be loaded, told(what, why): 'open', 'shut', 'walls' }
   constructor(o) {
-    Object.assign(this, { at: o.at, most: o.most, budget: o.most, told: o.told });
+    Object.assign(this, { id: o.id, at: o.at, most: o.most, budget: o.most, told: o.told });
     this.walls = this.grid = this.low = null;
-    this.mb = this.lost = 0;
+    this.mb = this.lost = this.shown = 0;
     this.state = 'wait'; // open, shut
     this.todo = [];
     this.gap = 0;
     this.last = this.since = this.firm = 0;
     this.cut = null; // { gap, from }: how slow it was before there were fewer splats, and how many there were
     // a third of the room is for what comes while something else still stands (scan-pages.js)
-    this.splats = new Splats(o.gl, o.most / 0.66);
+    this.splats = new Splats(o.gl, o.most / 0.66 + 100000);
     const { root } = this.splats;
     root.position.set(o.at.x, o.at.y, o.at.z);
     root.rotation.y = o.at.turn;
@@ -54,7 +53,7 @@ class One {
       this.walls = new Voxels(m.V, this.at);
       if (m.grid) {
         this.grid = spread(m.grid, this.at, m.begin);
-        this.low = this.deep(this.grid);
+        this.low = deep(this.grid, UNDER);
       }
       this.told('walls');
     }
@@ -64,18 +63,6 @@ class One {
     this.state = 'shut';
     this.stop();
     this.told('shut', why, more);
-  }
-  // The earth of a drone. The street itself is hard already (walls); under it, and under every roof, lies an earth at the height of the nearest street, so
-  // that nobody falls out of the world through a hole in the scan, and one can fly into a hall. Gives low(x, z)
-  deep(g) {
-    const h = filled(
-        Float32Array.from(g.h, (v, i) => (g.open[i] === '1' ? v : NaN)),
-        new Uint8Array(g.h.length),
-        g.n,
-      ),
-      flat = { ...g, h: Array.from(h, (v) => v - UNDER), open: '1'.repeat(g.h.length) },
-      least = flat.h.reduce((a, b) => Math.min(a, b), Infinity) / 10;
-    return (x, z) => (over(flat, x, z) < 0 ? least : rise(flat, x, z));
   }
   // once a picture. eye: the camera, film: 0 as it is, 1 and 2 for the styles (scan-draw.js). still: the page does not measure how quick it is now
   draw(eye, now, film = 0, still = false) {
