@@ -218,7 +218,7 @@ function step(c, u, dt, V, A) {
   c.land = 0;
   c.t += dt;
   R.load(c, P);
-  A.walls(R, P.half);
+  A.walls(R, P.half, dt);
   const go = -(c.vx * R.bx + c.vy * R.by + c.vz * R.bz),
     fast = clamp(go / sqrt(A.pull * V.beam) / 3, 0, 1),
     fell = -c.vy;

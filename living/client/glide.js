@@ -61,7 +61,7 @@ function step(c, u, dt, V, A) {
   const P = plan(V);
   c.hit = c.land = 0;
   R.load(c, P);
-  A.walls(R, P.half);
+  A.walls(R, P.half, dt);
   const sx = sin(c.yaw),
     sz = -cos(c.yaw),
     f = c.vx * sx + c.vz * sz,

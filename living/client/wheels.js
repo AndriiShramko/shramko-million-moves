@@ -16,7 +16,9 @@ const RISE = 2.4, // the slope of the curve of a tyre at its beginning, against 
   FADE = 0.06, // a tyre with twice the load does not hold twice as much
   LOST = 0.83, // what is left of the engine behind gears and chains, and what it needs to turn itself faster
   WIDE = 0.6, // radians: with help a drift settles near this angle
-  MORE = 1.5; // with a good start the engine gives so much more for a moment
+  MORE = 1.5, // with a good start the engine gives so much more for a moment
+  CLIMB = 3, // so many metres a second a wheel climbs up over the edge of a step
+  EVEN = 9; // with help a car in the air turns its wheels towards where it will land, so quickly
 
 // how strongly a tyre holds for a slip of s times the one of its peak, 1 at the peak, `tail` when it slides; and how steep the curve is there
 function curve(s, tail, o) {
@@ -74,7 +76,8 @@ const R = new Rigid(),
 // ---------- the parts of one step ----------
 // springs and dampers: how hard each wheel is pressed onto the ground. A wheel rolls up over an edge, it does not jump up at once
 function springs(c, dt, V, P, A) {
-  const quick = hypot(c.vx, c.vz) * 1.3 + 1.2;
+  const quick = hypot(c.vx, c.vz) * 1.3 + 1.2,
+    climb = max(CLIMB, quick * 0.2);
   let on = 0,
     deep = 0,
     fall = 0;
@@ -88,7 +91,7 @@ function springs(c, dt, V, P, A) {
       continue;
     }
     const y = t.y + bump(t.g, p.x, p.z),
-      up = (c[H[i]] = y > c[H[i]] ? min(y, max(c[H[i]], p.y - V.travel) + quick * dt) : y),
+      up = (c[H[i]] = y > c[H[i]] ? min(y, max(c[H[i]], p.y - V.travel) + (t.edge ? climb : quick) * dt) : y),
       e = (up - p.y) * t.ny;
     t.x = p.x;
     t.y = up;
@@ -116,17 +119,23 @@ function springs(c, dt, V, P, A) {
 }
 // The front wheels: a hand turns them as far as they still hold at this speed, and in a slide they turn by themselves to where the car really goes, as real ones do
 function steering(c, u, dt, V, P, A, f) {
-  R.spot(0, 0, P.z[0], p);
-  R.speed(p.x, p.y, p.z, v);
-  const side = v.x * R.rx + v.y * R.ry + v.z * R.rz,
-    slip = f > 2 ? atan2(side, f) : 0,
+  // where the front and the rear axle go, against where the body looks: a rear axle that goes sideways is sliding
+  const [slip, tail] = [P.z[0], P.z[2]].map((z) => {
+      R.spot(0, 0, z, p);
+      R.speed(p.x, p.y, p.z, v);
+      return f > 2 ? atan2(v.x * R.rx + v.y * R.ry + v.z * R.rz, f) : 0;
+    }),
     mu = max(T[0].mu, T[1].mu, 0.05),
     most = V.help ? min(V.lock, atan((V.base * mu * A.pull) / max(1, f * f)) + V.slip[0] * 1.1) : V.lock,
-    k = V.help ? clamp((abs(slip) - 0.08) / 0.14, 0, 1) : 0,
+    k = V.help ? clamp((abs(tail) - V.slip[1]) / 0.12, 0, 1) : 0,
     // the further the tail is out, the less a hand that holds on turns it further in
-    less = u.steer * slip < 0 ? 1 - k * min(1.8, abs(slip) / WIDE) : 1,
+    less = u.steer * tail < 0 ? 1 - k * min(1.8, abs(tail) / WIDE) : 1,
     all = k ? max(V.lock, 0.85) : V.lock,
-    aim = clamp(u.steer * most * less + k * slip, -all, all);
+    // help: with the wheels of the inner side in the air it does not turn in any further, so a high one does not roll over
+    [a, b, d, e] = T,
+    lean = (a.load + d.load - b.load - e.load) / max(1, a.load + d.load + b.load + e.load),
+    tip = V.help && u.steer * lean > 0 ? 1 - 1.4 * clamp((abs(lean) - 0.62) / 0.3, 0, 1) : 1,
+    aim = clamp(u.steer * most * less * tip + k * slip, -all, all);
   c.turn += clamp(aim - c.turn, -8 * dt, 8 * dt);
 }
 // which gear, and how hard the engine pushes at the rims of the wheels it drives
@@ -204,6 +213,18 @@ function tyre(c, i, dt, V, P, drive, stop, dir) {
   }
   R.force(t.x, t.y, t.z, ax * fa + sx * fs, ay * fa + sy * fs, az * fa + sz * fs);
 }
+// help in the air: who jumps off an edge would dive over the nose, because the front wheels leave the ground first
+function fly(c, dt) {
+  const v2 = hypot(c.vx, c.vy, c.vz),
+    k = v2 > 4 ? (0.6 * c.vy) / (v2 * v2) : 0,
+    ux = -c.vx * k,
+    uy = 1 - c.vy * k,
+    uz = -c.vz * k,
+    turn = c.wx * R.ux + c.wy * R.uy + c.wz * R.uz;
+  c.wx += ((R.uy * uz - R.uz * uy) * EVEN - (c.wx - turn * R.ux) * 4) * dt;
+  c.wy += ((R.uz * ux - R.ux * uz) * EVEN - (c.wy - turn * R.uy) * 4) * dt;
+  c.wz += ((R.ux * uy - R.uy * ux) * EVEN - (c.wz - turn * R.uz) * 4) * dt;
+}
 // the corners of the body on the ground: the belly after a hard landing, the roof when it has rolled over
 function shell(V, P, A) {
   const [w, h, l] = P.half;
@@ -215,7 +236,7 @@ function shell(V, P, A) {
     deep = max(deep, (o.y - p.y) * o.ny);
     R.hit(p.x, p.y, p.z, o.nx, o.ny, o.nz, 0.12, 0.45 * o.g.mu);
   }
-  R.gy += deep * 0.5;
+  R.gy += min(deep * 0.5, 0.03);
 }
 
 // ---------- the law ----------
@@ -256,7 +277,7 @@ function step(c, u, dt, V, A) {
   c.hit = 0;
   c.land = 0;
   R.load(c, P);
-  A.walls(R, P.half);
+  A.walls(R, P.half, dt);
   const f = -(c.vx * R.bx + c.vy * R.by + c.vz * R.bz),
     quick = hypot(c.vx, c.vy, c.vz),
     deep = springs(c, dt, V, P, A);
@@ -302,13 +323,14 @@ function step(c, u, dt, V, A) {
   const wind = 0.6 * A.air * V.drag * quick;
   R.force(R.gx, R.gy, R.gz, -c.vx * wind, -c.vy * wind - V.mass * A.pull, -c.vz * wind);
   R.drive(dt);
+  if (V.help && c.air > 0.04 && R.uy > 0) fly(c, dt);
   if (deep > 0 || R.uy < 0.9) shell(V, P, A);
   R.move(dt);
   tidy(c, OWN);
   c.slide = !c.air && quick > 4 ? min(1, max(0, abs(side) / quick - 0.12) * 3 + (u.slide ? 0.5 : 0)) : 0;
   c.revs = P.speeds ? clamp(abs(rim) / P.speeds[c.gear], 0.15, 1.05) : clamp(0.3 + abs(gas) * 0.5, 0, 1);
   // on its side or on its roof it is set on its wheels again
-  if (R.uy < 0.45 && quick < 2.5) c.over += dt;
+  if (R.uy < 0.45) c.over += quick < 2.5 ? dt : dt * 0.4;
   else c.over = 0;
   if (c.over > 1.2) {
     rise(c, 0.3);

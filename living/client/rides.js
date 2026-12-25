@@ -215,17 +215,19 @@ function tune(o) {
     }
   return { ride: like, V, odd, cut };
 }
-// the same vehicle in another size: whoever is twice as long is eight times as heavy, and needs the engine for it (Froude)
-function resize(V, size) {
-  const [w, h, l] = size.map((n, i) => clamp(n / V.size[i], 0.2, 12)),
+// the same vehicle in another size: whoever is twice as long is eight times as heavy, and needs the engine for it (Froude). usual: the size in which it is as it is
+function resize(V, size, usual) {
+  const [w, h, l] = size.map((n, i) => clamp(n / usual[i], 0.2, 12)),
     m = w * h * l,
     k = Math.cbrt(m),
-    o = { ...V, size: size.slice(), mass: V.mass * m };
+    // what is high and narrow carries its weight low, else it could not go round a bend
+    up = Math.min(h, w),
+    o = { ...V, size: [V.size[0] * w, V.size[1] * h, V.size[2] * l], mass: V.mass * m };
   if (V.power) o.power = V.power * m * Math.sqrt(k);
   if (V.law === 'wheels')
-    Object.assign(o, { base: V.base * l, track: V.track * w, high: V.high * h, clear: V.clear * h, travel: V.travel * h });
-  if (V.law === 'wheels') Object.assign(o, { spring: V.spring / Math.sqrt(h), spin: V.spin * m, drag: V.drag * w * h });
-  if (V.law === 'hull') Object.assign(o, { beam: V.beam * w, high: V.high * h, wheel: V.wheel * k, drag: V.drag * w * h });
+    Object.assign(o, { base: V.base * l, track: V.track * w, high: V.high * up, clear: V.clear * up, travel: V.travel * up });
+  if (V.law === 'wheels') Object.assign(o, { spring: V.spring / Math.sqrt(up), spin: V.spin * m, drag: V.drag * w * h });
+  if (V.law === 'hull') Object.assign(o, { beam: V.beam * w, high: V.high * up, wheel: V.wheel * k, drag: V.drag * w * h });
   return o;
 }
 // size: wide, high and long in the open, when a player gives no look of their own. hum: how high its engine sounds

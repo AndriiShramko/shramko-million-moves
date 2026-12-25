@@ -388,7 +388,7 @@ function step(K, r, u, deep) {
     { x, y, z } = c;
   law(r.V).step(c, u, STEP, r.V, around(K, r.V));
   gone(r.g, Math.hypot(c.x - x, c.y - y, c.z - z));
-  if (c.y < (deep ? deep(c.x, c.y, c.z) : -60) && c.air) c.out = true;
+  if (c.air > 0.3 && c.y < (deep ? deep(c.x, c.y, c.z) : -60)) c.out = true;
   if (!c.air && !follow(K, r.g, c.on, c.s)) c.out = true;
   if (!c.out) return false;
   back(K, r);

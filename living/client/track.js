@@ -97,21 +97,29 @@ class Track {
   // the corners of the body against the walls of the road, the ends of a way from here to there, and above and below against the rings
   walls(R, half) {
     const c = R.c,
-      e = this.find(c) || c,
-      [w, h, l] = half,
-      out = this.y;
+      [w, , l] = half,
+      e = c;
+    this.find(c);
+    const out = this.y;
     let push = 0,
       far = 0;
     if (c.y > out - 2 - (this.way === 'space' ? c.hw : 0) && c.y < out + 4 + (this.way === 'space' ? c.hw : 0))
       for (let i = 0; i < 4; i++) {
-        R.spot(i & 1 ? w : -w, h * 0.4, i & 2 ? l : -l, E);
+        R.spot(i & 1 ? w : -w, R.P.cg, i & 2 ? l : -l, E);
         const dx = E.x - c.x,
           dz = E.z - c.z,
           lat = e.lat - dx * e.tz + dz * e.tx,
           side = Math.sign(lat),
           over = Math.abs(lat) - e.hw;
         if (over > 0 && over < 3 && !(e.fl & (side > 0 ? RIGHT : LEFT)) && !this.end) {
-          R.hit(E.x, E.y, E.z, e.tz * side, 0, -e.tx * side, 0.12, 0.12);
+          // it rubs along the wall, that takes speed; it does not roll the vehicle over
+          const into = R.hit(E.x, E.y, E.z, e.tz * side, 0, -e.tx * side, 0.12, 0),
+            v = Math.hypot(c.vx, c.vz);
+          if (into > 0 && v > 0.1) {
+            const k = 1 - Math.min(0.5, (0.12 * into) / v);
+            c.vx *= k;
+            c.vz *= k;
+          }
           if (over * side > push * side || !push) push = over * side;
         }
         // the last wall of a way from here to there
