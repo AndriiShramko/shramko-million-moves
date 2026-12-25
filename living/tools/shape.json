@@ -5,11 +5,14 @@
       "checks.js",
       "event.js",
       "laws.js",
+      "limit.js",
       "manners.js",
       "qr.js",
+      "say.js",
       "shelf.js",
       "track.js",
-      "twice.js"
+      "twice.js",
+      "where.js"
     ],
     "world": [
       "beings.js",
@@ -62,6 +65,12 @@
     ],
     "doors": [
       "access.js",
+      "doors/answer.js",
+      "doors/hello.js",
+      "doors/http.js",
+      "doors/letters.js",
+      "doors/mcp.js",
+      "doors/pages.js",
       "doors/tools.js",
       "doors/words.js",
       "entry.js"
@@ -101,7 +110,7 @@
     "server/desk.js": 857,
     "server/path.js": 1177,
     "server/problems.js": 2046,
-    "server/server.js": 3429,
+    "server/server.js": 2545,
     "server/tasks.js": 1205,
     "server/tell.js": 953,
     "server/test/after.js": 1843,
@@ -151,7 +160,6 @@
     "server/server.js:doit": 300,
     "server/server.js:load": 203,
     "server/server.js:look": 235,
-    "server/server.js:route": 450,
     "server/tasks.js:solve": 159,
     "server/world.js:make": 353
   }

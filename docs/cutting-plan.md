@@ -50,7 +50,7 @@ Order: what most people touch comes first. Sizes are of today, in KB.
 | # | From | To | What goes |
 |---|---|---|---|
 | 1, done | `server.js` 155 | `doors/tools.js`, `doors/words.js` | one table of all words of an AI: name, what is said about it and its fields in the first file, whether it reads or does and the function in the second. MCP and addresses are made from it; `QUIET`, `READS`, `DEEDS` and the two long chains are gone |
-| 2 | | `doors/mcp.js`, `doors/http.js` | `mcp`; `route` as a table of addresses, `send`, the files of the page, limits per address |
+| 2, done | | `doors/http.js`, `doors/pages.js`, `doors/mcp.js`, `doors/hello.js`, `doors/answer.js`, `doors/letters.js`; `limit.js`, `say.js`, `where.js` | `route`, with the addresses of the page as a table; `mcp`; what an AI hears when it comes; `send`; the letters. Three small files hold what all others need |
 | 3 | | `save.js` | what is a row, `playerRow`, `moveRow`, `load`, the open list. After the move, in a commit of its own, the save gets its new form, see below |
 | 4 | | `look.js` | `places`, `realm`, `look`, around |
 | 5 | | `deeds.js` | `doit`, `made`, `gone`, `solve` |
@@ -70,7 +70,7 @@ Order: what most people touch comes first. Sizes are of today, in KB.
 
 **A cut** is moving, nothing else. In one commit: the functions move, `require` lines change, the map changes, and the names of files in `docs/mechanics.md` and `site/content/facts.json` change with them. In the facts the five lines of `cannot` with `until` are looked at by hand: they do not turn red when the code goes to another file. No better name, no repair, no new sentence. What comes to mind goes into `crutches.md`.
 
-**It is done when** the whole suite is green, `check-map`, `check-shape` and `check-facts` are green, and `node living/tools/same-answers.mjs <checkout before> <checkout after> <copy of the live world>` says 0 different: it starts both servers on copies, with a clock that stands still, and compares some 440 answers for each player (every word as an address and as a tool, refusals too) and for the page, sign for sign. After cuts 2, 9 and 12 also: a fresh player from the first sentence to a finished wish.
+**It is done when** the whole suite is green, `check-map`, `check-shape` and `check-facts` are green, and `node living/tools/same-answers.mjs <checkout before> <checkout after> <copy of the live world>` says 0 different: it starts both servers on copies, with a clock that stands still, and compares some 440 answers for each player (every word as an address and as a tool, refusals too) and some 390 for the page (`same-page.mjs`: a new person comes, plays, and every address is asked in every way), heads and all, sign for sign. After cuts 2, 9 and 12 also: a fresh player from the first sentence to a finished wish.
 
 **The new form of the save** (rows 15, 16 and 19 of [crutches.md](crutches.md)) is the one step here that is more than moving. Nobody depends on the old form yet, so the server learns only the new one, and keeps no way in for the old. A script outside the repository turns the save over once, on a copy; what lived before and after is counted and compared; the script is thrown away. Before the release a whole copy of the world lies outside the server and was opened once for a trial.
 

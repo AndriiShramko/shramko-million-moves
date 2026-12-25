@@ -10,9 +10,9 @@ For people and their AIs who want to change the game itself. It covers `living/s
 
 ```
 the AI of a player ── /w/<key>/… or /mcp ─┐
-                                          ├─ server.js ── world.js + cells near view lands fields ── cage.js (code of players)
-the page (client/) ── /api/world/… ───────┘      │
-   asks again 0.38 s after every answer          └─ store.js ── data/world.jsonl
+                                          ├─ doors/ ── server.js ── world.js + cells near view lands fields ── cage.js (code of players)
+the page (client/) ── /api/world/… ───────┘                │
+   asks again 0.38 s after every answer                    └─ store.js ── data/world.jsonl
 ```
 
 One process, one `World`, one thread. Code of players runs in a second thread, in QuickJS. No database, no framework, one npm dependency.
@@ -37,7 +37,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | a line in the news of the whole world | `world.js:news` sends it, `LINE` in `server.js` says it to an AI, `client/quiet.js:news` to a person | `client/lang/en.json` |
 | a letter to one player ("somebody found your treasure") | `world.js:inbox` sends it with a type. The sentences for that type stand in three places: `MINE` in `server.js` (AI), `mine_<type>` in `client/lang/en.json` (person), `path.js:news` (AI, when the player comes back) | other uses of the type: search `'found'` in `path.js`, `kind.js` |
 | a new word (tool) for the AI | two places. What is said about it: an entry in `TOOLS`, `doors/tools.js`. What it does: a row under the same name in `doors/words.js`; the connector and the address `/w/<key>/<word>` are both made from it, and the row says whether the AI hears the news of the game with it | `play.md` or `rules.md`, `news.json` |
-| what an AI reads first | `play.md`, `rules.md` (parts begin at `<<<PART n>>>`), `server.js:guide` | `news.json`, then `--seal` |
+| what an AI reads first | `play.md`, `rules.md` (parts begin at `<<<PART n>>>`), `doors/hello.js:guide` | `news.json`, then `--seal` |
 | what the AI offers next | the list `STEPS` in `path.js` | `test/run.js` |
 | what an AI is told about news of the game | `news.json`, `news.js:greet` | `node living/server/news.js --seal` |
 | fame | `fame.js:side`, `fame.js:event` | `docs/mechanics.md` |
@@ -65,7 +65,8 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | a new vehicle | `client/rides.js` (numbers and limits) | `docs/racing.md` |
 | animals, cars, things in the sky | one small file for each kind in `life/`, checked by `check-life.js`; where each one is `client/ways.js`, how it looks `client/life.js`, what somebody does to it `beings.js:act` | [add-an-animal.md](add-an-animal.md), `test/creatures.js` |
 | the numbers about the game and the page of its owner | what is counted `stats.js`, the page `report.js`, who gets in `owner.js` | sums of days only, no name of a player; `test/stats.js`, `test/owner.js` |
-| how often somebody may ask | calls of `server.js:limit`; the outer wall is `deploy/nginx.conf` | |
+| an address that the page asks | its row in `PAGES`, `doors/pages.js` | `living/tools/same-page.mjs` asks it too |
+| how often somebody may ask | calls of `limit.js:limit`; the outer wall is `deploy/nginx.conf` | |
 | something new about a player | Put it on the player and call `mark(p)` (`server.js`; inside the world `this.marked.add(p.id)`). It is then saved and comes back by itself; `server.js:playerRow` lists only what is left out. **Who hears it:** nobody, until you add it: other people's pages get what `view.js:face` and `view.js:card` list, the own page `server.js:mine`, the own AI `server.js:look` | an old save must still load; `acts.js` when a stranger's change must be taken back |
 | something that keeps its own rows | its own prefix in the store, see "Where things are kept" | |
 | what happens at the start | `server.js:load`, then `server.js:begin` | |
@@ -73,15 +74,21 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 
 ## The server, file by file
 
-`needs` lists files of our own. Nothing needs `server.js`: it is the top.
+`needs` lists files of our own. Nothing needs `server.js`: it is the top. A file of `doors/` takes what is only a function by `require`; the living parts of the game (the world, the accounts, the tasks) are handed in once at the start by `server.js:main`, through its function `meet`. A part that nobody has handed in stops the start and says its name.
 
 **The top**
 
 | File | What it does | needs |
 |---|---|---|
-| `server.js` | HTTP and MCP, the wiring of all parts, start, save, the clock; also most sentences an AI hears, orders, giving, names, villagers | almost all |
+| `server.js` | the wiring of all parts, start, save, the clock; also most sentences an AI hears, orders, giving, names, villagers | almost all |
+| `doors/http.js` | the door over HTTP: who asks, how often, for what; the words of an AI as addresses, the files of the page | laws limit where, answer hello letters mcp pages tools |
+| `doors/pages.js` | every address of the page, `/api/world/<what>`: one row for each | laws limit say where access bin tasks, answer hello letters |
+| `doors/mcp.js` | the door for a chat with connectors | laws limit where access entry, hello tools |
+| `doors/answer.js` | how an answer goes out, with the news of the game in it | hello |
+| `doors/hello.js` | how an AI comes in and what it hears first: the rules, what is new, the first message, `start` | laws limit say where access bin entry |
+| `doors/letters.js` | what comes in over the net, made readable: spoiled letters, the body of a request | |
 | `doors/tools.js` | what is said about every word of an AI, as data: tools of the connector, words of an address, the first instructions | desk |
-| `doors/words.js` | what every word of an AI does: one row for each, for the connector and for the address | laws ideas tell mechanics |
+| `doors/words.js` | what every word of an AI does: one row for each, for the connector and for the address | laws limit say where ideas tell mechanics, hello letters |
 
 **The world: what happens**
 
@@ -96,6 +103,9 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `fields.js` | a world of more than one place: whose land it is, where the next field lies; also what the AI hears about it (`Ground`) | laws cells prizes |
 | `laws.js` | limits, prices, reading of what a player wrote into plain safe data | track event |
 | `track.js` | gates in the air: from a short line in a move to boxes | laws |
+| `say.js` | small words for an AI: names in quotes, how long ago, how many | laws |
+| `limit.js` | how often somebody may ask: counters that forget | |
+| `where.js` | the folder of the world, the port, the address that people see, the files of the page | |
 | `cage.js`, `cage-thread.js` | the only place where code of players runs: one worker thread, QuickJS, limits of time and memory | |
 | `photo.js` | a PNG of a part of the world for an AI, without a graphics card | laws client/course.js client/ribbon.js |
 | `fly.js` | flights: tracks, times of laps, points for coins in the air, who is in the air | laws cells client/solid.js client/karting.js |
@@ -197,12 +207,12 @@ Styles: `client/app.css`, `client/entry.css`, `client/fly.css`, `client/race.css
 ## The way of a request
 
 1. nginx (`deploy/nginx.conf`) lets `/play /w /mcp /world /api/world` through, passes one cookie, writes no log because addresses carry keys.
-2. `server.js:route` is one long chain of `if`: first `/api/world/…` for the page, then `/play`, `/w/<key>/<word>` for an AI, `/mcp`, at last the files of the page.
-3. The key becomes a player: `access.js` (`who`) for an AI, `entry.js:viewer` for the cookie of a page. `server.js:limit` counts.
+2. `doors/http.js:route` looks who asks and how often, then where to: `/api/world/…` for the page is a row in `PAGES` of `doors/pages.js`, then `/play`, `/w/<key>/<word>` for an AI, `/mcp`, at last the files of the page.
+3. The key becomes a player: `access.js` (`who`) for an AI, `entry.js:viewer` for the cookie of a page. `limit.js:limit` counts.
 4. The word is done: `server.js:make`, `server.js:look`, `server.js:doit`, `server.js:problem`… These return one text. A text that begins with `NOT DONE` is a refusal.
-5. `server.js:send` answers. For an AI, `server.js:aware` adds the news of the game: before what it reads, after what it did (`news` in the row of the word).
+5. `doors/answer.js:send` answers. For an AI, `doors/hello.js:aware` adds the news of the game: before what it reads, after what it did (`news` in the row of the word).
 
-MCP takes the same way through other functions: `server.js:mcp`, `server.js:call`, `server.js:tool`. Both ways end at the same row of `doors/words.js`.
+MCP takes the same way through other functions: `doors/mcp.js:mcp`, `doors/mcp.js:call`, `doors/mcp.js:tool`. Both ways end at the same row of `doors/words.js`.
 
 **A move** (`make`): `server.js:make` → `world.js:make` → `world.js:read` (runs the text in the cage once, gets plain data) → `laws.js:plan` (checks, fits, counts force) → ceilings and rights → the old version goes, the new one stands → `world.js:news`. Then `entry.js:made` or `entry.js:after` writes the diary, `server.js:note` the open list `moves.jsonl`.
 
@@ -258,7 +268,7 @@ These are the places where a change in one file breaks another without a word:
 - `World` calls out through fields that somebody sets later: `keep`, `lose`, `newer`, `reline`, `luck`, `slept`, `slip`, `kind`, `owner`. Set in `server.js:load`, `server.js:begin`, `kind.js`, `acts.js`. `W.news` is replaced in `begin` so that fame and kindness hear it.
 - `news.js:texts` takes a fingerprint of what the AIs work from: `play.md`, `rules.md`, the data in `doors/tools.js`, the words of the library, `docs/mechanics.md`.
 - `docs/mechanics.md` and `site/content/facts.json` quote pieces of the code with the name of the file. Move or rewrite such a line and `test/mechanics.js` or `site/tools/check-facts.mjs` turns red. **One part stays silent:** the list `cannot` in the facts holds until certain words appear in a certain file. Move that code to another file and nobody notices when the sentence stops being true.
-- Tests read the text of files too: `test/run.js`, `test/life.js`, `test/news.js`, `test/tell.js`, `test/fly.js` look for words and patterns in `client/*.js` and `server.js`.
+- Tests read the text of files too: `test/run.js`, `test/life.js`, `test/news.js`, `test/tell.js`, `test/fly.js` look for words and patterns in `client/*.js`, `server.js` and `doors/`.
 - `.github/workflows/ci.yml` takes the three checks of what strangers give from the main branch, with the whole folders `living/server` and `living/client`. If one of them needs a file outside of these two, the check of every pull request turns red.
 - Eight files of the page run on the server too: `client/solid.js`, `client/karting.js`, `client/ribbon.js`, `client/rides.js`, `client/course.js`, `client/starts.js`, `client/ways.js` and, in tests, `client/brake.js`. No `window` and no `THREE` in them. Even `laws.js` needs four of them, through `event.js`.
 - **The earth of the Crater Ring** goes down to 27 m below zero. `client/solid.js:dist` knows it, `client/brake.js` does not, and `near.js`, `world.js` and `client/ways.js` leave its sixteen places alone (`client/karting.js:kept`).

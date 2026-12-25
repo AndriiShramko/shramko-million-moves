@@ -17,6 +17,11 @@
 //   most         how many letters a body may have, when it is not the length of a move
 'use strict';
 const { num, clamp, lev, pt } = require('../laws.js'),
+  { PUBLIC } = require('../where.js'),
+  { limit } = require('../limit.js'),
+  { q, named, lost, LOST } = require('../say.js'),
+  { letters, bytes, json } = require('./letters.js'),
+  { chapter, guide, newsPage } = require('./hello.js'),
   { Ideas } = require('../ideas.js'),
   { Tell } = require('../tell.js'),
   Mechanics = require('../mechanics.js');
@@ -29,7 +34,7 @@ const done = (t, type) => [t.startsWith('NOT') ? 400 : 200, t, type];
 
 // what is there, and what comes next
 function seeing(G) {
-  const { W, fame, entry, mark, q, named, letters, bytes, limit } = G;
+  const { W, fame, entry, mark } = G;
   // pictures in a minute. One costs about 16 ms of the machine (measured, 40 worlds), so all of them together may take a quarter of it.
   // Nobody takes them away from the others: not one player, not one home, not one address (the chats of many people come through the few
   // addresses of one company, so that one is wide). Who is refused is not counted further on
@@ -43,12 +48,12 @@ function seeing(G) {
     limit('photos', 'all', PICTURES.all, 60);
   const shotAt = (x) => Object.fromEntries(['x', 'z', 'r', 'level', 'view', 'field'].map((k) => [k, x.get(k)]));
   return {
-    rules: { tool: (c, a) => G.chapter(c.key, a.part, G.guide(c.key)) },
+    rules: { tool: (c, a) => chapter(c.key, a.part, guide(c.key)) },
     news: {
       quiet: true,
       type: PAGE,
       from: (x) => ({ since: x.get('since') || x.at }),
-      does: (c, a) => G.newsPage(c.key, a.since),
+      does: (c, a) => newsPage(c.key, a.since),
       send: () => [405, 'Read news with GET.'],
     },
     next: {
@@ -176,7 +181,7 @@ function building(G) {
 
 // who the player is, and the way in
 function person(G) {
-  const { entry, json } = G;
+  const { entry } = G;
   return {
     name: {
       news: 'after',
@@ -200,7 +205,7 @@ function person(G) {
 
 // the problems of the game and of people
 function problems(G) {
-  const { desk, finds, json, lost, LOST, PUBLIC } = G;
+  const { desk, finds } = G;
   function jobAt(c, k, act) {
     const t = G.job(c.p, c.key, k === 'drop' ? '' : k, act, c.by);
     return [t.startsWith('NOT') ? 404 : 200, t, PAGE];
@@ -270,7 +275,7 @@ function problems(G) {
 
 // the open code: library, words of the page, the map of the game
 function open(G) {
-  const { words, mark, json, PUBLIC } = G;
+  const { words, mark } = G;
   // the answer to the one question next asks about the map of the game (path.js, MECH)
   function unasked(p, answer) {
     const never = /never/i.test(String(answer));
@@ -333,7 +338,7 @@ function open(G) {
 
 // something is broken, missing, or good
 function toKeepers(G) {
-  const { tell, LOST } = G;
+  const { tell } = G;
   function telling(c, a) {
     const x = { terminal: a.terminal, answer: a.answer },
       w = a.title || a.text ? JSON.stringify({ title: a.title, text: a.text, said: a.said }) : '',
