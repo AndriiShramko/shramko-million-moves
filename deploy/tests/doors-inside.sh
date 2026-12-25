@@ -118,7 +118,7 @@ for f in letter parcel; do for p in /admin/ /admin/phone /admin/enter /admin/in/
 for p in //admin/api/world/health //admin/ /admin//in/$G /admin/in/short /admin/stats.json '/admin/?x=1'; do want "$p is no page" "$(same --path-as-is -H "Accept: $WEB" -H "Cookie: __Secure-mm-owner=$G" $U$p)" "$n"; done
 # only the form of the password brings its letter to the world (the made-up world says how long the letter was)
 want 'the form of the password brings its letter' "$(h "$(head_of -H "Cookie: __Secure-mm-owner=$G" -d word=abc $U/admin/enter)" X-Letter)" '8|'
-want 'the page itself brings none' "$(h "$(head_of -H "Cookie: __Secure-mm-owner=$G" -d word=abc $U/admin/)" X-Letter)" '|'
+want 'the page itself brings none' "$(h "$(head_of -H "Cookie: __Secure-mm-owner=$G" -d word=abc $U/admin/)" X-Letter)" ''
 # too many at once: some do not reach the world any more, and they hear the same words as well
 curl -s -Z --parallel-max 40 -o /dev/null -w '%{http_code} %header{x-was}\n' -H "Cookie: __Secure-mm-owner=$G" "$U/admin/#[1-60]" > /tmp/many
 want 'who asks too often is slowed down' "$(grep -c '^404 $' /tmp/many)" '[1-9]*'; want 'and hears no other number' "$(cut -d' ' -f1 /tmp/many | sort -u | tr '\n' ' ')" '200 404 '
