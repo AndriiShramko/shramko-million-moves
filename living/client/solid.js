@@ -54,9 +54,9 @@
       let m = off && off.has(null) ? REACH : Math.min(REACH, KART.inside(x, z) ? KART.earth(x, y, z) : y), at = null; const f = (l) => { for (const b of l) { if (off && off.has(b)) continue; const d = Space.to(b, x, y, z); if (d < m) { m = d; at = b; } } };
       const X = Math.floor(x / CELL), Y = Math.floor(y / CELL), Z = Math.floor(z / CELL); for (let j = Y - 1; j <= Y + 1; j++) for (let k = Z - 1; k <= Z + 1; k++) for (let i = X - 1; i <= X + 1; i++) { const l = this.cells.get(key(i, j, k)); if (l) f(l); } if (this.wide.size) f(this.wide); this.hit.b = at; return m;
     }
-    // the highest floor under a point that lies not more than `up` above it: { y, b }. b is the box, null is the bare earth
+    // the highest floor under a point that lies not more than `up` above it: { y, b }. b is the box, null is the bare earth, which a place with hills gives as `ground(x, z)` of its walls
     floor(x, y, z, up, out) {
-      out.y = 0; out.b = null; if (KART.inside(x, z)) { let h = y + up; for (let n = 0; n < 60; n++) { const d = KART.earth(x, h, z); if (d < .02) break; h -= Math.max(.05, d); if (h < -80) break; } out.y = h; }
+      out.y = this.ground ? this.ground(x, z) : 0; out.b = null; if (!this.ground && KART.inside(x, z)) { let h = y + up; for (let n = 0; n < 60; n++) { const d = KART.earth(x, h, z); if (d < .02) break; h -= Math.max(.05, d); if (h < -80) break; } out.y = h; }
       const see = (b) => { const t = b.y + b.h; if (t > y + up || t <= out.y) return; const X = x - b.x, Z = z - b.z; if (Math.abs(X * b.c - Z * b.s) <= b.w && Math.abs(X * b.s + Z * b.c) <= b.d) { out.y = t; out.b = b; } };
       const X = Math.floor(x / CELL), Z = Math.floor(z / CELL); for (let j = Math.floor((y + up) / CELL); j >= Math.floor(out.y / CELL) - 1; j--) { const l = this.cells.get(key(X, j, Z)); if (l) for (const b of l) see(b); if (out.b && out.b.y + out.b.h >= j * CELL) break; } for (const b of this.wide) see(b); return out;
     }

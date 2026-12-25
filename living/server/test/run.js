@@ -14,7 +14,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await require('./fields.js').pure(test); await require('./finds.js').pure(test); await require('./names.js').pure(test);
   await require('./mechanics.js').pure(test); await require('./mechanics.js').treasure(test);
   await require('./fly.js').pure(test);
-  await require('./race.js').pure(test); await require('./event.js').pure(test);
+  await require('./race.js').pure(test); await require('./event.js').pure(test); await require('./roam.js').pure(test);
   await require('./pilots.js').pure(test);
   await require('./problems.js').pure(test); await require('./stake.js').pure(test); await require('./lead.js').pure(test); await require('./prizes.js').pure(test); await require('./greedy.js').pure(test);
   await require('./creatures.js').pure(test);
