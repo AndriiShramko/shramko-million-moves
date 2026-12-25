@@ -278,6 +278,13 @@
   ],
   "words": [
     {
+      "at": "2026-12-25T01:56Z",
+      "why": "the same addresses, only their order in the code is another one",
+      "parts": [
+        "addresses"
+      ]
+    },
+    {
       "at": "2026-12-25T01:19Z",
       "why": "the fingerprint reads the words of an AI as data and not out of the text of the code; nothing in them has changed",
       "parts": [
@@ -390,12 +397,12 @@
   ],
   "seal": {
     "id": "2026-12-24-own-races",
-    "n": 34,
+    "n": 35,
     "prints": {
       "play": "b0a421081be4",
       "rules": "391331bdbdd1",
       "tools": "1b9e2919037f",
-      "addresses": "1c216c8da275",
+      "addresses": "7649a23abb60",
       "hello": "cbb12ce3a7df",
       "library": "3f529564428a",
       "mechanics": "4ffd81af09c9"

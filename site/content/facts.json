@@ -46,7 +46,7 @@
     { "say": "who may come in|quién puede entrar|kto może wejść|кто может войти", "why": "everybody may visit every world, no law can forbid it", "until": ["living/server/lands.js", "come: who("] },
     { "say": "any size and (?:in )?(?:any )?number", "why": "a player has room for 2000 things", "until": ["living/server/laws.js", "MAX_PER_PLAYER: Infinity"] },
     { "say": "asks once whether you want to (?:give|put)|offers once|te propone una vez|raz zaproponuje|один раз предложит", "why": "the question about the open code comes up to three times", "until": ["living/server/path.js", "(a.n || 0) < 1"] },
-    { "say": "agent that can open a web address can play", "why": "playing needs POST, reading pages is not enough", "until": ["living/server/server.js", "GET make"] }
+    { "say": "agent that can open a web address can play", "why": "playing needs POST, reading pages is not enough", "until": ["living/server/doors/words.js", "GET make"] }
   ],
   "public": "The nickname, what is made and done in the world, answers to problems and translations are public. Nothing about the person belongs into the game: no real name, address, age or job.",
   "ais": [

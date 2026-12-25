@@ -36,7 +36,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | something visible that happens | `world.js:ev` sends it, `client/app.js:happen` shows it | |
 | a line in the news of the whole world | `world.js:news` sends it, `LINE` in `server.js` says it to an AI, `client/quiet.js:news` to a person | `client/lang/en.json` |
 | a letter to one player ("somebody found your treasure") | `world.js:inbox` sends it with a type. The sentences for that type stand in three places: `MINE` in `server.js` (AI), `mine_<type>` in `client/lang/en.json` (person), `path.js:news` (AI, when the player comes back) | other uses of the type: search `'found'` in `path.js`, `kind.js` |
-| a new word (tool) for the AI | what is said about it: `doors/tools.js`, in `TOOLS` for a connector and in `WORDS` for an address. What it does: `server.js:tool` for a connector and a branch in `server.js:route` for an address. Both, they are two doors to one thing. Then the sets in `server.js`: `READS` or `DEEDS` (without it this word never brings the news of the game), `QUIET` when it only looks something up | `play.md` or `rules.md`, `news.json` |
+| a new word (tool) for the AI | two places. What is said about it: an entry in `TOOLS`, `doors/tools.js`. What it does: a row under the same name in `doors/words.js`; the connector and the address `/w/<key>/<word>` are both made from it, and the row says whether the AI hears the news of the game with it | `play.md` or `rules.md`, `news.json` |
 | what an AI reads first | `play.md`, `rules.md` (parts begin at `<<<PART n>>>`), `server.js:guide` | `news.json`, then `--seal` |
 | what the AI offers next | the list `STEPS` in `path.js` | `test/run.js` |
 | what an AI is told about news of the game | `news.json`, `news.js:greet` | `node living/server/news.js --seal` |
@@ -80,7 +80,8 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | File | What it does | needs |
 |---|---|---|
 | `server.js` | HTTP and MCP, the wiring of all parts, start, save, the clock; also most sentences an AI hears, orders, giving, names, villagers | almost all |
-| `doors/tools.js` | the words of an AI as data: tools of the connector, words of an address, the first instructions | desk |
+| `doors/tools.js` | what is said about every word of an AI, as data: tools of the connector, words of an address, the first instructions | desk |
+| `doors/words.js` | what every word of an AI does: one row for each, for the connector and for the address | laws ideas tell mechanics |
 
 **The world: what happens**
 
@@ -199,9 +200,9 @@ Styles: `client/app.css`, `client/entry.css`, `client/fly.css`, `client/race.css
 2. `server.js:route` is one long chain of `if`: first `/api/world/…` for the page, then `/play`, `/w/<key>/<word>` for an AI, `/mcp`, at last the files of the page.
 3. The key becomes a player: `access.js` (`who`) for an AI, `entry.js:viewer` for the cookie of a page. `server.js:limit` counts.
 4. The word is done: `server.js:make`, `server.js:look`, `server.js:doit`, `server.js:problem`… These return one text. A text that begins with `NOT DONE` is a refusal.
-5. `server.js:send` answers. For an AI, `server.js:aware` adds the news of the game: before what it reads (`READS`), after what it did (`DEEDS`).
+5. `server.js:send` answers. For an AI, `server.js:aware` adds the news of the game: before what it reads, after what it did (`news` in the row of the word).
 
-MCP takes the same way through other functions: `server.js:mcp`, `server.js:call`, `server.js:tool`. A word lives twice, in `tool` and in `route`.
+MCP takes the same way through other functions: `server.js:mcp`, `server.js:call`, `server.js:tool`. Both ways end at the same row of `doors/words.js`.
 
 **A move** (`make`): `server.js:make` → `world.js:make` → `world.js:read` (runs the text in the cage once, gets plain data) → `laws.js:plan` (checks, fits, counts force) → ceilings and rights → the old version goes, the new one stands → `world.js:news`. Then `entry.js:made` or `entry.js:after` writes the diary, `server.js:note` the open list `moves.jsonl`.
 
@@ -276,6 +277,7 @@ These are the places where a change in one file breaks another without a word:
 | `test/problems.js` `test/stake.js` | problems of people, coins on them |
 | `test/prizes.js` `test/fields.js` `test/finds.js` `test/lead.js` | land for work, answers as things, the way to a problem |
 | `test/greedy.js` | the greediest player there can be: collecting stays less than the smallest prize for new work |
+| `test/doors.js` | every word of an AI has its row, for both doors |
 | `test/names.js` | words like `__proto__` in every place where a word is taken |
 | `test/checks.js` | every judge with a good and a broken answer |
 | `test/page.js` `test/window.js` `test/life.js` | page and chat of one player |

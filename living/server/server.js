@@ -51,7 +51,9 @@ const { Fame } = require('./fame.js'),
   { Pilots } = require('./pilots.js'),
   { Tell, version } = require('./tell.js'),
   { Desk, Problems } = require('./desk.js'),
-  { NAME, HELLO, WORDS, TOOLS } = require('./doors/tools.js');
+  { NAME, HELLO, WORDS, TOOLS } = require('./doors/tools.js'),
+  wordRows = require('./doors/words.js');
+let ROWS = null; // what every word of an AI does
 let desk = null,
   tell = null,
   fame = null,
@@ -100,17 +102,6 @@ function limit(name, who, max, sec) {
 // what one address or one player may do is told above, by its name; these are only guards of the machine, far above a wave of newcomers in an hour
 const WAVE = 60000,
   GUESTS = 400;
-// pictures in a minute. One costs about 16 ms of the machine (measured, 40 worlds), so all of them together may take a quarter of it. Nobody takes them away from the others: not one
-// player, not one home, not one address (the chats of many people come through the few addresses of one company, so that one is wide). Who is refused is not counted further on
-const PICTURES = { player: 16, home: 120, address: 300, all: 900 },
-  SLOWLY =
-    'Wait a moment: too many pictures at once from here. In a minute it goes on; look says in words what stands where.';
-const picture = (p, ip) =>
-  limit('photo', p.id, PICTURES.player, 60) &&
-  limit('photo-home', fame.roof(p), PICTURES.home, 60) &&
-  limit('photo-from', ip || '', PICTURES.address, 60) &&
-  limit('photos', 'all', PICTURES.all, 60);
-
 // ---------- memory on disk: every few seconds what has changed goes to the end of one file (store.js) ----------
 const FILE = path.join(DATA, 'world.jsonl'),
   V1 = path.join(DATA, 'world.json'),
@@ -2327,32 +2318,16 @@ const hears = (a, base, p) => {
 };
 // Every answer to an AI goes through here. At the beginning of a talk it hears what is new: before a page that it reads, after the answer to a deed. After an
 // action it hears once that the rules changed. A refusal and a file stay as they are, the news then waits for the next answer
-const READS = new Set(['next', 'look', 'around', 'world', 'worlds', 'library', 'fame', 'bin', 'mechanics']),
-  DEEDS = new Set([
-    'make',
-    'do',
-    'hide',
-    'remove',
-    'back',
-    'name',
-    'task',
-    'problem',
-    'solve',
-    'wish',
-    'tell',
-    'broken',
-    'words',
-    'give',
-  ]);
 function aware(key, name, t) {
-  if (typeof t !== 'string' || /^NOT\b/.test(t) || !(READS.has(name) || DEEDS.has(name))) return t;
+  const news = ROWS[name].news;
+  if (typeof t !== 'string' || /^NOT\b/.test(t) || !news) return t;
   let end = '';
   const top = known(key, (p, a, base) => {
     const l = hears(a, base, p);
-    if (DEEDS.has(name)) end = NEWS.nudge(a, base);
+    if (news === 'after') end = NEWS.nudge(a, base);
     return l;
   });
-  return READS.has(name)
+  return news === 'before'
     ? top + t
     : !top && !end
       ? t
@@ -2417,99 +2392,15 @@ function start(key, name, ua, door) {
 }
 
 // ---------- MCP: the same actions for chats with connectors ----------
-const QUIET = new Set(['me', 'door', 'bin', 'broken', 'tell', 'mechanics', 'field', 'news']); // with these the chat only looks something up or gives a link or writes to the keepers: the page does not say "Your AI is building"
-const telling = (p, key, a, by) => {
-  const x = { terminal: a.terminal, answer: a.answer },
-    w = a.title || a.text ? JSON.stringify({ title: a.title, text: a.text, said: a.said }) : '';
-  return (
-    (a.help
-      ? told(
-          p,
-          key,
-          'read',
-          Object.assign(x, { at: 'help/' + (/^(any|true|yes|1)$/i.test(String(a.help)) ? '' : a.help) }),
-        )
-      : a.note
-        ? told(p, key, 'read', Object.assign(x, { at: a.note, body: w }), by)
-        : w
-          ? told(p, key, 'write', { at: a.kind, body: w }, by)
-          : told(p, key, 'read', x)) ||
-    'NOT DONE. There is nothing with this number or id. tell without anything lists the notes, help: "any" shows a thing to repair.'
-  );
-};
 const topped = (p, key, s) => desk.top(p, `${PUBLIC}/w/${key}`) + picks.top(p, `${PUBLIC}/w/${key}`) + s;
-// the map, and the answer to the one question next asks about it (path.js, MECH)
-const whatFor = (p, key, part) => {
-  const base = `${PUBLIC}/w/${key}`;
-  return part ? Mechanics.page(part, base) : Mechanics.front(base);
-};
-function unasked(p, answer) {
-  const never = /never/i.test(String(answer));
-  if (never) {
-    p.mech = Object.assign({ at: Date.now() }, p.mech, { never: 1 });
-    mark(p);
-  }
-  return never
-    ? 'DONE. It is kept: next does not ask about changing the game any more. When they bring it up themselves, help with joy.'
-    : 'DONE. Nothing needs to be kept: next asks this only once.';
-}
-async function tool(p, key, name, a, by, ip) {
-  a = a || {};
-  if (name === 'problem') return problem(p, key, a.problem, a.act, a.result, a.data, by);
-  W.touch(p);
-  way.touch(p);
-  if (!QUIET.has(name)) picks.works(p);
-  if (name === 'field') return ground.order(p, key, a.act, a.field, by);
-  if (name === 'find')
-    return a.task ? answerUp(p, key, String(a.task), a.no ? 'no' : a.field, by) : finds.page(p, key, PUBLIC);
-  if (name === 'mechanics')
-    return a.answer ? unasked(p, a.answer) : whatFor(p, key, a.part) || 'NOT DONE. ' + Mechanics.none(a.part);
-  if (name === 'broken') return told(p, key, 'broken', a);
-  if (name === 'tell') return telling(p, key, a, by);
-  if (name === 'worlds') return places(p, a.find);
-  if (name === 'rules') return chapter(key, a.part, guide(key));
-  if (name === 'news') return newsPage(key, a.since);
-  if (name === 'next') return entry.tell(p, by) + upNext(p, key, a.again);
-  if (name === 'door') return entry.door(p, by);
-  if (name === 'bin') return entry.binPage(p, key);
-  if (name === 'back') return entry.back(p, by, a.move);
-  if (name === 'name') return rename(p, a.name, by);
-  if (name === 'fame') {
-    p.sawFame = Date.now();
-    mark(p);
-    return fame.page(p, q);
-  }
-  if (name === 'library') return shelf(p, key, a.id, a.find) || 'NOT DONE. There is no such thing in the library.';
-  if (name === 'give')
-    return a.answer
-      ? answered(p, a.answer)
-      : giving(p, key, a.move, a.name, by) || 'NOT DONE. The player has no such move.';
-  if (name === 'look') return topped(p, key, look(p, Object.assign({ key }, a)));
-  if (name === 'photo') return picture(p, ip) ? photo(p, a) : 'NOT DONE. ' + SLOWLY;
-  if (name === 'make') return make(p, key, a.code, a, by);
-  if (name === 'do') return doit(p, a.orders, 20, by);
-  if (name === 'hide') return hidden(p, a, by);
-  if (name === 'remove') return gone(p, a.move, a, by);
-  if (name === 'github') return openCode(p, key, by);
-  if (name === 'wish')
-    return a.title || a.text
-      ? wish(p, key, [a.title, a.text].filter(Boolean).join('\n'), by, a.part)
-      : wishes(p, key, a.idea) || 'NOT DONE. Your person has no idea with this number.';
-  if (name === 'words')
-    return a.words
-      ? spoken(p, a.language, typeof a.words === 'string' ? json(a.words) : a.words)
-      : words.page(a.language, `${PUBLIC}/w/${key}`, PUBLIC);
-  if (name === 'world') return realm(p, named(a.name)) || 'NOT DONE. ' + nobody(a.name, p);
-  if (name === 'task') return job(p, key, a.task, a.act);
-  if (name === 'solve')
-    return solve(
-      p,
-      a.task || (a.points ? 'cellar' : ''),
-      a.answer && typeof a.answer === 'object' ? a.answer : a,
-      key,
-      by,
-    );
-  return 'There is no such tool.';
+// one word of an AI that comes through a connector: its row stands in doors/words.js
+async function tool(c, name, a) {
+  const row = ROWS[name] || {};
+  W.touch(c.p);
+  way.touch(c.p);
+  if (!row.tool && !row.does) return 'There is no such tool.';
+  if (!row.quiet) picks.works(c.p);
+  return row.tool ? row.tool(c, a) : row.does(c, a) || 'NOT DONE. ' + row.none(c, a);
 }
 // a result for a problem of people was tried by somebody else and held: a real step, so there is a field for it, and a lantern may stand in their world
 function shone(pid, id, o) {
@@ -2662,9 +2553,9 @@ async function call(key, name, a, ip, ua) {
     p = seen(w);
   if (w && w.dead) return entry.dead(w.dead);
   if (p) {
-    const t = await tool(p, key, name, a, w.a.id, ip);
+    const t = await tool({ p, key, base: `${PUBLIC}/w/${key}`, by: w.a.id, ip, w }, name, a);
     tell.heard(p, name, t);
-    return name === 'library' && a.id ? t : aware(key, name, t);
+    return !ROWS[name] || (ROWS[name].file && ROWS[name].file(a)) ? t : aware(key, name, t);
   }
   if (name === 'rules') return chapter(key, a.part, guide(key && waits(key) ? key : '', !!(key && waits(key))));
   return (
@@ -2937,6 +2828,65 @@ function mine(p, w) {
         },
         p.guest ? {} : entry.about(p, w),
       );
+}
+// one word of an AI that comes as an address, /w/<key>/<name>/<at>: start and rules are for everybody, the others are rows of doors/words.js
+async function word(req, res, [key, name, at], { post, par, ip, ua }) {
+  if (at)
+    try {
+      at = decodeURIComponent(at);
+    } catch (e) {
+      return send(res, 400, 'Bad address.');
+    }
+  if (name === 'start') {
+    if (!post) return send(res, 405, 'Send start with POST. No body is needed.');
+    const b = await body(req, 4000),
+      j = json(b),
+      t = start(key, j && typeof j === 'object' ? j.name : b.trim().replace(/^name=/, ''), ua, 'link');
+    return send(res, t.startsWith('NOT') ? 400 : 200, t);
+  }
+  if (name === 'rules' && !post) {
+    const k = Math.max(1, Math.min(RULES.length, Math.floor(Number(at) || 1)));
+    return seen(A.who(key, 'chat')) || waits(key)
+      ? send(res, 200, rules(key, k), 'text/markdown')
+      : send(res, 404, 'This key is not known. Read ' + PUBLIC + '/play');
+  }
+  const w = A.who(key, 'chat'),
+    p = seen(w),
+    by = p && w.a.id;
+  if (w && w.dead) return send(res, 410, entry.dead(w.dead));
+  if (!p && waits(key)) {
+    opened(key);
+    return send(
+      res,
+      409,
+      `Your player is not in the world yet. First: POST ${PUBLIC}/w/${key}/start (no body needed), its answer is your first message to them. Everything else: ${PUBLIC}/play/${key}`,
+    );
+  }
+  if (!p || p.guest) return send(res, 404, 'This key is not known. Read ' + PUBLIC + '/play');
+  if (!limit('agent', p.id, 240, 60)) return send(res, 429, 'Too many requests. Wait a minute.');
+  const row = ROWS[name],
+    c = { p, key, base: `${PUBLIC}/w/${key}`, by, ip, w },
+    x = { at, get: par.get, raw: '' };
+  res.tells = [p, name];
+  if (!par.get('file') && !par.get('json') && !(row.file && at)) res.key = key;
+  W.touch(p);
+  way.touch(p);
+  if (!row.quiet) picks.works(p);
+  fame.same(p, ip);
+  let r;
+  if (post && row.send) {
+    x.raw = await body(req, row.most || L.CODE + 4000);
+    r = await row.send(c, x);
+  } else if (row.ask) r = await row.ask(c, x);
+  else if (row.does) {
+    const o = row.from ? row.from(x) : {};
+    r = row.does(c, o) || [404, row.none(c, o)];
+  } else r = [405, post ? `Read ${name} with GET.` : `Send ${name} with POST.`];
+  if (r.png) {
+    res.writeHead(200, Object.assign({ 'Content-Type': 'image/png', 'X-About': r.text.replace(/[^ -~]/g, '?') }, HEAD));
+    return res.end(r.png);
+  }
+  return Array.isArray(r) ? send(res, ...r) : send(res, 200, r, row.type);
 }
 async function route(req, res) {
   const u = new URL(String(req.url).replace(/^\/{2,}/, '/'), 'http://x'),
@@ -3358,294 +3308,7 @@ async function route(req, res) {
     return send(res, 200, guide(key), 'text/markdown');
   }
   const a = DOOR.exec(P);
-  if (a) {
-    if (a[3])
-      try {
-        a[3] = decodeURIComponent(a[3]);
-      } catch (e) {
-        return send(res, 400, 'Bad address.');
-      }
-    if (a[2] === 'start') {
-      if (!post) return send(res, 405, 'Send start with POST. No body is needed.');
-      const b = await body(req, 4000),
-        j = json(b),
-        t = start(a[1], j && typeof j === 'object' ? j.name : b.trim().replace(/^name=/, ''), ua, 'link');
-      return send(res, t.startsWith('NOT') ? 400 : 200, t);
-    }
-    if (a[2] === 'rules' && !post) {
-      const k = Math.max(1, Math.min(RULES.length, Math.floor(Number(a[3]) || 1)));
-      return seen(A.who(a[1], 'chat')) || waits(a[1])
-        ? send(res, 200, rules(a[1], k), 'text/markdown')
-        : send(res, 404, 'This key is not known. Read ' + PUBLIC + '/play');
-    }
-    const w = A.who(a[1], 'chat'),
-      p = seen(w),
-      by = p && w.a.id;
-    if (w && w.dead) return send(res, 410, entry.dead(w.dead));
-    if (!p && waits(a[1])) {
-      opened(a[1]);
-      return send(
-        res,
-        409,
-        `Your player is not in the world yet. First: POST ${PUBLIC}/w/${a[1]}/start (no body needed), its answer is your first message to them. Everything else: ${PUBLIC}/play/${a[1]}`,
-      );
-    }
-    if (!p || p.guest) return send(res, 404, 'This key is not known. Read ' + PUBLIC + '/play');
-    if (!limit('agent', p.id, 240, 60)) return send(res, 429, 'Too many requests. Wait a minute.');
-    const c = a[2];
-    res.tells = [p, c];
-    if (!par.get('file') && !par.get('json') && !(c === 'library' && a[3])) res.key = a[1];
-    W.touch(p);
-    way.touch(p);
-    if (!QUIET.has(c)) picks.works(p);
-    fame.same(p, ip);
-    if (c === 'next') return send(res, 200, entry.tell(p, by) + upNext(p, a[1], par.get('again')));
-    if (c === 'me') return send(res, 200, mine(p, w));
-    if (c === 'bin') return send(res, 200, entry.binPage(p, a[1]));
-    if (c === 'fame') {
-      p.sawFame = Date.now();
-      mark(p);
-      return send(res, 200, fame.page(p, q));
-    }
-    if (c === 'library') {
-      const t = shelf(p, a[1], a[3], par.get('find'));
-      return t ? send(res, 200, t) : send(res, 404, 'There is no such thing in the library.');
-    }
-    if (c === 'give' && !post) {
-      if (par.get('file') || par.get('json')) {
-        const g = give(p, a[1], a[3], par.get('name'));
-        if (!g) return send(res, 404, 'You have no such move.');
-        return par.get('json') ? send(res, 200, g) : send(res, 200, g.file, 'text/javascript');
-      }
-      const t = giving(p, a[1], a[3], par.get('name'), by);
-      return t ? send(res, 200, t) : send(res, 404, 'You have no such move.');
-    }
-    if (c === 'news')
-      return post
-        ? send(res, 405, 'Read news with GET.')
-        : send(res, 200, newsPage(a[1], par.get('since') || a[3]), 'text/markdown');
-    if (c === 'broken' && !post) return send(res, 200, told(p, a[1], c, {}), 'text/markdown');
-    if (c === 'tell' && !post) {
-      const [x, y] = String(a[3] || '').split('/'),
-        i = par.get('file') && Ideas.get(p, x),
-        e = par.get('file') && x === 'help' && tell.known.find((k) => k.id === y),
-        t = i
-          ? i.kind === 'private'
-            ? null
-            : i.title + '\n\n' + (i.kind ? Tell.public(p, i) : Ideas.public(p, i))
-          : e
-            ? Tell.known(p, e)
-            : told(p, a[1], 'read', { at: a[3], terminal: par.get('terminal') });
-      return t
-        ? send(res, 200, t, 'text/markdown')
-        : send(
-            res,
-            404,
-            'There is nothing with this number. GET tell lists the notes of your person, GET tell/help shows something to repair.',
-          );
-    }
-    if (c === 'find') {
-      const [x, y] = String(a[3] || '').split('/'),
-        t = !post || !x ? finds.page(p, a[1], PUBLIC) : answerUp(p, a[1], x, y, by);
-      return send(res, t.startsWith('NOT') ? 400 : 200, t, 'text/markdown');
-    }
-    if (c === 'field') {
-      const [x, y] = String(a[3] || '').split('/'),
-        t = !post
-          ? ground.page(p, a[1])
-          : x === 'buy'
-            ? ground.order(p, a[1], 'buy', y, by)
-            : ground.order(p, a[1], y || 'back', x, by);
-      return send(res, t.startsWith('NOT') ? 400 : 200, t, 'text/markdown');
-    }
-    if (c === 'mechanics' && !post) {
-      const t = whatFor(p, a[1], a[3]);
-      return t ? send(res, 200, t, 'text/markdown') : send(res, 404, Mechanics.none(a[3]));
-    }
-    if (c === 'wish' && !post) {
-      const i = par.get('file') && Ideas.get(p, a[3]),
-        t = i ? i.title + '\n\n' + Ideas.public(p, i) : wishes(p, a[1], a[3]);
-      return t
-        ? send(res, 200, t, 'text/markdown')
-        : send(res, 404, 'Your person has no idea with this number. GET wish lists them.');
-    }
-    if (c === 'look')
-      return send(
-        res,
-        200,
-        topped(
-          p,
-          a[1],
-          look(p, {
-            key: a[1],
-            x: par.get('x') === null ? undefined : par.get('x'),
-            z: par.get('z'),
-            r: par.get('r'),
-            level: par.get('level') === null ? undefined : par.get('level'),
-            all: par.get('all'),
-          }),
-        ),
-      );
-    if (c === 'around') {
-      const h = W.home(p),
-        at = pt([par.get('x') || h[0], par.get('z') || h[1]]) || h;
-      return send(
-        res,
-        200,
-        around(
-          p,
-          Math.round(at[0]),
-          Math.round(at[1]),
-          Math.round(clamp(num(par.get('r'), 14), 3, 24)),
-          lev(par.get('level'), 0),
-        ),
-      );
-    }
-    if (c === 'photo') {
-      if (!picture(p, ip)) return send(res, 429, SLOWLY);
-      const r = await photo(p, {
-        x: par.get('x'),
-        z: par.get('z'),
-        r: par.get('r'),
-        level: par.get('level'),
-        view: par.get('view'),
-        field: par.get('field'),
-      });
-      if (par.get('about')) return send(res, 200, r.text);
-      res.writeHead(
-        200,
-        Object.assign({ 'Content-Type': 'image/png', 'X-About': r.text.replace(/[^ -~]/g, '?') }, HEAD),
-      );
-      return res.end(r.png);
-    }
-    if (c === 'github') return send(res, 200, openCode(p, a[1], by));
-    if (c === 'world') {
-      const nm = a[3] ? letters(bytes(a[3])) : par.get('name'),
-        t = realm(p, named(nm));
-      return t ? send(res, 200, t) : send(res, 404, nobody(nm, p));
-    }
-    if (c === 'worlds') return send(res, 200, places(p, a[3] || par.get('find')));
-    if (c === 'problem') {
-      const l = String(a[3] || '')
-          .split('/')
-          .filter(Boolean),
-        id = /^r?\d+$/.test(l[0] || '') ? l.shift() : '',
-        act = l[0] || (post ? (id ? 'change' : 'new') : ''),
-        raw = post ? await body(req, 60000) : '',
-        b = raw.trim() ? json(raw) : {};
-      if (raw.trim() && lost(raw)) return send(res, 400, LOST);
-      if (
-        !post &&
-        ['take', 'drop', 'look', 'result', 'check', 'solved', 'step', 'still', 'stake', 'withdraw', 'report'].includes(
-          act,
-        )
-      )
-        return send(res, 405, `Send problem/${id || 'r12'}/${act} with POST.`);
-      if (act === 'give' && par.get('file')) {
-        const f = desk.file(p, id, l[1]);
-        return f ? send(res, 200, f.text, 'text/plain') : send(res, 404, 'There is no such file.');
-      }
-      const t = problem(p, a[1], id, act, l[1], b, by, ip);
-      return send(res, t.startsWith('NOT') ? 400 : 200, t, 'text/markdown');
-    }
-    if (c === 'task') {
-      const [k, act] = String(a[3] || '').split('/'),
-        t = job(p, a[1], k === 'drop' ? '' : k, post ? (k === 'drop' ? k : act || 'take') : '', by);
-      return send(res, t.startsWith('NOT') ? 404 : 200, t, 'text/markdown');
-    }
-    if (c === 'words' && !post)
-      return par.get('file')
-        ? send(res, words.file(a[3]) ? 200 : 404, words.file(a[3]) || 'There is no such language yet.')
-        : send(res, 200, words.page(a[3], `${PUBLIC}/w/${a[1]}`, PUBLIC), 'text/markdown');
-    if (c === 'code') {
-      const m = W.moves.get(a[3] || '');
-      if (m && m.p === p.id) way.like(p, 'code', 0.3);
-      return m && m.p === p.id ? send(res, 200, m.code) : send(res, 404, 'You have no such move.');
-    }
-    if (!post) return send(res, 405, `Send ${c} with POST.`);
-    const raw = await body(req, c === 'solve' ? 1100000 : L.CODE + 4000);
-    if (c === 'door' || c === 'back') {
-      const t = c === 'door' ? entry.door(p, by) : entry.back(p, by, a[3] || raw);
-      return send(res, t.startsWith('NOT') ? 400 : 200, t);
-    }
-    if (c === 'name') {
-      const j = json(raw),
-        t = rename(
-          p,
-          j && typeof j === 'object'
-            ? j.name
-            : raw
-                .trim()
-                .replace(/^name=/, '')
-                .replace(/^"(.*)"$/, '$1'),
-          by,
-        );
-      return send(res, t.startsWith('NOT') ? 400 : 200, t);
-    }
-    if (c === 'give') {
-      const t = answered(p, a[3] || raw);
-      return send(res, t.startsWith('NOT') ? 400 : 200, t);
-    }
-    if (c === 'words') {
-      const t = spoken(p, a[3], json(raw));
-      return send(res, t.startsWith('NOT') ? 400 : 200, t);
-    }
-    if (c === 'make') {
-      const r = make(
-        p,
-        a[1],
-        raw,
-        {
-          replace: par.get('replace') || a[3],
-          words: par.get('words'),
-          price: par.get('price'),
-          in: par.get('in'),
-          field: par.get('field'),
-          use: par.get('use'),
-        },
-        by,
-      );
-      return send(res, r.startsWith('NOT') ? 400 : 200, r);
-    }
-    if (c === 'wish' || c === 'tell' || c === 'broken') {
-      const k = c === 'tell' ? a[3] : c,
-        t = /^(\d+|help)(\/|$)/.test(k || '')
-          ? told(p, a[1], 'read', { at: k, body: raw.trim() || (/^\d+$/.test(k) ? ' ' : '') }, by)
-          : told(p, a[1], 'write', { at: k, body: raw, part: c === 'wish' ? par.get('part') : '' }, by);
-      return send(res, !t || t === LOST || t.startsWith('NOT') ? 400 : 200, t || 'NOT DONE. There is no such thing.');
-    }
-    if (c === 'mechanics') return send(res, 200, unasked(p, raw));
-    if (c === 'remove')
-      return send(
-        res,
-        200,
-        gone(p, a[3] || raw.trim(), { level: par.get('level'), kind: par.get('kind'), thing: par.get('thing') }, by),
-      );
-    const b = c === 'solve' ? json(raw) : loose(p, raw);
-    if (c === 'solve' && b && typeof b === 'object') {
-      const t = a[3]
-        ? solve(p, a[3], b, a[1], by)
-        : b.n && b.points
-          ? solve(p, 'cellar', b, a[1], by)
-          : 'NOT DONE. Say which task: POST .../solve/ID. GET task lists them all.';
-      return send(res, t.startsWith('NOT') ? 400 : 200, t);
-    }
-    if (!b || typeof b !== 'object')
-      return send(
-        res,
-        400,
-        'The body must be JSON. Example: ' +
-          (c === 'solve'
-            ? 'the object that GET task/ID asks for, for example {"n":37,"points":[[0,0],[1,0]]} for cellar'
-            : '') +
-          (c === 'do'
-            ? '[{"go":[80,60]},{"dig":[82,61]}]'
-            : c === 'solve'
-              ? ''
-              : '{"x":80,"z":60,"name":"Golden pie"}'),
-      );
-    return send(res, 200, c === 'do' ? await doit(p, b, num(par.get('wait'), 20), by) : hidden(p, b, by));
-  }
+  if (a) return word(req, res, a.slice(1), { post, par, ip, ua });
   if (P === '/mcp' || P.startsWith('/mcp/')) {
     const k = P.slice(5),
       w = k ? A.who(k, 'chat') : null,
@@ -3679,6 +3342,14 @@ async function main() {
   await ready();
   load();
   begin();
+  // the doors know the game only through what is handed to them here
+  ROWS = wordRows({
+    ...{ W, way, fame, entry, desk, finds, ground, words, tell, mark, q, PUBLIC },
+    ...{ json, lost, LOST, loose, named, nobody, letters, bytes, limit },
+    ...{ chapter, guide, newsPage, upNext, topped, look, around, photo, mine, realm, places },
+    ...{ make, doit, hidden, gone, rename, job, solve, problem, answerUp, told, wish, wishes },
+    ...{ shelf, giving, give, answered, openCode, spoken },
+  });
   setInterval(() => {
     try {
       fame.beat(10);

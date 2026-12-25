@@ -100,8 +100,160 @@ class World {
   }
 }
 
-// every word of an AI, as a tool and as an address; what they do only happens in the copies
-function questions(ids, W) {
+// Deeds as addresses, [word, body], pages with something behind the word, and deeds as tools, [word, arguments]. ID is the newest move of
+// the player. What they do only happens in the copies
+const DEEDS = [
+  ['name', 'Trial Name'],
+  ['name', '{"name":"Trial Name Two"}'],
+  ['hide', '{"x":5,"z":5,"name":"Trial pie"}'],
+  ['hide', 'nonsense('],
+  ['do', '[{"wave":"world2"},{"say":"hello"},{"nothing":1}]'],
+  ['do', 'nonsense('],
+  ['task/cellar', ''],
+  ['task/nobody/take', ''],
+  ['task/drop', ''],
+  ['solve', '{"n":2,"points":[[0,0],[1,0]]}'],
+  ['solve/cellar', '{"n":2,"points":[[0,0],[1,0]]}'],
+  ['solve', '7'],
+  ['solve', '{"a":1}'],
+  ['problem', '{"title":"Trial problem","text":"The water of the trial does not run up the hill","done":"It runs"}'],
+  ['problem/r1/take', ''],
+  ['problem/r1/result', '{"text":"trial"}'],
+  ['problem/r99999/look', ''],
+  ['problem', 'nonsense('],
+  ['wish', 'I want a trial moon'],
+  ['wish', ''],
+  ['tell/praise', 'The trial is good'],
+  ['tell/1', 'one more word'],
+  ['tell/99', 'one more word'],
+  ['broken', 'The trial does not open'],
+  ['words/de', '{"title":"Probe"}'],
+  ['mechanics', 'never'],
+  ['field/buy/2', ''],
+  ['field/1/back', ''],
+  ['find/cellar/no', ''],
+  ['give', 'no'],
+  ['door', ''],
+  ['back/m0', ''],
+  ['news', ''],
+  ['rules', ''],
+  ['look', ''],
+  ['world', ''],
+  ['me', ''],
+  ['photo', ''],
+  ['nothing', ''],
+  ['remove/ID?level=5', ''],
+  ['remove/ID', ''],
+  ['back/ID', ''],
+  ['remove', 'm0'],
+];
+const PAGES = [
+  'around?x=80&z=80&r=9',
+  'photo?about=1',
+  'photo?view=top&r=9',
+  'code/ID',
+  'code/m0',
+  'give/ID',
+  'give/ID?file=1',
+  'give/ID?json=1',
+  'give/m0',
+  'library/nothing',
+  'library?find=boat',
+  'world?name=nobodyhere',
+  'world/%D0%BC%D0%B8%D1%80',
+  'worlds?find=a',
+  'worlds/a',
+  'tell/help',
+  'tell/99',
+  'tell/1?file=1',
+  'wish/1',
+  'wish/99',
+  'wish/1?file=1',
+  'words/ru',
+  'words/ru?file=1',
+  'words/xx?file=1',
+  'mechanics/coins',
+  'mechanics/nothing',
+  'problem/r1/take',
+  'problem/r1/give?file=1',
+  'news?since=nothing',
+  'next?again=1',
+  'look?x=70&z=70&r=12&level=0&all=1',
+  'task/drop',
+  'do',
+  'remove/m0',
+  'solve/cellar',
+  'name',
+  'back',
+  'hide',
+  'door',
+  'nothing',
+  '%ff',
+  'world/%ff',
+];
+const CALLS = [
+  ['look', { x: 70, z: 70, r: 12 }],
+  ['photo', { view: 'top' }],
+  ['world', { name: 'nobodyhere' }],
+  ['world', { name: '1' }],
+  ['worlds', { find: 'a' }],
+  ['library', { id: 'nothing' }],
+  ['library', { find: 'boat' }],
+  ['mechanics', { part: 'nothing' }],
+  ['mechanics', { part: 'coins' }],
+  ['mechanics', { answer: 'no' }],
+  ['give', { move: 'm0' }],
+  ['give', { move: 'ID' }],
+  ['give', { answer: 'no' }],
+  ['tell', { help: 'any' }],
+  ['tell', { note: 99 }],
+  ['tell', { note: 1, text: 'one more word' }],
+  ['tell', { kind: 'praise', text: 'The trial is good' }],
+  ['broken', { text: 'It does not open' }],
+  ['wish', { title: 'A trial moon', text: 'Please' }],
+  ['wish', { idea: 99 }],
+  ['words', { language: 'de', words: '{"title":"Probe"}' }],
+  ['task', { task: 'cellar', act: 'take' }],
+  [
+    'solve',
+    {
+      n: 2,
+      points: [
+        [0, 0],
+        [1, 0],
+      ],
+    },
+  ],
+  [
+    'solve',
+    {
+      task: 'cellar',
+      answer: {
+        n: 2,
+        points: [
+          [0, 0],
+          [1, 0],
+        ],
+      },
+    },
+  ],
+  ['problem', { problem: 'r1', act: 'look' }],
+  ['find', { task: 'cellar', no: true }],
+  ['field', { act: 'buy', field: 2 }],
+  ['make', { code: "({ name: 'Trial lamp', glow: 3, draw: [['ball', 0, 1, 0, .4, '#ff8']] })", words: 'a lamp' }],
+  ['do', { orders: [{ go: [4, 4] }] }],
+  ['hide', { x: 4, z: 4, name: 'Trial cake' }],
+  ['remove', { move: 'm0' }],
+  ['back', { move: 'm0' }],
+  ['name', { name: 'Trial Name' }],
+  ['nothing', {}],
+  ['toString', {}],
+];
+// these answer only when the world goes on
+const WAITS = { photo: 6000, do: 45000 };
+
+// every word of an AI, as a tool and as an address
+function questions(ids, W, mine) {
   const l = [],
     mcp = (id, method, params, run) => ({
       run,
@@ -135,6 +287,12 @@ function questions(ids, W) {
       { at: `${at}/look` },
       { at: `${at}/next` },
     );
+    const own = (s) => s.replace('ID', mine[id]),
+      waits = (s) => WAITS[/^[a-z]*/.exec(s)[0]] || 0;
+    for (const s of PAGES) l.push({ at: `${at}/${own(s)}`, run: waits(s) });
+    for (const [s, body] of DEEDS) l.push({ method: 'POST', at: `${at}/${own(s)}`, body, run: waits(s) });
+    for (const [name, a] of CALLS)
+      l.push(mcp(id, 'tools/call', { name, arguments: JSON.parse(own(JSON.stringify(a))) }, waits(name)));
     l.push({ at: `/play/${KEY(id)}` }, { at: `/api/world/me?k=${KEY(id)}` });
   }
   for (const p of [
@@ -196,9 +354,17 @@ try {
   const who = process.env.PLAYERS ? process.env.PLAYERS.split(',') : ids.slice(0, 6);
   if (!who.length) throw new Error('nobody lives in this world; say who: PLAYERS=p1,p2');
   for (const id of who) await both((w) => w.tell({ key: [id, KEY(id)] }));
-  await round('at the start', questions(who, doors));
-  await both((w) => w.tell({ run: 20000 }));
-  await round('20 seconds later', questions(who, doors));
+  const mine = {};
+  for (const id of who) {
+    const [a] = await both((w) => w.ask({ at: `/w/${KEY(id)}/look` }));
+    mine[id] = (/\bm\d+/.exec(a) || ['m0'])[0];
+  }
+  // one player after the other, and the clock goes on between them: nobody may ask too often within a minute
+  for (const when of ['at the start', 'later'])
+    for (const id of who) {
+      await round(when, questions([id], doors, mine));
+      await both((w) => w.tell({ run: 61000 }));
+    }
   await both((w) => w.tell({ run: 1000 }));
   console.log(`${who.length} players, ${asked} questions, ${Math.round(signs / 1024)} KB of answers, ${bad} different`);
 } finally {

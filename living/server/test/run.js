@@ -48,6 +48,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await require('./prizes.js').pure(test);
   await require('./greedy.js').pure(test);
   await require('./creatures.js').pure(test);
+  await require('./doors.js').pure(test);
   await require('./news.js').pure(test);
   await require('./stats.js').pure(test);
   await require('./owner.js').pure(test);
