@@ -26,7 +26,10 @@
       "near.js",
       "view.js",
       "world.js",
-      "world/paths.js"
+      "world/build.js",
+      "world/make.js",
+      "world/paths.js",
+      "world/treasures.js"
     ],
     "game": [
       "acts.js",
@@ -125,7 +128,7 @@
     "server/test/prizes.js": 2327,
     "server/test/problems.js": 2777,
     "server/test/run.js": 3869,
-    "server/world.js": 3038
+    "server/world.js": 1743
   },
   "functions": {
     "client/app.js:frame": 256,
@@ -166,6 +169,6 @@
     "server/problems.js:page": 158,
     "server/problems.js:state": 229,
     "server/tasks.js:solve": 159,
-    "server/world.js:make": 353
+    "server/world/make.js:make": 353
   }
 }

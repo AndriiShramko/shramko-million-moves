@@ -2,7 +2,7 @@
 
 For people and their AIs who want to change the game itself. It covers `living/server` (the world) and `living/client` (the page). Read "Find your place" first: most changes need one row of it and nothing else.
 
-- `world.js:make` means: the function `make` in the file `world.js`. Search the file for that name. Line numbers are not given, they move every day.
+- `world/make.js:make` means: the function `make` in the file `world/make.js`. Search the file for that name. Line numbers are not given, they move every day.
 - Files stand without their folder. The page has files with the same names as the server; those are written `client/entry.js`.
 - The code has one look and small files: `living/tools/format.mjs` and `living/tools/check-shape.mjs`, see the end.
 - `node living/tools/check-map.mjs` checks every name here against the code. It is red when a file is missing in this map or a function it names is gone.
@@ -22,13 +22,13 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | You want to change | Go to | Do not forget |
 |---|---|---|
 | a price, a limit, a ceiling | `laws.js` (the object `L`; `laws.js:price`, `laws.js:norm`); for flying at the top of `fly.js` | the row in `docs/mechanics.md` |
-| a new property of a thing (`look`, `speed`, `teeth`…) | `laws.js:norm` reads it, `world.js:def` sends it to the page, `client/app.js:shape` or `client/app.js:actor` draws it | `rules.md` tells the AI |
+| a new property of a thing (`look`, `speed`, `teeth`…) | `laws.js:norm` reads it, `world/build.js:def` sends it to the page, `client/app.js:shape` or `client/app.js:actor` draws it | `rules.md` tells the AI |
 | what the program of a thing can see | `world.js:ask`; is it night there: `lands.js:dark` | `rules.md` |
 | what the program of a thing can do | `world.js:once` | `rules.md` |
 | a helper inside the cage (`dist`, `nearest`…) | `PRELUDE` in `cage-thread.js` | `rules.md` |
 | walking, hitting, falling, healing | `world.js:act`, `world/paths.js:route`, `world.js:hurt`, `world.js:mend`, `world.js:upkeep` | |
 | what a player can order their person to do | `deeds.js:doit` checks it, `world.js:orders` does it | `play.md`, tool `do` in `doors/tools.js` |
-| treasures | hide it: `world.js:hide`. Dig up the own one: `world.js:cash`. Somebody finds it: `world.js:dig`, carries it home: `world.js:arrive`. Its worth: `world.js:worth`. The circle around it: `near.js:hints` | `docs/mechanics.md`; both letters to the owner: see "a letter to one player" |
+| treasures | hide it: `world/treasures.js:hide`. Dig up the own one: `world/treasures.js:cash`. Somebody finds it: `world/treasures.js:dig`, carries it home: `world/treasures.js:arrive`. Its worth: `world/treasures.js:worth`. The circle around it: `near.js:hints` | `docs/mechanics.md`; both letters to the owner: see "a letter to one player" |
 | the laws a player gives to their own world (who may build, how it feels, weather) | A law is a part of the code of a move and is kept with it. `lands.js:rules` reads it, `lands.js:relaw` picks the one in force, `lands.js:rule` gives it out, `lands.js:may` is asked everywhere, `lands.js:event` and `lands.js:obey` run what it wants to happen | `rules.md` |
 | who gets which place, who is awake | `near.js:freePlot`, `near.js:drowse`, `near.js:stow` | `test/far.js` |
 | floors, walls, water, levels | `cells.js` keeps them, `laws.js:plan` reads a move, `client/app.js:paint` draws | |
@@ -96,6 +96,9 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | File | What it does | needs |
 |---|---|---|
 | `world.js` | the class `World`: players, moves, things, one step, fights, treasures, building | laws track bin cage, and the five below |
+| `world/make.js` | a move becomes a part of the world: read in the cage, checked, fitted, paid for (`make`), or only tried (`rehearse`) | laws lands bin cage |
+| `world/build.js` | things come into the world and leave it: `lay`, `cellAt`, `put`, `place`, `drop`, `trim` | laws cells near |
+| `world/treasures.js` | treasures: `hide`, `worth`, `dig`, `arrive`, `cash` | laws cells |
 | `world/paths.js` | how a thing comes to a place: `seek` looks for a way, `walk` goes it, `route` changes the floor; one path finder for all worlds | laws cells |
 | `cells.js` | the ground: places, floors, walls, water, kept only where something is built | laws |
 | `beings.js` | animals, cars and things in the sky: what somebody does to one of them. Where they are follows from the clock (`client/ways.js`), nothing is kept | laws cells problems check-life |
@@ -223,7 +226,7 @@ Styles: `client/app.css`, `client/entry.css`, `client/fly.css`, `client/race.css
 
 MCP takes the same way through other functions: `doors/mcp.js:mcp`, `doors/mcp.js:call`, `doors/mcp.js:tool`. Both ways end at the same row of `doors/words.js`.
 
-**A move** (`make`): `deeds.js:make` → `world.js:make` → `world.js:read` (runs the text in the cage once, gets plain data) → `laws.js:plan` (checks, fits, counts force) → ceilings and rights → the old version goes, the new one stands → `world.js:news`. Then `entry.js:made` or `entry.js:after` writes the diary.
+**A move** (`make`): `deeds.js:make` → `world/make.js:make` → `world/make.js:read` (runs the text in the cage once, gets plain data) → `laws.js:plan` (checks, fits, counts force) → ceilings and rights → the old version goes, the new one stands → `world.js:news`. Then `entry.js:made` or `entry.js:after` writes the diary.
 
 **The page** asks `/api/world/live?since=…&x&z&r` again 0.38 s after every answer, every 4 s when nobody looks at it (`client/app.js:poll`). The answer has moving things, events, and version numbers of the places around. Only when a number is new it asks `/api/world/map` for that place, and `/api/world/defs` for shapes it has not seen.
 
