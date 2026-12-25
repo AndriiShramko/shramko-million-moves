@@ -25,6 +25,7 @@ class Line {
     this.over = false;
     socket.setNoDelay(true);
     socket.on('data', (d) => {
+      if (this.over) return;
       this.left = Buffer.concat([this.left, d]);
       this.read();
     });
@@ -64,7 +65,9 @@ class Line {
   end() {
     if (this.over) return;
     this.over = true;
-    this.socket.destroy();
+    // the last words still arrive; whoever does not hang up then is cut off
+    if (this.socket.writable) this.socket.end(frame(8, Buffer.alloc(0)));
+    setTimeout(() => this.socket.destroy(), 1000).unref();
     this.on.end();
   }
 }

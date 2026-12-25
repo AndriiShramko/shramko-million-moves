@@ -1,12 +1,21 @@
 // What can be built, and how much: the limits of the code are the ones that are told, nothing is lost in silence, one player can not fill the disk, the
 // sky of an inner world, and the page `can` with its examples. pure(test) needs no server. Alone: node test/run.js "can:"
 'use strict';
-const assert = require('assert');
+const assert = require('assert'),
+  fs = require('fs'),
+  http = require('http'),
+  os = require('os'),
+  path = require('path');
 const { L } = require('../laws.js'),
   Sky = require('../sky.js'),
   { Stock } = require('../stock.js'),
   { Spaces } = require('../spaces.js'),
-  { ready } = require('../cage.js');
+  { ready } = require('../cage.js'),
+  { page, EXAMPLES } = require('../can.js'),
+  Models = require('../models.js'),
+  { Pass } = require('../pass.js'),
+  { check } = require('../../../starters/server/pass.js'),
+  { world } = require('../../../starters/server/server.js');
 
 const BOX = "[0,0,0, 1,1,1, '#ffffff']",
   boxes = (n) => `Array.from({ length: ${n} }, () => ${BOX})`,
@@ -119,6 +128,165 @@ async function pure(test) {
     assert.equal(home.move.rules.feel.sky, undefined);
     assert.match(home.notes.join(), /only an inner world/);
   });
+
+  await test('can: every example on the page is taken by the code that reads it, whole and without a word left out', () => {
+    const { A, inn } = game(),
+      text = page('https://game.example/w/KEY');
+    for (const [name, code] of Object.entries(EXAMPLES)) {
+      assert(text.includes(code), `${name} is not on the page`);
+      const r = made(inn, A, code);
+      assert.doesNotMatch(
+        r.notes.join('\n'),
+        /left out|could not be read|became|only an inner world/,
+        name + ': ' + r.notes,
+      );
+      if (name === 'numbers')
+        assert(r.move.rules.feel.sky && r.move.rules.feel.style === 'real' && r.move.town, 'numbers');
+      if (name === 'models') assert(r.move.models && r.move.models.has('car'), 'models');
+      if (name === 'elsewhere') assert.equal(r.move.elsewhere.host, 'name.github.io');
+    }
+  });
+
+  await test('can: every number on the page follows the code, and the page stays short', () => {
+    const text = () => page('https://moves.flyreelstudio.eu/w/ABCDEFGHIJKLMNOP');
+    assert(text().length < 6000, 'the page has ' + text().length + ' signs');
+    assert.doesNotMatch(text(), /undefined|NaN|\[object|SPLAT|PRICE/);
+    const holds = [
+      ...['BOXES', 'MAX_PER_PLAYER', 'MAX_ALIVE', 'COUNT', 'KINDS', 'CODE'].map((k) => [L, k, 7654321]),
+      ...['things', 'moving', 'thinking', 'boxes', 'count', 'code'].map((k) => [L.INNER, k, 7654321]),
+      [L.GROUND, 'world', 7654321],
+      [L.TEXT, 'player', 7654321e6],
+      [Models.MOST, 'kb', 7654321 * 1024],
+      [Models.MOST, 'all', 7654321 * 1024],
+      [Models.MOST, 'models', 7654321],
+    ];
+    for (const [o, k, v] of holds) {
+      const was = o[k];
+      o[k] = v;
+      try {
+        assert.match(text(), /7,?654,?321/, `${k} is written on the page by hand`);
+      } finally {
+        o[k] = was;
+      }
+    }
+  });
+  await starters(test);
+}
+
+// ---------- the worlds to copy ----------
+const PAGE = 'https://name.github.io',
+  GAME = 'https://game.example';
+// a visitor of the server of the starter, as a browser speaks: says the pass, gathers what comes. By hand, because Node 20 has no WebSocket of its own
+function visitor(port, pass, origin = PAGE) {
+  const got = [];
+  let line = null,
+    left = Buffer.alloc(0),
+    gone;
+  const over = new Promise((r) => (gone = r));
+  const say = (o) => {
+    const b = Buffer.from(JSON.stringify(o)),
+      mask = Buffer.from([1, 2, 3, 4]),
+      head = b.length < 126 ? [0x81, 0x80 | b.length] : [0x81, 0xfe, b.length >> 8, b.length & 255];
+    line.write(Buffer.concat([Buffer.from(head), mask, b.map((v, i) => v ^ mask[i % 4])]));
+  };
+  const hear = (d) => {
+    left = Buffer.concat([left, d]);
+    while (left.length > 1) {
+      const long = left[1] === 126,
+        at = long ? 4 : 2;
+      if (left.length < at) return;
+      const n = long ? left.readUInt16BE(2) : left[1];
+      if (left.length < at + n) return;
+      if ((left[0] & 15) === 1) got.push(JSON.parse(left.subarray(at, at + n)));
+      left = left.subarray(at + n);
+    }
+  };
+  const ask = http.get({
+    port,
+    host: '127.0.0.1',
+    agent: false,
+    headers: {
+      Connection: 'Upgrade',
+      Upgrade: 'websocket',
+      'Sec-WebSocket-Version': 13,
+      'Sec-WebSocket-Key': Buffer.alloc(16, 7).toString('base64'),
+      Origin: origin,
+    },
+  });
+  ask.on('error', gone);
+  ask.on('upgrade', (_, socket, rest) => {
+    line = socket;
+    socket.on('error', gone).on('close', gone).on('data', hear);
+    hear(rest);
+    say({ pass });
+  });
+  const until = async (f) => {
+    for (let i = 0; i < 100; i++) {
+      const m = got.find(f);
+      if (m) return m;
+      await new Promise((r) => setTimeout(r, 30));
+    }
+    throw new Error('it never came: ' + JSON.stringify(got.slice(-3)));
+  };
+  return { say, got, over, until, end: () => (line || ask).destroy() };
+}
+async function starters(test) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'smm-can-')),
+    signer = new Pass({ dir, url: GAME }),
+    give = (o) => signer.make({ origin: PAGE, sub: 'anna', world: 'world1', name: 'Anna', ...o });
+  try {
+    await test('can: the server to copy lets in a pass of the game, and none that is spoiled, for another address or old', () => {
+      const want = { iss: GAME, aud: PAGE },
+        good = give({});
+      assert.deepEqual([check(good, signer.open, want).sub, check(good, signer.open, want).name], ['anna', 'Anna']);
+      const [h, b, s] = good.split('.'),
+        other = Buffer.from(b, 'base64url').toString().replace('anna', 'boss');
+      assert.throws(
+        () => check(`${h}.${Buffer.from(other).toString('base64url')}.${s}`, signer.open, want),
+        /signature/,
+      );
+      const none = Buffer.from(JSON.stringify({ alg: 'none', kid: signer.open.kid })).toString('base64url');
+      assert.throws(() => check(`${none}.${b}.${s}`, signer.open, want), /another way/);
+      assert.throws(() => check(good, signer.open, { ...want, aud: 'https://evil.example' }), /another address/);
+      assert.throws(() => check(good, signer.open, { ...want, iss: 'https://evil.example' }), /another game/);
+      assert.throws(() => check(good, signer.open, { ...want, now: Date.now() / 1000 + 400 }), /too old/);
+      for (const bad of [undefined, '', 'a.b', 'a.b.c', {}])
+        assert.throws(() => check(bad, signer.open, want), /no pass/);
+    });
+
+    await test('can: on the server to copy two people see each other, a stranger does not get in, and a full one says so', async () => {
+      const w = world({ page: PAGE, game: GAME, seats: 2, key: signer.open });
+      await new Promise((r) => w.server.listen(0, '127.0.0.1', r));
+      const port = w.server.address().port,
+        all = [];
+      const come = (...a) => (all.push(visitor(port, ...a)), all.at(-1));
+      try {
+        const a = come(give({})),
+          b = come(give({ sub: 'boris', name: 'Boris' }));
+        await a.until((m) => m.t === 'in');
+        await b.until((m) => m.t === 'in');
+        b.say({ at: [1, 2, 'x', 0] });
+        b.say({ at: [1, 2, 3, 0.5] });
+        a.say({ at: [0, 0, 0, 0] });
+        const seen = await a.until((m) => m.t === 'around' && m.l.length);
+        assert.deepEqual(seen.l, [['boris', 'Boris', 1, 2, 3, 0.5]]);
+        await come(give({ sub: 'carl' })).until((m) => m.t === 'full');
+        await come(give({ origin: 'https://evil.example' })).until((m) => m.t === 'no');
+        const evil = come(give({}), 'https://evil.example');
+        await evil.over;
+        assert.equal(evil.got.length, 0, 'a page of somebody else was heard');
+        // the same person in a second window takes the place over
+        await come(give({})).until((m) => m.t === 'in');
+        await a.over;
+        assert.equal(w.people.size, 2);
+      } finally {
+        for (const v of all) v.end();
+        w.server.close();
+      }
+    });
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 }
 const T1 = 4e6;
 module.exports = { pure };
