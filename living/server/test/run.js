@@ -18,7 +18,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await require('./pilots.js').pure(test);
   await require('./problems.js').pure(test); await require('./stake.js').pure(test); await require('./lead.js').pure(test); await require('./prizes.js').pure(test); await require('./greedy.js').pure(test);
   await require('./creatures.js').pure(test);
-  await require('./news.js').pure(test); await require('./stats.js').pure(test);
+  await require('./news.js').pure(test); await require('./stats.js').pure(test); await require('./owner.js').pure(test);
 
   // the race track wrote its rows as r:..., which are the problems of people: the next problem of a player would have been number NaN (24.12.2026)
   await test('store: two parts of the server never keep their rows under the same letters', () => {
