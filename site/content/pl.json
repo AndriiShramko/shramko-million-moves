@@ -280,7 +280,7 @@
     "aiOpen": "Podłącz moje AI",
     "aiHow": "Jak zacząć",
     "testTitle": "Potrzebuję pilotów, którzy powiedzą mi prawdę",
-    "testBody": "Aparatury sprawdziłem na symulowanym EdgeTX, symulowanym DJI RC 2 i nagraniu z prawdziwego kontrolera DJI, ale nie na twojej. Czy się łączy? Czy dron lata jak trzeba? Czego brakuje? Napisz mi, jaką masz aparaturę i jak poszło. Sam lot pochodzi z [ShramkoGSFPV](@gsfpv), mojego otwartego symulatora FPV.",
+    "testBody": "Grę sprawdzam na symulowanej aparaturze EdgeTX i symulowanym DJI RC 2, a nie na prawdziwych. Czy twoja się łączy? Czy dron lata jak trzeba? Czego brakuje? Napisz mi, jaką masz aparaturę i jak poszło. Sam lot pochodzi z [ShramkoGSFPV](@gsfpv), mojego otwartego symulatora FPV.",
     "testSay": "Opowiedz, jak się latało",
     "testStart": "Moja aparatura: \nJak poszło: ",
     "faqTitle": "Pytania pilotów",

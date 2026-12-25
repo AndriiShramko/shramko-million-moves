@@ -280,7 +280,7 @@
     "aiOpen": "Connect my AI",
     "aiHow": "How to start",
     "testTitle": "I need pilots who tell me the truth",
-    "testBody": "I have checked the radios with a simulated EdgeTX radio, a simulated DJI RC 2 and a recording of a real DJI remote, but not with yours. Does it connect? Does the drone feel right? What is missing? Write me the name of your radio and how it went. The flight itself comes from [ShramkoGSFPV](@gsfpv), my open FPV simulator.",
+    "testBody": "My checks of the game use a simulated EdgeTX radio and a simulated DJI RC 2, not real ones. Does yours connect? Does the drone feel right? What is missing? Write me the name of your radio and how it went. The flight itself comes from [ShramkoGSFPV](@gsfpv), my open FPV simulator.",
     "testSay": "Tell me how it flew",
     "testStart": "My radio: \nHow it went: ",
     "faqTitle": "Questions of pilots",

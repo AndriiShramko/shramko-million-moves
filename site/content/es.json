@@ -280,7 +280,7 @@
     "aiOpen": "Conectar mi IA",
     "aiHow": "Cómo empezar",
     "testTitle": "Necesito pilotos que me digan la verdad",
-    "testBody": "He comprobado las emisoras con una EdgeTX simulada, un DJI RC 2 simulado y una grabación de un mando DJI real, pero no con la tuya. ¿Conecta? ¿Se siente bien el dron? ¿Qué falta? Escríbeme cuál es tu emisora y cómo te fue. El vuelo en sí viene de [ShramkoGSFPV](@gsfpv), mi simulador FPV abierto.",
+    "testBody": "Mis pruebas del juego usan una EdgeTX simulada y un DJI RC 2 simulado, no emisoras reales. ¿Conecta la tuya? ¿Se siente bien el dron? ¿Qué falta? Escríbeme cuál es tu emisora y cómo te fue. El vuelo en sí viene de [ShramkoGSFPV](@gsfpv), mi simulador FPV abierto.",
     "testSay": "Cuéntame cómo voló",
     "testStart": "Mi emisora: \nCómo me fue: ",
     "faqTitle": "Preguntas de pilotos",

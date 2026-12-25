@@ -7,7 +7,7 @@ const { World } = require('../world.js'),
   { kinds: KINDS } = require('../check-life.js').read(path.join(__dirname, '..', '..', '..', 'life')),
   { inWay } = require('../inway.js'),
   STREETS = require('../../client/streets.js'),
-  { watch, body, touch } = require('./streets.js');
+  { watch, through, body, touch } = require('./streets.js');
 
 // three.js wants a window and a canvas to paint on: here both are empty. f gets the page's own arena, built for the eye of somebody who stands beside it
 async function arena(f) {
@@ -282,6 +282,39 @@ async function pure(test) {
     assert(/^ IN THE WAY/.test(l) && /hut at/.test(l) && /a wall at/.test(l), l);
     const near = [...l.matchAll(/ at (\d+),(\d+)/g)].every((m) => Math.hypot(m[1] - x, m[2] - z) < 20);
     assert(near, 'the places are not those of the world: ' + l);
+  });
+  await test('roads: no animal touches a wall or a thing with its nose or its tail, the one that a thing has brought neither, and nearly all of them walk', () => {
+    const W = new World({}),
+      B = (W.beings = new Beings(W, {})),
+      plots = new Map(),
+      seen = { all: 0, still: 0 };
+    let seed = 7;
+    const r = (a, b) => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return Math.round(a + (seed / 2147483648) * (b - a));
+    };
+    for (let n = 0; n < 60; n++) {
+      const hedges = Array.from({ length: 5 }, () => {
+          const [x, z, l] = [r(-13, 9), r(-13, 9), r(2, 6)];
+          return { wall: 'hedge', from: [x, z], to: r(0, 1) ? [Math.min(13, x + l), z] : [x, Math.min(13, z + l)] };
+        }),
+        hut = { at: [r(-11, 11), r(-11, 11)], face: r(0, 60) / 10, look: [[0, 0, 0, 2.4, 2, 1.6, '#eeddcc']] },
+        brings = ['dog', 'cat', 'hare'][n % 3],
+        bowl = { at: [r(-9, 9), r(-9, 9)], brings, look: [[0, 0, 0, 0.8, 0.3, 0.8, '#c8553d']] },
+        m = W.make(W.join({ name: 'P' + n }), JSON.stringify({ name: 'Y' + n, build: hedges, things: { bowl, hut } }));
+      assert(!m.error, m.error);
+    }
+    for (const q of W.regs.values()) {
+      const o = JSON.parse(W.plot(q, 0, new Set()));
+      plots.set(q.px + ',' + q.pz, o);
+      for (const [, way] of q.owner ? o.life : []) {
+        seen.all++;
+        if (way.length < 3) seen.still++;
+      }
+    }
+    const l = through(plots, (n) => W.defs[n], B.kinds).hits;
+    assert(!l.length, `${l.length}: ${l.slice(0, 4).join('; ')}`);
+    assert(seen.all > 90 && seen.still < seen.all / 8, JSON.stringify(seen));
   });
 }
 // the world of the running server with all who live in it from the first day and what the checks have built there
