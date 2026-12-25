@@ -325,6 +325,13 @@
   ],
   "words": [
     {
+      "at": "2026-12-25T06:42Z",
+      "why": "a remark in the first example went away, the rules say the same",
+      "parts": [
+        "play"
+      ]
+    },
+    {
       "at": "2026-12-25T06:26Z",
       "why": "the boat in the first example hung 2.6 steps over the water; the example and the rule say now how it is set on it",
       "parts": [
@@ -466,9 +473,9 @@
   ],
   "seal": {
     "id": "2026-12-24-own-races",
-    "n": 41,
+    "n": 42,
     "prints": {
-      "play": "0d19aee32058",
+      "play": "d478ccb5d85d",
       "rules": "ae499a848063",
       "tools": "8feef2d203ed",
       "addresses": "d3ffb8e7f6eb",

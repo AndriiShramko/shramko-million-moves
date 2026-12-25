@@ -21,7 +21,7 @@ One JavaScript object in round brackets, saved as a UTF-8 file and sent with `cu
     house: { name: 'House', at: [[7, 4], [11, 5], [8, 10]], look: [[0,0,0, 3,2.4,3, '#f2efe6'], [0,2.4,0, 3.4,1,3.4, '#c8553d'], [0,0,1.5, .8,1.5,.1, '#5a3c28']] },
     sign: { name: 'Sign', at: [4, 12], look: [[0,0,0, .2,1.4,.2, '#5a3c28'], [0,1.4,0, 5,1.1,.2, '#1d2f5c', '', 'OLD HARBOUR']] },
     boat: { name: 'Boat', flies: true, up: -2.6, speed: 2, at: [-8, 0], look: [[0,.2,0, 1.4,.6,3, '#8a5a3c'], [0,.8,0, .1,2.4,.1, '#5a3c28'], [0,1.2,0, .1,1.8,1.6, '#ffffff']],
-      think(me, w) { const a = w.t / 9; return { go: [me.home[0] - 8 + Math.cos(a) * 3, me.home[1] + Math.sin(a) * 8] }; } },   // what flies passes over water and is drawn 2.6 steps up: this up sets it on the water
+      think(me, w) { const a = w.t / 9; return { go: [me.home[0] - 8 + Math.cos(a) * 3, me.home[1] + Math.sin(a) * 8] }; } },
   },
   build: [{ wall: 'hedge', from: [-14, -11], to: [-3, 11], fill: true, h: .4, color: '#3a8fd0' }],   // water
 })
