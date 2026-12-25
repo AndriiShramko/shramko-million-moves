@@ -545,7 +545,7 @@ async function pure(test) {
     assert.equal(slow.top, 0, 'slow motion stands in the table');
     const held = ride({ speed: 0.5, mute: 1 });
     assert(
-      held > (fair.ms / 2) * 1.7,
+      held > (fair.ms / LAPS) * 1.7,
       'a lap at half speed stands in the table as a fast one when the page keeps its messages for a while: ' + held,
     );
     // the clock of the page stands still for the last metres: the time counts the steps of the car, not what the page says

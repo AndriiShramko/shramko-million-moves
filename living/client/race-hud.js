@@ -3,7 +3,7 @@ import { reset } from './race-drive.js';
 import { pedal, wheel } from './race-hands.js';
 import { clock } from './race-net.js';
 import { cars } from './race-others.js';
-import { best, crater, K, L, pl, R } from './race-places.js';
+import { best, K, L, pl, R } from './race-places.js';
 import { rank } from './race-rank.js';
 import { land, pause, take, toDrone } from './race-seat.js';
 import { $, app, btn, clamp, el, kept, race, TAU, time, txt, ui } from './race-state.js';
@@ -122,7 +122,7 @@ function map() {
     race.plan.width = race.plan.height = N;
     const p = race.plan.getContext('2d');
     p.lineCap = 'round';
-    const low = pl === crater ? 0 : (pl.level * 12) / pl.frame.s,
+    const low = (pl.level * 12) / pl.frame.s,
       step = clamp(Math.round(R.n / 260), 1, 6),
       l = [...Array(Math.floor(R.n / step)).keys()].map((i) => i * step).sort((a, b) => R.y[a] - R.y[b]);
     for (const w of [9, 5])

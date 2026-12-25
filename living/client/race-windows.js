@@ -1,10 +1,11 @@
 // The windows of a race: the menu of the pause and the end with its table, the cup and one problem that waits for help.
 import * as PROBLEMS from './problems.js';
+import { chips, kinds } from './race-guest.js';
 import { hows, worth } from './race-hud.js';
 import { again } from './race-net.js';
 import { crater, pl } from './race-places.js';
 import { rank } from './race-rank.js';
-import { land, resume, toDrone } from './race-seat.js';
+import { change, land, resume } from './race-seat.js';
 import { $, app, btn, el, kept, race, time, txt, ui } from './race-state.js';
 import { WORDS as S } from './words.js';
 
@@ -52,6 +53,9 @@ function panel(f) {
   if (f) f(p);
 }
 
+// the same track in another vehicle
+const other = () => chips(el('div', 'rc-kinds'), kinds(pl.base.d), pl.d.ride, change);
+
 // the board of the race stands in the window at the end too, until the last one has come
 function table() {
   const o = $('rc-rows');
@@ -70,7 +74,6 @@ function end() {
     const row = el('div', 'row');
     row.append(
       btn(S.raAgain, () => again(), 'big hot'),
-      btn(S.raToDrone, () => toDrone(), 'big'),
       btn(
         S.raOther,
         () => {
@@ -82,7 +85,7 @@ function end() {
       btn(S.raLeave, () => land(), 'big'),
     );
     p.append(h);
-    if (pl !== crater) p.append(el('p', 'fact', pl.name));
+    if (pl.base !== crater) p.append(el('p', 'fact', pl.name));
     if (race.times.some(Boolean) && !pl.limit)
       p.append(
         el(
@@ -95,7 +98,7 @@ function end() {
       );
     if (race.ranked) p.append(el('p', 'fact', S.say('raRank', { n: race.ranked })));
     if (worth() > race.had) p.append(el('p', 'fact', S.say('raPoints', { n: worth() - race.had })));
-    p.append(o, row, el('p', 'cup', cup()));
+    p.append(o, row, other(), el('p', 'cup', cup()));
     if (race.full) p.append(el('p', 'dim', S.raDay));
     const w = wait1();
     if (w) {
@@ -122,7 +125,6 @@ function menu() {
       r2 = el('div', 'row');
     row.append(
       btn(S.raOn, () => resume(), 'big hot'),
-      btn(S.raToDrone, () => toDrone(), 'big'),
       btn(S.raLeave, () => land(), 'big'),
     );
     p.append(
@@ -134,6 +136,7 @@ function menu() {
           : [hows().keys, hows().pad, hows().radio]
       ).map((t) => el('p', '', t)),
       row,
+      other(),
     );
     r2.append(
       btn(S.raOther, () => {

@@ -171,6 +171,8 @@ function build() {
     slots: grid(),
     coins: [],
     V: RIDES.car,
+    // small waves, when there is water for the boats
+    place: { high: 0.04 },
     jumps: [holes(main)],
     dark: [(i0 + i1) >> 1, (i1 - i0) / 2 + 4],
   };

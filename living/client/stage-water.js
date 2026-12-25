@@ -7,10 +7,10 @@ import { THREE as T } from './three.js';
 
 const LANES = 6,
   num = (v) => v.toFixed(6);
-// The water itself: a net of its own that goes up and down with the waves the boats swim on. The card of the picture works them out, from the same numbers as the law (afloat.js)
-function surface(z) {
-  const R = z.K.main,
-    h = heap(),
+// The water on one road R of the course K: a net of its own that goes up and down with the waves the boats swim on. The card of the picture works them out, from the same numbers
+// as the law (afloat.js). tide: the clock of the waves
+function surface(K, R, tide) {
+  const h = heap(),
     A = {},
     B = {},
     dark = col('#1f9fd0'),
@@ -32,8 +32,7 @@ function surface(z) {
       );
     }
   }
-  const tide = { value: 0 },
-    high = { value: z.K.place.high },
+  const high = { value: K.place.high },
     paint = new T.MeshLambertMaterial({ vertexColors: true });
   paint.onBeforeCompile = (S) => {
     Object.assign(S.uniforms, { tide, high });
@@ -56,8 +55,7 @@ function surface(z) {
   };
   const m = new T.Mesh(geo(h), paint);
   m.receiveShadow = true;
-  z.root.add(m);
-  z.tide = tide;
+  return m;
 }
 
 function water(z, h) {
@@ -123,7 +121,9 @@ function water(z, h) {
     pillar(z, R, A, h0, n, h);
   }
   ends(z, R, h, '#e4572e');
-  surface(z);
+  z.tide = { value: 0 };
+  z.sea = surface(z.K, R, z.tide);
+  z.root.add(z.sea);
 }
 
-export { water };
+export { surface, water };

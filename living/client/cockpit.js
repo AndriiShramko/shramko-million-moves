@@ -129,7 +129,9 @@ function renewed(d) {
   else board();
 }
 
+// p: where to, a gate, a thing of a player, or like: what one wants to sit in there
 async function take(p) {
+  if (p && p.like) Garage.choose(p.like);
   const inIt = seat.like && seat.like.thing; // a thing of a player: chosen on the page, and still wanted after a look into the settings
   if (!p && inIt) p = { thing: inIt };
   if (loading === null || !G) {

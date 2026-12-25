@@ -19,7 +19,7 @@ const COVER = [
   'fly',
   'race',
   'ride',
-  'rc-sit',
+  'rc-door',
   'off',
   'follow',
   'en-mine',

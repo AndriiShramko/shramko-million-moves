@@ -362,15 +362,18 @@ const STEP = 1 / 120,
   AT = ['i', 's', 'lat'];
 // what is around a vehicle of this kind on this road
 const around = (K, V) => (K.around ||= {})[V.way] || (K.around[V.way] = new Track(K, V.way));
-// a vehicle on the road: on the ground, on the water or between the rings
-const put = (K, V, o, v = 0) =>
-  Object.assign(law(V).stand(V, { x: o.x, y: o.y, z: o.z, yaw: o.yaw, v }), {
+// a vehicle on the road: on the ground, on the water or between the rings. It knows its place there before its first step
+const put = (K, V, o, v = 0) => {
+  const c = Object.assign(law(V).stand(V, { x: o.x, y: o.y, z: o.z, yaw: o.yaw, v }), {
     on: null,
     i: -1,
     s: 0,
     lat: 0,
     out: false,
   });
+  around(K, V).find(c);
+  return c;
+};
 // r: { slot: the place on the grid, V: what somebody drives, c: how it stands and moves, g: how far it is }
 const stand = (K, slot, V = K.V) => {
   const q = K.slots[slot],

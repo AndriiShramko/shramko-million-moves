@@ -8,6 +8,7 @@ const assert = require('assert'),
   W = require('../../client/ribbon.js'),
   Rides = require('../../client/rides.js'),
   Course = require('../../client/course.js'),
+  KART = require('../../client/karting.js'),
   Robots = require('../../client/robots.js'),
   { driver } = require('./driver.js');
 const LOOP = [
@@ -96,6 +97,20 @@ function ride(x, me, id, kind) {
 }
 
 async function pure(test) {
+  await test('guests: every vehicle knows its place on the road before its first step, the camera looks along it from there', () => {
+    const K = KART.road();
+    for (const like of ['car', 'offroad', 'boat'])
+      for (const slot of [0, 7]) {
+        const Q = like === 'car' ? K : Course.guest(K, Rides.RIDES[like]),
+          r = W.stand(Q, slot);
+        for (const again of [false, true]) {
+          if (again) W.back(Q, Object.assign(r, { g: { far: 60, top: 60, way: 0 } }));
+          for (const k of ['s', 'lat', 'hw', 'sl', 'k', 'tx', 'tz', 'fl'])
+            assert(Number.isFinite(r.c[k]), `${like} on the place ${slot}: ${k} is ${r.c[k]}`);
+        }
+      }
+  });
+
   await test('guests: every vehicle that may come gets round every course, and nowhere hangs on a wall', () => {
     const x = place(),
       lib = new Library('', '').own,

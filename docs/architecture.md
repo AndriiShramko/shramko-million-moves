@@ -308,6 +308,7 @@ Modules of the browser, sent as they are, without a build. A file says with `imp
 | `client/race.js` | `MMRace` | driving: puts the parts below together and draws one picture after the other |
 | `client/race-state.js`, `client/race-places.js`, `client/race-seat.js` | `race`, `enter`, `take` | what the parts share; the Crater and the courses of players; sitting down, pause, getting out |
 | `client/race-hands.js`, `client/race-drive.js`, `client/race-net.js` | `wish`, `drive`, `send` | keys, gamepad, radio, thumbs; the own car step by step; the talk with the judge |
+| `client/race-guest.js`, `client/stage-guest.js` | `as`, `chips`, `dress` | the same track with another vehicle: what one drives there, the buttons to choose it; the water and the planks that then lie on the road |
 | `client/race-others.js`, `client/race-view.js`, `client/race-sound.js` | `others`, `camera`, `hum` | the other drivers; camera, ghost, how much a slow computer draws; the engine |
 | `client/race-hud.js`, `client/race-windows.js`, `client/race-start.js` | `hud`, `end`, `sit` | instruments and map; pause and end; the button over a start |
 | `client/bodies.js` | `LAWS`, `law`, `trial` | which law moves which vehicle; a short drive that finds out what a vehicle can do |

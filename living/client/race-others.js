@@ -1,7 +1,8 @@
 // Everybody else: virtual drivers, who follow from the clock alone, and the others, as the server tells it. Their names stand over their cars.
 import * as BOTS from './robots.js';
 import { clock } from './race-net.js';
-import { arena, craft, crater, find, pl, places, pose, world } from './race-places.js';
+import { as, under } from './race-guest.js';
+import { arena, craft, crater, pl, places, pose, spotOf, world } from './race-places.js';
 import { told } from './race-seat.js';
 import { app, clamp, el, eye, hyp, mix, names, race, target, turnOf, txt } from './race-state.js';
 import * as W from './ribbon.js';
@@ -31,11 +32,6 @@ function gone(e) {
   cars.delete(e.id);
 }
 const nameOf = (name, no) => name || S.say('raGuest', { n: no });
-// the course of a heat, when the page knows it as it is now
-const spotOf = (h) => {
-  const z = find(h.c);
-  return z && z.ver === h.ver ? z : null;
-};
 
 function crowd(l, now, ago) {
   for (const r of l || []) {
@@ -43,7 +39,7 @@ function crowd(l, now, ago) {
     if (race.me && r[0] === race.me.id) continue;
     let e = cars.get(id);
     const h = race.heats.find((q) => q.id === r[11]),
-      z = race.on ? pl : h && spotOf(h);
+      z = race.on ? as(pl, h ? h.ride : pl.d.ride) : h && spotOf(h);
     if (e && e.z !== z) {
       gone(e);
       e = null;
@@ -97,18 +93,21 @@ function others(now, dt) {
         }
       }
   for (const z of places()) {
-    if (race.on ? z !== pl : !z.near) continue;
-    let l = race.on ? (race.heat ? [race.heat] : []) : race.heats.filter((h) => spotOf(h) === z);
+    if (race.on ? z !== pl.base : !z.near) continue;
+    under(z, now);
+    let l = race.on ? (race.heat ? [race.heat] : []) : race.heats.filter((h) => h.c === z.id && h.ver === z.ver);
     if (!race.on && !l.some((h) => t < h.start + 150000)) {
       const h = z === crater || z === calmest ? calm(z, t) : null;
       l = h && !(z === crater && race.off === null) ? [h] : [];
     }
     z.busy = l.length ? now + 500 : 0;
-    const Q = z.K,
-      Rz = Q.main,
-      s0 = Q.s0 || 0,
-      Lz = W.round(Q);
-    for (const h of l)
+    for (const h of l) {
+      // each kind of vehicle goes its own way round
+      const w = as(z, h.ride),
+        Q = w.K,
+        Rz = Q.main,
+        s0 = Q.s0 || 0,
+        Lz = W.round(Q);
       for (const no of h.robots) {
         const sl = Q.slots[no],
           T0 = (t - h.start) / 1000,
@@ -119,7 +118,7 @@ function others(now, dt) {
         const id = 'r' + h.id + ':' + no,
           k = clamp(T1 / 3, 0, 1);
         let e = cars.get(id);
-        if (!e) e = car1(z, id, '', no, S.say('raBot', { n: no + 1 }));
+        if (!e) e = car1(w, id, '', no, S.say('raBot', { n: no + 1 }));
         Rz.at(O.s + s0, mix(sl.lat, O.lat, k * k * (3 - 2 * k)), P);
         const o = e.at,
           v = T1 > 0 && T1 === T0 ? O.v : 0;
@@ -135,7 +134,7 @@ function others(now, dt) {
         e.keep = now + 400;
         e.v = [Math.sin(yaw) * v, 0, -Math.cos(yaw) * v];
         pose(
-          z,
+          w,
           e.g,
           P.x,
           P.y,
@@ -149,9 +148,10 @@ function others(now, dt) {
         );
         seen.add(e);
       }
+    }
   }
   for (const e of [...cars.values()]) {
-    const z = e.z;
+    const z = e.z.base;
     if (now > e.keep || (!z.near && !race.on) || (!seen.has(e) && !e.p)) {
       gone(e);
       continue;
@@ -190,7 +190,7 @@ function others(now, dt) {
         if (Math.abs(d) < 60) e.far += d;
         e.s = O.s;
       }
-      pose(z, e.g, e.at[0], e.at[1], e.at[2], e.turn, Math.abs(O.y - e.at[1]) < 0.5 ? O.sl : 0, v, 0, 0, dt);
+      pose(e.z, e.g, e.at[0], e.at[1], e.at[2], e.turn, Math.abs(O.y - e.at[1]) < 0.5 ? O.sl : 0, v, 0, 0, dt);
     }
     const s = z.frame.s,
       w = world([e.at[0], e.at[1] + 1.9, e.at[2]], z),
@@ -252,4 +252,4 @@ function live(r) {
   crowd(r.d, now, 250);
 }
 
-export { cars, crowd, live, mark, nameOf, O, others, shown, spotOf, V };
+export { cars, crowd, live, mark, nameOf, O, others, shown, V };
