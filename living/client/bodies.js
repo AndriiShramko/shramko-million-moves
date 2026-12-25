@@ -1,7 +1,7 @@
 // All laws by which vehicles move. A new one is a file of its own with the same few words and a line here (docs/vehicles.md, "Another law"):
 //   PART   the names of the numbers that travel between the page and the judge
 //   stand(V, { x, y, z, yaw, v })   it stands or rolls there: gives its state c
-//   step(c, u, dt, V, A)   one step. u: gas, brake 0..1, steer, lift, side -1..1, slide, hold. A: what is around it (track.js, roam.js): floor, sea, walls, lead, pull, air
+//   step(c, u, dt, V, A)   one step. u: gas, brake 0..1, steer, lift, side -1..1, slide, hold. A: what is around it (track.js, land.js): floor, sea, walls, lead, pull, air
 // Afterwards c has x, y, z, yaw, q0..q3, vx, vy, vz, hit and land (how hard it hit or came down), slide and revs 0..1, air (seconds without ground), boost (seconds of more power)
 import * as afloat from './afloat.js';
 import * as glide from './glide.js';

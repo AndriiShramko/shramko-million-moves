@@ -367,6 +367,52 @@ module.exports = {
       }
     });
 
+    await test('bodies: whatever numbers an AI writes inside the limits, it drives, stops, keeps upright and gets up again', () => {
+      // wild hands for half a minute, then none. Gives how far it came, how long it lay on its side and how it stands in the end
+      const wild = (V, name) => {
+        const A = V.way === 'water' ? water(0.05) : flat(),
+          r = dice(7),
+          c = B.law(V).stand(V, { x: 0, y: 0, z: 0, yaw: 0, v: 0 });
+        let hands = U({}),
+          far = 0,
+          lay = 0,
+          rush = 0;
+        for (let i = 0; i < 120 * 40; i++) {
+          if (i % 60 === 0)
+            hands = U({ gas: +(r() > 0.25), brake: +(r() > 0.8), steer: r() > 0.5 ? 1 : -1, slide: +(r() > 0.8) });
+          if (i === 120 * 30) rush = speed(c);
+          if (i >= 120 * 30) hands = U({ hold: true });
+          B.law(V).step(c, hands, DT, V, A);
+          far += speed(c) * DT;
+          lay += up(c) < 0.2 ? DT : 0;
+        }
+        for (const k of ['x', 'y', 'z', 'vx', 'vy', 'vz', 'q0', 'q1', 'q2', 'q3'])
+          assert(Number.isFinite(c[k]), `${name}: ${k} is no number`);
+        assert(up(c) > 0.7, `${name}: it does not get up, ${up(c).toFixed(2)}`);
+        assert(
+          speed(c) < max(V.law === 'hull' ? 8 : 4, rush / 2),
+          `${name}: it does not stop, ${speed(c).toFixed(1)} m/s`,
+        );
+        return { far, lay };
+      };
+      for (const like of Object.keys(Rides.RIDES)) {
+        const D = Rides.DIALS[Rides.RIDES[like].law],
+          all = Object.keys(D).filter((k) => k !== 'speed');
+        for (const k of all)
+          for (const e of [1, 2]) {
+            const { far, lay } = wild(Rides.tune({ like, [k]: D[k][e] }).V, `${like} with ${k} ${D[k][e]}`);
+            assert(far > 40, `${like} with ${k} ${D[k][e]}: it came only ${far.toFixed(0)} m`);
+            assert(lay < 3, `${like} with ${k} ${D[k][e]}: it lay on its side for ${lay.toFixed(1)} of 30 seconds`);
+          }
+        const r = dice(3);
+        for (let i = 0; i < 12; i++) {
+          const o = Object.fromEntries(all.map((k) => [k, D[k][r() > 0.5 ? 1 : 2]])),
+            { lay } = wild(Rides.tune({ like, ...o }).V, `${like} ${JSON.stringify(o)}`);
+          assert(lay < 12, `${like} ${JSON.stringify(o)}: it lay on its side for ${lay.toFixed(1)} of 30 seconds`);
+        }
+      }
+    });
+
     await test('bodies: along the wall it is slower than round the bend, and only gas comes round all the same', () => {
       const lap = (how) => {
         const K = KART.road(),

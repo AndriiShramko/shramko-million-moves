@@ -13,7 +13,8 @@ const WATER = 1000,
   PILE = PI / 2, // water piles up at a V that comes down on it: wetter than it is deep
   CROSS = 1.3, // the drag of a plate that is pushed flat through water
   GOOD = 0.7, // what is left of the engine behind gears and propeller
-  MORE = 1.5;
+  MORE = 1.5,
+  LIVELY = 115; // watts for every kilogram: up to there a hull bears the whole wheel
 
 const PLANS = new WeakMap();
 // how much of a half section (from the keel to the side) is under water when its keel is d deep: h how high the V is, b half the beam
@@ -150,13 +151,16 @@ function thrust(power, speed, disk) {
   return t;
 }
 function stern(c, u, dt, V, P, A, go) {
-  // help: at speed the wheel turns the engine only a little, with the slide a bit more. All the way would roll the boat over
-  const aim = u.steer * V.lock * (V.help ? clamp((u.slide ? 11 : 9) / max(go, 1), 0.3, 1) : 1);
+  // help: at speed the wheel turns the engine only a little, with the slide a bit more. All the way would roll the boat over, a light one with a strong engine first.
+  // And when it leans far, it gives way, as a driver does who feels it
+  const ease = V.help ? min(1, sqrt((LIVELY * V.mass) / V.power)) : 1,
+    calm = V.help ? clamp((R.uy - 0.7) / 0.15, 0, 1) : 1,
+    aim = u.steer * V.lock * calm * (V.help ? clamp(((u.slide ? 11 : 9) * ease) / max(go, 1), 0.3 * ease, 1) : 1);
   c.turn += clamp(aim - c.turn, -2.5 * dt, 2.5 * dt);
   if (c.boost > 0) c.boost = max(0, c.boost - dt);
   R.spot(0, -P.deep - V.wheel, V.size[2] / 2 + 0.1, p);
   const wetness = A.sea(p.x, p.z, c.t, sea) ? clamp((sea.y - p.y) / V.wheel, 0, 1) : 0,
-    gas = u.hold ? 0 : u.gas > 0 ? u.gas : u.brake > 0 ? -u.brake : 0,
+    gas = u.hold ? 0 : u.gas > 0 ? u.gas * calm : u.brake > 0 ? -u.brake : 0,
     // a propeller is cut for the top speed: far below it, it holds the engine back. V.prop: how much of the engine is left when standing, a racing one slips and leaves more
     all = V.power * GOOD * (V.prop + (1 - V.prop) * clamp(go / (V.top * 0.9), 0, 1)) * (c.boost > 0 ? MORE : 1),
     s = go * (gas < 0 ? -1 : 1);
@@ -247,7 +251,7 @@ function step(c, u, dt, V, A) {
   const side = c.vx * R.rx + c.vz * R.rz;
   c.slide = on && quick > 5 ? min(1, max(0, abs(side) / quick - 0.08) * 4) : 0;
   c.revs = clamp(0.25 + 0.75 * (abs(c.push) / (V.mass * 4 + abs(c.push))) + (0.4 * abs(go)) / V.top, 0.2, 1);
-  if (R.uy < 0.3 && quick < 3) c.over += dt;
+  if (R.uy < 0.3) c.over += quick < 3 ? dt : dt * 0.4;
   else c.over = 0;
   if (c.over > 1.2) {
     rise(c, 0.4);

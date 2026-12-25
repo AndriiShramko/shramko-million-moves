@@ -15,6 +15,7 @@ const RISE = 2.4, // the slope of the curve of a tyre at its beginning, against 
   SLOW = 1.2, // metres a second: below it the slip is counted against this speed
   SPIN = 0.6, // and a wheel that slips by less than this is not yet a spinning one
   FADE = 0.06, // a tyre with twice the load does not hold twice as much
+  SAFE = 0.95, // the help goes so near to the bend in which a car would fall over
   LOST = 0.83, // what is left of the engine behind gears and chains, and what it needs to turn itself faster
   WIDE = 0.6, // radians: with help a drift settles near this angle
   MORE = 1.5, // with a good start the engine gives so much more for a moment
@@ -62,6 +63,8 @@ function plan(V) {
     damp: load.map((m) => 2 * V.damp * s * m),
     speeds: n ? Array.from({ length: n }, (_, i) => first * (V.top / first) ** (n > 1 ? i / (n - 1) : 1)) : null,
     share: [V.drive / 2, V.drive / 2, (1 - V.drive) / 2, (1 - V.drive) / 2],
+    // how much sideways it bears before it falls over, in g: narrow and high is little, and on soft springs it hangs out of the bend
+    bear: ((V.track / 2 / V.high) * SAFE) / (1 + (9.81 * V.high * 4) / (s * s * V.track * V.track)),
   };
   PLANS.set(V, P);
   return P;
@@ -135,7 +138,11 @@ function steering(c, u, dt, V, P, A, f) {
       return f > 2 ? atan2(v.x * R.rx + v.y * R.ry + v.z * R.rz, f) : 0;
     }),
     mu = max(T[0].mu, T[1].mu) || V.grip,
-    most = V.help ? min(V.lock, atan((V.base * mu * A.pull) / max(1, f * f)) + V.slip[0] * 1.1) : V.lock,
+    // help: never further than the tyres hold, nor than a high car bears before it falls over
+    hold = min(1, P.bear / mu),
+    most = V.help
+      ? min(V.lock, atan((V.base * mu * hold * A.pull) / max(1, f * f)) + V.slip[0] * 1.1 * hold * hold)
+      : V.lock,
     k = V.help ? clamp((abs(tail) - V.slip[1]) / 0.12, 0, 1) : 0,
     // the further the tail is out, the less a hand that holds on turns it further in
     less = u.steer * tail < 0 ? 1 - k * min(1.8, abs(tail) / WIDE) : 1,

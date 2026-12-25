@@ -148,18 +148,18 @@ const HELP = ['help'],
       brake: [['brake'], 0.5, 1.5],
       grip: [['grip'], 0.4, 1.4],
       turn: [['lock'], 0.6, 1.5],
-      springs: [['spring'], 0.6, 1.6],
-      height: [['high', 'clear', 'travel'], 0.6, 1.8],
+      springs: [['spring'], 0.8, 1.6],
+      height: [['high', 'clear', 'travel'], 0.6, 1.4],
     },
     hull: {
-      mass: [['mass'], 0.5, 3],
-      power: [['power'], 0.4, 2],
-      acc: [['power'], 0.4, 2],
+      mass: [['mass'], 0.6, 3],
+      power: [['power'], 0.4, 1.6],
+      acc: [['power'], 0.4, 1.6],
       top: [['top'], 0.5, 1.5],
       speed: [['top'], 0.5, 1.5],
       grip: [['keel'], 0.4, 1.8],
       turn: [['lock', 'rudder'], 0.6, 1.4],
-      hull: [['vee'], 0.4, 2],
+      hull: [['vee'], 0.4, 1.6],
     },
     glide: {
       top: [['top'], 0.5, 1.5],
@@ -244,12 +244,14 @@ function resize(V, size, usual) {
   return o;
 }
 // Who can move on the way of whose vehicle. A boat brings its water along, wheels go over a channel on planks; into a tunnel of rings comes only what flies or dives.
-// The first one is the vehicle of the maker, the others are guests on the same road, each with a table of best times of its own
+// The first one is the vehicle of the maker, the others are guests on the same road, each with a table of best times of its own. Through the gates of drones
+// comes everything: what drives or swims goes under them
 const MIX = [
   ['car', 'offroad', 'boat', 'drone'],
   ['ship', 'submarine', 'drone'],
 ];
-const guests = (like) => MIX.find((l) => l.includes(like)).filter((k) => k !== like),
+const guests = (like) =>
+    like === 'drone' ? Object.keys(RIDES) : MIX.find((l) => l.includes(like)).filter((k) => k !== like),
   // d: a race as event.js wrote it down. also: the guests its maker has asked for, when these are not all of them
   riders = (d) => [d.ride, ...(d.also || guests(d.ride))];
 // size: wide, high and long in the open, when a player gives no look of their own. hum: how high its engine sounds
