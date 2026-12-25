@@ -1,12 +1,14 @@
 // The hands of the pilot: keys, mouse and fingers become wishes (forward, strafe, turn, lift); keys and switches of the radio become actions.
 import { back, on, pause, paused, restart, resume, st } from './cockpit.js';
 import { P, R, keep } from './engine.js';
-import { cfg, dress, drive, stickL, stickR } from './instruments.js';
+import { big, cfg, dress, drive, stickL, stickR } from './instruments.js';
+import { nod, turn } from './mark.js';
 import { offered, steer } from './padoffer.js';
 import { accept, callNear } from './pilots.js';
 import { sticks as wheel } from './ribbon.js';
 import { down, el, seat, set, ui } from './seat.js';
 import { $ } from './state.js';
+import { WORDS as S } from './words.js';
 
 const has = (...l) => l.some((c) => down.has(c)),
   ax = (a, b) => (a ? 1 : 0) - (b ? 1 : 0);
@@ -162,16 +164,29 @@ function hands(now, ride) {
   let k;
   if (set.by === 'radio') {
     R.step(now);
-    k = bySticks(R.sticks(), ride.sim ? 'space' : ride.kind);
+    k = bySticks(R.sticks(ride.kind), ride.sim ? 'space' : ride.kind);
     if (ride.sim) k.raw = R.forDrone(ride);
   } else k = wish();
   k.hold = seat.hold ? 1 : 0; // its own program holds it where it is: an anchor
-  k.slide = (ride.kind === 'ground' || ride.kind === 'water') && (k.slide || k.lift > 0) ? 1 : 0;
-  const by = set.by === 'radio';
-  k.a = has('Digit1') || acts.has(0) || taps.has(0) || (by && R.held(0)) ? 1 : 0;
-  k.b = has('Digit2') || acts.has(1) || taps.has(1) || (by && R.held(1)) ? 1 : 0;
+  const by = set.by === 'radio',
+    slide = k.slide || k.lift > 0 || (by && R.held('slide'));
+  k.slide = (ride.kind === 'ground' || ride.kind === 'water') && slide ? 1 : 0;
+  k.a = has('Digit1') || acts.has(0) || taps.has(0) || (by && R.held('act.a')) ? 1 : 0;
+  k.b = has('Digit2') || acts.has(1) || taps.has(1) || (by && R.held('act.b')) ? 1 : 0;
   taps.clear();
   return k;
+}
+
+// Does the throttle stick spring back to the middle, or is its lowest place no throttle? The game finds out by itself, and this key is for the pilot
+// who knows better. It holds for the next start: in the air the stick never changes its work
+function spring() {
+  if (set.by !== 'radio' || !seat.ride.sim) return;
+  if (R.armed) return big(S.flThrAir, 4000);
+  const zero = R.centred();
+  P.put('input.throttleStyle', zero ? 'zero' : 'centred');
+  R.tuned();
+  keep();
+  big(zero ? S.flThrZero : S.flThrMid, 4000);
 }
 
 // the same actions from a switch of the radio (radio.js) and from a key
@@ -204,6 +219,9 @@ function wire() {
     'sound',
     fl(() => $('snd').click()),
   );
+  R.on('mode.next', fl(turn));
+  R.on('throttle', fl(spring));
+  for (const n of ['tilt.up', 'tilt.down']) R.on(n, fl(nod.bind(null, n)));
   R.on('pause', () => {
     if (!on) return false;
     if (paused) {
@@ -211,6 +229,21 @@ function wire() {
     } else pause();
   });
 }
+
+// what a key of the pilot does, by its name in the settings. With a radio nobody flies with the arrows: there they tilt the camera
+const DEED = {
+    home: 'back',
+    start: 'start',
+    view: 'view',
+    hud: 'hud',
+    mode: 'mode.next',
+    camUp: 'tilt.up',
+    camDown: 'tilt.down',
+    throttle: 'throttle',
+    sound: 'sound',
+  },
+  ARROW = { ArrowUp: 'tilt.up', ArrowDown: 'tilt.down' };
+
 addEventListener(
   'keydown',
   (e) => {
@@ -224,14 +257,15 @@ addEventListener(
       return;
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    const act = P.action(e.code);
+    const act = P.action(e.code),
+      deed = DEED[act] || (set.by === 'radio' && ARROW[e.code]);
     if (act || /^(Key|Arrow|Space|Shift|Escape|Tab)/.test(e.code)) e.preventDefault();
     if (e.repeat) return;
     down.add(e.code);
     if (e.code === 'Digit1' || e.code === 'Digit2') taps.add(+e.code.slice(5) - 1);
     if (e.code === 'Escape') pause();
-    else if (act === 'home') R.act('back');
-    else if (act === 'pause' || act === 'view' || act === 'sound') R.act(act);
+    else if (act === 'pause') R.act('pause');
+    else if (deed) R.act(deed);
     else if (e.code === 'KeyF') {
       if (!accept()) drive();
     } else if (e.code === 'Enter' && offered(performance.now())) steer();

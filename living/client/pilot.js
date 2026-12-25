@@ -10,6 +10,8 @@ import { lines, tidy } from './pilot-line.js';
 import { BUILD, FIXED, GROUPS, HIS, KEYS, OFTEN, WITH } from './pilot-list.js';
 import { values } from './pilot-values.js';
 
+const SIGN = { Equal: '+', Minus: '−', BracketLeft: '[', BracketRight: ']', Comma: ',', Period: '.', Slash: '/' };
+
 // which key does what
 function keysOf({ S, set, keep }) {
   const key = (a) => (typeof set.keys[a] === 'string' && !FIXED.includes(set.keys[a]) ? set.keys[a] : KEYS[a]),
@@ -33,7 +35,7 @@ function keysOf({ S, set, keep }) {
     return true;
   }
   const keyName = (code) =>
-    (code === 'Space' && S ? S.fkSpace : String(code))
+    (code === 'Space' && S ? S.fkSpace : SIGN[code] || String(code))
       .replace(/^(Key|Digit)/, '')
       .replace(/^Numpad/, 'Num ')
       .replace(/Left$/, '')
@@ -83,7 +85,6 @@ export function MMPilot({ G, S, set, keep }) {
       ['physics.vCrash', 'vCrash'],
       ['crash.enabled', 'crashOn'],
       ['camera.fovDeg', 'fovDeg'],
-      ['camera.uptiltDeg', 'uptiltDeg'],
       ['tune.rates', 'rates'],
       ['tune.throttle', 'throttle'],
       ['tune.pid', 'pid'],
