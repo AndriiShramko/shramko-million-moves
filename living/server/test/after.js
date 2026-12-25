@@ -8,12 +8,13 @@ const assert = require('assert'),
   { spawn } = require('child_process'),
   { Browser } = require('./entry.js'),
   inbox = require('../inbox.js');
+const { freePort, answers } = require('./own-server.js');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms)),
   MIN = 6e4;
 
 module.exports = async (test) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-after-')),
-    port = 26000 + Math.floor(Math.random() * 1500),
+    port = await freePort(),
     base = 'http://localhost:' + port;
   let srv = null,
     log = '',
@@ -29,15 +30,7 @@ module.exports = async (test) => {
     srv.stderr.on('data', (d) => {
       log += d;
     });
-    for (let i = 0; ; i++) {
-      await sleep(100);
-      try {
-        if ((await new Browser(base).ask('/api/world/health')).s === 200) break;
-      } catch (e) {
-        void e;
-      }
-      if (i > 100) throw new Error('the server did not start: ' + log.slice(-600));
-    }
+    await answers(base, srv, () => log);
     if (ahead) {
       const n = ahead;
       ahead = 0;
@@ -1690,7 +1683,7 @@ module.exports = async (test) => {
     db.put('h', 0, () => JSON.stringify({ v: 3, t: 0, nid: 1, ord: 1, seq: l.length, logN: l.length }));
     await db.flush();
     db.close();
-    const port2 = port + 1500,
+    const port2 = await freePort(),
       base2 = 'http://localhost:' + port2,
       b2 = new Browser(base2);
     let s2 = null;
@@ -1699,15 +1692,7 @@ module.exports = async (test) => {
           env: Object.assign({}, process.env, { PORT: String(port2), DATA_DIR: d2, PUBLIC_URL: base2 }),
           stdio: 'ignore',
         });
-        for (let i = 0; ; i++) {
-          await sleep(100);
-          try {
-            if ((await b2.ask('/api/world/health')).s === 200) return;
-          } catch (e) {
-            void e;
-          }
-          assert(i < 100, 'the server did not start');
-        }
+        await answers(base2, s2);
       },
       down = async () => {
         s2.kill();

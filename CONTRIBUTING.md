@@ -71,27 +71,17 @@ You changed what the AIs of players work from (the rules, the tools, the map of 
 
 What the game can do, for whom it is and which AI can play stand once, in [site/content/facts.json](site/content/facts.json). You add, change or take away such a thing? Change its entry and build the site (`cd site && npm ci --ignore-scripts && node build.mjs && node tools/check-facts.mjs`): the page for AIs and `llms.txt` follow by themselves, and the check names every other text that is not true any more.
 
-Run the checks before you send. CI runs these and a few more (problems, the site, the list of facts; all in [.github/workflows/ci.yml](.github/workflows/ci.yml)):
+Run the checks before you send. One command knows all of them, and says which ones speak of the files you changed; [docs/testing.md](docs/testing.md) is the one page about it. CI runs them too ([.github/workflows/ci.yml](.github/workflows/ci.yml)):
 
 ```bash
-# the world (Node.js 20+)
-cd living/server
-npm ci --ignore-scripts
-node test/run.js
-
-# the Library check (from the repository root; it only reads files)
-node living/server/check-library.js .
-
-# the animals and cars in life/ (it only reads files too)
-node living/server/check-life.js .
-
-# the look of the code, the map of it, the sizes of files and functions
+# once (Node.js 20+)
+npm ci --ignore-scripts --prefix living/server
 npm ci --ignore-scripts --prefix living/tools
-node living/tools/format.mjs
-npm run check --prefix living/tools
 
-# the small API of the site (Python 3.10+, standard library only)
-python -m unittest discover -s api/tests
+node living/tools/format.mjs             # gives the code its look
+node living/tools/check.mjs for          # what to run while you work
+node living/tools/check.mjs commit       # before every commit, under a minute
+node living/tools/check.mjs release      # before you send
 ```
 
 ### A good pull request

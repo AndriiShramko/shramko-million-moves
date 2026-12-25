@@ -174,6 +174,8 @@ export function names(text, { module = false, known = [] } = {}) {
 // what a file is: its names from outside, and whether it can be judged alone
 export function kind(file, text) {
   const module = /\.mjs$/.test(file) || /^(?:import|export)\b/m.test(text);
+  // these run in Node and hand functions over to the page of a real browser
+  if (/tools\/browser\//.test(file)) return { module, known: [...LANGUAGE, ...BOTH, ...NODE, ...BROWSER], alone: true };
   if (!/(?:^|\/)client\//.test(file)) return { module, known: [...LANGUAGE, ...BOTH, ...NODE], alone: true };
   // a file of the page that is no module gives its names to all others through the window, so nobody can say from it alone which are missing
   return { module, known: [...LANGUAGE, ...BOTH, ...BROWSER], alone: module };

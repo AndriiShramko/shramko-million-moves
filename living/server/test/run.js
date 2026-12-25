@@ -5,17 +5,23 @@ const assert = require('assert'),
   os = require('os'),
   path = require('path'),
   { spawn, spawnSync } = require('child_process');
+const { freePort, answers } = require('./own-server.js');
 const { ready, Cage } = require('../cage.js'),
   { World, wrap, base, lvOf, ci } = require('../world.js');
-// node test/run.js 2/4 runs the second quarter of the checks; the four parts side by side are the whole suite; node test/run.js "every word" runs the checks with these words in the name (not those that need the server)
+// node test/run.js 2/4 runs the second part of the checks; the four parts side by side are the whole suite, share.js says what goes into which.
+// node test/run.js tell.js runs the checks of one file, with its server; node test/run.js "every word" runs those with these words in the name
+// (not those that need a server)
+const share = require('./share.js');
 const [part, parts] = (/^\d+\/\d+$/.test(process.argv[2] || '') ? process.argv[2] : '1/1').split('/').map(Number);
-const only = process.argv[2] && !process.argv[2].includes('/') ? process.argv[2] : '';
+const only = process.argv[2] && !process.argv[2].includes('/') ? process.argv[2] : '',
+  file = /^[\w-]+\.js$/.test(only) ? only.slice(0, -3) : '',
+  hand = share.share(parts),
+  mine = (group) => (file ? group === file : !only && hand.group(group) === part);
 let failed = 0,
-  nth = 0,
   ran = 0,
-  chain = false;
+  wanted = (name) => (file ? share.caller() === only : only ? name.includes(only) : hand.check(name) === part);
 async function test(name, f) {
-  if (only ? !name.includes(only) : !chain && nth++ % parts !== part - 1) return;
+  if (!wanted(name)) return;
   ran++;
   const t = Date.now();
   try {
@@ -2700,7 +2706,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
 
   // ---------- over HTTP, the way agents come ----------
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-')),
-    port = 18000 + Math.floor(Math.random() * 2000),
+    port = await freePort(),
     base = 'http://127.0.0.1:' + port;
   let srv,
     log = '';
@@ -2719,15 +2725,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     srv.stderr.on('data', (d) => {
       log += d;
     });
-    for (let i = 0; i < 300; i++) {
-      try {
-        if ((await fetch(base + '/api/world/health')).ok) return;
-      } catch (e) {
-        void e;
-      }
-      await sleep(100);
-    }
-    throw new Error('the server did not start: ' + log);
+    await answers(base, srv, () => log);
   };
   // what the page asks about its player, a chat asks at /w/KEY/me
   const req = async (u, b, h) => {
@@ -2770,19 +2768,12 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
       ),
     );
   }
-  // from here one server lives through all the checks in their order, so only the last part runs them, and all of them
-  if (only && !ran) {
-    console.log(
-      `NOTHING RAN: no check with "${only}" in its name, or it needs the server and runs only in the whole suite`,
-    );
-    process.exit(1);
-  }
-  if (part !== parts || only) {
-    console.log(failed ? failed + ' FAILED' : 'all checks passed');
-    process.exit(failed ? 1 : 0);
-  }
-  chain = true;
-  await start();
+  // from here one server lives through all the checks in their order, so one part runs them, and all of them
+  const long = mine('run');
+  wanted = () => long;
+  const began = Date.now();
+  console.log('-- with a server');
+  if (long) await start();
   await test('join, read the rules, make, hide, look', async () => {
     const r = await req('/api/world/join', { name: 'Андрей' });
     assert.equal(r.s, 200);
@@ -3792,46 +3783,45 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
       assert(/^DONE/.test(r.t), f + ': ' + r.t.slice(0, 300));
     }
   });
-  await require('./window.js')(test, req, base);
-  await require('./access.js')(test);
-  // an address may bring 15 new players an hour, and all checks come from one address: a fresh server counts from zero
+  // Every group from here has a server of its own or gets a fresh one, so any part can run it. An address may bring 15 new players an hour, and
+  // all checks come from one address: a fresh server counts from zero
   const fresh = async () => {
-    srv.kill();
+    if (srv) srv.kill();
     await sleep(500);
     await start();
   };
-  await fresh();
-  await require('./life.js')(test, req, base);
-  await fresh();
-  await require('./fly.js').server(test, req);
-  await require('./race.js').server(test, req);
-  await require('./pilots.js').server(test, Object.assign(req, { base }));
-  await fresh();
-  await require('./creatures.js').server(test, req, { dir, base });
-  await fresh();
-  await require('./tell.js').server(test, req, { dir, base, fresh });
-  await fresh();
-  await require('./mechanics.js').server(test, req, { dir });
-  await require('./mechanics.js').tried(test);
-  const logs = await Promise.all([
-    require('./far.js')(test),
-    require('./entry.js')(test),
-    require('./story.js')(test),
-    require('./after.js')(test),
-    require('./fields.js').server(test),
-    require('./finds.js').server(test),
-    require('./names.js').server(test),
-    require('./problems.js').server(test),
-    require('./jobs.js').server(test),
-    require('./found.js').server(test),
-    require('./house.js').server(test),
-    require('./stake.js').server(test),
-    require('./prizes.js').server(test),
-    require('./stats.js').server(test),
-    require('./news.js').server(test),
-  ]);
+  const timed = async (name, f) => {
+    const t = Date.now(),
+      r = await f();
+    console.log('group', name, Date.now() - t, 'ms');
+    return r;
+  };
+  if (long) console.log('group run', Date.now() - began, 'ms');
+  wanted = () => true;
+  const o = { dir, base, fresh },
+    one = (f) => (typeof f === 'function' ? f : f.server);
+  for (const name of ['window', 'life', 'fly', 'race', 'pilots', 'creatures', 'tell', 'mechanics']) {
+    if (!mine(name)) continue;
+    const f = require(`./${name}.js`);
+    await timed(name, async () => {
+      await fresh();
+      await one(f)(test, Object.assign(req, { base }), typeof f === 'function' ? base : o);
+      if (f.tried) await f.tried(test);
+    });
+  }
+  // these start their own
+  const logs = await Promise.all(
+    'access far entry story after fields finds names problems jobs found house stake prizes stats news'
+      .split(' ')
+      .filter(mine)
+      .map((name) => timed(name, () => one(require(`./${name}.js`))(test))),
+  );
+  if (only && !ran) {
+    console.log(`NOTHING RAN: no check with "${only}" in its name, or it needs a server: node test/run.js <file>.js`);
+    process.exit(1);
+  }
   log += logs.join('\n');
-  srv.kill();
+  if (srv) srv.kill();
   await sleep(300);
   fs.rmSync(dir, { recursive: true, force: true });
   const errors = log.split('\n').filter((s) => /^(step|route|save|sweep|seed)/.test(s));

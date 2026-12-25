@@ -5,6 +5,7 @@ const assert = require('assert'),
   os = require('os'),
   path = require('path'),
   { spawn } = require('child_process');
+const { freePort, answers } = require('./own-server.js');
 const { World } = require('../world.js'),
   { looks, L } = require('../laws.js'),
   { Finds, DRAW, code } = require('../finds.js'),
@@ -281,7 +282,7 @@ module.exports.pure = async (test) => {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 module.exports.server = async (test) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-finds-')),
-    PORT = 28100 + Math.floor(Math.random() * 900),
+    PORT = await freePort(),
     base = 'http://localhost:' + PORT;
   let srv = null,
     log = '';
@@ -295,15 +296,7 @@ module.exports.server = async (test) => {
     srv.stderr.on('data', (d) => {
       log += d;
     });
-    for (let i = 0; i < 200; i++) {
-      await sleep(100);
-      try {
-        if ((await fetch(base + '/api/world/health')).ok) return;
-      } catch (e) {
-        /* not yet */
-      }
-    }
-    throw new Error('the server did not start: ' + log.slice(-800));
+    await answers(base, srv, () => log);
   };
   const stop = async () => {
     const s = srv;

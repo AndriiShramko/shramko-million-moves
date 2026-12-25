@@ -27,6 +27,7 @@ const assert = require('assert'),
   path = require('path'),
   http = require('http'),
   { spawn } = require('child_process');
+const { freePort, answers } = require('./own-server.js');
 const NAMES = ['__proto__', 'constructor', 'toString', 'hasOwnProperty'],
   sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const PAGE = [
@@ -141,7 +142,7 @@ module.exports.pure = async (test) => {
 module.exports.server = async (test) => {
   await test('names, over HTTP: "__proto__" and its like are words like any other in every address, question and body', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-names-')),
-      port = 26000 + Math.floor(Math.random() * 1500),
+      port = await freePort(),
       base = 'http://127.0.0.1:' + port;
     let log = '';
     const srv = spawn(process.execPath, ['-r', __filename, path.join(__dirname, '..', 'server.js')], {
@@ -176,14 +177,7 @@ module.exports.server = async (test) => {
         q.end(b === undefined ? undefined : typeof b === 'string' ? b : JSON.stringify(b));
       });
     try {
-      for (let i = 0; ; i++) {
-        await sleep(100);
-        try {
-          if ((await call('/api/world/health')).s === 200) break;
-        } catch (e) {
-          if (i > 200) throw new Error('the server did not start: ' + log.slice(-800));
-        }
-      }
+      await answers(base, srv, () => log);
       let nth = 0;
       const fresh = async () => {
         const ip = `127.1.${nth >> 7}.${(nth++ & 127) + 1}`,

@@ -7,6 +7,7 @@ const assert = require('assert'),
   path = require('path'),
   { Store } = require('../store.js'),
   P = require('../problems.js');
+const { freePort, answers } = require('./own-server.js');
 const DAY = 864e5,
   CARD = () => ({
     title: 'Which day are the paper bins emptied',
@@ -1876,7 +1877,7 @@ const server = async (test) => {
     }
   };
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-prob-')),
-    port = 28000 + Math.floor(Math.random() * 1500),
+    port = await freePort(),
     base = 'http://localhost:' + port;
   let srv = null,
     log = '',
@@ -1893,15 +1894,7 @@ const server = async (test) => {
     srv.stderr.on('data', (d) => {
       log += d;
     });
-    for (let i = 0; ; i++) {
-      await sleep(100);
-      try {
-        if ((await new Browser(base).ask('/api/world/health')).s === 200) break;
-      } catch (e) {
-        void e;
-      }
-      if (i > 100) throw new Error('the server did not start: ' + log.slice(-600));
-    }
+    await answers(base, srv, () => log);
     if (ahead) {
       const n = ahead;
       ahead = 0;

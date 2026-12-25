@@ -5,6 +5,7 @@ const assert = require('assert'),
   fs = require('fs'),
   os = require('os'),
   path = require('path');
+const { freePort, answers } = require('./own-server.js');
 const { Jobs, faultsOf, readJobs, REF, FILES, JUDGE } = require('../jobs.js'),
   { TASKS } = require('../tasks.js'),
   tell = require('../tell.js'),
@@ -1373,7 +1374,7 @@ async function server(test) {
     shelf = require('../shelf.js'),
     sleep = (ms) => new Promise((r) => setTimeout(r, ms)),
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-jobs-')),
-    port = 26000 + Math.floor(Math.random() * 2000),
+    port = await freePort(),
     base = 'http://localhost:' + port;
   let srv = null,
     log = '';
@@ -1433,15 +1434,7 @@ async function server(test) {
     srv.stderr.on('data', (d) => {
       log += d;
     });
-    for (let i = 0; i < 100; i++) {
-      await sleep(100);
-      try {
-        if ((await new Browser(base).ask('/api/world/health')).s === 200) return;
-      } catch (e) {
-        void e;
-      }
-    }
-    throw new Error('the server did not start: ' + log);
+    await answers(base, srv, () => log);
   };
   const again = async () => {
     const t = Date.now(),

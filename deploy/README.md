@@ -187,8 +187,8 @@ bash deploy/deploy.sh --sync-api
 ## Changing the living world (`living/`)
 
 ```bash
-bash deploy/world.sh --check   # its tests and a look at the hub, nothing is uploaded
-bash deploy/world.sh           # tests, upload, a trial start on a copy of the world, backup of data/world, swap, restart, health or revert
+bash deploy/world.sh --check   # all checks and a look at the hub, nothing is uploaded
+bash deploy/world.sh           # all checks, upload, a trial start on a copy of the world, backup of data/world, swap, restart, health or revert
 bash deploy/world.sh --turn F  # the same when the save gets a new form: F turns it over while the world stands (some seconds)
 ```
 
@@ -228,6 +228,9 @@ python tools/reports/pull.py close R-20261002-0007 --note "fixed in <commit>"
 ```
 
 ## Tests (local, no hub)
+
+`deploy.sh` and `world.sh` ask `node living/tools/check.mjs release --gate` before they send anything, and stop when something is red.
+All checks, their kinds and when they run: [docs/testing.md](../docs/testing.md).
 
 | Script | What it proves |
 |---|---|

@@ -7,6 +7,7 @@ const assert = require('assert'),
   os = require('os'),
   path = require('path'),
   { spawn, spawnSync } = require('child_process');
+const { freePort, answers } = require('./own-server.js');
 const N = require('../news.js'),
   ROOT = path.join(__dirname, '..', '..', '..'),
   sleep = (ms) => new Promise((r) => setTimeout(r, ms)),
@@ -754,7 +755,7 @@ module.exports.pure = async (test) => {
 module.exports.server = async (test) => {
   const dir = tmp(),
     file = path.join(dir, 'news.json'),
-    port = 28000 + Math.floor(Math.random() * 2000),
+    port = await freePort(),
     base = 'http://localhost:' + port;
   let srv = null,
     log = '',
@@ -792,15 +793,7 @@ module.exports.server = async (test) => {
     srv.stderr.on('data', (d) => {
       log += d;
     });
-    for (let i = 0; ; i++) {
-      await sleep(100);
-      try {
-        if ((await fetch(base + '/api/world/health')).ok) break;
-      } catch (e) {
-        void e;
-      }
-      if (i > 150) throw new Error('the server did not start: ' + log.slice(-600));
-    }
+    await answers(base, srv, () => log);
     if (ahead) {
       const n = ahead;
       ahead = 0;

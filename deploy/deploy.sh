@@ -10,6 +10,9 @@
 # Options: --dist DIR (default site/dist), --api-dir DIR (default api), --insecure-tls (the public
 # check accepts an untrusted certificate: only while the Let's Encrypt STAGING certificate is live).
 #
+# What stands in this repository goes out only when all its checks are green (docs/testing.md): living/tools/check.mjs
+# release --gate. A build or an api/ from somewhere else (--dist, --api-dir) is not looked at.
+#
 # A deploy, in order (any failure stops it; after the switch a failure puts the previous release back):
 #  1. artifact: dist/ copied without dotfiles. The release id is the "sha" of the build's own
 #     release.json (the site build: a content hash), so the page, its error reports and
@@ -348,7 +351,11 @@ echo "ROLLED BACK: current -> $PREV"
 REMOTE
 )
 
+ours() { [ "$DIST" = "$ROOT/site/dist" ] && [ "$API_DIR" = "$ROOT/api" ]; }
+gate() { ! ours || node "$ROOT/living/tools/check.mjs" release --gate || die "the checks are not green (named above); nothing was uploaded"; }
+
 do_deploy() {
+  gate
   build_artifact
   preflight
   check_preflight
@@ -368,6 +375,7 @@ do_deploy() {
 
   if wait_public "$ID"; then
     say "DONE: release $ID is live at $PUBLIC_URL/en/ (previous: $prev)"
+    ! ours || node "$ROOT/living/tools/check.mjs" released site
     (cd "$HERE/.." && node site/tools/indexnow.mjs) || say "note: the search engines were not told, the release itself is fine"
     return 0
   fi
@@ -452,6 +460,7 @@ copy_api() {
 # --sync-api: api/ goes live in place (the directory mount sees new files), moves-api restarts and
 # /api/health must answer 200 through moves-web within 30 s, or the previous files come back.
 do_sync_api() {
+  gate
   [ -f "$API_DIR/server.py" ] || die "no $API_DIR/server.py"
   mkdir -p "$WORK/api"
   copy_api "$WORK/api"

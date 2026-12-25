@@ -416,6 +416,8 @@ These are the places where a change in one file breaks another without a word:
 
 ## Tests
 
+Which check when, and how to add one: [testing.md](testing.md). All of them with a sentence each: `node living/tools/check.mjs list`. The suite of the world alone:
+
 `cd living/server && npm ci --ignore-scripts && node test/run.js`. One part of four: `node test/run.js 2/4`. By name: `node test/run.js "words of the name"`; tests that need a server are then left out.
 
 | File | Guards |
@@ -448,6 +450,8 @@ These are the places where a change in one file breaks another without a word:
 | `test/stats.js` `test/owner.js` | the numbers, the page of the owner |
 | `test/swallowed.js` | code that a remark in the middle of a line switches off |
 | `test/load.js` | a crowd: 5,000 worlds; run by hand |
+| `test/share.js` `test/times.json` | no tests: which of the four parts runs what, by the measured seconds |
+| `test/own-server.js` | no tests: `freePort` and `answers`, for every check that starts a server of its own |
 | `test/clock.js` `test/table.js` | no tests: a server whose clock a test can put forward, a server with a worse table of known answers |
 
 ## Before you send a change
@@ -455,5 +459,5 @@ These are the places where a change in one file breaks another without a word:
 1. A test that is red without your change.
 2. An AI works from what you changed (`play.md`, `rules.md`, tools, addresses, mechanics)? One entry at the top of `news.json`, then `node living/server/news.js --seal`.
 3. A new thing goes into a file of its own, not into `server.js` or `world.js`. A new file gets a row in this map, and a file of the server its part in `living/tools/shape.json`.
-4. Once `npm ci --ignore-scripts --prefix living/tools`; then `node living/tools/format.mjs`, `npm run check --prefix living/tools` (look, map, shape, names), and all tests.
+4. Once `npm ci --ignore-scripts --prefix living/tools`; then `node living/tools/format.mjs`, `node living/tools/check.mjs commit`, and `node living/tools/check.mjs release` for all tests.
 5. You only moved code? `node living/tools/same-answers.mjs <checkout before> <checkout after> <folder of a saved world>` shows that the game still says the same.

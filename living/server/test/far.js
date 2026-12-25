@@ -7,6 +7,7 @@ const assert = require('assert'),
   http = require('http'),
   crypto = require('crypto'),
   { spawn } = require('child_process');
+const { freePort, answers } = require('./own-server.js');
 const { World } = require('../world.js'),
   sleep = (ms) => new Promise((r) => setTimeout(r, ms)),
   run = (w, s) => {
@@ -293,7 +294,7 @@ module.exports = async (test) => {
 
   // ---------- through the door: a world that was saved, and a wave of newcomers ----------
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-far-')),
-    port = 20000 + Math.floor(Math.random() * 2000);
+    port = await freePort();
   let srv = null,
     log = '';
   const old = fs.readFileSync(path.join(__dirname, 'saved-world.jsonl'), 'utf8'),
@@ -338,15 +339,7 @@ module.exports = async (test) => {
     srv.stderr.on('data', (d) => {
       log += d;
     });
-    for (let i = 0; i < 100; i++) {
-      await sleep(100);
-      try {
-        if ((await req('/api/world/health')).s === 200) return;
-      } catch (e) {
-        void e;
-      }
-    }
-    throw new Error('the server did not start: ' + log.slice(-600));
+    await answers('http://127.0.0.1:' + port, srv, () => log);
   };
   // made-up players of the fixture: their keys open nothing but this test
   const ANNA = 'v1ZBrf1k62AdtHjn',
@@ -498,7 +491,7 @@ module.exports = async (test) => {
     fs.writeFileSync(f, t);
     let said = '';
     const it = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
-      env: Object.assign({}, process.env, { PORT: String(port + 2100), DATA_DIR: d }),
+      env: Object.assign({}, process.env, { PORT: String(await freePort()), DATA_DIR: d }),
     });
     it.stderr.on('data', (b) => {
       said += b;

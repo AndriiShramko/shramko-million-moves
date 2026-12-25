@@ -1,0 +1,5 @@
+{
+  "_note": "Seconds of the groups with a server and of the slow checks without one, for share.js. Written by `node living/tools/check.mjs share` from the last whole green run.",
+  "groups": {},
+  "checks": {}
+}
