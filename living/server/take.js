@@ -15,7 +15,7 @@ const fs = require('fs'),
   { execFileSync } = require('child_process'),
   shelf = require('./shelf.js'),
   { text, unseen, visible } = require('./laws.js'),
-  { gate, twin } = require('./works.js');
+  { gate, twin } = require('./works/files.js');
 const q = (s, n = 300) =>
   JSON.stringify(
     text(

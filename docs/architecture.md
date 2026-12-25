@@ -150,7 +150,13 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 |---|---|---|
 | `jobs.js` | the list: everything somebody can take and do, each with one number for the game and for GitHub | tell tasks problems check-problems found-jobs gate laws |
 | `standing.js` | work that is never over, as entries of the list | client/lang/en.json |
-| `works.js` | what a player does with the list: takes a task, hands in, hears what a keeper says, gets a sign and Fame | jobs tell ideas plaque check-problems gate laws shelf |
+| `works.js` | what a player does with the list: the class, who holds which task and for how long. The rest are methods of it in files of their own | shelf ideas, the six below |
+| `works/terms.js` | its numbers: how long, how many, how much a task counts | |
+| `works/files.js` | which files of the game a player may change without GitHub; `take.js` asks it too | |
+| `works/hand.js` | somebody hands in files, an answer or a link: read, measured, written down, never run | shelf laws tell jobs check-problems terms files |
+| `works/news.js` | what a keeper says, and what follows: a line for the person, Fame, a sign in their world | laws plaque terms hand |
+| `works/page.js` | the list as data for the page and for the robot of GitHub | jobs terms |
+| `works/chat.js` | the list as a text for the AI of a player | tell jobs gate terms |
 | `plaque.js` | the sign in the world of whoever did a work, an ordinary move | board |
 | `workshop.js` | the boards of the workshop (`living/seed/workshop.js`): the open tasks as things one can walk up to | board |
 | `hub.js` | which issue on GitHub is which task; reads the numbers that `api/github.py` wrote | jobs |
