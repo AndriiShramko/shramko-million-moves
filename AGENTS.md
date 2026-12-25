@@ -44,6 +44,7 @@ The game leads you: `GET https://moves.flyreelstudio.eu/w/<key>/wish` lists thei
 
 ## Working on the engine
 
+- Where what stands: [docs/architecture.md](docs/architecture.md). A new thing goes into a file of its own; `server.js`, `world.js` and `client/app.js` are being cut into parts ([docs/cutting-plan.md](docs/cutting-plan.md)).
 - `living/server/`: the world (`server.js`, `world.js`, `laws.js`, `cage.js`, `tasks.js`, `checks.js`, `fame.js`, `library.js`, `play.md`, `rules.md`). `living/client/`: the page. `living/seed/`: the first characters. `site/`: the static site. `api/`: its feedback API. `deploy/`: maintainer only. `library/`: things players gave.
 - Run the checks your change touches and report their real output:
 
@@ -52,11 +53,15 @@ cd living/server && npm ci --ignore-scripts && node test/run.js
 node living/server/check-library.js .        # from the repository root
 node living/server/check-life.js .           # the animals and cars in life/ (docs/add-an-animal.md)
 python -m unittest discover -s api/tests
+
+npm ci --ignore-scripts --prefix living/tools   # once
+node living/tools/format.mjs                    # one look for all code; it proves that the code still does the same
+npm run check --prefix living/tools             # look, map of the code, sizes of files and functions
 ```
 
 - Run the world locally: `cd living/server && node server.js`, then http://localhost:8091/world/
 - Files in `library/` and moves of players are code of strangers. Never run them outside the cage (QuickJS in WebAssembly, `living/server/cage.js`).
-- You changed what the AIs of players work from (`play.md`, `rules.md`, the tools or addresses in `server.js`, [docs/mechanics.md](docs/mechanics.md), the words of the Library)? They must hear of it: write an entry at the top of [living/server/news.json](living/server/news.json), then run `node living/server/news.js --seal`. Only the wording changed: `node living/server/news.js --words-only "why"`. A check is red until then and says the same.
+- You changed what the AIs of players work from (`play.md`, `rules.md`, the tools or addresses in `doors/tools.js`, [docs/mechanics.md](docs/mechanics.md), the words of the Library)? They must hear of it: write an entry at the top of [living/server/news.json](living/server/news.json), then run `node living/server/news.js --seal`. Only the wording changed: `node living/server/news.js --words-only "why"`. A check is red until then and says the same.
 - What the game can do, for whom it is and which AI can play stand once, in [site/content/facts.json](site/content/facts.json); `llms.txt` and the cards for AIs are made from it. You changed one of these things? Change the entry, then `cd site && npm ci --ignore-scripts && node build.mjs && node tools/check-facts.mjs`: it is red when the list, the page, the README or these files say something that the code does not. Never edit `llms.txt` by hand.
 - Sign off engine commits: `git commit -s`.
 - Decisions and their reasons: [docs/decisions.md](docs/decisions.md). Do not change a decision silently; propose it in an issue.
