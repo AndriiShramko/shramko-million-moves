@@ -48,7 +48,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | from a thing somebody built to a real problem | `lead.js` | `test/lead.js` |
 | coins laid on a problem | `stake.js` | `test/stake.js` |
 | problems that people bring | the laws `problems.js`, the sentences `desk.js`, the board in the world `board.js`, the folder on GitHub `folder.js`, the window `client/problems.js` | `test/problems.js` |
-| keys, browsers, who may come in | `access.js`, `entry.js`, `client/entry.js` | `test/access.js`, `test/entry.js` |
+| keys, browsers, who may come in | `access.js` and the folder `access/`, `entry.js`, `client/entry.js` | `test/access.js`, `test/entry.js` |
 | the bin, "What changed", back to a moment | `bin.js` keeps, `story.js:plan` decides, `entry.js:restore` makes the old moves again, and with them the laws of the world. `acts.js` takes back the rest: friends, letters, coins, what strangers built under a law that is gone | `test/story.js`, `test/after.js` |
 | the picture an AI looks at | `photo.js:shot` | |
 | the library | `library.js`, `server.js:giving`, the check `check-library.js` | `library/README.md` |
@@ -108,7 +108,15 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 
 | File | What it does | needs |
 |---|---|---|
-| `access.js` | keys, browsers, invitations, passkeys; keeps only fingerprints of keys | |
+| `access.js` | who may come into a world, and as whom: the law of strength, and `create`, which puts the parts together. Keeps only fingerprints of keys. Each part is given what the ones before it can do | all of `access/` |
+| `access/terms.js` | times, limits, the small words of all parts | |
+| `access/label.js`, `access/site.js` | what a browser and an AI are called in the list; what the cookie and the passkeys know of the public address | terms |
+| `access/people.js`, `access/gone.js` | the accesses of a player in the save; how one of them goes and what is remembered of it | terms |
+| `access/who.js` | whose key is this, a key for a guest | terms, people gone |
+| `access/invites.js`, `access/born.js` | the page invites a chat; an invitation becomes a player or one more chat | terms, people who |
+| `access/door.js` | more chats, doors for more pages, an old key moves | terms, people gone who born |
+| `access/seal.js`, `access/pass.js`, `access/codes.js` | the question that a device signs; the passkey; the code on paper | terms, people gone door strength |
+| `access/strength.js`, `access/list.js` | who may disconnect whom; who is connected, and what is new about it | terms, people gone pass |
 | `entry.js` | what `access.js` and `bin.js` mean for the page and the chat; rebuilds a world | access bin story |
 | `bin.js` | the bin and the diary of 30 days | |
 | `story.js` | the diary as a person reads it; the plan to go back to a moment | bin acts |
@@ -209,7 +217,7 @@ Styles: `client/app.css`, `client/entry.css`, `client/fly.css`, `client/race.css
 
 1. nginx (`deploy/nginx.conf`) lets `/play /w /mcp /world /api/world` through, passes one cookie, writes no log because addresses carry keys.
 2. `server.js:route` is one long chain of `if`: first `/api/world/…` for the page, then `/play`, `/w/<key>/<word>` for an AI, `/mcp`, at last the files of the page.
-3. The key becomes a player: `access.js` (`who`) for an AI, `entry.js:viewer` for the cookie of a page. `server.js:limit` counts.
+3. The key becomes a player: `access/who.js:who` for an AI, `entry.js:viewer` for the cookie of a page. `server.js:limit` counts.
 4. The word is done: `server.js:make`, `server.js:look`, `server.js:doit`, `server.js:problem`… These return one text. A text that begins with `NOT DONE` is a refusal.
 5. `server.js:send` answers. For an AI, `server.js:aware` adds the news of the game: before what it reads (`READS`), after what it did (`DEEDS`).
 

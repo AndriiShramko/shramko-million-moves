@@ -63,7 +63,7 @@ Order: what most people touch comes first. Sizes are of today, in KB.
 | 11 | `client/fly.js` 58, `race.js` 54, `entry.js` 42, `quiet.js` 37 | two or three each; `fly.js` along the lines of the cockpit, by the line of the flight | the wizard of the radio, the race, the hits; the door, the pages of the key, giving; the list of what a card says |
 | 12, done | all of `client/` | modules of the browser | `import` instead of `window` and the order in `index.html`; the server and the tests load the same files with `require` |
 | 13 | `problems.js` 81 | `problems/` | the class, reading what a person writes, the page of a card |
-| 14 | `access.js` 37 | `access/` | one function of 30 KB: codes, guests, the shut door |
+| 14, done | `access.js` 37 | `access/` with 14 files | one function of 30 KB: the accesses of a player, whose key it is, invitations, doors, passkeys, codes on paper, who may disconnect whom, the list; `access.js` keeps the law of strength and puts the parts together |
 | 15 | `tasks.js` 71, `tell.js` 52, `desk.js` 37 | texts beside them | sentences go into a file for their subject |
 | 16 | `test/run.js` | one file for one subject | with the subject that was cut |
 | 17 | `client/three.min.js` and all files of the page | version in the address | kept by the browser for a year; the only commit here that a visitor can feel |
