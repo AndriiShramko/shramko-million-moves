@@ -308,6 +308,7 @@ These are the places where a change in one file breaks another without a word:
 | `test/prizes.js` `test/fields.js` `test/finds.js` `test/lead.js` | land for work, answers as things, the way to a problem |
 | `test/greedy.js` | the greediest player there can be: collecting stays less than the smallest prize for new work |
 | `test/doors.js` | every word of an AI has its row, for both doors |
+| `test/rows.js` | every kind of row on the disk has one file that writes and reads it |
 | `test/names.js` | words like `__proto__` in every place where a word is taken |
 | `test/checks.js` | every judge with a good and a broken answer |
 | `test/page.js` `test/window.js` `test/life.js` | page and chat of one player |
