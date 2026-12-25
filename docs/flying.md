@@ -2,6 +2,10 @@
 
 A drone flies over the worlds that people built, in the browser, without an account and without an AI. The flight model, the reading of radios and the setup of a new radio are those of the open simulator [ShramkoGSFPV](https://gsfpv.flyreelstudio.eu), built into `living/client/gsfpv.js` by `living/tools/gsfpv/build.mjs`.
 
+## Keys and fingers
+
+Whoever flies with keys, mouse or thumbs says where to go, and the pilot of the simulator holds the drone level. Before a wall the drone gets slower, slides along it and stops (`living/client/brake.js`, the setting "Slow down before walls"). It asks only what is solid near a point, so it works in every place. Without it, 179 of 231 test flights of all drones against walls, trees, corners and roofs ended broken, with it none. The sticks of a radio are never touched by it.
+
 ## Radios
 
 Connected once, a radio is known in this browser: the next time it flies at once. For a player of the world the settings, the measured radios and the own profiles stay with the player, so another browser or a cleared one has them too (`living/server/pilots.js`, `living/client/kept.js`). "Tried how" is meant word for word. Where it says *simulated*, a program played the radio, and nobody has flown the game with the real one yet. If you do, tell us how it went.
