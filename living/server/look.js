@@ -7,11 +7,12 @@ const { L, text, pt, clamp, num, lev } = require('./laws.js'),
   { q, ago, some, other, lvl, LOST, lost, named, strange } = require('./say.js'),
   { shot } = require('./photo.js'),
   { PRIZES } = require('./path.js'),
-  { Desk } = require('./desk.js');
+  { Desk } = require('./desk.js'),
+  { Works } = require('./works.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
-let W, entry, way, ground, race, fly, desk, fame, picks, tasks, tell, stats;
+let W, entry, way, ground, race, fly, desk, fame, picks, tasks, tell, stats, works;
 const meet = (G) => {
-  ({ W, entry, way, ground, race, fly, desk, fame, picks, tasks, tell, stats } = G);
+  ({ W, entry, way, ground, race, fly, desk, fame, picks, tasks, tell, stats, works } = G);
 };
 const LINE = {
   turned: (e) =>
@@ -41,6 +42,7 @@ const LINE = {
 };
 const MINE = {
   problem: (e) => Desk.line(e, q),
+  ...Works.LINES(q),
   ...PRIZES, // prize, prizeno, prizelate: what a keeper has said about work of theirs (path.js)
   voice: (e) => `the world of ${q(e.who)} said to your person: ${q(e.text)}`,
   guest_move: (e) => `${q(e.who)} built ${q(e.what)} (${e.m}) in your world. remove/${e.m} takes it away`,
@@ -549,6 +551,7 @@ function mine(p, w) {
           fame: p.guest ? undefined : fame.of(p),
           busy: picks.working(p) || undefined,
           pick: (!p.guest && desk.pick(p)) || picks.of(p.id) || undefined,
+          jobs: (!p.guest && works.mine(p)) || undefined,
           did: p.guest ? undefined : tasks.answered(p),
           told: (!p.guest && p.ideas && p.ideas.length && tell.told(p)) || undefined,
           steps: stats.due(p) || undefined,

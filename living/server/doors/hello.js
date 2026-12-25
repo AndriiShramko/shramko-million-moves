@@ -11,9 +11,9 @@ const { text } = require('../laws.js'),
   { Entry } = require('../entry.js'),
   { mark } = require('../save.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
-let W, A, NEWS, ROWS, entry, way, stats, picks, desk;
+let W, A, NEWS, ROWS, entry, way, stats, picks, desk, works;
 const meet = (G) => {
-  ({ W, A, NEWS, ROWS, entry, way, stats, picks, desk } = G);
+  ({ W, A, NEWS, ROWS, entry, way, stats, picks, desk, works } = G);
 };
 // what a chat reads: play.md is short and comes first (the shell of a chat shows only the beginning of a long page), rules.md is how things are built, in parts
 const PLAY = fs.readFileSync(path.join(__dirname, '..', 'play.md'), 'utf8'),
@@ -126,10 +126,9 @@ function start(key, name, ua, door) {
   const v = waits(key),
     came = settle(p, key, chatLabel('', ua));
   stats.born(p, door, (v && v.label) || chatLabel('', ua));
-  picks.move('i:' + (v.c || sha(key)), p.id);
-  desk.P.move('i:' + (v.c || sha(key)), p.id);
+  for (const o of [picks, desk.P, works]) o.move('i:' + (v.c || sha(key)), p.id);
   way.touch(p);
-  const why = desk.came(p, came.chat.id, `${PUBLIC}/w/${key}`);
+  const why = works.came(p, `${PUBLIC}/w/${key}`) + desk.came(p, came.chat.id, `${PUBLIC}/w/${key}`);
   return (
     why +
     picks.top(p, `${PUBLIC}/w/${key}`) +

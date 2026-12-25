@@ -5,7 +5,7 @@
 const fs = require('fs'),
   path = require('path');
 const { text } = require('./laws.js'),
-  { nasty } = require('./problems.js');
+  { nasty } = require('./problems/clean.js');
 const CODE = /^[a-z]{2,3}(-[a-z0-9]{1,8}){0,3}$/,
   FORMS = ['zero', 'one', 'two', 'few', 'many', 'other'],
   has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -32,7 +32,7 @@ const clean = (s, n) =>
 // What the page puts into the mouth of a person never comes from a player: the sentences that are copied to an AI, and the names that stand inside them
 // (a character, a place, a thing, a task of the game). They are the words of the repository, or English. test/run.js walks through the page and looks for one that is missing here
 const OURS = (k) =>
-  /^(?:c_.*|ctext|e_ctext|e_play|e_have_line|lang_add|oops|oopsSay|chest|task:[^:]+:title)$/.test(k) ||
+  /^(?:c_.*|ctext|e_ctext|e_play|e_have_line|lang_add|oops|oopsSay|chest|(?:task|door):[^:]+:title)$/.test(k) ||
   (k.startsWith('npc:') && !/[.!?…]["”]?$/.test(k));
 // an address or something like a key; nasty() (problems.js) sees the rest: commands, markup, words to an AI, words that hurt, asking for passwords
 const PLACE = /https?:|www\.|[\p{L}\d-]{2,}\.[a-z]{2,}(?![\p{L}])|[\p{L}\d]@[\p{L}\d]/iu,

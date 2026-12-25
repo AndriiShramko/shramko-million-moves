@@ -8,7 +8,9 @@ const fs = require('fs'),
   path = require('path');
 const shelf = require('./shelf.js'),
   { text } = require('./laws.js'),
-  { readKnown, stems, KINDS } = require('./tell.js');
+  { readKnown } = require('./tell/known.js'),
+  { stems } = require('./tell/clean.js'),
+  { KINDS } = require('./tell/terms.js');
 const SHOW = 30,
   TITLE = 100,
   BODY = 260,
@@ -237,7 +239,7 @@ function report(dir, o = {}) {
     );
   if (R.length)
     out.push(
-      'Your word goes by hand into problems.json, in this repository or in the folder of the world on the server: {"r12":{"do":"show","why":"","at":"2026-12-24"}}. do: show (it is fine, reports up to that day are forgotten), open (a new card stands in the list at once; one that was solved is open again), hide, close, back (something is missing: say it in why), wipe (names or worse: gone for good). It is worth a lot of work? Write {"do":"class","class":"middle"} or "big": 8 or 16 fields for all who help, together. That only says what it is worth: people read it before they begin, and nothing is paid before you have looked at the work.',
+      'Your word goes by hand into problems.json, in this repository or in the folder of the world on the server: {"r12":{"do":"show","why":"","at":"2026-12-24"}}. do: show (it is fine, reports up to that day are forgotten), open (a new card stands in the list at once; one that was solved is open again), hide, close, back (something is missing: say it in why), wipe (names or worse: gone for good). How much work is it? Write {"do":"class","class":"small"}: 2 fields for the one whose result solves it; "middle" or "big": 8 or 16 fields for all who help, together. That only says what it is worth: people read it before they begin, and nothing is paid before you have looked at the work.',
     );
   // answers better than all known ones: the land for them waits for the word of a keeper (prizes.js)
   let Z = [];
@@ -282,7 +284,7 @@ function report(dir, o = {}) {
                       .join(', ')
                   : ''
               }`
-        }${o.con ? ', came only through a connector, the house is not known' : ''}`;
+        }${o.con ? ', only their AI was here, never an open page: the house is not known' : ''}`;
       },
       x = e.result || {},
       f = e.said || {},
@@ -294,12 +296,12 @@ function report(dir, o = {}) {
       out.push(
         '  YOUR "pay" WAS WRITTEN BEFORE IT WAS SOLVED and counts for nothing: look at the work, then write it once more with another "at".',
       );
-    if (e.bare) out.push('  YOUR "pay" SAYS NO "class": middle or big?');
+    if (e.bare) out.push(`  YOUR "pay" SAYS NO "class": small, middle or big?`);
     if (e.hidden)
       out.push(
         '  HIDDEN, because two people have reported it: look at the card too. "show", "pay" or "nopay" with the day of today in "at" brings it back; "hide" keeps it away.',
       );
-    out.push(`  brought by ${one(e.by)}`);
+    out.push(`  ${e.find ? 'FOUND on the web and brought' : 'brought'} by ${one(e.by)}`);
     for (const t of some(e.team).slice(0, 40))
       out.push(
         `  helped: ${one(t)}. ${num(t.results)} results to ${num(t.steps)} steps, ${num(t.held)} held, ${num(t.failed)} "it does not work"${num(t.own) ? `, added ${num(t.own)} steps` : ''}${some(t.added).length ? `. The results are to steps ${of(t.added, t.results, (x) => (x.p ? `added by ${id(x.p)}` : 'of the card'))}, ${some(t.tried).length ? `tried by ${of(t.tried, t.results, (x) => id(x.p))}` : 'tried by nobody'}` : ''}${
@@ -335,7 +337,7 @@ function report(dir, o = {}) {
   }
   if (Y.length)
     out.push(
-      'Is the work real, did it take work, and are these different people? Your word goes by hand into problems.json in the folder of the world: {"r12":{"do":"pay","class":"big","not":["p5"],"why":"","at":"2026-12-24"}}. not: whom to leave out, the others share it all. {"r12":{"do":"nopay","why":"one friendly sentence, they read it"}} says no. The one whose result solved it gets half, and what was paid once stays. While it waits for you nothing changes the shares; what somebody said meanwhile stands there as AFTER IT WAS SOLVED. It was not solved after all? {"r12":{"do":"open","class":"big","why":"what is missing","at":"2026-12-24"}} opens it again, and what was said after it counts from then on.',
+      'Is the work real, did it take work, and are these different people? Your word goes by hand into problems.json in the folder of the world: {"r12":{"do":"pay","class":"big","not":["p5"],"why":"","at":"2026-12-24"}}. not: whom to leave out, the others share it all. {"r12":{"do":"nopay","why":"one friendly sentence, they read it"}} says no. One that was FOUND: who found it has 2 fields after your "pay", 4 with "class":"big" or with "new":1 (the answer was new to everybody), and none when only their own house worked on it. "class":"small" is right for a small one: 2 fields, all for the one whose result solved it, and 2 for who found it. In a middle or big one the one whose result solved it gets half, and what was paid once stays. While it waits for you nothing changes the shares; what somebody said meanwhile stands there as AFTER IT WAS SOLVED. It was not solved after all? {"r12":{"do":"open","class":"big","why":"what is missing","at":"2026-12-24"}} opens it again, and what was said after it counts from then on.',
     );
   const some_ = (l) => (Array.isArray(l) ? l : []);
   if (Z.length) {
@@ -346,7 +348,7 @@ function report(dir, o = {}) {
           `- ONE SIZE, ${num(e.of)} ANSWERS, the best first. Only the best one is paid, the others hear by themselves that a still better one was found:`,
         );
       out.push(
-        `${e.of ? '  ' : ''}- ${e.key} of ${q(e.who, 40)}: ${num(e.score)}, class ${num(e.class)}${e.hair ? ', BETTER ONLY BY A HAIR: is that more than rounding?' : ''}, since ${day(Date.parse(e.since) || 0)}${e.con ? ', came only through a connector, the house is not known' : ''}${(Array.isArray(
+        `${e.of ? '  ' : ''}- ${e.key} of ${q(e.who, 40)}: ${num(e.score)}, class ${num(e.class)}${e.hair ? ', BETTER ONLY BY A HAIR: is that more than rounding?' : ''}, since ${day(Date.parse(e.since) || 0)}${e.con ? ', only their AI was here, never an open page: the house is not known' : ''}${(Array.isArray(
           e.had,
         )
           ? e.had

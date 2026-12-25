@@ -96,8 +96,7 @@ function load() {
     q,
     withdraw: (p, a) => game.tell.withdraw(p, a),
     brought: (claim, id) => {
-      game.picks.move('i:' + sha(claim), id);
-      game.desk.P.move('i:' + sha(claim), id);
+      for (const o of [game.picks, game.desk.P, game.works]) o.move('i:' + sha(claim), id);
     },
     relined: (e) => W.reline(e),
   });
@@ -106,7 +105,7 @@ function load() {
     words = new Words(path.join(CLIENT, 'lang'), db.get('words') || undefined, VOICE);
     if (words.dirty) keepWords();
   }
-  villagers.meet({ W, tasks, finds: () => game.finds });
+  villagers.meet({ W, tasks, finds: () => game.finds, shop: () => game.shop });
   disk.back();
   // whoever is not in the list of the owner any more, but wears a name like the game's own, is a player like everybody
   for (const p of [...W.players.values()])
@@ -138,7 +137,10 @@ function sweep() {
   }
   admin();
   game.desk.P.hands();
+  game.desk.foundWay.sweep();
+  game.works.answers();
   game.desk.boards();
+  game.shop.sweep();
 }
 // admin.json is written by the owner of the server: what to take away, whose GitHub name is proven, whom to trust, who is a test player, which players are his own
 function admin() {

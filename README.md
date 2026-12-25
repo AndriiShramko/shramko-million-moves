@@ -72,6 +72,8 @@ Do you know something that troubles people, in your street, at school, at work o
 
 In the world: **Worlds**, then **Who needs help**. Longer results go to the folder [problems/](problems/), sent from your own GitHub account. The laws of it: [living/server/problems.js](living/server/problems.js).
 
+It need not be your own trouble. A question without an answer on a forum, an old photo no archive could place, a table with an empty field, something a town could count and never has: tell your AI "I found an unsolved problem", or let it look for one around what you like. What people find out lies in the open folder [answers/](answers/), for everybody who needs it.
+
 ## Real problems inside the game
 
 In some worlds the trouble is not invented. The characters who ask are made up; the problems are real: open questions of mathematics, physics, chemistry, biology and computing, radio messages nobody has decoded, and claims made by AI that you can check yourself. All that are open now, with their sources: https://moves.flyreelstudio.eu/api/world/tasks (the code: [living/server/tasks.js](living/server/tasks.js)).
@@ -138,7 +140,7 @@ Not every change is taken, and we cannot promise how fast we answer. Step by ste
 
 The goal is 100,000 people who write this world together on GitHub. What we will not do to get there:
 
-- No coins, prizes or rewards for pull requests, stars or forks.
+- Nobody is paid, and there are no coins, prizes or rewards for pull requests, stars or forks. Coins and land in the game are for work that helped and that others have checked: a solved problem, or an open question that you found and that turned out to be worth it.
 - Nobody is asked to give a thing away before somebody has visited, used or liked it.
 - Nobody gets an account, a token or a commit made for them.
 - Only the maintainer (Andrii Shramko) and his own agents, on his own accounts, write to `main`. Nobody else gets write access: every change from anybody else comes as a pull request from their own fork, and the maintainer checks and merges it.

@@ -1,0 +1,1441 @@
+{
+  "entries": [
+    {
+      "id": "covering-array-missing-grid",
+      "kind": "world",
+      "title": "Build a test grid that a public table still lacks",
+      "what": "A covering array is a grid of symbols. Take any few of its columns, and their rows show every possible mix of values. Such grids help to test programs and machines in few tries. A public table has 19,592 entries, and 5,423 of them are fully checked. Entries marked CITED have a published size, but the table holds no grid for them yet. Anyone may send a grid of that size or a smaller one. This is hard and may take many tries. To send one you must give your real name and the place where you study or work, and say if AI was used. Your name is then shown in public.",
+      "who": "People who test programs and machines",
+      "first": "Go from the project page to its table site. Look up t = 2, v = 6, k = 10. That means ten columns, six symbols, and any two columns must show every pair. The published size is 48 rows, marked cited, with no grid on file. Ask your AI to explain it and to write a small program that tries to build such a grid on your computer.",
+      "done": "The free checking program of the project says the grid covers every mix, and the grid has no more rows than the published size. The same check runs by itself on what you send.",
+      "judge": "count",
+      "source": [
+        "https://github.com/chrispbsmolen/ca-tools",
+        "https://raw.githubusercontent.com/chrispbsmolen/ca-tools/main/submissions/README.md"
+      ],
+      "since": "2026-08",
+      "to": "asker",
+      "field": "maths",
+      "licence": "CC BY 4.0 for table data and sent grids",
+      "looked": "2026-12-24",
+      "hard": "hard",
+      "minutes": 180,
+      "likes": [
+        "code",
+        "science",
+        "build"
+      ],
+      "said": {
+        "ru": {
+          "title": "Построить таблицу для тестов, которой нет в открытом списке",
+          "what": "Покрывающий массив: это таблица знаков. Возьми любые несколько её столбцов, и в строках встретятся все сочетания значений. Такие таблицы помогают проверять программы и машины за малое число попыток. В открытом списке 19 592 записи, полностью проверено 5 423. У записей с пометкой CITED размер опубликован, а самой таблицы там пока нет. Прислать таблицу такого же размера или меньше может любой. Это трудно, и попыток может понадобиться много. Нужно назвать настоящее имя и место учёбы или работы и сказать, помогал ли ИИ. Имя будет видно всем.",
+          "first": "Перейди со страницы проекта на сайт со списком. Найди t = 2, v = 6, k = 10. Это десять столбцов, шесть знаков, и в любых двух столбцах должны встретиться все пары. Опубликованный размер: 48 строк, пометка cited, самой таблицы нет. Попроси ИИ объяснить это и написать маленькую программу, которая попробует построить такую таблицу на твоём компьютере.",
+          "done": "Бесплатная программа проекта говорит, что все сочетания есть, а строк не больше, чем в опубликованном размере. Та же проверка сама запускается на том, что ты прислал."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "wikisource-second-reading",
+      "kind": "world",
+      "title": "Be the second reader of one page of an old book",
+      "what": "Wikisource is a free library where people turn scanned books into clean text. One person corrects a page against the picture of the scan, and the page is marked yellow. It is finished, and marked green, only after a second person has checked it too. The December 2026 challenge lists books that wait for this second check, such as the first volume of History of Greece by George Grote from 1880. A new challenge comes every month. To mark a page as checked you need an account there. People there expect a human to do the check, not an AI.",
+      "who": "Anyone who wants to read old books for free",
+      "first": "Open the challenge page and pick one book from the lists of books to validate, which means to check a second time. Open one yellow page. Compare the picture and the text line by line. Ask your AI about old letters or odd words, but decide with your own eyes. You can read and compare before you make an account.",
+      "done": "You are the second person who read it. You mark it as validated, and others can see it in the page history.",
+      "judge": "second",
+      "source": [
+        "https://en.wikisource.org/wiki/Wikisource:Community_collaboration/Monthly_Challenge/December_2026",
+        "https://en.wikisource.org/wiki/Help:Beginner%27s_guide_to_proofreading",
+        "https://en.wikisource.org/wiki/Wikisource:Community_collaboration/Monthly_Challenge"
+      ],
+      "since": "2026-12",
+      "to": "asker",
+      "field": "language",
+      "licence": "CC BY-SA 4.0; the books are public domain or freely licensed",
+      "looked": "2026-12-24",
+      "hard": "easy",
+      "minutes": 20,
+      "likes": [
+        "read"
+      ],
+      "said": {
+        "ru": {
+          "title": "Стать вторым читателем одной страницы старой книги",
+          "what": "Wikisource: свободная библиотека, где люди превращают сканы книг в чистый текст. Один человек исправляет страницу по картинке, и она отмечается жёлтым. Готовой, зелёной, она становится только после того, как её проверил второй человек. В задании на декабрь 2026 года есть книги, которые ждут этой второй проверки, например первый том «Истории Греции» Джорджа Грота 1880 года. Новое задание выходит каждый месяц. Чтобы отметить страницу проверенной, нужна учётная запись на сайте. Там ждут, что проверяет человек, а не ИИ.",
+          "first": "Открой страницу задания и выбери книгу из списков to validate, то есть «проверить второй раз». Открой одну жёлтую страницу. Сравни картинку и текст построчно. Спрашивай ИИ о старых буквах и странных словах, но решай своими глазами. Читать и сравнивать можно ещё до регистрации.",
+          "done": "Ты второй, кто прочитал страницу. Ты отмечаешь её проверенной, и это видно в истории страницы."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "product-from-your-shelf",
+      "kind": "world",
+      "title": "Add a thing from your shelf that the open list does not know",
+      "what": "Open Products Facts is a free list of everyday things. Food, pet food and cosmetics do not belong in it. Volunteers build it, and anyone who registers on the site may add to it. In December 2026 it listed 52,438 products, so many things in a home may still be missing. The facts must come straight from the label and the package, and you must have taken the photos yourself. What you add is public, and you cannot take it back later.",
+      "who": "People who want open facts about the things they buy",
+      "first": "Take one packed thing, for example a pack of batteries or pens. Leave out food, pet food, cosmetics and everything from a pharmacy. Type the number under its bar code into the site. If the thing is not there, photograph the package and read the label with your AI. Check every word yourself. Keep faces and your home address out of the photo.",
+      "done": "Another person can compare your entry with your photo of the package and get the same words and numbers.",
+      "judge": "second",
+      "source": [
+        "https://world.openproductsfacts.org/",
+        "https://world.openproductsfacts.org/terms-of-use"
+      ],
+      "since": "2026-12",
+      "to": "asker",
+      "field": "society",
+      "licence": "ODbL for the data, CC BY-SA for the photos",
+      "looked": "2026-12-24",
+      "hard": "easy",
+      "minutes": 20,
+      "likes": [
+        "read",
+        "build"
+      ],
+      "said": {
+        "ru": {
+          "title": "Добавить вещь со своей полки, которой нет в открытом списке",
+          "what": "Open Products Facts: свободный список обычных вещей. Еда, корм для животных и косметика в него не входят. Его ведут добровольцы, и добавлять может каждый, кто зарегистрируется на сайте. В декабре 2026 года в нём было 52 438 товаров, так что многих вещей из дома там может не быть. Сведения берут только с этикетки и упаковки, а фото ты должен сделать сам. Всё, что ты добавишь, видно всем, и забрать это назад нельзя.",
+          "first": "Возьми одну вещь в упаковке, например батарейки или ручки. Еду, корм, косметику и всё из аптеки не бери. Введи на сайте число под штрихкодом. Если вещи там нет, сфотографируй упаковку и прочитай этикетку вместе с ИИ. Проверь каждое слово сам. Лица и свой домашний адрес в кадр не бери.",
+          "done": "Другой человек сравнивает запись с твоим фото упаковки и получает те же слова и числа."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "five-queens-19-board",
+      "kind": "world",
+      "title": "Five queens on a board of 19 by 19",
+      "what": "Put five chess queens on a board so that no two attack each other. What is the largest number of squares they can hold, their own squares counted? The answer is listed for boards from 5 to 18 squares wide. For 18 it is 252. For 19 the list is empty. An unchecked number for 19 was once added and then taken out again.",
+      "who": "People who study puzzles on the chessboard",
+      "first": "Draw a board of 8 by 8 on squared paper. Place five queens so that no two share a row, column or slant line. Count the squares they hold, their own too. The list says 64 is possible. How close did you get?",
+      "done": "A program finds a placing of five queens and its count, and a second program that goes through all placings finds nothing better.",
+      "judge": "count",
+      "source": [
+        "https://oeis.org/A374935"
+      ],
+      "since": "2024-08-08",
+      "to": "folder",
+      "field": "maths",
+      "licence": "facts and numbers, OEIS page",
+      "looked": "2026-12-24",
+      "hard": "middle",
+      "minutes": 120,
+      "likes": [
+        "code",
+        "science"
+      ],
+      "said": {
+        "ru": {
+          "title": "Пять ферзей на доске 19 на 19",
+          "what": "Поставь пять ферзей так, чтобы они не били друг друга. Сколько клеток самое большее они могут держать, считая свои? Ответ записан для досок шириной от 5 до 18 клеток. Для 18 это 252. Для 19 в списке пусто. Когда-то туда добавили непроверенное число и потом убрали.",
+          "first": "Начерти на клетчатой бумаге доску 8 на 8. Поставь пять ферзей так, чтобы никакие два не стояли на одной линии или диагонали. Посчитай занятые и битые клетки. В списке сказано, что можно все 64. Сколько вышло у тебя?",
+          "done": "Программа находит расстановку пяти ферзей и её счёт, а вторая программа, перебравшая все расстановки, не находит лучше."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "knight-guards-22-board",
+      "kind": "world",
+      "title": "The fewest quiet knights for a board of 22 by 22",
+      "what": "Knights stand on a chessboard so that no knight attacks another, and every empty square is attacked by some knight. What is the fewest knights that can do this? The numbers are listed for boards up to 21 squares wide, where it is 68. For 22 squares nobody has put a number there.",
+      "who": "People who study puzzles on the chessboard",
+      "first": "Draw a board of 4 by 4 and take four coins as knights. Place them so that no coin attacks another and every empty square is attacked. The list says four are enough, for this board and also for 3 and 5.",
+      "done": "A free solving program gives a placing and shows that no smaller one exists; a second person runs it again.",
+      "judge": "count",
+      "source": [
+        "https://oeis.org/A342576"
+      ],
+      "since": "2021-03-15",
+      "to": "folder",
+      "field": "maths",
+      "licence": "facts and numbers, OEIS page",
+      "looked": "2026-12-24",
+      "hard": "hard",
+      "minutes": 600,
+      "likes": [
+        "code",
+        "science"
+      ],
+      "said": {
+        "ru": {
+          "title": "Наименьшее число мирных коней на доске 22 на 22",
+          "what": "Кони стоят так, что ни один не бьёт другого, а каждую пустую клетку бьёт хоть один конь. Сколько коней нужно самое меньшее? Числа записаны для досок шириной до 21 клетки, там это 68. Для 22 клеток числа нет.",
+          "first": "Начерти доску 4 на 4 и возьми четыре монеты вместо коней. Поставь их так, чтобы ни одна не била другую, а каждая пустая клетка была под боем. В списке сказано, что четырёх хватает.",
+          "done": "Бесплатная программа-решатель даёт расстановку и показывает, что меньшей нет; второй человек запускает её ещё раз."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "peg-triangle-side-11",
+      "kind": "world",
+      "title": "Peg solitaire on a big triangle: how few moves",
+      "what": "One hole of a triangle of pegs is empty. Pegs jump over each other until one is left. Several jumps in a row by one peg count as one move. The fewest moves are known for triangles up to 10 holes on a side. For 11 the answer lies somewhere from 19 to 28.",
+      "who": "Puzzle lovers and the people who keep tables of puzzle records",
+      "first": "Draw a triangle of 10 holes, rows of 1, 2, 3 and 4, and put a coin in each. Take away one coin of the second row (a corner will not work). Jump until one coin is left. Try to do it in 5 moves, the best there is.",
+      "done": "A list of moves for side 11 shorter than 28 moves that a program plays through without a fault.",
+      "judge": "count",
+      "source": [
+        "https://oeis.org/A127500"
+      ],
+      "since": "2007-03-31",
+      "to": "folder",
+      "field": "maths",
+      "licence": "facts and numbers, OEIS page",
+      "looked": "2026-12-24",
+      "hard": "hard",
+      "minutes": 300,
+      "likes": [
+        "code",
+        "science",
+        "build"
+      ],
+      "said": {
+        "ru": {
+          "title": "Колышки на большом треугольнике: как мало ходов",
+          "what": "В треугольнике из колышков одна лунка пуста. Колышки перепрыгивают друг через друга, пока не останется один. Несколько прыжков подряд одним колышком считаются одним ходом. Наименьшее число ходов известно для треугольников со стороной до 10 лунок. Для 11 ответ где-то от 19 до 28.",
+          "first": "Нарисуй треугольник из 10 лунок, рядами 1, 2, 3 и 4, и положи в каждую монету. Убери одну монету из второго ряда (с углом не получится). Прыгай, пока не останется одна. Попробуй уложиться в 5 ходов: лучше не бывает.",
+          "done": "Список ходов для стороны 11, короче 28 ходов, который программа проигрывает без ошибок."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "triangles-in-square-nine",
+      "kind": "world",
+      "title": "Nine triangles in a square: an empty line in a table",
+      "what": "Pack triangles with three equal sides, of any sizes, without overlap into a square with side 1. Multiply all their side lengths: how large can the product be? A puzzle page gives results for 1 to 8 triangles and for 12. For 9, 10 and 11 there is nothing, and it asks readers to extend the tables.",
+      "who": "Puzzle lovers; Erich Friedman keeps the puzzle page",
+      "first": "Open the page and go down to the pictures with triangles. Draw a square with side 10 cm and nine triangles in it, some big, some small. Measure each side, divide by 10 and multiply the nine numbers. That is your first try.",
+      "done": "A program checks that the triangles lie inside the square without overlap and multiplies the sides.",
+      "judge": "count",
+      "source": [
+        "https://erich-friedman.github.io/mathmagic/1219.html"
+      ],
+      "since": "2019-12",
+      "to": "folder",
+      "field": "maths",
+      "licence": "facts and numbers, personal puzzle page",
+      "looked": "2026-12-24",
+      "hard": "middle",
+      "minutes": 90,
+      "likes": [
+        "code",
+        "build"
+      ],
+      "said": {
+        "ru": {
+          "title": "Девять треугольников в квадрате: пустая строка таблицы",
+          "what": "В квадрат со стороной 1 без наложений складывают равносторонние треугольники любых размеров. Все их стороны перемножают: насколько большим может быть произведение? На странице есть результаты для 1-8 треугольников и для 12. Для 9, 10 и 11 ничего нет, и читателей просят дополнить таблицы.",
+          "first": "Открой страницу и спустись к картинкам с треугольниками. Начерти квадрат 10 на 10 см и девять треугольников в нём, крупных и мелких. Каждую сторону раздели на 10 и перемножь девять чисел. Это первая попытка.",
+          "done": "Программа проверяет, что треугольники лежат внутри квадрата без наложений, и перемножает стороны."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "cube-shape-two-faces",
+      "kind": "world",
+      "title": "A solid of cubes with only squares and L-shapes",
+      "what": "Glue equal cubes into one solid and look at its flat faces. Can you build one where every face is either a single square or an L of four squares, with both kinds present? A puzzle page marks this pair and 35 other pairs of shapes with a question mark: nobody has found such a solid or shown there is none.",
+      "who": "Puzzle lovers; the page keeps a table of such pairs",
+      "first": "Open the page and look at the pictures of solids already found. Then take toy cubes or draw on squared paper and make an L of four squares. Count the flat faces of your shape.",
+      "done": "A program reads the list of cubes and checks every face; only the two wanted shapes may appear.",
+      "judge": "count",
+      "source": [
+        "https://erich-friedman.github.io/mathmagic/0614.html"
+      ],
+      "since": "2014-06",
+      "to": "folder",
+      "field": "maths",
+      "licence": "facts and numbers, personal puzzle page",
+      "looked": "2026-12-24",
+      "hard": "hard",
+      "minutes": 240,
+      "likes": [
+        "build",
+        "code"
+      ],
+      "said": {
+        "ru": {
+          "title": "Тело из кубиков, где грани только квадраты и уголки",
+          "what": "Склей равные кубики в одно тело и посмотри на его плоские грани. Можно ли сделать так, чтобы каждая грань была одним квадратом или буквой Г из четырёх квадратов и встречались оба вида? Эта пара и ещё 35 пар отмечены вопросом: такого тела не нашли и не доказали, что его нет.",
+          "first": "Открой страницу и посмотри на уже найденные тела. Потом возьми кубики или лист в клетку и сделай букву Г из четырёх квадратов. Посчитай плоские грани своей фигуры.",
+          "done": "Программа читает список кубиков и проверяет каждую грань: должны быть только две нужные формы."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "numbers-from-neighbours",
+      "kind": "world",
+      "title": "Fill squares so each number is a quarter of its neighbours",
+      "what": "Write whole numbers above zero into some squares of squared paper. Each number must be a fixed share, such as one quarter, of the sum of the numbers in certain neighbour squares, in the same directions for every square. A puzzle page wants the smallest total. In its table many cases are still marked with a question mark.",
+      "who": "Puzzle lovers; the page keeps the table of best totals",
+      "first": "Open the page. A small picture shows which neighbours count, and below it are solved drawings for one half. Pick one and check three squares with a pencil: add those neighbours, halve the sum, compare.",
+      "done": "A program checks every square of the new drawing and adds up the total.",
+      "judge": "count",
+      "source": [
+        "https://erich-friedman.github.io/mathmagic/0717.html"
+      ],
+      "since": "2017-07",
+      "to": "folder",
+      "field": "maths",
+      "licence": "facts and numbers, personal puzzle page",
+      "looked": "2026-12-24",
+      "hard": "middle",
+      "minutes": 120,
+      "likes": [
+        "code",
+        "science"
+      ],
+      "said": {
+        "ru": {
+          "title": "Числа, равные доле своих соседей",
+          "what": "В некоторые клетки пишут целые числа больше нуля. Каждое число должно быть заданной долей, например четвертью, суммы чисел в определённых соседних клетках, в одних и тех же направлениях для всех. Нужна наименьшая общая сумма. В таблице на странице многие случаи отмечены знаком вопроса.",
+          "first": "Открой страницу. Маленькая картинка показывает, какие соседи считаются, а ниже есть готовые решения для половины. Выбери одно и проверь карандашом три клетки: сложи этих соседей, раздели сумму пополам, сравни.",
+          "done": "Программа проверяет каждую клетку нового рисунка и складывает общую сумму."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "stone-row-game-25",
+      "kind": "world",
+      "title": "A stone game on a row of 25: the value nobody has",
+      "what": "Players put black or white stones on a row of cells. Every block of one colour must keep an empty cell next to it. Each row length has a number that says who can win in combined games. A university table lists it up to 24 cells. At 25 the program stopped after one hour.",
+      "who": "Researchers of games at the University of Alberta, who keep the table",
+      "first": "Draw a row of 5 cells and play with your AI, taking turns: you may put either colour, but no block may lose all empty neighbours. See who has the last move.",
+      "done": "A program gives the value for 25 cells and also repeats all 24 known values; a second run agrees.",
+      "judge": "second",
+      "source": [
+        "https://ualberta-mueller-group.github.io/MCGS/MCGS-results.html"
+      ],
+      "since": "2025-11-21",
+      "to": "folder",
+      "field": "computing",
+      "licence": "facts and numbers, page of a university group",
+      "looked": "2026-12-24",
+      "hard": "hard",
+      "minutes": 600,
+      "likes": [
+        "code"
+      ],
+      "said": {
+        "ru": {
+          "title": "Игра с камнями в ряду из 25 клеток: неизвестное число",
+          "what": "Игроки ставят чёрные или белые камни в ряд клеток. У каждого куска одного цвета должна оставаться пустая соседняя клетка. У каждой длины ряда есть число, говорящее, кто выиграет в составных играх. В таблице университета оно есть до 24 клеток. На 25 программу остановили через час.",
+          "first": "Нарисуй ряд из 5 клеток и играй с ИИ по очереди: можно ставить любой цвет, но ни один кусок не должен лишиться пустого соседа. Посмотри, за кем последний ход.",
+          "done": "Программа даёт число для 25 клеток и повторяет все 24 известных; второй запуск согласен."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "small-triangle-records-check",
+      "kind": "check",
+      "title": "Check: record drawings of points in a square",
+      "what": "Place dots in a square so that the smallest triangle made by any three of them is as large as possible. The same is asked for other shapes. A paper of November 2026 says its computer work holds the record in 218 of 294 such cases, built almost entirely by an AI helper. The files are public. We saw no check by others.",
+      "who": "The authors and everybody who uses these record tables",
+      "first": "Open the folder of best results and pick the file s11: eleven dots in a square of side 1. Draw them on squared paper. Find by eye three dots that make a very thin or small triangle and let your AI compute its area.",
+      "done": "Your own short program, not the one of the authors, computes the smallest triangle and compares it with the public record table.",
+      "judge": "count",
+      "source": [
+        "https://github.com/spiralulam/heilbronn-pipeline",
+        "https://arxiv.org/abs/2611.38364"
+      ],
+      "since": "2026-11-27",
+      "to": "folder",
+      "field": "computing",
+      "licence": "MIT for the files; CC BY 4.0 for the paper",
+      "looked": "2026-12-24",
+      "hard": "easy",
+      "minutes": 40,
+      "likes": [
+        "code",
+        "science"
+      ],
+      "said": {
+        "ru": {
+          "title": "Проверка: рекордные расстановки точек в квадрате",
+          "what": "Точки ставят в квадрат так, чтобы самый маленький треугольник из любых трёх был как можно больше. То же делают и для других фигур. Статья ноября 2026 года говорит, что авторы держат рекорд в 218 таких случаях из 294, а работу почти целиком сделал помощник ИИ. Файлы открыты. Чужой проверки мы не видели.",
+          "first": "Открой папку лучших результатов и возьми файл s11: одиннадцать точек в квадрате со стороной 1. Нарисуй их на листе в клетку. Найди на глаз три точки с очень тонким или маленьким треугольником и попроси ИИ посчитать его площадь.",
+          "done": "Твоя короткая программа, не авторская, считает самый маленький треугольник и сравнивает с открытой таблицей рекордов."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "graceful-six-by-five",
+      "kind": "world",
+      "title": "Number a net of 30 dots so that all gaps differ",
+      "what": "Take five groups of six dots in a row. Join every pair inside a group, and each dot to its twin in the next group. Give the dots different numbers from 0 up to the count of lines so that every line shows a different difference. Donald Knuth ran a program for hours without success and marked it with a question mark.",
+      "who": "Donald Knuth and people who study number labels on nets",
+      "first": "Draw a triangle of dots. Give them the numbers 0, 1 and 3 and write on each line the difference: 1, 2, 3, all different. Then try four dots all joined.",
+      "done": "A list of 30 numbers; a short program checks that all differences on the lines are different.",
+      "judge": "count",
+      "source": [
+        "https://cs.stanford.edu/~knuth/papers/coups.pdf"
+      ],
+      "since": "2020-11",
+      "to": "folder",
+      "field": "maths",
+      "licence": "facts and numbers, page of the university",
+      "looked": "2026-12-24",
+      "hard": "hard",
+      "minutes": 300,
+      "likes": [
+        "code",
+        "science"
+      ],
+      "said": {
+        "ru": {
+          "title": "Пронумеровать сеть из 30 точек, чтобы все разности были разными",
+          "what": "Возьми пять групп по шесть точек в ряд. Соедини все пары внутри группы и каждую точку с её двойником в следующей группе. Дай точкам разные числа от 0 до числа линий так, чтобы разности на всех линиях были разными. Дональд Кнут часами гонял программу без успеха и поставил знак вопроса.",
+          "first": "Нарисуй треугольник из точек. Дай им числа 0, 1 и 3 и напиши на каждой линии разность: 1, 2, 3, все разные. Потом попробуй четыре точки, соединённые каждая с каждой.",
+          "done": "Список из 30 чисел; короткая программа проверяет, что все разности на линиях разные."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "no-three-in-line-77",
+      "kind": "world",
+      "title": "154 dots on a grid of 77 with no three in a line",
+      "what": "On a square grid, place two dots in every row so that no three dots lie on one straight line, at any slant. A university page holds such drawings for every size up to 76, and for 78 and 80. It lists none for width 77 or 79. Others are filling such gaps quickly, one as recently as December 2026.",
+      "who": "The keeper of the record page at Bielefeld and puzzle lovers",
+      "first": "Draw a grid of 4 by 4 and place 8 dots, two in each row and column, with no three on a line. Check the slanting lines too. Then ask your AI to try a grid of 8.",
+      "done": "A program checks every three of the 154 dots and finds none on one line.",
+      "judge": "count",
+      "source": [
+        "https://wwwhomes.uni-bielefeld.de/achim/no3in/readme.html"
+      ],
+      "since": "1906",
+      "to": "folder",
+      "field": "maths",
+      "licence": "no licence stated; facts and numbers",
+      "looked": "2026-12-24",
+      "hard": "hard",
+      "minutes": 600,
+      "likes": [
+        "code",
+        "science"
+      ],
+      "said": {
+        "ru": {
+          "title": "154 точки на сетке 77 без трёх на одной прямой",
+          "what": "На квадратной сетке ставят по две точки в каждой строке так, чтобы никакие три не лежали на одной прямой, под любым наклоном. На странице университета есть такие рисунки для всех размеров до 76, а также для 78 и 80. Для 77 и 79 рисунка нет. Такие дыры быстро закрывают, одну совсем недавно, в декабре 2026.",
+          "first": "Нарисуй сетку 4 на 4 и поставь 8 точек, по две в каждой строке и столбце, без трёх на прямой. Проверь и наклонные прямые. Потом попроси ИИ попробовать сетку 8.",
+          "done": "Программа проверяет каждые три из 154 точек и не находит трёх на одной прямой."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "equuleus-meteors-2026",
+      "kind": "world",
+      "title": "Did the new meteor shower in Equuleus come back in June 2026?",
+      "what": "In 2025 astronomers reported a weak new shower of shooting stars from the constellation Equuleus: 46 meteors between 15 and 30 June. They saw almost no trace of it in earlier years and found no parent comet for sure. We found no report that anyone has looked for it again in June 2026.",
+      "who": "People who map the dust streams that the Earth flies through",
+      "first": "Open the list of monthly files of the Global Meteor Network and take June 2026. It is a big table, so ask your AI for a small program. Count meteors coming from within a few degrees of sky position 319 and plus 9 (right ascension and declination), at 55 to 59 km per second.",
+      "done": "A second person runs the same count with the same limits and gets the same meteors, and compares them with the 46 of 2025.",
+      "judge": "count",
+      "source": [
+        "https://www.emeteornews.net/2025/08/27/new-meteor-shower-in-equuleus/",
+        "https://globalmeteornetwork.org/data/traj_summary_data/monthly/"
+      ],
+      "since": "2025-08-27",
+      "to": "folder",
+      "field": "sky",
+      "licence": "CC BY 4.0, data of the Global Meteor Network",
+      "looked": "2026-12-24",
+      "hard": "middle",
+      "minutes": 120,
+      "likes": [
+        "science",
+        "code"
+      ],
+      "said": {
+        "ru": {
+          "title": "Вернулся ли в июне 2026 новый метеорный поток из Малого Коня?",
+          "what": "В 2025 году астрономы сообщили о слабом новом потоке падающих звёзд из созвездия Малый Конь: 46 метеоров с 15 по 30 июня. В прежние годы его следов почти не нашли, и наверняка неизвестно, какая комета его породила. Мы не нашли сообщений, что его искали снова в июне 2026.",
+          "first": "Открой список месячных файлов Global Meteor Network и возьми июнь 2026. Таблица большая, попроси ИИ написать маленькую программу. Посчитай метеоры не дальше нескольких градусов от точки неба 319 и плюс 9 (прямое восхождение и склонение) со скоростью 55–59 км в секунду.",
+          "done": "Другой человек повторяет подсчёт с теми же границами, получает те же метеоры и сравнивает их с 46 метеорами 2025 года."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "hydrus-meteors-2026",
+      "kind": "world",
+      "title": "Was the southern Hydrus meteor shower there again in September 2026?",
+      "what": "In September 2025 a new shower of hundreds of slow shooting stars appeared in the far southern sky. Its authors could not say whether it returns or happens once, and found only a few such orbits in 2023 and 2024. We found no report on September 2026.",
+      "who": "Sky watchers in the south and those who forecast meteor showers",
+      "first": "Open the list of monthly files of the Global Meteor Network and take September 2026. With a small program from your AI, count meteors within a few degrees of sky position 43 and minus 66 (right ascension and declination), at 19 to 25 km per second, from 9 September to 1 October.",
+      "done": "A second person repeats the count with the same limits for 2024, 2025 and 2026 and gets the same three numbers.",
+      "judge": "count",
+      "source": [
+        "https://www.emeteornews.net/2025/10/28/new-meteor-shower-in-hydrus-m2025-s2/",
+        "https://globalmeteornetwork.org/data/"
+      ],
+      "since": "2025-10-28",
+      "to": "folder",
+      "field": "sky",
+      "licence": "CC BY 4.0, data of the Global Meteor Network",
+      "looked": "2026-12-24",
+      "hard": "middle",
+      "minutes": 120,
+      "likes": [
+        "science",
+        "code"
+      ],
+      "said": {
+        "ru": {
+          "title": "Повторился ли южный метеорный поток в сентябре 2026?",
+          "what": "В сентябре 2025 года далеко на юге неба появился новый поток из сотен медленных падающих звёзд. Авторы не смогли сказать, возвращается он или бывает один раз: в 2023 и 2024 годах нашлось лишь несколько таких орбит. Сообщений о сентябре 2026 мы не нашли.",
+          "first": "Открой список месячных файлов Global Meteor Network и возьми сентябрь 2026. Маленькой программой от ИИ посчитай метеоры не дальше нескольких градусов от точки неба 43 и минус 66 (прямое восхождение и склонение), скорость 19–25 км в секунду, с 9 сентября по 1 октября.",
+          "done": "Другой человек повторяет подсчёт с теми же границами за 2024, 2025 и 2026 годы и получает те же три числа."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "milky-seas-and-moon",
+      "kind": "world",
+      "title": "Do sailors report glowing white seas mostly on dark nights?",
+      "what": "Sometimes a huge stretch of ocean glows white at night, even for weeks. Scientists put reports from 1600 on into one open table and compared them with climate patterns. We found no count of how bright the Moon was on those nights, though moonlight can hide a faint glow.",
+      "who": "Scientists who want to study a glowing sea up close",
+      "first": "Open the page of the table and get the file. Take the first ten sightings with confidence 0, which means high, and a full date (month, day, year). For each, find the phase of the Moon with a free calculator and write it next to the date.",
+      "done": "A second person counts all dated sightings by Moon phase and gets the same table. Then anyone can see whether dark nights lead.",
+      "judge": "count",
+      "source": [
+        "https://datadryad.org/dataset/doi:10.5061/dryad.0gb5mkmbc",
+        "https://repository.library.noaa.gov/view/noaa/75188"
+      ],
+      "since": "2025-03-11",
+      "to": "folder",
+      "field": "earth",
+      "licence": "Dryad open data; the paper is CC BY-NC 4.0",
+      "looked": "2026-12-24",
+      "hard": "easy",
+      "minutes": 60,
+      "likes": [
+        "science",
+        "read",
+        "code"
+      ],
+      "said": {
+        "ru": {
+          "title": "Правда ли, что светящееся белое море чаще видят в тёмные ночи?",
+          "what": "Иногда огромный участок океана по ночам светится белым, порой неделями. Учёные собрали сообщения начиная с 1600 года в открытую таблицу и сравнили их с климатом. Подсчёта, как ярко светила Луна в эти ночи, мы не нашли, хотя лунный свет может скрыть слабое свечение.",
+          "first": "Открой страницу таблицы и возьми файл. Выбери первые десять наблюдений с надёжностью 0 (это высокая) и полной датой: в файле сначала месяц, потом день и год. Для каждого узнай фазу Луны в бесплатном калькуляторе и запиши рядом.",
+          "done": "Другой человек раскладывает все датированные наблюдения по фазам Луны и получает ту же таблицу. Тогда видно, лидируют ли тёмные ночи."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "lough-swilly-wave",
+      "kind": "world",
+      "title": "Is the strange wave on an Irish golf course a rare thing?",
+      "what": "On 21 February 2022 a filmed wave ran up a sea inlet in County Donegal and flooded a golf course. A study blames a fading storm surge together with water rocking to and fro in the long bay at high tide. It could not tell how often the bay rocks like that.",
+      "who": "People who live by Lough Swilly and those who warn of floods",
+      "first": "Open the free Hydro-Data site of the Irish Office of Public Works, find station 39061 in Letterkenny and get its full water level record. With your AI, draw 21 February 2022 and one calm day. Circle the small quick wiggles near high tide and compare.",
+      "done": "A program counts such wiggles at high tide over several years, and a second person who runs it gets the same count.",
+      "judge": "count",
+      "source": [
+        "https://mural.maynoothuniversity.ie/id/eprint/21776/1/s11069-026-08287-3.pdf",
+        "https://waterlevel.ie/hydro-data/"
+      ],
+      "since": "2026-06-22",
+      "to": "folder",
+      "field": "earth",
+      "licence": "CC BY 4.0, both the study and the water level data",
+      "looked": "2026-12-24",
+      "hard": "middle",
+      "minutes": 90,
+      "likes": [
+        "science",
+        "code"
+      ],
+      "said": {
+        "ru": {
+          "title": "Редкость ли странная волна на поле для гольфа в Ирландии?",
+          "what": "21 февраля 2022 года волна, попавшая на видео, прошла по морскому заливу в графстве Донегол и залила поле для гольфа. Исследование винит затухающий штормовой нагон и раскачивание воды в длинном заливе в прилив. Как часто залив так раскачивается, выяснить не удалось.",
+          "first": "Открой бесплатный сайт Hydro-Data ирландского Управления общественных работ, найди станцию 39061 в Леттеркенни и возьми всю запись уровня воды. Вместе с ИИ построй 21 февраля 2022 и один спокойный день. Обведи мелкую быструю рябь около полной воды и сравни.",
+          "done": "Программа считает такую рябь в полную воду за несколько лет, и другой человек, запустив её, получает то же число."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "volcano-1808-reports",
+      "kind": "world",
+      "title": "Find one more sighting of the haze from the unknown volcano of 1808",
+      "what": "A large eruption late in 1808 veiled the sky and cooled the Earth, and nobody knows which volcano it was. The best witnesses wrote in Colombia and Peru. Reports from other places are few. One new dated sighting of a dim or strange sun helps to place it.",
+      "who": "Scientists who study how volcanoes change the climate",
+      "first": "Read on the page what the two witnesses saw. Then open Trove, the free newspaper library of Australia, pick the Sydney Gazette and one month from December 1808 to March 1809. Look for any line about a dim or strange sun, haze or odd evening skies.",
+      "done": "A dated page from that time, with a link, that describes the sky, and a second reader who agrees it is not ordinary cloud.",
+      "judge": "document",
+      "source": [
+        "https://en.wikipedia.org/wiki/1808_mystery_eruption",
+        "https://trove.nla.gov.au/newspaper/title/3"
+      ],
+      "since": "1808",
+      "to": "folder",
+      "field": "earth",
+      "licence": "CC BY-SA 4.0, Wikipedia",
+      "looked": "2026-12-24",
+      "hard": "hard",
+      "minutes": 240,
+      "likes": [
+        "read",
+        "science"
+      ],
+      "said": {
+        "ru": {
+          "title": "Найти ещё одно свидетельство дымки от неизвестного вулкана 1808 года",
+          "what": "Большое извержение в конце 1808 года затянуло небо и охладило Землю, и никто не знает, какой это был вулкан. Лучшие свидетели писали в Колумбии и Перу. Из других мест сообщений мало. Одно новое датированное наблюдение тусклого или странного солнца поможет найти место.",
+          "first": "Прочитай на странице, что видели два свидетеля. Потом открой Trove, бесплатную библиотеку газет Австралии, выбери Sydney Gazette и один месяц с декабря 1808 по март 1809. Ищи любую строчку о тусклом или странном солнце, дымке, необычном вечернем небе.",
+          "done": "Датированная страница того времени со ссылкой, где описано небо, и второй читатель, согласный, что это не обычные облака."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "lichen-on-swiss-bench",
+      "kind": "world",
+      "title": "Which lichen grows on this wooden bench in Switzerland?",
+      "what": "A photo from June 2011 shows pale lichens on a wooden bench in Switzerland. Its file name calls it an unknown lichen, and it is still listed as unidentified. Naming even the group, such as crust, leaf or shrub shaped, is a first step.",
+      "who": "Readers of the free picture library and nature lovers",
+      "first": "Open the picture and look closely. Are the patches flat like paint, leafy, or like tiny bushes? Which colours and little cups do you see? Tell me, and we compare with free lichen keys.",
+      "done": "A second person, using a lichen key on their own, reaches the same group or name, and says how sure the photo allows.",
+      "judge": "second",
+      "source": [
+        "https://commons.wikimedia.org/wiki/File:IgnotusLichenI.jpg"
+      ],
+      "since": "2011-06-07",
+      "to": "folder",
+      "field": "nature",
+      "licence": "CC BY 3.0",
+      "looked": "2026-12-24",
+      "hard": "easy",
+      "minutes": 30,
+      "likes": [
+        "science",
+        "read"
+      ],
+      "said": {
+        "ru": {
+          "title": "Какой лишайник растёт на этой деревянной скамейке в Швейцарии?",
+          "what": "На фото июня 2011 года видны светлые лишайники на деревянной скамейке в Швейцарии. Уже в имени файла он назван неизвестным и до сих пор числится неопределённым. Даже группа (накипной, листоватый или кустистый) будет первым шагом.",
+          "first": "Открой снимок и присмотрись. Пятна плоские, как краска, листоватые или похожи на крошечные кустики? Какие цвета и чашечки ты видишь? Расскажи, и сравним с бесплатными определителями.",
+          "done": "Другой человек сам по определителю лишайников приходит к той же группе или названию и говорит, насколько фото позволяет быть уверенным."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "kentucky-ordovician-fossil",
+      "kind": "world",
+      "title": "What is this very old fossil found near Maysville in Kentucky?",
+      "what": "A photo from 2009 shows a fossil from rock of Late Ordovician age or a little younger, over 400 million years old, found near Maysville, Kentucky. The person who shared it could not name it.",
+      "who": "Fossil hunters and readers of the free picture library",
+      "first": "Open the picture. Describe the big dark and grey thing in the middle: its outline, its two ends, its surface. Then look at free pictures of common Ordovician fossils from Kentucky and pick the two closest.",
+      "done": "A second person compares on their own and picks the same group, pointing to the features that match.",
+      "judge": "second",
+      "source": [
+        "https://commons.wikimedia.org/wiki/File:Abyssal_Unidentified_0001.JPG"
+      ],
+      "since": "2009-06-09",
+      "to": "folder",
+      "field": "nature",
+      "licence": "public domain",
+      "looked": "2026-12-24",
+      "hard": "easy",
+      "minutes": 30,
+      "likes": [
+        "science",
+        "read"
+      ],
+      "said": {
+        "ru": {
+          "title": "Что это за древняя окаменелость из-под Мейсвилла в Кентукки?",
+          "what": "На фото 2009 года окаменелость из породы позднего ордовика или чуть моложе, ей больше 400 миллионов лет, найдена возле Мейсвилла в Кентукки. Тот, кто выложил снимок, не смог её назвать.",
+          "first": "Открой снимок. Опиши крупное тёмно-серое тело в середине: очертания, два конца, поверхность. Потом посмотри бесплатные картинки обычных ордовикских окаменелостей Кентукки и выбери две самые похожие.",
+          "done": "Другой человек сравнивает сам и выбирает ту же группу, показывая, какие черты совпадают."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "boston-arboretum-nest",
+      "kind": "world",
+      "title": "Who built this nest-like thing in a Boston tree garden?",
+      "what": "In August 2022 somebody photographed what they called a nest at the Arnold Arboretum in Boston and shared it on a free nature site: sticks, moss and grass in the fork of a tree. Nobody has tried to say who made it.",
+      "who": "The person who took the photo and the garden's nature records",
+      "first": "Open the page and study the photo. How are the sticks laid, where does the moss sit, what hangs below? Tell me, and we compare with nests of birds and squirrels, and ask whether people could have made it.",
+      "done": "A second person, comparing with free nest pictures on their own, names the same builder, people included, and points to the signs.",
+      "judge": "second",
+      "source": [
+        "https://www.inaturalist.org/observations/131210516"
+      ],
+      "since": "2022-08-17",
+      "to": "folder",
+      "field": "nature",
+      "licence": "CC BY, on the observation and photo",
+      "looked": "2026-12-24",
+      "hard": "easy",
+      "minutes": 20,
+      "likes": [
+        "science",
+        "talk"
+      ],
+      "said": {
+        "ru": {
+          "title": "Кто построил это подобие гнезда в ботаническом саду Бостона?",
+          "what": "В августе 2022 года кто-то сфотографировал в Арнолд-арборетуме в Бостоне то, что назвал гнездом, и выложил на бесплатном сайте о природе: ветки, мох и трава в развилке дерева. Кто это сделал, никто даже не пробовал сказать.",
+          "first": "Открой страницу и рассмотри фото. Как уложены ветки, где лежит мох, что свисает вниз? Расскажи, и сравним с гнёздами птиц и белок, а заодно подумаем, не сделали ли это люди.",
+          "done": "Другой человек сам сравнивает с бесплатными фото гнёзд, называет того же строителя (это могут быть и люди) и показывает приметы."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "fredericton-egg-mass",
+      "kind": "world",
+      "title": "Is this an egg mass, seen in Fredericton in Canada? If so, whose?",
+      "what": "In August 2023 somebody photographed something jelly-like on a net in the water in Fredericton, Canada, and asked whether it was an egg mass of some kind. Nobody has offered a name yet.",
+      "who": "The person who asked and local nature records",
+      "first": "Open the page and look closely at the photo. Do you see round eggs inside clear jelly, or parts of a plant with slime on them? Say what you see, and we compare with free pictures of snail, frog and insect eggs.",
+      "done": "A second person, comparing on their own, reaches the same answer (which animal, or not eggs) and says which signs show it.",
+      "judge": "second",
+      "source": [
+        "https://www.inaturalist.org/observations/178214811"
+      ],
+      "since": "2023-08-13",
+      "to": "folder",
+      "field": "nature",
+      "licence": "CC BY, on the photo",
+      "looked": "2026-12-24",
+      "hard": "easy",
+      "minutes": 20,
+      "likes": [
+        "science",
+        "talk"
+      ],
+      "said": {
+        "ru": {
+          "title": "Кладка яиц из Фредериктона в Канаде или нет? И если да, то чья?",
+          "what": "В августе 2023 года кто-то сфотографировал во Фредериктоне в Канаде что-то похожее на студень на сачке в воде и спросил, не кладка ли это яиц. Никто пока не предложил названия.",
+          "first": "Открой страницу и внимательно посмотри на фото. Видишь круглые яйца в прозрачной слизи или части растения в слизи? Опиши, и сравним с бесплатными фото кладок улиток, лягушек и насекомых.",
+          "done": "Другой человек сравнивает сам, приходит к тому же ответу (чья кладка или вовсе не яйца) и называет приметы."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "apollo14-king-crater-spot",
+      "kind": "world",
+      "title": "Which part of King Crater on the Moon does this Apollo 14 photo show?",
+      "what": "Astronauts of Apollo 14 photographed a part of King Crater, on the far side of the Moon, through a long lens. NASA's caption says it looks down on the inner wall, but the free picture library still calls the spot unidentified.",
+      "who": "Readers of the free picture library and lovers of Moon maps",
+      "first": "Open the photo, and in another window a free online Moon map at King Crater. Look along the inner wall. Pick one clear mark in the photo, such as the flat frozen lava-like pool with its curved edge, and hunt for it on the map.",
+      "done": "Three or more marks match on the map, and a second person finds the same spot and gives its position.",
+      "judge": "second",
+      "source": [
+        "https://commons.wikimedia.org/wiki/File:AS14-72-9975_-_Apollo_14_-_Apollo_14_Mission_image_-_View_of_an_unidentified_portion_of_the_King_Crater._-_NARA_-_16699902.jpg",
+        "https://artsandculture.google.com/asset/vertical-view-of-inner-wall-of-king-crater-on-lunar-farside/rgGEFChdknloLg"
+      ],
+      "since": "2019-07-02",
+      "to": "folder",
+      "field": "sky",
+      "licence": "public domain",
+      "looked": "2026-12-24",
+      "hard": "middle",
+      "minutes": 45,
+      "likes": [
+        "science",
+        "read"
+      ],
+      "said": {
+        "ru": {
+          "title": "Какую часть кратера Кинг на Луне показывает этот снимок Аполлона-14?",
+          "what": "Астронавты Аполлона-14 сняли длиннофокусным объективом часть кратера Кинг на обратной стороне Луны. По подписи NASA, это вид почти сверху на внутреннюю стену, но в свободной библиотеке место до сих пор значится неопознанным.",
+          "first": "Открой снимок, а в другом окне бесплатную онлайн-карту Луны на кратере Кинг. Иди вдоль внутренней стены. Выбери на фото ясную примету, например ровное застывшее озерцо, похожее на лаву, с изогнутым краем, и найди его на карте.",
+          "done": "Совпадают три или больше примет на карте, и другой человек находит то же место и называет его координаты."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "gun-wa-ad-1889",
+      "kind": "world",
+      "title": "A secret advertisement in a Denver newspaper, 1889",
+      "what": "On 23 July 1889 the Denver Times printed an advertisement in secret writing for the Gun Wa company, which sold doubtful remedies. Nobody has read it. Some readers think a key word of five letters was used, but no key tried so far gives sense.",
+      "who": "People who study old secret writing and the history of advertising",
+      "first": "Open the page and copy the four lines of capital letters. Count which letter comes most often among every fifth letter, starting from the first one. Say what you find.",
+      "done": "A key turns all four lines into sensible English, and anyone can run the same key and get the same text.",
+      "judge": "count",
+      "source": [
+        "https://scienceblogs.de/klausis-krypto-kolumne/still-unsolved-the-gun-wa-cryptogram/"
+      ],
+      "since": "1889-07-23",
+      "to": "folder",
+      "field": "language",
+      "licence": "1889 newspaper text, public domain by age; page is all rights reserved",
+      "looked": "2026-12-24",
+      "hard": "hard",
+      "minutes": 60,
+      "likes": [
+        "code",
+        "science"
+      ],
+      "said": {
+        "ru": {
+          "title": "Шифрованная реклама в денверской газете, 1889",
+          "what": "23 июля 1889 года газета Denver Times напечатала зашифрованную рекламу фирмы Gun Wa, которая продавала сомнительные средства. Её никто не прочитал. Некоторые читатели думают, что был ключ из пяти букв, но ни один ключ пока не дал смысла.",
+          "first": "Открой страницу и перепиши четыре строки заглавных букв. Посчитай, какая буква чаще всего стоит на каждом пятом месте, начиная с первого. Расскажи, что вышло.",
+          "done": "Ключ превращает все четыре строки в осмысленный английский текст, и любой может применить тот же ключ и получить то же самое."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "furlong-card-1873",
+      "kind": "world",
+      "title": "An early football official's postcard to his sister, 1873",
+      "what": "In 1873 George Furlong of Luton, known as an early football official, sent his sister Lizzie a postcard in flowing signs. People have guessed a secret alphabet used by masons or an old kind of shorthand. Nobody has shown a reading that works.",
+      "who": "His family and everyone who reads old shorthand",
+      "first": "Open the page and look at the card. Find three signs that appear more than once and draw them on paper. Then compare them with a chart of an English shorthand of that time.",
+      "done": "The signs give a text in English that makes sense from start to end, and a second person reads it the same way with the same chart.",
+      "judge": "second",
+      "source": [
+        "https://scienceblogs.de/klausis-krypto-kolumne/unsolved-an-encrypted-postcard-from-an-early-soccer-official/"
+      ],
+      "since": "1873",
+      "to": "folder",
+      "field": "language",
+      "licence": "card of 1873, public domain by age; pictures on a page with all rights reserved",
+      "looked": "2026-12-24",
+      "hard": "hard",
+      "minutes": 180,
+      "likes": [
+        "read",
+        "science"
+      ],
+      "said": {
+        "ru": {
+          "title": "Открытка сестре, исписанная значками, 1873",
+          "what": "В 1873 году Джордж Фёрлонг из Лутона, известный как один из первых футбольных функционеров, послал сестре Лиззи открытку, исписанную плавными значками. Думали о тайной азбуке масонов или старой стенографии. Убедительного прочтения никто не показал.",
+          "first": "Открой страницу и рассмотри открытку. Найди три значка, которые повторяются, и нарисуй их на бумаге. Потом сравни с таблицей английской стенографии того времени.",
+          "done": "Значки складываются в осмысленный английский текст от начала до конца, и второй человек читает его так же по той же таблице."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "bristol-jade-seal",
+      "kind": "world",
+      "title": "What does the jade seal in the Bristol museum say?",
+      "what": "A museum in Bristol has a jade seal, perhaps from China of the years 1271 to 1368. In 2023 clever readers could not agree what its script says. One idea is that it is Mongol writing meaning true treasure. Even which side is up is argued about.",
+      "who": "The museum and people who study the scripts of Asia",
+      "first": "Open the page and look at the seal. Copy its lines onto thin paper by hand. Turn the paper upside down, then look through its back. Compare each view with a chart of the old Mongol alphabet and say which fits best.",
+      "done": "A reading that explains every stroke, with one clear direction, and a second person gets the same letters from the picture alone.",
+      "judge": "second",
+      "source": [
+        "https://languagelog.ldc.upenn.edu/nll/?p=59005"
+      ],
+      "since": "2023-06-06",
+      "to": "folder",
+      "field": "language",
+      "licence": "facts; picture on a university blog, rights not stated",
+      "looked": "2026-12-24",
+      "hard": "middle",
+      "minutes": 90,
+      "likes": [
+        "read",
+        "science"
+      ],
+      "said": {
+        "ru": {
+          "title": "Что написано на нефритовой печати в Бристоле?",
+          "what": "В музее Бристоля есть нефритовая печать, возможно из Китая 1271-1368 годов. В 2023 году знающие читатели не сошлись, что на ней написано. Одна догадка: это монгольское письмо со смыслом «истинное сокровище». Спорят даже, где у печати верх.",
+          "first": "Открой страницу и рассмотри печать. Перерисуй её линии от руки на тонкую бумагу. Переверни лист вверх ногами, потом посмотри на просвет с обратной стороны. Сравни каждый вид с таблицей старого монгольского алфавита.",
+          "done": "Чтение объясняет каждую черту при одном ясном положении, и второй человек получает по картинке те же буквы."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "carving-signs-1907",
+      "kind": "world",
+      "title": "Strange signs on the back of a wood carving of 1907",
+      "what": "A wood carving dated 1907 has marks on its back that look like writing. In March 2024 readers of a language blog suggested a code, a shorthand, a joke imitation of Chinese or Japanese writing, or simply tests of a burning tool. None of these ideas was proved.",
+      "who": "The people who own the carving and friends of writing puzzles",
+      "first": "Open the page and look at the back of the carving. Count how many signs there are and how many of them are different. That number tells whether it can be an alphabet.",
+      "done": "Either a reading of the signs that gives words, or a careful count showing that they cannot be a language; a second person counts the same.",
+      "judge": "second",
+      "source": [
+        "https://languagelog.ldc.upenn.edu/nll/?p=62813"
+      ],
+      "since": "2024-03-05",
+      "to": "folder",
+      "field": "language",
+      "licence": "facts; photos on a university blog, rights not stated",
+      "looked": "2026-12-24",
+      "hard": "middle",
+      "minutes": 45,
+      "likes": [
+        "read",
+        "build"
+      ],
+      "said": {
+        "ru": {
+          "title": "Странные значки на обороте резной доски 1907 года",
+          "what": "На обороте деревянной резной доски с датой 1907 есть знаки, похожие на письмо. В марте 2024 года читатели блога о языках предлагали шифр, стенографию, шутливое подражание китайскому или японскому письму или просто пробы выжигателя. Ни одна догадка не доказана.",
+          "first": "Открой страницу и посмотри на оборот доски. Посчитай, сколько там знаков и сколько из них разных. По этому числу видно, может ли это быть алфавит.",
+          "done": "Либо чтение, дающее слова, либо аккуратный подсчёт, что это не может быть языком; второй человек считает так же."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "seattle-lamppost-script",
+      "kind": "world",
+      "title": "A sticker in an unknown script on a Seattle lamp post",
+      "what": "A sticker found on a lamp post in Seattle carries lines of strange letters. In July 2025 readers suggested Cherokee, a script from India and several invented alphabets, but nobody could read a message. Some think the upper letters are built from the strokes of a calculator screen.",
+      "who": "The person who found it and friends of invented alphabets",
+      "first": "Open the page and look at the sticker. Draw every different sign of the upper half once on squared paper. Then check whether each one fits into the seven strokes of a calculator digit.",
+      "done": "A table from signs to letters that turns the whole sticker into a message, and another person applies the table and gets the same words.",
+      "judge": "second",
+      "source": [
+        "https://languagelog.ldc.upenn.edu/nll/?p=69760"
+      ],
+      "since": "2025-07-04",
+      "to": "folder",
+      "field": "language",
+      "licence": "facts; photo on a university blog, rights not stated",
+      "looked": "2026-12-24",
+      "hard": "easy",
+      "minutes": 30,
+      "likes": [
+        "read",
+        "code"
+      ],
+      "said": {
+        "ru": {
+          "title": "Наклейка неизвестным письмом на фонарном столбе в Сиэтле",
+          "what": "На фонарном столбе в Сиэтле нашли наклейку со строками странных букв. В июле 2025 года читатели предлагали письмо чероки, письмо из Индии и несколько выдуманных азбук, но послание никто не прочитал. Некоторые думают, что верхние буквы собраны из чёрточек калькулятора.",
+          "first": "Открой страницу и рассмотри наклейку. Нарисуй на клетчатой бумаге каждый разный знак верхней половины по одному разу. Проверь, помещается ли каждый в семь чёрточек цифры калькулятора.",
+          "done": "Таблица знаков и букв превращает всю наклейку в послание, и другой человек по этой таблице получает те же слова."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "telegraph-number-ads-1873",
+      "kind": "world",
+      "title": "Two number messages in a London newspaper, 1873",
+      "what": "In February 1873 the Daily Telegraph printed two private messages made mostly of groups of numbers, headed TOUJOURS BLEU and ANTETYPE. They seem to point to words in some book, perhaps a dictionary. Which book is not known, so they are not read.",
+      "who": "Historians of everyday life and of secret newspaper notes",
+      "first": "Open the page. Each group in the messages has two numbers. For each message write down the biggest first number and the biggest second number. One of the two may be a page, which tells how thick the book must be.",
+      "done": "One book, the same for every group, gives sentences that make sense, and a second person looks the words up in its free scan and gets the same.",
+      "judge": "second",
+      "source": [
+        "https://scienceblogs.de/klausis-krypto-kolumne/2019/09/30/two-unsolved-newspaper-ads-from-1873/"
+      ],
+      "since": "1873-02-07",
+      "to": "folder",
+      "field": "history",
+      "licence": "1873 newspaper text, public domain by age; page is all rights reserved",
+      "looked": "2026-12-24",
+      "hard": "hard",
+      "minutes": 240,
+      "likes": [
+        "code",
+        "read"
+      ],
+      "said": {
+        "ru": {
+          "title": "Два числовых послания в лондонской газете, 1873",
+          "what": "В феврале 1873 года газета Daily Telegraph напечатала два личных послания из групп чисел с заголовками TOUJOURS BLEU и ANTETYPE. Числа, видимо, указывают на слова в какой-то книге, может быть в словаре. Книга неизвестна, и тексты не прочитаны.",
+          "first": "Открой страницу. Каждая группа в посланиях состоит из двух чисел. Для каждого послания выпиши самое большое первое число и самое большое второе. Одно из них может быть номером страницы: по нему видно, насколько толстой должна быть книга.",
+          "done": "Одна и та же книга для всех групп даёт осмысленные фразы, и второй человек находит по её бесплатному скану те же слова."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "catch-song-title-page",
+      "kind": "world",
+      "title": "Name the little song drawn on an old title page",
+      "what": "In a British Library copy of a song book of 1653 the printed title page is missing and was replaced by one copied by hand. It has a small drawing with notes of a song. In 2019 the music catalogue RISM wrote that it had not identified this song and asked for clues.",
+      "who": "Librarians of the music catalogue RISM",
+      "first": "Open the page and compare the hand drawn notes with the printed title page shown there. Write down how each note goes: up, down or the same as the one before. That string is enough to begin a search for the tune.",
+      "done": "The same tune is found in a dated printed or written song book, note for note, and a second reader agrees.",
+      "judge": "document",
+      "source": [
+        "https://rism.info/new_at_rism/2019/11/14/caught-the-catch.html"
+      ],
+      "since": "2019-11-14",
+      "to": "asker",
+      "field": "arts",
+      "licence": "facts from the RISM page; the book of 1653 is public domain",
+      "looked": "2026-12-24",
+      "hard": "middle",
+      "minutes": 90,
+      "likes": [
+        "read",
+        "code"
+      ],
+      "said": {
+        "ru": {
+          "title": "Назовите песенку, нарисованную на старом титульном листе",
+          "what": "В экземпляре песенника 1653 года из Британской библиотеки нет печатного титульного листа: его заменили срисованным от руки. На нём маленький рисунок с нотами песни. В 2019 году нотный каталог RISM писал, что не смог опознать эту песню, и просил подсказок.",
+          "first": "Открой страницу и сравни нарисованные ноты с печатным титульным листом, который там показан. Запиши, как идёт каждая нота: вверх, вниз или на той же высоте. Этой строчки хватит, чтобы начать поиск мелодии.",
+          "done": "Тот же напев найден нота в ноту в датированном печатном или рукописном песеннике, и второй читатель согласен."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "ghent-sonata-manuscript",
+      "kind": "world",
+      "title": "Who wrote this old sonata kept in Ghent?",
+      "what": "A library in Ghent has a handwritten sonata from the 1600s or 1700s for two kinds of flute and a bass part. It has four parts, slow and fast in turn, in G major. No composer is named, and a modern writer on this music found nothing that hints at one.",
+      "who": "The library and players of old music",
+      "first": "Open the page and enlarge the first line. Read the first ten notes, with help if you cannot read music, and enter them into a free search of tune beginnings in the RISM catalogue.",
+      "done": "The same opening is found in a printed or written work with a named composer; a second person compares a whole line.",
+      "judge": "document",
+      "source": [
+        "https://commons.wikimedia.org/wiki/File:Archive-ugent-be-0B4371EA-DD2B-11E1-8693-E85B8375B242_DS-5.jpg",
+        "https://www.ilrossignolo.com/wp/wp-content/uploads/2020/04/Le-triosonate-originali-per-flauto-diritto-flauto-traverso-e-basso-2.pdf"
+      ],
+      "since": "2020-08-27",
+      "to": "folder",
+      "field": "arts",
+      "licence": "CC BY-SA 4.0 picture; the Ghent library marks the manuscript public domain",
+      "looked": "2026-12-24",
+      "hard": "middle",
+      "minutes": 60,
+      "likes": [
+        "read",
+        "code"
+      ],
+      "said": {
+        "ru": {
+          "title": "Кто написал эту старую сонату из Гента?",
+          "what": "В библиотеке Гента хранится рукописная соната XVII или XVIII века для двух разных флейт и баса. В ней четыре части, медленные и быстрые по очереди, в соль мажоре. Композитор не назван, и современный автор, писавший об этой музыке, не нашёл никаких намёков на него.",
+          "first": "Открой страницу и увеличь первую строку. Прочитай первые десять нот (если не читаешь ноты, пусть поможет ИИ) и введи их в бесплатный поиск по началам мелодий в каталоге RISM.",
+          "done": "То же начало найдено в печатном или рукописном сочинении с названным композитором; второй человек сверяет целую строку."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "finnish-light-on-a-rock",
+      "kind": "world",
+      "title": "Where in Finland was this light being built?",
+      "what": "The National Archives of Finland have an old photo of a sea light under construction on a rock. It came from the service for pilots and lighthouses, and its place is given as unknown.",
+      "who": "Lovers of lighthouses and local history in Finland",
+      "first": "Open the photo and enlarge it. Describe the shape of the light, the rock and anything on the horizon. Then compare with other pictures of Finnish sea lights and with a free map of the coast.",
+      "done": "A named rock where the shape of the light and the shore behind it match a second dated picture or record.",
+      "judge": "second",
+      "source": [
+        "https://commons.wikimedia.org/wiki/File:Tuntematon_paikkakunta%3B_loisto_rakenteilla_kalliolla_%2826696709461%29.jpg"
+      ],
+      "since": "2016",
+      "to": "folder",
+      "field": "arts",
+      "licence": "CC BY 2.0, National Archives of Finland",
+      "looked": "2026-12-24",
+      "hard": "hard",
+      "minutes": 120,
+      "likes": [
+        "read",
+        "talk"
+      ],
+      "said": {
+        "ru": {
+          "title": "Где в Финляндии строили этот морской огонь?",
+          "what": "В Национальном архиве Финляндии есть старый снимок: на скале строят морской навигационный огонь. Снимок пришёл из лоцманской и маячной службы, место указано как неизвестное.",
+          "first": "Открой снимок и увеличь его. Опиши форму маяка, скалу и всё, что видно на горизонте. Потом сравни с другими снимками финских морских огней и с бесплатной картой берега.",
+          "done": "Названа скала, где форма огня и берег за ним совпадают со вторым датированным снимком или записью."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "natchez-cabin-1938",
+      "kind": "world",
+      "title": "Where near Natchez stood this unnamed cabin?",
+      "what": "In 1938 Frances Benjamin Johnston photographed a small building near Natchez, Mississippi. The Library of Congress calls it an unidentified cabin. Readers of a heritage blog guessed it belonged to the Cold Spring plantation, or was a shed for cotton work, but nobody showed proof.",
+      "who": "The Library of Congress and local historians in Mississippi",
+      "first": "Open the photo and describe the building: roof, chimney, doors, windows and trees. Then look at old pictures of Cold Spring by the same photographer and list what matches and what does not.",
+      "done": "A second dated photo or a survey record with a place name shows the same cabin, and a second person compares the details.",
+      "judge": "second",
+      "source": [
+        "https://www.flickr.com/photos/library_of_congress/14283028235/",
+        "https://misspreservation.com/2016/06/28/mississippi-mystery-houses/"
+      ],
+      "since": "2014-05-27",
+      "to": "folder",
+      "field": "arts",
+      "licence": "no known restrictions on publication",
+      "looked": "2026-12-24",
+      "hard": "middle",
+      "minutes": 90,
+      "likes": [
+        "read",
+        "talk"
+      ],
+      "said": {
+        "ru": {
+          "title": "Где под Натчезом стояла эта безымянная хижина?",
+          "what": "В 1938 году Фрэнсис Бенджамин Джонстон сфотографировала небольшую постройку недалеко от города Натчез в штате Миссисипи. Библиотека Конгресса называет её неопознанной хижиной. Читатели блога о старине гадали, что она с плантации Cold Spring или что это сарай для обработки хлопка, но доказательств никто не привёл.",
+          "first": "Открой снимок и опиши постройку: крышу, трубу, двери, окна и деревья. Потом посмотри старые снимки Cold Spring того же фотографа и запиши, что совпадает, а что нет.",
+          "done": "Второй датированный снимок или запись обследования с названием места показывает ту же постройку, и второй человек сверяет детали."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "island-lighthouse-padang",
+      "kind": "world",
+      "title": "Which island with a lighthouse is this, on the way to the East Indies?",
+      "what": "A photo published around 1905 shows an island with a lighthouse. Its title says it lies somewhere between Egypt and the Dutch East Indies, now Indonesia. The catalogue adds that it may be Pulau Pandan, off the town of Padang in Sumatra, but that is not certain. It could be confirmed or ruled out with another picture of the tower or an old list of lighthouses that describes it.",
+      "who": "The Leiden collection and everybody who studies old sea routes",
+      "first": "Open the photo and say what you see: how the tower is built, how high the island rises, what stands next to the tower. Then we look for old pictures and descriptions of lighthouses on that sea route and compare.",
+      "done": "Another picture or an old list of lights shows the same tower on a named island, or clearly rules out Pulau Pandan, and a second person agrees.",
+      "judge": "second",
+      "source": [
+        "https://commons.wikimedia.org/wiki/File:KITLV_A1278_-_Eiland_met_vuurtoren_tussen_Egypte_en_Nederlands-Indi%C3%AB,_KITLV_159034.tiff"
+      ],
+      "since": "1905",
+      "to": "folder",
+      "field": "places",
+      "licence": "CC BY 4.0",
+      "looked": "2026-12-24",
+      "hard": "hard",
+      "minutes": 90,
+      "likes": [
+        "read",
+        "talk"
+      ],
+      "said": {
+        "ru": {
+          "title": "Что за остров с маяком по пути в Ост-Индию?",
+          "what": "На фото, изданном около 1905 года, остров с маяком. В названии сказано, что он где-то между Египтом и Голландской Ост-Индией, нынешней Индонезией. В каталоге добавлено, что это, возможно, Пулау-Пандан у города Паданг на Суматре, но это не точно. Подтвердить или опровергнуть поможет другой снимок башни или старый список маяков с её описанием.",
+          "first": "Открой фото и расскажи, что видишь: как устроена башня, насколько высок остров, что стоит рядом. Потом поищем старые снимки и описания маяков на этом морском пути и сравним.",
+          "done": "Другой снимок или старый список маяков показывает ту же башню на названном острове или ясно исключает Пулау-Пандан, и второй человек согласен."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "mittelholzer-coast-lighthouse",
+      "kind": "world",
+      "title": "Name the lighthouse a pilot photographed on the West African coast",
+      "what": "In the winter of 1930 to 1931 the Swiss pilot Walter Mittelholzer flew to Lake Chad and took many photos. One shows a lighthouse on the coast of West Africa. The library does not say which lighthouse it is or in which town. The coast is long, but a lighthouse is a rare building, and its shape can be compared with others.",
+      "who": "The ETH Library in Zurich and readers of its old flight photos",
+      "first": "Open the picture and describe the tower: square or round, how many floors, what the roof and the land around it look like. Then we search for old lighthouses along the route of the flight.",
+      "done": "Another picture or a list of lights shows the same tower at a named place, and a second person sees that the details match.",
+      "judge": "second",
+      "source": [
+        "https://commons.wikimedia.org/wiki/File:ETH-BIB-Leuchtturm_an_der_Westafrikanischen_K%C3%BCste-Tschadseeflug_1930-31-LBS_MH02-08-0982.tif"
+      ],
+      "since": "1930",
+      "to": "folder",
+      "field": "places",
+      "licence": "public domain",
+      "looked": "2026-12-24",
+      "hard": "hard",
+      "minutes": 90,
+      "likes": [
+        "read",
+        "talk"
+      ],
+      "said": {
+        "ru": {
+          "title": "Какой маяк на берегу Западной Африки снял лётчик?",
+          "what": "Зимой 1930-1931 годов швейцарский лётчик Вальтер Миттельхольцер летал к озеру Чад и много снимал. На одном снимке маяк на берегу Западной Африки. Библиотека не говорит, что это за маяк и в каком он городе. Берег длинный, но маяк постройка редкая, и его форму можно сравнить с другими.",
+          "first": "Открой снимок и опиши башню: квадратная или круглая, сколько ярусов, какая крыша и местность вокруг. Потом поищем старые маяки по маршруту полёта.",
+          "done": "Другой снимок или список маяков показывает ту же башню в названном месте, и второй человек видит совпадение деталей."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "falkenstein-station-water-tower",
+      "kind": "world",
+      "title": "Which German station has this water tower?",
+      "what": "A photo from about 1914 to 1918 was made by the studio Cl. Paul of Falkenstein in the Vogtland. It shows buildings at a railway station. The title speaks of silos, the description of a water tower, and nobody has written down which station it is. The home town of the studio is a first guess, not a proof.",
+      "who": "Readers of railway history and of the Vogtland region",
+      "first": "Open the photo and say what is there: tall towers, tracks, roofs, hills behind. Is it a silo or a water tower to your eye? Then we compare it with old postcards of stations near Falkenstein.",
+      "done": "An old postcard or map shows the same buildings at a named station, and a second person agrees.",
+      "judge": "second",
+      "source": [
+        "https://commons.wikimedia.org/wiki/File:Silos_an_einem_Bahnhof._Photohandlung_Cl._Paul,_Falkenstein_i._Vogtland.jpg"
+      ],
+      "since": "1914",
+      "to": "folder",
+      "field": "places",
+      "licence": "public domain",
+      "looked": "2026-12-24",
+      "hard": "middle",
+      "minutes": 60,
+      "likes": [
+        "read",
+        "talk"
+      ],
+      "said": {
+        "ru": {
+          "title": "На какой немецкой станции эта водонапорная башня?",
+          "what": "Фото примерно 1914-1918 годов сделала мастерская Cl. Paul из Фалькенштейна в Фогтланде. На нём постройки у железной дороги. В названии говорится о силосах, в описании о водонапорной башне, а станция нигде не названа. Родной город мастерской лишь первая догадка, не доказательство.",
+          "first": "Открой фото и расскажи, что там: высокие башни, пути, крыши, холмы вдали. На твой взгляд это силос или водонапорная башня? Потом сравним со старыми открытками станций возле Фалькенштейна.",
+          "done": "Старая открытка или карта показывает те же постройки на названной станции, и второй человек согласен."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "york-seats-rest-gaps",
+      "kind": "world",
+      "title": "Which part of York has the most seats without arms?",
+      "what": "The City of York shares an open file of seats. For each seat it notes whether it has arms (some are still marked to be checked), its condition and its ward, which is a district of the town. The page gives the file but no summary. A simple count can show which ward has the most seats without arms. Arms help older people to stand up again.",
+      "who": "Older people in York and everybody who tires on a walk",
+      "first": "Your AI reads you three seats out of the table. You say which one you would pick for somebody who finds it hard to stand up, and why. Then it counts them all, ward by ward.",
+      "done": "A table by ward with three numbers: seats, seats without arms, seats still to be checked. Another person gets the same numbers from the same file.",
+      "judge": "count",
+      "source": [
+        "https://data.yorkopendata.org/dataset/seats",
+        "https://hub.arcgis.com/api/download/v1/items/df5c66a3376c431ea616eb6dc8648944/csv?redirect=true&layers=20"
+      ],
+      "since": "2015-11-27",
+      "to": "folder",
+      "field": "places",
+      "licence": "Open Government Licence 2.0 (United Kingdom)",
+      "looked": "2026-12-24",
+      "hard": "easy",
+      "minutes": 25,
+      "likes": [
+        "code",
+        "build"
+      ],
+      "said": {
+        "ru": {
+          "title": "В каком районе Йорка больше всего скамеек без подлокотников?",
+          "what": "Город Йорк делится открытым файлом скамеек. Для каждой указано, есть ли подлокотники (часть ещё помечена как непроверенная), в каком она состоянии и в каком районе. Сводки на странице нет. Простой подсчёт покажет, где больше всего скамеек без подлокотников. Подлокотники помогают пожилым встать.",
+          "first": "ИИ прочитает тебе из таблицы три скамейки. Скажи, какую из них ты выберешь для человека, которому трудно вставать, и почему. Потом он посчитает все по районам.",
+          "done": "Таблица по районам с тремя числами: сколько скамеек, сколько без подлокотников, сколько ещё не проверено. Другой человек получит те же числа по тому же файлу."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "adelaide-shelters-no-stop",
+      "kind": "world",
+      "title": "Which bus stop belongs to these shelters in Adelaide?",
+      "what": "The city of Adelaide lists 156 bus shelters in an open table. In 16 rows the stop number is empty, and in 3 more it says none. Each row still has a map position. The stop numbers can probably be found by matching these positions with a map of bus stops, and some shelters may turn out to stand at no stop at all.",
+      "who": "Riders in Adelaide and the people who keep the city's table",
+      "first": "Your AI takes one row with an empty stop number, reads you the street and shows you the point on a map. You say what you see there.",
+      "done": "For each of the rows a stop number from a public map, or a clear note that no stop is near, which a second person can repeat.",
+      "judge": "count",
+      "source": [
+        "https://data.sa.gov.au/data/dataset/bus-shelters/resource/934a31ed-db8c-43bf-a5cb-ba78a9231a86",
+        "https://s3.ap-southeast-2.amazonaws.com/dmzweb.adelaidecitycouncil.com/OpenData/Bus_Shelters/ACCBusShelters.csv"
+      ],
+      "since": "2015",
+      "to": "folder",
+      "field": "places",
+      "licence": "CC BY 4.0",
+      "looked": "2026-12-24",
+      "hard": "easy",
+      "minutes": 40,
+      "likes": [
+        "code",
+        "build"
+      ],
+      "said": {
+        "ru": {
+          "title": "Какой остановке принадлежат эти павильоны в Аделаиде?",
+          "what": "Город Аделаида перечисляет 156 остановочных павильонов в открытой таблице. В 16 строках номер остановки пуст, ещё в 3 написано none, то есть «нет». Но у каждой строки есть положение на карте. Номера, вероятно, можно найти, сопоставив точки с картой остановок, а часть павильонов может стоять не у остановки.",
+          "first": "ИИ возьмёт строку без номера, прочитает тебе улицу и покажет точку на карте. А ты скажешь, что там видно.",
+          "done": "Для каждой строки номер остановки с открытой карты или пометка, что остановки рядом нет. Второй человек может повторить."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "gcompris-ukrainian-intros",
+      "kind": "world",
+      "title": "Twenty Ukrainian voices are missing from a learning game",
+      "what": "GCompris is a free set of learning games for children. Each game can speak a short introduction aloud. Its own status page, made on 22 December 2026, shows 20 Ukrainian introductions that are not recorded, and one country name, Georgia. The sentences to say are shown on the page. Without the recordings a child who cannot read yet gets no spoken help there.",
+      "who": "Ukrainian-speaking children who play before they can read",
+      "first": "Open the status page, pick one missing game and read the sentence shown for its voice. Say it aloud in Ukrainian as you would to a small child and record it on your phone.",
+      "done": "The recordings are clear, and a second Ukrainian speaker hears each one and says it matches the written sentence and sounds right for a child. Your person can then send them to the project as its page says; the voice is public from then on, under a free licence.",
+      "judge": "second",
+      "source": [
+        "https://gcompris.net/voicestats/voice_status_uk.html",
+        "https://invent.kde.org/education/gcompris-data/-/blob/master/voices/README.md"
+      ],
+      "since": "2026-12-22",
+      "to": "asker",
+      "field": "society",
+      "licence": "free software, GNU AGPL; page under CC BY-SA 4.0",
+      "looked": "2026-12-24",
+      "hard": "easy",
+      "minutes": 60,
+      "likes": [
+        "talk",
+        "read"
+      ],
+      "said": {
+        "ru": {
+          "title": "В учебной игре не хватает двадцати украинских озвучек",
+          "what": "GCompris это бесплатный набор обучающих игр для детей. Каждая игра может вслух произнести короткое вступление. По странице состояния проекта от 22 декабря 2026 года не записаны 20 украинских вступлений и одно название страны, Georgia. Фразы для записи есть на странице. Без них ребёнок, ещё не умеющий читать, остаётся без подсказки.",
+          "first": "Открой страницу состояния, выбери игру без озвучки и прочитай фразу, указанную для голоса. Скажи её по-украински так, как сказал бы малышу, и запиши на телефон.",
+          "done": "Записи звучат чётко, и второй человек, говорящий по-украински, слушает каждую и подтверждает, что она совпадает с фразой и подходит ребёнку. Потом ты можешь сам отправить их проекту, как сказано на его странице; с этого дня голос открыт всем по свободной лицензии."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "gcompris-polish-countries",
+      "kind": "world",
+      "title": "A children's game cannot say country names in Polish",
+      "what": "The free learning games of GCompris have spoken words for many languages. Its own status page shows 186 geography recordings missing in Polish, among them Poland, France and Japan, and about two hundred game introductions. The project takes recordings from anybody and has a page that says how.",
+      "who": "Polish children who learn the map with the free game",
+      "first": "Open the page, find the geography part and record yourself on your phone saying the first ten missing names in Polish, one by one, in a quiet room.",
+      "done": "Each recording is clear, and a second Polish speaker hears it and agrees with the name. Ten good ones already count. Your person can then send them to the project as its page says; the voice is public from then on, under a free licence.",
+      "judge": "second",
+      "source": [
+        "https://gcompris.net/voicestats/voice_status_pl.html",
+        "https://invent.kde.org/education/gcompris/-/wikis/Developers-corner/How-to-translate/Voice-translation"
+      ],
+      "since": "2026-12-22",
+      "to": "asker",
+      "field": "society",
+      "licence": "free software, GNU AGPL; page under CC BY-SA 4.0",
+      "looked": "2026-12-24",
+      "hard": "easy",
+      "minutes": 30,
+      "likes": [
+        "talk"
+      ],
+      "said": {
+        "ru": {
+          "title": "Детская игра не умеет называть страны по-польски",
+          "what": "В бесплатных обучающих играх GCompris есть озвученные слова на многих языках. По странице состояния проекта для польского не хватает 186 записей по географии, среди них Польша, Франция и Япония, и около двухсот вступлений к играм. Проект берёт записи от всех, и у него есть страница, где сказано, как это сделать.",
+          "first": "Открой страницу, найди раздел географии и запиши на телефон, как ты по-польски произносишь первые десять названий без записи, по одному, в тихой комнате.",
+          "done": "Каждая запись чёткая, и второй человек, говорящий по-польски, слушает и согласен с названием. Десять хороших уже считаются. Потом ты можешь сам отправить их проекту, как сказано на его странице; с этого дня голос открыт всем по свободной лицензии."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "cboard-polish-words",
+      "kind": "world",
+      "title": "Fix the Polish words of a free talking board",
+      "what": "Cboard is a free app that lets people who cannot speak talk by tapping pictures. Since 2017 its makers ask for people to check the machine translations, and Polish is on the list of languages that need one. The Polish file holds wrong words, for example a button label that reads like the word for a factory.",
+      "who": "Polish children and adults who speak with picture boards",
+      "first": "Open the Polish file, read ten lines with your AI and say which words a child would not understand or which are still English.",
+      "done": "A list of wrong lines with better wording, which a second Polish speaker reads and accepts. Your person can then put them in on the translation site that the makers name (it wants a free account).",
+      "judge": "second",
+      "source": [
+        "https://github.com/cboard-org/cboard/issues/89",
+        "https://raw.githubusercontent.com/cboard-org/cboard/master/src/translations/pl-PL.json"
+      ],
+      "since": "2017-10-11",
+      "to": "asker",
+      "field": "society",
+      "licence": "GPL v3 for the code",
+      "looked": "2026-12-24",
+      "hard": "easy",
+      "minutes": 30,
+      "likes": [
+        "read",
+        "talk"
+      ],
+      "said": {
+        "ru": {
+          "title": "Поправить польские слова в бесплатной «говорящей доске»",
+          "what": "Cboard — бесплатная программа, где люди, которые не могут говорить, объясняются, нажимая на картинки. С 2017 года авторы просят проверить машинные переводы, и польский в списке ждущих проверки. В польском файле есть ошибки: например, подпись поля выглядит как слово «фабрика».",
+          "first": "Открой польский файл, прочитай с ИИ десять строк и скажи, какие слова ребёнок не поймёт и какие остались английскими.",
+          "done": "Список неверных строк с лучшими словами, который читает и принимает второй говорящий по-польски. Потом ты можешь сам внести их на сайте переводов, который назвали авторы (там нужен бесплатный аккаунт)."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "kiwix-screen-reader-test",
+      "kind": "world",
+      "title": "Can a blind reader use the offline encyclopedia today?",
+      "what": "Kiwix is a free program that reads Wikipedia and other sites without the internet, useful for schools with no connection. Since December 2021 a report says its desktop version works badly with screen readers, the programs that read the screen aloud to blind people. In January 2022 a tester found that the text of articles was not read. The report is still open.",
+      "who": "Blind pupils and teachers in places without internet",
+      "first": "Read the report with your AI. If you have a Windows computer, turn on its built-in Narrator, open the newest Kiwix with a small offline library file and say what you hear.",
+      "done": "A clear record of version, steps and what was read or not, which a second person repeats on their computer.",
+      "judge": "second",
+      "source": [
+        "https://github.com/kiwix/kiwix-desktop/issues/739"
+      ],
+      "since": "2021-12-05",
+      "to": "asker",
+      "field": "society",
+      "licence": "public issue page of the project",
+      "looked": "2026-12-24",
+      "hard": "middle",
+      "minutes": 45,
+      "likes": [
+        "build",
+        "talk"
+      ],
+      "said": {
+        "ru": {
+          "title": "Может ли слепой читатель пользоваться офлайн-энциклопедией?",
+          "what": "Kiwix — бесплатная программа, читающая Википедию и другие сайты без интернета, полезная школам без связи. С декабря 2021 года есть сообщение: настольная версия плохо работает с программами экранного доступа, читающими экран вслух. В январе 2022 проверяющий обнаружил, что текст статей не читается. Сообщение открыто.",
+          "first": "Прочитай сообщение вместе с ИИ. Если у тебя Windows, включи встроенный Экранный диктор, открой свежий Kiwix с небольшим файлом статей и расскажи, что слышно.",
+          "done": "Ясная запись: версия, шаги, что прочитано и что нет. Второй человек повторяет это на своём компьютере."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "liblouis-euro-sign",
+      "kind": "world",
+      "title": "Which braille tables still miss the right number for the euro sign?",
+      "what": "Liblouis is a free program that turns text into braille, the raised dots blind people read. A 2017 report names 32 of its table files that give the euro sign an old computer number. Since then some files have gained the right number and others have not, and some names can no longer be found. The report is still open and marked help wanted, and nobody has posted there what is left.",
+      "who": "Blind readers of prices in European languages",
+      "first": "Open the report, take the first file name in its list, find that file in the project and search it for the two numbers the report speaks of. Say which of them you found.",
+      "done": "A list of the 32 files that says for each: right number there, missing, or file gone, also looking at the files it borrows from. Anyone who searches the same files gets the same list.",
+      "judge": "count",
+      "source": [
+        "https://github.com/liblouis/liblouis/issues/391"
+      ],
+      "since": "2017-08-29",
+      "to": "asker",
+      "field": "society",
+      "licence": "public issue page; free braille library",
+      "looked": "2026-12-24",
+      "hard": "middle",
+      "minutes": 45,
+      "likes": [
+        "code",
+        "science"
+      ],
+      "said": {
+        "ru": {
+          "title": "В каких таблицах Брайля у знака евро всё ещё нет верного номера?",
+          "what": "Liblouis это бесплатная программа, превращающая текст в шрифт Брайля, точки для чтения пальцами. В сообщении 2017 года названы 32 файла таблиц, где знаку евро дан старый компьютерный номер. С тех пор в части файлов верный номер добавили, в других нет, а некоторых по этим именам уже не найти. Сообщение открыто, и что осталось, там не написано.",
+          "first": "Открой сообщение, возьми первое имя из списка файлов, найди этот файл в проекте и поищи в нём два номера, о которых говорит сообщение. Скажи, какие из них нашлись.",
+          "done": "Список из 32 файлов, где для каждого сказано: верный номер есть, его нет или файла нет, с учётом подключаемых файлов. Любой, кто проверит те же файлы, получит то же."
+        }
+      },
+      "state": "open"
+    }
+  ]
+}

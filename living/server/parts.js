@@ -10,7 +10,7 @@ const { text } = require('./laws.js'),
   { q } = require('./say.js'),
   { FULL } = require('./bin.js'),
   { TASKS } = require('./tasks.js'),
-  { Prizes } = require('./prizes.js'),
+  { Prizes, housed } = require('./prizes.js'),
   { News } = require('./news.js'),
   { Stats } = require('./stats.js'),
   { Owner } = require('./owner.js'),
@@ -23,8 +23,16 @@ const { text } = require('./laws.js'),
   { Fly } = require('./fly.js'),
   { Race } = require('./race.js'),
   { Pilots } = require('./pilots.js'),
-  { Tell, version } = require('./tell.js'),
+  { Tell, version, scrub } = require('./tell.js'),
   { Desk, Problems } = require('./desk.js'),
+  { FoundWay } = require('./found-way.js'),
+  { FoundPrize } = require('./found-prize.js'),
+  { Jobs, FILES } = require('./jobs.js'),
+  { Works } = require('./works.js'),
+  { Shop } = require('./workshop.js'),
+  { Hub } = require('./hub.js'),
+  { doors } = require('./standing.js'),
+  { ownText, ownNames } = require('./source.js'),
   { Beings, waiting, pulled } = require('./beings.js'), // the animals, cars and things in the sky that belong to nobody
   { Ground } = require('./fields.js'),
   { Finds } = require('./finds.js'),
@@ -33,11 +41,11 @@ const { text } = require('./laws.js'),
   { binned } = require('./look.js'),
   { asker, setAside, shone, gains } = require('./solving.js'),
   { owner } = require('./names.js'),
-  { stone } = require('./villagers.js');
+  { stone, seed } = require('./villagers.js');
 // what is there already when the parts are made
 let W, A, db, bin, entry, words, tasks, mark, keepTasks, pulse;
 // the parts
-let fame, lib, kind, picks, tell, way, finds, ground, desk, stakes, prizes, fly, race, pilots, stats;
+let fame, lib, kind, picks, tell, way, finds, ground, desk, stakes, prizes, fly, race, pilots, stats, works, shop;
 let NEWS = null, // what is new in the game, for the AI of every player
   board = null; // /admin/, the page of the one who made the game: it only shows the numbers
 // the same parts by their names, for the start of the server: each is here from the moment it is made
@@ -68,8 +76,11 @@ function people() {
     aside: setAside,
     easier: (p) => tasks.easier(p),
     home: asker,
-    other: (who) => desk.P.unwant(who),
-    steps: (who) => desk.steps(who),
+    other: (who) => {
+      desk.P.unwant(who);
+      works.unwant(who);
+    },
+    steps: (who) => [...desk.steps(who), ...works.steps(who)],
     more: (p, at) => desk.on(p, at, tasks.harder(p)),
   });
   tell = game.tell = new Tell({
@@ -87,6 +98,7 @@ function people() {
     kind,
     mark,
     ask: process.env.ASK !== '0',
+    line: (p, ref) => works.mark_(p, ref),
   });
   setInterval(() => tell.keep(), 30000).unref();
   for (const p of W.players.values())
@@ -113,7 +125,10 @@ function onward() {
     kind,
     binned: (p) => binned(p),
     theirs: (p) => entry.story.acts.theirs(p).stands,
-    back: (p) => tell.back(p, true),
+    back: (p) => [...works.news(p), ...tell.back(p, true)],
+    job: (p) => works.offer(p),
+    feast: (p) => works.happy.has(p.id),
+    inhand: (p, at, bare) => works.inhand(p, at, bare),
     ask: process.env.ASK !== '0',
     ways: (id) => A.ways(id),
     tasks: (p, w) => {
@@ -149,13 +164,14 @@ function onward() {
       ask: (p, at, hub) => desk.ask(p, at, hub),
       round: (p, at, again) => desk.round(p, at, again),
       worked: (p) => desk.worked(p),
-      busy: (p) => desk.busy(p),
+      busy: (p) => desk.busy(p) && !works.newer(p.id, desk.P.held(p.id)),
       folk: (p) => {
         const f = desk.folk(p);
         if (f && f.do === 'take') f.say = f.say.replace(/ Shall we\?$/, () => ` ${ground.gain(p, 1)} Shall we?`);
         return f;
       },
-      brought: (p) => desk.P.mine(p.id).length > 0,
+      brought: (p) => desk.P.mine(p.id).some((s) => !s.card.found),
+      hunted: (p) => desk.hunted(p),
       line: (e) => Desk.line(e, q),
     },
     info: (id) =>
@@ -237,21 +253,80 @@ function given() {
         }
     }
 }
+// the mark of a player for a file or a change that leaves the game: only they and the keepers can tell whose it is
+const claim = (p) => {
+  if (!p.claim) {
+    p.claim = crypto.randomBytes(5).toString('hex');
+    mark(p);
+  }
+  return Library.mark(p.claim);
+};
+// where the cards of problems lie: like library/
+const CARDS =
+  process.env.PROBLEMS_DIR ||
+  [path.join(__dirname, '..', '..', 'problems'), path.join(__dirname, '..', 'problems')].find((d) => fs.existsSync(d));
+// one list of what can be done, with the same number here and on GitHub (jobs.js), and what a player does with it (works.js)
+function labour() {
+  const held = (id) => {
+    const h = desk.P.held(id);
+    return Math.max(
+      0,
+      h ? h.x.taken.at : 0,
+      ...picks
+        .all(id)
+        .filter((v) => !v.done)
+        .map((v) => v.at),
+    );
+  };
+  works = game.works = new Works({
+    W: () => W,
+    jobs: new Jobs({
+      known: () => tell.known,
+      jobs: process.env.JOBS_FILE || FILES.jobs,
+      TASKS,
+      doors: doors(),
+      problems: CARDS,
+      ended: (id) => (desk && desk.P ? desk.P.ended(id) : 0),
+    }),
+    dir: DATA,
+    base: PUBLIC,
+    mark,
+    limit,
+    tell,
+    fame,
+    sign: claim,
+    isKey: (w) => A.known(w),
+    read: ownText,
+    names: ownNames,
+    last: held,
+    finds: (p) => (desk ? desk.finds(p) : []),
+    full: (id) => (picks.hands(id).length >= HANDS ? picks.full(id) : ''),
+    made: (p, by, m) => {
+      m.by = by;
+    },
+    boards: () => (shop ? shop.refs : []),
+    shop: () => {
+      const p = W.players.get('npc-workshop');
+      return p && p.plot >= 0 ? { p: p.id, x: p.mid[0], z: p.mid[1] } : undefined;
+    },
+    hub: new Hub(path.join(DATA, 'github.json')),
+  });
+}
+// the way of a problem that a player found somewhere (found-way.js)
+const finding = () =>
+  new FoundWay({
+    P: () => desk.P,
+    W: () => W,
+    dir: CARDS,
+    file: path.join(DATA, 'found.json'),
+    mark,
+    clean: (s) => scrub(s, '', (w) => A.known(w)).s,
+    hand: () => fame.hand || new Set(),
+    placed: (id) => housed(W.players.get(id)),
+  });
 // problems of people: the laws (problems.js) and the sentences (desk.js)
 function problems() {
-  const claim = (p) => {
-      if (!p.claim) {
-        p.claim = crypto.randomBytes(5).toString('hex');
-        mark(p);
-      }
-      return Library.mark(p.claim);
-    },
-    folder = new Folder(
-      process.env.PROBLEMS_DIR ||
-        [path.join(__dirname, '..', '..', 'problems'), path.join(__dirname, '..', 'problems')].find((d) =>
-          fs.existsSync(d),
-        ),
-    ); // where it lies: like library/
+  const folder = new Folder(CARDS);
   desk = game.desk = new Desk({
     W: () => W,
     fame,
@@ -268,7 +343,17 @@ function problems() {
       entry.made(p, by, m);
     },
   });
+  const foundWay = (desk.foundWay = finding());
   desk.P = new Problems({
+    judges: (s, l) => foundWay.judges(s, l),
+    mayFind: (id) => foundWay.full(id),
+    shut: (s, o) => foundWay.shut(s, o),
+    hint: (s, at) => foundWay.hint(s, at),
+    known: () =>
+      works.jobs
+        .all()
+        .filter((j) => j.kind !== 'game' && !j.ref.startsWith('problem/'))
+        .map((j) => ({ ref: j.ref, title: j.title, what: j.what, from: j.source })),
     db,
     W: () => W,
     act: (id, o) => bin.act(id, o),
@@ -279,7 +364,10 @@ function problems() {
     },
     hand: () => fame.hand || new Set(),
     tell: (id, o, e) => desk.letter(id, o, e),
-    changed: (r) => desk.stale.add(r.id),
+    changed: (r) => {
+      desk.stale.add(r.id);
+      foundWay.changed(r);
+    },
     files: (id, n) => folder.url(id, n),
     full: (id) => (picks.hands(id).length >= HANDS ? picks.full(id) : ''),
     limit,
@@ -317,6 +405,7 @@ function problems() {
         build: stone,
       });
   prizes.stones();
+  foundWay.prize = new FoundPrize({ Z: prizes, P: () => desk.P, W: () => W, placed: foundWay.placed, fame, mark });
 }
 // drones, races and what a pilot keeps
 function flying() {
@@ -328,6 +417,8 @@ function flying() {
 }
 // how many people come, play and come back, and the page that shows it
 function numbers() {
+  shop = game.shop = new Shop({ W: () => W, works: () => works, code: () => seed('workshop.js') });
+  shop.sweep(); // the boards of the workshop: what is open now
   // animals, cars and things in the sky (beings.js). What a dog may show the way to and what a plane may pull: only what stands in everybody's list of problems anyway
   W.beings = new Beings(W, {
     hint: (p, u) => waiting(desk.list(p).list, u),
@@ -371,6 +462,7 @@ function begin(G) {
   land();
   heard();
   given();
+  labour();
   problems();
   flying();
 }

@@ -546,7 +546,7 @@ window.QUIET = function (app) {
         const e = document.createElement('div'),
           t = document.createElement('span'),
           c = document.createElement('button');
-        e.className = 'line';
+        e.className = l.t.length > 60 ? 'line long' : 'line';
         t.textContent = l.t;
         c.type = 'button';
         c.textContent = guest ? S.ask : S.copy;
@@ -615,6 +615,11 @@ window.QUIET = function (app) {
     if (pr) {
       tapped = a.id;
       PB.open(pr, a);
+      point({ id: a.id });
+      return;
+    }
+    if (a.p === 'npc-workshop' && JB.board(a.d.kind)) {
+      tapped = a.id;
       point({ id: a.id });
       return;
     }
@@ -723,6 +728,18 @@ window.QUIET = function (app) {
     task: (t) => taskCard(t),
     facts: (t) => C.task(t, Object.assign(life(), { other: null })),
   });
+  // what waits for a helper in the game itself (jobs.js), with the same card and the same line at the top
+  const JB = window.JOBS.page({
+    S,
+    app,
+    open: (d, ctx) => {
+      tapped = null;
+      open(d, ctx);
+    },
+    close,
+    wish,
+    here: () => mine(),
+  });
   const taskCard = (t) => {
     const other = otherOf(t);
     tapped = null;
@@ -755,6 +772,7 @@ window.QUIET = function (app) {
     const x = (card && card.ctx) || {},
       o = location.origin;
     if (x.prob) return PB.act(id, e, x);
+    if (x.job) return JB.act(id, e, x);
     if (x.life) return x.life(id, e);
     if (id === 'visit') {
       const p = P.get(x.world);
@@ -923,7 +941,8 @@ window.QUIET = function (app) {
     $('busy').hidden = left <= 0;
     $('busy').textContent = S.busy;
     if (left > 0) busyT = setTimeout(bar, left + 30);
-    if (m && (tasks.length || (me.pick || {}).problem)) turn(me.pick || null, JSON.stringify(me.did || {}));
+    if (m && (tasks.length || me.jobs || (me.pick || {}).problem || (wasPick || {}).job))
+      turn(me.pick || null, JSON.stringify(me.did || {}));
   }
   // the line at the top follows what the server says about my task, wherever it was taken, answered or put aside: here or in the chat
   function turn(pick, did) {
@@ -931,7 +950,15 @@ window.QUIET = function (app) {
       box = $('took'),
       who = (app.me || {}).id,
       old = wasPick && wasPick.who === who ? wasPick : null /* another player is here now: nobody put anything aside */,
-      k = JSON.stringify([pick, did]);
+      k = JSON.stringify([pick, did]),
+      job = !pick && ((app.me || {}).jobs || [])[0];
+    if (job) {
+      const at = 'job ' + job.ref;
+      if (!old || old.k !== at) JB.turn(job, box);
+      box.hidden = false;
+      wasPick = { who, k: at, job: 1, did };
+      return;
+    }
     box.hidden = !t && !(pick && pick.problem);
     if (old && old.k === k) return;
     if (pick && pick.problem) {
@@ -1063,7 +1090,16 @@ window.QUIET = function (app) {
       h = hero();
     if (e.type === 'beaten') text = e.stood ? S.say('fStood', named(e)) : S.mine.beaten(named(e));
     if (/^prize/.test(e.type)) text = S.mine[e.type](named(Object.assign({ why: '' }, e)));
-    aside(esc(text), l ? () => letterCard(e) : e.type === 'problem' ? () => PB.open(e.id) : null);
+    aside(
+      esc(text),
+      l
+        ? () => letterCard(e)
+        : e.type === 'problem'
+          ? () => PB.open(e.id)
+          : /^job_/.test(e.type) && e.id
+            ? () => JB.open(e.id)
+            : null,
+    );
     if (l && h) speak(h, text, 'tome');
   }
   $('bell').title = S.bell;
@@ -1116,6 +1152,7 @@ window.QUIET = function (app) {
       li.prepend(Object.assign(document.createElement('time'), { textContent: app.when(q.at) }), ' ');
       if (q.e && ['letter', 'thanks', 'sorry'].includes(q.e.type)) li.onclick = () => letterCard(q.e);
       else if (q.e && q.e.type === 'problem') li.onclick = () => PB.open(q.e.id);
+      else if (q.e && /^job_/.test(q.e.type) && q.e.id) li.onclick = () => JB.open(q.e.id);
       else if (q.go)
         li.onclick = () => {
           box.hidden = true;
@@ -1158,6 +1195,15 @@ window.QUIET = function (app) {
         else startAt = [96, 98];
         if (['new', 'open', 'sleeping'].includes(from.state))
           app.came({ say: say('c_p_came', { what: PB.C.local(from).title, id: from.id }), task: from.id });
+      }
+      return;
+    }
+    const j = await JB.came();
+    if (j) {
+      if (!mine()) {
+        startAt = [96, 98];
+        if (j.state === 'open')
+          app.came({ say: say('c_j_came', { what: JB.C.local(j).title, id: j.ref }), task: j.ref });
       }
       return;
     }
@@ -1218,7 +1264,13 @@ window.QUIET = function (app) {
 
   if (window.TELL) window.TELL.join({ S, app, open, room, COVER });
   return {
-    help: PB.list,
+    help: (box, find) => {
+      const a = document.createElement('div'),
+        b = document.createElement('div');
+      a.className = b.className = 'part';
+      box.replaceChildren(a, b);
+      return Promise.all([PB.list(a, find), JB.list(b, find)]);
+    },
     problem: PB.open,
     open,
     at,

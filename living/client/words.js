@@ -121,11 +121,13 @@
       if (k.startsWith('mine_'))
         mine[k.slice(5)] = (e) =>
           say(
-            k === 'mine_prizeno' && e.problem
-              ? 'mine_prizenot'
-              : k === 'mine_prizelate' && e.once
-                ? 'mine_prizeonce'
-                : k,
+            k === 'mine_prize' && !e.n && e.wait
+              ? 'mine_prizewait'
+              : k === 'mine_prizeno' && e.problem
+                ? 'mine_prizenot'
+                : k === 'mine_prizelate' && e.once
+                  ? 'mine_prizeonce'
+                  : k,
             e,
           );
     f.turned = turned;
@@ -136,6 +138,11 @@
     mine.coins = (e) => say(e.not ? 'mine_coins_not' : 'mine_coins', e);
     mine.won = (e) => say('mine_won', Object.assign({}, e, { n: e.coins }));
     mine.fixed = (e) => say(e.who ? 'mine_fixed_by' : 'mine_fixed', e);
+    // what a letter brought: fields, or fields that wait for room, or coins
+    const gain = (e) => {
+      if (e.nos) return e.n ? say('mp_land', { n: say('w_fields', { n: e.n }) }) : raw('mp_wait');
+      return e.coins ? say('mp_got', { coins: say('w_coins', { n: e.coins }) }) : '';
+    };
     // news of a problem that I brought or helped with; when it is solved, the line says what my part was
     // short: for the bell, without the words of others, which are often in another language
     mine.problem = (e, short) =>
@@ -145,6 +152,7 @@
             what: ((window.PROBLEMS && window.PROBLEMS.near(e.w, lang)) || {}).title || e.title || '',
             text: short ? '' : e.text || '',
             coins: e.coins ? say('w_coins', { n: e.coins }) : '',
+            gain: gain(e),
             did:
               (e.did || [])
                 .map((d) => raw('pd_' + d))

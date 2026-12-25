@@ -20,10 +20,10 @@ const { L, num, text } = require('../laws.js'),
   { send } = require('./answer.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
 let W, A, NEWS, db, entry, way, stats, picks, desk, fame, tell, tasks, words, fly, race, pilots;
-let pulse;
+let pulse, works;
 const meet = (G) => {
   ({ W, A, NEWS, db, entry, way, stats, picks, desk, fame, tell, tasks, words, fly, race, pilots } = G);
-  ({ pulse } = G);
+  ({ pulse, works } = G);
 };
 // The open list: the moves of players that stand in the world now, by their place in the order. What a player takes away is gone from here at once, and what
 // they said to their AI is not in it (inner-worlds.md, section 4)
@@ -137,6 +137,12 @@ const pointOrPickOrReport = async ({ req, res, P, ip }) => {
     who = p && !p.guest ? p.id : A.state(claim).state ? 'i:' + sha(claim) : '';
   if (!who) return send(res, 404, { error: 'unknown key' });
   const by = p ? w.a.id : '';
+  if (b.job)
+    return out(
+      limit('pick', who, 20, 60)
+        ? works.choose(who, p && !p.guest ? p : null, String(b.job), b.leave)
+        : { error: 'slow down', code: 429 },
+    );
   if (b.problem) return out(desk.choose(who, p && !p.guest ? p : null, String(b.problem), by));
   const put = b.leave && desk.leave(who, p && !p.guest ? p : null, by);
   return out(b.leave ? (put ? { ok: true, pick: null } : picks.leave(who)) : picks.take(who, b.task));
@@ -382,6 +388,23 @@ const PAGES = {
       c = id ? desk.card(id, p) : desk.list(p, par.get('lang'));
     return c ? send(res, 200, c) : send(res, 404, { error: 'there is no such problem' });
   },
+  // a find, for the check on GitHub: whether the file there is the one the game gave out
+  '/api/world/found': ({ res, par, ip }) => {
+    if (!limit('found', ip, 240, 3600)) return send(res, 429, { error: 'slow down' });
+    const f = desk.foundWay.fact(par.get('id'), par.get('code'));
+    return f ? send(res, 200, f) : send(res, 404, { error: 'there is no such find' });
+  },
+  // tasks of the one list: for the page, and for the robot that writes them on GitHub, which may know that somebody is at one and never who
+  '/api/world/jobs': ({ req, res }) => send(res, 200, works.list(seen(entry.viewer(req)))),
+  '/api/world/jobs/state': ({ res }) => send(res, 200, works.state()),
+  '/api/world/job': ({ req, res, par }) => {
+    const c = works.card(par.get('id'), seen(entry.viewer(req)));
+    return c ? send(res, 200, c) : send(res, 404, { error: 'there is no such task' });
+  },
+  '/api/world/jobs/mark': ({ res, par, ip }) =>
+    limit('mark', ip, 30, 3600)
+      ? send(res, 200, { ok: works.proof(par.get('player'), par.get('code')) })
+      : send(res, 429, { error: 'slow down' }),
   '/api/world/give': ({ req, res, par }) => {
     const w = entry.viewer(req, par.get('k')),
       p = seen(w),
@@ -393,7 +416,7 @@ const PAGES = {
             : give(p, '', par.get('m'), par.get('name'));
     return g ? send(res, 200, g) : send(res, 404, { error: 'unknown' });
   },
-  '/api/world/me': ({ req, res, par }) => {
+  '/api/world/me': ({ req, res, par, ip }) => {
     const w = entry.viewer(req, par.get('k'));
     if (w ? w.dead : A.site.past(req.headers.cookie).length)
       return send(res, 410, {
@@ -405,7 +428,10 @@ const PAGES = {
     const p = seen(w);
     if (p) {
       tell.here(p);
-      if (!p.guest) tell.back(p);
+      if (!p.guest) {
+        tell.back(p);
+        if (w.a.kind === 'page') fame.same(p, ip);
+      }
     }
     return send(res, p ? 200 : 404, mine(p, w));
   },
@@ -443,7 +469,7 @@ const PAGES = {
       }
       if (!p.guest) {
         fame.act(p);
-        fame.same(p, ip);
+        if (w.a.kind === 'page') fame.same(p, ip);
         if ([].concat(b.orders || []).some((o) => o && o.go)) p.clicked = 1;
       }
       const h = W.units.get(p.hero);

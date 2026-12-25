@@ -55,6 +55,20 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await require('./stats.js').pure(test);
   await require('./owner.js').pure(test);
   await require('./rows.js').pure(test);
+  await require('./jobs.js').pure(test);
+  await require('./issues.js').pure(test);
+  await require('./workshop.js').pure(test);
+  await require('./found.js').pure(test);
+  await require('./found-file.js').pure(test);
+  await require('./check-found.js').pure(test);
+  await require('./keep-found.js').pure(test);
+  await require('./standing.js').pure(test);
+  await require('./found-jobs.js').pure(test);
+  await require('./found-prize.js').pure(test);
+  await require('./cheat.js').pure(test);
+  await require('./house.js').pure(test);
+  await require('./small.js').pure(test);
+  await require('./shape.js').pure(test);
 
   await test('page: no word of the page stands twice in a language, the second one would silently take the place of the first', () => {
     // the button of a radio read "Race" for an hour (24.12.2026): two lines of work had chosen the same name
@@ -1798,6 +1812,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
         'cards.js',
         'quiet.js',
         'problems.js',
+        'jobs.js',
         'entry.js',
         'tell.js',
         'fly.js',
@@ -1846,6 +1861,8 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
         'problems.js app.copy url',
         'problems.js app.copy t.say',
         'problems.js wish t.say',
+        'jobs.js wish text',
+        'jobs.js app.copy `${location.origin}/world/?job=${j.ref}`',
         'entry.js h.copy t',
         'entry.js quote t',
         'entry.js copied t',
@@ -1914,10 +1931,10 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   });
   await test('the page has every word it asks for, in every language of the repository', async () => {
     const dir = path.join(__dirname, '..', '..', 'client'),
-      app = ['app.js', 'quiet.js', 'cards.js', 'problems.js']
+      app = ['app.js', 'quiet.js', 'cards.js', 'problems.js', 'jobs.js']
         .map((f) => fs.readFileSync(path.join(dir, f), 'utf8'))
         .join('\n'),
-      said = [...new Set([...app.matchAll(/\b(?:say|line)\('([a-zA-Z_]+)'/g)].map((m) => m[1]))],
+      said = [...new Set([...app.matchAll(/\b(?:say|line)\('([a-zA-Z_]+)'(?! \+)/g)].map((m) => m[1]))],
       src = fs.readFileSync(path.join(dir, 'words.js'), 'utf8'),
       vm = require('vm');
     const asked = [
@@ -3391,8 +3408,10 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
       'site/content/en.json',
     ]) {
       const s = fs.readFileSync(path.join(root, f), 'utf8');
+      for (const m of s.matchAll(/issues\/new\?template=([a-z-]+\.yml)/g))
+        assert(fs.existsSync(path.join(root, '.github', 'ISSUE_TEMPLATE', m[1])), f + ': there is no form ' + m[1]);
       assert(
-        !/prefilled issue|with one button|one page,? (and )?one button|press one button|issues\/new|keepers store all|\/github`/i.test(
+        !/prefilled issue|with one button|one page,? (and )?one button|press one button|issues\/new(?!\?template=[a-z-]+\.yml)|keepers store all|\/github`/i.test(
           s,
         ),
         f + ' promises a way that is not there',
@@ -3835,6 +3854,9 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     require('./finds.js').server(test),
     require('./names.js').server(test),
     require('./problems.js').server(test),
+    require('./jobs.js').server(test),
+    require('./found.js').server(test),
+    require('./house.js').server(test),
     require('./stake.js').server(test),
     require('./prizes.js').server(test),
     require('./stats.js').server(test),

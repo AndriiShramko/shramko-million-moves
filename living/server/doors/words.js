@@ -26,7 +26,7 @@ const { num, clamp, lev, pt } = require('../laws.js'),
   { Tell } = require('../tell.js'),
   { look, around, photo, mine, realm, places, nobody } = require('../look.js'),
   { make, doit, hidden, gone } = require('../deeds.js'),
-  { job, solve, answerUp, problem, topped, upNext } = require('../solving.js'),
+  { job, listed, solve, answerUp, problem, topped, upNext } = require('../solving.js'),
   { rename } = require('../names.js'),
   { openCode, give, giving, answered, shelf } = require('../giving.js'),
   { mark } = require('../save.js'),
@@ -228,7 +228,7 @@ function person(G) {
 
 // the problems of the game and of people
 function problems(G) {
-  const { desk, finds } = G;
+  const { desk, finds, works } = G;
   function jobAt(c, k, act) {
     const t = job(c.p, c.key, k === 'drop' ? '' : k, act, c.by);
     return [t.startsWith('NOT') ? 404 : 200, t, PAGE];
@@ -248,7 +248,36 @@ function problems(G) {
     }
     return done(problem(c.p, c.key, id, act, l[1], b, c.by, c.ip), PAGE);
   }
+  // job/known/two-equal-news/take: a task of the one list, and what is done with it
+  function listAt(c, x, post) {
+    const m = /^(?:((?:known|job|task|problem|note)\/[\w-]+)|([\w-]+))?(?:\/(\w+))?$/.exec(
+        String(x.at || '').replace(/^\/+|\/+$/g, ''),
+      ),
+      id = m ? m[1] || m[2] || '' : x.at,
+      act = m && m[3] ? m[3] : post ? 'take' : '';
+    if (!post && act) return [405, `Send job/${id}/${act} with POST.`];
+    if (!post && x.get('file')) {
+      const f = works.file_(c.p, id);
+      return f ? [200, f, PAGE] : [404, 'There is no such task.'];
+    }
+    const j = act === 'change' ? json(x.raw) || {} : {},
+      shell = x.get('terminal');
+    if (lost(j.note, j.tested)) return [400, LOST];
+    const t = listed(c.p, c.key, id, act, x.raw, shell === null ? undefined : !/^(0|false|no)$/i.test(shell));
+    return [t.startsWith('NOT') ? (/no such task/.test(t) ? 404 : 400) : 200, t, PAGE];
+  }
   return {
+    job: {
+      most: 200000,
+      tool: (c, a) => {
+        const change = { note: a.note, tested: a.tested, files: a.files, links: a.links };
+        return lost(a.note, a.tested)
+          ? LOST
+          : listed(c.p, c.key, a.job, a.act, a.act === 'change' ? change : undefined, a.terminal);
+      },
+      ask: (c, x) => listAt(c, x, false),
+      send: (c, x) => listAt(c, x, true),
+    },
     task: {
       news: 'after',
       tool: (c, a) => job(c.p, c.key, a.task, a.act),
@@ -371,7 +400,7 @@ function open(G) {
 
 // something is broken, missing, or good
 function toKeepers(G) {
-  const { tell, entry } = G;
+  const { tell, entry, works } = G;
   // what is broken, what is missing, what somebody thinks of the game: tell.js. A wish keeps its old address
   // by: the access that writes, so that the diary knows whose words they are
   function told(p, key, how, o, by) {
@@ -420,7 +449,9 @@ function toKeepers(G) {
       e = x.get('file') && n === 'help' && tell.known.find((k) => k.id === id);
     if (i && i.kind === 'private') return null;
     if (i) return i.title + '\n\n' + (i.kind ? Tell.public(c.p, i) : Ideas.public(c.p, i));
-    return e ? Tell.known(c.p, e) : told(c.p, c.key, 'read', { at: x.at, terminal: x.get('terminal') });
+    return e
+      ? Tell.known(c.p, e, works.mark_(c.p, 'known/' + e.id))
+      : told(c.p, c.key, 'read', { at: x.at, terminal: x.get('terminal') });
   }
   // wish, tell and broken take a body the same way
   const write = (word) => (c, x) => {

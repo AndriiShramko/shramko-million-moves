@@ -5,9 +5,9 @@ const fs = require('fs'),
 const { L } = require('./laws.js'),
   { SEED } = require('./where.js'),
   { code: stoneCode } = require('./finds.js');
-let W, tasks, finds; // handed in before they move in; finds is a function, the answers in the world are read later
+let W, tasks, finds, shop; // handed in before they move in; finds and shop are functions, the answers in the world and the boards of the workshop are made later
 const meet = (G) => {
-  ({ W, tasks, finds } = G);
+  ({ W, tasks, finds, shop } = G);
 };
 // they move in at the start, each with the one move of their file
 function settle() {
@@ -35,12 +35,13 @@ function settle() {
       console.log('seed', f, r.error || '', r.bad, r.notes, r.move && r.move.cost);
   }
 }
-// the text of a villager; the cooper's barrels stand the way the best answer of the players puts them
+// the text of a villager; the cooper's barrels stand the way the best answer of the players puts them, the boards of the workshop show what is open now
 const seed = (f) =>
   fs
     .readFileSync(path.join(SEED, f), 'utf8')
     .replace(/^\/\/.*\n/, '')
-    .replace('BARRELS = null', () => 'BARRELS = ' + JSON.stringify(tasks.shown('cellar').view));
+    .replace('BARRELS = null', () => 'BARRELS = ' + JSON.stringify(tasks.shown('cellar').view))
+    .replace('BOARDS = null', () => 'BOARDS = ' + (shop() ? shop().json() : 'null'));
 let drawn = 0;
 function redraw() {
   if (!stale || Date.now() - drawn < 15000) return;
@@ -113,4 +114,4 @@ let stale = true;
 const better = () => {
   stale = true;
 };
-module.exports = { meet, settle, folk, npcs, redraw, stone, better };
+module.exports = { meet, settle, folk, npcs, redraw, seed, stone, better };

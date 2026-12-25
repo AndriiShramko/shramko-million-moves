@@ -11,9 +11,9 @@ const { L, text } = require('./laws.js'),
   { half } = require('./prizes.js'),
   { folk, better } = require('./villagers.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
-let W, tasks, desk, picks, way, fame, ground, finds, prizes, mark, keepTasks;
+let W, tasks, desk, picks, way, fame, ground, finds, prizes, mark, keepTasks, works;
 const meet = (G) => {
-  ({ W, tasks, desk, picks, way, fame, ground, finds, prizes, mark, keepTasks } = G);
+  ({ W, tasks, desk, picks, way, fame, ground, finds, prizes, mark, keepTasks, works } = G);
 };
 // who asks for this one: the id of a character. One that was put aside is not offered again, and nobody asks how it went
 const asker = (id) =>
@@ -42,7 +42,11 @@ function job(p, key, id, act, by) {
         : `\n\nTHEY HAVE DONE OR PUT ASIDE WHAT WAS LEFT FOR THEM, and it goes on. Never say that nothing is left; offer one of these:\n${desk.on(p, at, tasks.harder(p))}`,
     t = id
       ? tasks.page(id, at)
-      : desk.doing(p, at) + (desk.P.live().length ? `${l}\n\n${tasks.menu(at)}` : `${tasks.menu(at)}\n\n${l}`) + more;
+      : desk.doing(p, at) +
+        (desk.P.live().length
+          ? `${l}\n\n${tasks.menu(at)}${works.small(p, at)}`
+          : `${tasks.menu(at)}${works.small(p, at)}\n\n${l}`) +
+        more;
   if (t) fame.first(p, 'trouble');
   if (t && id) {
     way.read(p, String(id));
@@ -187,7 +191,11 @@ function answerUp(p, key, id, where, by) {
     );
   return `DONE. ${q(r.move.name)} stands in their world now as move ${r.move.id}${r.field ? `, on field ${r.field}` : ''}, ${r.at.join(',')} from the middle. ${/^r\d+$/.test(id) ? 'It is an ordinary move: it can be moved, taken away and brought back. Whoever taps it reads what your person did for the problem and comes to its board.' : 'It is drawn from their own answer. It is an ordinary move: it can be moved, taken away and brought back, and a better answer of theirs builds it anew by itself. Whoever taps it reads what it is, how good it is and who found it, and can try to do better.'} Tell your person in one sentence that it stands, and where. Then GET next.`;
 }
-const topped = (p, key, s) => desk.top(p, `${PUBLIC}/w/${key}`) + picks.top(p, `${PUBLIC}/w/${key}`) + s;
+// what goes in front of an answer. The good news of works.js were said in it already: then nothing else does
+const topped = (p, key, s) => {
+  const at = `${PUBLIC}/w/${key}`;
+  return (works.glad(p) ? '' : works.line(p, at) || desk.top(p, at) + picks.top(p, at)) + s;
+};
 // a result for a problem of people was tried by somebody else and held: a real step, so there is a field for it, and a lantern may stand in their world
 function shone(pid, id, o) {
   const p = W.players.get(pid),
@@ -230,4 +238,14 @@ function problem(p, key, id, act, n, b, by, ip) {
   mark(p);
   return t;
 }
-module.exports = { meet, asker, setAside, job, solve, answerUp, problem, topped, shone, upNext, gains };
+// a task of the one list (works.js), for the chat. raw: the change it hands in
+function listed(p, key, id, act, raw, terminal) {
+  W.touch(p);
+  way.touch(p);
+  picks.works(p);
+  const t = works.say(p, key, `${PUBLIC}/w/${key}`, id, act, raw, terminal);
+  if (!t.startsWith('NOT')) fame.first(p, 'trouble');
+  mark(p);
+  return t;
+}
+module.exports = { meet, asker, setAside, job, listed, solve, answerUp, problem, topped, shone, upNext, gains };

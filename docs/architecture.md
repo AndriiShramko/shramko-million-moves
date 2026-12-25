@@ -36,18 +36,19 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | something visible that happens | `world.js:ev` sends it, `client/app.js:happen` shows it | |
 | a line in the news of the whole world | `world.js:news` sends it, `LINE` in `look.js` says it to an AI, `client/quiet.js:news` to a person | `client/lang/en.json` |
 | a letter to one player ("somebody found your treasure") | `world.js:inbox` sends it with a type. The sentences for that type stand in three places: `MINE` in `look.js` (AI), `mine_<type>` in `client/lang/en.json` (person), `path.js:news` (AI, when the player comes back) | other uses of the type: search `'found'` in `path.js`, `kind.js` |
+| a task that somebody can take | a fault: `known.json`; a wish or a problem of the world: `jobs.json`; work that is never over: `standing.js`. The number on GitHub comes by itself (`issues.js`) | `test/jobs.js`, `test/standing.js` |
 | a new word (tool) for the AI | two places. What is said about it: an entry in `TOOLS`, `doors/tools.js`. What it does: a row under the same name in `doors/words.js`; the connector and the address `/w/<key>/<word>` are both made from it, and the row says whether the AI hears the news of the game with it | `play.md` or `rules.md`, `news.json` |
 | what an AI reads first | `play.md`, `rules.md` (parts begin at `<<<PART n>>>`), `doors/hello.js:guide` | `news.json`, then `--seal` |
 | what the AI offers next | the list `STEPS` in `path.js` | `test/run.js` |
 | what an AI is told about news of the game | `news.json`, `news.js:greet` | `node living/server/news.js --seal` |
 | fame | `fame.js:side`, `fame.js:event` | `docs/mechanics.md` |
 | thanks, sorry, helping, somebody who bothers others | `kind.js` | |
-| a real task that nobody solved yet | `TASKS` in `tasks.js`, its judge in `checks.js`, its person in `living/seed/` | `test/checks.js`, `test/answers.json` |
+| a real task that nobody solved yet | `TASKS` in `tasks/list.js`, its judge in `checks.js`, its person in `living/seed/` | `test/checks.js`, `test/answers.json` |
 | land for work on problems | who gets how much: `prizes.js` (`LAND`, `prizes.js:easy`, `prizes.js:apply`); what a field is, where it lies, what the AI says about it: `fields.js` | `docs/mechanics.md`, `test/prizes.js`, `test/greedy.js` |
 | an answer that stands in the world as a thing | `finds.js` | `test/finds.js` |
 | from a thing somebody built to a real problem | `lead.js` | `test/lead.js` |
 | coins laid on a problem | `stake.js` | `test/stake.js` |
-| problems that people bring | the laws `problems.js`, the sentences `desk.js`, the board in the world `board.js`, the folder on GitHub `folder.js`, the window `client/problems.js` | `test/problems.js` |
+| problems that people bring | the laws `problems.js`: a deed in `problems/deeds.js`, what follows from it in `problems/state.js`, a number in `problems/terms.js`; the sentences `desk/say.js`, the board in the world `board.js`, the folder on GitHub `folder.js`, the window `client/problems.js` | `test/problems.js` |
 | keys, browsers, who may come in | `access.js`, `entry.js`, `client/entry.js` | `test/access.js`, `test/entry.js` |
 | the bin, "What changed", back to a moment | `bin.js` keeps, `story.js:plan` decides, `entry.js:restore` makes the old moves again, and with them the laws of the world. `acts.js` takes back the rest: friends, letters, coins, what strangers built under a law that is gone | `test/story.js`, `test/after.js` |
 | the picture an AI looks at | `photo.js:shot` | |
@@ -82,7 +83,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 |---|---|---|
 | `server.js` | start, the clock, who leaves, what the keepers write in `admin.json`, stop | almost all |
 | `parts.js` | the parts of the game: each is made here once and told how to reach the others; `game` holds them by their names | almost all of the game, no doors |
-| `doors/http.js` | the door over HTTP: who asks, how often, for what; the words of an AI as addresses, the files of the page | laws limit where, answer hello letters mcp pages tools |
+| `doors/http.js` | the door over HTTP: who asks, how often, for what; the words of an AI as addresses, the files of the page | laws limit where address, answer hello letters mcp pages tools |
 | `doors/pages.js` | every address of the page, `/api/world/<what>`: one row for each | laws limit say where access bin tasks, answer hello letters |
 | `doors/mcp.js` | the door for a chat with connectors | laws limit where access entry, hello tools |
 | `doors/answer.js` | how an answer goes out, with the news of the game in it | hello |
@@ -90,6 +91,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `doors/letters.js` | what comes in over the net, made readable: spoiled letters, the body of a request | |
 | `doors/tools.js` | what is said about every word of an AI, as data: tools of the connector, words of an address, the first instructions | desk |
 | `doors/words.js` | what every word of an AI does: one row for each, for the connector and for the address | laws limit say where ideas tell mechanics, hello letters |
+| `address.js` | the address of a request as one line of a house | |
 
 **The world: what happens**
 
@@ -103,7 +105,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `world/treasures.js` | treasures: `hide`, `worth`, `dig`, `arrive`, `cash` | laws cells |
 | `world/paths.js` | how a thing comes to a place: `seek` looks for a way, `walk` goes it, `route` changes the floor; one path finder for all worlds | laws cells |
 | `cells.js` | the ground: places, floors, walls, water, kept only where something is built | laws |
-| `beings.js` | animals, cars and things in the sky: what somebody does to one of them. Where they are follows from the clock (`client/ways.js`), nothing is kept | laws cells problems check-life |
+| `beings.js` | animals, cars and things in the sky: what somebody does to one of them. Where they are follows from the clock (`client/ways.js`), nothing is kept | laws cells problems/clean check-life |
 | `near.js` | who is where, who is awake, search, memory of things | laws cells client/karting.js |
 | `lands.js` | the laws of a place: who may build, hit, take; the program `rules.on` | laws cells |
 | `view.js` | what one page gets: only what is around it | laws cells event |
@@ -138,24 +140,74 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | File | What it does | needs |
 |---|---|---|
 | `deeds.js` | what an AI does for its person: builds (`make`), takes away (`gone`), hides the treasure, and all orders (`doit`: go, visit, say, pay, ride, wear, …) | laws event cells bin photo library look |
-| `look.js` | what an AI sees: its own world, the world of somebody, the ground around a point as signs, the picture, the list of worlds; and what the page hears about its own player | world laws photo path desk |
+| `look.js` | what an AI sees: its own world, the world of somebody, the ground around a point as signs, the picture, the list of worlds; and what the page hears about its own player | world laws photo path desk works |
 | `path.js` | `next`: the way of a player, one offer at a time | ideas lead |
 | `lead.js` | from a thing that somebody built to a real problem about the same | |
 | `fame.js` | one number out of six sides | |
 | `kind.js` | thanks, sorry, who could use a hand | laws |
-| `tasks.js`, `checks.js` | real unsolved tasks and their judges | laws prizes twice |
+| `tasks.js` | real unsolved tasks: the class, who has answered what. The rest are methods of it in files of their own | the three below |
+| `tasks/list.js`, `checks.js` | the tasks themselves with their sources, and their judges | laws |
+| `tasks/solve.js` | an answer comes in: judged, compared, paid or refused | laws twice list |
+| `tasks/page.js` | what a chat reads about the tasks, and which one is offered to whom | laws prizes list solve |
 | `twice.js` | the same sum with 31 digits, before an answer counts as the best | |
 | `solving.js` | the way through a real problem: take it, put it aside, send an answer, put the answer up in the own world, and what that world gets | laws tasks prizes villagers |
 | `finds.js` | a checked answer stands in the world as a thing | board cells checks laws |
 | `prizes.js` | how much land which work brings; waits for a keeper before the large part | laws problems |
 | `stake.js` | coins that people lay on a problem | |
-| `problems.js` | problems that people bring: every deed is one row that never changes, the state is read out of the rows | shelf laws manners |
-| `desk.js`, `board.js`, `folder.js` | the sentences, the board, the folder on GitHub for these problems | problems stake laws library check-problems |
+| `problems.js` | problems that people bring: the class, its rows in the save, who holds what. Every deed is one row that never changes. The rest are methods of it in files of their own | the seven below |
+| `problems/terms.js` | its numbers: how long, how many, how large | |
+| `problems/clean.js` | what a text of a player may be (`nasty`) and how it is cleaned; other files use it too | laws manners asks terms |
+| `problems/card.js` | reads a card, a step, the words of a card in other languages | laws gate shape clean terms |
+| `problems/replay.js` | goes through the rows of a problem one after another and adds them up; decides nothing | card clean terms |
+| `problems/state.js` | what a problem is now: the votes, the end, the word of a keeper | votes card clean terms replay |
+| `problems/deeds.js` | what a player can do with it, one method for each deed | laws shelf shape gate card clean terms page |
+| `problems/page.js` | how it looks: data for the page, a text for an AI, what is offered to whom | laws tongues gate card clean terms |
+| `desk.js` | what is said about these problems: the class, its letters and lines of news. The rest are methods of it in files of their own | problems folder prizes stake, the three below |
+| `desk/say.js` | what a chat hears after each of its words | problems laws shape hunt stake |
+| `desk/offer.js` | which problem is offered to whom, and what somebody has in hand | problems |
+| `desk/tower.js`, `board.js` | the board and the tower in the world | laws |
+| `folder.js` | the folder of a problem on GitHub | library check-problems |
 | `manners.js` | words that hurt, asking for passwords, tricks with money | |
 | `library.js` | things that every player can use | laws |
 | `giving.js` | how a thing of a player gets into the library, from their own account on GitHub, step by step | library |
 | `villagers.js` | the characters of `living/seed/`: they move in at the start, hide treasures, show the best answer to a problem, build a stone for whoever found something new | laws finds |
 | `pick.js` | what a person points at on the page, the task they took, "Report" | shelf |
+
+**One list of tasks, the same in the game and on GitHub**
+
+| File | What it does | needs |
+|---|---|---|
+| `jobs.js` | the list: everything somebody can take and do, each with one number for the game and for GitHub | tell tasks problems check-problems found-jobs gate laws |
+| `standing.js` | work that is never over, as entries of the list | client/lang/en.json |
+| `works.js` | what a player does with the list: the class, who holds which task and for how long. The rest are methods of it in files of their own | shelf ideas, the six below |
+| `works/terms.js` | its numbers: how long, how many, how much a task counts | |
+| `works/files.js` | which files of the game a player may change without GitHub; `take.js` asks it too | |
+| `works/hand.js` | somebody hands in files, an answer or a link: read, measured, written down, never run | shelf laws tell jobs check-problems terms files |
+| `works/news.js` | what a keeper says, and what follows: a line for the person, Fame, a sign in their world | laws plaque terms hand |
+| `works/page.js` | the list as data for the page and for the robot of GitHub | jobs terms |
+| `works/chat.js` | the list as a text for the AI of a player | tell jobs gate terms |
+| `plaque.js` | the sign in the world of whoever did a work, an ordinary move | board |
+| `workshop.js` | the boards of the workshop (`living/seed/workshop.js`): the open tasks as things one can walk up to | board |
+| `source.js` | the files of the game as they run here, for a change that names the lines it takes the place of | where |
+| `hub.js` | which issue on GitHub is which task; reads the numbers that `api/github.py` wrote | jobs |
+| `issues.js` | the robot that writes the issues. It runs only on GitHub, in `.github/workflows/tasks.yml` | jobs standing tasks |
+| `take.js`, `accept.js` | by hand, for a keeper: read what was handed in, take it in | works jobs laws shelf |
+
+**A real problem that a player found somewhere**
+
+| File | What it does | needs |
+|---|---|---|
+| `gate.js` | what may come in at all: dangerous topics, the same place twice, where an answer goes | |
+| `hunt.js` | what an AI reads before it looks for a problem | found-words |
+| `found-way.js` | the way of a find: two others look at it, a file, the main line, the world | found-file found-words library |
+| `found-file.js` | a find as one file, `problems/found/r12.json`; everybody who reads or writes one uses this | laws problems shape |
+| `found-words.js` | the sentences an AI hears about a find | gate laws prizes problems |
+| `found-prize.js` | what a find brings, to the finder and to those who looked | found-file laws |
+| `found-jobs.js` | a find that was taken in, as an entry of the list of tasks | found-file |
+| `votes.js`, `tongues.js` | what the looks at a card decide; the same card in other languages | |
+| `asks.js`, `shape.js` | does a text ask for a password; is a JSON of a stranger only plain words and numbers | |
+| `check-found.js` | the check of such a file on GitHub, taken from the base branch | found-file gate jobs |
+| `keep-found.js`, `keep-sheet.js` | by hand, for a keeper: all finds that wait, twelve lines for each | check-found found-file laws problems |
 
 **What the game says and hears about itself**
 
@@ -163,7 +215,13 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 |---|---|---|
 | `news.js`, `news.json` | what is new, told once to every AI; a fingerprint makes sure nobody forgets it | library path mechanics |
 | `mechanics.js` | gives `docs/mechanics.md` to the AI of a player | library |
-| `tell.js`, `ideas.js` | faults, opinions, wishes | laws library shelf |
+| `tell.js`, `ideas.js` | faults, opinions, wishes: the class, who is known to have the same. The rest are methods of it in files of their own | laws library shelf, the six below |
+| `tell/terms.js` | its numbers and small helpers | |
+| `tell/clean.js` | keys and private things out of what players write, and whether two of them say the same; other files use it too | laws |
+| `tell/known.js` | reads `known.json`, the list of what the keepers know to be broken | jobs |
+| `tell/version.js` | which version of the game runs, which browser somebody has | terms |
+| `tell/note.js` | a note comes in, is answered, is taken back | ideas laws shelf clean terms version |
+| `tell/page.js` | what a chat reads about its notes, and the ways to mend the game itself | ideas library known terms |
 | `words.js` | languages of the page, translated by players | laws problems |
 | `stats.js` | sums of days: how many people came, played, came back; no name, no address | |
 | `report.js`, `owner.js`, `qr.js` | the page of the owner of the game under `/admin/`: the numbers, who gets in, the link as a picture for the phone | stats inbox tell |
@@ -185,6 +243,7 @@ Plain scripts, loaded in this order by `client/index.html`. No build, no modules
 | `client/texts.js` | `TEXTS` | which words may stand over the world; pure, tested without a browser |
 | `client/cards.js` | `CARDS` | facts in, card out; pure |
 | `client/problems.js` | `PROBLEMS` | problems of people: list, card, steps |
+| `client/jobs.js` | `JOBS` | the list of tasks: cards, one task, taking it |
 | `client/quiet.js` | `QUIET` | puts words, cards, news and the bar on the screen |
 | `client/entry.js` | `MMEntry` | coming in, coming back, who is connected, what changed |
 | `client/ribbon.js` | `MMRibbon` | a road through the air and how a car drives on it; the server uses the same file |
@@ -306,6 +365,12 @@ These are the places where a change in one file breaks another without a word:
 | `test/access.js` `test/entry.js` `test/story.js` `test/after.js` | who comes in, the way back, what stays after a stranger |
 | `test/problems.js` `test/stake.js` | problems of people, coins on them |
 | `test/prizes.js` `test/fields.js` `test/finds.js` `test/lead.js` | land for work, answers as things, the way to a problem |
+| `test/jobs.js` `test/standing.js` `test/workshop.js` `test/issues.js` | the one list of tasks, its boards in the world, the robot that writes the issues |
+| `test/found.js` `test/found-file.js` `test/found-jobs.js` `test/found-prize.js` | the way of a problem that a player found, its file, what it brings |
+| `test/check-found.js` `test/keep-found.js` | the check of such a file on GitHub, the sheets of a keeper |
+| `test/shape.js` | a JSON of a stranger with every trick inside |
+| `test/house.js` `test/small.js` | two players are one house only by their pages, a small problem brings land |
+| `test/cheat.js` | a group of cheaters with finds: they get less than one honest find brings |
 | `test/greedy.js` | the greediest player there can be: collecting stays less than the smallest prize for new work |
 | `test/doors.js` | every word of an AI has its row, for both doors |
 | `test/rows.js` | every kind of row on the disk has one file that writes and reads it |

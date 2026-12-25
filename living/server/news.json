@@ -32,6 +32,21 @@
       ]
     },
     {
+      "id": "2026-12-25-small-problems",
+      "at": "2026-12-24T23:27Z",
+      "kind": "changed",
+      "ai": "A small problem of a player brings land now as well: 2 fields. They go to the one whose result solved it, after a keeper of the game has looked at the work. Promise no land before that. The page of the problem says what it is worth.",
+      "who": {
+        "en": "Solving a small problem of somebody else can make your world grow now, too.",
+        "ru": "Теперь твой мир может вырасти и за небольшую решённую задачу другого игрока."
+      },
+      "see": "problem",
+      "likes": [
+        "science",
+        "code"
+      ]
+    },
+    {
       "id": "2026-12-24-races",
       "at": "2026-12-24T23:20Z",
       "kind": "new",
@@ -47,6 +62,38 @@
         "dream"
       ],
       "big": true
+    },
+    {
+      "id": "2026-12-24-hunt",
+      "at": "2026-12-24T22:20Z",
+      "kind": "new",
+      "ai": "Your person can find a question that nobody has solved yet: you search the web around what they like, about ten minutes. Two players from elsewhere look at it, then it can go into the open code under their name. It brings coins, and land when somebody answers it. Bring only what they said yes to.",
+      "who": {
+        "en": "I can look for a real question that nobody in the world has solved yet, around the things you like, and bring it in under your name.",
+        "ru": "Могу поискать настоящий вопрос, который ещё никто в мире не решил, из того, что тебе интересно, и внести его сюда под твоим именем."
+      },
+      "see": "problem/hunt",
+      "likes": [
+        "science",
+        "hunt",
+        "code"
+      ],
+      "big": true
+    },
+    {
+      "id": "2026-12-24-jobs",
+      "at": "2026-12-24T22:19Z",
+      "kind": "new",
+      "ai": "One list holds everything there is to do: open questions of the world, and what is broken or missing in this game. Each has its first step and its minutes. GET job shows what fits your person, a yes takes it for three days, and finished work goes in from here, no account needed.",
+      "who": {
+        "en": "There is one list now of real questions and of things to repair in this game, and we can take any of them together.",
+        "ru": "Теперь есть один общий список: настоящие вопросы и то, что надо починить в самой игре, и любое дело можно взять вместе со мной."
+      },
+      "see": "job",
+      "likes": [
+        "code",
+        "science"
+      ]
     },
     {
       "id": "2026-12-24-animals",
@@ -278,6 +325,20 @@
   ],
   "words": [
     {
+      "at": "2026-12-25T05:34Z",
+      "why": "the words of an AI stand in the order of the tools, the word job among them",
+      "parts": [
+        "addresses"
+      ]
+    },
+    {
+      "at": "2026-12-25T02:15Z",
+      "why": "the link to the list of open problems points to its new file, living/server/tasks/list.js",
+      "parts": [
+        "mechanics"
+      ]
+    },
+    {
       "at": "2026-12-25T01:56Z",
       "why": "the same addresses, only their order in the code is another one",
       "parts": [
@@ -293,17 +354,32 @@
       ]
     },
     {
-      "at": "2026-12-24T20:55Z",
-      "why": "what visitors may carry off, how much room a land has",
+      "at": "2026-12-25T00:16Z",
+      "why": "the first page is shorter, races have one line there",
       "parts": [
-        "play",
-        "library"
+        "play"
+      ]
+    },
+    {
+      "at": "2026-12-24T22:37Z",
+      "why": "races of players: starts at an hour of the clock, 40 races for one player",
+      "parts": [
+        "rules",
+        "mechanics"
       ]
     },
     {
       "at": "2026-12-24T21:13Z",
       "why": "the words of the Library are said more exactly",
       "parts": [
+        "library"
+      ]
+    },
+    {
+      "at": "2026-12-24T20:55Z",
+      "why": "what visitors may carry off, how much room a land has",
+      "parts": [
+        "play",
         "library"
       ]
     },
@@ -378,34 +454,19 @@
       "parts": [
         "play"
       ]
-    },
-    {
-      "at": "2026-12-25T00:16Z",
-      "why": "the first page is shorter, races have one line there",
-      "parts": [
-        "play"
-      ]
-    },
-    {
-      "at": "2026-12-24T22:37Z",
-      "why": "races of players: starts at an hour of the clock, 40 races for one player",
-      "parts": [
-        "rules",
-        "mechanics"
-      ]
     }
   ],
   "seal": {
     "id": "2026-12-24-own-races",
-    "n": 35,
+    "n": 40,
     "prints": {
-      "play": "b0a421081be4",
-      "rules": "391331bdbdd1",
-      "tools": "1b9e2919037f",
-      "addresses": "7649a23abb60",
+      "play": "085efc3067b0",
+      "rules": "a1632c374f64",
+      "tools": "8feef2d203ed",
+      "addresses": "d3ffb8e7f6eb",
       "hello": "cbb12ce3a7df",
       "library": "3f529564428a",
-      "mechanics": "4ffd81af09c9"
+      "mechanics": "2d91f2db99eb"
     }
   }
 }

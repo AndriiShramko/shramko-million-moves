@@ -5,7 +5,7 @@
 // ON THE DISK the player keeps the list (p.fields), and a move on a field is written as built "in" that field.
 'use strict';
 const { L, bare } = require('./laws.js'),
-  { SAY } = require('./prizes.js'),
+  { SAY, plain } = require('./prizes.js'),
   { plotXY, plotNo, SIDE, OLD } = require('./cells.js');
 // north is where z gets smaller, the way the pictures show it
 const WAYS = bare({ north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] }),
@@ -67,6 +67,7 @@ class Soil {
   }
 }
 const F = L.FIELD,
+  MOST = L.PRIZE.plain,
   key = (n) => {
     const [i, j] = plotXY(n);
     return j * SIDE + i;
@@ -113,10 +114,14 @@ const Fields = {
   bought(p) {
     return (p.fields || []).filter((f) => !f.gift).length;
   },
-  // coins bring a few fields and no more: 0 when they have them all
+  // is there room for one more field without anything new (prizes.js, plain)? No: it waits, and nothing is lost
+  spare(p) {
+    return (p.fields || []).filter((f) => plain(p, f)).length < MOST;
+  },
+  // coins bring a few fields and no more: 0 when they can not have another one
   price(p) {
     const n = this.bought(p);
-    return n < F.bought ? F.price * (n + 1) : 0;
+    return n < F.bought && this.spare(p) ? F.price * (n + 1) : 0;
   },
   // what the server carries of one player: more with every field
   bounds(p) {
@@ -276,7 +281,12 @@ const Fields = {
       had = l.map((f) => f.no);
     let no = 2;
     while (had.includes(no)) no++;
-    if ((o.id && this.acres.has(o.id)) || (!o.gift && !o.work && this.bought(p) >= F.bought)) return null;
+    if (
+      (o.id && this.acres.has(o.id)) ||
+      (!o.gift && !o.work && this.bought(p) >= F.bought) ||
+      (plain(p, o) && !this.spare(p))
+    )
+      return null;
     const f = {
       id: o.id || 'p' + this.nid++,
       no: o.no && !had.includes(o.no) ? o.no : no,
@@ -337,7 +347,7 @@ const Fields = {
 };
 
 // What a player hears about their land, and the two things they can do: take one more field, and give an empty one back (server.js, GET field)
-const MORE = `Coins bring ${F.bought} fields, and they have them. More land comes from real problems.`;
+const MORE = `Coins bring ${F.bought} fields at most, and no other one now. More land comes from solving real problems.`;
 class Ground {
   // o: {W(), base, acts(), mark(p), limit, best(p): the best checked answer of this player to a problem}
   constructor(o) {

@@ -2468,8 +2468,9 @@ const server = async (test) => {
     assert(s.startsWith('YOUR PERSON HAS TAKEN a step of a problem'), s.slice(0, 200));
     assert(
       /has a place for it, at its end/.test(s) &&
-        /In place of its last line, the one in round brackets, you speak of the problem/.test(s) &&
-        /\(two sentences: whose trouble it is/.test(s) &&
+        /In place of its last line, the one in round brackets, you speak of what they came for/.test(s) &&
+        /\(two sentences: what it is about/.test(s) &&
+        s.length < 2600 &&
         !/Tell me one thing you would like to see/.test(s) &&
         !/only half of yours/.test(s) &&
         !/Only its last line depends/.test(s),
@@ -2624,6 +2625,10 @@ const server = async (test) => {
       }
       look('start again', (await W(x, 'start', x.name)).t);
     }
+    // the list shows the fifteen nearest: who lives near is a matter of the free plots, so newcomers come until one of them is a neighbour
+    let near_ = '';
+    for (let i = 0; i < 12 && !near_.includes('ZZ'); i++) near_ = (await W(await born('Near Q' + i), 'worlds')).t;
+    look('GET worlds for a neighbour', near_);
     look('start again of the one', (await W(B, 'start', BAD)).t);
     look('next of the one', (await W(B, 'next')).t);
     for (const [name, args] of [

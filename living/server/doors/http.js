@@ -6,6 +6,7 @@ const fs = require('fs'),
 const { L } = require('../laws.js'),
   { PUBLIC, CLIENT } = require('../where.js'),
   { limit } = require('../limit.js'),
+  { lane } = require('../address.js'),
   { WORDS } = require('./tools.js'),
   { query, body, json } = require('./letters.js'),
   { RULES, rules, guide, waits, opened, start, seen } = require('./hello.js'),
@@ -13,9 +14,9 @@ const { L } = require('../laws.js'),
   { mcp } = require('./mcp.js'),
   { PAGES } = require('./pages.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
-let W, A, ROWS, entry, way, picks, fame, board;
+let W, A, ROWS, entry, way, picks, board;
 const meet = (G) => {
-  ({ W, A, ROWS, entry, way, picks, fame, board } = G);
+  ({ W, A, ROWS, entry, way, picks, board } = G);
 };
 // the visitor's address is believed only from the web server in front (a private address), which writes it itself
 const BEHIND = /^(10[.]|172[.](1[6-9]|2[0-9]|3[01])[.]|192[.]168[.])/;
@@ -74,7 +75,6 @@ async function word(req, res, [key, name, at], { post, par, ip, ua }) {
   W.touch(p);
   way.touch(p);
   if (!row.quiet) picks.works(p);
-  fame.same(p, ip);
   let r;
   if (post && row.send) {
     x.raw = await body(req, row.most || L.CODE + 4000);
@@ -94,7 +94,7 @@ async function route(req, res) {
   const u = new URL(String(req.url).replace(/^\/{2,}/, '/'), 'http://x'),
     P = u.pathname.replace(/\/+$/, '') || '/',
     peer = String(req.socket.remoteAddress || '').replace('::ffff:', ''),
-    ip = String((BEHIND.test(peer) && req.headers['x-real-ip']) || peer),
+    ip = lane((BEHIND.test(peer) && req.headers['x-real-ip']) || peer),
     post = req.method === 'POST',
     ua = String(req.headers['user-agent'] || ''),
     par = query(req.url, req);

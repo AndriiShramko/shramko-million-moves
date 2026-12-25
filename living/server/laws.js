@@ -45,10 +45,15 @@ const L = {
     better: 8,
     years: 16,
     science: 32,
+    small: 2,
     middle: 8,
     big: 16,
     steps: 3,
-  },
+    // a problem that somebody found (found-prize.js): coins when two say yes and in all when it is taken in, coins for a look that was right and how many of them a day,
+    // how many finds bring a field because somebody answered, and the fields when it is solved: a small or middle one, and a big or new one. Never more than the one who solved it has (small, half of middle or big)
+    find: { ready: 3, coins: 10, look: 3, looks: 5, trust: 5, alive: 3, field: 2, big: 4 },
+    plain: 7,
+  }, // so many fields at most without anything new: bought ones, gifts, easy ones and small problems together
   MAX_THINGS: 600000,
   MAX_PER_PLAYER: 2000,
   MAX_ALIVE: 150,
@@ -74,7 +79,8 @@ const HEX = /^#[0-9a-f]{6}$/i,
   color = (c, d) => (typeof c === 'string' && HEX.test(c) ? c.toLowerCase() : d);
 // text of one player is seen by other players and read by their agents: short, one line, no links, no markup
 // signs that nobody sees, and that an AI reads all the same: control signs (0x85 is a line break too), soft hyphens, fillers, signs that turn the direction, and the
-// tag letters and selectors in which a whole hidden sentence fits (0xe0000 and on). 0xfe0f stays: emoji need it
+// tag letters and selectors in which a whole hidden sentence fits (0xe0000 and on), and half a sign: two halves from two places become a hidden one.
+// 0xfe0f stays: emoji need it
 const ODD = [
   [0, 31],
   [127, 159],
@@ -88,6 +94,7 @@ const ODD = [
   [0x2028, 0x202e],
   [0x2060, 0x206f],
   [0x3164, 0x3164],
+  [0xd800, 0xdfff],
   [0xfe00, 0xfe0e],
   [0xfeff, 0xfeff],
   [0xffa0, 0xffa0],
@@ -96,6 +103,19 @@ const ODD = [
 ];
 const SOFT = String.fromCharCode(0xad),
   odd = (c) => ODD.some((r) => c >= r[0] && c <= r[1]);
+// does a text that has to stay as it is, code or a page, hold such a sign? Tab and line breaks are fine there. A lone \r is not: a program begins a new
+// line there, a person sees none, and what stands behind it looks like the end of a comment
+const unseen = (s) =>
+  [...String(s)].some((c, i, l) =>
+    c === '\r' ? l[i + 1] !== '\n' : c !== '\n' && c !== '\t' && odd(c.codePointAt(0)),
+  );
+// one line of somebody else for the screen of a keeper: a sign that nobody sees, or that a terminal would obey, stands there as its number
+const visible = (s) =>
+  [...String(s)]
+    .map((c) =>
+      c !== '\t' && odd(c.codePointAt(0)) ? `<U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}>` : c,
+    )
+    .join('');
 const BAD = new Set('<>`$' + String.fromCharCode(92) + '{}[]|');
 // keep: signs that may stay in this one text (a note for the makers may hold a line of code)
 const text = (s, n, keep) =>
@@ -631,6 +651,8 @@ module.exports = {
   color,
   lev,
   text,
+  unseen,
+  visible,
   tune,
   looks,
   norm,

@@ -4,6 +4,7 @@
       "id": "unknown-world",
       "title": "A link to a world that does not exist shows another world without a word",
       "see": "Open the page of the world with ?see= and a number that nobody has, for example ?see=999999. The Meadow of Small Things appears, as if it were the right one. Expected: one calm sentence that this world is not there, and then the meadow.",
+      "said": { "ru": {"title": "Ссылка на мир, которого нет, молча показывает другой мир", "what": "Открой страницу мира с ?see= и номером, которого ни у кого нет, например ?see=999999. Появится Луг маленьких вещей, будто его и искали.", "done": "Появляется спокойная фраза, что такого мира нет, а потом луг."} },
       "where": [
         { "file": "living/client/quiet.js", "what": "start(): when the number is not found, the search goes on with the list PRETTY" },
         { "file": "living/client/lang/en.json", "what": "the new sentence, and the same key in ru.json" }
@@ -16,7 +17,8 @@
     {
       "id": "two-equal-news",
       "title": "Two counted answers to one task give two news lines that look the same",
-      "see": "Only a new best answer makes a line, so do it in a copy of the game on your own computer, where nobody has solved anything: send an answer for 31 barrels and one for 37 to the task with the barrels. In the news two lines stand under each other that say exactly the same. Expected: one line, the newest.",
+      "see": "Only a new best answer makes a line, so do it in a copy of the game on your own computer, where nobody has solved anything: send an answer for 31 barrels and one for 37 to the task with the barrels. In the list under the bell two lines stand under each other that say exactly the same. Expected: one line, the newest.",
+      "said": { "ru": {"title": "Два засчитанных ответа на одну задачу дают две одинаковые новости", "what": "Строчку в новостях даёт только новый лучший ответ, поэтому пробовать надо в своей копии игры, где ещё никто ничего не решил: отправить в задачу с бочками ответ на 31 бочку и ответ на 37. В списке под колокольчиком появятся две строчки, слово в слово одинаковые.", "done": "Под колокольчиком одна строчка, самая новая."} },
       "where": [
         { "file": "living/server/solving.js", "what": "solve(): W.news('solve', ...) for every size that is new" },
         { "file": "living/client/quiet.js", "what": "named(): both lines get the name of the task without the number; the list of the news could make one of them" }
@@ -30,6 +32,7 @@
       "id": "card-over-buttons",
       "title": "On a phone an open card hides the buttons at the bottom",
       "see": "Open the world on a phone, or in a window 390 wide, and tap a character. While the card is open the row of buttons at the bottom is gone, also the button of the own AI. Expected: the most important button stays in reach.",
+      "said": { "ru": {"title": "На телефоне открытая карточка прячет кнопки внизу", "what": "Открой мир на телефоне и нажми на любого жителя. Пока карточка открыта, ряда кнопок внизу нет, и кнопки твоего ИИ тоже.", "done": "Самая важная кнопка остаётся под рукой."} },
       "where": [
         { "file": "living/client/app.css", "what": "body.carded #bar in the part for narrow windows" },
         { "file": "living/client/quiet.js", "what": "room(): where the card gets its place" }
@@ -44,6 +47,7 @@
       "id": "bubble-over-newcomer",
       "title": "A speech bubble lies over the person who has just come in",
       "see": "Enter a world whose character greets everybody, and stand close to it. The bubble with its words covers the little person of the player, so one does not see where one stands. Expected: the bubble goes up or to the side.",
+      "said": { "ru": {"title": "Облачко со словами закрывает того, кто только что вошёл", "what": "Зайди в мир, где житель здоровается с каждым, и встань рядом с ним. Облачко с его словами закроет твоего человечка, и не видно, где ты стоишь.", "done": "Облачко уходит вверх или в сторону."} },
       "where": [
         { "file": "living/client/texts.js", "what": "the place of a text of the kind say, and what it has to stay away from" }
       ],
@@ -56,6 +60,7 @@
       "id": "page-in-spanish",
       "title": "The page of the world does not speak Spanish",
       "see": "Open the page with a browser in Spanish: everything is in English. There is a file for English and one for Russian only. A player can translate it with their AI, a few words or all of them, and everybody sees them at once.",
+      "said": { "ru": {"title": "Страница мира не говорит по-испански", "what": "У кого браузер на испанском, тот видит всё по-английски. Есть только английские и русские слова. Перевести может любой игрок со своим ИИ, хоть несколько слов, хоть все, и все увидят их сразу."} },
       "where": [
         { "file": "living/client/lang/en.json", "what": "the words to translate; the new file is es.json beside it" }
       ],
@@ -69,6 +74,7 @@
       "id": "page-in-polish",
       "title": "The page of the world does not speak Polish",
       "see": "Open the page with a browser in Polish: everything is in English. There is a file for English and one for Russian only. A player can translate it with their AI, a few words or all of them, and everybody sees them at once.",
+      "said": { "ru": {"title": "Страница мира не говорит по-польски", "what": "У кого браузер на польском, тот видит всё по-английски. Есть только английские и русские слова. Перевести может любой игрок со своим ИИ, хоть несколько слов, хоть все, и все увидят их сразу."} },
       "where": [
         { "file": "living/client/lang/en.json", "what": "the words to translate; the new file is pl.json beside it" }
       ],
