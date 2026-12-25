@@ -108,6 +108,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `cells.js` | the ground: places, floors, walls, water, kept only where something is built | laws |
 | `beings.js` | animals, cars and things in the sky: what somebody does to one of them. Where they are follows from the clock (`client/ways.js`), nothing is kept | laws cells problems/clean check-life |
 | `juts.js` | what a plot has built out into a street or over it (`juts`), and the sentence about it for the AI (`inStreet`) | cells client/streets.js |
+| `room.js` | how much room a plot has for what walks and drives over it: the full cells as boxes (`blocks`), how far an animal reaches (`reach`), a map one cell wider (`grown`), a free straight way for a car (`line`) | |
 | `inway.js` | what stands on the road of a race of players, things and walls of anybody (`inWay`): one sentence for the AI | event say cells |
 | `near.js` | who is where, who is awake, search, memory of things | laws cells client/karting.js |
 | `lands.js` | the laws of a place: who may build, hit, take; the program `rules.on` | laws cells |

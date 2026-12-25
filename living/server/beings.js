@@ -10,7 +10,9 @@ const fs = require('fs'),
   { nasty } = require('./problems/clean.js'),
   { L, text } = require('./laws.js'),
   { SIDE, ci } = require('./cells.js'),
-  { high, boxes, juts, inStreet } = require('./juts.js');
+  { high, boxes, juts, inStreet } = require('./juts.js'),
+  { blocks, reach, grown, line } = require('./room.js'),
+  STREETS = require('../client/streets.js');
 const WAYS = require(
   [process.env.CLIENT_DIR, path.join(__dirname, '..', 'client')]
     .map((d) => d && path.join(d, 'ways.js'))
@@ -111,34 +113,24 @@ class Beings {
           const q = b.made.get(k);
           if (q && q.k !== 'bridge') busy[k] = 1;
         }
+    const stand = blocks(busy); // everything an animal walks around, each with its real edges
     for (const u of [...r.units].sort((a, b) => a.id - b.id)) {
       if (u.T.brings && u.T.brings.length && !u.T.speed && lures.length < 6 && !high(u) && !u.out) lures.push(u);
       // a floor under everything is no wall for an animal
-      for (const [x0, z0, x1, z1] of boxes(u, r)) if (x1 - x0 <= 26 || z1 - z0 <= 26) put(x0, z0, x1 - 1e-6, z1 - 1e-6);
+      for (const q of boxes(u, r))
+        if (q[2] - q[0] <= 26 || q[3] - q[1] <= 26) {
+          put(q[0], q[1], q[2] - 1e-6, q[3] - 1e-6);
+          stand.push(q);
+        }
     }
-    const grown = (m) => {
-        const o2 = m.slice();
-        for (let z = 0; z < 32; z++)
-          for (let x = 0; x < 32; x++)
-            if (m[z * 32 + x])
-              for (let k = 0; k < 9; k++) {
-                const a = x - 1 + (k % 3),
-                  b = z - 1 + Math.floor(k / 3);
-                if (a >= 0 && b >= 0 && a < 32 && b < 32) o2[b * 32 + a] = 1; // the corners too: a tail is long
-              }
-        return o2;
-      },
-      at = (m, x, z) => x < 0 || z < 0 || x >= 32 || z >= 32 || m[Math.floor(z) * 32 + Math.floor(x)] === 1,
-      line = (m) => (a, b) => {
-        const n = Math.ceil(d2(b[0] - a[0], b[1] - a[1]) * 2);
-        for (let k = 0; k <= n; k++)
-          if (at(m, a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n)) return false;
-        return true;
-      };
-    const wide = grown(busy),
-      K = this.kinds,
+    const K = this.kinds,
       ways = this.ways,
       inn = (k) => K[k] && K[k].home === 'grass' && this.lets(r.owner, k),
+      // may this kind walk from a to b, with its nose and its tail
+      clear = (k) => {
+        const by = reach(K[k]);
+        return (a, b) => stand.every((q) => !STREETS.crosses(q, a, b, by));
+      },
       row = (kind, way, face) => {
         o.life.push([kind, way.flat().map(f1), ...(face === undefined ? [] : [+face.toFixed(2)])]);
       };
@@ -154,39 +146,41 @@ class Beings {
         if (!kind || o.life.length >= CREW) continue;
         const ux = u.x - X,
           uz = u.z - Z,
-          e = Math.min(u.T.ext, 8) + 0.9;
+          e = Math.min(u.T.ext, 8) + reach(K[kind]) + 0.05,
+          go = clear(kind);
         let spot = null;
         for (let k = 0; k < 24 && !spot; k++) {
           const g = Math.PI / 2 + ((k % 2 ? 1 : -1) * Math.ceil((k % 12) / 2) * Math.PI) / 6,
             q = e + (k > 11 ? 1 : 0),
             p = [ux + Math.cos(g) * q, uz + Math.sin(g) * q];
-          if (p[0] > 2.6 && p[0] < 30 && p[1] > 2.6 && p[1] < 30 && !at(busy, p[0], p[1])) spot = p;
+          if (p[0] > 2.6 && p[0] < 30 && p[1] > 2.6 && p[1] < 30 && go(p, p)) spot = p;
         }
         if (spot)
           row(
             kind,
-            WAYS.tour(i, j, o.life.length + 1, (p) => !at(wide, p[0], p[1]), line(busy), spot),
+            WAYS.tour(i, j, o.life.length + 1, (p) => go(p, p), go, spot),
             Math.atan2(ux - spot[0], uz - spot[1]),
           );
       }
       const n = r.owner ? [1, 1, 1, 2][Math.floor(WAYS.roll(i, j, 1) * 4)] : 1;
       for (let k = 0; k < n && o.life.length < CREW; k++) {
         const kind = ways.pick(ways.GRASS.filter(inn), WAYS.roll(i, j, 2 + k), 'world'),
+          go = kind && clear(kind),
           way =
             kind &&
             WAYS.tour(
               i,
               j,
               k + 11,
-              (p) => !at(wide, p[0], p[1]),
-              line(wide),
-              r.owner && !o.life.length ? this.hearth(i, j, (x, z) => !at(wide, x, z)) : undefined,
+              (p) => go(p, p),
+              go,
+              r.owner && !o.life.length ? this.hearth(i, j, (x, z) => go([x, z], [x, z])) : undefined,
             );
         if (way && way.length) row(kind, way);
       }
     }
     if (cars) {
-      const fat = grown(wide),
+      const fat = grown(grown(busy)),
         ok = line(fat),
         to = (c, x, z) => (c === 0 ? [x, z] : c === 1 ? [32 - x, z] : c === 2 ? [32 - x, 32 - z] : [x, 32 - z]);
       for (let c = 0; c < 4; c++) {

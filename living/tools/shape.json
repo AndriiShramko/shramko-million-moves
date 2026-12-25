@@ -38,6 +38,7 @@
       "juts.js",
       "lands.js",
       "near.js",
+      "room.js",
       "view.js",
       "world.js",
       "world/build.js",
@@ -183,7 +184,7 @@
   "lines": {
     "client/life.js": 901,
     "server/acts.js": 1012,
-    "server/beings.js": 880,
+    "server/beings.js": 874,
     "server/path.js": 1214,
     "server/test/after.js": 1815,
     "server/test/jobs.js": 1740,
