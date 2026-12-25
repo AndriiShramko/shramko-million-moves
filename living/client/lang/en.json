@@ -1252,6 +1252,7 @@
  "flDone": "Lap: {time}",
  "flRank": "Place {n} on this track.",
  "flLapOff": "The lap does not count any more. Start it again.",
+ "flEnd": "The land ends here. Turn around.",
  "flGate": "Gate {i} of {n}",
  "flToStart": "Fly through the start gate",
  "flM": "{n} m",

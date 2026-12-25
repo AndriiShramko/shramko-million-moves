@@ -448,7 +448,7 @@ These are the places where a change in one file breaks another without a word:
 | `test/first.js` | the first minutes: what the page shows and says while somebody new comes in |
 | `test/module.js` | no test: a file of the page in a made-up browser, with a clock and a memory of its own |
 | `test/tell.js` `test/news.js` `test/mechanics.js` | faults, news, the map of the mechanics |
-| `test/fly.js` `test/cockpit.js` `test/pilots.js` | flying; the cockpit in a made-up place with a made-up vehicle; the settings of a pilot |
+| `test/fly.js` `test/cockpit.js` `test/land-end.js` `test/pilots.js` | flying; the cockpit in a made-up place with a made-up vehicle, and what one hears where the place ends; the settings of a pilot |
 | `test/race.js` `test/event.js` | the race track and its judge, races that players make |
 | `test/roam.js` | driving in the open: walls, steps, hills, water, gravity |
 | `test/ride.js` | things of players that somebody drives: the word `ride`, seats, no strength on the way, the way home |

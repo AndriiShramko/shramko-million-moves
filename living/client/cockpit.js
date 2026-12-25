@@ -17,7 +17,7 @@ import { fleet, others } from './pilots.js';
 import { gl, scene } from './scene.js';
 import { RAD, app, clamp, down, eye, pos, prev, seat, set, trail, ui } from './seat.js';
 import { burst } from './show.js';
-import { floor, free, gateFront, view } from './spot.js';
+import { brink, floor, free, gateFront, SOFT, view } from './spot.js';
 import { $ } from './state.js';
 import { THREE as T } from './three.js';
 import { toast } from './windows.js';
@@ -32,7 +32,9 @@ let on = false,
   home = null,
   crashAt = 0,
   hitAt = -1e9,
-  trailAt = 0;
+  trailAt = 0,
+  endAt = -1e9, // when it was said last that the place ends here
+  atEnd = false; // is one there already
 
 const horizon = MMHorizon(T, scene); // the line between the ground and the sky (horizon.js)
 
@@ -75,6 +77,7 @@ function put(p) {
   const a = seat.ride.put(p.x, p.y, p.z, p.turn);
   seat.saidAt = -1e9;
   crashAt = 0;
+  atEnd = brink(seat.place, a.x, a.z) < SOFT;
   seat.jump = true;
   pos[0] = prev[0] = a.x;
   pos[1] = prev[1] = a.y;
@@ -332,6 +335,19 @@ function renew() {
 }
 
 // ---------- one picture ----------
+// where the place ends nothing is to be seen that holds one: it is said on the way in, and again while the nose still looks out
+function end(a, now) {
+  const L = seat.place,
+    far = brink(L, a.x, a.z),
+    near = far < SOFT,
+    out = near && brink(L, a.x + Math.sin(a.yaw), a.z - Math.cos(a.yaw)) < far - 0.3;
+  if (near && (out || !atEnd) && now - endAt > 6000) {
+    endAt = now;
+    big(S.flEnd, 3000);
+  }
+  atEnd = near;
+}
+
 function fly(now, dt) {
   const ride = seat.ride;
   prev[0] = pos[0];
@@ -360,6 +376,7 @@ function fly(now, dt) {
     if (trail.length > 64) trail.shift();
   }
   if (crashAt && cfg.auto && now - crashAt > cfg.wait) back();
+  if (!crashAt) end(ride.at, now);
   if (!pays()) return;
   if (ride.state !== 'broken') take1(now);
   gates(prev, pos, now - dt * 1000, dt * 1000);

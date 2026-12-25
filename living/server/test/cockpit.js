@@ -176,6 +176,7 @@ function sit(place, vehicle) {
         say: (k, o) => k + ' ' + o.name,
         flWait: 'wait',
         flCrash: 'crash',
+        flEnd: 'end',
         flMayfriends: 'only friends',
         flMaynobody: 'nobody',
         lost: 'lost',
@@ -1172,5 +1173,6 @@ async function pure(test) {
         });
     assert.deepEqual(bad, []);
   });
+  await require('./land-end.js').pure(test, { plateau, sledge, sit });
 }
 module.exports = { pure };
