@@ -144,7 +144,7 @@ async function route(req, res) {
     if (m.method === 'initialize' && label !== 'chat') res.setHeader('Mcp-Session-Id', talk(label));
     return send(res, 200, r);
   }
-  if (await board.page(P, req, res, { ip, ours: A.site.ours(req.headers) })) return;
+  if (await board.page(P, req, res, { ip, ours: A.site.ours(req.headers), read: () => body(req, 2500) })) return;
   if (P === '/world' || P.startsWith('/world/')) {
     if (P === '/world' && !u.pathname.endsWith('/')) {
       res.writeHead(301, { Location: '/world/' });

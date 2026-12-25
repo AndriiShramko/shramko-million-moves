@@ -257,6 +257,8 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `stats/site.js`, `stats/ais.js` | methods of `stats.js`: the time on the site and people as a whole; the AIs at work | sums |
 | `stats.js` | sums of days: how many people came, played, came back; no name, no address | the three above |
 | `report/words.js`, `report/top.js` | the page of the owner: its Russian words, and the two groups at its top, people and AIs | sums |
+| `stats.js` | sums of days: how many people came, played, came back; no name, no address | |
+| `owner/password.js` | the password of that page: its hash, what a new one must be like, how often somebody may guess | |
 | `report.js`, `owner.js`, `qr.js` | the page of the owner of the game under `/admin/`: the numbers, who gets in, the link as a picture for the phone | stats inbox tell |
 | `shelf.js` | files that strangers fill, never larger than a limit | |
 | `save.js` | what is a row of the save and when it is written, how the world comes back at the start | store |

@@ -113,14 +113,17 @@ want '/administrator is no page' "$(same -H "Accept: $WEB" $U/administrator)" "$
 # whatever is sent, a stranger and somebody with a cookie that opens nothing hear what any wrong address says
 head -c 3000 /dev/zero > /tmp/letter; head -c 1200000 /dev/zero > /tmp/parcel
 for m in PUT DELETE PATCH OPTIONS POST TRACE; do want "$m /admin/ for a stranger" "$(same -X $m -H "Accept: $WEB" $U/admin/)" "$(same -X $m -H "Accept: $WEB" $U/nothing-here)"; done
-for f in letter parcel; do for p in /admin/ /admin/phone /admin/in/$G; do want "a $f to $p" "$(same -H "Accept: $WEB" -H 'Expect:' -H "Cookie: __Secure-mm-owner=short" --data-binary @/tmp/$f $U$p)" "$(same -H "Accept: $WEB" -H 'Expect:' --data-binary @/tmp/$f $U/nothing-here)"; done; done
+for f in letter parcel; do for p in /admin/ /admin/phone /admin/enter /admin/in/$G; do want "a $f to $p" "$(same -H "Accept: $WEB" -H 'Expect:' -H "Cookie: __Secure-mm-owner=short" --data-binary @/tmp/$f $U$p)" "$(same -H "Accept: $WEB" -H 'Expect:' --data-binary @/tmp/$f $U/nothing-here)"; done; done
 [ "$FAIL" = 0 ] || for p in /admin/ /nothing-here; do echo "-- $p"; curl -s -D - -o /dev/null -H 'Expect:' --data-binary @/tmp/parcel $U$p | cut -c1-90; done
 for p in //admin/api/world/health //admin/ /admin//in/$G /admin/in/short /admin/stats.json '/admin/?x=1'; do want "$p is no page" "$(same --path-as-is -H "Accept: $WEB" -H "Cookie: __Secure-mm-owner=$G" $U$p)" "$n"; done
+# only the form of the password brings its letter to the world (the made-up world says how long the letter was)
+want 'the form of the password brings its letter' "$(h "$(head_of -H "Cookie: __Secure-mm-owner=$G" -d word=abc $U/admin/enter)" X-Letter)" '8|'
+want 'the page itself brings none' "$(h "$(head_of -H "Cookie: __Secure-mm-owner=$G" -d word=abc $U/admin/)" X-Letter)" '|'
 # too many at once: some do not reach the world any more, and they hear the same words as well
 curl -s -Z --parallel-max 40 -o /dev/null -w '%{http_code} %header{x-was}\n' -H "Cookie: __Secure-mm-owner=$G" "$U/admin/#[1-60]" > /tmp/many
 want 'who asks too often is slowed down' "$(grep -c '^404 $' /tmp/many)" '[1-9]*'; want 'and hears no other number' "$(cut -d' ' -f1 /tmp/many | sort -u | tr '\n' ' ')" '200 404 '
-curl -s -o /dev/null -I $U/admin/in/$G; curl -s -o /dev/null -X POST $U/admin/in/$G
-want 'no link of the owner in a log' "$(cat /var/log/nginx/*.log | grep -c "admin/in")" 0
+curl -s -o /dev/null -I $U/admin/in/$G; curl -s -o /dev/null -X POST $U/admin/in/$G; curl -s -o /dev/null -d word=abc $U/admin/enter
+want 'no link of the owner in a log' "$(cat /var/log/nginx/*.log | grep -c "admin/in\|admin/enter\|word=")" 0
 # the page that measures: the only one that may talk to Google
 a=$(head_of $U/measure.html); want '/measure.html' "$(st "$a") $(h "$a" X-Frame-Options)$(h "$a" X-Robots-Tag)$(h "$a" Referrer-Policy)" '200 SAMEORIGIN|noindex|no-referrer|'
 want '/measure.html may ask Google' "$(h "$a" Content-Security-Policy)" '*googletagmanager.com*google-analytics.com*'

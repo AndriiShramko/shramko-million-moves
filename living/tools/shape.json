@@ -92,6 +92,7 @@
       "names.js",
       "news.js",
       "owner.js",
+      "owner/password.js",
       "path-drive.js",
       "path.js",
       "photo.js",

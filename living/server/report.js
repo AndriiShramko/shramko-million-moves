@@ -291,6 +291,12 @@ const enter = (key) =>
     'Твоя страница игры',
     `<p>Нажми, и этот браузер запомнит тебя на полгода.</p><form method="post" action="/admin/in/${key}"><button class="btn">Открыть</button></form>`,
   );
+// the password: said is no after a wrong one, wait after too many
+const ask = (said) =>
+  small(
+    'Твоя страница игры',
+    `${said === 'no' ? '<p role="alert">Пароль не подошёл.</p>' : said === 'wait' ? '<p role="alert">Слишком много попыток. Подожди и попробуй позже.</p>' : ''}<form method="post" action="/admin/enter"><label for="word">Пароль</label><input id="word" name="word" type="password" autocomplete="current-password" maxlength="400" required autofocus><button class="btn">Войти</button></form>`,
+  );
 const phone = (code) =>
   small(
     'Наведи камеру телефона',
@@ -315,9 +321,9 @@ nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--ca
 .key i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin:0 4px 0 0}.key i+i,.key .s2{margin-left:12px}.s1{background:var(--s1)}.s2{background:var(--s2)}#day{font-weight:600}
 .chart{position:relative;height:160px;display:flex;align-items:stretch;gap:0;margin:10px 0 0 30px;border-bottom:1px solid var(--dim)}.chart button{flex:1 1 0;min-width:0;border:0;background:none;padding:0 1px;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;position:relative;cursor:pointer}.chart button i{display:block;max-width:24px;width:100%;margin:0 auto;min-height:2px;border-radius:0}.chart button i:first-child{border-radius:4px 4px 0 0}.chart button:hover,.chart button:focus-visible,.chart button.on{background:color-mix(in srgb,var(--ink) 9%,transparent);outline:none}
 .grid i{position:absolute;left:0;right:0;border-top:1px solid var(--line)}.grid span{position:absolute;right:100%;transform:translateY(-50%);padding-right:6px;font:12px/1 system-ui;color:var(--dim);font-variant-numeric:tabular-nums}.ends{display:flex;justify-content:space-between;color:var(--dim);font-size:13px;margin:4px 0 0 30px}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:6px 4px;border-bottom:1px solid var(--line);font-size:14px}th:first-child,td:first-child{text-align:left}
-.btn{display:grid;place-items:center;width:100%;min-height:52px;border-radius:14px;border:0;background:var(--ink);color:var(--card);font:600 17px system-ui;text-decoration:none;cursor:pointer;padding:8px 14px}.btn+.btn{margin-top:10px}.btn.quiet{background:none;color:var(--ink);border:2px solid var(--line)}.small{margin-top:24px}.small a{color:inherit}.qr svg{display:block;width:min(100%,320px);margin:12px auto;border-radius:12px}footer{padding:0 4px}`;
+.btn{display:grid;place-items:center;width:100%;min-height:52px;border-radius:14px;border:0;background:var(--ink);color:var(--card);font:600 17px system-ui;text-decoration:none;cursor:pointer;padding:8px 14px}.btn+.btn{margin-top:10px}.btn.quiet{background:none;color:var(--ink);border:2px solid var(--line)}.small{margin-top:24px}.small a{color:inherit}.small label{display:block;margin:12px 0 6px;font-weight:600}.small input{display:block;width:100%;min-height:52px;margin:0 0 12px;padding:8px 14px;border-radius:14px;border:2px solid var(--dim);background:var(--bg);color:var(--ink);font:18px system-ui}.qr svg{display:block;width:min(100%,320px);margin:12px auto;border-radius:12px}footer{padding:0 4px}`;
 const JS = `(function(){var c=document.querySelector('.chart'),d=document.getElementById('day'),born=Date.now();function on(e){var b=e.target.closest&&e.target.closest('button');if(!b)return;c.querySelectorAll('.on').forEach(function(x){x.classList.remove('on')});b.classList.add('on');d.textContent=b.getAttribute('aria-label')}
 if(c){c.addEventListener('click',on);c.addEventListener('focusin',on);c.addEventListener('mouseover',on)}
 try{var k=sessionStorage.getItem('n');if(k&&document.getElementById(k))document.getElementById(k).checked=true;document.querySelectorAll('input[name=n]').forEach(function(i){i.addEventListener('change',function(){sessionStorage.setItem('n',i.id)})})}catch(e){}
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&Date.now()-born>6e4)location.reload()})})();`;
-module.exports = { numbers, page, enter, phone, JS, WAY, SPANS };
+module.exports = { numbers, page, enter, ask, phone, JS, WAY, SPANS };

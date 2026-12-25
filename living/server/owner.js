@@ -2,11 +2,13 @@
 // How one gets in: `node server/owner.js link` on the server (deploy/owner.sh) prints a link that works once, for 15 minutes. It gives this browser a
 // cookie of its own, which no other page of the site ever sees. The disk keeps only fingerprints (sha256), one small file for each: in-<fingerprint> for a
 // link, on-<fingerprint> for a browser. A file that is gone is an access that is gone: `owner.js revoke` takes all of them away at once.
-// The key of a player opens nothing here, not even that of the owner. For everybody else the address does not exist: the same answer as any wrong one.
+// Or by the password of the owner (owner/password.js): as long as one is set, a browser that is not in sees a form instead of nothing.
+// The key of a player opens nothing here, not even that of the owner. Without a password the address does not exist for everybody else: the same answer as any wrong one.
 'use strict';
 const fs = require('fs'),
   path = require('path'),
   crypto = require('crypto');
+const { Password } = require('./owner/password.js');
 const MIN = 6e4,
   DAY = 864e5,
   ONCE = 15 * MIN,
@@ -86,6 +88,7 @@ class Owner {
   constructor(o) {
     Object.assign(this, { now: Date.now }, o);
     this.doors = new Doors(o.dir, this.now);
+    this.password = new Password(this.doors.dir, this.now);
     this.kept = null;
   }
   cookie(req) {
@@ -95,15 +98,15 @@ class Owner {
   // Wrong keys are not counted by address: 256 bits cannot be guessed, and a page of a stranger with twenty hidden pictures would lock the owner out.
   // How often one address may ask at all is held by the web server (deploy/nginx.conf)
 
-  // true: answered. false: there is no such address, the caller says so
-  async page(P, req, res, { ours }) {
+  // true: answered. false: there is no such address, the caller says so. read: the letter that came with a POST, ip: from which home
+  async page(P, req, res, { ours, ip, read }) {
     if (P !== '/admin' && !P.startsWith('/admin/')) return false;
     const post = req.method === 'POST',
       get = req.method === 'GET',
       on = this.cookie(req),
       link = /^\/admin\/in\/([\w-]{43})$/.exec(P);
-    if (!on && !link) return false;
-    const { page, enter, phone, numbers, JS } = require('./report.js'),
+    if (!on && !link && !this.password.get()) return false;
+    const { page, enter, phone, ask, numbers, JS } = require('./report.js'),
       out = (body, head, code = 200, type = 'text/html') => {
         res.writeHead(
           code,
@@ -121,23 +124,37 @@ class Owner {
         );
         res.end(body);
         return true;
-      };
+      },
+      welcome = (key) =>
+        out(
+          '',
+          {
+            Location: '/admin/',
+            'Set-Cookie': `${COOKIE}=${key}; Path=/admin; Max-Age=${STAY / 1000}; HttpOnly; Secure; SameSite=Strict`,
+          },
+          303,
+        );
     // the link itself only asks for a press: a messenger that looks at links before a person does would use it up
     if (link) {
       if (get) return this.doors.read('in', link[1]) ? out(enter(link[1])) : false;
       if (!post || !ours) return false;
       const key = this.doors.use(link[1]);
       if (!key) return false;
-      return out(
-        '',
-        {
-          Location: '/admin/',
-          'Set-Cookie': `${COOKIE}=${key}; Path=/admin; Max-Age=${STAY / 1000}; HttpOnly; Secure; SameSite=Strict`,
-        },
-        303,
-      );
+      return welcome(key);
     }
-    if (!this.doors.read('on', on)) return false;
+    if (P === '/admin/enter') {
+      if (!this.password.get()) return false;
+      if (get) return out('', { Location: '/admin/' }, 303);
+      if (!post || !ours) return false;
+      // a letter that cannot be read or is too long is no try and no fault of the server
+      const letter = await read().catch(() => null);
+      if (letter === null) return false;
+      const said = await this.password.check(new URLSearchParams(letter).get('word') || '', ip);
+      return said === 'in'
+        ? welcome(this.doors.put('on', fresh(), STAY))
+        : out(ask(said), {}, said === 'no' ? 401 : 403);
+    }
+    if (!this.doors.read('on', on)) return P === '/admin' && get && this.password.get() ? out(ask()) : false;
     if (P === '/admin' && get) return out(page(numbers(this.sums()), this.rest()));
     if (P === '/admin/page.js' && get) return out(JS, {}, 200, 'text/javascript');
     if (P === '/admin/phone' && post && ours)
@@ -230,8 +247,21 @@ if (require.main === module) {
     console.log(
       `browsers that are in: ${l.filter((f) => f.startsWith('on')).length}, links not used yet: ${l.filter((f) => f.startsWith('in')).length}`,
     );
+  } else if (what === 'password') {
+    // only what owner/password.js made of it, on standard input (deploy/owner-password.mjs). A new password puts everybody out who came in with the old one
+    if (new Password(D.dir).set(fs.readFileSync(0, 'utf8'))) {
+      D.revoke();
+      console.log('the password is set');
+    } else {
+      console.log('this is no hash of a password');
+      process.exitCode = 1;
+    }
+  } else if (what === 'no-password') {
+    new Password(D.dir).off();
+    D.revoke();
+    console.log('there is no password any more, and everybody is out');
   } else {
-    console.log('node server/owner.js link | list | revoke');
+    console.log('node server/owner.js link | list | revoke | password | no-password');
     process.exitCode = 1;
   }
 }
