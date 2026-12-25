@@ -12,11 +12,11 @@ A plain object of the page. Every answer is there at once, without waiting for t
 | `id` | `''` the common land, `'p12'` an inner world | sent with every message to the server; a lap belongs to it |
 | `name` | what the person reads, or `''` | the line at the start |
 | `size` | `{ x0, z0, x1, z1, low, high }`, never `null` | soft edge, soft lid and the deepest a submarine may go: one is led back, never stopped in the air |
-| `start(kind)` | `{ x, y, z, turn }` for `air`, `ground`, `water`, `space`, or `null` when there is none | the first second, and the way back when no good place is remembered |
+| `start(kind)` | `{ x, y, z, turn }` for `air`, `ground`, `water`, `space`, or `null` when there is none. Without water `water` is the same as `ground` | the first second, and the way back when no good place is remembered |
 | `solid` | an `MMSolid.Space` | the flight model, the brake before walls, the wheels, the camera |
 | `ground(x, z)` | height of the firm ground | wheels, height over ground (never `y` itself), sinking gently |
-| `hill(x, y, z)` | `{ d, x, y, z }`: how far the ground is and which way is out of it. A place with flat ground does not have it | the brake: without it a hill is no wall for it |
-| `water(x, z)` | height of the surface, or `null` | boats; a drone that falls in is a crash |
+| `hill(x, y, z)` | `{ d, x, y, z }`: how far the ground is and which way is out of it. A place with flat ground does not have it. The common land answers only in the crater of the race track. What is steep ahead comes before the ground right below | the brake: without it a hill is no wall for it |
+| `water(x, z)` | height of the surface, or `null` | what swims lies on it; a drone that falls in is a crash |
 | `nature` | `{ gravity, air, wind, from, gust }`, each or all missing | section 3 |
 | `light` | `day` or `night` | lamps, instruments |
 | `may(kind)` | `true`, `'friends'` or `'nobody'` | the button is there but says who may. Asked with every message: whoever may no longer is set down at once and stands there on foot |
@@ -41,17 +41,17 @@ A plain object of the page. Every answer is there at once, without waiting for t
 | `look`, `sound` | boxes and one of the ready sounds |
 | `acts` | the names of its two free actions (`a` and `b` below), or none |
 
-**Hands** are numbers from -1 to 1 and nothing else: `{ forward, strafe, turn, lift, a, b }`, the same from keys, thumbs, gamepad and radio. No name or number of a device, only for the person who sits in it.
+**Hands** are numbers from -1 to 1 and nothing else: `{ forward, strafe, turn, lift, slide, a, b }`, the same from keys, thumbs, gamepad and radio. `slide` is the hand brake, 0 to 1; `a` and `b` belong to the vehicle, or to the program of a thing that a player made. No name or number of a device, only for the person who sits in it.
 Only a drone flown with a radio gets the raw channels too (`raw`: roll, pitch, throttle, yaw, arm, mode), because rates and modes are its work.
 
-How a radio drives what is no drone:
+How a radio drives what is no drone. A car answers in the open as on the race track, so both read the sticks with one function (`sticks` in `client/ribbon.js`):
 
 | Stick | car, off-road, boat | ship, submarine |
 |---|---|---|
 | pitch | gas, brake, back | forward, back |
 | roll | steer | sideways |
 | yaw | steer too, the stronger of the two counts | turn |
-| throttle | nothing | up and down around the middle, 15 % in the middle do nothing: this stick does not spring back |
+| throttle | gas too, for hands that know only that; at the bottom no gas, so nothing starts by itself | up and down around the middle, 15 % in the middle do nothing: this stick does not spring back |
 | arm switch | nothing. Motors run when one sits in it, and only a drone waits for the switch | the same |
 
 ## 3. Nature belongs to the place, the settings to the pilot
@@ -60,9 +60,9 @@ One function reads nature (limits of `inner-worlds.md`), on the server and once 
 
 ## 4. Others, and what the server keeps
 - One list of pilots for each place, kept by `server/fly.js`; every message carries `w`, the id of the place. It asks the space for `size`, `may`, `nature`, `water`, `solid`, `play`.
-- One line for each vehicle on the wire: number, kind, place, turn, speed, on or off. Boats and cars in the open travel in the same list as drones, so everybody sees everybody with one question.
+- One line for each vehicle on the wire: number, kind (or the number of the thing, when it is a thing of a player), place, turn, speed, on or off. Boats and cars in the open travel in the same list as drones, so everybody sees everybody with one question.
 - How often one writes: every 100 ms, from 40 pilots in all places together every 200, from 80 every 400. The server says it in its answer.
-- Lent water: `lake: [x, z, r, deep]` in the answer to every pilot of the place while somebody drives there what swims. Whoever stands inside when it comes is set down beside it, that is no crash.
+- What swims brings its own water along: a boat draws a disc of water under itself and floats at the higher one of `ground` and `water`, a submarine goes in a drop of water. So a boat drives everywhere from the first second, also in an empty world. The disc is a picture of the page, the server keeps no lake.
 - Speed: `most` of the vehicle, never above the 75 m/s the server believes today.
 - Seats: one person, one vehicle. Getting out, another place, a lost radio or a closed page stop the motors. Nobody seats, locks in or pushes somebody.
 
@@ -70,9 +70,10 @@ One function reads nature (limits of `inner-worlds.md`), on the server and once 
 
 ## 5. Why it is so
 - **Heights are enough, the flight model needs no slopes.** One height for each corner of a square metre. Tried on eight lands, 45 seconds each, with a small and a five inch drone: the distance to the ground as height times the cosine of the slope right below sees at most 0.34 m too far at the foot of a hill, no drone was ever under the ground, and the exact distance costs nine times as much for the same flights.
-- **The brake has to ask for hills.** It leaves the ground out of the walls, for on flat ground one flies along it. With keys straight at a slope of 30 or 45 degrees 6 of 32 flights crashed, with the question `hill` none. On flat ground nothing changes, because a flat place has no `hill`.
+- **The brake has to ask for hills.** It leaves the ground out of the walls, for on flat ground one flies along it. With keys straight at a slope of 30 or 45 degrees 6 of 32 flights crashed, with the question `hill` none. In the crater of the race track, whose cliffs are earth and no boxes, 18 of 224 flights crash today, with `hill` none, as long as it names a cliff ahead before the road right below; the nearest earth alone still lets 14 crash. On flat ground nothing changes, because a flat place has no `hill`.
+- **What is below or beside the vehicle is no roof.** On 25 December 2026 the brake took the ground under a drone that had landed for a ceiling, and it could not rise again. Whoever asks for the room above leaves out what he touches from above or from the side.
 - **Thin air makes no weak motors.** The density stands in two formulas of the model, the drag and the wake of the propellers. All four drones of the game took off, flew and stopped at a density of 0, 0.001, 1.2 and 6. In physics the thrust would fall with the air; here a drone on the Moon flies, and the page says "motors as on Earth" when somebody asks.
-- **Gravity holds for wheels too**: a vehicle that falls takes the gravity of the place, not a number of its own.
+- **Gravity holds for wheels too**: a vehicle that falls takes the gravity of the place. Its own number at home is 21, for driving that feels right, so elsewhere it is `21 * gravity / 9.81`.
 - **No coins in an inner world**: its owner chooses the walls and the gravity, a corridor full of coins would be the best way to the top of the list.
 
 ## 6. Which file asks and which one answers
@@ -81,9 +82,11 @@ One function reads nature (limits of `inner-worlds.md`), on the server and once 
 | `client/cockpit.js` (what is `fly.js` today) | seat, camera, instruments, crash and way back, others, pause, way out |
 | `client/place.js` | the common land as a place |
 | `client/drone.js` | the vehicle drone |
-| `client/rides.js` | car, off-road car, boat, ship and submarine as vehicles; the garage; `ride` of a thing |
+| `client/roam.js` | car, off-road car, boat, ship and submarine as one vehicle: `MMRoam.make(numbers, place)` |
+| `client/rides.js` | only their numbers, read by the page and the server |
 | `client/brake.js`, `radio.js`, `radio-dji.js`, `pilot.js`, `settings.js`, `kept.js` | the hands and what a pilot sets for himself; none of them knows a place or a vehicle |
 | `server/fly.js` | the list of pilots of each place, gates, laps, coins |
-| the space of an inner world | its answers of section 1, nature with its limits, lent water |
+| `server/ride.js` | what holds for a thing of a player that somebody drives: `seat(player, thing)` yes or why not, `moved(thing, at)`, `hands(thing, numbers)`, `left(thing)` |
+| the space of an inner world | its answers of section 1, nature with its limits |
 
 The check that this paper holds: a place of ten lines in the tests, one can fly and drive in it, and no word about the common land is found in `cockpit.js`.
