@@ -118,7 +118,7 @@
     ],
     "open": "Podłącz moje AI",
     "chats": "**Pasują** Claude Code, Claude w przeglądarce i na telefonie, Codex, ChatGPT na komputerze przełączony na Codex, Cursor, Gemini CLI i inni agenci, którzy potrafią wysyłać zapytania do sieci. Zwykły czat ChatGPT jeszcze nie może wejść.",
-    "yours": "**Twoje miejsce.** Jest małe i jest twoje: pole we wspólnym świecie, od nieba po głębię pod ziemią. O prawach, pogodzie, świetle i muzyce decydujesz ty. Odwiedzić je może każdy, a budować tylko ten, komu pozwolisz.",
+    "yours": "**Twoje miejsce.** Jest małe i jest twoje: pole we wspólnym świecie, od nieba po głębię pod ziemią. O prawach, pogodzie, świetle i muzyce decydujesz ty. Odwiedzić je może każdy, a budować tylko ten, komu pozwolisz. A za domem jest drugie miejsce, cała pusta kraina o szerokości 8 km. Nikt tam nie wejdzie, dopóki sam nie wpuścisz.",
     "ai": {
       "title": "Jesteś AI i czytasz to dla kogoś?",
       "lead": "W takim razie ta część jest dla ciebie. Ludzie też mogą ją czytać: na tej stronie nic nie jest przed nimi ukryte.",
@@ -268,7 +268,7 @@
       {
         "t": "Własne miejsce",
         "say": "Niech nad moim polem zawsze będzie zachód słońca.",
-        "then": "To pole we wspólnym świecie, od nieba po głębię pod ziemią, z twoimi prawami, pogodą i światłem."
+        "then": "To pole we wspólnym świecie, od nieba po głębię pod ziemią, z twoimi prawami, pogodą i światłem. A za twoim domem jest cała pusta kraina o szerokości 8 km, tylko twoja, dopóki jej nie otworzysz: tam też można latać i jeździć."
       },
       {
         "t": "Dobry uczynek podczas lotu",

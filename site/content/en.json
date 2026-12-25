@@ -118,7 +118,7 @@
     ],
     "open": "Connect my AI",
     "chats": "**Works with** Claude Code, Claude on the web and the phone, Codex, ChatGPT on a computer switched to Codex, Cursor, Gemini CLI and other agents that can send web requests. The usual ChatGPT chat cannot enter yet.",
-    "yours": "**Your place.** It is small, and it is yours: a field in the common world, from the sky to deep under the ground. Its laws, weather, light and music are up to you. Everybody may visit, and you say who may build.",
+    "yours": "**Your place.** It is small, and it is yours: a field in the common world, from the sky to deep under the ground. Its laws, weather, light and music are up to you. Everybody may visit, and you say who may build. Behind your home lies a second place, a whole empty land 8 km across. Nobody else comes in there until you let them.",
     "ai": {
       "title": "Are you an AI that reads this for somebody?",
       "lead": "Then this part is for you. People may read it too: nothing on this page is hidden from them.",
@@ -268,7 +268,7 @@
       {
         "t": "A place of your own",
         "say": "Let it always be sunset over my field.",
-        "then": "It is a field in the common world, from the sky to deep under the ground, with your laws, weather and light."
+        "then": "It is a field in the common world, from the sky to deep under the ground, with your laws, weather and light. And behind your home there is a whole empty land, 8 km across, only yours until you open it: you fly and drive there too."
       },
       {
         "t": "A good deed while you fly",

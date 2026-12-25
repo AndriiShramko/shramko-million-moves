@@ -118,7 +118,7 @@
     ],
     "open": "Conectar mi IA",
     "chats": "**Sirven** Claude Code, Claude en la web y en el móvil, Codex, ChatGPT en un ordenador cambiado a Codex, Cursor, Gemini CLI y otros agentes que sepan enviar peticiones web. El chat normal de ChatGPT todavía no puede entrar.",
-    "yours": "**Tu lugar.** Es pequeño y es tuyo: un campo en el mundo común, desde el cielo hasta muy por debajo del suelo. Sus leyes, el tiempo, la luz y la música los decides tú. Cualquiera puede visitarlo, y tú dices quién puede construir.",
+    "yours": "**Tu lugar.** Es pequeño y es tuyo: un campo en el mundo común, desde el cielo hasta muy por debajo del suelo. Sus leyes, el tiempo, la luz y la música los decides tú. Cualquiera puede visitarlo, y tú dices quién puede construir. Y detrás de tu casa hay un segundo lugar, toda una tierra vacía de 8 km de ancho. Allí no entra nadie hasta que tú le dejes.",
     "ai": {
       "title": "¿Eres una IA que lee esto para alguien?",
       "lead": "Entonces esta parte es para ti. Las personas también pueden leerla: en esta página no se les oculta nada.",
@@ -268,7 +268,7 @@
       {
         "t": "Un lugar propio",
         "say": "Que sobre mi campo siempre haya puesta de sol.",
-        "then": "Es un campo en el mundo común, desde el cielo hasta muy por debajo del suelo, con tus leyes, tu tiempo y tu luz."
+        "then": "Es un campo en el mundo común, desde el cielo hasta muy por debajo del suelo, con tus leyes, tu tiempo y tu luz. Y detrás de tu casa hay toda una tierra vacía de 8 km de ancho, solo tuya hasta que la abras: allí también se vuela y se conduce."
       },
       {
         "t": "Una buena obra mientras vuelas",
