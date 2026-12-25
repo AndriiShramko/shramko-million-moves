@@ -1353,6 +1353,7 @@
       "Race cars keep to the road, drivers drive fair, and laps and coins are counted right.",
       [
         "server/race",
+        "server/fly",
         "client/race",
         "client/karting",
         "client/ribbon",
@@ -1453,6 +1454,13 @@
         "server/workshop",
         "server/hub",
         "seed/workshop"
+      ]
+    ],
+    "walls.js": [
+      "A wall of iron stands longer than one of stone or wood, and only what stops people costs force.",
+      [
+        "server/laws",
+        "server/world"
       ]
     ]
   },

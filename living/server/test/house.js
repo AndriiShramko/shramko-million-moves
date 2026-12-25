@@ -26,6 +26,17 @@ async function pure(test) {
     assert(housed(p));
     assert.equal(p.paged, 1.9e12);
   });
+  await test('house: what somebody makes brings them fame when trusted players use it, each of them once, never through accounts of their own that nobody trusts', () => {
+    const [A, B, C] = ['p1', 'p2', 'p3'].map((id) => ({ id, name: id })),
+      f = new Fame({ players: new Map([A, B, C].map((p) => [p.id, p])), t: 0 }, { now: () => 1.9e12 });
+    f.trusted = new Set([A.id, C.id]);
+    f.used(A, 'p1/lamp', B);
+    f.used(A, 'p1/lamp', A);
+    assert.equal(f.units(A).author, 0, 'an account that nobody trusts, or the maker alone, brings fame');
+    f.used(A, 'p1/lamp', C);
+    f.used(A, 'p1/lamp', C);
+    assert.equal(f.units(A).author, 1);
+  });
 }
 
 async function server(test) {

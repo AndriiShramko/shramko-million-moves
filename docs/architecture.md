@@ -444,6 +444,7 @@ Which check when, and how to add one: [testing.md](testing.md). All of them with
 | `test/tell.js` `test/news.js` `test/mechanics.js` | faults, news, the map of the mechanics |
 | `test/fly.js` `test/cockpit.js` `test/pilots.js` | flying; the cockpit in a made-up place with a made-up vehicle; the settings of a pilot |
 | `test/settings.js` | what each number in the settings of a pilot does to the flight of the real simulator |
+| `test/walls.js` | walls: which one falls first, and which one costs force |
 | `test/race.js` `test/event.js` | the race track and its judge, races that players make |
 | `test/roam.js` | driving in the open: walls, steps, hills, water, gravity |
 | `test/ride.js` | things of players that somebody drives: the word `ride`, seats, no strength on the way, the way home |

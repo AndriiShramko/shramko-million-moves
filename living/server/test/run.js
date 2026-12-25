@@ -53,6 +53,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   for (const f of ['./event.js', './roads.js', './roam.js', './ride.js']) await require(f).pure(test);
   await require('./pilots.js').pure(test);
   await require('./settings.js').pure(test);
+  await require('./walls.js').pure(test);
   await require('./problems.js').pure(test);
   await require('./stake.js').pure(test);
   await require('./lead.js').pure(test);

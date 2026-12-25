@@ -59,7 +59,7 @@ hurt people? Put the line that guards them there.
 ## Red
 
 - The last output of every check lies in `work/checks/last/`, the log in `work/checks/log.jsonl` (`check.mjs log`); git takes neither. All working copies on one computer share them.
-- Red and then green on the same code: the check shakes. Do not run it again until it is green. Find out why, write it down
+- Red once and then green on the same code: the check shakes, and that green does not count. Find out why, write it down
   (`check.mjs shaky <check> "why"`), repair it (`check.mjs repaired <check>`). Until somebody has said why, the gate stays shut.
 - Everything on one computer: only one whole suite at a time, or both are slow and time limits lie.
 - `node living/tools/check.mjs share` deals the suite out to its four parts anew, by the times of the last whole run.
