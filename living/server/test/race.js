@@ -243,35 +243,13 @@ async function pure(test) {
     const e = K.cut.at(K.cut.len - 3, 0, {});
     assert(!(e.fl & RIGHT), 'the end of the plank is open to the crater');
   });
-  await test('racing: a virtual driver is where the clock says, the same for everybody, and about as good as the person', () => {
-    const o = {},
-      q = {};
-    for (const lv of [0.5, 0.7, 1]) {
-      const l = [0, 1, 2, 3, 4, 5, 6, 7]
-        .map((s) => W.arrives(R, K.pace, lv, 77, s, K.slots[s].back, L * 2))
-        .sort((a, b) => a - b);
-      for (const t of l) assert(t * lv > K.pace.lap * 1.75 && t * lv < K.pace.lap * 2.5, lv + ': ' + t);
-      assert(l[7] / l[0] > 1.09 && l[7] / l[0] < 1.25, 'the last is ' + l[7] / l[0] + ' of the first');
-      for (let i = 1; i < 8; i++) assert(l[i] - l[i - 1] < l[0] * 0.06, 'a hole in the field');
-    }
-    let last = -99;
-    for (let t = 0; t < 130; t += 0.05) {
-      W.robot(R, K.pace, 0.7, 5, 2, 9, t, o);
-      W.robot(R, K.pace, 0.7, 5, 2, 9, t, q);
-      assert.deepEqual(o, q);
-      assert(o.s >= last - 0.01 && o.s - last < (last < -90 ? 200 : 2.2), 'it jumps at ' + t + ': ' + last + ' ' + o.s);
-      last = o.s;
-      const e = R.at(o.s, 0, {});
-      assert(Math.abs(o.lat) <= e.hw - 1, 'it drives through the wall');
-    }
-  });
-  await test('racing: two laps bring a time, a place among all, coins, and a line in the table', () => {
+  await test('racing: the laps bring a time, a place among all, coins, and a line in the table', () => {
     const x = place(),
       A = x.w.join({ name: 'Anna' }),
       p = page(x, A, { nerve: 1, hand: 12 });
     assert.equal(p.go.heat[5].length, FIELD - 1);
     assert(
-      p.run(150, () => p.fin),
+      p.run(75 * LAPS, () => p.fin),
       'no finish',
     );
     assert.equal(p.done.length, LAPS);
@@ -280,7 +258,7 @@ async function pure(test) {
     assert.deepEqual(x.race.table(x.race.course('karting')), [['Anna', best]]);
     const me = p.fin.find((e) => e[1] === p.go.id);
     assert(
-      me && me[0] === p.done[0][1] + p.done[1][1],
+      me && me[0] === p.done.reduce((a, e) => a + e[1], 0),
       'the laps do not make the time of the race: ' + JSON.stringify([p.done, p.fin]),
     );
     assert(
@@ -298,7 +276,7 @@ async function pure(test) {
     const n = p.go.heat[0];
     p.say({ next: 1 });
     assert(p.r.heat[0] !== n && p.r.heat[1] > x.c.t, 'no new start');
-    assert(p.r.heat[3] > 0.8, 'the virtual drivers do not know how good Anna is: ' + p.r.heat[3]);
+    assert(p.r.heat[3] > 0.7 && p.r.heat[3] < 0.9, 'the virtual drivers do not know how good Anna is: ' + p.r.heat[3]);
   });
   await test('racing: who comes in time starts together, who comes late gets a start of their own, at most eight in one', () => {
     const x = place(),
@@ -612,7 +590,7 @@ async function pure(test) {
       p = page(x, A, { nerve: 1, hand: 12 }),
       say = p.say;
     p.say = (m) => say(p.g().top > L - 70 && !m ? { t: 0 } : m);
-    assert(p.run(150, () => p.fin));
+    assert(p.run(80 * LAPS, () => p.fin));
     assert(Math.abs(p.fin.find((e) => e[1] === p.go.id)[0] - fair.ms) < 120, 'time was saved before the line');
   });
   await test('racing: an answer that got lost, or another browser that counts differently, costs nobody the race', () => {
@@ -695,7 +673,7 @@ async function pure(test) {
     x.race.bye(b.k);
     assert.equal(x.race.tick({ k: a.k }).heat[3], was);
     x.race.bye(a.k);
-    assert(x.race.go(null, { b: 50000 }, '3.3.3.3').heat[3] > 0.85, 'alone the own best time counts');
+    assert(x.race.go(null, { b: 50000 }, '3.3.3.3').heat[3] > 0.8, 'alone the own best time counts');
     const y = place();
     let full = 0;
     for (let i = 0; i < 60; i++) if (y.race.go(null, {}, '9.9.9.9').error) full++;

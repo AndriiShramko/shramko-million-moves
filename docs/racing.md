@@ -15,12 +15,27 @@ Cars, boats, space ships and submarines are driven on the page of the world, wit
 | `living/client/race.js` | The driver's side, put together out of `race-*.js`: hands, driving, the others, the talk with the judge, camera, instruments, windows |
 | `living/server/event.js` | Reads the word `race`: limits, what waits as a draft and why, when it starts, who may come |
 | `living/server/race.js` | The judge of all races |
+| `living/client/robots.js` | How a robot drives: how good it is in which lap, its small mistakes, the limit it never passes |
+| `living/client/standing.js`, `board.js`, `race-rank.js` | Who is where and how many seconds behind; the board that shows it, the same for any competition; its rows in a race. `laps-rank.js` with `living/server/lapboard.js` gives it the laps flown with a drone |
 | `living/client/starts.js` | When the common start is: every day or week at an hour of the clocks where its maker lives, every so many minutes, or once. The page and the judge read the same file |
 | `living/server/patterns/` | Ready races for every AI to take and change: `boat-race`, `star-race`, `tower-climb`; and ready things to drive in the open: `yacht`, `dragon`, `moon-drone` |
 
 ## The judge
 
-The page tells only what was pressed. The server drives the same vehicle over the same road once more, and places, times and coins come from there. So nobody can claim a time, a tool can only drive well. Robots follow from the clock and one number: every page sees the same ones, and the server has no work with them.
+The page tells only what was pressed. The server drives the same vehicle over the same road once more, and places, times and coins come from there. So nobody can claim a time, a tool can only drive well.
+
+## The board
+
+Everybody who takes part has a row: place, name, seconds behind the first one, lap, last lap. A row moves the moment somebody passes. The seconds are measured where the first one passed the same point, so they say how long ago, not how far. Whoever is home stands there with the whole time, and what the judge says at the end is final. More people than there is room for: the first three and those around you stay, the rest comes by scrolling. A new competition brings only its rows (`board.show([{ key, name, me, cells }, ...])`).
+
+## Robots
+
+A robot is computed, never sent: every page and the judge get the same one out of the clock, the number of the start and how good the people of this start are. Nobody can lose its trace, and the server has no work with it.
+
+- It begins `BELOW` under the people of its start, never under `LEAST`, so a beginner can pass all of them and win.
+- With every lap it closes most of what is missing to its limit (`LEARN`), and makes fewer mistakes: too wide in a bend, too late on the brake.
+- `LIMIT` is measured, not guessed: the best lap that the vehicle can do when its driver sees everything as late as a person does (a quarter of a second) and has hands as slow as a person. `test/robots.js` drives that lap again and compares.
+- Races without laps grow the same way with the time, and in a race for coins a robot collects as many as it drives by.
 
 ## A race of a player
 

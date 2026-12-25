@@ -7,10 +7,11 @@ const crypto = require('crypto'),
   W = require('../client/ribbon.js'),
   KART = require('../client/karting.js'),
   Course = require('../client/course.js'),
+  Robots = require('../client/robots.js'),
   Event = require('./event.js'),
   { clamp } = require('./laws.js');
 const FIELD = 6,
-  LAPS = 2,
+  LAPS = 3,
   LEAD = 6000,
   JOIN = 2500,
   GONE = 7000,
@@ -258,13 +259,14 @@ class Race {
     this.place(D);
     return h;
   }
-  // the virtual drivers are about as good as the people of this start. What a page only claims about its driver counts while that driver is alone
+  // the virtual drivers begin a step below the people of this start and get better with every lap (robots.js). What a page only claims about its driver counts while
+  // that driver is alone
   weigh(h) {
     const l = [...h.who.keys()]
       .map((id) => this.byId.get(id))
       .filter(Boolean)
       .map((d, i, a) => (d.claim && a.length > 1 ? (h.c.of ? EASY : LEVEL) : d.level));
-    if (l.length) h.level = +(l.reduce((a, b) => a + b, 0) / l.length).toFixed(3);
+    if (l.length) h.level = Robots.begin(l.reduce((a, b) => a + b, 0) / l.length);
   }
   // the car stands on the grid again
   place(D) {
@@ -373,7 +375,7 @@ class Race {
       top: this.table(c),
     };
   }
-  // how good somebody is, from the best lap: the virtual drivers of their heat are about as good
+  // how good somebody is, from the best lap: a little below that the virtual drivers of their next heat begin
   know(c, D, ms) {
     D.claim = false;
     D.level = +clamp(((c.K.lap || c.K.pace.lap) * 1000) / ms, 0.35, 1.02).toFixed(3);
@@ -401,6 +403,10 @@ class Race {
   }
   row(D) {
     return [...this.face(D), ...D.at, D.yaw, ...D.v, D.heat ? D.heat.id : 0];
+  }
+  // for the board of those who drive with it: metres since the line, laps, the last of them in ms (0: it does not count), the time of its race when it is over, coins
+  score(D) {
+    return [f2(D.r.g.top), D.times.length, D.times[D.times.length - 1] || 0, D.fin, D.took];
   }
   // for everybody who looks at the place or flies over it: the heats and the cars. null: there is nothing to see here
   shown(x, z, r, me) {
@@ -468,9 +474,11 @@ class Race {
   say(D, got, t) {
     const h = D.heat,
       r = { t, heat: this.tell(h), slot: D.slot, ack: D.i, sum: D.sum, got, far: f2(D.r.g.top), o: [] };
-    for (const E of this.drivers.values())
+    // those of the own start first: they all belong on the board of this driver
+    const near = [...this.drivers.values()].sort((a, b) => (b.heat === h) - (a.heat === h));
+    for (const E of near)
       if (E !== D && E.heat && E.heat.c === h.c && t - E.seen < 3000 && !this.left(E, t) && !this.fly.apart(D, E)) {
-        r.o.push([...this.row(E), t - E.seen]);
+        r.o.push([...this.row(E), t - E.seen, ...this.score(E)]);
         if (r.o.length >= MOST) break;
       }
     if (this.fly.byId.size) {
@@ -647,24 +655,26 @@ class Race {
   // who came when: [ms, name, number, 1 when all laps are believed] of people, [ms, slot] of virtual drivers. A time in the future belongs to somebody who is still on the way
   results(h, D) {
     const c = h.c,
-      R = c.K.main,
       o = [];
     for (const [id, e] of h.done)
       if (!this.fly.apart(D, { pid: e[4] })) o.push([e[0], id, e[1], e[2], e[3], ...(c.of ? [e[5], e[6]] : [])]);
     for (const s of this.robots(h)) {
-      const back = c.K.slots[s].back,
-        ms = Math.round(W.arrives(R, c.K.pace, h.level, h.seed, s, back, this.round(c) * c.laps) * 1000);
-      if (!c.limit) o.push([ms, -1 - s]);
-      else
+      const d = Robots.driver(c.K, h, s),
+        way = this.round(c) * c.laps,
+        ms = Math.round(d.arrives(way) * 1000);
+      if (!c.of) o.push([ms, -1 - s]);
+      else {
+        const end = c.limit ? Math.min(ms, c.limit) : ms;
         o.push([
-          Math.min(ms, c.limit),
+          end,
           -1 - s,
           0,
           0,
           0,
-          0,
-          f2(Math.min(this.round(c) * c.laps, W.robot(R, c.K.pace, h.level, h.seed, s, back, c.limit / 1000, {}).s)),
+          c.coins ? d.coins(end / 1000) : 0,
+          c.limit ? f2(Math.min(way, d.at(c.limit / 1000, {}).s)) : way,
         ]);
+      }
     }
     // first is who was fastest; in a race against the clock who came farthest; in one for coins who has the most of them
     return o.sort(

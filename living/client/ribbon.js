@@ -645,62 +645,12 @@ const pack = (K, r) => [...PART.map((k) => r.c[k]), K.ways.indexOf(r.c.on), r.g.
     return { slot, c, g: { far: a[n + 1], top: a[n + 2], way: a[n + 3] } };
   };
 
-// ---------- drivers that nobody is ----------
-// Where a virtual driver is, only from the clock: every page and the server get the same answer without a word between them. P: the pace of the road, level: how good
-// (1 = as the pace), seed and no: who it is, t: seconds since the start, from: where it stood on the grid (metres before the line). Gives the way since the line and the side
+// a number from 0 to 1 that is the same everywhere for the same two whole numbers
 const hash = (a, b) => {
   let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263)) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 };
-function robot(R, P, level, seed, no, from, t, o) {
-  // everyone has an own skill, the best one as good as the level says and the last one a seventh slower: there is always somebody to catch and somebody to run from
-  level *= 1 - 0.14 * (((no * 5 + seed) % 8) / 7);
-  const h = (q) => hash(seed + no * 101, q),
-    lost = 0.35 + h(1) * 0.35,
-    T0 = Math.max(0, t - 0.1 - h(2) * 0.25);
-  let T = (T0 - lost * (1 - Math.exp(-T0 / 1.1))) * level;
-  T += Math.sin(T0 * (0.11 + h(3) * 0.07) + h(4) * TAU) * 0.55 - Math.sin(h(4) * TAU) * 0.55;
-  if (T0 <= 0) T = 0;
-  T = Math.max(0, T);
-  // it starts behind the line and with no speed: the first metres are its own, then it follows the pace
-  const s0 = P.s0 || 0,
-    run = Math.min(from, 0.5 * 9 * T * T),
-    Tr = Math.sqrt((2 * from) / 9),
-    t2 = Math.max(0, T - Tr) + (P.t0 || 0),
-    laps = R.closed ? Math.floor(t2 / P.lap) : 0,
-    rest = Math.min(P.t[R.n], t2 - laps * P.lap);
-  let a = 0,
-    b = R.n;
-  while (b - a > 1) {
-    const m = (a + b) >> 1;
-    if (P.t[m] <= rest) a = m;
-    else b = m;
-  }
-  const s =
-    run < from ? run - from : laps * R.len + (a + (rest - P.t[a]) / Math.max(1e-6, P.t[a + 1] - P.t[a])) * R.step - s0;
-  const i = Math.floor(((((s + s0) / R.step) % R.n) + R.n) % R.n),
-    hw = R.hw[i] - 1.3,
-    own = (h(5) * 2 - 1) * 0.75,
-    sway = Math.sin(s * 0.021 + h(6) * TAU) * 0.3,
-    lean = clamp(R.k[i] * 14, -0.8, 0.8);
-  o.s = s;
-  o.lat = clamp(own * 0.7 + sway + lean * 0.6, -1, 1) * hw;
-  o.v = !R.closed && rest >= P.t[R.n] ? 0 : (R.step / Math.max(1e-6, P.t[a + 1] - P.t[a])) * level;
-  return o;
-}
-// when such a driver has come this far (metres since the line), in seconds since the start
-function arrives(R, P, level, seed, no, from, far) {
-  let a = 0,
-    b = (2 * far) / Math.max(4, (R.len / P.lap) * level) + 30;
-  const o = {};
-  for (let q = 0; q < 40; q++) {
-    const m = (a + b) / 2;
-    if (robot(R, P, level, seed, no, from, m, o).s < far) a = m;
-    else b = m;
-  }
-  return b;
-}
 
 // what the sticks of a drone pilot (sticks() of radio.js) mean in a car: right and left with both hands, gas with the pitch or with the throttle, brake with the pitch or
 // with a throttle that springs back. A radio that lies on the table gives no gas
@@ -740,8 +690,6 @@ export {
   pack,
   unpack,
   CAR,
-  robot,
-  arrives,
   hash,
   TUNNEL,
   GAP,

@@ -866,7 +866,7 @@ async function pure(test) {
       s = set(x, 'Ola', { win: 'coins', time: 55, coins: 30, laps: 1 }),
       a = page(x, x.w.join({ name: 'Anna' }), s.id),
       b = x.race.go(x.w.join({ name: 'Boris' }), { c: s.id });
-    assert.equal(s.d.robots, 0, 'robots in a race for coins take nothing and only stand in the way');
+    assert.equal(s.d.robots, 5, 'a race for coins has nobody to run against');
     assert(
       a.run(95, () => {
         x.race.tick({ k: b.k });

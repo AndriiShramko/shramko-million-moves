@@ -7,6 +7,7 @@ const crypto = require('crypto'),
   M = require('../client/solid.js'),
   KART = require('../client/karting.js'),
   { RIDES } = require('../client/rides.js'),
+  Laps = require('./lapboard.js'),
   { L, clamp } = require('./laws.js'),
   { SIDE } = require('./cells.js');
 const VALUE = [1, 3, 10],
@@ -410,6 +411,8 @@ class Fly {
     }
     if (P.lap) r.lap = [P.lap.m, P.lap.i];
     if (P.done) r.done = P.done;
+    const l = Laps.board(this, P, t);
+    if (l) r.board = l;
     if (P.full) r.full = 1;
     if (this.race && P.at) {
       const s = this.race.shown(P.at[0], P.at[2], 150, P);
@@ -588,6 +591,7 @@ class Fly {
       rank = l.findIndex((e) => e[0] === P.who && e[2] === ms) + 1;
     }
     P.done = [m.id, ms, before && before < ms ? before : ms, rank, lap.own ? 1 : 0];
+    Laps.flown(P, m, ms, lap.own, this.now());
   }
   best(sig, side = 'top') {
     const T = this.laps.get(way(sig));

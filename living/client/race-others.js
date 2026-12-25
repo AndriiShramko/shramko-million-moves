@@ -1,4 +1,5 @@
 // Everybody else: virtual drivers, who follow from the clock alone, and the others, as the server tells it. Their names stand over their cars.
+import * as BOTS from './robots.js';
 import { clock } from './race-net.js';
 import { arena, craft, crater, find, pl, places, pose, world } from './race-places.js';
 import { told } from './race-seat.js';
@@ -14,7 +15,7 @@ const cars = new Map(),
 let shown = 0;
 
 function car1(z, id, color, no, who) {
-  const e = { id, z, g: craft(z, color, no), tag: el('div', 'fl-tag'), at: null, far: null, keep: 0 };
+  const e = { id, z, no, who, g: craft(z, color, no), tag: el('div', 'fl-tag'), at: null, far: null, keep: 0 };
   e.g.userData.air = 1;
   e.tag.append(el('b', '', who), el('span'));
   if (no !== undefined) e.tag.classList.add('rc-bot');
@@ -57,6 +58,7 @@ function crowd(l, now, ago) {
       seen: now - (r[12] === undefined ? ago : r[12]),
       keep: now + 2500,
       mate: !!(race.heat && race.on && r[11] === race.heat.id),
+      score: r.length > 13 ? r.slice(13) : null,
     });
   }
 }
@@ -111,7 +113,8 @@ function others(now, dt) {
         const sl = Q.slots[no],
           T0 = (t - h.start) / 1000,
           T1 = z.limit ? Math.min(T0, z.limit / 1000) : T0;
-        W.robot(Rz, Q.pace, h.level, h.seed, no, sl.back, T1, O);
+        const D = BOTS.driver(Q, h, no);
+        D.at(T1, O);
         if (O.s > Lz * h.laps + 60) continue;
         const id = 'r' + h.id + ':' + no,
           k = clamp(T1 / 3, 0, 1);
@@ -128,11 +131,22 @@ function others(now, dt) {
         }
         e.yaw = e.yaw === undefined ? yaw : e.yaw + turnOf(yaw, e.yaw) * Math.min(1, dt * 12);
         e.at = [P.x, P.y, P.z];
-        e.far = O.s;
-        e.mate = race.on;
+        Object.assign(e, { far: O.s, mate: race.on, robot: true });
         e.keep = now + 400;
         e.v = [Math.sin(yaw) * v, 0, -Math.cos(yaw) * v];
-        pose(z, e.g, P.x, P.y, P.z, e.yaw, P.sl, v, clamp(P.k * 11, -1, 1), 0, dt);
+        pose(
+          z,
+          e.g,
+          P.x,
+          P.y,
+          P.z,
+          e.yaw,
+          P.sl,
+          v,
+          clamp(P.k * 11, -1, 1),
+          Math.abs(O.err) > 0.35 ? Math.sign(O.err) : 0,
+          dt,
+        );
         seen.add(e);
       }
   }

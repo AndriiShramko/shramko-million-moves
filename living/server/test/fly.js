@@ -29,11 +29,13 @@ function pilot(x, me, o) {
   p.at = null;
   p.got = [];
   p.done = [];
+  p.boards = [];
   const say = (e, more) => {
     x.c.t += 100;
     const r = x.fly.tick({ k: p.k, p: [e], q: [1, 0, 0, 0], v: [0, 0, 0], a: 1, ...more });
     if (r.got) p.got.push(...r.got);
     if (r.done) p.done.push(r.done);
+    if (r.board) p.boards.push(r.board);
     p.r = r;
     return r;
   };
@@ -456,6 +458,47 @@ async function pure(test) {
     const l2 = listed(x, hx, hz, null);
     assert.equal(l2.tracks.length, 1);
     assert.deepEqual(l2.tracks[0].best, [['Boris', ms, 'five']], 'the same gates in a new move lost their times');
+  });
+  await test('flying: whoever flies a track sees who else flies it now, and the best times to beat', () => {
+    const x = sky(),
+      A = x.w.join({ name: 'Anna' }),
+      B = x.w.join({ name: 'Boris' });
+    assert(!x.w.make(A, RING).error);
+    const [hx, hz] = x.w.home(A),
+      at = (a, z) => [hx + a, 3, hz + z],
+      lap = [at(-10, 8), at(-10, -13), at(10, -13), at(10, 13), at(-10, 13), at(-10, 6)],
+      p = pilot(x, B),
+      last = (e) => e.boards[e.boards.length - 1];
+    p.put(at(-10, 13));
+    assert.equal(p.boards.length, 0, 'a board without a lap');
+    p.to(...lap);
+    const ms = p.done[0][1],
+      [m, here, table] = last(p);
+    assert.equal(m, p.done[0][0]);
+    assert.equal(here.length, 1);
+    assert.deepEqual([here[0][1], here[0][3], here[0][4], here[0][5]], ['Boris', ms, ms, 1]);
+    assert(here[0][6] >= 0 && here[0][7] === 1, 'the next lap does not run');
+    assert.deepEqual(table, [], 'who is here stands in the table a second time');
+    // a guest comes: sees Boris, first as somebody who is here, later as a time in the table
+    const q = pilot(x, null);
+    q.put(at(-10, 13));
+    p.to(at(-10, 5));
+    q.to(...lap.slice(0, 2));
+    assert.deepEqual(
+      last(q)[1].map((e) => [e[1], e[3]]),
+      [
+        ['Boris', ms],
+        ['', 0],
+      ],
+    );
+    x.c.t += 60000;
+    const w = pilot(x, null);
+    w.put(at(-10, 13));
+    w.to(...lap);
+    assert.deepEqual(last(w)[2], [['Boris', ms]], 'the times to beat are missing');
+    assert.equal(last(w)[1].length, 1, 'who has left the track still stands there');
+    const n = w.boards.length;
+    assert(n > 5 && n < (w.done[0][1] / 1000) * 1.4 + 6, n + ' boards for one lap');
   });
   await test('flying: a drone flies over every world, also a shut one; a track needs the own world or a permission', () => {
     const x = sky(),

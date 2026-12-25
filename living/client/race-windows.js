@@ -1,9 +1,9 @@
 // The windows of a race: the menu of the pause and the end with its table, the cup and one problem that waits for help.
 import * as PROBLEMS from './problems.js';
 import { hows, worth } from './race-hud.js';
-import { again, clock } from './race-net.js';
-import { nameOf } from './race-others.js';
+import { again } from './race-net.js';
 import { crater, pl } from './race-places.js';
+import { rank } from './race-rank.js';
 import { land, resume, toDrone } from './race-seat.js';
 import { $, app, btn, el, kept, race, time, txt, ui } from './race-state.js';
 import { WORDS as S } from './words.js';
@@ -52,47 +52,19 @@ function panel(f) {
   if (f) f(p);
 }
 
-function rows(box) {
-  box.textContent = '';
-  if (!race.res) return;
-  const t = clock() - race.heat.start;
-  race.res.slice(0, 8).forEach((r, i) => {
-    const mineR = race.me && r[1] === race.me.id,
-      bot = r[1] < 0,
-      li = el('li', mineR ? 'me' : bot ? 'bot' : '');
-    li.append(
-      el('b', '', String(i + 1)),
-      el('span', '', bot ? S.say('raBot', { n: -r[1] }) : mineR ? S.raYou : nameOf(r[2], r[3])),
-      el(
-        'i',
-        '',
-        r[0] > t
-          ? S.raOnWay
-          : pl.win === 'coins'
-            ? S.say('raGrab', { n: r[5] || 0 })
-            : pl.limit
-              ? S.say('flM', { n: Math.round(r[6] || 0) })
-              : time(r[0]),
-      ),
-    );
-    box.append(li);
-  });
-}
-
+// the board of the race stands in the window at the end too, until the last one has come
 function table() {
   const o = $('rc-rows');
-  if (o) {
-    rows(o);
-    const h = $('rc-rank'),
-      n = race.res && race.me ? race.res.findIndex((r) => r[1] === race.me.id) + 1 : 0;
-    if (h && n) txt(h, n === 1 ? S.raWon : S.say('raCame', { n }));
-  }
+  if (!o) return;
+  const { n } = rank(performance.now(), o, true),
+    h = $('rc-rank');
+  if (h && race.res) txt(h, n === 1 ? S.raWon : S.say('raCame', { n }));
 }
 
 function end() {
   panel((p) => {
     const h = el('h2', '', S.raFin),
-      o = el('ol');
+      o = el('div');
     h.id = 'rc-rank';
     o.id = 'rc-rows';
     const row = el('div', 'row');

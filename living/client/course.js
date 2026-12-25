@@ -43,6 +43,7 @@ function build(d) {
     V,
     frame,
     line: !!d.line,
+    timed: !!d.time,
     laps: d.line ? 1 : d.laps || 1,
     s0,
     goal,

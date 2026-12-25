@@ -122,6 +122,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `event.js` | the word `race` of a move: what is too much is made to fit, what can not work stays as a draft with its reason | client/course.js client/ribbon.js client/rides.js client/starts.js |
 | `vehicle.js` | the word `ride` of a thing: how it drives, who may, its two buttons; what is too much is made to fit | client/rides.js client/roam.js |
 | `race.js` | the judge of all races: the page says what was pressed, the same car is driven here once more | laws event, and of the page course karting ribbon solid |
+| `lapboard.js` | who flies a track with a drone right now and the best times to beat, for the board of a pilot | fly.js |
 | `ride.js` | a thing of a player that somebody drives: who may sit down, where it is, what its program hears, its way home. Not connected yet, it waits for the cockpit | vehicle.js |
 | `pilots.js` | the settings of a pilot, one small plain object for each player | |
 
@@ -307,6 +308,9 @@ Modules of the browser, sent as they are, without a build. A file says with `imp
 | `client/race-hands.js`, `client/race-drive.js`, `client/race-net.js` | `wish`, `drive`, `send` | keys, gamepad, radio, thumbs; the own car step by step; the talk with the judge |
 | `client/race-others.js`, `client/race-view.js`, `client/race-sound.js` | `others`, `camera`, `hum` | the other drivers; camera, ghost, how much a slow computer draws; the engine |
 | `client/race-hud.js`, `client/race-windows.js`, `client/race-start.js` | `hud`, `end`, `sit` | instruments and map; pause and end; the button over a start |
+| `client/robots.js` | `driver`, `begin`, `LIMIT` | the virtual drivers: where each of them is at a moment, and how they get better with every lap; the server uses the same file |
+| `client/standing.js`, `client/board.js`, `client/race-rank.js` | `order`, `gap`; `Board`; `rank` | who is where and how far behind; the board that draws it for any competition; its rows in a race |
+| `client/laps-rank.js`, `server/lapboard.js` | `paint`; `board`, `flown` | the same board for laps with a drone: who flies this track now, and the best times to beat |
 | `client/roam.js` | `make` | driving in the open: car, off-road car, boat, ship, submarine as one vehicle of [cockpit.md](cockpit.md) |
 | `client/ways.js` | `make` | where the animals and cars are at a moment; the server uses the same file |
 | `client/life.js` | `MMLife` | draws them, and what a tap on one does |
@@ -443,6 +447,7 @@ These are the places where a change in one file breaks another without a word:
 | `test/fly.js` `test/cockpit.js` `test/pilots.js` | flying; the cockpit in a made-up place with a made-up vehicle; the settings of a pilot |
 | `test/race.js` `test/event.js` | the race track and its judge, races that players make |
 | `test/roam.js` | driving in the open: walls, steps, hills, water, gravity |
+| `test/robots.js` | robots that learn: calm at first, better with every lap, never past the measured limit; the board and the order of a race |
 | `test/ride.js` | things of players that somebody drives: the word `ride`, seats, no strength on the way, the way home |
 | `test/creatures.js` | animals, cars, things in the sky |
 | `test/stats.js` `test/owner.js` | the numbers, the page of the owner |

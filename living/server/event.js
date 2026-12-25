@@ -256,9 +256,7 @@ function read(r, home, soil, { text, local, looks, color, who, things }) {
     r.robots === false
       ? 0
       : r.robots === true || r.robots === undefined
-        ? race.win === 'coins'
-          ? 0
-          : 5
+        ? 5
         : clamp(Math.round(num(r.robots, 5)), 0, 7);
   race.who = who(r.who, 'all');
   Object.assign(race, Starts.read(r, note));
