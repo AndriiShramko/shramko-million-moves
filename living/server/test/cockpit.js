@@ -487,6 +487,12 @@ async function pure(test) {
     X.put(0, 43, 40, 180);
     drive(X, 1.5, { ...FORWARD, forward: 0.4 }, () => assert(!X.wallAt));
     drive(X, 3, REST, () => assert(!X.wallAt));
+    // and whoever flies away from the wall reads nothing more about it
+    start();
+    drive(X, 6, FORWARD);
+    assert(X.wallAt);
+    drive(X, 0.2, { ...REST, forward: -1 });
+    assert(!X.wallAt, 'it goes back and still reads that something is in the way');
   });
   await test('cockpit: the pilot hears that it gets dark, how much lower a coin hangs, and where the next track is', () => {
     const box = vm.createContext({ console, performance: { now: () => 0 } }),
@@ -505,6 +511,8 @@ async function pure(test) {
       P: { keyName: (k) => k, key: (k) => k },
       R: null,
       locked: true,
+      refused: false,
+      missed: () => '',
       cfg: { tips: true },
       fresh: nothing,
       hinted: new Map(),
@@ -515,7 +523,7 @@ async function pure(test) {
       S,
     });
     assert.equal(tip(20000), '');
-    seat.ride = { kind: 'air', eye: {}, sim: {}, wallAt: 0 };
+    seat.ride = { kind: 'air', eye: {}, sim: {}, wallAt: 0, at: { v: [0, 0, 0] } };
     seat.risen = 0;
     assert.equal(tip(21000), 'flRise', 'a drone on the ground has to go up first');
     place.light = 'night';
@@ -541,7 +549,18 @@ async function pure(test) {
           { name: 'near', x: 0, y: 2, z: -120 },
         ],
       },
-      { away } = inside('laps.js', box, { st: 'fly', list, big: nothing, app: {}, pos, seat, time: nothing, M, S });
+      { away } = inside('laps.js', box, {
+        st: 'fly',
+        list,
+        big: nothing,
+        app: {},
+        eye: {},
+        pos,
+        seat,
+        time: nothing,
+        M,
+        S,
+      });
     assert.equal(away().name, 'near');
     seat.ride = { kind: 'ground', eye: {}, pays: false };
     assert.equal(away(), null, 'who drives freely is not sent to a track for drones');
@@ -554,10 +573,11 @@ async function pure(test) {
     const T = box.THREE,
       made = [],
       el = (tag, cls, text) => {
-        const e = { cls, text, kids: [], gone: false };
+        const e = { cls, text, kids: [], gone: false, style: {} };
         Object.defineProperty(e, 'firstChild', { get: () => e.kids[0] });
         return Object.assign(e, { append: (k) => e.kids.push(k), remove: () => (e.gone = true) }, made.push(e) && {});
       },
+      eye = { position: { x: 0, y: 5.5, z: 6 } },
       C = inside('coins.js', box, {
         Q1: new T.Quaternion(),
         counts: nothing,
@@ -565,10 +585,13 @@ async function pure(test) {
         scene: new T.Scene(),
         dist: (m) => m.toFixed(0) + ' m',
         mark: nothing,
+        wrong: () => false,
+        S: { say: (k, o) => k + ' ' + o.d },
         RAD,
         VALUE: [1, 3, 10],
         app: { tune: nothing },
         el,
+        eye,
         pos,
         prev: [0, 0, 0],
         seat: Object.assign(seat, { place: { play: () => ({ coins: null }) } }),
@@ -583,7 +606,7 @@ async function pure(test) {
     C.coins.set(1, [{ ...coin, y: 25 }, coin]);
     pos[1] = 9;
     C.paint(1000);
-    assert(!over.hidden && over.firstChild.text === '▼ 4 m', 'one flies over it: ' + over.firstChild.text);
+    assert(!over.hidden && over.firstChild.text === 'flCoinDown 4 m', 'one flies over it: ' + over.firstChild.text);
     pos[1] = 5.5;
     C.paint(1100);
     assert(over.hidden, 'nothing is said about a coin at the height of the drone');
@@ -595,8 +618,61 @@ async function pure(test) {
     assert(!plus.gone);
     C.paint(2600);
     assert(plus.gone);
+    // whoever sits in the drone has the coin behind him a moment later
+    C.coins.set(1, [{ ...coin, off: 0 }]);
+    eye.position.z = -2;
+    C.take1(3000);
+    C.paint(3300);
+    const mine = made.filter((e) => e.cls === 'fl-plus k2')[1];
+    assert.match(mine.style.transform, /^translate\(50vw, 3\d/, 'what one got stands before the eyes');
     C.clear();
     assert.equal(C.coins.size, 0);
+  });
+  await test('cockpit: whoever flies past a gate hears where it was, and that it counts only from one side', () => {
+    const box = vm.createContext({ console, performance: { now: () => clock } }),
+      nothing = () => {},
+      S = new Proxy({ say: (k) => k }, { get: (o, k) => o[k] || k }),
+      gate = { x: 0, y: 3, z: 0, turn: 0, size: 3 }, // one flies through it to the north
+      place = { play: () => ({ tracks: [{ m: 1, sig: 'a', gates: [gate, { ...gate, z: -20 }] }] }) },
+      pos = [0, 3, 5],
+      north = { x: 0, y: 0, z: 0, w: 1 },
+      south = { x: 0, y: 1, z: 0, w: 0 },
+      eye = { quaternion: south },
+      seat = { place, chosen: 1, lap: null, ride: {} };
+    let clock = 1000;
+    const { gates, missed, wrong } = inside('laps.js', box, {
+        st: 'fly',
+        list: null,
+        big: nothing,
+        app: { tune: nothing },
+        eye,
+        pos,
+        seat,
+        time: nothing,
+        M,
+        S,
+      }),
+      fly = (a, b) => {
+        clock += 5000;
+        gates(a, b, clock, 16);
+        return missed(clock + 100);
+      };
+    assert.equal(fly([0, 3, 9], [0, 3, 8]), '', 'on the way to it');
+    assert.equal(fly([-3, 3, 1], [-3, 3, -1]), 'flMissRight');
+    assert.equal(fly([3, 3, 1], [3, 3, -1]), 'flMissLeft');
+    assert.equal(fly([0, 6, 1], [0, 6, -1]), 'flMissDown');
+    assert.equal(fly([0, 1, 1], [0, 1, -1]), 'flMissUp');
+    assert.equal(fly([0, 3, -1], [0, 3, 1]), 'flMissBack');
+    eye.quaternion = north;
+    assert.equal(fly([0, 3, -1], [0, 3, 1]), '', 'he backs away for another try and does it right');
+    assert.equal(fly([30, 3, 1], [30, 3, -1]), '', 'far away nobody tried it');
+    assert(!seat.lap);
+    assert(!wrong(gate));
+    pos[2] = -5;
+    assert(wrong(gate));
+    assert.equal(fly([0, 3, 1], [0, 3, -1]), '', 'through it');
+    assert.equal(seat.lap.i, 1, 'and the lap begins');
+    assert.equal(missed(clock + 9000), '');
   });
   await test('cockpit: hands are the same numbers from keys and from a radio, and only a drone gets the raw channels', () => {
     const set = { by: 'keys' },

@@ -3,7 +3,7 @@
 import { back, height, home, on, pause, paused, st } from './cockpit.js';
 import { P, R } from './engine.js';
 import { acts, thumb } from './hands.js';
-import { away, next } from './laps.js';
+import { away, next, wrong } from './laps.js';
 import { accept, dist, mark } from './pilots.js';
 import { app, btn, el, names, points, pos, seat, set, time, txt, ui } from './seat.js';
 import { $ } from './state.js';
@@ -217,18 +217,28 @@ function hud(now) {
   const g = next(),
     far = g ? null : away(),
     goal = $('fl-goal');
+  let back = false,
+    not = false;
   goal.classList.toggle('far', !g);
-  if (g && !paused) {
-    mark(goal, g.x, g.y + (Math.hypot(g.x - pos[0], g.z - pos[2]) > 14 ? g.size * 0.5 + 1 : 0), g.z, true);
-    if (!goal.classList.contains('out') && Math.hypot(g.x - pos[0], g.y - pos[1], g.z - pos[2]) < 14)
+  if (paused || seat.ride.on === false)
+    goal.hidden = true; // who stands on the ground is not on the way anywhere
+  else if (g) {
+    not = wrong(g);
+    back = mark(goal, g.x, g.y + (Math.hypot(g.x - pos[0], g.z - pos[2]) > 14 ? g.size * 0.5 + 2 : 0), g.z, true);
+    if (!not && !goal.classList.contains('out') && Math.hypot(g.x - pos[0], g.y - pos[1], g.z - pos[2]) < 14)
       goal.hidden = true;
-  } else if (far && !paused) mark(goal, far.x, far.y + 3, far.z, true);
+  } else if (far) back = mark(goal, far.x, far.y + 3, far.z, true);
   else goal.hidden = true;
+  goal.classList.toggle('not', not && !back);
   snow(now);
   if (now < hudAt) return;
   hudAt = now + 60;
-  if (g) txt(goal.lastChild, dist(Math.hypot(g.x - pos[0], g.y - pos[1], g.z - pos[2])));
-  if (far) txt(goal.lastChild, far.name + ' · ' + dist(Math.hypot(far.x - pos[0], far.y - pos[1], far.z - pos[2])));
+  if (g || far) {
+    const e = g || far,
+      d = dist(Math.hypot(e.x - pos[0], e.y - pos[1], e.z - pos[2]));
+    if (far) txt(goal.lastChild, S.say(back ? 'flFarBehind' : 'flFar', { name: far.name, d }));
+    else txt(goal.lastChild, S.say(back ? 'flGoalBehind' : not ? 'flGoalBack' : 'flGoal', { d }));
+  }
   const L = $('fl-lap');
   L.hidden = !seat.lap && !seat.last && !g;
   txt(L.firstChild, seat.lap ? time(now - seat.lap.t0) : seat.last ? time(seat.last.ms) : '');

@@ -2,7 +2,7 @@
 import { st } from './cockpit.js';
 import { list } from './hangar.js';
 import { big } from './instruments.js';
-import { app, pos, seat, time } from './seat.js';
+import { app, eye, pos, seat, time } from './seat.js';
 import * as M from './solid.js';
 import { WORDS as S } from './words.js';
 
@@ -53,8 +53,43 @@ function away() {
   return best;
 }
 
+// whoever goes past the gate that comes next hears where it was; and a gate counts only from one side
+const PAST = 5; // metres beside the opening: further away nobody tried it
+let miss = '',
+  missAt = -1e9;
+
+// does the pilot look the way the gate counts? Then he only backs away from it for another try
+function backs(g) {
+  const { x, y, z, w } = eye.quaternion,
+    t = (g.turn * Math.PI) / 180;
+  return (1 - 2 * (x * x + y * y)) * Math.cos(t) - 2 * (x * z + w * y) * Math.sin(t) > 0;
+}
+
+function look(a, b, now) {
+  const g = next(),
+    c = g && M.cross(g, a, b);
+  if (!c) return;
+  const h = g.size / 2 + 0.15,
+    du = Math.abs(c.u) - h,
+    dv = Math.abs(c.v) - h;
+  miss = '';
+  if (du > PAST || dv > PAST) return;
+  if (c.back) miss = backs(g) ? '' : S.flMissBack;
+  else if (du > 0 || dv > 0)
+    miss = du > dv ? (c.u > 0 ? S.flMissRight : S.flMissLeft) : c.v > 0 ? S.flMissDown : S.flMissUp;
+  missAt = now;
+}
+const missed = (now) => (now - missAt < 4000 ? miss : '');
+
+// is the pilot on the side of the gate from which it does not count?
+const wrong = (g) => {
+  const t = (g.turn * Math.PI) / 180;
+  return (pos[0] - g.x) * Math.sin(t) - (pos[2] - g.z) * Math.cos(t) > 0;
+};
+
 // the same rule as on the server: the start gate begins a lap at any time, the others count only in their order
 function gates(a, b, ms, dt) {
+  look(a, b, performance.now());
   const l = tracks();
   for (let n = 0, past = -1; n < 5; n++) {
     let k = 2,
@@ -96,4 +131,4 @@ function gates(a, b, ms, dt) {
   }
 }
 
-export { away, gates, next, tracks };
+export { away, gates, missed, next, tracks, wrong };

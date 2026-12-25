@@ -55,7 +55,11 @@ function keys(sim, space, par, at) {
   }
 
   // does it stand before the wall that the brake has held it back from? Also when the key is up again: who lets go at once sees the same wall
-  function stands(now) {
+  function stands(now, k, aim) {
+    const s1 = Math.sin(aim * RAD),
+      c1 = Math.cos(aim * RAD);
+    if (wall && (k.forward * s1 + k.strafe * c1) * wall.x + (k.strafe * s1 - k.forward * c1) * wall.z > 0.1)
+      wall = null; // away from it
     if (!wall || now - wall.now > 1500 || Math.hypot(s[3], s[4], s[5]) > 1.2 || Math.abs(at.y - wall.at[1]) > 1)
       return false;
     return wall.d + (at.x - wall.at[0]) * wall.x + (at.z - wall.at[2]) * wall.z < BEFORE;
@@ -66,7 +70,7 @@ function keys(sim, space, par, at) {
     const aim = easy.aimYawDeg === null ? heading(s) : easy.aimYawDeg,
       r = MMBrake.careful(space, [at.x, at.y, at.z], [s[3], s[4], s[5]], k, aim, pace(), par.boundRadius);
     if (r.near) wall = { ...r.near, now, at: [at.x, at.y, at.z] };
-    K.wallAt = stands(now) ? K.wallAt || now : 0;
+    K.wallAt = stands(now, k, aim) ? K.wallAt || now : 0;
     K.roofAt = r.roof ? K.roofAt || now : 0;
     return r;
   }

@@ -3,7 +3,7 @@ import { Q1, on } from './cockpit.js';
 import { hull, kind, spin } from './hulls.js';
 import { cfg } from './instruments.js';
 import { scene } from './scene.js';
-import { app, clamp, el, eye, nameOf, names, pos, seat } from './seat.js';
+import { app, clamp, el, eye, nameOf, names, pos, seat, set } from './seat.js';
 import { floor } from './spot.js';
 import { THREE as T } from './three.js';
 import { toast } from './windows.js';
@@ -40,13 +40,14 @@ function crowd(l, now) {
 const eyes = new T.Vector3(),
   dist = (m) => S.say(cfg.feet ? 'flFeet' : 'flM', { n: Math.round(m * (cfg.feet ? 3.28084 : 1)) });
 
-// a mark on the screen over a place in the world; outside the picture it stays at the edge and becomes an arrow
+// a mark on the screen over a place in the world; outside the picture it stays at the edge and becomes an arrow. Says whether the place is behind the eye
 // an arrow at the edge stays clear of the lap above and of the speed below, also on a low window
 function mark(e, x, y, z, edge) {
   const c = on ? eye : app.cam,
     w = innerWidth,
     h = innerHeight,
-    lim = clamp(1 - 176 / h, 0.4, 0.8);
+    lim = clamp(1 - 176 / h, 0.4, 0.8),
+    low = clamp(1 - (set.by === 'touch' ? 590 : 300) / h, 0.25, 0.8); // below stand the tip and the thumbs
   eyes.set(x, y, z).applyMatrix4(c.matrixWorldInverse);
   const behind1 = eyes.z > 0;
   eyes.applyMatrix4(c.projectionMatrix);
@@ -56,20 +57,23 @@ function mark(e, x, y, z, edge) {
     X = -X;
     Y = -Math.abs(Y) - 1;
   }
-  const out = behind1 || Math.abs(X) > 0.94 || Math.abs(Y) > (edge ? lim + 0.05 : 0.88);
+  const out = behind1 || Math.abs(X) > 0.94 || Y > (edge ? lim + 0.05 : 0.88) || Y < -(edge ? low + 0.05 : 0.88);
   if (out && !edge) {
     e.hidden = true;
-    return;
+    return behind1;
   }
   if (out) {
-    const k = Math.max(Math.abs(X) / 0.9, Math.abs(Y) / lim, 1e-3);
+    const k = Math.max(Math.abs(X) / 0.9, Math.abs(Y) / (Y < 0 ? low : lim), 1e-3);
     X /= k;
     Y /= k;
   }
   e.hidden = false;
   e.classList.toggle('out', out);
   e.style.transform = `translate(${(((X + 1) / 2) * w).toFixed(1)}px,${(((1 - Y) / 2) * h).toFixed(1)}px)`;
-  if (out) e.style.setProperty('--turn', Math.atan2(X * w, Y * h).toFixed(2) + 'rad');
+  if (!out) return false;
+  e.style.setProperty('--turn', Math.atan2(X * w, Y * h).toFixed(2) + 'rad');
+  e.style.setProperty('--side', X.toFixed(2)); // at the left edge the words stand to the right of the arrow, so none is cut off
+  return behind1;
 }
 
 function fleet(now, dt) {
