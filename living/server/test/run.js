@@ -32,6 +32,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
 (async () => {
   await ready();
   await require('./page.js')(test);
+  await require('./first.js').pure(test);
   await require('./tell.js').pure(test);
   await require('./fields.js').pure(test);
   await require('./finds.js').pure(test);

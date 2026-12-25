@@ -6,10 +6,12 @@ import { alone } from './windows.js';
 import { WORDS as S } from './words.js';
 
 const theirs = (q) =>
-  Object.keys(S.npc || {})
-    .filter((k) => q.length > 2 && k.length < 40 && S.npc[k].toLowerCase().includes(q.toLowerCase()))
-    .sort((a, b) => S.npc[a].length - S.npc[b].length)
-    .slice(0, 3); // the server knows only the first names of the characters
+  S.unnamed(q)
+    ? [S.unnamed(q)]
+    : Object.keys(S.npc || {})
+        .filter((k) => q.length > 2 && k.length < 40 && S.npc[k].toLowerCase().includes(q.toLowerCase()))
+        .sort((a, b) => S.npc[a].length - S.npc[b].length)
+        .slice(0, 3); // the server knows only the first names of the characters
 const maybe = (v) => (Array.isArray(v) ? v.join(', ') : S.let[v]);
 // into the world of somebody else: a player walks in, a guest only looks
 function visit(c) {

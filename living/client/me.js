@@ -14,6 +14,14 @@ const told = (at) => {
   }
 };
 let inboxAt = 0;
+// another person than a moment ago: the eye goes to them, wherever it was. Two clocks ask who this page is, this file and entry.js; whichever
+// hears of a new player first, the page has to look at their place when it says that it is ready
+function arrived(r) {
+  here.following = true;
+  here.manual = false;
+  here.focus = null;
+  if (r.at && !r.guest) target.set(r.at[0], 0, r.at[1]);
+}
 async function mine(quiet) {
   if (!here.key) return;
   const asked = here.key;
@@ -23,7 +31,7 @@ async function mine(quiet) {
     const old = here.me;
     here.me = r;
     if (r.steps && window.MMStat) window.MMStat.steps(() => post('step'));
-    if (!old && r.at && here.following && !r.guest) target.set(r.at[0], 0, r.at[1]);
+    if (!old || old.id !== r.id) arrived(r);
     hud();
     if (!old || !old.treasure || (r.treasure && JSON.stringify(old.treasure) !== JSON.stringify(r.treasure))) chests();
     const seen = told();

@@ -322,6 +322,7 @@
  "says": "Says:",
  "back": "Knocked out, will be back",
  "guest": "Guest",
+ "newcomer": "Newcomer {n}",
  "keeps": "Keeps treasures of others",
  "players": {
   "one": "{n} player",

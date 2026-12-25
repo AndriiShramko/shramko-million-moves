@@ -3,12 +3,12 @@ import { scene } from './scene.js';
 import { body, lit, shape } from './shapes.js';
 import { here, LH, M, P } from './state.js';
 import { THREE as T } from './three.js';
-import { WORDS as S } from './words.js';
 
 const ringG = new T.Group(),
   chestG = new T.Group();
 scene.add(ringG, chestG);
-// one small flower for every thank-you that the owner of a world got, at its front; after 24 the number says the rest
+// one small flower for every thank-you that the owner of a world got, at its front; more than 24 are not drawn, the card of the world
+// says how many there are
 const FLOWERS = 24,
   still0 = new T.Object3D();
 let bloom = null;
@@ -39,8 +39,6 @@ function flowers() {
         i * 1.7,
       ]);
     }
-    if (n > FLOWERS)
-      labels.push({ e: label('tag zone', S.say('flowers', { n })), x: q.x + 6, y: 0.1, z: q.z + 16.5, lv: 0 });
   }
   at.forEach((l, i) => {
     if (!l.length) return;

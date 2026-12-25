@@ -4,6 +4,7 @@ import { order } from './net.js';
 import { cam, canvas, scene } from './scene.js';
 import { $, A, EDGE, here, LH, M, target, vis } from './state.js';
 import { THREE as T } from './three.js';
+import { under } from './under.js';
 import { alone, windowKey } from './windows.js';
 
 const ray = new T.Raycaster(),
@@ -25,10 +26,13 @@ const spot = (x, y) => {
     ? [Math.min(EDGE - 2, Math.max(2, V.x)), Math.min(EDGE - 2, Math.max(2, V.z))]
     : null;
 };
+// an animal, a car, the board of a race: nothing that a chat could name by a number. "This" is not the thing they touched before it any more
+const other = () => here.Q.point({});
 function click(x, y) {
   here.Q.touched();
   const beast = here.Y.at(x, y);
-  if (here.Q.tap(x, y, beast) || here.RC.tap(x, y)) return;
+  if (here.Q.tap(x, y, beast)) return;
+  if (here.RC.tap(x, y)) return other();
   let hit = null,
     best = 30;
   const probe = (a) => {
@@ -47,27 +51,13 @@ function click(x, y) {
   for (const a of here.ST) probe(a);
   if (beast && (!hit || beast.d < best * 0.6)) {
     here.Y.tap(beast.v);
-    return;
+    return other();
   }
-  // a board of a problem is wide: a finger anywhere on it means the board, not the ground behind it
-  if (!hit) {
-    const ids = new Set(M.moves.flatMap((m) => m.pu || [])),
-      on = (a) => {
-        const w = a.d.look.reduce((m, b) => Math.max(m, Math.abs(b[0]) + b[3] / 2), 0.5),
-          at = (p, q) => {
-            V.set(p, q + a.fly + a.ly, a.z).project(cam);
-            return [((V.x + 1) / 2) * innerWidth, ((1 - V.y) / 2) * innerHeight, V.z];
-          },
-          p = at(a.x - w, a.tall),
-          q = at(a.x + w, 0);
-        return p[2] < 1 && x > p[0] && x < q[0] && y > p[1] && y < q[1];
-      };
-    for (const a of [...A.values(), ...here.ST]) if (!hit && ids.has(a.id) && vis(a.lv) && on(a)) hit = a;
-  }
+  if (!hit) hit = under(x, y);
   const by = hit ? null : here.Y.at(x, y, true);
   if (by) {
     here.Y.tap(by.v);
-    return;
+    return other();
   }
   const s = spot(x, y);
   if (!s) return;
@@ -77,10 +67,11 @@ function click(x, y) {
   if (loot) {
     order({ take: [loot.x, loot.z, here.VL] });
     mark(loot.x, loot.z);
-    return;
+    return other();
   }
   if (hit && hit.d.item) {
     order({ take: hit.id });
+    here.Q.point({ id: hit.id });
     return;
   }
   // a thing with strength is looked at; through a thing without strength one may walk, so the click also sends the person there
