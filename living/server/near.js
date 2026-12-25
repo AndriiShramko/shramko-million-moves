@@ -556,9 +556,7 @@ const Near = {
       for (const u of r.units) if (u.T.keeps && !u.out && f(u)) o.push(u);
     return o.slice(0, n);
   },
-  // an inner world is no sight of the land, so who comes there does not count for the list of the places people like
   visited(host, u) {
-    if (this.id) return;
     const k = host + '>' + u.p,
       p = this.players.get(host);
     if (!p || this.now() - (this.came.get(k) || 0) < 3600000) return;
