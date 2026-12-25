@@ -62,11 +62,11 @@ function town(seed) {
 
 exports.pure = async (test) => {
   await test('roam: whatever drives, swims or flies fits through a gate of every height, a drone too low under a hanging one does not count', () => {
-    for (const like of ['car', 'offroad', 'boat', 'ship'])
+    for (const like of ALL)
       for (const size of [2.5, 3, 5])
         for (let y = size / 2; y < 7; y += 0.25) {
           const solid = new M.Space(),
-            fly = like === 'ship';
+            fly = AIR.includes(like);
           solid.put(
             1,
             Track.frame(y, size, 1).map(([a, b, c, w, h, d]) => ({
@@ -81,7 +81,7 @@ exports.pure = async (test) => {
             })),
           );
           const V = R.make(like, { solid });
-          V.put(0, fly ? Math.max(0, y - 0.6) : 0, 9, 0);
+          V.put(0, fly ? y - V.body.h / 2 : 0, 9, 0); // a ship aims at the middle, as a drone does
           for (let i = 0; i < 240 && V.at.z > -3; i++) V.step({ forward: 0.6 }, 1 / 60);
           assert(
             V.at.z < -3,
@@ -180,7 +180,9 @@ exports.pure = async (test) => {
           assert(c.y > (like === 'boat' ? -1 : -0.3), `${like} under the ground: ${c.y}`);
           if (!c.held)
             assert(
-              !P.solid.wall(c.x, c.z, V.body.r * 0.5, c.y + V.body.step + 0.05, c.y + V.body.h - 0.05, O),
+              AIR.includes(like)
+                ? P.solid.dist(c.x, c.y + V.body.h / 2, c.z) > V.body.h * 0.3 // it is round at its edges
+                : !P.solid.wall(c.x, c.z, V.body.r * 0.5, c.y + V.body.step + 0.05, c.y + V.body.h - 0.05, O),
               `${like} inside a wall, town ${n + 1}`,
             );
         },

@@ -4,7 +4,7 @@ import { waves } from './afloat.js';
 import { GROUNDS, word } from './grounds.js';
 import { HOME, read } from './nature.js';
 
-const { abs, cos, hypot, max, min, sin } = Math,
+const { abs, ceil, cos, hypot, max, min, sin } = Math,
   clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const HIGH = 160, // nobody flies higher over the ground
   LEDGE = 3, // so many metres a second water rises that a boat brings along
@@ -151,8 +151,7 @@ class Land {
     const { B, S } = this,
       c = R.c,
       fx = sin(c.yaw),
-      fz = -cos(c.yaw),
-      d = max(0, B.l - B.r);
+      fz = -cos(c.yaw);
     // where it is a step later: over a hill it is led along the ground, not pushed out of it
     S.floor(c.x + c.vx * dt, c.y, c.z + c.vz * dt, 0, F);
     const top = (F.b ? 0 : F.y) + HIGH;
@@ -166,12 +165,21 @@ class Land {
     let x = 0,
       y = 0,
       z = 0;
-    for (const q of d > 0.2 ? [d, 0, -d] : [0])
-      if (S.pushOut(c.x + fx * q, c.y + B.r, c.z + fz * q, B.r, P)) {
-        if (abs(P.x) > abs(x)) x = P.x;
-        if (abs(P.y) > abs(y)) y = P.y;
-        if (abs(P.z) > abs(z)) z = P.z;
-      }
+    // as many balls as fill it: a flat ship is flat, so it fits under what is only a little higher than it
+    const b = min(B.r, max(B.h / 2, B.r / 3, B.l / 9)),
+      n = max(1, ceil((B.l - b) / (2 * b) - 0.01)),
+      far = [B.r - b, (B.l - b) / n, B.h - 2 * b];
+    if (S.clear(c.x, c.y + B.h / 2, c.z, hypot(B.r, B.l, B.h / 2, b))) return;
+    for (let k = 0; k < (far[2] > 0.2 ? 2 : 1); k++)
+      for (let j = far[0] > 0.05 ? -1 : 0; j <= (far[0] > 0.05 ? 1 : 0); j++)
+        for (let i = -n; i <= n; i++) {
+          const q = i * far[1],
+            s = j * far[0];
+          if (!S.pushOut(c.x + fx * q - fz * s, c.y + b + k * far[2], c.z + fz * q + fx * s, b, P)) continue;
+          if (abs(P.x) > abs(x)) x = P.x;
+          if (abs(P.y) > abs(y)) y = P.y;
+          if (abs(P.z) > abs(z)) z = P.z;
+        }
     const l = hypot(x, y, z);
     if (l < 1e-6) return;
     if (l > OUT) {
