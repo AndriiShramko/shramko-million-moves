@@ -1,6 +1,8 @@
 // How a person comes into their own world and back into it: the first question, the chat, the finger or the code on paper, who else is
 // connected. The key of this page is a cookie that no script can read, so nothing here ever holds, shows or stores it. app.js gives the
 // page (h) and asks: enter() at the start, open() for the button of the chat, tick() after every answer about the own player.
+import { read } from './net.js';
+
 const HOUR = 36e5,
   BESIDE = [
     'unfriend',
@@ -40,7 +42,7 @@ const go = async (word, b) => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(b || {}),
       }),
-      j = await r.json().catch(() => ({}));
+      j = await read(r).catch(() => ({}));
     return Object.assign({ error: r.ok ? undefined : 'net' }, j, { s: r.status });
   } catch (e) {
     return { error: 'net', s: 0 };
@@ -1377,7 +1379,7 @@ export function MMEntry(h) {
     store('mm-dead', null);
     if (view === 'chat' || view === 'ask') close();
     h.hint(m.pick && m.pick.problem ? S.pHere : S.first);
-    h.toast(/^newcomer \d+$/i.test(m.name) ? S.sready_new : say('sready', { who: m.name }), 5000);
+    h.toast(S.unnamed(m.name) ? S.sready_new : say('sready', { who: m.name }), 5000);
   }
   function hud() {
     const m = me();

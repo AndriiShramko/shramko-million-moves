@@ -88,11 +88,10 @@
     "fields.js > prizes.js": "SAY, the sentences about a field, goes into a file of texts (cut 15)"
   },
   "lines": {
-    "client/app.js": 2699,
-    "client/entry.js": 1513,
+    "client/entry.js": 1515,
     "client/fly.js": 2241,
     "client/life.js": 901,
-    "client/quiet.js": 1266,
+    "client/quiet.js": 1270,
     "client/settings.js": 870,
     "server/access.js": 1123,
     "server/acts.js": 1012,
@@ -110,7 +109,6 @@
     "server/world.js": 3429
   },
   "functions": {
-    "client/app.js:frame": 255,
     "client/cards.js:cards": 448,
     "client/entry.js:MMEntry": 1457,
     "client/entry.js:MMEntry/who": 165,
@@ -120,7 +118,7 @@
     "client/pilot.js:MMPilot": 421,
     "client/problems.js:cards": 292,
     "client/problems.js:page": 227,
-    "client/quiet.js:QUIET": 1257,
+    "client/quiet.js:QUIET": 1261,
     "client/radio-dji.js:MMRadioDji": 220,
     "client/radio.js:MMRadio": 692,
     "client/radio.js:MMRadio/draw": 162,
