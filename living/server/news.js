@@ -9,6 +9,7 @@
 const fs = require('fs'),
   path = require('path'),
   crypto = require('crypto'),
+  Module = require('module'),
   { REPO } = require('./library.js'),
   { LIKES } = require('./path.js');
 const FILE = path.join(__dirname, 'news.json'),
@@ -284,6 +285,18 @@ class News {
 // ---------- the guard: the fingerprint of the texts an AI works from ----------
 // They are taken from the files, before a key or an address is put into them. What players gave to the Library is no text of ours: its
 // list grows every day and is news in itself, so only the words around it count
+// the text of doors/tools.js as the data it makes: how its lines are broken is no matter of an AI. A file that cannot be read makes nothing
+const TOOLS = path.join(__dirname, 'doors', 'tools.js');
+function words(s) {
+  const m = new Module(TOOLS);
+  m.filename = TOOLS;
+  try {
+    m._compile(s, TOOLS);
+    return m.exports;
+  } catch (e) {
+    return {};
+  }
+}
 function texts(root = ROOT) {
   const file = (...f) => {
       try {
@@ -292,17 +305,16 @@ function texts(root = ROOT) {
         return '';
       }
     },
-    srv = file('living', 'server', 'server.js').replace(/\r\n/g, '\n'),
-    cut = (re) => (re.exec(srv) || ['', ''])[1],
+    A = words(file('living', 'server', 'doors', 'tools.js')),
     M = require('./mechanics.js'),
     { Library } = require('./library.js'),
     map = M.parse(file('docs', 'mechanics.md').replace(/\r\n/g, '\n'));
   return {
     play: file('living', 'server', 'play.md'),
     rules: file('living', 'server', 'rules.md'),
-    tools: cut(/\nconst TOOLS = \[\n([\s\S]*?)\n\];/),
-    addresses: cut(/\/\^\\\/w\\\/\([^)]*\)\\\/\(([a-z?|]+)\)/),
-    hello: cut(/instructions: '((?:[^'\\]|\\.)*)'/),
+    tools: A.TOOLS ? JSON.stringify(A.TOOLS) : '',
+    addresses: (A.WORDS || []).join('|'),
+    hello: A.HELLO || '',
     library:
       Library.prototype.page.call({ find: () => [], all: new Map() }, '', 'BASE', String) +
       file('library', 'README.md'),
@@ -322,9 +334,9 @@ const print = (s) =>
 const NAME = {
   play: 'play.md',
   rules: 'rules.md',
-  tools: 'the tools in server.js',
-  addresses: 'the list of addresses in server.js',
-  hello: 'the instructions for connectors in server.js',
+  tools: 'the tools in doors/tools.js',
+  addresses: 'the words of addresses in doors/tools.js',
+  hello: 'the first instructions for connectors in doors/tools.js',
   library: 'the words of the Library',
   mechanics: 'docs/mechanics.md or the skill change-the-mechanics',
 };

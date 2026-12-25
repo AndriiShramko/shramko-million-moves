@@ -1,6 +1,7 @@
-// Checks of the page that need no browser: which words may stand over the world (client/texts.js)
+// Checks of the page that need no browser: which words may stand over the world (client/texts.js), and that its files find each other
 'use strict';
 const assert = require('assert'),
+  fs = require('fs'),
   path = require('path'),
   CLIENT = path.join(__dirname, '..', '..', 'client');
 
@@ -55,6 +56,41 @@ module.exports = async (test) => {
     }
   };
 
+  await test('page: a file finds another one by import only, inside its own folder, and the browser is told of all of them at once', () => {
+    const read = (f) => fs.readFileSync(path.join(CLIENT, f), 'utf8'),
+      reach = new Set(),
+      go = (f) => {
+        if (reach.has(f)) return;
+        reach.add(f);
+        if (f === 'three.min.js') return;
+        for (const m of read(f).matchAll(/^import (?:[^']+ from )?'([^']+)'|\bimport\('([^']+)'\)/gm)) {
+          const at = m[1] || m[2];
+          assert(/^\.\/[\w.-]+\.js$/.test(at), `${f} takes ${at}`);
+          go(at.slice(2));
+        }
+      },
+      html = read('index.html'),
+      starts = [...html.matchAll(/<script ([^>]*)>/g)].map((m) => m[1]);
+    // tell.js is the first and needs nothing: it has to see it when the rest does not start
+    assert.deepEqual(starts, ['type="module" src="tell.js"', 'type="module" src="main.js"']);
+    go('tell.js');
+    assert.equal(reach.size, 1, 'tell.js needs another file');
+    go('main.js');
+    assert(reach.size > 20, 'the check reads nothing: ' + reach.size);
+    // one after another they would come in five rounds
+    assert.deepEqual(
+      [...html.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map((m) => m[1]).sort(),
+      [...reach].filter((f) => !['tell.js', 'main.js'].includes(f)).sort(),
+    );
+    // of others: the statistics of the main site, the simulator, three.js. __mm is for checks from outside
+    for (const f of reach)
+      if (f !== 'three.min.js')
+        for (const [, name] of read(f).matchAll(/\bwindow\.([A-Z_][A-Za-z_]*)/g))
+          assert(
+            ['MMStat', 'GSFPV', 'THREE', '__mm', 'AudioContext', 'PublicKeyCredential'].includes(name),
+            `${f} looks for ${name} on the window`,
+          );
+  });
   await test('page: in 200 random crowds no text lies on another or under a button, and there are never too many', () => {
     let shown = 0;
     for (let n = 0; n < 200; n++) {

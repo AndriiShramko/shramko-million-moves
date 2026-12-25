@@ -277,12 +277,7 @@ module.exports = async (test, req, base) => {
     assert(await go(W2.id, w), 'never went in: ' + all((await me(V)).at) + ' ' + all([w.x, w.z]));
   });
   await test('life: what the characters of the game say, and the names of problems in the news, are in the language of the page', async () => {
-    const src = fs
-        .readFileSync(path.join(CLIENT, 'app.js'), 'utf8')
-        .split('\n')
-        .filter((l) => /^ {2}const (begins|forms|own) = /.test(l))
-        .join('\n'),
-      own = new Function('S', src + '\nreturn own;')(S);
+    const own = require(path.join(CLIENT, 'npc.js')).MMNpc(S);
     const rus = (s) => /[а-яё]/i.test(own(s)) && !/[a-z]{4}/i.test(own(s).replace(/Zed|Xenia/g, ''));
     const Z = await join('Zed'),
       said = [];

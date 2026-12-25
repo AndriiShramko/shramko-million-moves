@@ -326,7 +326,7 @@ module.exports = async (test) => {
     await z.through(await door(y.k));
     const old = (await z.go('who')).j.list;
     assert(old.length > 1);
-    y.b.was = 'x' + y.b.was.slice(1);
+    y.b.was = (y.b.was[0] === 'x' ? 'y' : 'x') + y.b.was.slice(1);
     assert.equal((await y.b.go('leave')).j.back, undefined);
     assert.equal((await y.b.ask('/api/world/me')).s, 404);
     secrets.push(z.cookie);

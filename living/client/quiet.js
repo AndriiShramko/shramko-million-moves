@@ -1,12 +1,16 @@
 // The quiet page. app.js draws the world and says what is in it; this file decides what is said about it on the screen: the few texts
 // over the world (texts.js finds their places), the card of the thing one taps (cards.js knows what it says), the news, the bar and
 // the first look. Nothing here changes the world: orders go through app.js, the way a click does.
-window.QUIET = function (app) {
-  'use strict';
+import * as CARDS from './cards.js';
+import * as KART from './karting.js';
+import * as PROBLEMS from './problems.js';
+import * as TELL from './tell.js';
+import * as X from './texts.js';
+
+export function QUIET(app) {
   const { S, T, A, P, CH, cam, target, $, esc, LH } = app,
-    X = window.TEXTS,
-    C = window.CARDS.cards(S),
-    FACE = window.CARDS.FACE,
+    C = CARDS.cards(S),
+    FACE = CARDS.FACE,
     say = S.say,
     V = new T.Vector3(),
     M3 = 3 * 60000;
@@ -707,7 +711,7 @@ window.QUIET = function (app) {
     open(C.treasure(c, worldOf(lordAt(c.x, c.z)), s.l.length - 1), { s, i, c });
   }
   // problems that people have brought (problems.js): the same card, the same line at the top
-  const PB = window.PROBLEMS.page({
+  const PB = PROBLEMS.page({
     S,
     app,
     open: (d, ctx) => {
@@ -722,6 +726,7 @@ window.QUIET = function (app) {
     tasks: () => tasks,
     task: (t) => taskCard(t),
     facts: (t) => C.task(t, Object.assign(life(), { other: null })),
+    report: TELL.report,
   });
   const taskCard = (t) => {
     const other = otherOf(t);
@@ -768,7 +773,7 @@ window.QUIET = function (app) {
       close();
       app.connect();
     } else if (id === 'link') app.copy(`${o}/world/?see=${(P.get(x.world) || {}).n}`, e, S.friendLink);
-    else if (id === 'report') window.TELL.report(e, x.a.id);
+    else if (id === 'report') TELL.report(e, x.a.id);
     else if (id === 'hunt') {
       store('mm-hunt', '1');
       huntTill = now() + 10 * 60000;
@@ -869,7 +874,7 @@ window.QUIET = function (app) {
         id ||
         (Math.hypot(target.x - 96, target.z - 96) < 14
           ? '*'
-          : window.MMKarting.kept(Math.floor(target.x / 32), Math.floor(target.z / 32))
+          : KART.kept(Math.floor(target.x / 32), Math.floor(target.z / 32))
             ? '~'
             : '-');
     if (k !== hereNew) {
@@ -1008,7 +1013,7 @@ window.QUIET = function (app) {
     if (e.prob && e.type === 'make')
       e = Object.assign({}, e, {
         type: 'prob',
-        what: (window.PROBLEMS.near(e.w, S.tongue) || {}).title || String(e.what || '').replace(/^Problem: /, ''),
+        what: (PROBLEMS.near(e.w, S.tongue) || {}).title || String(e.what || '').replace(/^Problem: /, ''),
       });
     const f = S.f[e.type];
     if (!f || (e.type === 'remove' && !mineIs(e))) return '';
@@ -1216,7 +1221,7 @@ window.QUIET = function (app) {
     return q;
   }
 
-  if (window.TELL) window.TELL.join({ S, app, open, room, COVER });
+  TELL.join({ S, app, open, room, COVER });
   return {
     help: PB.list,
     problem: PB.open,
@@ -1258,4 +1263,4 @@ window.QUIET = function (app) {
       return card;
     },
   };
-};
+}

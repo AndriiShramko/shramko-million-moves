@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "description": "The page of the world: modules of the browser, sent as they are. This file only tells Node the same, for the server and the checks read some of them too.",
+  "type": "module"
+}

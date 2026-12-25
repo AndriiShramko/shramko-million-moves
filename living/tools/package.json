@@ -1,0 +1,15 @@
+{
+  "name": "moves-tools",
+  "private": true,
+  "description": "What keeps the code of the world readable. Only for people and AIs who change the code; the game itself needs none of this.",
+  "license": "MIT",
+  "scripts": {
+    "format": "node format.mjs",
+    "check": "node format.mjs --check && node check-map.mjs && node check-shape.mjs"
+  },
+  "devDependencies": {
+    "acorn": "8.19.2",
+    "acorn-walk": "8.3.5",
+    "prettier": "3.10.3"
+  }
+}

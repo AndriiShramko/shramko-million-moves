@@ -19,7 +19,7 @@ for (const c of cases) {
   await p.evaluateOnNewDocument((l) => { Object.defineProperty(navigator, 'languages', { get: () => l }); Object.defineProperty(navigator, 'language', { get: () => l[0] }); }, c.langs);
   if (c.cookie) await ctx.setCookie({ name: 'moves_lang', value: c.cookie, domain: host, path: '/' });
   if (c.store) { await p.goto(base + '/world/', { waitUntil: 'domcontentloaded' }); await p.evaluate((v) => localStorage.setItem('mm-lang', v), c.store); }
-  await p.goto(base + '/world/' + (c.q || ''), { waitUntil: 'load' }); await p.waitForFunction(() => window.WORDS, { timeout: 15000 });
+  await p.goto(base + '/world/' + (c.q || ''), { waitUntil: 'load' }); await p.waitForFunction(() => window.__mm, { timeout: 15000 });
   const got = await p.evaluate(() => [document.documentElement.lang, localStorage.getItem('mm-lang'), (document.getElementById('lang') || {}).textContent]);
   const ok = got[0] === c.want && (!c.kept || got[1] === c.kept) && (c.store || c.q || got[1] === null);
   if (!ok) bad++;
