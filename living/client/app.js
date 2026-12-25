@@ -15,7 +15,6 @@ import { QUIET } from './quiet.js';
 import { MMRace } from './race.js';
 import { chests, rings } from './rings.js';
 import { cam, gl, scene } from './scene.js';
-import { body } from './shapes.js';
 import { burst } from './show.js';
 import { AC, notes, sndOn } from './sound.js';
 import { $, A, CH, EDGE, esc, here, LH, M, numOf, P, plotOf, seen, target, vis } from './state.js';
@@ -152,7 +151,6 @@ const pages = {
   },
   API,
   target,
-  body,
   burst,
   toast,
   get,

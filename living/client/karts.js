@@ -1,6 +1,6 @@
 // The cars: the boxes they are made of, the wheels, who sits in them, how they lean, their shadow and the ghost of the best lap.
-import { body } from './arena-state.js';
 import { col, geo, heap, lit, quad, tri } from './mesh.js';
+import { body } from './shapes.js';
 import { THREE as T } from './three.js';
 
 let wheel = null;
@@ -130,13 +130,9 @@ function kart(color, no) {
   return g;
 }
 
-// where it is, how it leans: steer turns the front wheels, slide turns the whole car a little more than it goes
-function pose(g, x, y, z, yaw, sl, v, steer, slide, dt) {
+// how it leans and what turns on it: steer turns the front wheels
+function roll(g, v, steer, dt) {
   const u = g.userData;
-  g.position.set(x, y, z);
-  g.rotation.set(0, -yaw - (slide || 0) * 0.34, 0, 'YXZ');
-  g.rotation.order = 'YXZ';
-  g.rotation.x = Math.atan(sl || 0);
   u.b.rotation.z = -(steer || 0) * Math.min(1, v / 14) * 0.07;
   u.roll -= v * dt * 3.2;
   u.ws.forEach((w, i) => {
@@ -192,4 +188,4 @@ function thin(g, on) {
   if (u.sh) u.sh.visible = !on;
 }
 
-export { kart, PAINT, person, pose, robot, safe, shadow, spot1, thin, tyre };
+export { kart, PAINT, person, robot, roll, safe, shadow, spot1, thin, tyre };

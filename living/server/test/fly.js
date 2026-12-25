@@ -529,6 +529,45 @@ async function pure(test) {
     assert.deepEqual(listed(x, 0, 0, A).sum, p.r.sum);
     assert.equal(listed(x, 0, 0, null).top[0][0], 'Anna');
   });
+  await test('flying: who drives a car, a boat or a ship is seen as such, and wins no coins and no laps', () => {
+    const x = sky(),
+      A = x.w.join({ name: 'Anna' }),
+      B = x.w.join({ name: 'Boris' });
+    assert(!x.w.make(A, RING).error);
+    const [hx, hz] = x.w.home(A),
+      at = (a, z) => [hx + a, 3, hz + z],
+      round = [at(-10, 13), at(-10, -13), at(10, -13), at(10, 13), at(-10, 13), at(-10, 6)];
+    for (const d of ['car', 'offroad', 'boat', 'ship', 'submarine']) {
+      const p = pilot(x, B, { d });
+      p.put(at(-10, 13));
+      p.to(...round);
+      assert.deepEqual([p.done.length, p.r.lap, p.r.c], [0, undefined, []], d);
+      const seen = pilot(x, null);
+      seen.put(at(0, 0));
+      assert.equal(seen.r.o.find((o) => o[1] === 'Boris')[4], d);
+      const k = 300 * 1024 + 300,
+        [, , ...c] = x.fly.coins(k)[0];
+      p.put([c[0], c[1] + 0.2, c[2] - 6]);
+      p.to([c[0], c[1] + 0.2, c[2] + 6]);
+      assert.equal(p.got.length, 0, 'a coin for a ' + d);
+      x.fly.bye([...x.fly.pilots.values()].find((e) => e.who === B.id).key);
+    }
+    // half a lap in a drone, the rest in a ship: no lap. Back in the drone everything counts again
+    const p = pilot(x, B, { d: 'five' });
+    p.put(at(-10, 13));
+    p.to(...round.slice(1, 3));
+    assert(p.r.lap);
+    p.say([x.c.t, ...p.at], { d: 'ship' });
+    assert.equal(p.r.lap, undefined);
+    p.say([x.c.t, ...p.at], { d: 'five' });
+    p.to(...round.slice(3));
+    assert.equal(p.done.length, 0);
+    p.to(...round.slice(1));
+    assert.equal(p.done.length, 1);
+    // a name that nobody knows is a drone
+    for (const d of ['constructor', 'rocket', { a: 1 }, 7])
+      assert.equal(x.fly.pilots.get(pilot(x, null, { d }).k).drone, 'five');
+  });
   await test('flying: a coin never hangs inside a wall', () => {
     const x = sky(),
       A = x.w.join({ name: 'Anna' }),

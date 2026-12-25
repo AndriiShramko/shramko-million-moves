@@ -80,6 +80,7 @@ ui.append(free);
 function fit(ride) {
   const e = ride.eye;
   viewB.hidden = !(e.q || e.turn);
+  $('fl-coins').hidden = ride.pays === false;
   acts.clear();
   free.replaceChildren(
     ...ride.acts.map((name, i) => {

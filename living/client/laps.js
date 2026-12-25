@@ -23,7 +23,7 @@ const tracks = () => {
 };
 
 function next() {
-  if (st !== 'fly') return null;
+  if (st !== 'fly' || seat.ride.pays === false) return null;
   if (seat.lap) return seat.lap.t.gates[seat.lap.i % seat.lap.t.gates.length];
   const l = tracks(),
     t =
@@ -40,7 +40,7 @@ function next() {
 const FAR = 900;
 
 function away() {
-  if (st !== 'fly' || !seat.risen || !list) return null;
+  if (st !== 'fly' || !seat.risen || !list || seat.ride.pays === false) return null;
   let best = null,
     d = FAR;
   for (const t of list.tracks) {

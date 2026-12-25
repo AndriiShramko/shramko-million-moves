@@ -3,6 +3,7 @@
 import { back, land, on, pause, paused, renew, restart, resume, st, take } from './cockpit.js';
 import { G, P, R, keep, kept, load } from './engine.js';
 import { api } from './fly.js';
+import * as Garage from './garage.js';
 import { MMGoggles } from './goggles.js';
 import { big, drive } from './instruments.js';
 import { get } from './net.js';
@@ -10,7 +11,7 @@ import { call, others } from './pilots.js';
 import { DRONES, app, btn, el, nameOf, pos, seat, set, time, touchy } from './seat.js';
 import { $ } from './state.js';
 import { MMSticksMenu } from './sticks-menu.js';
-import { keysHelp } from './tips.js';
+import { keysHelp, wheels } from './tips.js';
 import { WORDS as S } from './words.js';
 
 let X = null;
@@ -44,6 +45,18 @@ const chips = (name, all, cur, f, note) => {
   if (note) d.append(el('p', 'dim', note));
   return d;
 };
+
+// how one steers what is chosen. The names of the keys come with the engine
+function help() {
+  if (Garage.kind() !== 'drone') {
+    if (P) return wheels(Garage.way());
+    load().then(how, () => {});
+    return '';
+  }
+  if (set.by === 'keys') return keysHelp();
+  if (set.by !== 'touch') return '';
+  return P && P.get('input.thumbs') ? S.flTouchHelpR : S.flTouchHelp;
+}
 
 function how() {
   const box = $('fl-how');
@@ -80,13 +93,7 @@ function how() {
               .then(redo, () => {});
           redo();
         },
-        set.by === 'keys'
-          ? keysHelp()
-          : set.by === 'touch'
-            ? P && P.get('input.thumbs')
-              ? S.flTouchHelpR
-              : S.flTouchHelp
-            : '',
+        help(),
       ),
     );
   if (set.by === 'radio') {
@@ -126,22 +133,23 @@ function how() {
     }
     if (d && !way) box2.append(el('p', 'dim', S.ggMenu));
     box2.append(note);
-    box.append(
-      box2,
-      chips(
-        S.flMode,
-        [
-          ['angle', S.flAngle],
-          ['horizon', S.flHorizon],
-          ['acro', S.flAcro],
-        ],
-        set.mode,
-        (v) => {
-          set.mode = v;
-          redo();
-        },
-      ),
-    );
+    box.append(box2);
+    if (Garage.kind() === 'drone')
+      box.append(
+        chips(
+          S.flMode,
+          [
+            ['angle', S.flAngle],
+            ['horizon', S.flHorizon],
+            ['acro', S.flAcro],
+          ],
+          set.mode,
+          (v) => {
+            set.mode = v;
+            redo();
+          },
+        ),
+      );
   }
   strong();
 }
@@ -151,6 +159,7 @@ function strong() {
   const box = $('fl-strong');
   if (!box) return;
   box.textContent = '';
+  if (Garage.kind() !== 'drone') return; // how strong a car is, says the car
   if (set.by !== 'radio' || (R && R.centred()))
     box.append(
       chips(
@@ -228,6 +237,20 @@ const sound = () => {
   return b;
 };
 
+// which drone it is: only for somebody who flies one
+const drones = () =>
+  chips(
+    S.flDrone,
+    (DRONES.includes(set.drone) ? DRONES : [...DRONES, set.drone]).map((d) => [d, model(d)]),
+    set.drone,
+    (v) => {
+      set.drone = v;
+      renew();
+      draw();
+    },
+    S['fl_' + set.drone + 'P'],
+  );
+
 function draw() {
   const box = $('hangar-in');
   box.textContent = '';
@@ -241,25 +264,30 @@ function draw() {
   const stat = el('p', 'fl-status');
   stat.id = 'fl-status';
   stat.setAttribute('role', 'status');
-  row.append(btn(on ? S.flOn : S.flTake, () => (on ? resume() : take(null)), 'big hot'));
+  const kind = Garage.kind(),
+    air = kind === 'drone'; // a drone takes off and has settings of its own, everything else one just gets into
+  row.append(
+    btn(on ? (air ? S.flOn : S.flGoOn) : air ? S.flTake : S.flGetIn, () => (on ? resume() : take(null)), 'big hot'),
+  );
   if (on) {
-    row.append(btn(S.flBack, toSafe), sound(), btn(S.flLand, land));
+    row.append(btn(S.flBack, toSafe), sound(), btn(air ? S.flLand : S.flGetOut, land));
     if (app.race && app.race.near(pos[0], pos[2])) row.append(btn(S.raSit, drive));
   }
   box.append(row, stat);
   box.append(
     chips(
-      S.flDrone,
-      (DRONES.includes(set.drone) ? DRONES : [...DRONES, set.drone]).map((d) => [d, model(d)]),
-      set.drone,
+      S.flWhat,
+      Object.keys(Garage.MAKERS).map((k) => [k, k === 'drone' ? S.flDrone : model(k)]),
+      kind,
       (v) => {
-        set.drone = v;
+        Garage.choose(v);
         renew();
         draw();
       },
-      S['fl_' + set.drone + 'P'],
+      air ? '' : S['fl_' + kind + 'P'],
     ),
   );
+  if (air) box.append(drones());
   const sg = el('div'),
     hw = el('div');
   sg.id = 'fl-strong';
@@ -289,11 +317,13 @@ function lead() {
     ? seat.lap
       ? S.flLapOn
       : ''
-    : !seat.mateLink || !list
-      ? S.flLead
-      : list.air.some((a) => a.mate)
-        ? S.flInvited
-        : S.flGone + (mateAt ? ' ' + S.flGoneAt : '');
+    : Garage.kind() !== 'drone'
+      ? S.flLeadR
+      : !seat.mateLink || !list
+        ? S.flLead
+        : list.air.some((a) => a.mate)
+          ? S.flInvited
+          : S.flGone + (mateAt ? ' ' + S.flGoneAt : '');
   if (e.textContent !== t) e.textContent = t;
   e.hidden = !t;
 }
@@ -333,6 +363,7 @@ function tell() {
       );
     box.append(line(nameOf(e.name, e.no), o && o.mate ? S.flMate : '', '', ...b));
   }
+  if (Garage.kind() !== 'drone') return; // laps and coins are won in the air
   H(S.flTracks);
   if (!list.tracks.length) box.append(el('p', 'dim', S.flNoTracks));
   for (const t of list.tracks)

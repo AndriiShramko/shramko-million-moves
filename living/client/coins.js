@@ -108,7 +108,8 @@ function take1(now) {
     }
 }
 
-function paint(now) {
+// pays: is there anything to win in this vehicle
+function paint(now, pays = true) {
   const n = [0, 0, 0],
     a = now / 620,
     where = seat.place.play().coins || (() => null);
@@ -119,7 +120,7 @@ function paint(now) {
       continue;
     }
     for (const c of l) {
-      if (c.off > now || n[c.kind] >= 420) continue;
+      if (!pays || c.off > now || n[c.kind] >= 420) continue;
       Q1.setFromAxisAngle(up, a + c.x);
       heap[c.kind].setMatrixAt(n[c.kind]++, m4.compose(P3.set(c.x, c.y + Math.sin(a * 1.6 + c.z) * 0.1, c.z), Q1, one));
     }
@@ -135,7 +136,8 @@ function paint(now) {
       paid.splice(i, 1);
     } else mark(e, c.x, c.y + 0.6 + (1200 - till + now) / 900, c.z, false);
   }
-  aside(now);
+  if (pays) aside(now);
+  else over.hidden = true;
   const g = next();
   glowGate.visible = !!g;
   if (g) {

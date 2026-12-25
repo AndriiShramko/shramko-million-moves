@@ -1,5 +1,8 @@
 // How a vehicle looks from outside: from its answer `look` (docs/cockpit.md, section 2) to a thing in the picture. The own one and those of the others.
+import { craft, stir } from './crafts.js';
+import { seat } from './seat.js';
 import { body } from './shapes.js';
+import { THREE as T } from './three.js';
 
 const RED = '#ff5a4d',
   drone = (color) =>
@@ -20,13 +23,99 @@ const RED = '#ff5a4d',
         [x, 0.04, z, 0.05, 0.05, 0.05, color],
         [x, 0.095, z, 0.3, 0.012, 0.035, '#d5dbe4', 'spin'],
       ]),
-    ]),
-  HULLS = { drone: (look) => drone(look.color) };
+    ]);
 
-// look: { ride, color }. Whoever brings a new vehicle adds one line to HULLS
-const hull = (look) => (HULLS[look.ride] || HULLS.drone)(look),
-  spin = (g, run) => {
-    if (run) for (const m of g.userData.mv || []) m.rotation.y += 0.9;
+// What swims brings its own water along where the place has none: a boat a round lake that ends in nothing, what dives a drop
+const once = (f) => {
+    let v = null;
+    return () => v || (v = f());
+  },
+  paint = (o) =>
+    new T.MeshBasicMaterial({
+      color: new T.Color('#2f9fd8').convertSRGBToLinear(),
+      transparent: true,
+      depthWrite: false,
+      ...o,
+    }),
+  lake = once(() => {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 128;
+    const c = cv.getContext('2d'),
+      q = c.createRadialGradient(64, 64, 20, 64, 64, 63);
+    q.addColorStop(0, '#fff');
+    q.addColorStop(0.7, '#ccc');
+    q.addColorStop(1, '#000');
+    c.fillStyle = q;
+    c.fillRect(0, 0, 128, 128);
+    const g = new T.CircleGeometry(5.5, 36);
+    g.rotateX(-Math.PI / 2);
+    g.translate(0, 0.05, 0);
+    return [
+      g,
+      paint({ alphaMap: new T.CanvasTexture(cv), opacity: 0.85, polygonOffset: true, polygonOffsetFactor: -2 }),
+    ];
+  }),
+  drop = once(() => {
+    const g = new T.SphereGeometry(1, 22, 14);
+    g.scale(1.9, 1.7, 3.1);
+    g.translate(0, 0.5, 0);
+    return [g, paint({ opacity: 0.24, side: T.DoubleSide })];
+  });
+
+// what drives, swims or sails: the same boxes as in the races (crafts.js), and its water
+function driven(look, water) {
+  const g = new T.Group(),
+    c = craft(look, look.color),
+    w = water && new T.Mesh(...water());
+  g.add(c);
+  if (w) {
+    w.renderOrder = 1;
+    g.add(w);
+  }
+  g.userData = { c, w, yaw: null, steer: 0, seen: [1, 1.6], tall: 1.9 };
+  return g;
+}
+
+const HULLS = {
+  drone: (look) => drone(look.color),
+  car: (look) => driven(look),
+  offroad: (look) => driven(look),
+  boat: (look) => driven(look, lake),
+  ship: (look) => driven(look),
+  submarine: (look) => driven(look, drop),
+};
+
+// look: { ride, color, look }. Whoever brings a new vehicle adds one line to HULLS. seen: how much larger than real one is drawn for the others,
+// from a vehicle and from above; tall: how high over it its name stands
+const kind = (ride) => (HULLS[ride] ? ride : 'drone'),
+  hull = (look) => {
+    const g = HULLS[kind(look.ride)](look);
+    g.userData = { seen: [1.9, 3.4], tall: 0.5, ...g.userData };
+    return g;
   };
 
-export { hull, spin };
+const NOSE = new T.Vector3(),
+  wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+
+// What moves on it follows from how it goes: v is its speed [x, y, z], dt the time since the last picture, 0 in a pause. run: do its motors run
+function spin(g, run, v, dt) {
+  const u = g.userData;
+  if (!u.c) {
+    if (run) for (const m of u.mv || []) m.rotation.y += 0.9;
+    return;
+  }
+  if (!(dt > 0)) return;
+  NOSE.set(0, 0, -1).applyQuaternion(g.quaternion);
+  const yaw = Math.atan2(NOSE.x, -NOSE.z),
+    turn = u.yaw === null ? 0 : wrap(yaw - u.yaw) / dt;
+  u.yaw = yaw;
+  u.steer += (Math.max(-1, Math.min(1, turn / 1.6)) - u.steer) * Math.min(1, dt * 8);
+  stir(u.c, v[0] * NOSE.x + v[2] * NOSE.z, u.steer, dt);
+  if (!u.w) return;
+  const { x, y, z } = g.position,
+    sea = seat.place.water && seat.place.water(x, z);
+  u.w.visible = !(Number.isFinite(sea) && sea > y - 0.3);
+  if (u.c.userData.ride === 'boat') u.w.quaternion.copy(g.quaternion).invert(); // a lake stays level when its boat climbs
+}
+
+export { hull, kind, spin };

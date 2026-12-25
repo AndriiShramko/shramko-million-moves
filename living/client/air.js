@@ -6,7 +6,7 @@ import { lead } from './hangar.js';
 import { big, cfg, counts } from './instruments.js';
 import { post } from './net.js';
 import { crowd } from './pilots.js';
-import { app, nameOf, pos, seat, set, time } from './seat.js';
+import { app, nameOf, pos, seat, time } from './seat.js';
 import { toast } from './windows.js';
 import { WORDS as S } from './words.js';
 
@@ -42,7 +42,7 @@ async function send(now) {
   const ride = seat.ride,
     b = {
       k: seat.me.k,
-      d: set.drone,
+      d: ride.like,
       u: cfg.own ? 1 : 0,
       g: seat.group,
       a: ride.on === false ? 0 : 1,
@@ -65,7 +65,7 @@ async function send(now) {
       seat.me = null;
       const n = await post('fly', {
         go: 1,
-        d: set.drone,
+        d: ride.like,
         u: cfg.own ? 1 : 0,
         g: seat.group,
         w: seat.place.id || undefined,

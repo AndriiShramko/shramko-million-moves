@@ -1,10 +1,12 @@
 // People who fly drones over the world. The model of the drone runs on the page of the pilot; the page says about ten times a second
 // where the drone was, and hears where the others are, which coins hang around and how the lap goes. Coins and laps are judged here,
-// from the way the drone really went. Flying changes nothing in anybody's world.
+// from the way the drone really went. Flying changes nothing in anybody's world. Who drives a car, a boat or a ship through the world (client/roam.js)
+// is seen by the others in the same list; free driving wins no coins and no laps.
 'use strict';
 const crypto = require('crypto'),
   M = require('../client/solid.js'),
   KART = require('../client/karting.js'),
+  { RIDES } = require('../client/rides.js'),
   { L, clamp } = require('./laws.js'),
   { SIDE } = require('./cells.js');
 const VALUE = [1, 3, 10],
@@ -43,6 +45,8 @@ const DRONES = [
   'pavo20pro24s',
   'taurusx8',
 ];
+const drives = (d) => Object.keys(RIDES).includes(d),
+  known = (d, or) => (DRONES.includes(d) || drives(d) ? d : or);
 
 const FROM = ['goggles']; // the programs with a button that opens the flight
 const ROUND = { id: 'karting', track: KART.track() };
@@ -235,7 +239,7 @@ class Fly {
         no: who ? 0 : ++this.guests,
         color: me && me.color ? me.color : '#ffd23f',
         group: CODE.test(o.g || '') && this.mates(o.g).length < GROUP ? o.g : id6(),
-        drone: DRONES.includes(o.d) ? o.d : 'five',
+        drone: known(o.d, 'five'), // or the car, the boat … that one drives
         own: o.u ? 1 : 0,
         armed: 0,
         at: null,
@@ -336,7 +340,7 @@ class Fly {
       this.swept = t;
       this.sweep();
     }
-    const d = DRONES.includes(b.d) ? b.d : P.drone,
+    const d = known(b.d, P.drone),
       u = b.u === undefined ? P.own : b.u ? 1 : 0;
     /* a lap on which the drone became another one is no lap of either */ if (P.lap && (d !== P.drone || u !== P.own))
       P.lap.own = 1;
@@ -405,6 +409,10 @@ class Fly {
       dt > 1500 &&
       far > 1.5
     ) {
+      P.lap = null;
+      return;
+    }
+    if (drives(P.drone)) {
       P.lap = null;
       return;
     }
@@ -550,7 +558,7 @@ class Fly {
   }
   // the plots around whose coins the page does not know yet, the nearest first and a few at a time
   around(P) {
-    if (!P.at) return [];
+    if (!P.at || drives(P.drone)) return [];
     const [x, , z] = P.at,
       l = [];
     for (let j = Math.max(0, Math.floor(z - AREA) >> 5); j <= Math.min(SIDE - 1, Math.floor(z + AREA) >> 5); j++)

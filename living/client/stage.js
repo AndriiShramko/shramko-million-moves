@@ -2,7 +2,6 @@
 // name, the coins, and what one rides there (crafts.js). What the course is, course.js builds from the data of the move; how one drives there, race.js says.
 // Everything of one course hangs in one group that is counted in the size of its vehicles.
 import { frames, next1 } from './arena-things.js';
-import { body } from './arena-state.js';
 import * as Course from './course.js';
 import { craft, pose } from './crafts.js';
 import { bright, geo, heap, lit } from './mesh.js';
@@ -10,6 +9,7 @@ import { app, scene } from './race-state.js';
 import { ground, LH } from './stage-road.js';
 import { space } from './stage-space.js';
 import { water } from './stage-water.js';
+import { body } from './shapes.js';
 import { THREE as T } from './three.js';
 
 const FAR = 170;

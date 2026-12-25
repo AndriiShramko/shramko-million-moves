@@ -1,6 +1,6 @@
 # The cockpit: one way to fly and drive, in every place, with every vehicle
 
-**Built (25 December 2026):** the cockpit of sections 1 to 3, the common land as a place, the drone as a vehicle. **Not built yet:** cars, boats and ships in the open (`client/roam.js`), and that the server keeps the pilots of each place apart (section 4); the race still has its own driving. Whoever builds a place (the common land, a race track, an inner world) answers section 1, whoever builds a vehicle answers section 2, and nobody writes a second cockpit. What an inner world answers is described in full in `docs/inner-worlds.md`, with the same names; that paper comes with the inner worlds.
+**Built (25 December 2026):** the cockpit of sections 1 to 3, the common land as a place, the drone as a vehicle, and car, off-road car, boat, ship and submarine as five more (`client/roam.js`). **Not built yet:** that the server keeps the pilots of each place apart (section 4), and getting into a thing that a player made. The race keeps a seat of its own, for the reason in [decisions.md](decisions.md), and shares the hands with it. Whoever builds a place (the common land, a race track, an inner world) answers section 1, whoever builds a vehicle answers section 2, and nobody writes a second cockpit. What an inner world answers is described in full in `docs/inner-worlds.md`, with the same names; that paper comes with the inner worlds.
 
 **A new place** is an object with the answers of section 1, given to `F.enter(place)`; `F.enter()` leads back to the common land. **A new vehicle** is one more line in `MAKERS` of `client/garage.js` and one in `HULLS` of `client/hulls.js`. `test/cockpit.js` sits down in both and tells what is missing.
 
@@ -46,7 +46,9 @@ A plain object of the page. Every answer is there at once, without waiting for t
 | `on`, `turns`, `charge` | do the motors run, how hard do they work (0 to 1, for the sound), how full is the battery (0 to 1). Each may be missing: they run, the speed is heard, no battery is shown |
 | `most` | the fastest it can ever be: the server believes no more |
 | `fits` | which groups of the settings of the pilot mean something here (`rates` for a drone, not for a boat). The others are not shown, never changed |
-| `look`, `scale`, `sound` | `{ ride, … }`, which `client/hulls.js` turns into boxes, how much larger than real they are drawn, and the tone of the motors in hertz |
+| `look`, `sound` | `{ ride, … }`, which `client/hulls.js` turns into boxes, and the tone of the motors in hertz |
+| `scale` | how much larger than real it is drawn. Missing: as large as it is |
+| `pays` | `false`: free driving, in which one wins no coins and no laps. Missing: one does; the server decides it by itself from the name of the vehicle |
 | `acts` | the names of its two free actions (`a` and `b` below), or none |
 
 **Hands** are numbers from -1 to 1 and nothing else: `{ forward, strafe, turn, lift, slide, a, b }`, the same from keys, thumbs, gamepad and radio. `slide` is the hand brake, 0 to 1; `a` and `b` belong to the vehicle, or to the program of a thing that a player made. No name or number of a device, only for the person who sits in it.
@@ -58,7 +60,7 @@ How a radio drives what is no drone. A car answers in the open as on the race tr
 |---|---|---|
 | pitch | gas, brake, back | forward, back |
 | roll | steer | sideways |
-| yaw | steer too, the stronger of the two counts | turn |
+| yaw | steer too, both add up. With both sticks at the side it is the hand brake | turn |
 | throttle | gas too, for hands that know only that; at the bottom no gas, so nothing starts by itself | up and down around the middle, 15 % in the middle do nothing: this stick does not spring back |
 | arm switch | nothing. Motors run when one sits in it, and only a drone waits for the switch | the same |
 
@@ -91,11 +93,11 @@ One function reads nature (limits of `inner-worlds.md`), on the server and once 
 | `client/cockpit.js` with `seat.js`, `hands.js`, `instruments.js`, `tips.js`, `hangar.js`, `air.js`, `pilots.js`, `coins.js`, `laps.js`, `looks.js`, `horizon.js` | seat, camera, instruments, advice, crash and way back, others, pause, way out |
 | `client/spot.js` | where there is room to start and to come back, asked from the walls and the ground of the place |
 | `client/nature.js` | reads the nature of a place, with its limits (section 3) |
-| `client/garage.js` | which vehicle one has chosen, `MAKERS` |
+| `client/garage.js` | which vehicle one has chosen, `MAKERS`. A new one: a line there, a line in `HULLS`, its name in `RIDES` or among the drones of `server/fly.js`, and its two sentences `fl_name`, `fl_nameP` |
 | `client/hulls.js`, `client/motor.js` | how a vehicle looks from outside, `HULLS`; how it sounds |
 | `client/place.js` | the common land as a place, `LAND` |
 | `client/drone.js` | the vehicle drone |
-| `client/roam.js` (not here yet) | car, off-road car, boat, ship and submarine as one vehicle |
+| `client/roam.js` | car, off-road car, boat, ship and submarine as one vehicle |
 | `client/rides.js` | only their numbers, read by the page and the server |
 | `client/brake.js`, `sticks.js`, `radio.js`, `radio-find.js`, `radio-wizard.js`, `radio-dji.js`, `pilot.js`, `settings.js` and their parts, `kept.js` | the hands and what a pilot sets for himself; none of them knows a place or a vehicle |
 | `server/fly.js` | the list of pilots of each place, gates, laps, coins |

@@ -3,6 +3,7 @@
 //   const V = ROAM.make({ like: 'boat', top: 1.2, size: [2.4, 1.6, 6] }, place);   the vehicle of docs/cockpit.md, section 2; place answers as in section 1
 //   V.put(x, y, z, turn); V.step({ forward: 1, turn: -.4 }, dt); V.at.x, V.at.q, V.state
 // What swims brings its own water along: where a place has none, a boat goes over the ground and the page draws a disc of water under it (V.wave).
+import { HOME, read } from './nature.js';
 import * as W from './ribbon.js';
 import * as Rides from './rides.js';
 
@@ -224,7 +225,16 @@ const tune = (o) => {
 const one = (v) => (Number.isFinite(v) ? clamp(v, -1, 1) : 0),
   more = (a, b) => (Math.abs(a) >= Math.abs(b) ? a : b),
   // the groups of the settings of a pilot (pilot.js) that mean something here: rates, wind and motors belong to a drone
-  FITS = ['sticks', 'screen', 'sound'];
+  FITS = ['sticks', 'screen', 'sound'],
+  TONE = 90; // hertz: how deep the engine of a car hums, the others follow from it (rides.js, hum)
+
+// what is pulled down here, 1 is home
+function heavy(place) {
+  const n = read(place.nature).nature;
+  return n && n.gravity !== undefined ? n.gravity / HOME.gravity : 1;
+}
+// changes when a vehicle has to be made anew (docs/cockpit.md, section 2)
+const mark = (place) => String(heavy(place));
 // o: numbers of a vehicle as rides.js takes them, and its size [wide, high, long]. Gives null when nobody knows such a vehicle; `cut` says what was too much and `odd` what nobody knows
 function make(o, place = {}) {
   const T = tune(o);
@@ -234,6 +244,7 @@ function make(o, place = {}) {
     [w, h, l] =
       o && Array.isArray(o.size) && o.size.length === 3 && o.size.every((n) => n > 0 && n < 1e3) ? o.size : own.size,
     B = shape(w / 2, l / 2, h),
+    pull = heavy(place),
     u = { gas: 0, brake: 0, steer: 0, slide: 0, lift: 0, side: 0 };
   let c = stand(0, 0, 0, 0),
     rest = 0,
@@ -242,13 +253,9 @@ function make(o, place = {}) {
     pz = 0,
     old = [0, 0, 0, 0, 0];
   const sea = () => {
-      const v = place.water ? place.water(c.x, c.z) : null;
-      return Number.isFinite(v) ? v : -1e9;
-    },
-    pull = () => {
-      const g = place.nature && place.nature.gravity;
-      return Number.isFinite(g) ? clamp(g, 0, 30) / 9.81 : 1;
-    };
+    const v = place.water ? place.water(c.x, c.z) : null;
+    return Number.isFinite(v) ? v : -1e9;
+  };
   const X = {
     kind: V.way,
     like: T.ride,
@@ -260,7 +267,8 @@ function make(o, place = {}) {
     fits: FITS,
     // crafts.js draws it: a look and a colour of a player, or the usual one
     look: { ride: T.ride, look: (o && o.look) || undefined, color: (o && o.color) || undefined },
-    sound: own.hum,
+    sound: Math.round(TONE * own.hum),
+    pays: false,
     acts: (o && Array.isArray(o.acts) ? o.acts : []).slice(0, 2).map((a) => String(a).slice(0, 24)),
     eye: { back: 3.4 + B.l * 1.5, up: 1.2 + B.h * 0.75, look: B.h * 0.6, fov: 66 },
     at: { x: 0, y: 0, z: 0, q: [1, 0, 0, 0], v: [0, 0, 0], yaw: 0, lean: 0 },
@@ -306,7 +314,7 @@ function make(o, place = {}) {
       X.hit = X.land = 0;
       for (rest += clamp(dt || 0, 0, 0.25); rest >= TICK; rest -= TICK) {
         old = [c.x, c.y + c.drawn, c.z, c.yaw, c.lean];
-        step(c, u, TICK, V, place.solid, B, sea(), pull());
+        step(c, u, TICK, V, place.solid, B, sea(), pull);
         if (place.size) edge(place.size);
         X.hit = Math.max(X.hit, c.hit);
         X.land = Math.max(X.land, c.land);
@@ -359,4 +367,4 @@ function make(o, place = {}) {
   return X;
 }
 
-export { step, stand, shape, room, speed, ahead, tune, open, make, HIGH, FALL };
+export { step, stand, shape, room, speed, ahead, tune, open, make, mark, HIGH, FALL };

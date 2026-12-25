@@ -39,9 +39,14 @@ const horizon = MMHorizon(T, scene); // the line between the ground and the sky 
 // how high one is over the ground of the place, wherever that lies
 const height = () => pos[1] - floor(seat.place, pos[0], pos[2]);
 
-// is there room for the vehicle? What drives stands on something and finds a place beside it by itself
-const room = (p, r) =>
-  seat.ride.kind === 'ground' || seat.ride.kind === 'water' || seat.place.solid.clear(p.x, p.y, p.z, r);
+// what drives or swims stands on something and finds a place beside it by itself
+const stands = () => seat.ride.kind === 'ground' || seat.ride.kind === 'water';
+
+// is there room for the vehicle?
+const room = (p, r) => stands() || seat.place.solid.clear(p.x, p.y, p.z, r);
+
+// free driving: no coins, no laps
+const pays = () => seat.ride.pays !== false;
 
 // ---------- the vehicle ----------
 let own = null,
@@ -51,6 +56,7 @@ let own = null,
 function board() {
   seat.ride = Garage.make(seat.place);
   cfg.own = P.own();
+  if (!pays()) seat.lap = null;
   fit(seat.ride);
   const look = JSON.stringify(seat.ride.look);
   if (look === drawn) return;
@@ -136,7 +142,7 @@ async function take(p) {
   try {
     r = await post('fly', {
       go: 1,
-      d: set.drone,
+      d: seat.ride.like,
       u: P.own() ? 1 : 0,
       g: seat.group || undefined,
       from: cameFrom,
@@ -197,7 +203,7 @@ function begin() {
   const g = from.gate,
     L = seat.place;
   if (g) put(gateFront(L, g));
-  else if (from.y - floor(L, from.x, from.z) > 6 && L.solid.clear(from.x + 2, from.y, from.z, 1))
+  else if (!stands() && from.y - floor(L, from.x, from.z) > 6 && L.solid.clear(from.x + 2, from.y, from.z, 1))
     put({ x: from.x + 2, y: from.y, z: from.z, turn: view(L.solid, from.x + 2, from.y, from.z) });
   else put(free(L, from.x, from.z, from.turn));
   home = trail[0];
@@ -305,6 +311,7 @@ function fly(now, dt) {
     if (trail.length > 64) trail.shift();
   }
   if (crashAt && cfg.auto && now - crashAt > cfg.wait) back();
+  if (!pays()) return;
   if (ride.state !== 'broken') take1(now);
   gates(prev, pos, now - dt * 1000, dt * 1000);
 }
@@ -330,7 +337,7 @@ function behind(e, p) {
   eye.lookAt(p[0] - V0.x * 3, p[1] + e.look, p[2] - V0.z * 3);
 }
 
-function camera() {
+function camera(dt) {
   eye.aspect = innerWidth / innerHeight;
   const ride = seat.ride,
     e = ride.eye,
@@ -355,7 +362,7 @@ function camera() {
     behind(e, p);
     own.position.set(p[0], p[1], p[2]);
     own.quaternion.copy(Q0);
-    spin(own, ride.on !== false);
+    spin(own, ride.on !== false, ride.at.v, dt);
   } else eye.position.set(p[0], p[1] + e.high, p[2]);
   if (crashAt) {
     eye.position.x += (Math.random() - 0.5) * 0.04;
@@ -381,13 +388,13 @@ function frame(now, dt) {
       if (!paused) fly(now, dt);
       L.near(pos[0], pos[2], now, false);
     }
-    camera();
+    camera(paused ? 0 : dt);
     quick(now);
     const h = Math.max(0, height()),
       far = Math.hypot(LOOKS[looks][3], h) + 6;
     horizon.step(eye, far, h, L);
     net(now);
-    paint(now);
+    paint(now, pays());
     hud(now);
     hum(!paused && st === 'fly' && seat.ride.on !== false);
   }

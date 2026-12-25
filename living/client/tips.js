@@ -102,9 +102,9 @@ function dusk(now) {
   return now - sky.at < 8000 ? (sky.light === 'night' ? S.flEvening : S.flMorning) : '';
 }
 
-// what is no drone, at the start: how it is steered. What goes up and down by itself has the hands of a drone
-function wheels(ride) {
-  const ship = ride.kind === 'space';
+// what is no drone: how it is steered. What goes up and down by itself has the hands of a drone
+function wheels(kind) {
+  const ship = kind === 'space';
   if (set.by === 'touch' && ship) return cfg.swap ? S.flTouchTipR : S.flTouchTip;
   const o = { home: kn('home') };
   for (const a of ['up', 'down', 'tl', 'tr']) o[a] = kn(a);
@@ -125,8 +125,8 @@ function tip(now) {
   const near = company(now);
   if (near) return near;
   if (since > 14000) return '';
-  if (!ride.sim) return wheels(ride);
+  if (!ride.sim) return wheels(ride.kind);
   return set.by === 'touch' ? (cfg.swap ? S.flTouchTipR : S.flTouchTip) : set.by === 'keys' ? keysHelp() : '';
 }
 
-export { keysHelp, tip };
+export { keysHelp, tip, wheels };

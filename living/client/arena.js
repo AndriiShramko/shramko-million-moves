@@ -7,7 +7,8 @@ import { add, gl, group, HALF, K, lend, movers } from './arena-state.js';
 import { frames, next1, things } from './arena-things.js';
 import * as KART from './karting.js';
 import { CX, CZ, LAKE } from './karting.js';
-import { kart, pose, shadow, thin } from './karts.js';
+import { pose } from './crafts.js';
+import { kart, shadow, thin } from './karts.js';
 import { bright, heap, lit } from './mesh.js';
 import { THREE as T } from './three.js';
 
@@ -97,7 +98,6 @@ export function MMArena(o) {
     group,
     yard,
     kart,
-    pose,
     shadow,
     thin,
     frame,

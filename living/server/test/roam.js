@@ -255,6 +255,28 @@ exports.pure = async (test) => {
     fall(25, 150);
     fall(NaN, 12);
   });
+  await test('roam: the nature of a place is taken when one gets in, within its limits, and an engine hums in hertz', () => {
+    const at = (nature) => land([], { nature });
+    assert.notEqual(R.mark(at({ gravity: 1.62 })), R.mark(at(null)), 'another gravity makes it anew');
+    assert.equal(
+      R.mark(at({ gravity: 1e9 })),
+      R.mark(at({ gravity: 25 })),
+      'one function reads nature, with its limits',
+    );
+    const L = at({ gravity: 1.62 }),
+      V = R.make('car', L);
+    V.put(0, 0, 0, 0);
+    L.nature.gravity = 25;
+    V.c.y = 10;
+    go(V, {}, 1);
+    assert(V.at.y > 5, 'nothing changes while somebody drives: ' + V.at.y);
+    for (const like of Object.keys(Rides.RIDES)) {
+      const X = R.make({ like, top: 9, acc: 9 }, land());
+      assert(X.sound > 30 && X.sound < 440 && X.most <= 75, like + ' ' + X.sound + ' ' + X.most);
+      assert.equal(X.pays, false, 'free driving wins nothing');
+    }
+  });
+
   await test('roam: a ship and a submarine rise, sink and go sideways, and end at the lid and at the edge', () => {
     const size = { x0: 0, z0: 0, x1: 200, z1: 200, low: -50, high: 60 };
     for (const like of AIR) {
@@ -302,11 +324,18 @@ exports.pure = async (test) => {
       asked = [...part.matchAll(/^\| ((?:`[^`]+`(?:, )?)+) \|/gm)].flatMap((m) =>
         [...m[1].matchAll(/`(\w+)/g)].map((n) => n[1]),
       ),
-      groups = file('living', 'client', 'pilot.js').split('const GROUPS = [')[1].split('].map(')[0];
+      may = [...part.matchAll(/^\| ((?:`[^`]+`(?:, )?)+) \|[^\n]*missing/gim)].flatMap((m) =>
+        [...m[1].matchAll(/`(\w+)/g)].map((n) => n[1]),
+      ),
+      groups = file('living', 'client', 'pilot-list.js').split('const GROUPS = [')[1].split('\n];')[0];
     assert(asked.length > 10 && asked.includes('step') && asked.includes('look'), 'the table is not read: ' + asked);
     for (const ride of Object.keys(Rides.RIDES)) {
       const V = R.make(ride, { solid: new M.Space() });
-      for (const n of asked) if (n !== 'make') assert(V[n] !== undefined, `${ride} does not answer "${n}"`);
+      for (const n of asked)
+        assert(
+          (['make', 'mark'].includes(n) ? R : V)[n] !== undefined || may.includes(n),
+          `${ride} does not answer "${n}"`,
+        );
       assert.deepEqual(V.look, { ride, look: undefined, color: undefined });
       for (const g of V.fits)
         assert(new RegExp(`\\[\\s*'${g}',`).test(groups), 'the pilot has no such group of settings: ' + g);

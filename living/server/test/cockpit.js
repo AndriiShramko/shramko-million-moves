@@ -100,7 +100,7 @@ function sit(place, vehicle) {
       pts: [],
       noCoins: nothing,
       paint: nothing,
-      take1: nothing,
+      take1: () => x.count.coins++,
       G: {},
       P: { own: () => false },
       R: null,
@@ -126,7 +126,7 @@ function sit(place, vehicle) {
       hud: nothing,
       stickL: { free: nothing },
       stickR: { free: nothing },
-      gates: nothing,
+      gates: () => x.count.gates++,
       LOOKS: [[1, 1, 1, 100, 0.01]],
       dear: nothing,
       looks: 0,
@@ -161,6 +161,7 @@ function sit(place, vehicle) {
     }),
   );
   // live bindings of the browser: what a module changes later is read through a frame of this check
+  x.count = { coins: 0, gates: 0 };
   x.run = (seconds, wish = REST) => {
     x.wish = wish;
     for (let i = 0; i < seconds * 60; i++) {
@@ -194,7 +195,18 @@ function garage() {
         if (see) see(ride.at);
       }
     };
-  return { seat, P, drive, ...inside('garage.js', box, { Drone, seat, set }) };
+  return {
+    seat,
+    P,
+    drive,
+    ...inside('garage.js', box, {
+      Drone,
+      Roam: require('../../client/roam.js'),
+      RIDES: require('../../client/rides.js').RIDES,
+      seat,
+      set,
+    }),
+  };
 }
 
 async function pure(test) {
@@ -259,6 +271,77 @@ async function pure(test) {
     await x.take({ x: 5000, z: -5000 });
     x.run(0.5);
     assert(x.pos[0] <= 100 && x.pos[2] >= -100, 'a link never leads out of a place: ' + x.pos);
+  });
+  await test('cockpit: free driving wins no coins and no laps, and a car next to somebody in the air starts on the ground', async () => {
+    const L = plateau({}),
+      x = sit(L, sledge);
+    await x.take();
+    x.run(2, FORWARD);
+    assert(x.count.coins > 20 && x.count.gates > 20, 'what does not say it, wins');
+    const y = sit(L, (p) => Object.assign(sledge(p), { pays: false }));
+    y.seat.lap = { t: { gates: [] } };
+    await y.take({ x: 10, y: 90, z: 10 });
+    y.run(2, FORWARD);
+    assert.deepEqual(y.count, { coins: 0, gates: 0 });
+    assert.equal(y.seat.lap, null, 'a lap of a drone ends when one gets into a car');
+    assert(y.trail[0].y < 42, 'it stands on the ground: ' + y.trail[0].y);
+  });
+  await test('cockpit: every vehicle of the garage has a picture of its own, which moves without a word from outside', () => {
+    const { MAKERS, choose, kind, way, make, seat } = garage(),
+      box = vm.createContext({ console, performance: { now: () => 0 } }),
+      Craft = [];
+    box.window = box.self = box;
+    three = three || new vm.Script(fs.readFileSync(path.join(CLIENT, 'three.min.js'), 'utf8'));
+    three.runInContext(box);
+    box.document = {
+      createElement: () => ({
+        getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), fillRect() {} }),
+      }),
+    };
+    const T = box.THREE,
+      Hulls = inside('hulls.js', box, {
+        craft: (d, color) => {
+          const g = new T.Group();
+          g.userData.ride = d.ride;
+          Craft.push([d.ride, color]);
+          return g;
+        },
+        stir: (g, ...a) => Craft.push(a),
+        seat: { place: { water: (x) => (x > 50 ? 3 : null) } },
+        body: () => new T.Mesh(),
+        T,
+      });
+    for (const like of Object.keys(MAKERS)) {
+      choose(like);
+      assert.equal(kind(), like);
+      const X = make(plateau({}));
+      assert.equal(way(), X.kind, 'the window knows before it is made how ' + like + ' moves');
+      assert.equal(Hulls.kind(like), like, 'no picture of ' + like);
+      Craft.length = 0;
+      const g = Hulls.hull(X.look);
+      if (like === 'drone') continue;
+      assert.equal(Craft[0][0], like);
+      // north, then turned to the east within a tenth of a second: it steers to the right and rolls on
+      Hulls.spin(g, true, [0, 0, -8], 0.1);
+      assert(Math.abs(Craft[1][0] - 8) < 1e-9 && Craft[1][1] === 0);
+      g.quaternion.setFromAxisAngle(new T.Vector3(0, 1, 0), -0.4);
+      Hulls.spin(g, true, [8, 0, 0], 0.1);
+      assert(Craft[2][1] > 0.3 && Craft[2][1] <= 1, 'to the right: ' + Craft[2][1]);
+      Hulls.spin(g, true, [8, 0, 0], 0);
+      assert.equal(Craft.length, 3, 'in a pause everything stands still');
+      const { w } = g.userData;
+      assert.equal(!!w, like === 'boat' || like === 'submarine', like);
+      if (!w) continue;
+      assert(w.visible, 'it brings its water along');
+      g.position.set(60, 3, 0);
+      Hulls.spin(g, true, [0, 0, 0], 0.1);
+      assert(!w.visible, 'in water nobody needs it');
+    }
+    assert.equal(Hulls.kind('five'), 'drone');
+    choose('drone');
+    assert.equal(seat.like, null, 'a drone is always the one of the settings');
+    choose('rocket');
+    assert.equal(kind(), 'drone', 'what nobody can make is a drone');
   });
   await test('cockpit: what one sits in keeps every promise of docs/cockpit.md, and the drone flies by the nature of the place', () => {
     const { seat, P, make, mark, MAKERS, drive } = garage();
@@ -403,6 +486,8 @@ async function pure(test) {
       },
       { away } = inside('laps.js', box, { st: 'fly', list, big: nothing, app: {}, pos, seat, time: nothing, M, S });
     assert.equal(away().name, 'near');
+    seat.ride = { kind: 'ground', eye: {}, pays: false };
+    assert.equal(away(), null, 'who drives freely is not sent to a track for drones');
     seat.risen = 0;
     assert.equal(away(), null, 'on the ground nobody needs it');
 
@@ -479,6 +564,7 @@ async function pure(test) {
       drive: nothing,
       stickL: {},
       stickR: {},
+      wheel: require('../../client/ribbon.js').sticks,
       accept: nothing,
       callNear: nothing,
       down,
@@ -504,6 +590,17 @@ async function pure(test) {
     assert.equal(hands(0, car).forward, 1);
     sticks.pitch = -1;
     assert.equal(hands(0, car).forward, -1, 'the brake is stronger than the gas');
+    // a car answers in the open as on the race track: all sticks, all places of them
+    const { sticks: wheel } = require('../../client/ribbon.js');
+    for (const centred of [false, true])
+      for (let i = 0; i < 625; i++) {
+        const at = (n) => (Math.floor(i / 5 ** n) % 5) / 2 - 1;
+        Object.assign(sticks, { centred, roll: at(0), pitch: at(1), yaw: at(2), throttle: at(3) });
+        const h = hands(0, car),
+          w = wheel(sticks);
+        assert.deepEqual([h.forward, h.turn, h.slide], [w.gas - w.brake, w.steer, w.slide], JSON.stringify(sticks));
+      }
+    Object.assign(sticks, { centred: false, roll: 0, yaw: 0 });
     sticks.pitch = 0;
     sticks.throttle = 0.1;
     assert.equal(hands(0, ship).lift, 0, 'around the middle a ship holds its height');

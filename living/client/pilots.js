@@ -1,6 +1,6 @@
 // The others in the air, also for those who only look at the world; the mark on the screen over a place; calling somebody to fly together.
 import { Q1, on } from './cockpit.js';
-import { hull, spin } from './hulls.js';
+import { hull, kind, spin } from './hulls.js';
 import { cfg } from './instruments.js';
 import { scene } from './scene.js';
 import { app, clamp, el, eye, nameOf, names, pos, seat } from './seat.js';
@@ -11,21 +11,27 @@ import { WORDS as S } from './words.js';
 
 const others = new Map();
 
+// the picture of what somebody sits in now: whoever gets into something else is seen in it at once
+function sitsIn(e, ride, color) {
+  if (e.g) scene.remove(e.g);
+  e.ride = ride;
+  e.g = hull({ ride, color: /^#[0-9a-f]{6}$/i.test(color) ? color : '#ffd23f' });
+  e.g.userData.air = 1;
+  scene.add(e.g);
+}
+
 function crowd(l, now) {
   const here = new Set();
   for (const o of l) {
     here.add(o.id);
     let e = others.get(o.id);
     if (!e) {
-      const color = /^#[0-9a-f]{6}$/i.test(o.color) ? o.color : '#ffd23f';
-      e = { g: hull({ ride: 'drone', color }), tag: el('div', 'fl-tag'), at: null };
-      e.g.scale.setScalar(2.2);
-      e.g.userData.air = 1;
+      e = { g: null, tag: el('div', 'fl-tag'), at: null };
       e.tag.append(el('b'), el('span'));
-      scene.add(e.g);
       names.append(e.tag);
       others.set(o.id, e);
     }
+    if (e.ride !== kind(o.drone)) sitsIn(e, kind(o.drone), o.color);
     Object.assign(e, o, { who: nameOf(o.name, o.no), seen: now - (o.ago || 0), keep: now + 3500 });
   }
   for (const [id, e] of others) if (!here.has(id)) e.keep = Math.min(e.keep, now + 700);
@@ -90,18 +96,19 @@ function fleet(now, dt) {
       c = on ? eye.position : app.cam.position,
       far = Math.hypot(X - c.x, Y - c.y, Z - c.z);
     e.g.visible = on ? far > 0.7 : app.level() >= 0;
-    e.g.scale.setScalar(on || (app.race && app.race.on) ? 1.9 : 3.4);
+    const { seen, tall } = e.g.userData;
+    e.g.scale.setScalar(seen[on || (app.race && app.race.on) ? 0 : 1]);
     e.g.position.set(X, Y, Z);
     Q1.set(e.q[1], e.q[2], e.q[3], e.q[0]).normalize();
     e.g.quaternion.slerp(Q1, 1 - Math.exp(-dt * 10));
-    spin(e.g, e.armed !== 0);
+    spin(e.g, e.armed !== 0, e.v, dt);
     const b = e.tag.firstChild,
       d = e.tag.lastChild;
     if (b.textContent !== e.who) b.textContent = e.who;
     const note = on ? dist(far) : '';
     if (d.textContent !== note) d.textContent = note;
     e.tag.classList.toggle('mate', !!e.mate);
-    mark(e.tag, X, Y + (on ? 0.5 : 1.2), Z, on && !!e.mate);
+    mark(e.tag, X, Y + tall * (on ? 1 : 2.4), Z, on && !!e.mate);
     if (!on && app.level() < 0) e.tag.hidden = true;
   }
 }
