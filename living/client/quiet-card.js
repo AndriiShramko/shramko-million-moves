@@ -86,6 +86,7 @@ function open(d, ctx) {
     row.append(...d.buttons.map((b) => button(b, b.hot ? 'big hot' : 'big')));
     box.append(row);
   }
+  if (d.note) el('p', d.note, 'dim');
   const lines = () => {
     if (!d.lines.length) return;
     const guest = !mine();

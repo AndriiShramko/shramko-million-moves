@@ -27,6 +27,10 @@ function meant(s) {
   const m = /^(\d{1,4}) ?(?:(m|min|minutes?)|(h|hours?))?$/.exec(s);
   return m && Number(m[1]) ? timeOf(m[1] * (m[3] ? 60 : 1)) : '';
 }
+// what a task costs, as far as anybody has measured it (25.12.2026: Claude Code with the model sonnet in an empty folder; the seats of York in
+// 41 seconds, a new open question found in 80). The page says the same (client/lang, jCost). A new measurement changes both
+const COST =
+  'They ask what it costs: only time of yours, out of what they already pay for you, and nothing else. Measured until now: two small tasks took one AI 41 and 80 seconds. What part of a weekly limit that is, and how much a big task takes, nobody has measured: say so, and name no number of your own. The minutes of a task are a guess for the two of you together, you alone are mostly quicker. They can stop you at any time, and a half result counts as well: hand it in and say where the next one goes on.';
 const NONE = `NOT DONE. time is ${TIMES.join(', ')}, or a number of minutes.`;
 
 const Time = {
@@ -71,7 +75,7 @@ const Time = {
       world.length ? `REAL ONES, OPEN IN THE WORLD:\n${world.join('\n')}` : '',
       game.length ? `THE GAME ITSELF, only when they want to help here:\n${game.join('\n')}` : '',
       world.length || game.length ? '' : 'Nothing of this size waits now. Take a neighbour of it.',
-      `One of them: GET ${at}/job/ID (the word before the colon). They say yes: POST ${at}/job/ID/take, it is theirs for three days. The minutes are for the two of you together; you alone are mostly quicker. They can stop at any time, and a half result counts as well: hand it in and say where the next one goes on.`,
+      `One of them: GET ${at}/job/ID (the word before the colon). They say yes: POST ${at}/job/ID/take, it is theirs for three days. ${COST}`,
       `Another size: ${TIMES.filter((t) => t !== time)
         .map((t) => `GET ${at}/job?time=${t} (${n[t]})`)
         .join(
@@ -83,4 +87,4 @@ const Time = {
   },
 };
 
-module.exports = { TIMES, timeOf, meant, NONE, Time };
+module.exports = { COST, TIMES, timeOf, meant, NONE, Time };

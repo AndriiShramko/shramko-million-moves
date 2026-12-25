@@ -212,7 +212,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `works/news.js` | what a keeper says, and what follows: a line for the person, Fame, a sign in their world | laws plaque terms hand |
 | `works/time.js` | the four sizes of a task, from ten minutes to a weekend, and the list of one size for the AI of a player | terms |
 | `works/page.js` | the list as data for the page and for the robot of GitHub | jobs terms time |
-| `works/chat.js` | the list as a text for the AI of a player | tell jobs gate terms |
+| `works/chat.js` | the list as a text for the AI of a player | tell jobs gate terms time |
 | `plaque.js` | the sign in the world of whoever did a work, an ordinary move | board |
 | `workshop.js` | the boards of the workshop (`living/seed/workshop.js`): the open tasks as things one can walk up to | board |
 | `source.js` | the files of the game as they run here, for a change that names the lines it takes the place of | where |
@@ -273,7 +273,7 @@ Modules of the browser, sent as they are, without a build. A file says with `imp
 | `client/texts.js` | `layout` and others | which words may stand over the world; pure, tested without a browser |
 | `client/cards.js` | `cards` | facts in, card out; pure |
 | `client/problems.js` | `cards`, `page` and others | problems of people: list, card, steps |
-| `client/jobs-time.js` | `asked`, `likes`, `line`, `others`, `sizes`, `timed` | the tasks by the time that somebody's AI has left; `/world/?jobs=hour` |
+| `client/jobs-time.js` | `asked`, `clock`, `likes`, `line`, `sizes`, `timed` | the tasks by the time that somebody's AI has left, `/world/?jobs=hour`; what a task costs |
 | `client/jobs.js` | `cards`, `page` and others | the list of tasks: cards, one task, taking it |
 | `client/quiet.js` | `QUIET` | puts words, cards, news and the bar on the screen: `client/app.js` gives it the world and gets what others may ask |
 | `client/quiet-state.js` | `quiet`, `app`, small tools | which card is open, what `client/app.js` lends it; it knows none of the files below |

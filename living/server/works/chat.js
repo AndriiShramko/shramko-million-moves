@@ -4,6 +4,7 @@
 const { HAND } = require('../tell/page.js'),
   { JUDGE } = require('../jobs.js'),
   { TO } = require('../gate.js'),
+  { COST } = require('./time.js'),
   { HOLD, day, q } = require('./terms.js');
 const KIND = {
   game: 'the game itself',
@@ -93,6 +94,7 @@ const Chat = {
         c
           ? `Handed in as ${c.n}: ${{ in: 'a keeper said yes, it comes with the next version', more: 'a keeper misses one thing: ' + q(c.why), no: 'it was not taken in: ' + q(c.why) }[c.do] || 'it is being checked. A better one takes its place: send the whole change anew'}.`
           : '',
+        COST,
         'Speak so that somebody understands it who has never heard of programming: "a task", "your change", "it is being checked", "it is in". The words of programmers only if they use them first.',
       ]
         .filter(Boolean)

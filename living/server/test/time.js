@@ -4,7 +4,7 @@ const assert = require('assert'),
   fs = require('fs'),
   os = require('os'),
   path = require('path');
-const { TIMES, timeOf, meant } = require('../works/time.js'),
+const { COST, TIMES, timeOf, meant } = require('../works/time.js'),
   { Jobs, FILES } = require('../jobs.js'),
   { TASKS } = require('../tasks.js');
 const HERE = path.join(__dirname, '..'),
@@ -57,7 +57,7 @@ async function pure(test) {
   });
 
   await test('time: the page knows the same four words, reads them out of a link, and has a name for each in every language', () => {
-    const { asked, line, others, TIMES: page } = require('../../client/jobs-time.js');
+    const { asked, clock, line, TIMES: page } = require('../../client/jobs-time.js');
     assert.deepStrictEqual(page, TIMES, 'the page and the server have different sizes');
     for (const [s, t] of [
       ['?jobs=hour', 'hour'],
@@ -81,12 +81,35 @@ async function pure(test) {
         assert(w.includes(D['jFor_' + t]) && w.includes(`time=${t}`) && !/[{}]/.test(w), `${f}: ${w}`);
       }
     }
-    const card = () => ({ text: [] }),
-      S = { jOthers: 'More' };
-    assert.equal(others(S, card(), { time: 'hour' }).text.length, 1);
+    const card = (o) => ({ text: [], more: ['b'], ...o }),
+      S = { jOthers: 'More', jCost: 'small', jCostBig: 'big', jCostMore: 'a' };
+    assert.equal(clock(S, card(), { time: 'hour' }).text.length, 1);
     for (const j of [{ time: 'hour', mine: 1 }, { time: 'hour', sent: 'in' }, {}])
-      assert.equal(others(S, card(), j).text.length, 0, JSON.stringify(j));
-    assert.equal(others(S, { text: [], over: 1 }, { time: 'hour' }).text.length, 0, 'a solved one leads on to others');
+      assert.equal(clock(S, card(), j).text.length, 0, JSON.stringify(j));
+    assert.deepStrictEqual(
+      TIMES.map((time) => clock(S, card(), { time }).note),
+      ['small', 'small', 'big', 'big'],
+      'a big task promises the seconds of a small one',
+    );
+    assert.deepStrictEqual(clock(S, card(), { time: 'hour' }).more, ['a', 'b']);
+    assert.deepStrictEqual(
+      clock(S, card({ over: 1 }), { time: 'hour' }),
+      card({ over: 1 }),
+      'a solved one costs nothing',
+    );
+  });
+
+  await test('time: what a task costs is said with the numbers that were measured, and with what nobody has measured', () => {
+    const measured = (t) => (t.match(/\d+/g) || []).join();
+    assert.equal(measured(COST), '41,80');
+    assert(/nobody has measured/.test(COST) && /name no number/.test(COST));
+    for (const l of ['en', 'ru']) {
+      const D = JSON.parse(fs.readFileSync(path.join(LANG, l + '.json'), 'utf8'));
+      for (const k of ['jCost', 'jCostBig']) {
+        assert.equal(measured(D[k]), '41,80', `${l}: ${k} has other numbers than the AI`);
+        assert(/nobody has measured|никто не измерял/.test(D[k]), `${l}: ${k} hides what nobody knows`);
+      }
+    }
   });
 }
 
@@ -155,8 +178,9 @@ async function server(test) {
     assert.equal(await W('job?time=45'), hour, 'forty-five minutes are an hour');
     assert.deepStrictEqual(of(await W('job/all?time=hour')).sort(), [...refs].sort(), 'not all of them');
     assert(/^NOT DONE\. time is/.test(await W('job?time=soon')));
-    // one of them, taken: it is in the hand of the person
+    // one of them says what it costs, and taken it is in the hand of the person
     const ref = of(hour)[0];
+    assert((await W('job/' + ref)).includes(COST), 'the page of a task does not say what it costs');
     assert(/^DONE/.test(await W(`job/${ref}/take`, '{}')), ref);
     const mcp = (
       await chat.ask(

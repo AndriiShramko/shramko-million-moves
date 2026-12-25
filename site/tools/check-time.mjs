@@ -178,6 +178,7 @@ for (const [lang, wide] of [
   await sleep(700);
   const card = await P.text('#card');
   ok(card.includes(S.jOthers) || /^task/.test(card), `${w}: the card leads back to the others of this size`, card);
+  ok(card.includes(S.jCost), `${w}: the card says what it costs, and what nobody has measured`, card);
   await P.shot(`card-${lang}`);
   await P.press(S.jOthers, '#card').catch(() => P.go('/world/?jobs=hour'));
   await open('hour');

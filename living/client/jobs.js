@@ -3,7 +3,7 @@
 // screen with the card and the line at the top that quiet.js has. Whoever reads it need not know where the game is kept or how a change comes in:
 // that part belongs to their AI (living/server/works.js). Everything goes to the page as text, never as markup.
 
-import { likes, others, sizes, timed } from './jobs-time.js';
+import { clock, likes, sizes, timed } from './jobs-time.js';
 
 const SHOW = 3,
   REF = /^(?:known|job|task)\/[a-z0-9][a-z0-9-]{0,39}$/,
@@ -217,7 +217,7 @@ function page(o) {
     } catch (e) {
       return null;
     }
-    if (n === turnN) o.open(others(S, C.card(j, life()), j), { job: j });
+    if (n === turnN) o.open(clock(S, C.card(j, life()), j), { job: j });
     return j;
   }
   // the buttons of the card (quiet-touch.js, act)

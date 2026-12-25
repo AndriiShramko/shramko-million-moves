@@ -43,9 +43,13 @@ const likes = (S, areas, one, then) =>
     one,
     then,
   );
-// the card of a task that is free leads to its neighbours of the same size
-function others(S, card, j) {
-  if (!card.over && !j.mine && !j.sent && TIMES.includes(j.time)) card.text.push({ go: 'others', t: S.jOthers });
+// what belongs to time on the card of a task: what it costs, as far as somebody has measured it, and, while it is free, its neighbours of the
+// same size. The two numbers are those of works/time.js (COST)
+function clock(S, card, j) {
+  if (card.over || !TIMES.includes(j.time)) return card;
+  if (!j.mine && !j.sent) card.text.push({ go: 'others', t: S.jOthers });
+  card.note = /^(?:10min|hour)$/.test(j.time) ? S.jCost : S.jCostBig;
+  card.more.unshift(S.jCostMore);
   return card;
 }
 // the time that stands in a link: one of the four words, 'all' for the whole list, '' when the link is about something else
@@ -151,4 +155,4 @@ function timed(o) {
     if (n === drawn && box.isConnected) draw(box);
   };
 }
-export { asked, likes, line, others, sizes, timed, TIMES };
+export { asked, clock, likes, line, sizes, timed, TIMES };
