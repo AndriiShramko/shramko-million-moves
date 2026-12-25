@@ -493,28 +493,55 @@ async function server(test) {
   await test('inside: an inner world falls asleep on one server and wakes on another from its own rows: the same things at the same places', async () => {
     const id = (await anna.me()).id,
       CLOCK = `({ name: 'Clock', words: 'a clock', things: { clock: { name: 'Clock', at: [-6, 4], ${look},
-        think(me, w) { if (!me.mem.no) me.mem.no = 'No ' + Math.round(w.t * 1000); return { label: me.mem.no }; } } } })`,
+        think(me, w, mem) { if (!mem.no) mem.no = 'No ' + Math.round(w.t * 1000); return { label: mem.no }; } } } })`,
       WALL = "({ name: 'Wall', words: 'a wall', build: [{ wall: 'stone', from: [-9, -8], to: [-5, -8] }] })";
     await done(ANNA, 'inside');
     await done(ANNA, 'make', CLOCK);
     await done(ANNA, 'make', WALL);
-    // things get new numbers at every start: a thing is its row without the number of itself and of its shape
+    // things and shapes get new numbers at every start, and a plot counts its changes anew: a thing is where it stands, its whole shape and what is written over it
     const stand = async () => {
-      const hero = (await anna.me()).hero;
-      const s = await seen(anna, ...mid);
+      const hero = (await anna.me()).hero,
+        s = await seen(anna, ...mid),
+        shape = new Map(
+          JSON.parse(await defs(anna, { live: s })).defs.map((d) => [d.n, Object.assign({}, d, { n: 0 })]),
+        ),
+        thing = ([, x, z, , , d, , , , p, lv, ...more]) => {
+          assert(shape.has(d), 'a thing without a shape: ' + d);
+          return JSON.stringify([x, z, shape.get(d), p, lv, more]);
+        },
+        all = (l) => l.map(thing).sort();
       assert.equal(s.live.w, id);
       return {
-        things: s.live.u
-          .filter((u) => u[0] !== hero)
-          .map((u) => [u[1], u[2], u[9], u[10], u.slice(11)].join())
-          .sort(),
-        ground: JSON.stringify(s.map),
-        moves: (await W(ANNA, 'look')).t.match(/YOUR MOVES HERE:[^]*?\n\n/)[0],
+        things: all(s.live.u.filter((u) => u[0] !== hero)),
+        ground: s.map.plots.map((q) => ({
+          p: q.p,
+          x: q.x,
+          z: q.z,
+          moves: q.moves,
+          cells: q.cells,
+          floor: q.floor,
+          still: all(q.still),
+        })),
+        moves: (await W(ANNA, 'look')).t.match(/YOUR MOVES HERE:[^]*?\n\n/)[0].replace(/#\d+/g, '#'),
       };
     };
-    for (let i = 0; i < 50 && !/No \d+/.test(JSON.stringify((await seen(anna, ...mid)).live)); i++) await sleep(200);
+    // the clock thinks about once a second: it shows its number a moment after it was made, and after every start
+    const ticks = async () => {
+      for (let i = 0; i < 100; i++) {
+        const no = /No \d+/.exec(JSON.stringify((await seen(anna, ...mid)).live));
+        if (no) return no[0];
+        await sleep(200);
+      }
+      throw new Error('the clock shows no number');
+    };
+    const no = await ticks();
     await saved(); // what things remember is written with the second save after it began
     const was = await stand();
+    assert.equal(was.things.concat(...was.ground.map((q) => q.still)).length, 2, 'the lighthouse and the clock');
+    assert(
+      was.ground.some((q) => q.cells.length),
+      'no wall',
+    );
     await stop();
     const to = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-inside-')),
       a = new Store(path.join(dir, 'world.jsonl')).load(),
@@ -528,6 +555,7 @@ async function server(test) {
     fs.rmSync(dir, { recursive: true, force: true });
     dir = to;
     await start();
+    assert.equal(await ticks(), no, 'the clock has forgotten its number');
     assert.deepEqual(await stand(), was);
     await done(ANNA, 'inside/out');
     assert(!/House/.test((await W(ANNA, 'look')).t), 'the common land came along');
