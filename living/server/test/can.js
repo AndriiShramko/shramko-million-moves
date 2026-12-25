@@ -120,6 +120,73 @@ async function pure(test) {
     assert.match(s.refuse('new', T1), /all players together/);
   });
 
+  await test('can: a short loop that gives very many boxes meets a ceiling before the memory of the program is full', () => {
+    // 100 signs of code gave 42,000 boxes, 5.4 MB of memory for 0.6 MB of text: under the ceilings for text alone the program would have died (25.12.2026)
+    const { s, A, inn } = game(),
+      many = `(() => { const look = Array(1200).fill([1,1,1,1,1,1]), things = {}; for (let i = 0; i < 35; i++) things['a' + i] = { look }; return { name: 'B', things }; })()`;
+    let r = null,
+      last = null,
+      n = 0;
+    for (; n < 10; n++) {
+      r = inn.make(A, many);
+      if (r.error) break;
+      last = r.move;
+    }
+    assert.match(r.error || '', /memory of the server: a box is/);
+    assert(n > 1 && n < 5, 'after ' + n);
+    const T = L.HELD;
+    assert.equal(s.folk.stock.keeps.get(A.id), n * (many.length + 35 * 1200 * T.box + 35 * T.thing));
+    made(inn, A, many, { replace: last.id }); // a repair of the same size
+    for (const m of [...inn.moves.values()]) inn.remove(m.id);
+    assert.equal(s.folk.stock.kept, 0);
+    const text = `({ name: 'W', things: { a: { look: [${BOX}] } } /* Ж${'x'.repeat(50000)} */ })`;
+    assert(made(inn, A, text).move.held > 100000, 'a sign takes two bytes when one of them is no Latin letter');
+    // what stood before the start of the server stays, and is counted
+    made(inn, A, many, { id: 'm900', built: true, stood: true });
+    assert(s.folk.stock.kept > 5e6);
+  });
+
+  await test('can: once a room for everybody is half full new players get a small part of it, so a handful of new keys can not take the rest', () => {
+    const T = L.TEXT,
+      H = L.HELD,
+      fill = (s) => {
+        let k = 0;
+        for (let n = 0; n < 5000 && k < 1000; n++)
+          if (s.refuse('new' + k, 1e5, null, 1e5)) k++;
+          else s.add({ p: 'new' + k, size: 1e5, held: 1e5 });
+        return k;
+      };
+    assert(
+      fill(
+        new Stock(
+          () => Infinity,
+          () => true,
+        ),
+      ) > 200,
+      'new keys fill it too soon',
+    );
+    const s = new Stock(
+      () => Infinity,
+      (id) => id === 'new',
+    );
+    s.add({ p: 'x', size: T.all * 0.6, held: 0 });
+    assert.match(s.refuse('new', T.player / 10), /whoever is new gets less/);
+    assert.equal(s.refuse('new', T.player / 50), '');
+    assert.equal(s.refuse('old', T.player / 2), '');
+    s.add({ p: 'x', size: 0, held: H.all * 0.6 });
+    assert.match(s.refuse('new', 1, null, H.player / 10), /memory of the server/);
+    assert.equal(s.refuse('old', 1, null, H.player / 2), '');
+    assert.match(s.refuse('old', 1, null, H.player), /^$/);
+    assert.match(s.refuse('old', 1, null, H.player + 1), /memory of the server/);
+    // the same for the ground of the inner worlds
+    const { s: all, A, inn } = game(),
+      floor = "({ name: 'F', build: [{ floor: true, from: [-99, -99], to: [99, 99], fill: true }] })";
+    all.laid = () => L.GROUND.all * 0.6;
+    assert.match(inn.make(A, floor).error || '', /first 3 days/);
+    A.since -= 4 * 864e5;
+    made(inn, A, floor);
+  });
+
   await test('can: a sky keeps what can be read, inside its limits, and only in an inner world', () => {
     const r = Sky.read({ top: '#112233', high: 900, fog: 1, sun: 'red', stars: true, evil: 1 });
     assert.deepEqual(r.sky, { top: '#112233', high: 90, fog: 15, stars: 1 });

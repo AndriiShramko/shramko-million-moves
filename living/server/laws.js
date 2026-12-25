@@ -77,6 +77,11 @@ const L = {
   JSON: 200000,
   // the text of all moves, their code and their plan, in bytes: it lies on the disk, and the code in memory too (stock.js). free: so much of the disk stays empty
   TEXT: { player: 4e6, all: 1.2e8, free: 1e9 },
+  // the same moves in the memory of the program, which has 512 MB: a box of a look, written in 14 signs, takes ten times as much there (docs/limits.md)
+  HELD: { player: 2e7, all: 3e8, box: 130, thing: 900 },
+  // once a common room is half full, whoever came less than `days` ago gets one part of `parts` of what a player may have: new keys cost nothing, and with a
+  // handful of them one person could otherwise take all that is left from everybody
+  YOUNG: { days: 3, parts: 20 },
   MAX_PER_PLAYER: 2000,
   MAX_ALIVE: 150,
   KINDS: 200,

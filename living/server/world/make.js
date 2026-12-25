@@ -5,6 +5,7 @@ const { L, f1, plan, text } = require('../laws.js'),
   { under } = require('../event.js'),
   { official, notOurs, A_PLAYER } = require('../bin.js'),
   { Cage, plain } = require('../cage.js'),
+  { held } = require('../stock.js'),
   { rules } = require('../lands.js'),
   Sky = require('../sky.js'),
   Town = require('../town.js'),
@@ -152,16 +153,18 @@ function weight(builds) {
   return n;
 }
 // is there room for that ground. What stood here a moment ago, or before the server was started, stays (o.stood)
-function grounded(world, { o, old, ground }) {
+function grounded(world, { p, o, old, ground }) {
   const { world: ONE, all: ALL, piece } = L.GROUND,
     gone = (old && old.ground) || 0,
-    here = world.laid() - gone;
+    here = world.laid() - gone,
+    laid = world.spaces.laid(),
+    most = world.folk.stock.share(p.id, ONE, laid, ALL);
   if (!ground || o.stood || ground <= gone) return '';
   const size = `This move needs ${ground} cells of floors, walls and water (of every piece of land of 32 by 32 steps that it touches at least ${piece} count)`,
     why = 'It is the size of the machine, not a rule of the game.';
-  if (here + ground > ONE)
-    return `${size}, and this inner world has room for ${Math.max(0, ONE - here)} more: it carries ${ONE}, and ${here} are laid. ${why} Lay it smaller or in one piece, or first remove ground that is not needed any more.`;
-  const rest = ALL - world.spaces.laid() + gone;
+  if (here + ground > most)
+    return `${size}, and this inner world has room for ${Math.max(0, most - here)} more: it carries ${most}${most < ONE ? ` in the first ${L.YOUNG.days} days of its owner, because more than half of the room for everybody is taken` : ''}, and ${here} are laid. ${why} Lay it smaller or in one piece, or first remove ground that is not needed any more.`;
+  const rest = ALL - laid + gone;
   if (ground > rest)
     return `${size}, and all inner worlds together have room for ${Math.max(0, rest)} more now. ${why} All that stands stays. Lay it smaller, or build without big floors for now and try again another day; a wish (wish) tells the makers of the game that more is needed.`;
   return '';
@@ -197,7 +200,8 @@ function carried(world, J) {
   J.size = o.stood
     ? o.size || 0
     : Buffer.byteLength(J.code) + Buffer.byteLength(o.data ? JSON.stringify(o.data) : world.read1);
-  const heavy = o.stood ? '' : world.folk.stock.refuse(p.id, J.size, old);
+  J.held = held(J.code, made.types, count);
+  const heavy = o.stood ? '' : world.folk.stock.refuse(p.id, J.size, old, J.held);
   if (heavy) return heavy;
   J.count = count;
   J.ground = world.id ? weight(made.builds) : 0;
@@ -327,6 +331,7 @@ function moveOf(world, J) {
     units: count,
     ground: J.ground,
     size: J.size, // of its text, for the stock
+    held: J.held, // and in the memory
     err: '',
     rev: old ? (old.rev || 1) + 1 : 1,
     cut: Array.isArray(o.cut) && o.cut.length ? o.cut.slice(0, 200) : undefined,
