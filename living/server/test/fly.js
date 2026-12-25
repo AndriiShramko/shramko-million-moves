@@ -590,6 +590,22 @@ async function pure(test) {
       }
     assert(n > 40, 'hardly any coins: ' + n);
   });
+  await test('flying: whoever passes a coin nearly has it, and the server never takes back what the page gave', () => {
+    const page = +fs.readFileSync(path.join(CLIENT, 'coins.js'), 'utf8').match(/REACH = ([\d.]+)/)[1],
+      // flies by a coin, that many metres beside it
+      by = (side) => {
+        const x = sky(),
+          p = pilot(x, x.w.join({ name: 'Anna' })),
+          k = 300 * 1024 + 300,
+          [s, , ...c] = x.fly.coins(k)[0];
+        p.put([c[0] + side, c[1], c[2] - 6]);
+        p.to([c[0] + side, c[1], c[2] + 6]);
+        return p.got.some((g) => g[0] === k && g[1] === s);
+      };
+    assert(page >= 2, 'the page is as narrow as before: ' + page);
+    assert(by(page + 0.1), 'the page gives a coin that the server does not');
+    assert(!by(page + 0.5), 'a coin comes from too far away');
+  });
   await test('flying: friends find each other by the code of a link or by asking, strangers who were shut out do not', () => {
     const x = sky(),
       A = x.w.join({ name: 'Anna' }),

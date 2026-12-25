@@ -22,7 +22,7 @@ const coins = new Map(),
   up = new T.Vector3(0, 1, 0),
   P3 = new T.Vector3();
 
-const REACH = 1.35, // metres: that near one has to come to a coin
+const REACH = 2.2, // metres: that near one has to come to a coin. The server has a little more (GRAB in server/fly.js), so what the page gives stays given
   MISSED = 8; // metres above or below: whoever is further away does not try to take it
 
 const heap = [
