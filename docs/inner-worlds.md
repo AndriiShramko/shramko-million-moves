@@ -111,8 +111,10 @@ Every space can be flown and driven in from its first second, the empty one too,
 | Question | Answer | Common land | Inner world | Empty inner world |
 |---|---|---|---|---|
 | `id` | which place this is | `''` | `'p12'` | `'p12'`, from the number of the player |
+| `name` | what the person reads when they come in, or `''` | `''` | the name of the world | "the world of" and its owner |
+| `roads` | do streets run between the plots, also far away? | yes | no | no |
 | `size` | how far one may go, `{ x0, z0, x1, z1, low, high }`, never nothing. Beyond it one is led back, never stopped in the air | the map, 200 m up | no edge (D6) unless its owner sets one; 4 km from the start one is led back, which a drone at 75 m/s reaches in under a minute | the same 4 km, 200 m up |
-| `start(kind)` | a free spot and the direction to look, for `air`, `ground`, `water` or `space`, or nothing: then this kind is not offered | as today | beside the way in | beside the way in |
+| `start(kind)` | a free spot and the direction to look, for `air`, `ground`, `water` or `space`, never nothing: `y` comes with it when one starts high up, and `water` is the same as `ground` where there is no water | as today | beside the way in | beside the way in |
 | `solid` | the solid things near a point: the same object the flight model asks today (`MMSolid.Space`) | walls of the plots around | walls of that space | nothing but the ground |
 | `ground(x, z)` | height of the firm ground, under water the height of the bottom | 0, in the crater of the race track down to -27 | what its owner made | 0 |
 | `hill(x, y, z)` | how far the ground is and which way is out of it, `{ d, x, y, z }`. A place with flat ground does not have this answer | only in that crater | where the ground is not flat | none |
@@ -121,7 +123,7 @@ Every space can be flown and driven in from its first second, the empty one too,
 | `light` | day or night, for lamps and screens | as today | its own | day |
 | `may(kind)` | yes, or who may: `friends`, `nobody` | as today | the owner decides, everybody unless said otherwise | everybody |
 | `ready(x, z)` | is everything solid there already? Nobody starts in a wall that has not come yet | the plots around are loaded | the whole space has come, it comes in one piece | yes, with the answer that it is empty |
-| `near(x, z)` | load around this point | the plots around | nothing to do | nothing to do |
+| `near(x, z, now, wait)` | load around this point. Asked for every picture, so a few milliseconds and no more | the plots around | nothing to do | nothing to do |
 | `play()` | the tracks and the coins of the place | as today | the tracks of its rows; coins never | nothing |
 | `leave(at)` | where one is after the last landing | on foot at that point | on foot at that point, or at the start when there is no room. When the world does not answer: on the common land where one came from | the same |
 | `stamp` | changes when any answer above has changed | | | the same for ever |
