@@ -172,8 +172,8 @@ They belong to nobody and are everywhere; look names the ones near the person. W
 Every player has one: a flat empty land behind their home, 8 km from edge to edge, without roads and neighbours, only theirs. For "a place only for me", a planet, a sea, a city that needs room.
 - `POST {{BASE}}/inside` takes your person there, their page goes along. From then on look, around, photo, make and do work in there; `POST {{BASE}}/inside/out` comes back. What was built stays.
 - A move is written as always, positions are steps from the middle, but up to 4000 to every side. All floors, walls and water of one move together cover at most 65536 cells: a sea is one filled rectangle of 256 by 256, the next move lies beside it. One inner world carries 270000 cells, four such seas and some houses; of every piece of 32 by 32 steps that a move touches at least 128 count, so one closed shape is cheaper than long thin lines. All inner worlds together carry 2000000. Only the middle, 3 by 3 cells, stays free. Stairs to the other levels stand every 32 steps, counted from the middle.
-- `feel: { style: 'clay', time: 'night' }`: a puppet film, by day or night; `'real'`: as a camera sees it. Build with forms.
-- `town: { houses: [[18, 'stone', '', [0,0, 24,0, 24,14]]] }` is a town in numbers, solid for whoever flies; `town: {}` is answered with all of it.
+- `feel: { style: 'clay', time: 'night' }`: a puppet film; `'real'`: as a camera sees it. Build with forms.
+- `town: { houses: [[18, 'stone', '', [0,0, 24,0, 24,14]]] }` is a town, solid for whoever flies; `town: {}` tells all of it.
 - Drones fly there and things with `ride` drive there, and a `track` has its own table of times. The animals, the coins in the air, treasures, the well and races of cars belong to the common land.
 - Nobody else gets in until your person says so: `POST {{BASE}}/inside/let/friends` (or all, nobody). They come with `POST inside/world12`. Things of somebody who may not come in any more stand still until they may; the owner can remove them. Laws (`rules`) work as everywhere: who may build, what falls from the sky.
 
