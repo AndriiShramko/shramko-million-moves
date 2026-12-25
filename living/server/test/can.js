@@ -5,7 +5,8 @@ const assert = require('assert'),
   fs = require('fs'),
   http = require('http'),
   os = require('os'),
-  path = require('path');
+  path = require('path'),
+  { gzipSync } = require('zlib');
 const { L } = require('../laws.js'),
   Sky = require('../sky.js'),
   { Stock } = require('../stock.js'),
@@ -158,6 +159,63 @@ async function pure(test) {
       cells.every((c) => c[0] > 3 && c[0] < 11 && c[1] > 3 && c[1] < 11),
       JSON.stringify(cells),
     );
+  });
+
+  await test('can: a town of many corners costs a picture its edges and not one times the other, and the cells are the right ones', () => {
+    // one player with one town of 60 corners to a house held the whole server for seconds with every picture (25.12.2026)
+    const at = { cx: 0, cz: 0, half: 30.5, kv: 0, turn: (k, x, z) => [x, z] },
+      ring = (n, r) =>
+        Array.from({ length: n * 2 }, (_, i) => {
+          const a = (Math.floor(i / 2) / n) * 2 * Math.PI + 0.1;
+          return Math.round((i % 2 ? Math.sin(a) : Math.cos(a)) * r * 10) / 10;
+        }),
+      town = (o) => ({
+        moves: new Map([
+          [1, { town: { zip: gzipSync(JSON.stringify({ houses: [], roads: [], green: [], ...EMPTY, ...o })) } }],
+        ]),
+      }),
+      EMPTY = { at: [0, 0], trees: [], lamps: [], cars: [], marks: [] },
+      took = (n) => {
+        const w = town({ houses: Array(1500).fill([5, 'brick', '', ring(n, 99), ring(n, 98)]) }),
+          t = process.hrtime.bigint();
+        Plan.draw(w, at, () => {});
+        return Number(process.hrtime.bigint() - t) / 1e6;
+      };
+    took(4);
+    const few = took(4),
+      many = took(60);
+    assert(many < few * 6 + 60, `${Math.round(many)} ms with 60 corners, ${Math.round(few)} ms with 4`);
+    // the same cells as when every one of them is asked by itself
+    const on = (o) => {
+      const l = new Set();
+      Plan.draw(town(o), at, (x, y, z, w) => {
+        for (let i = 0; i < w; i++) l.add(`${x - (w - 1) / 2 + i},${z}`);
+      });
+      return l;
+    };
+    const line = [-20.3, 4.2, 11.7, -9.6, 11.7, 22.4, -3.1, 22.4],
+      road = on({ roads: [[5, 'road', ...line]] }),
+      disc = on({ green: [ring(50, 12.3)] });
+    for (let z = -30; z <= 30; z++)
+      for (let x = -30; x <= 30; x++) {
+        let d = Infinity;
+        for (let i = 0; i < 6; i += 2) {
+          const [a, b, u, v] = [line[i], line[i + 1], line[i + 2] - line[i], line[i + 3] - line[i + 1]],
+            k = Math.min(1, Math.max(0, ((x - a) * u + (z - b) * v) / (u * u + v * v)));
+          d = Math.min(d, Math.hypot(x - a - k * u, z - b - k * v));
+        }
+        assert.equal(road.has(`${x},${z}`), d <= 2.5, `the road at ${x},${z}`);
+        const far = Math.hypot(x, z);
+        if (far < 12.1 || far > 12.4) assert.equal(disc.has(`${x},${z}`), far < 12.2, `the lawn at ${x},${z}`);
+      }
+    // a picture that is full stops the work
+    let boxes = 0;
+    Plan.draw(
+      town({ houses: Array(1500).fill([5, 'brick', '', ring(4, 99)]) }),
+      { ...at, full: () => boxes > 99 },
+      () => boxes++,
+    );
+    assert(boxes < 200, 'it goes on after ' + boxes);
   });
 
   await test('can: every example on the page is taken by the code that reads it, whole and without a word left out', () => {

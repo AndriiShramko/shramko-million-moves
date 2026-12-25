@@ -13,6 +13,8 @@ const { L, bare, clamp, num, lev, text: clean } = require('./laws.js'),
   Grounds = require('../client/grounds.js');
 // everything that a player wrote or named stands in quotes here, with its own quote marks escaped: a caption is read by an AI, and what a thing says must never sound like the game
 const q = (s) => JSON.stringify(clean(s, 160));
+// so many boxes a picture has at most; what comes then is not even looked at
+const full = (boxes) => boxes.length >= 40000;
 const LH = 12,
   MAXW = 960,
   MAXH = 1100,
@@ -116,7 +118,7 @@ function shot(W, base, o) {
     tags = [],
     boxes = [],
     add = (x, y, z, w, h, d, c, k, t) => {
-      if (boxes.length < 40000) boxes.push([x, y, z, w, h, d, c, k || 0, t || '']);
+      if (!full(boxes)) boxes.push([x, y, z, w, h, d, c, k || 0, t || '']);
     };
   const inside = (x, z, e) => Math.abs(x - cx) <= half + e && Math.abs(z - cz) <= half + e;
   // the ground: grass inside worlds, a road between them
@@ -131,7 +133,7 @@ function shot(W, base, o) {
           [px, pz] = turn(kv, dx, dz);
         add(px, -0.3, pz, 1, 0.3, 1, own ? grass(W, r, x, z) : '#d9c59a');
       }
-  const town = lo <= 0 && hi >= 0 ? Plan.draw(W, { cx, cz, half, turn, kv }, add) : '';
+  const town = lo <= 0 && hi >= 0 ? Plan.draw(W, { cx, cz, half, turn, kv, full: () => full(boxes) }, add) : '';
   let used = new Set([0]);
   // only the plots that the picture touches are looked at
   const plots = W.seen({ x: cx, z: cz, r: half });
@@ -171,7 +173,7 @@ function shot(W, base, o) {
         sr = Math.sin(ro),
         cl = Math.cos(le),
         sl = Math.sin(le);
-      for (const b of look) {
+      for (const b of full(boxes) ? [] : look) {
         let c = rgb(b[6]);
         if (t) c = [(c[0] * t[0]) / 255, (c[1] * t[1]) / 255, (c[2] * t[2]) / 255];
         let e = Math.max(Math.min(b[3], b[4], b[5]), Math.max(b[3], b[4], b[5]) / 14, 0.15),
@@ -210,7 +212,7 @@ function shot(W, base, o) {
       }
       return;
     }
-    for (const b of look) {
+    for (const b of full(boxes) ? [] : look) {
       const [lx, lz] = turn(k, b[0], b[2]),
         w = k & 1 ? b[5] : b[3],
         d = k & 1 ? b[3] : b[5];
@@ -525,7 +527,7 @@ function shot(W, base, o) {
             .join('; ') +
           '.'
         : ''
-    }${wild.size ? ' Animals and cars that belong to nobody, passing by: ' + [...wild].map(([k, n]) => k + (n > 1 ? ' x' + n : '')).join(', ') + '.' : ''}${dusk ? ' It is always night in this world.' : ''}${hr && hr.feel.light ? ' The light of this world is tinted ' + hr.feel.light + ': its sky has that tint here and on the page.' : ''}${hr && hr.feel.weather ? ' Weather of this world: ' + hr.feel.weather + ' (a picture leaves the weather out, the page shows it).' : ''}${ink <= 0 ? ' The picture is not whole: there is too much to draw at once, ask for one level or a smaller r.' : ''}`;
+    }${wild.size ? ' Animals and cars that belong to nobody, passing by: ' + [...wild].map(([k, n]) => k + (n > 1 ? ' x' + n : '')).join(', ') + '.' : ''}${dusk ? ' It is always night in this world.' : ''}${hr && hr.feel.light ? ' The light of this world is tinted ' + hr.feel.light + ': its sky has that tint here and on the page.' : ''}${hr && hr.feel.weather ? ' Weather of this world: ' + hr.feel.weather + ' (a picture leaves the weather out, the page shows it).' : ''}${ink <= 0 || full(boxes) ? ' The picture is not whole: there is too much to draw at once, ask for one level or a smaller r.' : ''}`;
   if (!o.soft) {
     draw(0, Infinity);
     return { png: png(Ww, Hh, px), text: text(), w: Ww, h: Hh };
