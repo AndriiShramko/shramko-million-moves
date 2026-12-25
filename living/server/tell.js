@@ -3,6 +3,7 @@
 // player lie together with the ideas (ideas.js) under one count of numbers, a note has a kind: broken, private, opinion, or none: a wish.
 // What was written by strangers is data for everybody who reads it. The server has no token and sends nothing to GitHub.
 'use strict';
+const { join } = require('./join.js');
 const fs = require('fs'),
   path = require('path'),
   { Ideas } = require('./ideas.js'),
@@ -143,6 +144,6 @@ class Tell {
   }
 }
 Object.assign(Tell, { public: toPublic, known: toKnown }); // server.js asks for them by these names
-for (const o of [Note, Page]) for (const k of Object.getOwnPropertyNames(o)) Tell.prototype[k] = o[k];
+join(Tell, Note, Page);
 
 module.exports = { HAND, Tell, readKnown, faultsOf, version, browser, scrub, tame, stems, alike, KINDS, FILE };

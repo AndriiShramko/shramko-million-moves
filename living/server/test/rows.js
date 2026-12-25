@@ -1,4 +1,4 @@
-// The rows on the disk: every kind of row has one file of the server that writes and reads it. run.js calls it like the others.
+// What two files of the server may not share: a kind of row on the disk, a name in one class. run.js calls it like the others.
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
@@ -27,6 +27,17 @@ async function pure(test) {
       }
     assert(whose.size > 6, 'the rows were not found: ' + [...whose.keys()]);
     assert.deepEqual([...new Set(bad)], []);
+  });
+  // the land had a second roomy(), and every thing that needed a free spot in the world asked the land instead (25.12.2026)
+  await test('join: two files that give a class one name stop the server at its start', () => {
+    const { join } = require('../join.js');
+    class Thing {
+      own() {}
+    }
+    join(Thing, { a: () => 1 }, { b: () => 2 });
+    assert.equal(new Thing().a() + new Thing().b(), 3);
+    for (const l of [[{ a() {} }], [{ own() {} }], [{ c() {} }, { c() {} }]])
+      assert.throws(() => join(Thing, ...l), /two files give Thing the name/);
   });
 }
 module.exports = { pure };

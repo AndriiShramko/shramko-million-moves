@@ -3,6 +3,7 @@
 // never code: the judge is our own arithmetic in checks.js. A task judged outside the game is a door: the game shows the official place
 // and sends nothing there itself. A new task is a new entry in TASKS with its source.
 'use strict';
+const { join } = require('./join.js');
 const { TASKS, has, proven, cellar } = require('./tasks/list.js'),
   { paid, Solve } = require('./tasks/solve.js'),
   { KIND, Page } = require('./tasks/page.js');
@@ -89,6 +90,6 @@ class Tasks {
     return Object.keys(TASKS).find((id) => k.startsWith(id) && has(TASKS[id].sizes || {}, k.slice(id.length))) || '';
   }
 }
-for (const o of [Solve, Page]) for (const k of Object.getOwnPropertyNames(o)) Tasks.prototype[k] = o[k];
+join(Tasks, Solve, Page);
 
 module.exports = { Tasks, TASKS, cellar, KIND };

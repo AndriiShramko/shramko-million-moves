@@ -1,6 +1,7 @@
 // One living world. The server is the only judge: it keeps the secrets (where things are hidden) and moves everything by the same laws.
 // What people wrote runs only in cages (cage.js). This file never evaluates anybody's text.
 'use strict';
+const { join } = require('./join.js');
 const { L, clamp, d2, f1, color, text, looks } = require('./laws.js'),
   { Names } = require('./bin.js'),
   { Lands } = require('./lands.js'),
@@ -782,6 +783,5 @@ class World {
     if (this.keep) this.keep(m);
   }
 }
-for (const o of [Cells, Near, Lands, View, Fields, Paths, Make, Build, Treasures, Minds, Orders])
-  for (const k of Object.getOwnPropertyNames(o)) World.prototype[k] = o[k];
+join(World, Cells, Near, Lands, View, Fields, Paths, Make, Build, Treasures, Minds, Orders);
 module.exports = { World, wrap, COLORS, base, lvOf, ci, AT };

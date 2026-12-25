@@ -6,6 +6,7 @@
 // The text of a player reaches the AI of another one, which can run programs: so it is cleaned and refused here (nasty), and every page
 // for a chat says before and after it that it is data (frame). Nothing that players wrote is ever run by the game.
 'use strict';
+const { join } = require('./join.js');
 const fs = require('fs'),
   path = require('path'),
   { q, cut, nasty, link, plain } = require('./problems/clean.js'),
@@ -396,7 +397,7 @@ class Problems {
     if (this.wants.delete(who)) this.head();
   }
 }
-for (const o of [State, Deeds, Page]) for (const k of Object.getOwnPropertyNames(o)) Problems.prototype[k] = o[k];
+join(Problems, State, Deeds, Page);
 module.exports = {
   Problems,
   foundAt,

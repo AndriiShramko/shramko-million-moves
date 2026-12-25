@@ -6,6 +6,7 @@
       "checks.js",
       "event.js",
       "gate.js",
+      "join.js",
       "laws.js",
       "limit.js",
       "manners.js",

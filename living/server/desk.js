@@ -1,6 +1,7 @@
 // The desk of the problems (problems.js): what a chat hears after each of its words, which letters go to whom, what the page of the game asks
 // for, and the board in the world of the one who brought a problem (board.js). The laws are in problems.js, here are only the sentences.
 'use strict';
+const { join } = require('./join.js');
 const { Problems } = require('./problems.js'),
   { KIND, JUDGE } = require('./problems/terms.js'),
   { Folder } = require('./folder.js'),
@@ -116,6 +117,6 @@ class Desk {
     F.proud(p, 'solved', `A real problem is solved with your result, and it holds: ${this.q(this.P.title(r))}.`);
   }
 }
-for (const o of [Tower, Offer, Say]) for (const k of Object.getOwnPropertyNames(o)) Desk.prototype[k] = o[k];
+join(Desk, Tower, Offer, Say);
 
 module.exports = { Desk, Problems, ACTS, JUDGE };

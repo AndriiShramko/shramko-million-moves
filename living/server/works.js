@@ -3,6 +3,7 @@
 // A change that is handed in is TEXT. It is written into changes.jsonl and nothing else happens to it here: it is never run and never put into the
 // game by the server. A keeper reads it (take.js), tries it and takes it in like the pull request of a stranger, under the name of the player.
 'use strict';
+const { join } = require('./join.js');
 const fs = require('fs'),
   path = require('path'),
   shelf = require('./shelf.js'),
@@ -236,6 +237,6 @@ class Works {
     };
   }
 }
-for (const o of [Hand, News, Page, Chat]) for (const k of Object.getOwnPropertyNames(o)) Works.prototype[k] = o[k];
+join(Works, Hand, News, Page, Chat);
 
 module.exports = { Works, units, HOLD, gate, twin };

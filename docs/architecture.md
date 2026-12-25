@@ -115,6 +115,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `say.js` | small words for an AI: names in quotes, how long ago, how many | laws |
 | `limit.js` | how often somebody may ask: counters that forget | |
 | `where.js` | the folder of the world, the port, the address that people see, the files of the page | |
+| `join.js` | one class out of several files; two files with one name stop the server at its start | |
 | `cage.js`, `cage-thread.js` | the only place where code of players runs: one worker thread, QuickJS, limits of time and memory | |
 | `photo.js` | a PNG of a part of the world for an AI, without a graphics card | laws client/course.js client/ribbon.js |
 | `fly.js` | flights: tracks, times of laps, points for coins in the air, who is in the air | laws cells client/solid.js client/karting.js |
@@ -373,7 +374,7 @@ These are the places where a change in one file breaks another without a word:
 | `test/cheat.js` | a group of cheaters with finds: they get less than one honest find brings |
 | `test/greedy.js` | the greediest player there can be: collecting stays less than the smallest prize for new work |
 | `test/doors.js` | every word of an AI has its row, for both doors |
-| `test/rows.js` | every kind of row on the disk has one file that writes and reads it |
+| `test/rows.js` | every kind of row on the disk has one file that writes and reads it; two files never give a class one name |
 | `test/names.js` | words like `__proto__` in every place where a word is taken |
 | `test/checks.js` | every judge with a good and a broken answer |
 | `test/page.js` `test/window.js` `test/life.js` | page and chat of one player |
