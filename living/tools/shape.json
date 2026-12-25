@@ -161,7 +161,6 @@
     "server/access.js:create": 934,
     "server/acts.js:plan": 221,
     "server/beings.js:yard": 171,
-    "server/deeds.js:doit": 300,
     "server/desk.js:say": 170,
     "server/event.js:read": 209,
     "server/inbox.js:report": 260,

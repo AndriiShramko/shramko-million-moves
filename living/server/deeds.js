@@ -150,286 +150,291 @@ function abroad(p, h, v, land) {
   if (id === p.id || (e && (e.plot === land || e.plot === h.came))) return '';
   return `${at[0]},${at[1]} is ${e ? 'in the world of ' + q(e.name) : 'on the open land between the worlds'}; the middle of your person's own world is ${W.home(p).join(',')}`;
 }
-async function doit(p, list, wait, by) {
-  by = by || '';
-  const { acts } = entry.story;
-  if (!Array.isArray(list)) list = [list];
-  const h = W.units.get(p.hero),
-    out = [];
-  if (!h) return 'Your person is not here.';
-  if (lost(JSON.stringify(list))) return LOST;
-  h.report = wait ? [] : null;
-  let moved = false;
-  if (list.length > 12)
-    out.push(`only the first 12 orders of this list were taken (${list.length} came): send the rest in the next call`);
-  let spot = null,
-    land = -1,
-    door = null,
-    inward = false;
-  for (const o of list.slice(0, 12)) {
-    if (!o || typeof o !== 'object') continue;
-    if (o.field !== undefined && !o.visit) o.home = true;
-    const go = (k, v) => {
-      const id = typeof v === 'number' ? v : v && v.id,
-        at = id ? null : pt(v);
-      if (!id && !at) {
-        out.push(`${k}: say where, [x, z] or the id of a thing`);
-        return;
-      }
-      if (h.queue.length < 14) h.queue.push({ k, at, id: id || 0 });
-      h.last = '';
-      moved = true;
-    };
-    if (['go', 'level', 'dig', 'take', 'ride', 'home'].some((k) => o[k] !== undefined)) door = null;
-    if (o.stop) h.queue = [];
-    if (o.level !== undefined && o.go === undefined) {
-      const hx = spot ? spot[0] : h.x,
-        hz = spot ? spot[1] : h.z,
-        c = plotOf(land >= 0 ? land : h.came),
-        s = c && Math.hypot(hx - c.x, hz - c.z) < 24 ? c : W.plotAt(hx, hz),
-        up = !spot && W.wings(h) && h.lv >= 0 && lev(o.level, 0) >= 0;
-      go('go', up ? [h.x, h.z, o.level] : [s.x + 0.5, s.z + 0.5, o.level]);
+// One call may bring twelve orders. D is what they share: the player p, their person h, the chat that asks (by), how long it waits, the answers (out), and
+// what an order leaves for the next one: whether the person is on the way (moved), where they will stand then (spot, land), and the way into the
+// world they visit (door, inward)
+function send(D, k, v) {
+  const { h, out } = D;
+  const id = typeof v === 'number' ? v : v && v.id,
+    at = id ? null : pt(v);
+  if (!id && !at) {
+    out.push(`${k}: say where, [x, z] or the id of a thing`);
+    return;
+  }
+  if (h.queue.length < 14) h.queue.push({ k, at, id: id || 0 });
+  h.last = '';
+  D.moved = true;
+}
+function walks(D, o) {
+  const { p, h, out, wait } = D;
+  if (['go', 'level', 'dig', 'take', 'ride', 'home'].some((k) => o[k] !== undefined)) D.door = null;
+  if (o.stop) h.queue = [];
+  if (o.level !== undefined && o.go === undefined) {
+    const hx = D.spot ? D.spot[0] : h.x,
+      hz = D.spot ? D.spot[1] : h.z,
+      c = plotOf(D.land >= 0 ? D.land : h.came),
+      s = c && Math.hypot(hx - c.x, hz - c.z) < 24 ? c : W.plotAt(hx, hz),
+      up = !D.spot && W.wings(h) && h.lv >= 0 && lev(o.level, 0) >= 0;
+    send(D, 'go', up ? [h.x, h.z, o.level] : [s.x + 0.5, s.z + 0.5, o.level]);
+  }
+  if (o.go !== undefined) {
+    send(D, 'go', o.go);
+    const far = wait ? abroad(p, h, o.go, D.land) : '';
+    if (far) out.push(far);
+  }
+  if (o.dig !== undefined) send(D, 'dig', o.dig === true ? [h.x, h.z] : o.dig);
+  if (o.take !== undefined) send(D, 'take', o.take === true ? [h.x, h.z] : o.take);
+  if (o.drop && D.moved && wait && h.queue.length) h.queue.push({ k: 'drop' });
+  else if (o.drop) {
+    if (h.carry) {
+      const what =
+        h.carry === -1
+          ? 'the treasure (it lies open here now)'
+          : q((W.units.get(h.carry) || { T: { name: 'it' } }).T.name);
+      W.letGo(h);
+      out.push(`your person put down ${what}`);
+    } else out.push('drop: your person carries nothing');
+  }
+}
+function talks(D, o) {
+  const { p, h, out, wait, by } = D,
+    { acts } = entry.story;
+  if (o.say) {
+    if (D.door) {
+      send(D, 'go', D.door);
+      D.door = null;
+      D.inward = true;
     }
-    if (o.go !== undefined) {
-      go('go', o.go);
-      const far = wait ? abroad(p, h, o.go, land) : '';
-      if (far) out.push(far);
-    }
-    if (o.dig !== undefined) go('dig', o.dig === true ? [h.x, h.z] : o.dig);
-    if (o.take !== undefined) go('take', o.take === true ? [h.x, h.z] : o.take);
-    if (o.drop && moved && wait && h.queue.length) h.queue.push({ k: 'drop' });
-    else if (o.drop) {
-      if (h.carry) {
-        const what =
-          h.carry === -1
-            ? 'the treasure (it lies open here now)'
-            : q((W.units.get(h.carry) || { T: { name: 'it' } }).T.name);
-        W.letGo(h);
-        out.push(`your person put down ${what}`);
-      } else out.push('drop: your person carries nothing');
-    }
-    if (o.say) {
-      if (door) {
-        go('go', door);
-        door = null;
-        inward = true;
-      }
-      if ((moved && wait) || inward) h.queue.push({ k: 'say', text: o.say });
-      else {
-        h.sayAt = -9;
-        W.say(h, o.say);
-        out.push('said');
-      }
-    }
-    if (o.tell) {
-      if (limit('letter', p.id, 10, 60)) h.tellAt = -9;
-      out.push(acts.mail(p, by, o.tell.text, () => W.tell(h, o.tell.to, o.tell.text)));
-    }
-    if (o.thank || o.sorry) {
-      if (!limit('letter', p.id, 10, 60)) out.push('wait a minute: ten letters a minute');
-      else
-        out.push(
-          acts.mail(p, by, (o.thank || o.sorry).text, () =>
-            o.thank ? kind.thank(p, o.thank) : kind.sorry(p, o.sorry),
-          ),
-        );
-    }
-    if (o.let) out.push(kind.let(p, o.let, (id, to) => acts.set(p, by, id, to)));
-    if (o.visit && !o.home && W.closed((W.who(named(o.visit)) || {}).id, p.id))
-      out.push(
-        `visit: the owner of this world has closed it to your person. One letter still arrives: {"sorry":{"to":...,"text":"..."}}`,
-      );
-    else if (o.visit || o.home) {
-      const e = o.home ? p : W.who(named(o.visit)),
-        nr = /^(?:world|w|#)[ _-]?(\d{1,7})$/i.exec(String(o.visit || '').trim()),
-        fl = !e ? null : o.field !== undefined ? W.field(e, o.field) : nr ? W.acre(nr[1] - 1) : null;
-      if (fl === undefined) {
-        out.push(
-          `field: there is no field ${q(text(o.field, 12))} in ${o.home ? 'your world' : 'the world of ' + q(e.name)}. ${(e.fields || []).length ? 'There are: ' + e.fields.map((f) => f.no).join(', ') : 'It has only its home'}`,
-        );
-        continue;
-      }
-      const mid = e && W.mid(e, fl && fl.id),
-        plot = fl ? fl.plot : e && e.plot,
-        spoke = fl
-          ? `your person stands on field ${fl.no} of your world, its middle is ${mid.join(',')}`
-          : 'your person is at home',
-        at =
-          e &&
-          (o.home
-            ? p.guest
-              ? null
-              : [mid[0] + 1.5, mid[1] + 2, 0]
-            : e.plot >= 0 && ((o.in && e.npc && W.inner(e)) || W.front(e, fl && fl.id)));
-      if (at && !o.home && e !== p && !h.out) {
-        p.been = p.been || {};
-        if (p.been[e.id] || Object.keys(p.been).length < 300) p.been[e.id] = 1;
-      }
-      if (!at) out.push('visit: ' + nobody(o.visit, p));
-      else if (h.out) out.push('visit: your person is knocked out, wait a few seconds');
-      else if (h.carry === -1) {
-        h.queue = [];
-        go('go', o.home ? [...mid, 0] : at);
-        out.push('with a treasure in the hands one can only walk');
-      } else if (moved && wait && h.queue.length && h.queue.length < 14) {
-        h.queue.push({
-          k: 'jump',
-          at,
-          came: plot,
-          note: o.home
-            ? spoke
-            : `your person stands on the road in front of ${fl ? 'field ' + fl.no + ' of ' : ''}the world of ${q(e.name)}, its middle is ${mid.join(',')}; {"go":[${inside(e, at, mid)}]} goes in`,
-        });
-        spot = at;
-        land = plot;
-        door = o.home ? null : inside(e, at, mid);
-      } else {
-        W.jump(h, at);
-        h.came = plot;
-        spot = null;
-        land = -1;
-        door = o.home ? null : inside(e, at, mid);
-        out.push(
-          o.home
-            ? spoke
-            : `your person stands on the road in front of ${fl ? 'field ' + fl.no + ' of ' : ''}the world of ${q(e.name)}, its middle is ${mid.join(',')} (the stairs to its sky and underground are there, {"level":2} climbs them). The people of a world hear and answer only inside it: to go in, send {"go":[${inside(e, at, mid)}]} next (in the same list as the visit it waits until the person has arrived), and a say after that`,
-        );
-        const to = o.in && !o.home && !e.npc && W.inner(e);
-        if (to) h.queue.push({ k: 'go', at: to, id: 0 });
-      }
-    }
-    if (o.order && typeof o.order === 'object')
-      for (const [k, v] of Object.entries(o.order).slice(0, 8)) {
-        let n = 0;
-        for (const u of W.book(p.id).units)
-          if (u.m && (String(u.id) === k.replace('#', '') || u.T.kind === k || k === 'all')) {
-            u.order = text(v, 120);
-            n++;
-          }
-        out.push(n ? `${n} of ${text(k, 24)} got the order` : `no thing ${text(k, 24)}`);
-      }
-    if (o.pay) {
-      const to = W.who(o.pay.to),
-        n = Math.floor(num(o.pay.coins, 0));
-      if (!to || to === p || to.guest) out.push('pay: nobody has that name');
-      else if (n < 1 || n > p.coins) out.push(`pay: you have ${some(p.coins, 'coin')}`);
-      else {
-        W.pay(p, to, n, '');
-        acts.paid(p, by, to, n);
-        out.push(`paid ${n} to ${q(to.name)}`);
-      }
-    }
-    if (o.friend) {
-      const f = W.who(o.friend);
-      if (f && f !== p && !p.friends.includes(f.id) && !limit('friend', p.id, 60, 86400))
-        out.push('friend: sixty changes a day are enough. Tomorrow again');
-      else if (f && f !== p && !p.friends.includes(f.id)) {
-        acts.set(p, by, f.id, { f: 1 });
-        out.push(`${q(f.name)} is your friend now: your things do not harm them and your gates open for them`);
-      } else out.push('friend: nobody new with that name');
-    }
-    if (o.unfriend) {
-      const f = W.who(o.unfriend);
-      out.push(
-        f && acts.set(p, by, f.id, { f: 0 })
-          ? `${q(f.name)} is no friend of your person any more: who only friends let in can not build here now. What they have built stays; remove takes it away`
-          : 'unfriend: nobody among the friends has that name. look names them',
-      );
-    }
-    if (o.off) {
-      if (h.ride || h.aboard) {
-        W.alight(h);
-        out.push('your person got off');
-      } else out.push('off: your person rides nothing');
-    }
-    if (o.ride !== undefined && o.ride !== null && o.ride !== false) {
-      const v = o.ride,
-        s = String(v && typeof v === 'object' ? v.id : v)
-          .replace('#', '')
-          .toLowerCase(),
-        far = (u) => (u.lv === h.lv ? 0 : 99) + Math.hypot(u.x - h.x, u.z - h.z),
-        e = /^[0-9]+$/.test(s)
-          ? W.units.get(Number(s))
-          : [
-              ...new Set(
-                W.seen({ x: h.x, z: h.z, r: 64 })
-                  .flatMap((g) => [...g.units])
-                  .concat([...W.book(p.id).units]),
-              ),
-            ]
-              .filter(
-                (u) => u !== h && !u.out && !u.T.item && (u.T.kind.toLowerCase() === s || u.T.name.toLowerCase() === s),
-              )
-              .sort((a, b) => far(a) - far(b))[0];
-      const r = e ? null : W.beings.act(p, 'ride', v);
-      if (r && r.why !== 'none') {
-        out.push(r.text);
-        if (r.ok) moved = true;
-      } else if (!e) out.push('ride: there is no such thing here; give its number from look, or its kind');
-      else {
-        if (h.ride) W.alight(h);
-        h.queue = [{ k: 'ride', at: null, id: e.id }];
-        h.last = '';
-        moved = true;
-      }
-    }
-    for (const k of ['feed', 'pet', 'call', 'shoo', 'wave'])
-      if (o[k] !== undefined && o[k] !== null && o[k] !== false) {
-        if (moved && wait && h.queue.length && h.queue.length < 14) h.queue.push({ k: 'life', v: k, what: o[k] });
-        else out.push(W.beings.act(p, k, o[k]).text);
-      } // the animals and cars that belong to nobody
-    if (o.paint !== undefined) {
-      const kept = entry.colours(p),
-        r = W.paint(p, o.paint);
-      kept(by || '');
-      const why = 'one paints own things and, where the owner of a world lets you build, the things of that owner';
-      out.push(
-        r.error ||
-          (r.n
-            ? `painted ${r.n} thing${r.n > 1 ? 's' : ''} ${r.color || 'back to the own colours'}; everybody sees it${r.no ? `; ${r.no} more were not painted: ${why}` : ''}`
-            : r.no
-              ? `paint: not painted: ${why}. Ask the owner with tell`
-              : 'paint: there is no such thing; take its number from look, around or world'),
-      );
-    }
-    if (o.wear !== undefined) {
-      const r = acts.wore(p, by, () => W.wear(p, o.wear));
-      out.push(
-        r.error ||
-          (r.boxes
-            ? `your person looks new now (${some(r.boxes, 'box', 'boxes')}); everybody sees it`
-            : 'your person looks as usual again'),
-      );
-    }
-    if (o.grow) {
-      const n = Math.min(Math.floor(num(o.grow, 0)), p.coins, L.FORCE_MAX - p.force);
-      if (n > 0) {
-        p.coins -= n;
-        p.force += n;
-        acts.grown(p, by, n);
-        out.push(`force is ${p.force} now, coins ${p.coins}`);
-      } else out.push(`grow: 1 coin gives 1 force forever, you have ${some(p.coins, 'coin')}`);
-    }
-    if (o.cash) {
-      const r = acts.dug(p, by, () => W.cash(p));
-      out.push(
-        r.error ||
-          (r.left
-            ? `you dug up your own treasure: ${r.got ? `+${some(r.got, 'coin')}, ${r.coins} in all` : 'no coins any more today'}. ${some(r.left, 'coin')} stay${r.left === 1 ? 's' : ''} in it: digging up the own one brings at most ${L.VALUE.day} coins a day. Hide it again`
-            : r.got
-              ? `you dug up your own treasure: +${some(r.got, 'coin')}, ${r.coins} in all. Hide it again`
-              : `you dug up your own treasure. It is safe at home and has not grown yet, so there are no coins this time: in the ground it grows one coin in about ${Math.round(1 / L.VALUE.perMin)} minutes. Hide it again and let it lie`),
-      );
+    if ((D.moved && wait) || D.inward) h.queue.push({ k: 'say', text: o.say });
+    else {
+      h.sayAt = -9;
+      W.say(h, o.say);
+      out.push('said');
     }
   }
-  for (const o of list.slice(0, 12))
-    if (o && typeof o === 'object') {
-      if (o.dig) way.like(p, 'hunt');
-      if (o.say || o.tell || o.visit) way.like(p, 'talk', 0.5);
-      if (o.wear || o.ride) way.like(p, 'play');
+  if (o.tell) {
+    if (limit('letter', p.id, 10, 60)) h.tellAt = -9;
+    out.push(acts.mail(p, by, o.tell.text, () => W.tell(h, o.tell.to, o.tell.text)));
+  }
+  if (o.thank || o.sorry) {
+    if (!limit('letter', p.id, 10, 60)) out.push('wait a minute: ten letters a minute');
+    else
+      out.push(
+        acts.mail(p, by, (o.thank || o.sorry).text, () => (o.thank ? kind.thank(p, o.thank) : kind.sorry(p, o.sorry))),
+      );
+  }
+  if (o.let) out.push(kind.let(p, o.let, (id, to) => acts.set(p, by, id, to)));
+}
+// false: there is no such field, and nothing else of this order is done
+function visits(D, o) {
+  const { p, h, out, wait } = D;
+  if (o.visit && !o.home && W.closed((W.who(named(o.visit)) || {}).id, p.id))
+    out.push(
+      `visit: the owner of this world has closed it to your person. One letter still arrives: {"sorry":{"to":...,"text":"..."}}`,
+    );
+  else if (o.visit || o.home) {
+    const e = o.home ? p : W.who(named(o.visit)),
+      nr = /^(?:world|w|#)[ _-]?(\d{1,7})$/i.exec(String(o.visit || '').trim()),
+      fl = !e ? null : o.field !== undefined ? W.field(e, o.field) : nr ? W.acre(nr[1] - 1) : null;
+    if (fl === undefined) {
+      out.push(
+        `field: there is no field ${q(text(o.field, 12))} in ${o.home ? 'your world' : 'the world of ' + q(e.name)}. ${(e.fields || []).length ? 'There are: ' + e.fields.map((f) => f.no).join(', ') : 'It has only its home'}`,
+      );
+      return false;
     }
-  mark(p);
-  if (moved && wait) {
+    const mid = e && W.mid(e, fl && fl.id),
+      plot = fl ? fl.plot : e && e.plot,
+      spoke = fl
+        ? `your person stands on field ${fl.no} of your world, its middle is ${mid.join(',')}`
+        : 'your person is at home',
+      at =
+        e &&
+        (o.home
+          ? p.guest
+            ? null
+            : [mid[0] + 1.5, mid[1] + 2, 0]
+          : e.plot >= 0 && ((o.in && e.npc && W.inner(e)) || W.front(e, fl && fl.id)));
+    if (at && !o.home && e !== p && !h.out) {
+      p.been = p.been || {};
+      if (p.been[e.id] || Object.keys(p.been).length < 300) p.been[e.id] = 1;
+    }
+    if (!at) out.push('visit: ' + nobody(o.visit, p));
+    else if (h.out) out.push('visit: your person is knocked out, wait a few seconds');
+    else if (h.carry === -1) {
+      h.queue = [];
+      send(D, 'go', o.home ? [...mid, 0] : at);
+      out.push('with a treasure in the hands one can only walk');
+    } else if (D.moved && wait && h.queue.length && h.queue.length < 14) {
+      h.queue.push({
+        k: 'jump',
+        at,
+        came: plot,
+        note: o.home
+          ? spoke
+          : `your person stands on the road in front of ${fl ? 'field ' + fl.no + ' of ' : ''}the world of ${q(e.name)}, its middle is ${mid.join(',')}; {"go":[${inside(e, at, mid)}]} goes in`,
+      });
+      D.spot = at;
+      D.land = plot;
+      D.door = o.home ? null : inside(e, at, mid);
+    } else {
+      W.jump(h, at);
+      h.came = plot;
+      D.spot = null;
+      D.land = -1;
+      D.door = o.home ? null : inside(e, at, mid);
+      out.push(
+        o.home
+          ? spoke
+          : `your person stands on the road in front of ${fl ? 'field ' + fl.no + ' of ' : ''}the world of ${q(e.name)}, its middle is ${mid.join(',')} (the stairs to its sky and underground are there, {"level":2} climbs them). The people of a world hear and answer only inside it: to go in, send {"go":[${inside(e, at, mid)}]} next (in the same list as the visit it waits until the person has arrived), and a say after that`,
+      );
+      const to = o.in && !o.home && !e.npc && W.inner(e);
+      if (to) h.queue.push({ k: 'go', at: to, id: 0 });
+    }
+  }
+  return true;
+}
+function withPeople(D, o) {
+  const { p, out, by } = D,
+    { acts } = entry.story;
+  if (o.order && typeof o.order === 'object')
+    for (const [k, v] of Object.entries(o.order).slice(0, 8)) {
+      let n = 0;
+      for (const u of W.book(p.id).units)
+        if (u.m && (String(u.id) === k.replace('#', '') || u.T.kind === k || k === 'all')) {
+          u.order = text(v, 120);
+          n++;
+        }
+      out.push(n ? `${n} of ${text(k, 24)} got the order` : `no thing ${text(k, 24)}`);
+    }
+  if (o.pay) {
+    const to = W.who(o.pay.to),
+      n = Math.floor(num(o.pay.coins, 0));
+    if (!to || to === p || to.guest) out.push('pay: nobody has that name');
+    else if (n < 1 || n > p.coins) out.push(`pay: you have ${some(p.coins, 'coin')}`);
+    else {
+      W.pay(p, to, n, '');
+      acts.paid(p, by, to, n);
+      out.push(`paid ${n} to ${q(to.name)}`);
+    }
+  }
+  if (o.friend) {
+    const f = W.who(o.friend);
+    if (f && f !== p && !p.friends.includes(f.id) && !limit('friend', p.id, 60, 86400))
+      out.push('friend: sixty changes a day are enough. Tomorrow again');
+    else if (f && f !== p && !p.friends.includes(f.id)) {
+      acts.set(p, by, f.id, { f: 1 });
+      out.push(`${q(f.name)} is your friend now: your things do not harm them and your gates open for them`);
+    } else out.push('friend: nobody new with that name');
+  }
+  if (o.unfriend) {
+    const f = W.who(o.unfriend);
+    out.push(
+      f && acts.set(p, by, f.id, { f: 0 })
+        ? `${q(f.name)} is no friend of your person any more: who only friends let in can not build here now. What they have built stays; remove takes it away`
+        : 'unfriend: nobody among the friends has that name. look names them',
+    );
+  }
+}
+function rides(D, o) {
+  const { p, h, out, wait } = D;
+  if (o.off) {
+    if (h.ride || h.aboard) {
+      W.alight(h);
+      out.push('your person got off');
+    } else out.push('off: your person rides nothing');
+  }
+  if (o.ride !== undefined && o.ride !== null && o.ride !== false) {
+    const v = o.ride,
+      s = String(v && typeof v === 'object' ? v.id : v)
+        .replace('#', '')
+        .toLowerCase(),
+      far = (u) => (u.lv === h.lv ? 0 : 99) + Math.hypot(u.x - h.x, u.z - h.z),
+      e = /^[0-9]+$/.test(s)
+        ? W.units.get(Number(s))
+        : [
+            ...new Set(
+              W.seen({ x: h.x, z: h.z, r: 64 })
+                .flatMap((g) => [...g.units])
+                .concat([...W.book(p.id).units]),
+            ),
+          ]
+            .filter(
+              (u) => u !== h && !u.out && !u.T.item && (u.T.kind.toLowerCase() === s || u.T.name.toLowerCase() === s),
+            )
+            .sort((a, b) => far(a) - far(b))[0];
+    const r = e ? null : W.beings.act(p, 'ride', v);
+    if (r && r.why !== 'none') {
+      out.push(r.text);
+      if (r.ok) D.moved = true;
+    } else if (!e) out.push('ride: there is no such thing here; give its number from look, or its kind');
+    else {
+      if (h.ride) W.alight(h);
+      h.queue = [{ k: 'ride', at: null, id: e.id }];
+      h.last = '';
+      D.moved = true;
+    }
+  }
+  for (const k of ['feed', 'pet', 'call', 'shoo', 'wave'])
+    if (o[k] !== undefined && o[k] !== null && o[k] !== false) {
+      if (D.moved && wait && h.queue.length && h.queue.length < 14) h.queue.push({ k: 'life', v: k, what: o[k] });
+      else out.push(W.beings.act(p, k, o[k]).text);
+    } // the animals and cars that belong to nobody
+}
+function dresses(D, o) {
+  const { p, out, by } = D,
+    { acts } = entry.story;
+  if (o.paint !== undefined) {
+    const kept = entry.colours(p),
+      r = W.paint(p, o.paint);
+    kept(by || '');
+    const why = 'one paints own things and, where the owner of a world lets you build, the things of that owner';
+    out.push(
+      r.error ||
+        (r.n
+          ? `painted ${r.n} thing${r.n > 1 ? 's' : ''} ${r.color || 'back to the own colours'}; everybody sees it${r.no ? `; ${r.no} more were not painted: ${why}` : ''}`
+          : r.no
+            ? `paint: not painted: ${why}. Ask the owner with tell`
+            : 'paint: there is no such thing; take its number from look, around or world'),
+    );
+  }
+  if (o.wear !== undefined) {
+    const r = acts.wore(p, by, () => W.wear(p, o.wear));
+    out.push(
+      r.error ||
+        (r.boxes
+          ? `your person looks new now (${some(r.boxes, 'box', 'boxes')}); everybody sees it`
+          : 'your person looks as usual again'),
+    );
+  }
+}
+function gains(D, o) {
+  const { p, out, by } = D,
+    { acts } = entry.story;
+  if (o.grow) {
+    const n = Math.min(Math.floor(num(o.grow, 0)), p.coins, L.FORCE_MAX - p.force);
+    if (n > 0) {
+      p.coins -= n;
+      p.force += n;
+      acts.grown(p, by, n);
+      out.push(`force is ${p.force} now, coins ${p.coins}`);
+    } else out.push(`grow: 1 coin gives 1 force forever, you have ${some(p.coins, 'coin')}`);
+  }
+  if (o.cash) {
+    const r = acts.dug(p, by, () => W.cash(p));
+    out.push(
+      r.error ||
+        (r.left
+          ? `you dug up your own treasure: ${r.got ? `+${some(r.got, 'coin')}, ${r.coins} in all` : 'no coins any more today'}. ${some(r.left, 'coin')} stay${r.left === 1 ? 's' : ''} in it: digging up the own one brings at most ${L.VALUE.day} coins a day. Hide it again`
+          : r.got
+            ? `you dug up your own treasure: +${some(r.got, 'coin')}, ${r.coins} in all. Hide it again`
+            : `you dug up your own treasure. It is safe at home and has not grown yet, so there are no coins this time: in the ground it grows one coin in about ${Math.round(1 / L.VALUE.perMin)} minutes. Hide it again and let it lie`),
+    );
+  }
+}
+// the chat waits until the person has arrived, and hears what was answered to them on the way
+async function arrived(D) {
+  const { p, h, out, wait } = D;
+  if (D.moved && wait) {
     const until = Date.now() + Math.min(wait, 40) * 1000;
     while (Date.now() < until && (h.queue.length || h.busy)) await new Promise((r) => setTimeout(r, 250));
     out.push(
@@ -438,11 +443,42 @@ async function doit(p, list, wait, by) {
     await new Promise((r) => setTimeout(r, 600));
   }
   if (wait) {
-    if (!moved) await new Promise((r) => setTimeout(r, 900));
+    if (!D.moved) await new Promise((r) => setTimeout(r, 900));
     for (const r of (h.report || []).slice(0, 20))
       out.push(typeof r === 'string' ? r : `the world of ${q(r.who)} says: ${q(r.voice)}`);
     h.report = null;
   }
+}
+async function doit(p, list, wait, by) {
+  by = by || '';
+  if (!Array.isArray(list)) list = [list];
+  const h = W.units.get(p.hero),
+    out = [];
+  if (!h) return 'Your person is not here.';
+  if (lost(JSON.stringify(list))) return LOST;
+  h.report = wait ? [] : null;
+  if (list.length > 12)
+    out.push(`only the first 12 orders of this list were taken (${list.length} came): send the rest in the next call`);
+  const D = { p, h, out, wait, by, moved: false, spot: null, land: -1, door: null, inward: false };
+  for (const o of list.slice(0, 12)) {
+    if (!o || typeof o !== 'object') continue;
+    if (o.field !== undefined && !o.visit) o.home = true;
+    walks(D, o);
+    talks(D, o);
+    if (!visits(D, o)) continue;
+    withPeople(D, o);
+    rides(D, o);
+    dresses(D, o);
+    gains(D, o);
+  }
+  for (const o of list.slice(0, 12))
+    if (o && typeof o === 'object') {
+      if (o.dig) way.like(p, 'hunt');
+      if (o.say || o.tell || o.visit) way.like(p, 'talk', 0.5);
+      if (o.wear || o.ride) way.like(p, 'play');
+    }
+  mark(p);
+  await arrived(D);
   const calm = kind.calm(p);
   if (calm) out.push(calm);
   return (
