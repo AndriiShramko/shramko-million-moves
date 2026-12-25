@@ -27,7 +27,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | what the program of a thing can do | `world.js:once` | `rules.md` |
 | a helper inside the cage (`dist`, `nearest`…) | `PRELUDE` in `cage-thread.js` | `rules.md` |
 | walking, hitting, falling, healing | `world.js:act`, `world.js:route`, `world.js:hurt`, `world.js:mend`, `world.js:upkeep` | |
-| what a player can order their person to do | `server.js:doit` checks it, `world.js:orders` does it | `play.md`, tool `do` in `doors/tools.js` |
+| what a player can order their person to do | `deeds.js:doit` checks it, `world.js:orders` does it | `play.md`, tool `do` in `doors/tools.js` |
 | treasures | hide it: `world.js:hide`. Dig up the own one: `world.js:cash`. Somebody finds it: `world.js:dig`, carries it home: `world.js:arrive`. Its worth: `world.js:worth`. The circle around it: `near.js:hints` | `docs/mechanics.md`; both letters to the owner: see "a letter to one player" |
 | the laws a player gives to their own world (who may build, how it feels, weather) | A law is a part of the code of a move and is kept with it. `lands.js:rules` reads it, `lands.js:relaw` picks the one in force, `lands.js:rule` gives it out, `lands.js:may` is asked everywhere, `lands.js:event` and `lands.js:obey` run what it wants to happen | `rules.md` |
 | who gets which place, who is awake | `near.js:freePlot`, `near.js:drowse`, `near.js:stow` | `test/far.js` |
@@ -80,7 +80,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 
 | File | What it does | needs |
 |---|---|---|
-| `server.js` | the wiring of all parts, start, the clock; also most sentences an AI hears, orders, giving, names, villagers | almost all |
+| `server.js` | the wiring of all parts, start, the clock; also giving and the villagers | almost all |
 | `doors/http.js` | the door over HTTP: who asks, how often, for what; the words of an AI as addresses, the files of the page | laws limit where, answer hello letters mcp pages tools |
 | `doors/pages.js` | every address of the page, `/api/world/<what>`: one row for each | laws limit say where access bin tasks, answer hello letters |
 | `doors/mcp.js` | the door for a chat with connectors | laws limit where access entry, hello tools |
@@ -122,6 +122,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `access.js` | keys, browsers, invitations, passkeys; keeps only fingerprints of keys | |
 | `entry.js` | what `access.js` and `bin.js` mean for the page and the chat; rebuilds a world | access bin story |
 | `bin.js` | the bin and the diary of 30 days | |
+| `names.js` | a player gets another name, and who may wear the names of the game | laws bin |
 | `story.js` | the diary as a person reads it; the plan to go back to a moment | bin acts |
 | `acts.js` | writes down deeds that build nothing (friends, letters, coins, a changed law) and takes back what followed from them | laws bin |
 
@@ -129,6 +130,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 
 | File | What it does | needs |
 |---|---|---|
+| `deeds.js` | what an AI does for its person: builds (`make`), takes away (`gone`), hides the treasure, and all orders (`doit`: go, visit, say, pay, ride, wear, …) | laws event cells bin photo library look |
 | `look.js` | what an AI sees: its own world, the world of somebody, the ground around a point as signs, the picture, the list of worlds; and what the page hears about its own player | world laws photo path desk |
 | `path.js` | `next`: the way of a player, one offer at a time | ideas lead |
 | `lead.js` | from a thing that somebody built to a real problem about the same | |
@@ -136,6 +138,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `kind.js` | thanks, sorry, who could use a hand | laws |
 | `tasks.js`, `checks.js` | real unsolved tasks and their judges | laws prizes twice |
 | `twice.js` | the same sum with 31 digits, before an answer counts as the best | |
+| `solving.js` | the way through a real problem: take it, put it aside, send an answer, put the answer up in the own world, and what that world gets | laws tasks prizes |
 | `finds.js` | a checked answer stands in the world as a thing | board cells checks laws |
 | `prizes.js` | how much land which work brings; waits for a keeper before the large part | laws problems |
 | `stake.js` | coins that people lay on a problem | |
@@ -211,12 +214,12 @@ Styles: `client/app.css`, `client/entry.css`, `client/fly.css`, `client/race.css
 1. nginx (`deploy/nginx.conf`) lets `/play /w /mcp /world /api/world` through, passes one cookie, writes no log because addresses carry keys.
 2. `doors/http.js:route` looks who asks and how often, then where to: `/api/world/…` for the page is a row in `PAGES` of `doors/pages.js`, then `/play`, `/w/<key>/<word>` for an AI, `/mcp`, at last the files of the page.
 3. The key becomes a player: `access.js` (`who`) for an AI, `entry.js:viewer` for the cookie of a page. `limit.js:limit` counts.
-4. The word is done: `server.js:make`, `look.js:look`, `server.js:doit`, `server.js:problem`… These return one text. A text that begins with `NOT DONE` is a refusal.
+4. The word is done: `deeds.js:make`, `look.js:look`, `deeds.js:doit`, `solving.js:problem`… These return one text. A text that begins with `NOT DONE` is a refusal.
 5. `doors/answer.js:send` answers. For an AI, `doors/hello.js:aware` adds the news of the game: before what it reads, after what it did (`news` in the row of the word).
 
 MCP takes the same way through other functions: `doors/mcp.js:mcp`, `doors/mcp.js:call`, `doors/mcp.js:tool`. Both ways end at the same row of `doors/words.js`.
 
-**A move** (`make`): `server.js:make` → `world.js:make` → `world.js:read` (runs the text in the cage once, gets plain data) → `laws.js:plan` (checks, fits, counts force) → ceilings and rights → the old version goes, the new one stands → `world.js:news`. Then `entry.js:made` or `entry.js:after` writes the diary, `server.js:note` the open list `moves.jsonl`.
+**A move** (`make`): `deeds.js:make` → `world.js:make` → `world.js:read` (runs the text in the cage once, gets plain data) → `laws.js:plan` (checks, fits, counts force) → ceilings and rights → the old version goes, the new one stands → `world.js:news`. Then `entry.js:made` or `entry.js:after` writes the diary.
 
 **The page** asks `/api/world/live?since=…&x&z&r` again 0.38 s after every answer, every 4 s when nobody looks at it (`client/app.js:poll`). The answer has moving things, events, and version numbers of the places around. Only when a number is new it asks `/api/world/map` for that place, and `/api/world/defs` for shapes it has not seen.
 

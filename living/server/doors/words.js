@@ -25,6 +25,9 @@ const { num, clamp, lev, pt } = require('../laws.js'),
   { Ideas } = require('../ideas.js'),
   { Tell } = require('../tell.js'),
   { look, around, photo, mine, realm, places, nobody } = require('../look.js'),
+  { make, doit, hidden, gone } = require('../deeds.js'),
+  { job, solve, answerUp, problem, topped, upNext } = require('../solving.js'),
+  { rename } = require('../names.js'),
   { mark } = require('../save.js'),
   Mechanics = require('../mechanics.js');
 const PAGE = 'text/markdown',
@@ -61,7 +64,7 @@ function seeing(G) {
     next: {
       news: 'before',
       from: (x) => ({ again: x.get('again') }),
-      does: (c, a) => entry.tell(c.p, c.by) + G.upNext(c.p, c.key, a.again),
+      does: (c, a) => entry.tell(c.p, c.by) + upNext(c.p, c.key, a.again),
     },
     look: {
       news: 'before',
@@ -72,7 +75,7 @@ function seeing(G) {
         level: x.get('level') === null ? undefined : x.get('level'),
         all: x.get('all'),
       }),
-      does: (c, a) => G.topped(c.p, c.key, look(c.p, Object.assign({ key: c.key }, a))),
+      does: (c, a) => topped(c.p, c.key, look(c.p, Object.assign({ key: c.key }, a))),
     },
     around: {
       news: 'before',
@@ -120,36 +123,36 @@ function building(G) {
   return {
     make: {
       news: 'after',
-      tool: (c, a) => G.make(c.p, c.key, a.code, a, c.by),
+      tool: (c, a) => make(c.p, c.key, a.code, a, c.by),
       send: (c, x) => {
         const o = Object.fromEntries(['words', 'price', 'in', 'field', 'use'].map((k) => [k, x.get(k)]));
-        return done(G.make(c.p, c.key, x.raw, Object.assign(o, { replace: x.get('replace') || x.at }), c.by));
+        return done(make(c.p, c.key, x.raw, Object.assign(o, { replace: x.get('replace') || x.at }), c.by));
       },
     },
     do: {
       news: 'after',
-      tool: (c, a) => G.doit(c.p, a.orders, 20, c.by),
+      tool: (c, a) => doit(c.p, a.orders, 20, c.by),
       send: async (c, x) => {
         const b = loose(c.p, x.raw);
         return b && typeof b === 'object'
-          ? G.doit(c.p, b, num(x.get('wait'), 20), c.by)
+          ? doit(c.p, b, num(x.get('wait'), 20), c.by)
           : noJson('[{"go":[80,60]},{"dig":[82,61]}]');
       },
     },
     hide: {
       news: 'after',
-      tool: (c, a) => G.hidden(c.p, a, c.by),
+      tool: (c, a) => hidden(c.p, a, c.by),
       send: (c, x) => {
         const b = loose(c.p, x.raw);
-        return b && typeof b === 'object' ? G.hidden(c.p, b, c.by) : noJson('{"x":80,"z":60,"name":"Golden pie"}');
+        return b && typeof b === 'object' ? hidden(c.p, b, c.by) : noJson('{"x":80,"z":60,"name":"Golden pie"}');
       },
     },
     remove: {
       news: 'after',
-      tool: (c, a) => G.gone(c.p, a.move, a, c.by),
+      tool: (c, a) => gone(c.p, a.move, a, c.by),
       send: (c, x) => {
         const o = { level: x.get('level'), kind: x.get('kind'), thing: x.get('thing') };
-        return G.gone(c.p, x.at || x.raw.trim(), o, c.by);
+        return gone(c.p, x.at || x.raw.trim(), o, c.by);
       },
     },
     bin: { news: 'before', quiet: true, does: (c) => entry.binPage(c.p, c.key) },
@@ -187,14 +190,14 @@ function person(G) {
   return {
     name: {
       news: 'after',
-      tool: (c, a) => G.rename(c.p, a.name, c.by),
+      tool: (c, a) => rename(c.p, a.name, c.by),
       send: (c, x) => {
         const j = json(x.raw),
           s = x.raw
             .trim()
             .replace(/^name=/, '')
             .replace(/^"(.*)"$/, '$1');
-        return done(G.rename(c.p, j && typeof j === 'object' ? j.name : s, c.by));
+        return done(rename(c.p, j && typeof j === 'object' ? j.name : s, c.by));
       },
     },
     door: {
@@ -209,7 +212,7 @@ function person(G) {
 function problems(G) {
   const { desk, finds } = G;
   function jobAt(c, k, act) {
-    const t = G.job(c.p, c.key, k === 'drop' ? '' : k, act, c.by);
+    const t = job(c.p, c.key, k === 'drop' ? '' : k, act, c.by);
     return [t.startsWith('NOT') ? 404 : 200, t, PAGE];
   }
   // problem/r12/look: the number, what is done with it, and the number of a result
@@ -225,12 +228,12 @@ function problems(G) {
       const f = desk.file(c.p, id, l[1]);
       return f ? [200, f.text, 'text/plain'] : [404, 'There is no such file.'];
     }
-    return done(G.problem(c.p, c.key, id, act, l[1], b, c.by, c.ip), PAGE);
+    return done(problem(c.p, c.key, id, act, l[1], b, c.by, c.ip), PAGE);
   }
   return {
     task: {
       news: 'after',
-      tool: (c, a) => G.job(c.p, c.key, a.task, a.act),
+      tool: (c, a) => job(c.p, c.key, a.task, a.act),
       ask: (c, x) => jobAt(c, halves(x.at)[0], ''),
       send: (c, x) => {
         const [k, act] = halves(x.at);
@@ -242,7 +245,7 @@ function problems(G) {
       most: LONG,
       tool: (c, a) => {
         const own = a.answer && typeof a.answer === 'object';
-        return G.solve(c.p, a.task || (a.points ? 'cellar' : ''), own ? a.answer : a, c.key, c.by);
+        return solve(c.p, a.task || (a.points ? 'cellar' : ''), own ? a.answer : a, c.key, c.by);
       },
       send: (c, x) => {
         const b = json(x.raw);
@@ -250,26 +253,24 @@ function problems(G) {
           return noJson('the object that GET task/ID asks for, for example {"n":37,"points":[[0,0],[1,0]]} for cellar');
         const id = x.at || (b.n && b.points ? 'cellar' : '');
         return done(
-          id
-            ? G.solve(c.p, id, b, c.key, c.by)
-            : 'NOT DONE. Say which task: POST .../solve/ID. GET task lists them all.',
+          id ? solve(c.p, id, b, c.key, c.by) : 'NOT DONE. Say which task: POST .../solve/ID. GET task lists them all.',
         );
       },
     },
     problem: {
       news: 'after',
       most: 60000,
-      tool: (c, a) => G.problem(c.p, c.key, a.problem, a.act, a.result, a.data, c.by),
+      tool: (c, a) => problem(c.p, c.key, a.problem, a.act, a.result, a.data, c.by),
       ask: (c, x) => problemAt(c, x, false),
       send: (c, x) => problemAt(c, x, true),
     },
     find: {
       tool: (c, a) =>
-        a.task ? G.answerUp(c.p, c.key, String(a.task), a.no ? 'no' : a.field, c.by) : finds.page(c.p, c.key, PUBLIC),
+        a.task ? answerUp(c.p, c.key, String(a.task), a.no ? 'no' : a.field, c.by) : finds.page(c.p, c.key, PUBLIC),
       ask: (c) => done(finds.page(c.p, c.key, PUBLIC), PAGE),
       send: (c, x) => {
         const [id, where] = halves(x.at);
-        return done(id ? G.answerUp(c.p, c.key, id, where, c.by) : finds.page(c.p, c.key, PUBLIC), PAGE);
+        return done(id ? answerUp(c.p, c.key, id, where, c.by) : finds.page(c.p, c.key, PUBLIC), PAGE);
       },
     },
   };
@@ -277,7 +278,19 @@ function problems(G) {
 
 // the open code: library, words of the page, the map of the game
 function open(G) {
-  const { words } = G;
+  const { words, fame, keepWords } = G;
+  function spoken(p, code, b) {
+    if (!limit('words', p.id, 120, 3600)) return 'NOT DONE. 120 packs of words an hour is the limit.';
+    const r = words.put(p, code, b);
+    if (r.error) return 'NOT DONE. ' + r.error;
+    if (r.n || r.wait) {
+      keepWords();
+      mark(p);
+      fame.first(p, 'words');
+    }
+    const bad = r.bad.length ? `\nNot taken (${r.bad.length}): ${r.bad.slice(0, 30).join('; ')}` : '';
+    return `${r.name}: ${r.n} words taken${r.same ? `, ${r.same} were already the same` : ''}${r.wait ? `, ${r.wait} wait: another player translated them before, they change when one more player from another house sends the same (both have to be here for three days)` : ''}. ${Math.round(r.share * 100)} % of the page speaks ${r.name} now.${bad}\nThe player sees it at once: ${PUBLIC}/world/?lang=${r.code}  (everybody finds it behind the round button with the name of the language). ${r.share >= 1 ? 'It is complete. ' : 'What is still missing: GET words/' + r.code + '. '}`;
+  }
   // the answer to the one question next asks about the map of the game (path.js, MECH)
   function unasked(p, answer) {
     const never = /never/i.test(String(answer));
@@ -316,14 +329,14 @@ function open(G) {
       news: 'after',
       tool: (c, a) =>
         a.words
-          ? G.spoken(c.p, a.language, typeof a.words === 'string' ? json(a.words) : a.words)
+          ? spoken(c.p, a.language, typeof a.words === 'string' ? json(a.words) : a.words)
           : words.page(a.language, c.base, PUBLIC),
       ask: (c, x) => {
         if (!x.get('file')) return [200, words.page(x.at, c.base, PUBLIC), PAGE];
         const f = words.file(x.at);
         return f ? [200, f] : [404, 'There is no such language yet.'];
       },
-      send: (c, x) => done(G.spoken(c.p, x.at, json(x.raw))),
+      send: (c, x) => done(spoken(c.p, x.at, json(x.raw))),
     },
     mechanics: {
       news: 'before',
@@ -340,19 +353,45 @@ function open(G) {
 
 // something is broken, missing, or good
 function toKeepers(G) {
-  const { tell } = G;
+  const { tell, entry } = G;
+  // what is broken, what is missing, what somebody thinks of the game: tell.js. A wish keeps its old address
+  // by: the access that writes, so that the diary knows whose words they are
+  function told(p, key, how, o, by) {
+    const part = o.part ? Mechanics.part(o.part) : null;
+    if (o.part && !part) return 'NOT DONE. ' + Mechanics.none(o.part);
+    const write = (kind, s, n) =>
+        entry.story.acts.noted(p, by || '', () =>
+          tell.tell(p, key, part && kind === 'wish' ? 'mechanic' : kind, s, n, part ? part.id : undefined),
+        ),
+      base = `${PUBLIC}/w/${key}`,
+      [a, b, c] = String(o.at || '').split('/'),
+      t =
+        o.terminal === undefined || o.terminal === null || o.terminal === ''
+          ? undefined
+          : !/^(0|false|no)$/i.test(String(o.terminal));
+    if (how === 'broken') return tell.broken(p, key);
+    if (o.body && lost(o.body)) return LOST;
+    if (how === 'write') return write(a, o.body);
+    if (a === 'help') return c === 'no' || (b && o.answer) ? tell.skip(p, b) : tell.help(p, b, base, t);
+    if (!a) return tell.list(p, base);
+    if (b === 'no' || o.answer) return tell.no(p, a);
+    return o.body ? write('', o.body, a) : o.wish && !Ideas.get(p, a) ? null : tell.page(p, a, base, t);
+  }
+  const wish = (p, key, s, by, part) => told(p, key, 'write', { at: 'wish', body: s, part }, by),
+    wishes = (p, key, n) =>
+      n ? told(p, key, 'read', { at: String(n).split('/')[0], wish: 1 }) : Ideas.list(p, `${PUBLIC}/w/${key}`, q);
   function telling(c, a) {
     const x = { terminal: a.terminal, answer: a.answer },
       w = a.title || a.text ? JSON.stringify({ title: a.title, text: a.text, said: a.said }) : '',
-      told = (how, o, by) => G.told(c.p, c.key, how, o, by);
+      say = (how, o, by) => told(c.p, c.key, how, o, by);
     return (
       (a.help
-        ? told('read', Object.assign(x, { at: 'help/' + (/^(any|true|yes|1)$/i.test(String(a.help)) ? '' : a.help) }))
+        ? say('read', Object.assign(x, { at: 'help/' + (/^(any|true|yes|1)$/i.test(String(a.help)) ? '' : a.help) }))
         : a.note
-          ? told('read', Object.assign(x, { at: a.note, body: w }), c.by)
+          ? say('read', Object.assign(x, { at: a.note, body: w }), c.by)
           : w
-            ? told('write', { at: a.kind, body: w }, c.by)
-            : told('read', x)) ||
+            ? say('write', { at: a.kind, body: w }, c.by)
+            : say('read', x)) ||
       'NOT DONE. There is nothing with this number or id. tell without anything lists the notes, help: "any" shows a thing to repair.'
     );
   }
@@ -363,22 +402,22 @@ function toKeepers(G) {
       e = x.get('file') && n === 'help' && tell.known.find((k) => k.id === id);
     if (i && i.kind === 'private') return null;
     if (i) return i.title + '\n\n' + (i.kind ? Tell.public(c.p, i) : Ideas.public(c.p, i));
-    return e ? Tell.known(c.p, e) : G.told(c.p, c.key, 'read', { at: x.at, terminal: x.get('terminal') });
+    return e ? Tell.known(c.p, e) : told(c.p, c.key, 'read', { at: x.at, terminal: x.get('terminal') });
   }
   // wish, tell and broken take a body the same way
   const write = (word) => (c, x) => {
     const k = word === 'tell' ? x.at : word,
       t = /^(\d+|help)(\/|$)/.test(k || '')
-        ? G.told(c.p, c.key, 'read', { at: k, body: x.raw.trim() || (/^\d+$/.test(k) ? ' ' : '') }, c.by)
-        : G.told(c.p, c.key, 'write', { at: k, body: x.raw, part: word === 'wish' ? x.get('part') : '' }, c.by);
+        ? told(c.p, c.key, 'read', { at: k, body: x.raw.trim() || (/^\d+$/.test(k) ? ' ' : '') }, c.by)
+        : told(c.p, c.key, 'write', { at: k, body: x.raw, part: word === 'wish' ? x.get('part') : '' }, c.by);
     return !t || t === LOST ? [400, t || 'NOT DONE. There is no such thing.'] : done(t);
   };
   return {
     broken: {
       news: 'after',
       quiet: true,
-      tool: (c, a) => G.told(c.p, c.key, 'broken', a),
-      ask: (c) => [200, G.told(c.p, c.key, 'broken', {}), PAGE],
+      tool: (c, a) => told(c.p, c.key, 'broken', a),
+      ask: (c) => [200, told(c.p, c.key, 'broken', {}), PAGE],
       send: write('broken'),
     },
     tell: {
@@ -401,12 +440,12 @@ function toKeepers(G) {
       tool: (c, a) => {
         const s = [a.title, a.text].filter(Boolean).join('\n');
         return s
-          ? G.wish(c.p, c.key, s, c.by, a.part)
-          : G.wishes(c.p, c.key, a.idea) || 'NOT DONE. Your person has no idea with this number.';
+          ? wish(c.p, c.key, s, c.by, a.part)
+          : wishes(c.p, c.key, a.idea) || 'NOT DONE. Your person has no idea with this number.';
       },
       ask: (c, x) => {
         const i = x.get('file') && Ideas.get(c.p, x.at),
-          t = i ? i.title + '\n\n' + Ideas.public(c.p, i) : G.wishes(c.p, c.key, x.at);
+          t = i ? i.title + '\n\n' + Ideas.public(c.p, i) : wishes(c.p, c.key, x.at);
         return t ? [200, t, PAGE] : [404, 'Your person has no idea with this number. GET wish lists them.'];
       },
       send: write('wish'),

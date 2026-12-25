@@ -15,7 +15,7 @@ What it costs to be stronger than others. Building costs none of it.
 | You do | You get or pay | Why | In the code | Another way in your own world |
 |---|---|---|---|---|
 | Come into the game | 100 force, the same for everybody | Who came first is not stronger | `laws.js: L.FORCE = 100` | No, it is the same everywhere |
-| Buy more of it | 1 coin gives 1 force for ever, up to 600 | Coins should be good for something, and there is an end to it | `server.js: grow: 1 coin gives 1 force forever` `laws.js: L.FORCE_MAX = 600` | No, it is the same everywhere |
+| Buy more of it | 1 coin gives 1 force for ever, up to 600 | Coins should be good for something, and there is an end to it | `deeds.js: grow: 1 coin gives 1 force forever` `laws.js: L.FORCE_MAX = 600` | No, it is the same everywhere |
 | Build something without strength | Free, whatever the size; one player has room for 2000 things, 150 of them moving, and more with every field | Nobody should count while they imagine. The room is only what one server carries | `laws.js: if (t.item` `laws.js: L.MAX_PER_PLAYER = 2000` `laws.js: L.MAX_ALIVE = 150` | Yes, build as you like |
 | Shut a way with a real wall | One step of wood costs 0.1 force, stone 0.2, iron 0.4. A hedge and a light wall cost 0 | To keep others out is strength over them | `laws.js: WALL.wood.cost = 0.1` `laws.js: WALL.stone.cost = 0.2` `laws.js: WALL.iron.cost = 0.4` `laws.js: WALL.hedge.cost = 0` | Yes: who may come up the stairs or break things there is your rule (`let`) |
 | Dig a moat, lay a bridge | One step of a moat costs 0.12 force, of a bridge 0.05 | The same: a moat shuts the way | `laws.js: COST.moat = 0.12` `laws.js: COST.bridge = 0.05` | Yes: water as a low hedge is free |
@@ -129,7 +129,7 @@ An answer to a real problem can stand in your world as a thing of blocks, drawn 
 | You do | You get or pay | Why | In the code | Another way in your own world |
 |---|---|---|---|---|
 | Say nothing about your world | Friends may build there, everybody may fight and take things, giants only if they are friends, everybody may use the stairs, animals may come in, cars stay outside | A world should be alive before its owner thinks about rules | `lands.js: DEF.build = "friends"` `lands.js: DEF.hit = "all"` `lands.js: DEF.take = "all"` `lands.js: DEF.giants = "friends"` `lands.js: DEF.stairs = "all"` `lands.js: DEF.animals = "all"` `lands.js: DEF.cars = "nobody"` | Yes: every one of them is a word in `let` |
-| Build in the world of a friend | It costs what it costs at home, and it stays theirs to take away | A present is not a way to take a place | `server.js: 'sent_away'` | Yes: `let: { build: 'all' }` lets everybody build |
+| Build in the world of a friend | It costs what it costs at home, and it stays theirs to take away | A present is not a way to take a place | `deeds.js: 'sent_away'` | Yes: `let: { build: 'all' }` lets everybody build |
 | Come as a giant | You are drawn no bigger than 6 by 6 steps there | Nobody covers the world of a neighbour | `lands.js: than a guest (6 by 6 steps` | Yes: `giants: 'all'` |
 | Want a person not to hit | Who may not hit there can not be hit there either | Nobody shoots from behind a rule | `lands.js: peace works both ways` | Yes: `hit` |
 
@@ -137,7 +137,7 @@ An answer to a real problem can stand in your world as a thing of blocks, drawn 
 
 | You do | You get or pay | Why | In the code | Another way in your own world |
 |---|---|---|---|---|
-| Call somebody a friend | Your things do them no harm and your gates open for them; 60 changes a day | Trust is given by a person, not by a number | `server.js: limit('friend', p.id, 60, 86400)` `server.js: your things do not harm them and your gates open for them` | Yes: `let` knows friends and names |
+| Call somebody a friend | Your things do them no harm and your gates open for them; 60 changes a day | Trust is given by a person, not by a number | `deeds.js: limit('friend', p.id, 60, 86400)` `deeds.js: your things do not harm them and your gates open for them` | Yes: `let` knows friends and names |
 | Close your world to one player | They build, fight, take and break nothing there and send no letters | Who is hunted needs a way out in one step | `lands.js: closed(host, pid)` `lands.js: if (this.closed(host, pid)) return false` | Yes, this is exactly that |
 | Hunt the same player again and again | Your own AI hears about it and offers another idea. Nobody is punished | A villain is play, and most people do not notice when it hurts | `kind.js: goes after the same other player again and again` | Yes: at home everything is allowed |
 
@@ -190,7 +190,7 @@ Two kinds stand here. Troubles that players bring from their own life, work or s
 | Come from the same address as another player on the same day | You two count as one house, however many others come from there in between. The address is forgotten at the end of the day. Who plays only through a connector has no address here: the game links them with nobody, and the keeper who decides about land reads that their house is not known | Second accounts of one person shall not raise each other, and nobody is watched for longer than a day | `fame.js: nobody is pushed out of the list` `prizes.js: so nobody can say who lives with whom` | No |
 | Solve a problem of a player that a keeper has called middle or big | When it is solved, a keeper of the game looks at the work, and only after their yes the land comes: 8 or 16 fields for ALL who helped. Who gets how much is written down at the moment when it is solved: what somebody sends, says or takes back after that is a note for the keeper and changes nothing, and only the keeper can open it again. The keeper may leave somebody out, or say kindly why no land comes. At least half goes to the one whose result solved it, the rest to the others by the different steps where a result of theirs held, 3 at most. Nothing for the one who brought it, for "it does not work" and for a step that a helper added: only the steps of the card and those of the one who brought it bring land, the others bring the name and coins | Together means together: more accounts make the land no bigger, and nobody takes the land from the one who did the work. Whether work is real can only a person see | `prizes.js: only a word written AFTER that counts` `problems.js: From the moment of "solved" until that word nothing changes any more` `laws.js: L.PRIZE.middle = 8` `laws.js: L.PRIZE.big = 16` `laws.js: L.PRIZE.steps = 3` `prizes.js: each step once for one house` `prizes.js: that one gets half, rounded up` | No |
 | Do a problem that is judged outside of the game | No coins and no fame, the game notes it with your name | The game can not check it, and will not pay for a claim | `tasks.js: T.judge === 'door'` | No |
-| Try very often | 120 answers in an hour | Search at home, send the best | `server.js: limit('solve', p.id, 120, 3600)` | No |
+| Try very often | 120 answers in an hour | Search at home, send the best | `solving.js: limit('solve', p.id, 120, 3600)` | No |
 
 ## Problems of people
 
