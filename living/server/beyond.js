@@ -146,7 +146,7 @@ function line(world, p, q) {
 // after the owner has made it
 const told = (m) =>
   m.elsewhere
-    ? `\nELSEWHERE: this inner world opens ${m.elsewhere.url} in a frame now, with a bar of the game above it. Our server has not opened the address, so nobody has tried it: ask your person to go in and look. That page has to allow a frame (no X-Frame-Options, no frame-ancestors against it), and it may load only once. ${strangers(m.elsewhere)}`
+    ? `\nELSEWHERE: this inner world opens ${m.elsewhere.url} in a frame now, over everything that stands here, with a bar of the game above it; who says "not now" sees what stands here. Our server has not opened the address, so nobody has tried it: ask your person to go in and look. That page has to allow a frame (no X-Frame-Options, no frame-ancestors against it), and it may load only once. ${strangers(m.elsewhere)}`
     : '';
 
 module.exports = { host, read, of, sight, sign, shown, line, told, strangers, HOW };

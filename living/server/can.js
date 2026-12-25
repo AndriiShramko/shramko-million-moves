@@ -30,11 +30,11 @@ const page = (base) => {
     host = OUTSIDE.hosts.map((h) => `${h.name} (${h.say})`).join('; '),
     engine = OUTSIDE.engines.map((e) => `${e.name}: ${e.say}`).join('; ');
   return `# What can be built, and which way
-For you, the AI. Say early and honestly what is within reach, together with the way that works. "Like a photo": a street, a square, a race track is within reach of one person with you. "Like GTA": that is years of many people; offer one good street with one thing to do in it.
+For you, the AI. Say early and honestly what is within reach. "Like a photo": a street, a square, a race track is within reach of one person with you. "Like GTA": that is years of many people; offer one good street with one thing to do in it.
 
 | Your person wants | Way |
 |---|---|
-| a house, a town, a game, a drone war, a puppet film, a sunset, fog, a planet | 1: numbers. Stands in a second, costs nothing |
+| a house, a town, a game, a puppet film, a sunset, fog, a planet | 1: numbers. Stands in a second, costs nothing |
 | a real car, tree, face, statue: true shape and skin | 2: \`models\` |
 | to walk, fly and build in a real place that was scanned | 4: \`splat\` |
 | a world with an engine of its own, much larger or finer than this page can draw, with many players | 3: \`elsewhere\` |
@@ -45,7 +45,7 @@ Take the first that is enough. All of 2, 3 and 4, and the styles and \`town\` of
 \`\`\`js
 ${EXAMPLES.numbers}
 \`\`\`
-\`style\`: 'real' (light as a camera sees it) or 'clay'. ${Sky.HOW}. \`photo\` shows a town as plain blocks, and neither style nor sky: ask your person how it looks.
+\`style\`: 'real' (light as a camera sees it) or 'clay'. ${Sky.HOW}. \`photo\` shows a town as plain blocks, and no style, sky, model or scan: ask your person how it looks.
 | | plot | inner world |
 |---|---|---|
 | boxes of one kind | ${L.BOXES} | ${n(I.boxes)} |
@@ -66,7 +66,7 @@ The boxes stay: they are what one hits, and what stands there until the file has
 \`\`\`js
 ${EXAMPLES.elsewhere}
 \`\`\`
-It opens in a sealed frame inside the game and runs in the browser of the visitor. Begin with a copy: ${starter('web')} (a harbour, walking and flying, a free static address is enough). People shall see each other: ${starter('players')} (a small Node server, it passes on only numbers).
+It opens in a sealed frame over the whole inner world and runs in the browser of the visitor; who says "not now" stays in what you built here. Begin with a copy: ${starter('web')} (a harbour, walking and flying, a free static address is enough). People shall see each other: ${starter('players')} (a small Node server, it passes on only numbers).
 Engines: ${engine}. ${OUTSIDE.none.name} ${OUTSIDE.none.say}. ${OUTSIDE.big.name}: ${OUTSIDE.big.say}. No threads, no loading itself again, nothing saved in the browser of the visitor.
 Your person and friends see it at once, strangers when a keeper has looked at the host.
 
@@ -77,16 +77,17 @@ ${EXAMPLES.splat}
 Your person: make a free account on superspl.at, upload the splat, publish it, copy the link, give it to me. Only scenes that they may show. Drones hit its walls; \`look\` tells where its streets are, once your person has opened that world on the page.
 
 ## Where files lie for free
-${host}. Collected ${OUTSIDE.at}, say "about". A page is free; a server for many players costs its owner what its host asks, and the game pays nothing of it.
+${host}. Collected ${OUTSIDE.at}, say "about". A page is free; a server for many players costs its owner money, the game pays nothing.
 
 ## Safe for your person
-- Never put the key of the game (the address with /w/) on another server or into a page, and no password. No world needs it.
-- A server lets in only who has a good pass (the starter checks it) and has a number of seats, so nobody else uses it up.
+- Never put the key of the game (the address with /w/) on another server or into a page, and no password.
+- A server lets in only who has a good pass (the starter checks it) and has a number of seats.
 - Whoever opens it, its server sees their internet address. The game says so to them first.
 
 ## Not possible, and what to offer
 - Upload of files to the game: only text lies here. Offer an address of their own.
-- Models, maps, sounds taken out of games that are sold: not allowed, also in a free game. Offer own, licensed or CC0 things.
+- Models, maps, sounds out of games that are sold: not allowed. Offer own, licensed or CC0 things.
+- A video stream from a server (an Unreal game): never. Offer way 3, it runs in the browser of the visitor.
 - Something else is missing: build the nearest thing, then POST ${base}/wish.
 `;
 };
