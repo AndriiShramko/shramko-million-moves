@@ -655,10 +655,11 @@ async function pure(test) {
       ['offroad', 0.4, 1],
       ['boat', 0.3, 1],
       ['ship', 3, 1],
-      ['ship', 0.2, 0],
+      ['ship', 0.2, 1], // the gates of this track stand on the ground
+      ['ship', 6, 0],
       ['submarine', 3, 1],
       ['submarine', 6, 0],
-      ['five', 0.2, 0],
+      ['five', 6, 0],
     ]) {
       const p = drive(d, y);
       assert.equal(p.done.length, laps, d + ' at the height ' + y);

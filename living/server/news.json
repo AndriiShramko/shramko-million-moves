@@ -416,6 +416,13 @@
   ],
   "words": [
     {
+      "at": "2026-12-25T14:13Z",
+      "why": "a gate near the ground stands on it, so that cars, boats and ships fit under",
+      "parts": [
+        "rules"
+      ]
+    },
+    {
       "at": "2026-12-25T14:04Z",
       "why": "what people drive stands in part 2 of the rules now, so that each part stays short enough to be read at once",
       "parts": [
@@ -601,10 +608,10 @@
   ],
   "seal": {
     "id": "2026-12-25-every-vehicle",
-    "n": 53,
+    "n": 54,
     "prints": {
       "play": "aed427899ed2",
-      "rules": "6e867a7b59d0",
+      "rules": "51e29b6f6744",
       "tools": "8feef2d203ed",
       "addresses": "d3ffb8e7f6eb",
       "hello": "cbb12ce3a7df",

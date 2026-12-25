@@ -6,6 +6,7 @@ const assert = require('assert'),
   R = require('../../client/roam.js'),
   M = require('../../client/solid.js'),
   Rides = require('../../client/rides.js'),
+  Track = require('../track.js'),
   { upright } = require('../../client/rigid.js');
 const ALL = Object.keys(Rides.RIDES),
   ROLL = ['car', 'offroad', 'boat'],
@@ -60,6 +61,38 @@ function town(seed) {
 }
 
 exports.pure = async (test) => {
+  await test('roam: whatever drives, swims or flies fits through a gate of every height, a drone too low under a hanging one does not count', () => {
+    for (const like of ['car', 'offroad', 'boat', 'ship'])
+      for (const size of [2.5, 3, 5])
+        for (let y = size / 2; y < 7; y += 0.25) {
+          const solid = new M.Space(),
+            fly = like === 'ship';
+          solid.put(
+            1,
+            Track.frame(y, size, 1).map(([a, b, c, w, h, d]) => ({
+              x: a,
+              y: b + h / 2,
+              z: c,
+              w: w / 2,
+              h: h / 2,
+              d: d / 2,
+              c: 1,
+              s: 0,
+            })),
+          );
+          const V = R.make(like, { solid });
+          V.put(0, fly ? Math.max(0, y - 0.6) : 0, 9, 0);
+          for (let i = 0; i < 240 && V.at.z > -3; i++) V.step({ forward: 0.6 }, 1 / 60);
+          assert(
+            V.at.z < -3,
+            `${like} is stuck at ${V.at.z.toFixed(1)} before a gate ${size} wide with its middle ${y} up`,
+          );
+        }
+    const at = (y, h) => M.through({ x: 0, y, z: 0, size: 3, turn: 0 }, [0, h, 1], [0, h, -1], 0.15);
+    assert(at(3, 0.3) > 0, 'a gate near the ground stands on it');
+    assert.equal(at(5, 2), -1, 'under a hanging gate is not through it');
+    assert.equal(at(3, 5), -1, 'over a gate is not through it');
+  });
   await test('roam: every vehicle gets going, stops, goes back and turns to the side one steers', () => {
     for (const like of ALL) {
       const V = R.make(like, land());

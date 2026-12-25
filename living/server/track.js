@@ -2,6 +2,7 @@
 // on them and the ways they face are made here, so that a chat never has to draw a gate box by box.
 'use strict';
 const Rides = require('../client/rides.js'),
+  { stands } = require('../client/solid.js'),
   { others } = require('./vehicle.js');
 const GATES = 30,
   PAINT = ['#ff6b2b', '#ffd23f', '#2a9d6f', '#3f88c5', '#c65bcf'],
@@ -15,11 +16,14 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
 // the frame of one gate, drawn as if one flew through it to the north; y is the middle of the opening
 function frame(y, size, n, last) {
   const h = size / 2,
+    floor = stands(y, size), // no bar below: the way is open down to the ground
     low = y - h,
+    foot = floor ? 0 : low - BAR,
+    tall = y + h + BAR - foot,
     col = n ? PAINT[(n - 1) % PAINT.length] : '#ffffff',
     o = [
-      [-(h + BAR / 2), low - BAR, 0, BAR, size + BAR * 2, BAR, col],
-      [h + BAR / 2, low - BAR, 0, BAR, size + BAR * 2, BAR, col],
+      [-(h + BAR / 2), foot, 0, BAR, tall, BAR, col],
+      [h + BAR / 2, foot, 0, BAR, tall, BAR, col],
     ];
   // the first gate has a chequered bar: here a lap begins
   if (n) o.push([0, y + h, 0, size, BAR, BAR, col]);
@@ -29,7 +33,7 @@ function frame(y, size, n, last) {
     for (let i = 0; i < k; i++)
       o.push([-h + w * (i + 0.5), y + h, 0, w, BAR * 1.6, BAR, i % 2 ? '#ffffff' : '#23262e']);
   }
-  if (low > BAR + 0.1) {
+  if (!floor && low > BAR + 0.1) {
     o.push([0, low - BAR, 0, size, BAR, BAR, col]);
     for (const s of [-1, 1]) o.push([s * (h + BAR / 2), 0, 0, 0.12, low - BAR, 0.12, '#5b6673']);
   }

@@ -909,7 +909,7 @@ async function pure(test) {
     const box = vm.createContext({ console, performance: { now: () => clock } }),
       nothing = () => {},
       S = new Proxy({ say: (k) => k }, { get: (o, k) => o[k] || k }),
-      gate = { x: 0, y: 3, z: 0, turn: 0, size: 3 }, // one flies through it to the north
+      gate = { x: 0, y: 3, z: 0, turn: 0, size: 2 }, // one flies through it to the north; it hangs, so the way under it does not count
       place = { play: () => ({ tracks: [{ m: 1, sig: 'a', gates: [gate, { ...gate, z: -20 }] }] }) },
       pos = [0, 3, 5],
       north = { x: 0, y: 0, z: 0, w: 1 },
