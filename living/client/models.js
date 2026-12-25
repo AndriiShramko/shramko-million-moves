@@ -62,7 +62,8 @@ function yeses() {
     return [];
   }
 }
-let session = []; // for a browser that keeps nothing
+// for a browser that keeps nothing
+let session = [];
 function agreed(id, hosts, mb) {
   session = session.filter((e) => e[0] !== id).concat([[id, hosts, mb]]);
   try {
@@ -89,9 +90,9 @@ card.id = 'models-ask';
 card.hidden = true;
 document.body.append(card);
 function question(id, l, hosts, mb) {
-  const line = (t, k) => Object.assign(document.createElement(k || 'p'), { textContent: t }),
+  const piece = (t, k) => Object.assign(document.createElement(k || 'p'), { textContent: t }),
     button = (t, hot, f) => {
-      const b = line(t, 'button');
+      const b = piece(t, 'button');
       b.type = 'button';
       b.className = hot ? 'big hot' : 'big';
       b.onclick = () => {
@@ -100,7 +101,7 @@ function question(id, l, hosts, mb) {
       };
       return b;
     },
-    row = line('', 'div');
+    row = piece('', 'div');
   row.className = 'row';
   row.append(
     button(S.mo_yes, true, () => agreed(id, hosts, mb)),
@@ -108,9 +109,9 @@ function question(id, l, hosts, mb) {
   );
   card.dataset.of = id;
   card.replaceChildren(
-    line(S.mo_h, 'b'),
-    line(S.say('mo_ask', { n: l.length, mb, host: [...new Set(l.map((e) => hostOf(e[2])))].join(', ') })),
-    line(S.mo_ip),
+    piece(S.mo_h, 'b'),
+    piece(S.say('mo_ask', { n: l.length, mb, host: [...new Set(l.map((e) => hostOf(e[2])))].join(', ') })),
+    piece(S.mo_ip),
     row,
   );
   card.hidden = false;

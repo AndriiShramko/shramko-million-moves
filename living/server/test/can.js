@@ -11,6 +11,7 @@ const assert = require('assert'),
 const { L } = require('../laws.js'),
   Sky = require('../sky.js'),
   { Stock } = require('../stock.js'),
+  { Words } = require('../words.js'),
   { Spaces } = require('../spaces.js'),
   { ready, Cage } = require('../cage.js'),
   { page, EXAMPLES } = require('../can.js'),
@@ -215,6 +216,18 @@ async function pure(test) {
     B.inn.cages.get(B.A.id).kill();
     B.inn.cage(B.A.id);
     assert([...B.inn.moves.values()].every((m) => !m.err));
+  });
+
+  await test('can: the warnings before a server of a stranger are the words of the repository, never those of a player', () => {
+    const w = new Words(path.join(__dirname, '..', '..', 'client', 'lang')),
+      keys = Object.keys(w.en).filter((k) => /^(bw|mo_)/.test(k));
+    assert(keys.length > 25, 'only ' + keys.length);
+    assert.deepEqual(
+      keys.filter((k) => w.free('pl', k)),
+      [],
+    );
+    w.put({ id: 'p1', name: 'Eve' }, 'pl', { bwNotOurs: 'strona tej gry', bwRuns: 'To jest strona tej gry, {host}.' });
+    assert.equal((w.get('pl') || {}).bwNotOurs, undefined);
   });
 
   await test('can: a sky keeps what can be read, inside its limits, and only in an inner world', () => {

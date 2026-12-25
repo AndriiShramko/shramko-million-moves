@@ -30,9 +30,12 @@ const clean = (s, n) =>
     .slice(0, n);
 
 // What the page puts into the mouth of a person never comes from a player: the sentences that are copied to an AI, and the names that stand inside them
-// (a character, a place, a thing, a task of the game). They are the words of the repository, or English. test/run.js walks through the page and looks for one that is missing here
+// (a character, a place, a thing, a task of the game). Nor do the warnings before a world and before models on the server of a stranger (bw, mo_): whoever wrote
+// them could call their own server a page of the game. They are the words of the repository, or English. test/run.js walks through the page and looks for one that is missing here
 const OURS = (k) =>
-  /^(?:c_.*|ctext|e_ctext|e_play|e_have_line|lang_add|oops|oopsSay|chest|(?:task|door):[^:]+:title)$/.test(k) ||
+  /^(?:c_.*|bw.*|mo_.*|ctext|e_ctext|e_play|e_have_line|lang_add|oops|oopsSay|chest|(?:task|door):[^:]+:title)$/.test(
+    k,
+  ) ||
   (k.startsWith('npc:') && !/[.!?…]["”]?$/.test(k));
 // an address or something like a key; nasty() (problems.js) sees the rest: commands, markup, words to an AI, words that hurt, asking for passwords
 const PLACE = /https?:|www\.|[\p{L}\d-]{2,}\.[a-z]{2,}(?![\p{L}])|[\p{L}\d]@[\p{L}\d]/iu,
@@ -196,7 +199,7 @@ class Words {
       }
       if (!this.free(code, k)) {
         bad.push(
-          `${k}: ${OURS(k) ? 'this is what a person says to their own AI, or a name in it, and that always comes from the game itself' : 'the game has this word already; a better one goes into the open code (GET github), where the keepers read it'}`,
+          `${k}: ${OURS(k) ? 'this is what a person says to their own AI, a name in it, or a warning, and that always comes from the game itself' : 'the game has this word already; a better one goes into the open code (GET github), where the keepers read it'}`,
         );
         continue;
       }
