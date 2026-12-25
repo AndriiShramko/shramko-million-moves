@@ -326,12 +326,17 @@ const LOW = 0.3; // metres over the vehicle: from here the view from outside beg
 
 // from outside: behind the vehicle as far as it says, nearer when something is in the way
 function behind(e, p) {
-  const S0 = seat.place.solid,
-    rise = (e.up - LOW) / e.back;
+  const S0 = seat.place.solid;
   if (e.q || e.turn) V0.set(0, 0, 1).applyQuaternion(eye.quaternion);
   else V0.set(0, 0, 1).applyQuaternion(Q0);
   V0.y = 0;
   V0.normalize();
+  // down a hill the ground behind stands higher: then the eye does too
+  let rise = (e.up - LOW) / e.back;
+  for (const far of [e.back / 2, e.back]) {
+    const h = floor(seat.place, p[0] + V0.x * far, p[2] + V0.z * far) + 2 * LOW;
+    rise = Math.max(rise, Math.min(1.2, (h - p[1] - LOW) / far));
+  }
   const d = Math.max(0.5, S0.ray(p[0], p[1] + LOW, p[2], V0.x, rise, V0.z, 0.15, e.back) - 0.1);
   eye.position.set(p[0] + V0.x * d, p[1] + LOW + d * rise, p[2] + V0.z * d);
   eye.lookAt(p[0] - V0.x * 3, p[1] + e.look, p[2] - V0.z * 3);

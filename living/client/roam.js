@@ -146,8 +146,10 @@ function step(c, u, dt, V, S, B, sea = -1e9, pull = 1) {
   c.lean += (Math.atan(c.air ? clamp(c.vy * 0.03, -0.4, 0.4) : c.sl) - c.lean) * Math.min(1, dt * 9);
   if (!c.air) {
     if (fall < 0.4 + speed(c) * dt * 1.2) {
-      c.drawn += c.y - g;
-      c.drawn = clamp(c.drawn, -B.step * 2, B.step * 2);
+      // up or down a slope it is drawn where it is, else it would sink into the hill: only what no slope explains is a step
+      const jump = c.y - g,
+        slope = speed(c) * dt;
+      c.drawn = clamp(c.drawn + jump - clamp(jump, -slope, slope), -B.step * 2, B.step * 2);
       c.y = g;
       c.vy = 0;
     } else {

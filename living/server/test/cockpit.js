@@ -312,6 +312,37 @@ async function pure(test) {
     assert.equal(y.seat.lap, null, 'a lap of a drone ends when one gets into a car');
     assert(y.trail[0].y < 42, 'it stands on the ground: ' + y.trail[0].y);
   });
+  await test('cockpit: up and down a hill one sees the vehicle from behind, never from inside', async () => {
+    const R = require('../../client/roam.js');
+    for (const steep of [0.2, 0.6])
+      for (const like of ['car', 'offroad']) {
+        const L = plateau({ ground: (x, z) => 40 + Math.max(0, -z) * steep });
+        L.solid = new M.Space();
+        L.solid.ground = L.ground;
+        for (const [name, z, yaw] of [
+          ['up', 0, 0],
+          ['down', -70, 180],
+        ]) {
+          const x = sit(L, (p) => R.make(like, p));
+          await x.take({ x: 0, y: L.ground(0, z), z });
+          x.run(1);
+          x.seat.ride.put(0, L.ground(0, z), z, yaw);
+          let least = 99,
+            under = 0;
+          for (let i = 0; i < 25; i++) {
+            x.run(0.1, FORWARD);
+            const [X, Y, Z] = x.pos,
+              e = x.eye.position;
+            least = Math.min(least, Math.hypot(e.x - X, e.y - Y, e.z - Z));
+            under = Math.max(under, L.ground(X, Z) - Y);
+          }
+          const what = `${like} ${name} a slope of ${steep}`;
+          assert(Math.abs(x.pos[2] - z) > 5, what + ' drives: ' + x.pos);
+          assert(least > x.seat.ride.eye.back * 0.8, `${what}: the eye comes as near as ${least.toFixed(2)} m`);
+          assert(under < 0.03, `${what}: it is drawn ${under.toFixed(2)} m under the ground`);
+        }
+      }
+  });
   await test('cockpit: every vehicle of the garage has a picture of its own, which moves without a word from outside', () => {
     const { MAKERS, choose, kind, way, make, seat } = garage(),
       box = vm.createContext({ console, performance: { now: () => 0 } }),
