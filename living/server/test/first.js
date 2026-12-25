@@ -3,7 +3,8 @@
 const assert = require('assert');
 const fs = require('fs'),
   path = require('path'),
-  vm = require('vm');
+  vm = require('vm'),
+  { pathToFileURL } = require('url');
 const { inside, CLIENT } = require('./module.js'),
   CARDS = require(path.join(CLIENT, 'cards.js'));
 
@@ -82,5 +83,38 @@ exports.pure = async (test) => {
       card = (thx) => CARDS.cards({ say, npc: {} }).world({ p: 'p1', by: 'Vera', let: {}, thx }, { id: 'p2' }, {}).text;
     assert(card(31).includes('flowers{"n":31}.'), card(31).join(' | '));
     assert(!card(0).join().includes('flowers'));
+  });
+
+  // on a Russian page a new player was called "Newcomer 8", in the only words there that nobody could read
+  await test('page: who has no name yet is called so in the language of the page, and only they are', async () => {
+    const words = async (code) => {
+        const { build } = await import(pathToFileURL(path.join(CLIENT, 'words.js')).href),
+          file = (c) => JSON.parse(fs.readFileSync(path.join(CLIENT, 'lang', c + '.json'), 'utf8'));
+        return build(file('en'), file(code), code);
+      },
+      told = {
+        id: 'p8',
+        name: 'Newcomer 8',
+        by: 'Newcomer 12',
+        say: 'I am "Newcomer 8"',
+        what: 'Newcomer 8 and a cat',
+      },
+      net = (S) =>
+        inside(
+          'net.js',
+          { fetch: async () => ({ ok: true, text: async () => JSON.stringify(told) }) },
+          { S, MMNpc: () => (o) => o, here: { key: 'cookie' } },
+        );
+    const ru = await words('ru');
+    for (const ask of ['get', 'post'])
+      assert.deepEqual(
+        { ...(await net(ru)[ask]('me')) },
+        Object.assign({}, told, { name: 'Новичок 8', by: 'Новичок 12' }),
+      );
+    assert.deepEqual({ ...(await net(await words('en')).get('me')) }, told);
+    const back = ['Новичок 8', 'новичок 8', 'Рита', 'Рита 8', 'Новичок 8 и кот', undefined].map(ru.unnamed);
+    assert.deepEqual(back, ['Newcomer 8', 'Newcomer 8', '', '', '', '']);
+    // the sentence for the AI has the name that the server finds
+    assert(ru.say('c_see', { world: 'Новичок 8' }).includes('«Newcomer 8»'), ru.say('c_see', { world: 'Новичок 8' }));
   });
 };

@@ -86,7 +86,7 @@
   },
   "lines": {
     "client/arena.js": 1034,
-    "client/entry.js": 1513,
+    "client/entry.js": 1515,
     "client/fly.js": 2241,
     "client/life.js": 901,
     "client/quiet.js": 1267,
@@ -111,7 +111,7 @@
     "client/arena.js:MMArena": 1029,
     "client/arena.js:MMArena/build": 360,
     "client/arena.js:MMArena/things": 186,
-    "client/cards.js:cards": 449,
+    "client/cards.js:cards": 448,
     "client/entry.js:MMEntry": 1457,
     "client/entry.js:MMEntry/who": 165,
     "client/fly.js:MMFly": 2227,

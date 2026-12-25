@@ -309,8 +309,7 @@ function cards(S) {
       );
       if (p.record) text.push(say('doneRecord'));
       else if (p.hair) text.push(say('doneHair'));
-      if (d.top)
-        text.push(/^Newcomer \d+$/.test(s.name || '') ? say('doneBoardNew', { who: s.name }) : say('doneBoard'));
+      if (d.top) text.push(S.unnamed(s.name) ? say('doneBoardNew', { who: s.name }) : say('doneBoard'));
       else if (b && b.share > share) {
         const [x] = pair(b.share, share);
         text.push(say('doneOther', { who: b.by, share: x }));
