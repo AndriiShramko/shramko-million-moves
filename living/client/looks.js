@@ -2,6 +2,7 @@
 import { paused, st } from './cockpit.js';
 import { gl, scene } from './scene.js';
 import { eye, seat } from './seat.js';
+import { modelled, styled } from './style.js';
 import { THREE as T } from './three.js';
 
 const sun = scene.children.find((o) => o.isDirectionalLight),
@@ -20,7 +21,8 @@ let looks = 1,
   count = 0,
   slowN = 0,
   slowAt = 0,
-  slowLast = 0;
+  slowLast = 0,
+  first = null; // how it was before the picture was made simpler: [looks, best, milliseconds]; false when that is no help here
 
 function quality(n) {
   looks = n;
@@ -32,6 +34,7 @@ function quality(n) {
 }
 
 function shade(m) {
+  if (styled() && !(modelled() && looks > 1)) m *= 2; // the shadows reach farther there
   if (sun.shadow.mapSize.x !== m) {
     sun.shadow.mapSize.set(m, m);
     if (sun.shadow.map) {
@@ -59,7 +62,18 @@ function quick(now) {
     one = span / (slowN - 1);
   if (span < 800) return;
   if (one > 22.5) {
-    if (looks < LOOKS.length - 1) {
+    // some windows show only 30 pictures a second whatever one draws: a simpler picture that is no quicker is only uglier
+    if (first && looks === LOOKS.length - 1) {
+      const [l, best, ms] = first;
+      if (one > ms * 0.93) {
+        first = false;
+        seat.best = best;
+        quality(l);
+        return;
+      }
+    }
+    if (first !== false && looks < LOOKS.length - 1) {
+      if (!first) first = [looks, seat.best, one];
       seat.best = looks + 1;
       quality(looks + 1);
     }

@@ -16,6 +16,7 @@ import { post } from './net.js';
 import { fleet, others } from './pilots.js';
 import { gl, scene } from './scene.js';
 import { RAD, app, clamp, down, eye, pos, prev, seat, set, trail, ui } from './seat.js';
+import { nose, shown } from './guns.js';
 import { burst } from './show.js';
 import { brink, floor, free, gateFront, SOFT, view, widest } from './spot.js';
 import { $ } from './state.js';
@@ -211,7 +212,7 @@ async function take(p) {
   dress();
   pts.length = 0;
   startAt = performance.now();
-  seat.behind = !!p.thing;
+  seat.behind = !!p.thing && !seat.ride.inside;
   goTo(p);
   resume();
   counts();
@@ -286,6 +287,7 @@ function land() {
   hum(false);
   dear();
   horizon.step(eye, 0);
+  nose(0);
   seat.place.leave({ x: pos[0] || from.x, y: pos[1], z: pos[2] || from.z });
   noCoins();
   for (const o of others.values()) o.keep = 0;
@@ -374,6 +376,7 @@ function fly(now, dt) {
   // a short press between two words to the server is not lost
   if (h.a) seat.press[0] = 1;
   if (h.b) seat.press[1] = 1;
+  if (ride.show && !crashAt && shown(ride.show, h, now)) crashAt = hitAt = seat.lost = now; // it was its last flight
   const a = ride.step(h, dt, now);
   pos[0] = a.x;
   pos[1] = a.y;
@@ -451,6 +454,7 @@ function camera(dt) {
     behind(e, p);
     spin(own, ride.on !== false, ride.at.v, dt);
   } else eye.position.set(p[0], p[1] + e.high, p[2]);
+  nose(!own.visible && seat.like && seat.like.thing);
   if (crashAt) {
     eye.position.x += (Math.random() - 0.5) * 0.04;
     eye.position.y = Math.max(floor(seat.place, eye.position.x, eye.position.z) + 0.1, eye.position.y);

@@ -37,9 +37,19 @@ function lent(o, ride) {
     pays: false,
     scale: 1,
     acts: o.acts || [],
+    show: o.show || [],
+    inside: o.view === 'inside',
     look: { ride: ride.look.ride, thing: o.thing, size: [w, h, l] },
   });
-  if (eye.get) Object.defineProperty(ride, 'eye', { get: () => ({ ...eye.get.call(ride), ...far }) });
+  if (eye.get)
+    Object.defineProperty(ride, 'eye', {
+      get: () => {
+        const e = eye.get.call(ride);
+        // a lens that is screwed on leans with the drone
+        if (ride.inside && e.turn) e.turn[2] *= 2.6;
+        return { ...e, ...far };
+      },
+    });
   else ride.eye = { ...ride.eye, ...far };
   return ride;
 }

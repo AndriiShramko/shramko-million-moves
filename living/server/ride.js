@@ -237,6 +237,10 @@ class Ride {
       if (S.hand[k] && !was[k]) S.press[i]++;
     });
     // its program thinks a little more often now than that of a thing which stands around
+    // where the driver looks, a direction of the length 1, and how many metres are free before the next wall there
+    const e = n.eye;
+    S.eye = Array.isArray(e) && e.length === 4 && e.every(fin) ? e.slice(0, 3).map(one) : null;
+    S.clear = S.eye ? Math.round(clamp(e[3], 0, 400)) : 0;
     if (S.T.thinks) S.u.due = Math.min(S.u.due, S.thought + 2);
   }
   // what the program of the thing hears each time it thinks: who drives, the hands, and how often a button was pressed since the last time. undefined: nobody sits in it
@@ -247,7 +251,19 @@ class Ride {
       acts = (S.T.ride.acts || []).filter((n, i) => S.press[i]);
     S.press = [0, 0];
     S.thought = S.W.tick;
-    return { by: S.name, ...S.hand, a, b, acts };
+    // y: how high it is; held: is a button down now
+    const y = +(u.lv * LH + (u.hi || 0) + (S.T.up || 0) + (S.T.flies ? 2.6 : 0)).toFixed(1);
+    return {
+      by: S.name,
+      ...S.hand,
+      a,
+      b,
+      acts,
+      held: [S.hand.a || 0, S.hand.b || 0],
+      y,
+      eye: S.eye || undefined,
+      clear: S.clear || 0,
+    };
   }
   // the driver got out, or is gone: it stands there, level, and waits. by: only when this pilot sits in it
   left(id, by) {

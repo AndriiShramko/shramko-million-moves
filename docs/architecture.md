@@ -123,6 +123,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `view.js` | what one page gets: only what is around it | laws cells event |
 | `fields.js` | a world of more than one place: whose land it is, where the next field lies; also what the AI hears about it (`Ground`) | laws cells prizes |
 | `laws.js` | limits, prices, reading of what a player wrote into plain safe data | track event |
+| `town.js` | the plan of a town in an inner world: numbers that are looked over and packed once | laws |
 | `track.js` | gates in the air: from a short line in a move to boxes | laws |
 | `say.js` | small words for an AI: names in quotes, how long ago, how many | laws |
 | `limit.js` | how often somebody may ask: counters that forget | |
@@ -348,6 +349,13 @@ Modules of the browser, sent as they are, without a build. A file says with `imp
 | `client/state.js` | `here` and others | what the parts below share: the world as the server told it, and where this page stands in it |
 | `client/net.js` | `get`, `post`, `order` | what goes to the server and comes back |
 | `client/scene.js`, `client/shapes.js` | `scene`, `cam`, `shape` and others | canvas, camera, sun; a look from the server becomes boxes |
+| `client/forms.js` | `formed` | what a box can be besides a box: tubes, balls, slopes, wings; what it is made of |
+| `client/style.js`, `client/sky.js`, `client/lens.js` | `real`, `dressed`, `picture` | the real style of an inner world: materials; sky and sun; shade, bloom, film and the lens of a drone |
+| `client/skins.js` | `wall`, `shops`, `soil`, `leaves`, `puff`, `evening` | pictures of walls, ground, leaves and smoke, drawn on the page |
+| `client/town.js`, `client/town-build.js`, `client/town-street.js` | `tend`, `walls`, `raise`, `street` | a town from its plan: fetching it, what one can hit; houses and roads; trees, lamps, cars |
+| `client/clay.js`, `client/clay-kit.js`, `client/clay-sky.js` | `clay`, `kit`, `shine` | the clay style of an inner world: its stuff with marks of fingers; modelling small forms; sky, clouds, moon and light |
+| `client/clay-town.js`, `client/clay-near.js`, `client/clay-marks.js`, `client/clay-folk.js` | `raise`, `crowd`, `marks`, `walkers` | a town of clay from its plan; what is modelled only around the eye; famous things; its people |
+| `client/fumes.js`, `client/guns.js` | `blast`, `blaze`, `fumes`, `shown`, `nose` | fire and smoke; what a button of a driven thing shows at once, and the nose that its pilot sees |
 | `client/ground.js` | `paint`, `raise`, `plant` and others | grass, roads, floors, walls, water, stairs, trees |
 | `client/turf.js`, `client/soil.js` | `sheet`, `floors`, `circles`; `soil`, `colour` | what the picture of a plot is made of; the ground of an inner world |
 | `client/inner.js` | `go`, `settle`, `learn`, `out` | the way into an inner world and out of it: the button, and the page that goes where its person is |
@@ -489,6 +497,7 @@ These are the places where a change in one file breaks another without a word:
 | `test/driver.js` | no checks: somebody who drives any vehicle on any road, for the others |
 | `test/roam.js` | driving in the open: walls, steps, hills, water, gravity |
 | `test/robots.js` | robots that learn: calm at first, better with every lap, never past the measured limit; the board and the order of a race |
+| `test/town.js` | the plan of a town within its limits, and every form of a look inside its box |
 | `test/ride.js` | things of players that somebody drives: the word `ride`, seats, no strength on the way, the way home |
 | `test/creatures.js` | animals, cars, things in the sky |
 | `test/roads.js` `test/streets.js` | nothing solid stands on a road: the Crater Ring, the streets of the cars and the paths of the animals. `node living/tools/roads.mjs <address>` asks the same of a running world |

@@ -15,7 +15,7 @@ const clock = (ms) => {
   const d = new Date(ms);
   return [d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds()];
 };
-const FX = ['spark', 'smoke', 'rain', 'hearts', 'light', 'snow', 'confetti', 'ring'];
+const FX = ['spark', 'smoke', 'rain', 'hearts', 'light', 'snow', 'confetti', 'ring', 'boom', 'fire'];
 const Minds = {
   sees(u, e) {
     if (e.lv !== u.lv) return false;

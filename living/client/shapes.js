@@ -1,4 +1,6 @@
 // Things out of boxes: a look from the server becomes meshes.
+import { formed } from './forms.js';
+import { dressed } from './style.js';
 import { THREE as T } from './three.js';
 
 const lit = new T.MeshLambertMaterial({ vertexColors: true }),
@@ -8,10 +10,10 @@ const lit = new T.MeshLambertMaterial({ vertexColors: true }),
 // a program may paint its thing another colour: one more pair of materials for a colour, not for a thing
 const tints = new Map(),
   tinted = (c) => {
-    if (!c) return [lit, glow];
+    if (!c) return [dressed(lit), dressed(glow)];
     let m = tints.get(c);
     if (!m) {
-      if (tints.size > 90) return [lit, glow];
+      if (tints.size > 90) return [dressed(lit), dressed(glow)];
       const k = new T.Color(c).convertSRGBToLinear();
       m = [
         new T.MeshLambertMaterial({ vertexColors: true, color: k }),
@@ -19,10 +21,11 @@ const tints = new Map(),
       ];
       tints.set(c, m);
     }
-    return m;
+    return m.map(dressed);
   };
 function merged(bs) {
   // many boxes, one mesh
+  if (bs.some((b) => b[9] || b[10])) return formed(bs);
   const n = bs.length,
     p = new Float32Array(n * 72),
     nn = new Float32Array(n * 72),
@@ -71,7 +74,9 @@ function shape(look) {
       k: b[7],
       at: [b[0], b[1], b[2]],
       h: b[4],
-      g: merged([[0, b[7] === 'step' ? -b[4] : b[7] === 'flap' ? 0 : -b[4] / 2, 0, b[3], b[4], b[5], b[6]]]),
+      g: merged([
+        [0, b[7] === 'step' ? -b[4] : b[7] === 'flap' ? 0 : -b[4] / 2, 0, b[3], b[4], b[5], b[6], '', '', b[9], b[10]],
+      ]),
     })),
   };
   parts.set(key, q);

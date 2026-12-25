@@ -6,6 +6,7 @@ import { colour } from './soil.js';
 import * as M from './solid.js';
 import { CH, EDGE, here, landOf, target } from './state.js';
 import { THREE as T } from './three.js';
+import * as Town from './town.js';
 import { WORDS as S } from './words.js';
 
 const SOON = 32; // metres: whoever is suddenly farther away than this needs other plots at once
@@ -42,6 +43,7 @@ function place(crater, own) {
       had.set(c.k, sign(c));
       if (performance.now() - t0 > ms) return;
     }
+    if (!crater) Town.walls(space, x, z);
     solidAt = now + 120;
   }
 
@@ -57,7 +59,7 @@ function place(crater, own) {
     may: () => true,
     stamp: 0,
     ready(x, z) {
-      if (!app.settled()) return false;
+      if (!app.settled() || (!crater && !Town.stands(space, x, z))) return false;
       const l = [...CH.values()].filter((c) => Math.abs(c.x - x) < 50 && Math.abs(c.z - z) < 50);
       return l.length > 3 && l.every((c) => known(c) && had.get(c.k) === sign(c));
     },

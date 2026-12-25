@@ -8,6 +8,7 @@ const BODY = [4, 5, 8],
   LONG = 8, // steps: as long and wide a driven thing may be in the world of somebody else (lands.js), what is bigger is drawn smaller there
   TALL = 12,
   WHO = ['everybody', 'friends', 'nobody'],
+  SHOWS = ['shots', 'boom', 'smoke'],
   HOW =
     'ride says how a thing moves when somebody sits down in it: ride: "boat", or ride: { like: "boat", top: 1.4, grip: .6, who: "friends", acts: ["anchor", "horn"] }. like: ' +
     Object.keys(Rides.RIDES).join(', ') +
@@ -49,7 +50,7 @@ function read(o, t = {}) {
   }
   const ride = { like },
     odd = [],
-    { kind: _, who, acts: names, ...shares } = o;
+    { kind: _, who, acts: names, view, show, ...shares } = o;
   // a drone flies with what its pilot has set, so nobody else can change that
   const T = like === 'drone' ? null : Rides.tune({ ...shares, like });
   if (T) {
@@ -82,6 +83,10 @@ function read(o, t = {}) {
   if (acts.length > 2)
     notes.push(`${name}: a vehicle has two buttons, "${acts[2]}" and what comes after it was left out`);
   if (acts.length) ride.acts = acts.slice(0, 2);
+  // where its driver looks from at first, and what the page shows at once when one of the two buttons is pressed, before any program has heard of it
+  if (view === 'inside') ride.view = view;
+  const shown = (Array.isArray(show) ? show : [show]).slice(0, 2).map((s) => (SHOWS.includes(s) ? s : ''));
+  if (shown.some(Boolean)) ride.show = shown;
   ride.size = body(t.look);
   const [w, h, l] = body(t.look, [1e3, 1e3, 1e3]);
   if (Math.max(w, l) > LONG || h > TALL)

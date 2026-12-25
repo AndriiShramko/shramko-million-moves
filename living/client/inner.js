@@ -19,7 +19,12 @@ function learn(p) {
   if (!here.place || !p || p.id !== here.place.id) return;
   const look = () => JSON.stringify(here.place.world),
     was = look();
-  Object.assign(here.place, { name: p.name, empty: !!p.empty, world: p.world ? own(p.world) : null });
+  Object.assign(here.place, {
+    name: p.name,
+    empty: !!p.empty,
+    towns: p.towns,
+    world: p.world ? own(p.world) : null,
+  });
   if (look() === was) return;
   tint();
   for (const ch of CH.values()) paint(ch);

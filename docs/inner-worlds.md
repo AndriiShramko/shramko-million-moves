@@ -13,7 +13,7 @@ Still to come, in this order:
 
 1. sleep of a world in which something stands (today it stays in memory, its clock goes on), waking in slices, and a second thread for the cages, with the ceilings of section 1;
 2. the way in as a thing on the plot, made by its owner (D3); today it is a button, at home for the own world and on the land of somebody whose world is open to the visitor;
-3. nature and hills of a world of its own (section 7), style and code in git (D4 to D7);
+3. nature and hills of a world of its own (section 7), more styles than `real` (25.12.2026: `living/client/style.js`) and code in git (D4 to D7);
 4. what happens inside comes into the news of the common land only with the name of the place; today it does not come there at all;
 5. ground kept as rectangles and not cell by cell (D6): a sea is then one row of six numbers, and the ceilings of section 8 can go up.
 

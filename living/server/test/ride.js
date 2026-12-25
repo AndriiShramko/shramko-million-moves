@@ -390,6 +390,10 @@ exports.pure = async (test) => {
       a: 2,
       b: 0,
       acts: ['anchor'],
+      held: [0, 0],
+      y: 0,
+      eye: undefined,
+      clear: 0,
     });
     assert.equal(x.r.news(a.u).a, 0, 'each press is heard once');
     x.r.hands(a.u.id, { turn: -7, lift: NaN, slide: 'x', forward: Infinity });

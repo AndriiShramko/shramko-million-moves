@@ -18,7 +18,7 @@ const View = {
     return {
       x: clamp(num(x, this.id ? this.start[0] : L.WELL[0]), 0, L.W - 1),
       z: clamp(num(z, this.id ? this.start[1] : L.WELL[1]), 0, L.H - 1),
-      r: clamp(num(r, 48), 8, 112),
+      r: clamp(num(r, 48), 8, this.id ? 240 : 112), // in an inner world there are few plots, and a pilot has to see far
     };
   },
   // the plots of a view that hold something, the nearest first

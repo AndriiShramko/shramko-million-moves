@@ -7,11 +7,13 @@ import { big, cfg, counts } from './instruments.js';
 import * as LAPS from './laps-rank.js';
 import { post } from './net.js';
 import { crowd } from './pilots.js';
-import { app, nameOf, pos, seat, time } from './seat.js';
+import { app, eye, nameOf, pos, seat, time } from './seat.js';
+import { THREE as T } from './three.js';
 import { toast } from './windows.js';
 import { WORDS as S } from './words.js';
 
-const pts = [];
+const pts = [],
+  EYE = new T.Vector3();
 
 let ptAt = 0,
   sending = false,
@@ -49,6 +51,12 @@ function hand() {
   return l;
 }
 
+// where its driver looks, and how far it is free there: its program can not know the houses of a town
+function sight() {
+  const { x, y, z } = eye.getWorldDirection(EYE),
+    p = eye.position;
+  return [x, y, z, seat.place.solid.ray(p.x, p.y, p.z, x, y, z, 0.05, 400)].map((n) => +n.toFixed(3));
+}
 async function send(now) {
   sending = true;
   sentAt = now;
@@ -68,6 +76,7 @@ async function send(now) {
   if (st === 'fly') {
     b.q = ride.at.q.map((n) => +n.toFixed(3));
     b.v = ride.at.v.map((n) => +n.toFixed(2));
+    if (thing()) b.e = sight();
   }
   if (seat.ask) {
     b.ask = seat.ask;

@@ -483,7 +483,7 @@ class Fly {
       return this.rides.reason(P);
     }
     const [forward, strafe, turn, lift, slide, x, y] = Array.isArray(b.h) ? b.h : [];
-    this.rides.hands(P.thing, { forward, strafe, turn, lift, slide, a: x, b: y });
+    this.rides.hands(P.thing, { forward, strafe, turn, lift, slide, a: x, b: y, eye: b.e });
     return '';
   }
   // put back somewhere else on a lap: it goes on only near the last gate, and no nearer to the next one than the pilot has come by flying or driving

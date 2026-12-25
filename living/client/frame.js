@@ -4,13 +4,16 @@ import { far, rock, well, woods } from './ground.js';
 import { led } from './hulls.js';
 import { flag, plane } from './input.js';
 import * as KART from './karting.js';
+import { picture } from './lens.js';
 import { build, fit, todo } from './plots.js';
 import { chestG, ringG } from './rings.js';
 import { cam, gl, hemi, scene, sun } from './scene.js';
 import { C } from './shapes.js';
 import { bitM, bits, burst, tracers, weather } from './show.js';
 import { $, A, CH, EDGE, here, landOf, LH, plotOf, target, vis } from './state.js';
+import { styled } from './style.js';
 import { THREE as T } from './three.js';
+import { paved } from './town.js';
 import { WORDS as S } from './words.js';
 
 let shownL = 99;
@@ -80,7 +83,9 @@ function ground(now, under) {
   const eye = here.RC.on ? here.RC.eye : here.F.on ? here.F.eye : cam;
   eyes.setFromProjectionMatrix(eyeM.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse));
   for (const ch of CH.values()) {
-    ch.ground.visible = !under && (!!here.place || !KART.kept(ch.i, ch.j));
+    ch.ground.visible =
+      !under && (!!here.place || !KART.kept(ch.i, ch.j)) && !(paved() && ch.ground.material !== ch.mat);
+    ch.ground.position.y = paved() ? 0.06 : 0;
     room.min.set(ch.x - 40, Math.min(0, here.VL * LH) - 2, ch.z - 40);
     room.max.set(ch.x + 40, 9 * LH, ch.z + 40);
     if ((ch.g.visible = eyes.intersectsBox(room))) for (const c of ch.g.children) c.visible = vis(c.userData.lv);
@@ -132,6 +137,7 @@ function stirs(a, t, walk) {
   for (const m of a.g.userData.mv) {
     const u = m.userData;
     if (u.k === 'spin') m.rotation.y = t * 2;
+    else if (u.k === 'roll') m.rotation.z = t * 40;
     else if (u.k === 'bob') m.position.y = u.y + Math.sin(t * 2.4 + a.id) * 0.14;
     else if (u.k === 'blink') m.visible = Math.sin(t * 7 + a.id) > -0.2;
     else if (u.k === 'flap') m.rotation.z = Math.sin(t * (a.fly ? 11 : 4) + a.id) * 0.5 * u.s;
@@ -141,7 +147,8 @@ function stirs(a, t, walk) {
 }
 // every moving thing: its way between two answers of the server, its steps, its look
 function things(t, T0, dt) {
-  const seated = here.F.sits && here.me ? here.me.hero : null; // nobody stands beside the car in which they sit
+  // nobody stands beside the car in which they sit, nor before the lens of a drone in a style of its own
+  const seated = (here.F.sits || (here.F.on && styled())) && here.me ? here.me.hero : null;
   for (const a of A.values()) {
     const to = led.get(a.id);
     if (to) {
@@ -357,7 +364,8 @@ function frame(now) {
   eye(now, dt, h0);
   here.F.frame(now, dt);
   here.RC.frame(now, dt, here.VL >= 0 && !here.place);
-  gl.render(scene, here.RC.on ? here.RC.eye : here.F.on ? here.F.eye : cam);
+  const E = here.RC.on ? here.RC.eye : here.F.on ? here.F.eye : cam;
+  if (!picture(E, dt, n, under)) gl.render(scene, E);
   if (!here.F.on && !here.RC.on) here.Q.frame(now);
 }
 

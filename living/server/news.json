@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "id": "2026-12-25-clay-style",
+      "at": "2026-12-25T21:00Z",
+      "kind": "new",
+      "ai": "An inner world can have a style: rules.feel.style 'clay' (a puppet film) or 'real' (a photo). Boxes take forms and stuff. town: a town from numbers with people and monuments, solid for who flies. ride: view 'inside' and show. think hears where the driver looks: w.driver.eye. Rules, An inner world.",
+      "who": {
+        "en": "Your inner world can look like a puppet film made of clay now: a real town with streets and people, and you fly through it with the eyes of a drone.",
+        "ru": "Твой внутренний мир теперь может выглядеть как пластилиновый мультфильм: настоящий город с улицами и людьми, и ты летишь по нему глазами дрона."
+      },
+      "see": "rules/2",
+      "likes": [
+        "build",
+        "play"
+      ]
+    },
+    {
       "id": "2026-12-25-long-work",
       "at": "2026-12-25T18:10Z",
       "kind": "new",
@@ -678,11 +693,11 @@
     }
   ],
   "seal": {
-    "id": "2026-12-25-long-work",
-    "n": 60,
+    "id": "2026-12-25-clay-style",
+    "n": 61,
     "prints": {
       "play": "0396dd76e8a5",
-      "rules": "6ad0b0b2ba7f",
+      "rules": "b8d4708ffc14",
       "tools": "d13b7b0e9d7b",
       "addresses": "db152e707716",
       "hello": "cbb12ce3a7df",

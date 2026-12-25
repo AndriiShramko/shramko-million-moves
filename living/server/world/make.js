@@ -6,6 +6,7 @@ const { L, f1, plan, text } = require('../laws.js'),
   { official, notOurs, A_PLAYER } = require('../bin.js'),
   { Cage, plain } = require('../cage.js'),
   { rules } = require('../lands.js'),
+  Town = require('../town.js'),
   { W, base, blockOf, xOf, zOf, FAR } = require('../cells.js');
 // The stages of make(). J is the job: the player p, the text, what was asked (o) and what the stages before have found out. What a stage returns
 // is why the move can not be made, in words for the player; nothing in the world has changed then.
@@ -68,10 +69,19 @@ function weighed(world, J) {
   if (made.asked > 0 && left < 2 && !o.dry)
     return `All your force is in use (${p.force}), and this move asks for strength. Everything without strength is free and has no limit of force: take hit, shot, digs, carries, keeps, work, gate, blocks, hide, the fields and the strong walls out of the move, or replace or remove one of your moves.`;
   const R = into ? null : rules(data.rules, data.__on, home);
-  if (!T.length && !made.builds.length && !R && !made.race && !made.track)
+  if (data.town && !world.id)
+    made.notes.push(
+      'a town stands only in the inner world of a player, so it was left out here. The way in: the tool inside',
+    );
+  const laid = world.id ? Town.read(data.town, home) : { town: null, notes: [] };
+  made.notes.push(...laid.notes);
+  if (laid.town && !Town.room(world, laid.town, old))
+    return 'The towns of this inner world are too big together. It is the size of the machine, not a rule of the game: remove one, or draw this one with fewer corners.';
+  if (!T.length && !made.builds.length && !R && !made.race && !made.track && !laid.town)
     return data.track
       ? 'The track needs at least two gates. ' + HOW
-      : 'The move has nothing in it. Add things: { kind: { name, look, ... } }, build: [ ... ], track: { ... }, race: { ... } or rules: { ... }.';
+      : laid.notes[0] ||
+          'The move has nothing in it. Add things: { kind: { name, look, ... } }, build: [ ... ], track: { ... }, race: { ... } or rules: { ... }.';
   const sign =
     R && !p.npc && !(world.folk.owner && world.folk.owner(p)) && official(R.name || data.name)
       ? text(R.name || data.name, 40)
@@ -80,7 +90,7 @@ function weighed(world, J) {
     if (!o.built) return `The name of the world: ${notOurs(sign)}`;
     R.name = sign + A_PLAYER;
   }
-  Object.assign(J, { soil, made, T, R });
+  Object.assign(J, { soil, made, T, R, town: laid.town });
   return '';
 }
 // what the ground of a move weighs in an inner world, laid or still to be laid by its workers
@@ -250,6 +260,7 @@ function moveOf(world, J) {
     abs: made.abs ? 1 : 0,
     track: made.track,
     race: made.race || undefined,
+    town: J.town || undefined,
     types: made.types,
     builds: made.builds,
     todo,

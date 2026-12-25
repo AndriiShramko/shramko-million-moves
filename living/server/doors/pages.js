@@ -20,7 +20,8 @@ const { L, num, text } = require('../laws.js'),
   { mark } = require('../save.js'),
   { body, json } = require('./letters.js'),
   { FULL, waits, newcomer, settle, seen } = require('./hello.js'),
-  { send } = require('./answer.js'),
+  { HEAD, send } = require('./answer.js'),
+  Town = require('../town.js'),
   { show } = require('./card.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
 let W, spaces, A, NEWS, db, entry, way, stats, picks, desk, fame, tell, tasks, words, fly, race, pilots;
@@ -279,6 +280,7 @@ const PAGES = {
                 soil: SOIL,
                 empty: w.moves.size ? undefined : true,
                 world: w.laws.has(w.id) ? w.worldOf(w.laws.get(w.id)) : undefined,
+                towns: Town.towns(w),
               },
             }
           : {
@@ -291,6 +293,20 @@ const PAGES = {
       ),
       'application/json',
     );
+  },
+  // the plan of a town (town.js), packed when it was made. Its address changes with what is in it, so a page asks for each only once
+  '/api/world/town': ({ req, res, ip, par }) => {
+    if (!limit('town', ip, 300, 60)) return send(res, 429, 'Too many requests. Wait a minute.');
+    const [w] = eye(req, par.get('k')),
+      m = w.id && w.moves.get(String(par.get('m')));
+    if (!m || !m.town) return send(res, 404, { error: 'none' });
+    res.writeHead(200, {
+      ...HEAD,
+      'Content-Type': 'application/json; charset=utf-8',
+      'Content-Encoding': 'gzip',
+      'Cache-Control': 'private, max-age=604800, immutable',
+    });
+    res.end(m.town.zip);
   },
   // the animals and cars: what they look like and say, once for a page; and what a tap on one of them does
   '/api/world/life': {

@@ -5,11 +5,12 @@ import { chests, rings } from './rings.js';
 import { scene } from './scene.js';
 import { empty } from './shapes.js';
 import { A, CH, here, M, numOf, P, target } from './state.js';
+import { styled } from './style.js';
 import { gone, stills } from './things.js';
 import { THREE as T } from './three.js';
 import { tile, TURF } from './turf.js';
 
-const reach = () => Math.round(Math.min(112, 16 + here.dist * 0.95)),
+const reach = () => (styled() && here.F.on ? 240 : Math.round(Math.min(112, 16 + here.dist * 0.95))),
   todo = new Set();
 function fit() {
   const r = Math.min(180, 24 + here.dist * 1.15),

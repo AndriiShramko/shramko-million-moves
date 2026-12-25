@@ -138,7 +138,34 @@ const text = (s, n, keep) =>
     .replace(/ +/g, ' ')
     .trim()
     .slice(0, n);
-const MOTION = { spin: 1, bob: 1, glow: 1, blink: 1, step: 1, flap: 1, words: 1 };
+const MOTION = { spin: 1, roll: 1, bob: 1, glow: 1, blink: 1, step: 1, flap: 1, words: 1 };
+// the tenth value of a box: what it is besides a box, and what it is made of ('tube metal'); the eleventh: how it is tilted, in degrees around x, y and z
+const FORM = [
+    'tube',
+    'ball',
+    'dome',
+    'cone',
+    'wedge',
+    'soft',
+    'cut',
+    'delta',
+    'ring',
+    'arch',
+    'woman',
+    'man',
+    'child',
+    'granny',
+    'pilot',
+  ],
+  STUFF = ['metal', 'paint', 'glass', 'rubber', 'stone', 'gold', 'camo', 'wood'],
+  formed = (s) => {
+    const l = typeof s === 'string' ? s.toLowerCase().split(' ') : [];
+    return [FORM.find((k) => l.includes(k)), STUFF.find((k) => l.includes(k))].filter(Boolean).join(' ');
+  },
+  tilted = (a) => {
+    const t = Array.isArray(a) ? [0, 1, 2].map((i) => Math.round(clamp(num(a[i], 0), -360, 360))) : [];
+    return t.some(Boolean) ? t : null;
+  };
 // a box may carry words (the ninth value): the page writes them on it with a real font; with the motion 'words' only the letters are seen
 // a melody is plain data: notes a to g with # or b and an octave 1 to 7, - is a pause, :2 makes a note two beats long
 const tune = (s, n) =>
@@ -160,16 +187,23 @@ function looks(a, n) {
         clamp(v[0], -13, 13),
         clamp(v[1], -40, 120),
         clamp(v[2], -13, 13),
-        clamp(v[3], 0.04, 29),
-        clamp(v[4], 0.04, 120),
-        clamp(v[5], 0.04, 29),
+        clamp(v[3], 0.01, 29),
+        clamp(v[4], 0.01, 120),
+        clamp(v[5], 0.01, 29),
         color(b[6], '#888888'),
       ];
       if (o[0] !== v[0] || o[1] !== v[1] || o[2] !== v[2] || o[3] < v[3] || o[4] < v[4] || o[5] < v[5]) cut++;
       const m = MOTION[b[7]] ? b[7] : '',
         w = typeof b[8] === 'string' || typeof b[8] === 'number' ? text(b[8], 40) : '';
+      const f = formed(b[9]),
+        t = tilted(b[10]);
       if (w) o.push(m, w);
       else if (m && m !== 'words') o.push(m);
+      if (f || t) {
+        while (o.length < 9) o.push('');
+        o.push(f);
+        if (t) o.push(t);
+      }
       return o;
     });
   if (cut) out.cut = cut;

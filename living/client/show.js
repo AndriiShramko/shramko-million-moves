@@ -1,8 +1,10 @@
 // What happens is shown: small bits that fly, shots, weather.
+import { blast, blaze, fumes } from './fumes.js';
 import { scene } from './scene.js';
 import { C } from './shapes.js';
 import { AC, notes, sndOn } from './sound.js';
 import { A, CH, here, LH, target, TAU, vis } from './state.js';
+import { styled } from './style.js';
 import { THREE as T } from './three.js';
 import { toast } from './windows.js';
 import { WORDS as S } from './words.js';
@@ -16,6 +18,7 @@ bitM.count = 0;
 scene.add(bitM);
 // f is the height of the floor the bits fall on: the level where it happened
 const burst = (x, y, z, c, n, v, up, g, f) => {
+  if (styled()) return fumes(x, y, z, c, n, v);
   for (let i = 0; i < n && bits.length < 420; i++) {
     const a = Math.random() * TAU,
       s = v * (0.4 + Math.random());
@@ -115,7 +118,11 @@ function happen(e) {
   } else if (e.type === 'fx' && a) {
     const k = e.k,
       y = f + (a.tall + a.fly) * a.size + (a.d.up || 0);
-    if (k === 'rain' || k === 'snow')
+    if (styled() && (k === 'boom' || k === 'fire')) {
+      const p = a.g.position;
+      if (k === 'boom') blast(p.x, p.y + 0.6, p.z, e.r / 4);
+      else blaze(p.x, p.y + 1, p.z, e.r / 3);
+    } else if (k === 'rain' || k === 'snow')
       for (let i = 0; i < 26; i++)
         bits.push({
           x: a.x + (Math.random() - 0.5) * 2 * e.r,
@@ -135,7 +142,11 @@ function happen(e) {
         a.x,
         f + (y - f) * 0.8,
         a.z,
-        k === 'confetti' ? ['#ffd23f', '#e4572e', '#3f88c5', '#2a9d6f', e.c] : e.c,
+        k === 'confetti'
+          ? ['#ffd23f', '#e4572e', '#3f88c5', '#2a9d6f', e.c]
+          : k === 'boom' || k === 'fire'
+            ? ['#ffb13d', '#ff6b35', '#5b5b63']
+            : e.c,
         k === 'smoke' ? 16 : 22,
         e.r,
         k === 'smoke' || k === 'hearts' ? 2 : 5,

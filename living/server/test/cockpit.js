@@ -149,6 +149,8 @@ function sit(place, vehicle) {
       quality: nothing,
       quick: nothing,
       hum: nothing,
+      nose: nothing,
+      shown: nothing,
       post: async (where, o) => {
         x.posts.push(o);
         if (x.answer && o.go) return x.answer(o);
@@ -897,6 +899,8 @@ async function pure(test) {
         paused: false,
         st: 'fly',
         thrown: nothing,
+        eye: null,
+        T: { Vector3: Object },
         renewed: (d) => anew.push(d.n),
         coins: C.coins,
         pick: C.pick,

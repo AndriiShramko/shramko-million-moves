@@ -228,7 +228,7 @@ exports.pure = async (test) => {
       ],
       own = { T, scene, A: new Map(), CH: new Map(), LH: 6, M: { hands: [] }, vis: () => true },
       here = { D: looks.map((look) => ({ look, poses: {}, ext: look[0][3] / 2 })), ST: [], VL: 0, dist: 40, me: null },
-      shapes = inside('shapes.js', { console }, { T }),
+      shapes = inside('shapes.js', { console }, { T, formed: null, dressed: (m) => m }),
       { body, formOf, many, parts, tinted } = shapes,
       { stills } = inside(
         'things.js',

@@ -7,7 +7,7 @@ const { L, clamp, f1, num, color, lev, text, local, tune, who } = require('./law
 const { LONG } = require('./vehicle.js'),
   { SIDE, ci } = require('./cells.js'),
   HALF = L.YARD + 0.5,
-  FX = ['spark', 'smoke', 'rain', 'hearts', 'light', 'snow', 'confetti', 'ring'],
+  FX = ['spark', 'smoke', 'rain', 'hearts', 'light', 'snow', 'confetti', 'ring', 'boom', 'fire'],
   SKY = ['rain', 'snow', 'hearts', 'confetti', 'light', 'storm'],
   WAVE = ['sine', 'square', 'triangle', 'sawtooth'];
 const DEF = {
@@ -58,6 +58,7 @@ function rules(r, on, home) {
       ground: color(f.ground, ''),
       light: color(f.light, ''),
       weather: SKY.includes(f.weather) ? f.weather : '',
+      style: ['real', 'clay'].includes(f.style) ? f.style : '',
       time: f.time === 'night' || f.time === 'day' ? f.time : '',
       tune: tune(f.tune, 96),
       tempo: clamp(Math.round(num(f.tempo, 110)), 40, 300),
