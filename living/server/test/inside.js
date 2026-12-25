@@ -8,6 +8,7 @@ const assert = require('assert'),
   { spawn } = require('child_process');
 const { Spaces } = require('../spaces.js'),
   { Fly } = require('../fly.js'),
+  Laps = require('../lapboard.js'),
   { Race } = require('../race.js'),
   { Ride } = require('../ride.js'),
   { FAR } = require('../open.js'),
@@ -223,6 +224,22 @@ async function pure(test) {
       [A, B].map((p) => fly.best(a.track.sig, 'top', p.id).length),
       [1, 0],
     );
+  });
+  await test('inside: the board of a lap in there names only times of that place, and in the open none from inside', () => {
+    const { c, s, fly, A } = game(),
+      a = made(s.move(A, A.id), A, RING),
+      open = made(s.common, A, RING),
+      sig = a.track.sig;
+    fly.laps.set(way(sig, A.id), { top: [['p777', 'Ida', 7000]] });
+    fly.laps.set(way(sig), { top: [['p778', 'Zoe', 5000]] });
+    const rest = (go, m) => {
+      const P = fly.byId.get(go.id);
+      P.lap = { m, sig, side: 'top', since: c.t, i: 1 };
+      return Laps.board(fly, P, c.t)[2];
+    };
+    assert.deepEqual(rest(fly.go(A, { w: A.id }), a.id), [['Ida', 7000]]);
+    s.move(A, '');
+    assert.deepEqual(rest(fly.go(A), open.id), [['Zoe', 5000]]);
   });
   await test('inside: the more people fly anywhere, the longer every page waits between two messages', () => {
     const { fly } = game();
