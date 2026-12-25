@@ -76,6 +76,22 @@ function driven(look, water) {
   return g;
 }
 
+// A thing of a player is its own picture, with its poses and its words: frame.js puts it where this empty place goes. Only the water is ours
+const led = new Map(); // the number of a thing that somebody drives -> the place where it is
+function thing(look) {
+  const g = new T.Group(),
+    water = { boat: lake, submarine: drop }[look.ride],
+    [, h, l] = look.size || [1, 1.6, 3.4];
+  g.userData = { thing: look.thing, seen: [1, 1], tall: h + 0.4 };
+  if (water) {
+    const w = (g.userData.w = new T.Mesh(...water()));
+    w.scale.setScalar(Math.max(1, l / 3.4));
+    w.renderOrder = 1;
+    g.add(w);
+  }
+  return g;
+}
+
 const HULLS = {
   drone: (look) => drone(look.color),
   car: (look) => driven(look),
@@ -85,11 +101,11 @@ const HULLS = {
   submarine: (look) => driven(look, drop),
 };
 
-// look: { ride, color, look }. Whoever brings a new vehicle adds one line to HULLS. seen: how much larger than real one is drawn for the others,
+// look: { ride, color, look }, or { ride, thing, size } for a thing of a player. Whoever brings a new vehicle adds one line to HULLS. seen: how much larger than real one is drawn for the others,
 // from a vehicle and from above; tall: how high over it its name stands
 const kind = (ride) => (HULLS[ride] ? ride : 'drone'),
   hull = (look) => {
-    const g = HULLS[kind(look.ride)](look);
+    const g = look.thing ? thing(look) : HULLS[kind(look.ride)](look);
     g.userData = { seen: [1.9, 3.4], tall: 0.5, ...g.userData };
     return g;
   };
@@ -100,6 +116,7 @@ const NOSE = new T.Vector3(),
 // What moves on it follows from how it goes: v is its speed [x, y, z], dt the time since the last picture, 0 in a pause. run: do its motors run
 function spin(g, run, v, dt) {
   const u = g.userData;
+  if (u.thing) return swim(g);
   if (!u.c) {
     if (run) for (const m of u.mv || []) m.rotation.y += 0.9;
     return;
@@ -111,11 +128,16 @@ function spin(g, run, v, dt) {
   u.yaw = yaw;
   u.steer += (Math.max(-1, Math.min(1, turn / 1.6)) - u.steer) * Math.min(1, dt * 8);
   stir(u.c, v[0] * NOSE.x + v[2] * NOSE.z, u.steer, dt);
-  if (!u.w) return;
+  swim(g);
+}
+// its own water is seen only where the place has none
+function swim(g) {
+  const { w } = g.userData;
+  if (!w) return;
   const { x, y, z } = g.position,
     sea = seat.place.water && seat.place.water(x, z);
-  u.w.visible = !(Number.isFinite(sea) && sea > y - 0.3);
-  if (u.c.userData.ride === 'boat') u.w.quaternion.copy(g.quaternion).invert(); // a lake stays level when its boat climbs
+  w.visible = !(Number.isFinite(sea) && sea > y - 0.3);
+  if (w.geometry === lake()[0]) w.quaternion.copy(g.quaternion).invert(); // a lake stays level when its boat climbs
 }
 
-export { hull, kind, spin };
+export { hull, kind, led, spin };

@@ -266,8 +266,9 @@ function draw() {
   const stat = el('p', 'fl-status');
   stat.id = 'fl-status';
   stat.setAttribute('role', 'status');
-  const kind = Garage.kind(),
-    air = kind === 'drone'; // a drone takes off and has settings of its own, everything else one just gets into
+  const thing = seat.like && seat.like.thing,
+    kind = Garage.kind(),
+    air = kind === 'drone' && !thing; // a drone takes off and has settings of its own, everything else one just gets into
   row.append(
     btn(on ? (air ? S.flOn : S.flGoOn) : air ? S.flTake : S.flGetIn, () => (on ? resume() : take(null)), 'big hot'),
   );
@@ -279,14 +280,18 @@ function draw() {
   box.append(
     chips(
       S.flWhat,
-      Object.keys(Garage.MAKERS).map((k) => [k, k === 'drone' ? S.flDrone : model(k)]),
-      kind,
+      [
+        ...(thing ? [['', seat.like.name]] : []),
+        ...Object.keys(Garage.MAKERS).map((k) => [k, k === 'drone' ? S.flDrone : model(k)]),
+      ],
+      thing ? '' : kind,
       (v) => {
+        if (!v) return;
         Garage.choose(v);
         renew();
         draw();
       },
-      air ? '' : S['fl_' + kind + 'P'],
+      air || thing ? '' : S['fl_' + kind + 'P'],
     ),
   );
   if (air) box.append(drones());

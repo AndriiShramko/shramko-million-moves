@@ -287,7 +287,8 @@ Modules of the browser, sent as they are, without a build. A file says with `imp
 | `client/cockpit.js` | `enter`, `take`, `frame`, `pause`, `land` and others | the flight and the drive from the seat: getting in, crash and way back, pause, getting out, every picture. It knows no place and no vehicle ([cockpit.md](cockpit.md)) |
 | `client/place.js`, `client/spot.js`, `client/nature.js` | `LAND`; `free`, `gateFront`, `view`; `read`, `over`, `thin` | the common land as a place; where there is room to start; gravity, air and wind of a place |
 | `client/garage.js`, `client/drone.js` | `MAKERS`, `choose`; `make`, `mark` | what one may sit in and what is chosen; the drone: how it is made, flies, breaks and gets stuck |
-| `client/hulls.js`, `client/motor.js` | `HULLS`, `spin`; `hum` | how a vehicle looks from outside; how the own one sounds |
+| `client/boarding.js` | `drives`, `near`, `board` | getting into the things of players: which one is near, by the card, the key F and the button in the flight |
+| `client/hulls.js`, `client/motor.js` | `HULLS`, `led`, `spin`; `hum` | how a vehicle looks from outside, and which thing of a player somebody drives; how the own one sounds |
 | `client/hands.js` | `hands`, `acts`, `lock`, `thumb` | keys, mouse, fingers and sticks become the same numbers |
 | `client/hangar.js`, `client/instruments.js`, `client/tips.js` | `open`, `draw`, `invited`; `cfg`, `dress`, `hud`, `drive` and others; `tip` | the window before a flight; what stands over the picture; the one line of advice |
 | `client/air.js`, `client/pilots.js` | `net`, `pts`; `others`, `call`, `live` and others | what the server hears and says; the others in the air |

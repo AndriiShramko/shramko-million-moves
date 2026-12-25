@@ -101,6 +101,8 @@ const LAND = {
   may: () => true,
   stamp: 0,
   ready,
+  // is this thing of a player a part of the solid ground
+  stands: (id) => [...CH.values()].some((c) => c.d && c.d.still.some((u) => u[0] === id)),
   near,
   play: () => play,
   leave,

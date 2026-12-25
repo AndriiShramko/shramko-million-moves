@@ -77,7 +77,17 @@ function sit(place, vehicle) {
   const T = box.THREE,
     x = { t: 1000, wish: REST, big: [], told: [], posts: [], made: 0, toasts: [], T };
   box.performance = { now: () => x.t };
-  const seat = { place, ride: null, me: null, group: '', behind: false, lap: null, sum: [0, 0, 0], mateLink: false },
+  const seat = {
+      place,
+      press: [0, 0],
+      ride: null,
+      me: null,
+      group: '',
+      behind: false,
+      lap: null,
+      sum: [0, 0, 0],
+      mateLink: false,
+    },
     pos = [0, 0, 0],
     nothing = () => {},
     page = { fly: node() };
@@ -91,7 +101,9 @@ function sit(place, vehicle) {
         x.made++;
         return Object.assign(vehicle(p), { mark: Garage.mark(p) });
       },
-      mark: (p) => p.id + p.stamp,
+      mark: (p) => p.id + p.stamp + (seat.like ? seat.like.thing : ''),
+      sit: (thing, d) => (seat.like = { ...d.ride, thing, name: d.name }),
+      out: () => (seat.like = null),
     };
   Object.assign(
     x,
@@ -117,6 +129,7 @@ function sit(place, vehicle) {
       status: (s) => x.told.push(s),
       MMHorizon: () => ({ step: nothing }),
       hull: () => new T.Group(),
+      led: new Map(),
       spin: nothing,
       big: (s) => x.big.push(s),
       cfg: x.cfg,
@@ -135,6 +148,7 @@ function sit(place, vehicle) {
       hum: nothing,
       post: async (where, o) => {
         x.posts.push(o);
+        if (x.answer && o.go) return x.answer(o);
         return { k: 'k', g: 'group1', sum: [0, 0, 0], air: [] };
       },
       fleet: nothing,
@@ -157,7 +171,15 @@ function sit(place, vehicle) {
       $: (id) => page[id] || (page[id] = node()),
       T,
       toast: (s) => x.toasts.push(s),
-      S: { flWait: 'wait', flCrash: 'crash', flMayfriends: 'only friends', flMaynobody: 'nobody', lost: 'lost' },
+      S: {
+        flWait: 'wait',
+        flCrash: 'crash',
+        flMayfriends: 'only friends',
+        flMaynobody: 'nobody',
+        lost: 'lost',
+        flSeatTaken: 'taken',
+        flSeatGone: 'gone',
+      },
     }),
   );
   // live bindings of the browser: what a module changes later is read through a frame of this check
@@ -210,6 +232,107 @@ function garage() {
 }
 
 async function pure(test) {
+  await test('cockpit: a thing of a player: one starts where it stands, once it is no part of the ground; who may not hears why, and sits where they sat', async () => {
+    const still = new Set([7]),
+      L = Object.assign(plateau({ here: true }), { ready: () => true, stands: (id) => still.has(id) }),
+      x = sit(L, sledge),
+      yacht = { name: 'Yacht', ride: { like: 'boat', who: 'everybody', size: [2, 3, 5] } },
+      at = { x: 12, y: 0, z: -9, turn: 90 };
+    x.answer = () => ({ error: 'seat', why: 'taken' });
+    await x.getIn(7, yacht);
+    assert(!x.seat.me && !x.seat.like, 'sits in it after a no');
+    assert.deepEqual(x.toasts, ['taken']);
+    x.answer = () => ({ error: 'seat', why: 'nobody has heard of this' });
+    await x.getIn(7, yacht);
+    assert.equal(x.toasts[1], 'gone', 'a reason without a sentence');
+    x.answer = () => ({ k: 'k', g: 'g', sum: [0, 0, 0], air: [], at });
+    await x.getIn(7, yacht);
+    assert.equal(x.posts[x.posts.length - 1].n, 7);
+    x.run(2);
+    assert(!x.big.includes('Yacht'), 'starts inside a thing that still stands there as a wall');
+    still.clear();
+    x.run(0.2);
+    assert.deepEqual(
+      [x.pos[0], x.pos[2], +(x.seat.ride.at.yaw / RAD).toFixed(3)],
+      [12, -9, 90],
+      'exactly where it stands',
+    );
+    assert(x.seat.behind && x.big.includes('Yacht'));
+    // one press between two words to the server is kept
+    x.run(0.05, { ...REST, a: 1 });
+    x.run(0.3);
+    assert.deepEqual(x.seat.press, [1, 0]);
+    x.thrown('gone');
+    assert(!x.seat.me && !x.seat.like && x.toasts[2] === 'gone');
+  });
+  await test('cockpit: a thing of a player drives with the numbers of its kind, keeps its own picture, pays nothing, and gives back what one sat in before', () => {
+    const { MAKERS, choose, sit: into, out, make, seat, mark } = garage(),
+      L = plateau({}),
+      d = (ride) => ({ name: 'It', ride: { who: 'everybody', size: [2, 3, 6], ...ride } });
+    for (const like of Object.keys(MAKERS)) {
+      choose('car');
+      into(9, d({ like, acts: ['bell'] }));
+      const X = make(L);
+      assert(X && X.pays === false && X.look.thing === 9 && X.look.size[2] === 6, like);
+      assert.equal(X.look.ride, like);
+      assert.deepEqual([...X.acts], ['bell']);
+      X.put(0, 41, 0, 0);
+      const e = X.eye;
+      assert(e.back > 9 && e.up > 3 && Number.isFinite(e.fov), `${like} is seen from inside itself: ${e.back}`);
+      into(10, d({ like: 'boat' }));
+      out();
+      assert.equal(seat.like.like, 'car', 'from one thing into the next and out: what was chosen before both');
+    }
+    choose('drone');
+    into(9, d({ like: 'boat', top: 1.4 }));
+    const fast = make(L).V.top,
+      m = mark(L);
+    into(9, d({ like: 'boat' }));
+    assert(fast > make(L).V.top * 1.3 && mark(L) !== m, 'its own numbers hold');
+    out();
+    assert.equal(seat.like, null);
+  });
+  await test('cockpit: the thing beside one: only what drives, only what one may, the nearest side of it, on the same level', () => {
+    const A = new Map(),
+      here = { ST: [], me: { id: 'p1' } },
+      seat = { like: null, ride: { at: { v: [0, 0, 0] } } },
+      pos = [0, 0, 0],
+      B = inside('boarding.js', { Math }, { getIn: () => {}, pos, seat, A, here }),
+      add = (id, x, o, ride) => {
+        const a = {
+          id,
+          x,
+          z: 0,
+          ly: 0,
+          st: 0,
+          p: 'p2',
+          d: { ride: { who: 'everybody', size: [2, 2, 2], ...ride } },
+          ...o,
+        };
+        A.set(id, a);
+        return a;
+      };
+    A.set(1, { id: 1, x: 0.5, z: 0, ly: 0, p: 'p1', d: {} });
+    assert.equal(B.beside(), null, 'a bench');
+    add(2, 4, {});
+    assert.equal(B.beside().id, 2);
+    here.ST.push(add(3, 9, {}, { size: [2, 2, 14] }));
+    A.delete(3);
+    assert.equal(B.beside().id, 3, 'the side of a long ship is nearer, and what stands still counts');
+    here.ST.length = 0;
+    add(4, 1, {}, { who: 'nobody' });
+    assert.equal(B.beside().id, 2, 'who may not');
+    A.get(4).p = 'p1';
+    assert.equal(B.beside().id, 4, 'the owner may');
+    seat.like = { thing: 4 };
+    assert.equal(B.beside().id, 2, 'the one that one sits in');
+    A.get(2).ly = 12;
+    assert.equal(B.beside(), null, 'one level higher');
+    A.get(2).ly = 0;
+    seat.ride.at.v = [9, 0, 0];
+    assert.equal(B.beside(), null, 'in full speed');
+  });
+
   await test('cockpit: a place of ten lines and a sledge of ten lines are enough: one gets in, drives, breaks, comes back and gets out', async () => {
     const L = plateau({ here: false }),
       x = sit(L, sledge);

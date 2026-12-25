@@ -1,10 +1,11 @@
 // The others in the air, also for those who only look at the world; the mark on the screen over a place; calling somebody to fly together.
 import { Q1, on } from './cockpit.js';
-import { hull, kind, spin } from './hulls.js';
+import { hull, kind, led, spin } from './hulls.js';
 import { cfg } from './instruments.js';
 import { scene } from './scene.js';
 import { app, clamp, el, eye, nameOf, names, pos, seat, set } from './seat.js';
 import { floor } from './spot.js';
+import { A } from './state.js';
 import { THREE as T } from './three.js';
 import { toast } from './windows.js';
 import { WORDS as S } from './words.js';
@@ -12,12 +13,25 @@ import { WORDS as S } from './words.js';
 const others = new Map();
 
 // the picture of what somebody sits in now: whoever gets into something else is seen in it at once
-function sitsIn(e, ride, color) {
-  if (e.g) scene.remove(e.g);
+function sitsIn(e, ride, thing, color) {
+  away(e);
+  const a = thing && A.get(thing);
   e.ride = ride;
-  e.g = hull({ ride, color: /^#[0-9a-f]{6}$/i.test(color) ? color : '#ffd23f' });
+  e.in = thing;
+  e.g = hull({
+    ride,
+    thing,
+    size: a && a.d.ride ? a.d.ride.size : undefined,
+    color: /^#[0-9a-f]{6}$/i.test(color) ? color : '#ffd23f',
+  });
   e.g.userData.air = 1;
   scene.add(e.g);
+}
+
+function away(e) {
+  if (!e.g) return;
+  scene.remove(e.g);
+  if (e.in && led.get(e.in) === e.g) led.delete(e.in);
 }
 
 function crowd(l, now) {
@@ -31,7 +45,7 @@ function crowd(l, now) {
       names.append(e.tag);
       others.set(o.id, e);
     }
-    if (e.ride !== kind(o.drone)) sitsIn(e, kind(o.drone), o.color);
+    if (e.ride !== kind(o.drone) || e.in !== (o.thing || 0)) sitsIn(e, kind(o.drone), o.thing || 0, o.color);
     Object.assign(e, o, { who: nameOf(o.name, o.no), seen: now - (o.ago || 0), keep: now + 3500 });
   }
   for (const [id, e] of others) if (!here.has(id)) e.keep = Math.min(e.keep, now + 700);
@@ -79,7 +93,7 @@ function mark(e, x, y, z, edge) {
 function fleet(now, dt) {
   for (const [id, e] of others) {
     if (now > e.keep) {
-      scene.remove(e.g);
+      away(e);
       e.tag.remove();
       others.delete(id);
       continue;
@@ -106,6 +120,7 @@ function fleet(now, dt) {
     Q1.set(e.q[1], e.q[2], e.q[3], e.q[0]).normalize();
     e.g.quaternion.slerp(Q1, 1 - Math.exp(-dt * 10));
     spin(e.g, e.armed !== 0, e.v, dt);
+    if (e.in && !(on && seat.like && seat.like.thing === e.in)) led.set(e.in, e.g);
     const b = e.tag.firstChild,
       d = e.tag.lastChild;
     if (b.textContent !== e.who) b.textContent = e.who;
@@ -130,6 +145,7 @@ function live(l) {
       p: o.slice(5, 8),
       q: o.slice(8, 12),
       v: o.slice(12, 15),
+      thing: o[15],
       mate: 0,
       ago: 200,
     })),

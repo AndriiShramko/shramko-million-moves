@@ -144,6 +144,7 @@ function tip(now) {
   if (ride.aim && set.by === 'keys' && !locked && since < 15000) return refused ? S.flMouseHeld : S.flMouse;
   const near = company(now);
   if (near) return near;
+  if (seat.beside) return S.say(set.by === 'touch' ? 'flOverT' : 'flOver', { name: seat.beside.d.name });
   if (since > 14000) return '';
   if (!ride.sim) return wheels(ride.kind);
   return set.by === 'touch' ? (cfg.swap ? S.flTouchTipR : S.flTouchTip) : set.by === 'keys' ? keysHelp() : '';

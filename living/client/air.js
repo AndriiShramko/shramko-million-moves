@@ -1,6 +1,6 @@
 // The flight and the server: this page says where the drone is, the server answers who else flies, which coins hang there and how fast a lap
 // was (server/fly.js). When it says otherwise than the page, it is right.
-import { on, paused, st } from './cockpit.js';
+import { on, paused, st, thrown } from './cockpit.js';
 import { coins, pick } from './coins.js';
 import { lead } from './hangar.js';
 import { big, cfg, counts } from './instruments.js';
@@ -36,6 +36,16 @@ function net(now) {
   if (!sending && now - sentAt >= (st !== 'fly' || (paused && !seat.lap) ? 1500 : paused ? 800 : 100)) send(now);
 }
 
+// a thing of a player hears the hands of its driver too: its own program may answer them (server/ride.js)
+const thing = () => (seat.like && seat.like.thing) || undefined;
+function hand() {
+  const h = (!paused && seat.hand) || {},
+    l = ['forward', 'strafe', 'turn', 'lift', 'slide'].map((k) => +(h[k] || 0).toFixed(2));
+  l.push(...seat.press);
+  seat.press = [0, 0];
+  return l;
+}
+
 async function send(now) {
   sending = true;
   sentAt = now;
@@ -47,6 +57,8 @@ async function send(now) {
       g: seat.group,
       a: ride.on === false ? 0 : 1,
       p: pts.splice(0, 40),
+      n: thing(),
+      h: thing() && hand(),
     },
     mine0 = seat.me;
   if (st === 'fly') {
@@ -69,7 +81,9 @@ async function send(now) {
         u: cfg.own ? 1 : 0,
         g: seat.group,
         w: seat.place.id || undefined,
+        n: thing(),
       });
+      if (on && n.why) thrown(n.why);
       if (on && n.k) {
         seat.me = n;
         seat.group = n.g;
@@ -78,7 +92,8 @@ async function send(now) {
         coins.clear();
         counts();
       }
-    } else hear(r);
+    } else if (r.why && b.n && b.n === thing()) thrown(r.why);
+    else hear(r);
   } catch (e) {
     if (++fails === 12) toast(S.lost, 3000);
     if (!seat.me) seat.me = mine0;
@@ -105,6 +120,7 @@ function hear(r) {
         ago: o[16],
         armed: o[17],
         pts: o[18],
+        thing: o[19],
       })),
       now,
     );

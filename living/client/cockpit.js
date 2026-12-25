@@ -7,7 +7,7 @@ import * as Garage from './garage.js';
 import { hands, lock, unlock } from './hands.js';
 import { how, lead, mateAt, open, status } from './hangar.js';
 import { MMHorizon } from './horizon.js';
-import { hull, spin } from './hulls.js';
+import { hull, led, spin } from './hulls.js';
 import { big, cfg, counts, dress, fit, hud, stickL, stickR } from './instruments.js';
 import { gates } from './laps.js';
 import { LOOKS, dear, looks, quality, quick } from './looks.js';
@@ -62,6 +62,7 @@ function board() {
   if (look === drawn) return;
   drawn = look;
   if (own) scene.remove(own);
+  if (own && own.userData.thing) led.delete(own.userData.thing);
   own = hull(seat.ride.look);
   own.visible = false;
   own.scale.setScalar(seat.ride.scale || 1);
@@ -111,7 +112,19 @@ function refused() {
 // where the pilot came from: one word of a list that the server knows, only counted
 const cameFrom = new URLSearchParams(location.search).get('from') || undefined;
 
+// how a thing of a player answers that one may not get in, or not stay: ride.js on the server, why()
+const refusal = (why) => S['flSeat' + why[0].toUpperCase() + why.slice(1)] || S.flSeatGone;
+
+// a thing of a player that somebody pointed at: one gets out of what one sits in, and into it
+function getIn(thing, d) {
+  if (on) land();
+  Garage.sit(thing, d);
+  return take({ thing });
+}
+
 async function take(p) {
+  const inIt = seat.like && seat.like.thing; // a thing of a player: chosen on the page, and still wanted after a look into the settings
+  if (!p && inIt) p = { thing: inIt };
   if (loading === null || !G) {
     status(S.flWait);
   }
@@ -122,6 +135,7 @@ async function take(p) {
     return;
   }
   if (set.by === 'radio' && !(R.dev && R.dev.prof) && !(await R.again())) {
+    if (p && p.thing) open();
     how();
     status(S.flNone);
     const h = $('fl-how');
@@ -135,7 +149,9 @@ async function take(p) {
   }
   board();
   if (refused()) {
+    if (inIt) toast(refused(), 5000);
     status(refused());
+    Garage.out();
     return;
   }
   let r;
@@ -147,15 +163,19 @@ async function take(p) {
       g: seat.group || undefined,
       from: cameFrom,
       w: seat.place.id || undefined,
+      n: p && p.thing,
     });
   } catch (e) {
-    status(S.lost);
-    return;
+    r = {};
   }
   if (!r.k) {
-    status(S.lost);
+    if (p && p.thing) {
+      Garage.out();
+      toast(r.why ? refusal(r.why) : S.lost, 5000);
+    } else status(S.lost);
     return;
   }
+  if (r.at) p = { ...r.at, thing: p.thing };
   seat.me = r;
   seat.group = r.g;
   seat.sum = r.sum.slice();
@@ -175,7 +195,7 @@ async function take(p) {
   dress();
   pts.length = 0;
   startAt = performance.now();
-  seat.behind = false;
+  seat.behind = !!p.thing;
   goTo(p);
   resume();
   counts();
@@ -202,12 +222,13 @@ function begin() {
   home = null;
   const g = from.gate,
     L = seat.place;
-  if (g) put(gateFront(L, g));
+  if (from.thing) put(from);
+  else if (g) put(gateFront(L, g));
   else if (!stands() && from.y - floor(L, from.x, from.z) > 6 && L.solid.clear(from.x + 2, from.y, from.z, 1))
     put({ x: from.x + 2, y: from.y, z: from.z, turn: view(L.solid, from.x + 2, from.y, from.z) });
   else put(free(L, from.x, from.z, from.turn, seat.ride.body));
   home = trail[0];
-  if (L.name) big(L.name, 3000);
+  if (from.thing || L.name) big(from.thing ? seat.like.name : L.name, 3000);
   st = 'fly';
   startAt = performance.now();
   seat.risen = g ? startAt : 0;
@@ -218,6 +239,7 @@ function land() {
   if (!on) return;
   const k = seat.me && seat.me.k;
   on = false;
+  if (own.userData.thing) led.delete(own.userData.thing);
   st = '';
   paused = false;
   $('hangar').hidden = true;
@@ -233,6 +255,12 @@ function land() {
   for (const o of others.values()) o.keep = 0;
   if (k) post('fly', { k, bye: 1 }).catch(() => {});
   seat.me = null;
+  Garage.out();
+}
+// the server says that one sits there no more
+function thrown(why) {
+  land();
+  toast(refusal(why), 6000);
 }
 addEventListener('pagehide', () => {
   if (seat.me)
@@ -293,7 +321,11 @@ function fly(now, dt) {
   prev[1] = pos[1];
   prev[2] = pos[2];
   if (!seat.risen && height() > 6) seat.risen = now;
-  const a = ride.step(hands(now, ride), dt, now);
+  const h = (seat.hand = hands(now, ride));
+  // a short press between two words to the server is not lost
+  if (h.a) seat.press[0] = 1;
+  if (h.b) seat.press[1] = 1;
+  const a = ride.step(h, dt, now);
   pos[0] = a.x;
   pos[1] = a.y;
   pos[2] = a.z;
@@ -363,10 +395,11 @@ function camera(dt) {
   if (e.q) eye.quaternion.set(e.q[1], e.q[2], e.q[3], e.q[0]).multiply(Q1.setFromAxisAngle(X1, e.tilt * RAD));
   else if (e.turn) eye.quaternion.setFromEuler(E0.set(e.turn[0] * RAD, -e.turn[1] * RAD, -e.turn[2] * RAD));
   own.visible = seat.behind || !inside;
+  own.position.set(p[0], p[1], p[2]);
+  own.quaternion.copy(Q0);
+  if (own.userData.thing) led.set(own.userData.thing, own);
   if (own.visible) {
     behind(e, p);
-    own.position.set(p[0], p[1], p[2]);
-    own.quaternion.copy(Q0);
     spin(own, ride.on !== false, ride.at.v, dt);
   } else eye.position.set(p[0], p[1] + e.high, p[2]);
   if (crashAt) {
@@ -387,7 +420,8 @@ function frame(now, dt) {
     const L = seat.place;
     if (st === 'wait') {
       L.near(from.x, from.z, now, true);
-      if (now - waitTill > -8300 && (L.ready(from.x, from.z) || now > waitTill)) begin();
+      const there = from.thing && L.stands && L.stands(from.thing); // it is a part of the ground still
+      if (now - waitTill > -8300 && ((L.ready(from.x, from.z) && !there) || now > waitTill)) begin();
     }
     if (st === 'fly') {
       if (!paused) fly(now, dt);
@@ -411,6 +445,7 @@ export {
   crashAt,
   enter,
   frame,
+  getIn,
   height,
   hitAt,
   home,
@@ -425,4 +460,5 @@ export {
   st,
   startAt,
   take,
+  thrown,
 };

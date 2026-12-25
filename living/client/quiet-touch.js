@@ -25,7 +25,10 @@ async function act(id, e) {
   } else if (id === 'task') taskCard(x.task);
   else if (id === 'other') taskCard(x.other);
   else if (id === 'picture') quiet.snap = true;
-  else if (id === 'board') PB.open((x.find || {}).problem);
+  else if (id === 'drive') {
+    close();
+    app.fly.board(x.a);
+  } else if (id === 'board') PB.open((x.find || {}).problem);
   else if (id === 'connect') {
     close();
     app.connect();

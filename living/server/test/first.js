@@ -66,6 +66,7 @@ const finger = (T, given, parts) => {
       order: nothing,
       alone: nothing,
       windowKey: nothing,
+      step: nothing,
       under: () => null,
       ...given,
       here: { ST: [], VL: 0, dist: 40, me: null, ...parts },

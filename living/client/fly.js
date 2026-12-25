@@ -2,6 +2,7 @@
 // cockpit.js is the flight itself, garage.js what flies or drives, place.js where; hands.js, instruments.js and hangar.js are what the pilot touches and
 // sees; coins.js, laps.js and pilots.js what is out there; air.js talks with the server, which judges coins and laps (server/fly.js).
 import { back, enter, frame, home, land, on, pause, paused, resume, st, take } from './cockpit.js';
+import { board } from './boarding.js';
 import { coins } from './coins.js';
 import { G, P, R, kept, load } from './engine.js';
 import { locked } from './hands.js';
@@ -70,6 +71,8 @@ const api = {
   },
   take,
   land,
+  // into a thing of a player, as the page knows it
+  board,
   // the page says in which place the person is now; nothing: the common land
   enter: (place) => enter(place || LAND),
   pause,

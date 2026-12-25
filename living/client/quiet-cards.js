@@ -1,4 +1,5 @@
 // Which card comes for what: a thing, a person, a world, free land, a treasure, a task, a problem, a letter.
+import { drives } from './boarding.js';
 import * as JOBS from './jobs.js';
 import * as PROBLEMS from './problems.js';
 import { bar, hint } from './quiet-bar.js';
@@ -99,12 +100,11 @@ async function info(a) {
     point({ id: a.id });
     return;
   }
-  const show = (r) =>
-    open(C.thing(t, o, w0 && Object.assign({}, w0, r ? { may: r.may } : null), app.me, r), {
-      a,
-      task: t.find && t.find.row,
-      find: t.find,
-    });
+  const show = (r) => {
+    const c = C.thing(t, o, w0 && Object.assign({}, w0, r ? { may: r.may } : null), app.me, r);
+    if (drives(a)) c.buttons.unshift({ id: 'drive', t: S.flGetIn });
+    open(c, { a, task: t.find && t.find.row, find: t.find });
+  };
   show();
   const at = quiet.card,
     r = await point({ id: a.id });

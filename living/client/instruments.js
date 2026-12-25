@@ -1,12 +1,13 @@
 // What stands over the picture of a flight: buttons, speed, coins, lap, tips, the mark in the middle, the noise of an analogue picture; and
 // what of it the pilot wants to see.
+import { beside, board } from './boarding.js';
 import { back, height, home, on, pause, paused, st } from './cockpit.js';
 import { P, R } from './engine.js';
 import { acts, thumb } from './hands.js';
 import { away, next, wrong } from './laps.js';
 import { accept, dist, mark } from './pilots.js';
 import { app, btn, el, names, points, pos, seat, set, time, txt, ui } from './seat.js';
-import { $ } from './state.js';
+import { $, A } from './state.js';
 import { tip } from './tips.js';
 import { WORDS as S } from './words.js';
 
@@ -60,6 +61,8 @@ carB.title = S.raSit;
 carB.setAttribute('aria-label', S.raSit);
 
 function drive() {
+  const a = beside();
+  if (a) return board(a);
   const id = app.race && app.race.near(pos[0], pos[2]);
   if (id) app.race.take(id);
 }
@@ -211,6 +214,15 @@ function numbers(ride) {
   return l.join(' · ');
 }
 
+// what the thing of a player says while one sits in it: its bubble is not seen from inside the flight
+let heard = null;
+function speaks() {
+  const a = seat.like && seat.like.thing && A.get(seat.like.thing),
+    say = (a && a.say) || null;
+  if (say && (!heard || say.n !== heard.n)) big(say.text, 3000);
+  heard = say || heard;
+}
+
 let hudAt = 0;
 
 function hud(now) {
@@ -244,8 +256,14 @@ function hud(now) {
   txt(L.firstChild, seat.lap ? time(now - seat.lap.t0) : seat.last ? time(seat.last.ms) : '');
   txt(L.lastChild, seat.lap ? S.say('flGate', { i: seat.lap.i, n: seat.lap.t.gates.length }) : g ? S.flToStart : '');
   if (st === 'fly') txt($('fl-air'), numbers(seat.ride));
+  speaks();
+  const thing = (seat.beside = beside());
   txt($('fl-tip'), tip(now));
-  carB.hidden = !(app.race && app.race.near(pos[0], pos[2]));
+  carB.hidden = !thing && !(app.race && app.race.near(pos[0], pos[2]));
+  if (!carB.hidden) {
+    txt(carB, thing ? '⇲' : S.raCar);
+    carB.title = thing ? S.flGetIn + ': ' + thing.d.name : S.raSit;
+  }
   yesB.hidden = !(seat.called && now < seat.called.till && set.by === 'touch');
   if (!yesB.hidden) txt(yesB, S.flYes);
 }

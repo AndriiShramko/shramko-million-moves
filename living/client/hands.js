@@ -160,8 +160,8 @@ function hands(now, ride) {
   let k;
   if (set.by === 'radio') {
     R.step(now);
-    if (ride.sim) return { raw: R.forDrone(ride) };
-    k = bySticks(R.sticks(), ride.kind);
+    k = bySticks(R.sticks(), ride.sim ? 'space' : ride.kind);
+    if (ride.sim) k.raw = R.forDrone(ride);
   } else k = wish();
   k.slide = (ride.kind === 'ground' || ride.kind === 'water') && (k.slide || k.lift > 0) ? 1 : 0;
   k.a = has('Digit1') || acts.has(0) ? 1 : 0;

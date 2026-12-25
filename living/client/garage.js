@@ -17,10 +17,37 @@ const wanted = () => seat.like || { like: set.drone },
     seat.like = like === 'drone' ? null : { like };
   };
 
+// A thing of a player (server/ride.js). d: what the page knows of it, d.ride the word of its maker. What one sat in before waits until one gets out again
+const sit = (thing, d) => {
+    const was = seat.like && seat.like.thing ? seat.like.was : seat.like;
+    seat.like = { ...d.ride, thing, name: d.name, was };
+  },
+  out = () => {
+    if (seat.like && seat.like.thing) seat.like = seat.like.was;
+  };
+// It drives with the numbers of its kind, the picture stays the thing itself (hulls.js), and driving it pays nothing. What flies like a drone is seen
+// from as far behind as its size wants
+function lent(o, ride) {
+  const [w, h, l] = o.size,
+    eye = Object.getOwnPropertyDescriptor(ride, 'eye'),
+    far = { back: 4.5 + l, up: 1.6 + h * 0.9, look: h * 0.7 };
+  Object.assign(ride, {
+    pays: false,
+    scale: 1,
+    acts: o.acts || [],
+    look: { ride: ride.look.ride, thing: o.thing, size: [w, h, l] },
+  });
+  if (eye.get) Object.defineProperty(ride, 'eye', { get: () => ({ ...eye.get.call(ride), ...far }) });
+  else ride.eye = { ...ride.eye, ...far };
+  return ride;
+}
+
 const make = (place) => {
     const o = wanted(),
-      ride = maker(o).make(o, place);
-    if (ride) ride.mark = mark(place);
+      ride = maker(o).make(o.thing && o.like === 'drone' ? { ...o, like: set.drone } : o, place);
+    if (!ride) return null;
+    if (o.thing) lent(o, ride);
+    ride.mark = mark(place);
     return ride;
   },
   mark = (place) => {
@@ -28,4 +55,4 @@ const make = (place) => {
     return JSON.stringify([o, place.id, place.stamp, maker(o).mark(place, o)]);
   };
 
-export { choose, kind, make, MAKERS, mark, way };
+export { choose, kind, make, MAKERS, mark, out, sit, way };

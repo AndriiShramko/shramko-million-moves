@@ -96,6 +96,9 @@ here.Q = QUIET({
   get race() {
     return here.RC;
   },
+  get fly() {
+    return here.F;
+  },
   chests: () => chests(),
   mine: () => mine(),
   follow: () => {
