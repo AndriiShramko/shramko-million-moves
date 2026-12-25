@@ -63,6 +63,54 @@ const mark = (place) => {
   const n = nature(place);
   return `${n.pull} ${n.air} ${n.earth.name}`;
 };
+// an anchor in the ground stops it in a moment, and so does deep water what has wheels. Nobody is faster than the server believes
+function slow(c, A, B, way, most, free) {
+  const w = way === 'ground' ? A.water(c) : null,
+    wade = w !== null && w > c.y + B.step ? 1.4 : 0,
+    v = Math.hypot(c.vx, c.vy, c.vz),
+    k = Math.exp(-TICK * (free ? wade : 4)) * (v > most ? most / v : 1);
+  if (k === 1) return;
+  c.vx *= k;
+  c.vy *= wade && free ? 1 : k;
+  c.vz *= k;
+}
+// the end of a place: one goes along it, nobody is thrown back
+function edge(c, r, way, z) {
+  const x = clamp(c.x, z.x0 + r, z.x1 - r),
+    Z = clamp(c.z, z.z0 + r, z.z1 - r);
+  if (x !== c.x) {
+    c.x = x;
+    c.vx = 0;
+  }
+  if (Z !== c.z) {
+    c.z = Z;
+    c.vz = 0;
+  }
+  const y = clamp(c.y, z.low, z.high);
+  if (way === 'space' && y !== c.y) {
+    c.vy = y < c.y ? Math.min(0, c.vy) : Math.max(0, c.vy);
+    c.y = y;
+  }
+}
+// where it is between the last two steps, so that it moves evenly on every screen. k: how far after the one before
+function between(a, old, c, k, tilt) {
+  const i = 1 - k,
+    j = old.q0 * c.q0 + old.q1 * c.q1 + old.q2 * c.q2 + old.q3 * c.q3 < 0 ? -k : k,
+    // a boat stands in its pond as it swims, and the pond lies on the hill
+    p = along(
+      { q0: old.q0 * i + c.q0 * j, q1: old.q1 * i + c.q1 * j, q2: old.q2 * i + c.q2 * j, q3: old.q3 * i + c.q3 * j },
+      tilt,
+    ),
+    q = [p.q0, p.q1, p.q2, p.q3],
+    l = Math.hypot(...q) || 1;
+  a.x = old.x * i + c.x * k;
+  a.y = old.y * i + c.y * k;
+  a.z = old.z * i + c.z * k;
+  a.q = q.map((n) => n / l);
+  a.yaw = c.yaw;
+  a.lean = nose({ q0: a.q[0], q1: a.q[1], q2: a.q[2], q3: a.q[3] });
+  a.v = [c.vx, c.vy, c.vz];
+}
 // o: numbers of a vehicle as rides.js takes them, and its size [wide, high, long]. Gives null when nobody knows such a vehicle; `cut` says what was too much and `odd` what nobody knows
 function make(o, place = {}) {
   const T = tune(o);
@@ -129,7 +177,7 @@ function make(o, place = {}) {
       px = c.x;
       pz = c.z;
       old = keep(c);
-      tell(0);
+      between(X.at, old, c, 0, A.tilt);
       return X.at;
     },
     // hands: { forward, strafe, turn, lift, slide, a, b }, each -1..1. It goes in steps of its own, so it drives alike on a slow and on a fast computer
@@ -150,8 +198,8 @@ function make(o, place = {}) {
       for (rest += clamp(dt || 0, 0, 0.25); rest >= TICK; rest -= TICK) {
         old = keep(c);
         L.step(c, u, TICK, V, A);
-        slow(free);
-        if (place.size) edge(place.size);
+        slow(c, A, B, V.way, most, free);
+        if (place.size) edge(c, B.r, V.way, place.size);
         X.hit = Math.max(X.hit, c.hit);
         X.land = Math.max(X.land, c.land);
         const gone = c.air > 0.2 || Math.hypot(c.x - px, c.z - pz) > 0.7;
@@ -164,59 +212,10 @@ function make(o, place = {}) {
           tried |= f > 0 ? 1 : 2;
         }
       }
-      tell(rest / TICK);
+      between(X.at, old, c, rest / TICK, A.tilt);
       return X.at;
     },
   };
-  // an anchor in the ground stops it in a moment, and so does deep water what has wheels. Nobody is faster than the server believes
-  function slow(free) {
-    const w = V.way === 'ground' ? A.water(c) : null,
-      wade = w !== null && w > c.y + B.step ? 1.4 : 0,
-      v = Math.hypot(c.vx, c.vy, c.vz),
-      k = Math.exp(-TICK * (free ? wade : 4)) * (v > most ? most / v : 1);
-    if (k === 1) return;
-    c.vx *= k;
-    c.vy *= wade && free ? 1 : k;
-    c.vz *= k;
-  }
-  // the end of a place: one goes along it, nobody is thrown back
-  function edge(z) {
-    const x = clamp(c.x, z.x0 + B.r, z.x1 - B.r),
-      Z = clamp(c.z, z.z0 + B.r, z.z1 - B.r);
-    if (x !== c.x) {
-      c.x = x;
-      c.vx = 0;
-    }
-    if (Z !== c.z) {
-      c.z = Z;
-      c.vz = 0;
-    }
-    const y = clamp(c.y, z.low, z.high);
-    if (V.way === 'space' && y !== c.y) {
-      c.vy = y < c.y ? Math.min(0, c.vy) : Math.max(0, c.vy);
-      c.y = y;
-    }
-  }
-  // between the last two steps, so that it moves evenly on every screen
-  function tell(k) {
-    const a = X.at,
-      i = 1 - k,
-      j = old.q0 * c.q0 + old.q1 * c.q1 + old.q2 * c.q2 + old.q3 * c.q3 < 0 ? -k : k,
-      // a boat stands in its pond as it swims, and the pond lies on the hill
-      p = along(
-        { q0: old.q0 * i + c.q0 * j, q1: old.q1 * i + c.q1 * j, q2: old.q2 * i + c.q2 * j, q3: old.q3 * i + c.q3 * j },
-        A.tilt,
-      ),
-      q = [p.q0, p.q1, p.q2, p.q3],
-      l = Math.hypot(...q) || 1;
-    a.x = old.x * i + c.x * k;
-    a.y = old.y * i + c.y * k;
-    a.z = old.z * i + c.z * k;
-    a.q = q.map((n) => n / l);
-    a.yaw = c.yaw;
-    a.lean = nose({ q0: a.q[0], q1: a.q[1], q2: a.q[2], q3: a.q[3] });
-    a.v = [c.vx, c.vy, c.vz];
-  }
   return X;
 }
 

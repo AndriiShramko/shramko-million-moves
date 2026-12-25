@@ -243,6 +243,15 @@ function resize(V, size, usual) {
     Object.assign(o, { beam: V.beam * w, high: V.high * up, wheel: V.wheel * k, drag: V.drag * w * h });
   return o;
 }
+// Who can move on the way of whose vehicle. A boat brings its water along, wheels go over a channel on planks; into a tunnel of rings comes only what flies or dives.
+// The first one is the vehicle of the maker, the others are guests on the same road, each with a table of best times of its own
+const MIX = [
+  ['car', 'offroad', 'boat', 'drone'],
+  ['ship', 'submarine', 'drone'],
+];
+const guests = (like) => MIX.find((l) => l.includes(like)).filter((k) => k !== like),
+  // d: a race as event.js wrote it down. also: the guests its maker has asked for, when these are not all of them
+  riders = (d) => [d.ride, ...(d.also || guests(d.ride))];
 // size: wide, high and long in the open, when a player gives no look of their own. hum: how high its engine sounds
 const BODY = {
   car: { size: [1.5, 1.2, 2.4], hum: 1 },
@@ -257,4 +266,4 @@ const words = (like) =>
     .filter(([k]) => k !== 'speed')
     .map(([k, d]) => `${k} ${d[1]} to ${d[2]}`)
     .join(', ');
-export { AXLES, BODY, DIALS, kind, resize, RIDES, tune, words };
+export { AXLES, BODY, DIALS, guests, kind, resize, riders, RIDES, tune, words };

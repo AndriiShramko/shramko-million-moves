@@ -209,7 +209,7 @@ async function pure(test) {
       const best = p.done[1][2];
       assert(best > s.d.lap * 700 && best < s.d.lap * 2500, ride + ': a lap of ' + best + ', told ' + s.d.lap);
       assert.deepEqual(
-        x.race.best(s.d.sig).map((e) => [e[1], e[2]]),
+        x.race.best(s.id)[0][1].map((e) => [e[1], e[2]]),
         [['Anna', best]],
       );
     }
@@ -914,7 +914,7 @@ async function pure(test) {
       p = page(x, x.w.join({ name: 'Anna' }), s.id, { V });
     p.run(LEAD / 1000 + s.d.lap * 2.2);
     assert(p.fixes > 3, 'nobody notices');
-    const T = x.race.best(s.d.sig);
+    const T = x.race.best(s.id)[0][1];
     assert(!T.length || T[0][2] > s.d.lap * 700, 'a lap of ' + JSON.stringify(T[0]));
   });
   await test('events: a drone race is a track, and a move with a track of its own keeps that one', () => {

@@ -163,18 +163,26 @@
     ]
   },
   "shared": [
+    "afloat.js",
+    "bodies.js",
     "brake.js",
     "course.js",
+    "glide.js",
+    "grounds.js",
     "karting.js",
+    "land.js",
     "lang/en.json",
     "nature.js",
     "ribbon.js",
     "rides.js",
+    "rigid.js",
     "roam.js",
     "robots.js",
     "solid.js",
     "starts.js",
-    "ways.js"
+    "track.js",
+    "ways.js",
+    "wheels.js"
   ],
   "knows": {
     "fields.js > prizes.js": "SAY, the sentences about a field, goes into a file of texts (cut 15)"
@@ -203,7 +211,6 @@
     "client/ways.js:make": 709,
     "server/acts.js:plan": 221,
     "server/beings.js:yard": 171,
-    "server/event.js:read": 207,
     "server/inbox.js:report": 260,
     "server/path.js:page": 248,
     "server/photo.js:shot": 448

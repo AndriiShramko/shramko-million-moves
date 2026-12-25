@@ -125,7 +125,7 @@ class Track {
           const into = R.hit(E.x, E.y, E.z, e.tz * side, 0, -e.tx * side, 0.12, 0),
             v = Math.hypot(c.vx, c.vz);
           if (into > 0 && v > 0.1) {
-            const k = 1 - Math.min(0.5, (RUB * into) / v);
+            const k = 1 - Math.min(0.5, (RUB * R.got) / v);
             c.vx *= k;
             c.vz *= k;
           }

@@ -171,11 +171,17 @@ function build() {
     slots: grid(),
     coins: [],
     V: RIDES.car,
+    jumps: [holes(main)],
     dark: [(i0 + i1) >> 1, (i1 - i0) / 2 + 4],
   };
   K.coins = coins(K);
   K.pace = W.pace(main, K.V, { use: 0.55 });
   return K;
+}
+// the hole in the bridge, for course.js: the last piece of road before it, and how many are missing
+function holes(R) {
+  const l = [...R.fl.keys()].filter((i) => R.fl[i] & GAP);
+  return [l[0] - 1, l.length];
 }
 // where the cars stand before the start: two and two behind the line
 const GRID = 8,

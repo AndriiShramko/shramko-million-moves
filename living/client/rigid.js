@@ -105,6 +105,8 @@ class Rigid {
       into = v.x * nx + v.y * ny + v.z * nz;
     if (into >= 0) return 0;
     const j = this.kick(px, py, pz, nx, ny, nz, -into * (1 + bounce));
+    // so much speed the whole body has got from it: less than the corner that was hit
+    this.got = j / this.P.mass;
     if (rub > 0) {
       this.speed(px, py, pz, v);
       const n = v.x * nx + v.y * ny + v.z * nz,

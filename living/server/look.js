@@ -246,10 +246,16 @@ function moveLines(p, mine, out) {
             ? `. RACE ${q(m.race.name)} IS A DRAFT, nobody can ride it: ${m.race.draft}`
             : `. RACE ${q(m.race.name)} (${m.race.ride}, ${PUBLIC}/world/?race=${m.race.id}), best ${m.race.line ? 'times' : 'laps'}: ${
                 race
-                  .best(m.race.sig)
-                  .slice(0, 3)
-                  .map((e) => `${q(e[1])} ${(e[2] / 1000).toFixed(2)} s`)
-                  .join(', ') || 'nobody has ridden it to the end yet'
+                  .best(m.race.id)
+                  .map(
+                    ([ride, l], i) =>
+                      (i ? `; ${ride}: ` : '') +
+                      l
+                        .slice(0, 3)
+                        .map((e) => `${q(e[1])} ${(e[2] / 1000).toFixed(2)} s`)
+                        .join(', '),
+                  )
+                  .join('') || 'nobody has ridden it to the end yet'
               }`
           : '') +
         (m.track && !m.track.race

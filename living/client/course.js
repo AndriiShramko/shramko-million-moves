@@ -56,18 +56,12 @@ function build(d) {
     s0,
     goal,
     shut: [],
+    jumps: [],
     cross: [],
   };
   if (goal < 30) return K;
   const n = main.n;
-  // how fast the good drivers of nobody are: from the start line on
-  const drive = () => {
-    K.pace = W.pace(main, V, { use: 0.55, place: K.place });
-    K.pace.s0 = s0;
-    K.pace.t0 = K.pace.t[Math.min(n, Math.round(s0 / main.step))];
-    K.lap = d.line ? K.pace.t[Math.min(n, Math.round((s0 + goal) / main.step))] - K.pace.t0 : K.pace.lap;
-  };
-  drive();
+  drive(K);
   // a bend that is tighter than the road is wide would fold it up: there it gets narrower
   for (let i = 0; i < n; i++) {
     const k = Math.abs(main.k[i]);
@@ -86,7 +80,7 @@ function build(d) {
   });
   if (d.road.some((p) => p[4] & GAP)) {
     main.look();
-    drive();
+    drive(K);
   }
   meet(K, d);
   const open = (q) => main.fl[clamp(Math.floor((q + s0) / main.step), 0, n - 1)] & GAP,
@@ -102,6 +96,43 @@ function build(d) {
   const low = main.y0 - 2.5;
   K.deep = () => low;
   return K;
+}
+// how fast the good drivers of nobody are: from the start line on
+function drive(K) {
+  const R = K.main,
+    at = (s) => K.pace.t[Math.min(R.n, Math.round(s / R.step))];
+  K.pace = W.pace(R, K.V, { use: 0.55, place: K.place });
+  K.pace.s0 = K.s0 || 0;
+  K.pace.t0 = at(K.pace.s0);
+  K.lap = K.line ? at(K.s0 + K.goal) - K.pace.t0 : K.pace.lap;
+}
+// The same course for another vehicle than that of its maker: road, gates, grid and coins stay as they are, how it moves and how fast its robots are is its own. A hole that
+// it can not jump over is covered with planks, as far as it needs them: K.planks says from where to where, [sample, sample] of the main road
+function guest(K, V) {
+  const main = Object.assign(Object.create(Ribbon.prototype), K.main, { fl: K.main.fl.slice() }),
+    G = { ...K, main, ways: K.ways.map((R) => (R === K.main ? main : R)), V, around: null, planks: [] },
+    wheels = V.way === 'ground';
+  drive(G);
+  for (const [lip, m] of K.jumps) {
+    const far = wheels ? reach(G, lip, m) : 0;
+    if (far === m) continue;
+    for (let q = far + 1; q <= m; q++) main.fl[main.closed ? (lip + q) % main.n : lip + q] &= ~GAP;
+    G.planks.push([lip + far + 1, lip + m]);
+  }
+  return G;
+}
+// how many samples of road may be missing behind the lip for this vehicle, when it comes as fast as it can and lets a little go. most: more are not asked for. 0: it can not jump there
+function reach(K, lip, most) {
+  const R = K.main,
+    at = (i) => (R.closed ? ((i % R.n) + R.n) % R.n : i),
+    fall = (K.place && K.place.pull) || HOME,
+    v = K.pace.v[at(lip)] * 0.85,
+    vy = Math.max(0, (R.y[at(lip)] - R.y[at(lip - 1)]) / R.step) * v;
+  for (let m = most; m >= Math.ceil(3 / R.step); m--) {
+    const t = ((m + 1) * R.step) / v;
+    if (R.y[at(lip)] + vy * t - (fall / 2) * t * t >= R.y[at(lip + m + 1)] - 0.3) return m;
+  }
+  return 0;
 }
 // a jump: the road rises to a lip, then there is a hole, as long as a car that comes with the usual speed flies safely. False: there is no room for one, the road stays whole
 function jump(K, d, p) {
@@ -146,6 +177,7 @@ function jump(K, d, p) {
   if (m < least) return false;
   for (let q = 0; q <= up; q++) R.y[at(c - q)] += high * (1 - q / up) ** 2;
   for (let q = 1; q <= m; q++) R.fl[at(c + q)] |= GAP;
+  K.jumps.push([c, m]);
   return true;
 }
 // which point of the data lies there: its number, counted from one
@@ -212,4 +244,4 @@ function coins(K, many) {
     }
   return l;
 }
-export { build, GRID, HIGH };
+export { build, GRID, guest, HIGH };
