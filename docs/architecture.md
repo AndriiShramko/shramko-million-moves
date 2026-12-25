@@ -167,7 +167,7 @@ Modules of the browser, sent as they are, without a build. A file says with `imp
 | `client/ribbon.js` | the road | a road through the air and how a car drives on it; the server uses the same file |
 | `client/karting.js` | the ring | the Crater Ring: its road, its coins, its earth (the only ground of the game that is not flat); the server uses the same file |
 | `client/solid.js` | the boxes | walls and ground for a drone; the server uses the same file |
-| `client/brake.js` | the brake | who flies with keys or fingers slows down before a wall |
+| `client/brake.js` | the brake | who flies with keys or fingers slows down before a wall and before earth that rises like one |
 | `client/radio.js` | `R` | every radio or gamepad: what others may ask; loaded with the simulator |
 | `client/sticks.js`, `client/radio-find.js`, `client/radio-wizard.js`, `client/radio-dji.js` | `step`, `heard`; `again`, `cable`; `setup`, `draw`; `MMRadioDji` | the sticks in flight; a radio is found, learned; a DJI controller with a screen |
 | `client/kept.js`, `client/pilot.js` | `MMKept`, `MMPilot` | where the settings of a pilot live, what they are |
@@ -284,7 +284,7 @@ These are the places where a change in one file breaks another without a word:
 - Tests read the text of files too: `test/run.js`, `test/life.js`, `test/news.js`, `test/tell.js`, `test/fly.js` look for words and patterns in `client/*.js` and `server.js`.
 - `.github/workflows/ci.yml` takes the three checks of what strangers give from the main branch, with the whole folders `living/server` and `living/client`. If one of them needs a file outside of these two, the check of every pull request turns red.
 - Eight files of the page run on the server too: `client/solid.js`, `client/karting.js`, `client/ribbon.js`, `client/rides.js`, `client/course.js`, `client/starts.js`, `client/ways.js` and, in tests, `client/brake.js`. No `window` and no `THREE` in them. The server takes them with `require`, which reads modules since Node 20.19; `client/package.json` tells it that they are modules. Even `laws.js` needs four of them, through `event.js`.
-- **The earth of the Crater Ring** goes down to 27 m below zero. `client/solid.js:dist` knows it, `client/brake.js` does not, and `near.js`, `world.js` and `client/ways.js` leave its sixteen places alone (`client/karting.js:kept`).
+- **The earth of the Crater Ring** goes down to 27 m below zero. `client/solid.js` knows it (`earth`, `slope`, and `hill` for the brake), and `near.js`, `world.js` and `client/ways.js` leave its sixteen places alone (`client/karting.js:kept`).
 - Lines are long here. A remark with `//` in the middle of one switches off all that stands behind it; `test/swallowed.js` looks for that.
 - `deploy/world.sh` lays out folders by name; it parses every file of the server, in folders too.
 

@@ -273,6 +273,26 @@ function slope(x, y, z, n) {
   }
   return n;
 }
+// the earth as a wall, for the brake of a drone: how far it is and which way is out of it, null on flat land. Whoever slides low over the road has the road
+// as the nearest earth all the time and would never hear of the cliff ahead: a point inside the earth is a cliff first, and out of it is to the middle
+function cliff(x, y, z, o) {
+  if (!inside(x, z)) return null;
+  const X = x - CX,
+    Z = z - CZ,
+    b = bowl(X, Z);
+  o.d = earth(x, y, z);
+  if (o.d < 0 && y < (b === null ? 0 : b) - 0.02) {
+    const dx = BED.x - X,
+      dz = BED.z - Z,
+      l = Math.hypot(dx, dz) || 1;
+    o.d = 0;
+    o.x = dx / l;
+    o.y = 0;
+    o.z = dz / l;
+    return o;
+  }
+  return slope(x, y, z, o);
+}
 // where a car has fallen too far
 const deep = (x, y, z) => {
   const b = bowl(x - CX, z - CZ);
@@ -353,6 +373,7 @@ export {
   bedY,
   earth,
   slope,
+  cliff,
   deep,
   boxes,
   track,
