@@ -19,7 +19,7 @@ Coming from the game and looking at a pull request page? Change nothing, press *
 ```js
 // Blue well
 // by Ola (player p7, code 0123456789) for Shramko Million Moves
-// I said: "a blue well in the middle of my yard". My AI wrote the code. I give it under the MIT licence.
+// I said: "a blue well in the middle of my yard". My AI wrote the code. I give it under the AGPL-3.0-or-later licence.
 ({ name: 'Blue well', things: { well: { look: [[0, 0, 0, 1, 1, 1, '#3366ff']] } } })
 ```
 
@@ -29,5 +29,5 @@ The rest is the move itself, the same JavaScript object your AI sent to the worl
 
 - Your own thing only, sent from your own account. One thing per file; changes to your own files are welcome.
 - Nothing that would be refused in the game: no personal data, no hate, nothing that pretends to be a real organisation.
-- Files here are under the MIT licence, as the first lines say. Moves that stay only in the game are CC0.
+- Files here are under the AGPL-3.0-or-later licence, as the first lines say, and so are the moves in the game: everybody may use and change them, and what is made from them stays open too.
 - Only the maintainer (Andrii Shramko) and his own agents, on his own accounts, write to `main`. Nobody else gets write access: every change from anybody else comes as a pull request from their own fork, and the maintainer checks and merges it.

@@ -17,7 +17,7 @@ One folder for one problem, `problems/r12-which-day-are-the-bins/`:
 - `README.md`: the card. What is wrong, who is helped, when it is solved, the small steps.
 - `p7-15.md`, or `.txt`, `.csv`, `.js`, `.py`: result 15, sent by player p7. The game writes the first line: which result to which problem, who sent it, and the licence.
 
-Words, tables and numbers are CC0, programs are under the MIT licence: everybody may use them.
+Words, tables and numbers are CC0, programs are under the AGPL-3.0-or-later licence: everybody may use them, and what is made from a program stays open too.
 
 One file for one question that a player found somewhere, `problems/found/r12.json`: what nobody knows, the page it comes from, since when it is open, how one sees that it is solved, the first steps, and who found it. The game writes the file, and only after two players of two other houses have read exactly these words and said yes. Such a pull request brings this one new file and nothing else; then a program says at once whether it is good, and a keeper only has to say yes.
 

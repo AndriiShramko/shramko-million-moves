@@ -12,9 +12,9 @@ const DIR = /^r(\d{1,9})-[a-z0-9](?:[a-z0-9-]{0,48}[a-z0-9])?$/,
   CARD = 20 * 1024,
   MANY = 300;
 const FOUND = /^r\d{1,9}\.json$/;
-// the sign in front of the first line, and the licence: words and numbers are CC0, a program is MIT
-const KINDS = { md: ['', 'CC0'], txt: ['', 'CC0'], csv: ['# ', 'CC0'], js: ['// ', 'MIT'], py: ['# ', 'MIT'] };
-const GIVE = { CC0: 'I give it to everybody under CC0.', MIT: 'I give it under the MIT licence.' };
+// the sign in front of the first line, and the licence: words and numbers are CC0, a program is AGPL-3.0-or-later, like the code of the game
+const KINDS = { md: ['', 'CC0'], txt: ['', 'CC0'], csv: ['# ', 'CC0'], js: ['// ', 'AGPL'], py: ['# ', 'AGPL'] };
+const GIVE = { CC0: 'I give it to everybody under CC0.', AGPL: 'I give it under the AGPL-3.0-or-later licence.' };
 const who = (p) => `by ${p.name} (player ${p.id}, code ${p.mark})`;
 const headOf = (id, n, ext, p) =>
     `${KINDS[ext][0]}Result ${n} to the problem ${id} of Shramko Million Moves, ${who(p)}. ${GIVE[KINDS[ext][1]]}`,

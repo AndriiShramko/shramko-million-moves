@@ -450,7 +450,7 @@ async function pure(test) {
       ),
       row.files[0].text,
     );
-    assert(/MIT licence/.test(row.files[1].text));
+    assert(/AGPL-3\.0-or-later licence/.test(row.files[1].text));
     const take = require('../take.js'),
       { check } = require('../check-problems.js'),
       repo = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-answers-'));

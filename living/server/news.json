@@ -386,6 +386,14 @@
   ],
   "words": [
     {
+      "at": "2026-12-25T14:19Z",
+      "why": "the licence is AGPL-3.0-or-later now instead of MIT and CC0 for moves: what is made from the code stays open too",
+      "parts": [
+        "rules",
+        "library"
+      ]
+    },
+    {
       "at": "2026-12-25T09:45Z",
       "why": "the buttons are called by their names",
       "parts": [
@@ -556,14 +564,14 @@
   ],
   "seal": {
     "id": "2026-12-25-track-link",
-    "n": 49,
+    "n": 50,
     "prints": {
       "play": "9c59b4a260ff",
-      "rules": "c3ab59ceef0c",
+      "rules": "10a2a00eadf9",
       "tools": "8feef2d203ed",
       "addresses": "d3ffb8e7f6eb",
       "hello": "cbb12ce3a7df",
-      "library": "3f529564428a",
+      "library": "bc39ae1f28f2",
       "mechanics": "df0a8dea640b"
     }
   }

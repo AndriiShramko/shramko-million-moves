@@ -607,13 +607,19 @@ async function pure(test) {
       assert.equal(c.title, 'Что-то не так или не хватает?');
       if (guest) assert(c.text[0].href === '/ru/#fb' && c.buttons[0].id === 'connect' && !c.lines.length, all);
       else
-        assert(c.lines.length === 3 && /код открыт, правка уйдёт с твоим именем/.test(all) && !/href/.test(all), all);
+        assert(
+          c.lines.length === 3 &&
+            /просто сообщать не обязательно: твой ИИ может сам всё починить/.test(all) &&
+            !/href/.test(all),
+          all,
+        );
     }
     const en = JSON.parse(fs.readFileSync(path.join(ROOT, 'living', 'client', 'lang', 'en.json'), 'utf8')),
       ru = JSON.parse(fs.readFileSync(path.join(ROOT, 'living', 'client', 'lang', 'ru.json'), 'utf8'));
     for (const k of [
       'tellAsk',
       'tellOwn',
+      'tellCode',
       'tell1',
       'tell2',
       'tell3',

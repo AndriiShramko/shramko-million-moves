@@ -615,7 +615,11 @@ async function words(test) {
       { answerOf } = require('../check-problems.js'),
       text = read('answers', 'README.md');
     assert(text.includes('\n' + answerOf('', 'york-seats-rest-gaps', 'md', { name: 'YOUR NAME' }) + '\n'));
-    assert(text.includes('`# `') && text.includes('`// `') && text.includes('I give it under the MIT licence.'));
+    assert(
+      text.includes('`# `') &&
+        text.includes('`// `') &&
+        text.includes('I give it under the AGPL-3.0-or-later licence.'),
+    );
     const form = read('.github', 'ISSUE_TEMPLATE', 'found-problem.yml');
     for (const id of ['what', 'link', 'since', 'judge', 'to', 'first'])
       assert(form.includes('\n    id: ' + id + '\n'), id);
