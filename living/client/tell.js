@@ -4,6 +4,7 @@
 // to the end of the window of the chat, of the news and of the list of the worlds.
 // It is loaded first and needs no other file, so that it also sees when the page itself does not start. main.js calls speak() when the words
 // are here, quiet.js calls join() once.
+const SOURCE = 'https://github.com/AndriiShramko/shramko-million-moves';
 const API = '/api/world/',
   MOST = 10,
   SLOW = 20000,
@@ -291,7 +292,12 @@ function foot(id) {
     b = el('button', 'link', q.S.tellAsk);
   b.type = 'button';
   b.onclick = card;
-  p.append(b);
+  // the licence (AGPL, section 13) wants a way to the code in sight of everybody who plays over the network
+  const code = el('a', 'link', q.S.tellCode);
+  code.href = SOURCE;
+  code.target = '_blank';
+  code.rel = 'noopener';
+  p.append(b, ' · ', code);
   box.append(p);
 }
 

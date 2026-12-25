@@ -28,7 +28,7 @@ export function card(f, site, repo) {
         '## Which AI can play', '', `Checked on ${f.checked}.`, '', ...f.ais.map((x) => `- ${x.name}: **${AS[String(x.works)]}**${x.how ? `, by ${x.how}` : ''}.${x.note ? ` ${x.note}` : ''}`), '',
         '## For FPV pilots', '', `Flying needs no AI and no account: ${site}/world/?fly=1 . ${f.flyBrowser} What the page knows by USB:`, '', ...f.radios.map((r) => `- ${r.name}. ${r.how}`), '', f.radiosTried, '',
         '## Addresses', '', ...f.addresses.map((a) => `- ${a.what}: ${site}${a.path}`), '',
-        '## The open code', '', `${repo} (MIT). Only the maintainer and his own agents write to it; everybody else sends a pull request from their own fork, and the maintainer checks and merges it.`, '', ...f.repo.map((r) => `- ${r.what}: ${repo}/blob/main/${r.path}`), ''
+        '## The open code', '', `${repo} (AGPL-3.0-or-later: use it, also in something you sell; what you make from it and give to people, or run for them, is open too). Only the maintainer and his own agents write to it; everybody else sends a pull request from their own fork, and the maintainer checks and merges it.`, '', ...f.repo.map((r) => `- ${r.what}: ${repo}/blob/main/${r.path}`), ''
     ].join('\n');
 }
 

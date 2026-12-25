@@ -3014,7 +3014,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
       '"Continue with Google"',
       '"I have a GitHub account"',
       'A pull request is a request',
-      'MIT licence',
+      'AGPL-3.0-or-later licence',
       'not a yes to publishing',
       'author%3A',
     ])
@@ -3027,14 +3027,14 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
         ix.includes('id="give"') &&
           /get\('give'\)/.test(cl) &&
           cl.includes("'give?m='") &&
-          /MIT licence/.test(en.gvLicence) &&
+          /AGPL-3\.0-or-later licence/.test(en.gvLicence) &&
           /name stays/.test(en.gvLicence) &&
           /Fork this repository/.test(en.gvStepB),
         'the page of a gift is missing, or says nothing of the licence',
       );
     }
     const gf = await req(`/w/${k}/give/${mv}?file=1&name=blue-well`);
-    assert(gf.t.includes('for Shramko Million Moves') && gf.t.includes('MIT'), gf.t);
+    assert(gf.t.includes('for Shramko Million Moves') && gf.t.includes('AGPL-3.0-or-later'), gf.t);
     const gj = (await req(`/w/${k}/give/${mv}?json=1`)).j;
     assert(gj.page && gj.page.includes('give=' + mv) && !gj.page.includes(k + '/'), JSON.stringify(gj));
     assert.equal((await req(`/w/${k}/give`, 'later')).s, 200);

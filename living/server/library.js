@@ -126,7 +126,7 @@ class Library {
   }
   // the file that goes from a player into the repository
   static file(p, m, name) {
-    return `// ${line(m.name, 60) || 'A thing'}\n// by ${line(p.name, 40).replace(/[()]/g, '')} (player ${p.id}, code ${Library.mark(p.claim)}) for Shramko Million Moves\n// I said: "${line(m.words, 300).replace(/"/g, '')}". My AI wrote the code. I give it under the MIT licence.\n${String(m.code).replace(/\r\n/g, '\n').trim()}\n`;
+    return `// ${line(m.name, 60) || 'A thing'}\n// by ${line(p.name, 40).replace(/[()]/g, '')} (player ${p.id}, code ${Library.mark(p.claim)}) for Shramko Million Moves\n// I said: "${line(m.words, 300).replace(/"/g, '')}". My AI wrote the code. I give it under the AGPL-3.0-or-later licence.\n${String(m.code).replace(/\r\n/g, '\n').trim()}\n`;
   }
   static give(p, m, want) {
     const name = slug(want) || slug(m.name) || 'thing-' + m.id,

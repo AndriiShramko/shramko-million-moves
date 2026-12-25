@@ -2,7 +2,7 @@
   "entries": [
     {
       "id": "2026-12-25-every-vehicle",
-      "at": "2026-12-25T13:59Z",
+      "at": "2026-12-25T14:47Z",
       "kind": "new",
       "ai": "Cars and boats drive like real ones now, on every track and in every world. Numbers in ride tune one: mass, power, grip, springs, height, hull, drive (1 is the usual one). In a race ground: 'snow' changes the grip, also says who else may come. GET library/snow-rally: ready to change.",
       "who": {
@@ -18,7 +18,7 @@
     },
     {
       "id": "2026-12-25-race-board",
-      "at": "2026-12-25T13:58Z",
+      "at": "2026-12-25T14:46Z",
       "kind": "new",
       "ai": "Every race shows a live board now: who is where, how many seconds behind, which lap; also for laps with a drone. Robots begin calmly, so a beginner can win, and drive better with every lap, up to what a very good person can do. Races of your person have both without a word.",
       "who": {
@@ -416,6 +416,14 @@
   ],
   "words": [
     {
+      "at": "2026-12-25T14:19Z",
+      "why": "the licence is AGPL-3.0-or-later now instead of MIT and CC0 for moves: what is made from the code stays open too",
+      "parts": [
+        "rules",
+        "library"
+      ]
+    },
+    {
       "at": "2026-12-25T14:13Z",
       "why": "a gate near the ground stands on it, so that cars, boats and ships fit under",
       "parts": [
@@ -608,14 +616,14 @@
   ],
   "seal": {
     "id": "2026-12-25-every-vehicle",
-    "n": 54,
+    "n": 55,
     "prints": {
       "play": "aed427899ed2",
-      "rules": "51e29b6f6744",
+      "rules": "be92101228c5",
       "tools": "8feef2d203ed",
       "addresses": "d3ffb8e7f6eb",
       "hello": "cbb12ce3a7df",
-      "library": "3f529564428a",
+      "library": "bc39ae1f28f2",
       "mechanics": "9ab7e998af43"
     }
   }

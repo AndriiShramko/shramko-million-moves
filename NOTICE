@@ -1,9 +1,10 @@
 Shramko Million Moves
 Copyright (c) 2026 Andrii Shramko - https://github.com/AndriiShramko
 
-Code and texts: MIT License (see LICENSE).
-Files in library/: MIT License, as their first lines say.
-Moves that stay only in the game: CC0-1.0, https://creativecommons.org/publicdomain/zero/1.0/
+Code, texts, files in library/ and moves in the game: GNU Affero General Public License, version 3 or (at your option) any later version (see LICENSE).
+Answers to problems and results: CC0-1.0, https://creativecommons.org/publicdomain/zero/1.0/
+The source code of the running game: https://github.com/AndriiShramko/shramko-million-moves
+Published here before 25 December 2026: MIT License, moves CC0-1.0. Copies taken then keep those terms.
 Contributors keep authorship of their commits; see CONTRIBUTORS.md.
 
 Third-party code bundled here: living/client/three.min.js, three.js, Copyright 2010-2021 Three.js Authors, MIT License

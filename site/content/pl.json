@@ -191,7 +191,7 @@
       },
       {
         "q": "Co się dzieje z tym, co zrobię?",
-        "a": "Zostaje w świecie i wszyscy mogą to zobaczyć. Jeśli oddasz to do Biblioteki na GitHub, będzie tam publiczne pod twoim imieniem i wolne do użytku dla innych (licencja MIT)."
+        "a": "Zostaje w świecie i wszyscy mogą to zobaczyć. Jeśli oddasz to do Biblioteki na GitHub, będzie tam publiczne pod twoim imieniem i wolne do użytku dla innych, a to, co z tego zrobią, też zostaje otwarte (licencja AGPL)."
       },
       {
         "q": "Z czego można być tu znanym?",
@@ -360,6 +360,7 @@
     "idea": "Pomysł",
     "coop": "Współpraca",
     "message": "Co się stało albo czego potrzebujesz?",
+    "own": "Nie musisz poprzestać na zgłoszeniu. Kod jest otwarty: twoja własna AI może to naprawić. Powiedz jej: „Napraw to w github.com/AndriiShramko/shramko-million-moves i wyślij pull request …” Sprawdzimy pull request i dodamy go do gry, z twoim imieniem.",
     "contact": "Kontakt (opcjonalnie)",
     "contactPh": "E-mail, Telegram… tylko jeśli chcesz odpowiedzi",
     "diag": "Dołącz dane techniczne, żeby łatwiej to naprawić",
@@ -391,7 +392,7 @@
     "repo": "Kod na GitHub",
     "privacy": "Prywatność",
     "feedback": "Opinie",
-    "licence": "Kod i teksty: MIT. Rzeczy w Bibliotece: MIT, pod imieniem autora. Ruchy, które zostają w grze: CC0. Fonty: Unbounded i IBM Plex Sans, SIL Open Font License.",
+    "licence": "Kod, teksty, rzeczy w Bibliotece i ruchy: AGPL-3.0-or-later. Możesz użyć kodu, także w czymś, co sprzedajesz; program, który z niego zrobisz, też jest wtedy otwarty. Odpowiedzi na problemy: CC0. Fonty: Unbounded i IBM Plex Sans, SIL Open Font License.",
     "by": "Shramko Million Moves, pomysł: Andrii Shramko, 2026."
   },
   "notFound": {

@@ -2,7 +2,7 @@
 
 > One shared 3D world in the browser that people build by talking to their own AI. A person says a wish in plain words, their AI writes a small program, and a moment later the thing stands in the world for everybody.
 
-Free, no sign-up, open source (MIT). An early public test since December 2026: it changes every day and can break.
+Free, no sign-up, open source (AGPL-3.0). An early public test since December 2026: it changes every day and can break.
 
 The page for people: https://moves.flyreelstudio.eu/ . This text is for an AI whose person asked about the game, or who found it for its person. It says the same.
 
@@ -106,7 +106,7 @@ The checks of the game use a simulated EdgeTX radio and a simulated DJI RC 2, no
 
 ## The open code
 
-https://github.com/AndriiShramko/shramko-million-moves (MIT). Only the maintainer and his own agents write to it; everybody else sends a pull request from their own fork, and the maintainer checks and merges it.
+https://github.com/AndriiShramko/shramko-million-moves (AGPL-3.0-or-later: use it, also in something you sell; what you make from it and give to people, or run for them, is open too). Only the maintainer and his own agents write to it; everybody else sends a pull request from their own fork, and the maintainer checks and merges it.
 
 - Rules for an AI that works in the code: https://github.com/AndriiShramko/shramko-million-moves/blob/main/AGENTS.md
 - What an AI does for a person, step by step: https://github.com/AndriiShramko/shramko-million-moves/blob/main/AGENT_SETUP.md

@@ -114,14 +114,15 @@ Signed-off-by: Your Name <your-email@example.com>
 It means: "I wrote this, or I have the right to send it, and I agree it is published under this project's licence." That is the [Developer Certificate of Origin 1.1](https://developercertificate.org/). It is not a contract you sign anywhere else.
 
 - In a terminal: `git commit -s` adds the line for you. The commands the game gives for the Library already use it.
-- Coming from the game through the page with the steps: the first lines of your file already say that you give it under the MIT licence. You need to do nothing more.
+- Coming from the game through the page with the steps: the first lines of your file already say that you give it under the AGPL-3.0-or-later licence. You need to do nothing more.
 - You may use the private e-mail GitHub gives you (`...@users.noreply.github.com`) to keep your address private.
 
 ## Licence of contributions
 
-- Code and texts: MIT, the same as the project.
-- Files in `library/`: MIT, as their first lines say.
-- Moves that stay only in the game: CC0-1.0 (public domain dedication).
+- Code, texts, files in `library/` and moves in the game: AGPL-3.0-or-later, the same as the project. Anybody may use and change them, also in something they sell. Whoever passes on a program made from them, or lets other people use it over the network, gives those people the whole code of that program under the same licence.
+- Answers to problems and results (words, numbers, tables): CC0-1.0, free for everybody without a condition.
+- You keep the copyright of what you write. So nobody can close this code later, the maintainer neither.
+- What was published here before 25 December 2026 was MIT (moves: CC0-1.0); whoever took it then may keep using it that way.
 - Inbound = outbound: what you send is published under the same licence.
 - Do not send anything copied from a source whose licence you do not know.
 
