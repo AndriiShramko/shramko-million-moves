@@ -41,7 +41,7 @@ The whole suite ran on a formatted copy on 24.12.2026: 336 checks green, 7 red, 
 
 - **The map.** `check-map.mjs` is red when a file is not in `docs/architecture.md`, or a name in the map does not exist.
 
-In the first commit with a folder: `deploy/world.sh` and `tell.js:version` walk through folders too, `ci.yml` already takes whole folders. Files that exist stay where they are; only new parts go into folders. So a pull request that is open meanwhile still finds its file.
+The release, the version of the game and CI walk through folders. Files that exist stay where they are; only new parts go into folders. So a pull request that is open meanwhile still finds its file.
 
 ## 4. The cuts, one commit each
 

@@ -2,7 +2,7 @@
 // that nobody can fill the disk with it. pure(test) needs no server; server(test, req, o) asks the running one of run.js.
 'use strict';
 const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path');
-const { Tell, readKnown, faultsOf, browser, scrub, tame } = require('../tell.js'), { World } = require('../world.js'), { Kind } = require('../kind.js'), { Fame } = require('../fame.js'), { Ideas } = require('../ideas.js'), shelf = require('../shelf.js'), inbox = require('../inbox.js');
+const { Tell, version, readKnown, faultsOf, browser, scrub, tame } = require('../tell.js'), { World } = require('../world.js'), { Kind } = require('../kind.js'), { Fame } = require('../fame.js'), { Ideas } = require('../ideas.js'), shelf = require('../shelf.js'), inbox = require('../inbox.js');
 const { Browser } = require('./entry.js');
 const KEY = 'TheKeyOfThisOne12', HERE = path.join(__dirname, '..'), ROOT = path.join(HERE, '..', '..'), UA = { chrome: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.7339.128 Safari/537.36', iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1' };
 const ENTRY = (o) => Object.assign({ id: 'dead-button', title: 'The button Take on a card does nothing', see: 'Open the card of a cat and press Take.', where: [{ file: 'living/client/quiet.js', what: 'act()' }], hard: 'easy', state: 'open', notes: [] }, o);
@@ -33,6 +33,11 @@ async function pure(test) {
     const raw = JSON.parse(fs.readFileSync(path.join(HERE, 'known.json'), 'utf8')).entries, ok = readKnown(path.join(HERE, 'known.json')); for (const e of raw) assert.deepEqual(faultsOf(e), [], e.id); assert.equal(ok.length, raw.length); assert(raw.length >= 3 && raw.some((e) => e.state === 'open'));
     for (const e of raw) for (const w of e.where) assert(fs.existsSync(path.join(ROOT, w.file)), `${e.id}: there is no ${w.file}`); for (const e of raw) if (e.file) assert(fs.existsSync(path.join(ROOT, e.file)), e.file);
     for (const [o, re] of [[{ title: 'x'.repeat(101) }, /title/], [{ see: 'look at https://evil.example' }, /see: no addresses/], [{ see: 'write to a@b.pl' }, /see/], [{ state: 'stays' }, /why/], [{ state: 'repaired' }, /when/], [{ notes: ['Anna'] }, /notes/], [{ notes: ['p1/1', 'p1/1'] }, /notes/], [{ mail: 'x' }, /no such field/], [{ where: [{ file: '../x', what: '' }] }, /where/], [{ id: 'A b' }, /id/], [{ hard: 'yes' }, /hard/]]) assert(re.test(faultsOf(ENTRY(o)).join('; ')), JSON.stringify(o) + faultsOf(ENTRY(o)));
+  });
+  await test('tell: a file in a folder counts for the version of the game, what lies beside the game does not', () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-version-')), put = (f, s) => { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), s); }, now = () => version([d]).slice(-7);
+    put('a.js', '1'); const first = now(); for (const f of ['node_modules/x/i.js', 'data/world.json', 'test/a.js', '.git/a.js', 'a.png']) put(f, '1'); assert.equal(now(), first);
+    put('doors/tools.js', '1'); const second = now(); assert.notEqual(second, first); put('doors/tools.js', '2'); assert.notEqual(now(), second); fs.rmSync(d, { recursive: true });
   });
   await test('tell: what a page says is made harmless: no text of a person, no key, no address, no exact browser', () => {
     assert.equal(browser(UA.chrome), 'Chrome on Windows'); assert.equal(browser(UA.iphone), 'Safari on iPhone'); assert(!/140|18/.test(browser(UA.chrome) + browser(UA.iphone)));
