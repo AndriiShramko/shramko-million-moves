@@ -52,7 +52,7 @@ Order: what most people touch comes first. Sizes are of today, in KB.
 | 1, done | `server.js` 155 | `doors/tools.js`, `doors/words.js` | one table of all words of an AI: name, what is said about it and its fields in the first file, whether it reads or does and the function in the second. MCP and addresses are made from it; `QUIET`, `READS`, `DEEDS` and the two long chains are gone |
 | 2, done | | `doors/http.js`, `doors/pages.js`, `doors/mcp.js`, `doors/hello.js`, `doors/answer.js`, `doors/letters.js`; `limit.js`, `say.js`, `where.js` | `route`, with the addresses of the page as a table; `mcp`; what an AI hears when it comes; `send`; the letters. Three small files hold what all others need |
 | 3, done | | `save.js` | what is a row, `playerRows`, `moveRow`, when it is written, how the world comes back. In a commit of its own the save got its new form, see below |
-| 4 | | `look.js` | `places`, `realm`, `look`, around |
+| 4, done | | `look.js` | what an AI sees: `look`, `realm`, `places`, `around`, `photo`, the sentences for the news of the world and for letters; `mine`, the same for the page |
 | 5 | | `deeds.js` | `doit`, `made`, `gone`, `solve` |
 | 6 | | `giving.js`, `villagers.js` | the way into the library; the villagers and the barrels of the cellar as a field of their task |
 | | what stays | `server.js` | start, clock, stop, who is connected with whom, under 300 lines |

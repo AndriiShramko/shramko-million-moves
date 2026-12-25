@@ -24,6 +24,8 @@ const { num, clamp, lev, pt } = require('../laws.js'),
   { chapter, guide, newsPage } = require('./hello.js'),
   { Ideas } = require('../ideas.js'),
   { Tell } = require('../tell.js'),
+  { look, around, photo, mine, realm, places, nobody } = require('../look.js'),
+  { mark } = require('../save.js'),
   Mechanics = require('../mechanics.js');
 const PAGE = 'text/markdown',
   LONG = 1100000;
@@ -34,7 +36,7 @@ const done = (t, type) => [t.startsWith('NOT') ? 400 : 200, t, type];
 
 // what is there, and what comes next
 function seeing(G) {
-  const { W, fame, entry, mark } = G;
+  const { W, fame, entry } = G;
   // pictures in a minute. One costs about 16 ms of the machine (measured, 40 worlds), so all of them together may take a quarter of it.
   // Nobody takes them away from the others: not one player, not one home, not one address (the chats of many people come through the few
   // addresses of one company, so that one is wide). Who is refused is not counted further on
@@ -70,7 +72,7 @@ function seeing(G) {
         level: x.get('level') === null ? undefined : x.get('level'),
         all: x.get('all'),
       }),
-      does: (c, a) => G.topped(c.p, c.key, G.look(c.p, Object.assign({ key: c.key }, a))),
+      does: (c, a) => G.topped(c.p, c.key, look(c.p, Object.assign({ key: c.key }, a))),
     },
     around: {
       news: 'before',
@@ -78,28 +80,28 @@ function seeing(G) {
         const h = W.home(c.p),
           to = pt([x.get('x') || h[0], x.get('z') || h[1]]) || h,
           r = Math.round(clamp(num(x.get('r'), 14), 3, 24));
-        return G.around(c.p, Math.round(to[0]), Math.round(to[1]), r, lev(x.get('level'), 0));
+        return around(c.p, Math.round(to[0]), Math.round(to[1]), r, lev(x.get('level'), 0));
       },
     },
     photo: {
-      tool: (c, a) => (picture(c) ? G.photo(c.p, a) : 'NOT DONE. ' + SLOWLY),
+      tool: (c, a) => (picture(c) ? photo(c.p, a) : 'NOT DONE. ' + SLOWLY),
       ask: async (c, x) => {
         if (!picture(c)) return [429, SLOWLY];
-        const r = await G.photo(c.p, shotAt(x));
+        const r = await photo(c.p, shotAt(x));
         return x.get('about') ? r.text : r;
       },
     },
-    me: { quiet: true, ask: (c) => [200, G.mine(c.p, c.w)] },
+    me: { quiet: true, ask: (c) => [200, mine(c.p, c.w)] },
     world: {
       news: 'before',
       from: (x) => ({ name: x.at ? letters(bytes(x.at)) : x.get('name') }),
-      does: (c, a) => G.realm(c.p, named(a.name)),
-      none: (c, a) => G.nobody(a.name, c.p),
+      does: (c, a) => realm(c.p, named(a.name)),
+      none: (c, a) => nobody(a.name, c.p),
     },
     worlds: {
       news: 'before',
       from: (x) => ({ find: x.at || x.get('find') }),
-      does: (c, a) => G.places(c.p, a.find),
+      does: (c, a) => places(c.p, a.find),
     },
     fame: {
       news: 'before',
@@ -275,7 +277,7 @@ function problems(G) {
 
 // the open code: library, words of the page, the map of the game
 function open(G) {
-  const { words, mark } = G;
+  const { words } = G;
   // the answer to the one question next asks about the map of the game (path.js, MECH)
   function unasked(p, answer) {
     const never = /never/i.test(String(answer));

@@ -34,8 +34,8 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | floors, walls, water, levels | `cells.js` keeps them, `laws.js:plan` reads a move, `client/app.js:paint` draws | |
 | what the page hears | `view.js:frame` (moving things, events), `view.js:plot` (one place), `view.js:chart` (the big map), `view.js:face` (a person), `view.js:card` (a world in a list) | |
 | something visible that happens | `world.js:ev` sends it, `client/app.js:happen` shows it | |
-| a line in the news of the whole world | `world.js:news` sends it, `LINE` in `server.js` says it to an AI, `client/quiet.js:news` to a person | `client/lang/en.json` |
-| a letter to one player ("somebody found your treasure") | `world.js:inbox` sends it with a type. The sentences for that type stand in three places: `MINE` in `server.js` (AI), `mine_<type>` in `client/lang/en.json` (person), `path.js:news` (AI, when the player comes back) | other uses of the type: search `'found'` in `path.js`, `kind.js` |
+| a line in the news of the whole world | `world.js:news` sends it, `LINE` in `look.js` says it to an AI, `client/quiet.js:news` to a person | `client/lang/en.json` |
+| a letter to one player ("somebody found your treasure") | `world.js:inbox` sends it with a type. The sentences for that type stand in three places: `MINE` in `look.js` (AI), `mine_<type>` in `client/lang/en.json` (person), `path.js:news` (AI, when the player comes back) | other uses of the type: search `'found'` in `path.js`, `kind.js` |
 | a new word (tool) for the AI | two places. What is said about it: an entry in `TOOLS`, `doors/tools.js`. What it does: a row under the same name in `doors/words.js`; the connector and the address `/w/<key>/<word>` are both made from it, and the row says whether the AI hears the news of the game with it | `play.md` or `rules.md`, `news.json` |
 | what an AI reads first | `play.md`, `rules.md` (parts begin at `<<<PART n>>>`), `doors/hello.js:guide` | `news.json`, then `--seal` |
 | what the AI offers next | the list `STEPS` in `path.js` | `test/run.js` |
@@ -67,7 +67,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | the numbers about the game and the page of its owner | what is counted `stats.js`, the page `report.js`, who gets in `owner.js` | sums of days only, no name of a player; `test/stats.js`, `test/owner.js` |
 | an address that the page asks | its row in `PAGES`, `doors/pages.js` | `living/tools/same-page.mjs` asks it too |
 | how often somebody may ask | calls of `limit.js:limit`; the outer wall is `deploy/nginx.conf` | |
-| something new about a player | Put it on the player and call `mark(p)` (`save.js`; inside the world `this.marked.add(p.id)`). It is then saved and comes back by itself; `save.js:playerRows` lists only what is left out. **Who hears it:** nobody, until you add it: other people's pages get what `view.js:face` and `view.js:card` list, the own page `server.js:mine`, the own AI `server.js:look` | an old save must still load; `acts.js` when a stranger's change must be taken back |
+| something new about a player | Put it on the player and call `mark(p)` (`save.js`; inside the world `this.marked.add(p.id)`). It is then saved and comes back by itself; `save.js:playerRows` lists only what is left out. **Who hears it:** nobody, until you add it: other people's pages get what `view.js:face` and `view.js:card` list, the own page `look.js:mine`, the own AI `look.js:look` | an old save must still load; `acts.js` when a stranger's change must be taken back |
 | something that keeps its own rows | its own prefix in the store, see "Where things are kept" | |
 | what happens at the start | `server.js:load` with `save.js:back`, then `server.js:begin` | |
 | what the game can do, as told outside of it (site, `llms.txt`, cards for AIs) | the list `site/content/facts.json`, once; the texts are made from it by `node site/build.mjs` | the place in the code that proves it; `node site/tools/check-facts.mjs` |
@@ -129,6 +129,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 
 | File | What it does | needs |
 |---|---|---|
+| `look.js` | what an AI sees: its own world, the world of somebody, the ground around a point as signs, the picture, the list of worlds; and what the page hears about its own player | world laws photo path desk |
 | `path.js` | `next`: the way of a player, one offer at a time | ideas lead |
 | `lead.js` | from a thing that somebody built to a real problem about the same | |
 | `fame.js` | one number out of six sides | |
@@ -210,7 +211,7 @@ Styles: `client/app.css`, `client/entry.css`, `client/fly.css`, `client/race.css
 1. nginx (`deploy/nginx.conf`) lets `/play /w /mcp /world /api/world` through, passes one cookie, writes no log because addresses carry keys.
 2. `doors/http.js:route` looks who asks and how often, then where to: `/api/world/…` for the page is a row in `PAGES` of `doors/pages.js`, then `/play`, `/w/<key>/<word>` for an AI, `/mcp`, at last the files of the page.
 3. The key becomes a player: `access.js` (`who`) for an AI, `entry.js:viewer` for the cookie of a page. `limit.js:limit` counts.
-4. The word is done: `server.js:make`, `server.js:look`, `server.js:doit`, `server.js:problem`… These return one text. A text that begins with `NOT DONE` is a refusal.
+4. The word is done: `server.js:make`, `look.js:look`, `server.js:doit`, `server.js:problem`… These return one text. A text that begins with `NOT DONE` is a refusal.
 5. `doors/answer.js:send` answers. For an AI, `doors/hello.js:aware` adds the news of the game: before what it reads, after what it did (`news` in the row of the word).
 
 MCP takes the same way through other functions: `doors/mcp.js:mcp`, `doors/mcp.js:call`, `doors/mcp.js:tool`. Both ways end at the same row of `doors/words.js`.

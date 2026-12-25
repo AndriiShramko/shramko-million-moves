@@ -8,11 +8,12 @@ const { text } = require('../laws.js'),
   { q, lost, LOST } = require('../say.js'),
   { chatLabel, sha } = require('../access.js'),
   { official, notOurs } = require('../bin.js'),
-  { Entry } = require('../entry.js');
+  { Entry } = require('../entry.js'),
+  { mark } = require('../save.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
-let W, A, NEWS, ROWS, entry, way, stats, picks, desk, mark;
+let W, A, NEWS, ROWS, entry, way, stats, picks, desk;
 const meet = (G) => {
-  ({ W, A, NEWS, ROWS, entry, way, stats, picks, desk, mark } = G);
+  ({ W, A, NEWS, ROWS, entry, way, stats, picks, desk } = G);
 };
 // what a chat reads: play.md is short and comes first (the shell of a chat shows only the beginning of a long page), rules.md is how things are built, in parts
 const PLAY = fs.readFileSync(path.join(__dirname, '..', 'play.md'), 'utf8'),
