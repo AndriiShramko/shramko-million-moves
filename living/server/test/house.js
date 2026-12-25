@@ -74,7 +74,7 @@ async function server(test) {
     const rows = new Map();
     for (const l of fs.readFileSync(path.join(dir, 'world.jsonl'), 'utf8').split('\n').filter(Boolean)) {
       const { k, v } = JSON.parse(l);
-      rows.set(k, v);
+      if (k) rows.set(k, v);
     }
     for (const [k, v] of rows)
       if (k.startsWith('p:') && v && v.name === name) return Object.assign({}, v, rows.get('o:' + v.id).n);

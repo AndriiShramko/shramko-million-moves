@@ -1868,8 +1868,8 @@ const server = async (test) => {
     { Browser } = require('./entry.js'),
     sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // the world does this at its next step or save, sooner or later on a busy computer: ask again until it is so, and say what was missing after 25 seconds
-  const soon = async (is, why) => {
-    for (const end = Date.now() + 25000; ;) {
+  const soon = async (is, why, ms = 25000) => {
+    for (const end = Date.now() + ms; ;) {
       if (await is()) return;
       if (Date.now() > end) assert.fail(why);
       await sleep(250);
@@ -2029,6 +2029,7 @@ const server = async (test) => {
     await soon(
       async () => /1 AT WORK ON IT NOW/.test((await W(V, 'code/' + /move (m\d+)/.exec(t)[1])).t),
       'the board does not say how many work on it',
+      75000, // a board is built anew once in a minute, and that may have been just now (desk/tower.js)
     );
     const n = Number(
       /result (\d+)/.exec(
