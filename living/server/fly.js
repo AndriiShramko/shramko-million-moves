@@ -443,6 +443,7 @@ class Fly {
       P.reach = hop ? reach : reach - far * can;
       P.credit -= dt;
       const was = P.last;
+      if (was && e[0] < was.ms) P.lap = null; // the clock of a page never goes back
       P.last = { ms: e[0], at: to };
       P.at = [at.x + (to[0] - at.x) * can, at.y + (to[1] - at.y) * can, at.z + (to[2] - at.z) * can].map(f2);
       if (hop || !was || (dt > 1500 && far > 1.5)) this.hopped(P, P.at);
@@ -457,10 +458,16 @@ class Fly {
     this.rides.hands(P.thing, { forward, strafe, turn, lift, slide, a: x, b: y });
     return '';
   }
-  // put back somewhere else on a lap: it goes on only near the last gate
+  // put back somewhere else on a lap: it goes on only near the last gate, and no nearer to the next one than the pilot has come by flying or driving
   hopped(P, b) {
     const g = P.lap && P.lap.gates[P.lap.i - 1];
-    if (!g || Math.hypot(b[0] - g.x, flat(this.like(P)) ? 0 : b[1] - g.y, b[2] - g.z) > 25) P.lap = null;
+    if (!g || this.off(P, g, b) > 25 || this.off(P, this.next(P.lap), b) < P.lap.near - 0.5) P.lap = null;
+  }
+  next(lap) {
+    return lap.gates[lap.i % lap.gates.length];
+  }
+  off(P, g, b) {
+    return Math.hypot(b[0] - g.x, flat(this.like(P)) ? 0 : b[1] - g.y, b[2] - g.z);
   }
   // what one sits in, by its kind; a drone is anything that flies like one
   like(P) {
@@ -472,9 +479,9 @@ class Fly {
     const like = this.like(P);
     return drives(like) ? (P.thing ? 'own ' : '') + like : P.thing || P.own ? 'own' : 'top';
   }
-  // does a car say that it came further than its engine can
+  // does somebody say that they came further than their engine can: two metres are lent for the hiccups of a clock, and paid back by the time that passes
   hurried(P, a, b, dt) {
-    const v = (PACE(P.drone) * dt) / 1000;
+    const v = ((drives(P.drone) ? PACE(P.drone) : FAST) * dt) / 1000;
     P.ahead = Math.min(2, P.ahead === undefined ? 2 : P.ahead) + v;
     P.ahead -= Math.hypot(b[0] - a[0], flat(P.drone) ? 0 : b[1] - a[1], b[2] - a[2]);
     if (P.ahead >= 0) return false;
@@ -486,6 +493,7 @@ class Fly {
       b = said(e);
     if (!b) return;
     const ms = e[0];
+    if (a && ms < a.ms) P.lap = null; // the clock of a page never goes back
     P.at = b.map(f2);
     P.last = { ms, at: b };
     if (e[4] || !a) {
@@ -498,7 +506,7 @@ class Fly {
     if (!(dt > 0)) return;
     const far = Math.hypot(b[0] - a.at[0], b[1] - a.at[1], b[2] - a.at[2]);
     // nobody flies faster than a drone can, and the clock of the page does not run ahead of ours
-    if (dt > P.credit || far > (FAST * dt) / 1000 + 1.5) {
+    if (dt > P.credit || this.hurried(P, a.at, b, dt)) {
       P.lap = null;
       P.mute = t + 1500;
       return;
@@ -508,10 +516,6 @@ class Fly {
       dt > 1500 &&
       far > 1.5
     ) {
-      P.lap = null;
-      return;
-    }
-    if (drives(P.drone) && this.hurried(P, a.at, b, dt)) {
       P.lap = null;
       return;
     }
@@ -581,12 +585,16 @@ class Fly {
         own = lap && near.find((e) => e.id === lap.m);
       if (own && lap.i < lap.gates.length) look(own, lap.i);
       for (const e of near) if (!(e === own && lap.i === 0)) look(e, 0);
-      if (!m) return;
+      if (!m) {
+        if (lap) lap.near = Math.min(lap.near, this.off(P, this.next(lap), b.at));
+        return;
+      }
       from = k;
       const at = a.ms + (b.ms - a.ms) * k,
         n = m.track.gates.length;
       if (lap && m.id === lap.m && i === lap.i && i > 0) {
         lap.i++;
+        lap.near = this.off(P, this.next(lap), [lap.gates[i].x, lap.gates[i].y, lap.gates[i].z]);
         if (m.track.line && lap.i === n) {
           this.finish(P, m, at - lap.t0, lap);
           P.lap = null;
@@ -595,6 +603,8 @@ class Fly {
       }
       if (lap && m.id === lap.m && lap.i === n) this.finish(P, m, at - lap.t0, lap);
       P.lap = { m: m.id, sig: m.track.sig, gates: m.track.gates, i: 1, t0: at, since: this.now(), side: this.side(P) };
+      const g0 = m.track.gates[0];
+      P.lap.near = this.off(P, this.next(P.lap), [g0.x, g0.y, g0.z]);
     }
   }
   finish(P, m, ms, lap) {

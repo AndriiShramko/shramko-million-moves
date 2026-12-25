@@ -215,6 +215,34 @@ async function pure(test) {
       );
     }
   });
+  await test('events: whatever an AI writes instead of a word, the answer is a sentence and not a fault of the server', () => {
+    const x = place(),
+      p = x.w.join({ name: 'Odd' }),
+      box = [[0, 0.2, 0, 1, 1, 1, '#ff0000']];
+    for (const o of [
+      '{ toString: 1, valueOf: 1 }',
+      'JSON.parse(\'{"toString":1,"__proto__":{"like":1}}\')',
+      '[[[]]]',
+      '1e308',
+      "'constructor'",
+    ])
+      for (const race of [false, true])
+        for (const k of ['ride', 'like', 'who', 'acts', 'also', 'ground', 'name', 'waves']) {
+          const ride =
+              k === 'ride'
+                ? o
+                : `{ like: ${k === 'like' ? o : "'car'"}, who: ${k === 'who' ? o : "'friends'"}, acts: ${k === 'acts' ? `[${o}]` : "['horn']"} }`,
+            rest = `also: ${k === 'also' ? `[${o}]` : 'false'}, ground: ${k === 'ground' ? o : "'snow'"}, waves: ${k === 'waves' ? o : 0}, name: ${k === 'name' ? o : "'A'"}`,
+            r = x.w.make(
+              p,
+              race
+                ? `({ name: 'Event', race: { ride: ${ride}, road: ${JSON.stringify(LOOP)}, ${rest} } })`
+                : `({ name: 'Event', things: { car: { look: ${JSON.stringify(box)}, ride: ${ride} } }, track: { gates: [[-10, 3, 8, 0], [-10, 3, -8, 0], [10, 3, -8, 180]], ${rest} } })`,
+            );
+          assert(r.error ? typeof r.error === 'string' : r.move, `${k}: ${o}`);
+          if (r.move) x.w.remove(r.move.id, true);
+        }
+  });
   await test('events: a road of snow is white on the photo of the chat too', () => {
     const light = (ground) => {
       const x = place(),

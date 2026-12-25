@@ -27,12 +27,14 @@ function pilot(x, me, o) {
   const p = x.fly.go(me, o);
   assert(p.k, JSON.stringify(p));
   p.at = null;
+  p.shift = 0; // how far the clock of this page is off
   p.got = [];
   p.done = [];
   p.boards = [];
-  const say = (e, more) => {
+  const say = (e, more) => tell([[e[0] + p.shift, ...e.slice(1)]], more);
+  const tell = (l, more) => {
     x.c.t += 100;
-    const r = x.fly.tick({ k: p.k, p: [e], q: [1, 0, 0, 0], v: [0, 0, 0], a: 1, ...more });
+    const r = x.fly.tick({ k: p.k, p: l, q: [1, 0, 0, 0], v: [0, 0, 0], a: 1, ...more });
     if (r.got) p.got.push(...r.got);
     if (r.done) p.done.push(r.done);
     if (r.board) p.boards.push(r.board);
@@ -54,6 +56,7 @@ function pilot(x, me, o) {
     }
   };
   p.say = say;
+  p.tell = tell;
   return p;
 }
 const simulator = () => {
@@ -571,6 +574,57 @@ async function pure(test) {
     x.c.t += 5000;
     assert.deepEqual(listed(x, 0, 0, A).sum, p.r.sum);
     assert.equal(listed(x, 0, 0, null).top[0][0], 'Anna');
+  });
+  await test('flying: no lap for who jumps between the gates, takes steps in no time or turns the clock back; who is put back at the last gate goes on', () => {
+    for (const d of ['whoop', 'car']) {
+      const x = sky(),
+        A = x.w.join({ name: 'Anna' });
+      assert(!x.w.make(A, RING).error);
+      const [hx, hz] = x.w.home(A),
+        y = d === 'car' ? 0.1 : 3,
+        at = (a, z) => [hx + a, y, hz + z],
+        way = [at(-10, 13), at(-10, -13), at(10, -13), at(10, 13), at(-10, 13), at(-10, 6)],
+        fresh = () => {
+          const p = pilot(x, x.w.join({ name: 'P' + x.fly.pilots.size }), { d });
+          p.put(way[0]);
+          return p;
+        };
+      // a hop to the doorstep of the next gate, then through it as an honest one would
+      const hop = fresh();
+      hop.to(at(-10, 7));
+      hop.say([x.c.t, ...at(-10, -7), 1]);
+      hop.to(at(-10, -9));
+      hop.say([x.c.t, ...at(10, -9), 1]);
+      hop.to(at(10, -7));
+      hop.say([x.c.t, ...at(10, 7), 1]);
+      hop.to(at(10, 9), at(-10, 13), at(-10, 6));
+      assert.equal(hop.done.length, 0, d + ': a lap for jumps');
+      // a metre and more in every thousandth of a second
+      const quick = fresh(),
+        t0 = x.c.t,
+        line = [];
+      let ms = t0;
+      for (let i = 1; i < way.length; i++) {
+        const [a, b] = [way[i - 1], way[i]],
+          n = Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]) / 1.4);
+        for (let j = 1; j <= n; j++) line.push([(ms += 1), ...a.map((v, q) => v + ((b[q] - v) * j) / n)]);
+      }
+      for (let i = 0; i < line.length; i += 40) quick.tell(line.slice(i, i + 40));
+      assert.equal(quick.done.length, 0, d + ': a lap in no time');
+      // an honest way, and on it the clock goes back by four seconds
+      const back = fresh();
+      back.to(at(-10, -13), at(10, -13));
+      back.shift = -4000;
+      back.to(at(10, 13), at(-10, 13), at(-10, 6));
+      assert.equal(back.done.length, 0, d + ': a lap with the clock turned back');
+      // a crash behind the second gate, back to that gate, and on
+      const fair = fresh();
+      fair.to(at(-10, -12), at(-6, -12));
+      fair.say([x.c.t, ...at(-10, -8), 1]);
+      fair.at = at(-10, -8);
+      fair.to(at(-10, -13), at(10, -13), at(10, 13), at(-10, 13), at(-10, 6));
+      assert.equal(fair.done.length, 1, d + ': who was put back has lost the lap');
+    }
   });
   await test('flying: what drives or swims goes under the gates and has a table of its own for each kind, and wins no coins', () => {
     const x = sky(),

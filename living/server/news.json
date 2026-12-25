@@ -9,7 +9,7 @@
         "en": "Every track is open for a car, a boat or a drone now, they move like real ones, and I can tune yours: heavier, stronger, for snow.",
         "ru": "На любую трассу теперь можно выйти на машине, лодке или дроне, едут они как настоящие, а твою технику я настрою: тяжелее, мощнее, для снега."
       },
-      "see": "rules/1",
+      "see": "rules/2",
       "likes": [
         "play",
         "build"
@@ -78,12 +78,12 @@
       "id": "2026-12-25-things-to-drive",
       "at": "2026-12-25T08:41Z",
       "kind": "new",
-      "ai": "Any thing can be driven now: ride: 'boat' in it. People tap it, press Get in and drive it with keys, fingers or a radio; its program hears their hands and two buttons (w.driver). GET library/yacht, dragon, moon-drone: ready ones to change. Rules, A thing to drive.",
+      "ai": "Any thing can be driven now: ride: 'boat' in it. People tap it, press Get in and drive it with keys, fingers or a radio; its program hears their hands and two buttons (w.driver). GET library/yacht, dragon, moon-drone: ready ones to change.",
       "who": {
         "en": "You can sit down in what you build now and steer it yourself: a yacht, a dragon, even your house.",
         "ru": "Теперь в то, что ты строишь, можно сесть и поехать: яхта, дракон, хоть твой дом."
       },
-      "see": "rules/1",
+      "see": "rules/2",
       "likes": [
         "play",
         "build",
@@ -416,6 +416,14 @@
   ],
   "words": [
     {
+      "at": "2026-12-25T14:04Z",
+      "why": "what people drive stands in part 2 of the rules now, so that each part stays short enough to be read at once",
+      "parts": [
+        "play",
+        "rules"
+      ]
+    },
+    {
       "at": "2026-12-25T13:52Z",
       "why": "the limits of ride in numbers, the link of a track for a car: said in full, the news 2026-12-25-every-vehicle tells of it",
       "parts": [
@@ -593,10 +601,10 @@
   ],
   "seal": {
     "id": "2026-12-25-every-vehicle",
-    "n": 52,
+    "n": 53,
     "prints": {
-      "play": "9c59b4a260ff",
-      "rules": "02dc2dee35c5",
+      "play": "aed427899ed2",
+      "rules": "6e867a7b59d0",
       "tools": "8feef2d203ed",
       "addresses": "d3ffb8e7f6eb",
       "hello": "cbb12ce3a7df",

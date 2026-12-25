@@ -2,6 +2,7 @@
 'use strict';
 const { L, bare, clamp, color, d2, f1, lev, num, pt, text, tune } = require('../laws.js'),
   { ci, LV } = require('../cells.js'),
+  { plain } = require('../cage.js'),
   { NOTHING } = require('../near.js');
 const BUDGET = 36; // ms of thinking in one step, for all together
 const FACE = bare({
@@ -166,9 +167,7 @@ const Minds = {
       },
       t0 = performance.now();
     try {
-      const r = JSON.parse(
-        c.call('__think', JSON.stringify({ world, things, calls }), quick ? 120 : 40 + us.length * 3),
-      );
+      const r = plain(c.call('__think', JSON.stringify({ world, things, calls }), quick ? 120 : 40 + us.length * 3));
       c.ms = (c.ms || 0) * 0.95 + (performance.now() - t0) * 0.05;
       return Array.isArray(r) ? r : null;
     } catch (e) {

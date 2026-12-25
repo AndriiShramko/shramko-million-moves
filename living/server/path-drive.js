@@ -34,8 +34,8 @@ const DRIVING = [
         : 'Whatever you build can be driven: a yacht, a dragon, a flying sofa. You sit down in it and steer it yourself. What would you like to steer?',
     help: (c) =>
       c.could
-        ? `ride: '${c.could.like}' in this thing, with make?replace, see "A thing to drive" in rules/1. Then tell them: tap it on the page and press "Get in"`
-        : '`ride` in a thing, see "A thing to drive" in rules/1, or GET library/yacht, dragon, moon-drone to change',
+        ? `ride: '${c.could.like}' in this thing, with make?replace, see "Things people drive" in rules/2. Then tell them: tap it on the page and press "Get in"`
+        : '`ride` in a thing, see "Things people drive" in rules/2, or GET library/yacht, dragon, moon-drone to change',
   },
   {
     id: 'race',
