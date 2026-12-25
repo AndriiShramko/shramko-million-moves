@@ -520,10 +520,12 @@ function make(p, key, code, o, by) {
   if (o.use && !from) return `NOT DONE. There is no ${q(o.use)} in the library. GET library shows what there is.`;
   if (from && !String(code || '').trim()) code = from.body;
   if (from && !o.words && !from.game) o.words = from.said;
-  // a move that is changed stays in its place, wherever the person is; a new one stands where the person is
-  const stood = o.replace && spaces.with(String(o.replace)),
-    w = stood || spaces.at(p),
-    old = stood && stood.moves.get(String(o.replace));
+  // a move that is changed stays in its place, wherever the person is; a new one stands where the person is. Of a move of somebody else nobody hears
+  // more than of a number that does not exist
+  const had = o.replace && spaces.thing(String(o.replace)),
+    old = had && had.p === p.id ? had : undefined,
+    stood = old && spaces.with(old.id),
+    w = stood || spaces.at(p);
   if (w.id && !spaces.may(p, w.id))
     return 'NOT DONE. This move stands in an inner world that is closed to your person now. remove takes it away.';
   if (w.id && (o.in || o.field))
@@ -536,8 +538,8 @@ function make(p, key, code, o, by) {
   }
   if (o.in && !W.players.get(o.in) && !W.who(o.in)) return 'NOT DONE. ' + nobody(o.in, p);
   const dry = !!(o.price && o.price !== '0'),
-    was = old && old.p === p.id && !dry ? entry.before(p, by || '', old) : null;
-  if (old && old.p === p.id && !dry && !was) return 'NOT DONE: ' + FULL;
+    was = old && !dry ? entry.before(p, by || '', old) : null;
+  if (old && !dry && !was) return 'NOT DONE: ' + FULL;
   const r = w.make(p, code, {
     replace: o.replace,
     words: o.words,

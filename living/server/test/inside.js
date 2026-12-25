@@ -392,7 +392,11 @@ async function server(test) {
     for (const u of ['/api/world/log', '/api/world/list', '/api/world/export', '/api/world/fame'])
       assert(!/Lighthouse/.test((await boris.ask(u)).t), 'it stands in ' + u);
     assert.match((await W(BORIS, 'remove/' + box, '')).t, /^NOT DONE/);
-    assert.match((await W(BORIS, 'make?replace=' + box, BOX)).t, /NOT DONE|no move/i);
+    // a number of hers is to him like a number that nobody has
+    const told = async (m) => (await W(BORIS, 'make?replace=' + m, BOX)).t.replaceAll(m, 'M');
+    const no = await told('m99999');
+    assert.match(no, /You have no move M/);
+    assert.equal(await told(box), no);
     assert.equal((await boris.ask('/api/world/fly', { go: 1, w: id })).j.error, 'place');
     assert.equal((await new Browser(base).ask('/api/world/fly', { go: 1, w: id })).j.error, 'place');
     await done(ANNA, 'do', { say: 'nobody hears this' }).catch(() => 0);
