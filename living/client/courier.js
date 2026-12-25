@@ -4,11 +4,14 @@
 (() => {
   // the address of this page still names the site, only its origin is gone: nobody but a page of that site is answered
   const OURS = new URL(location.href).origin,
-    SLOW = 20000; // milliseconds without a single byte, then it is over
+    SLOW = 20000, // milliseconds without a single byte, then it is over
+    LATE = 180000; // and for the whole file: the page has stopped waiting then (model-bytes.js)
   const tell = (m, give) => parent.postMessage({ smm: 1, ...m }, OURS, give || []);
 
-  async function fetched(n, url, most) {
-    const stop = new AbortController();
+  // stay: the visitor was not asked, because a keeper knows this host. A host that sends on to another one would tell that one the visitor's address
+  async function fetched(n, url, most, stay) {
+    const stop = new AbortController(),
+      end = setTimeout(() => stop.abort(), LATE);
     let timer = 0;
     const wait = () => {
       clearTimeout(timer);
@@ -21,6 +24,7 @@
         referrerPolicy: 'no-referrer',
         cache: 'no-store', // our page keeps the file itself, by its sum
         mode: 'cors',
+        redirect: stay ? 'error' : 'follow',
         signal: stop.signal,
       });
       if (!r.ok || !r.body) return tell({ t: 'no', n, why: 'http', code: r.status });
@@ -44,6 +48,7 @@
       // a server that is not there and one that does not allow other pages to read look the same from here
       tell({ t: 'no', n, why: stop.signal.aborted ? 'slow' : 'closed' });
     } finally {
+      clearTimeout(end);
       clearTimeout(timer);
     }
   }
@@ -52,7 +57,7 @@
     const m = e.data;
     if (e.source !== parent || e.origin !== OURS || !m || m.smm !== 1 || m.t !== 'get') return;
     if (typeof m.url === 'string' && m.url.startsWith('https://') && m.most > 0 && m.most <= 12 * 1024 * 1024)
-      fetched(m.n, m.url, m.most);
+      fetched(m.n, m.url, m.most, m.stay !== false);
   });
   tell({ t: 'ready' });
 })();

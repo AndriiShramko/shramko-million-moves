@@ -135,12 +135,12 @@ function near() {
   return l;
 }
 let fresh = new Set(); // the models whose things have to be drawn anew
-async function load([name, sum, url, kb], needed) {
+async function load([name, sum, url, kb, known], needed) {
   busy = sum;
   const place = here.place,
     dots = DOTS[looks];
   try {
-    const d = read(await bytesOf(sum, url, kb), dots);
+    const d = read(await bytesOf(sum, url, kb, known === 1), dots);
     if (d.error) throw new Lost(d.error);
     let room = ROOM[looks] * MB - d.memory;
     for (const u of up.values()) room -= u.memory;
