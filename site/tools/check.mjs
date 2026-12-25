@@ -21,7 +21,7 @@ const problems = [];
 // Against a real address the forms and events never leave this browser: it gives the same answers as
 // tools/serve.py, so a check never makes a real report, a real lead or a counted visit.
 const LOCAL = /^(127\.0\.0\.1|localhost|\[::1\])$/.test(new URL(BASE).hostname);
-const ANSWERS = { '/api/e': null, '/api/world/came': null, '/api/report': { ok: true, id: 'R-20261216-0001', diagnostics: true, delivered: true }, '/api/lead': { ok: true, id: 'L-20261216-abcd1234', delivered: true } };
+const ANSWERS = { '/api/e': null, '/api/world/came': null, '/api/world/here': null, '/api/report': { ok: true, id: 'R-20261216-0001', diagnostics: true, delivered: true }, '/api/lead': { ok: true, id: 'L-20261216-abcd1234', delivered: true } };
 async function answerHere(p) {
     await p.setRequestInterception(true);
     p.on('request', (r) => {

@@ -7,7 +7,9 @@ const assert = require('assert'),
   path = require('path');
 const { Owner, Doors, waiting, COOKIE } = require('../owner.js'),
   { numbers, page } = require('../report.js'),
-  { matrix, svg } = require('../qr.js');
+  { matrix, svg } = require('../qr.js'),
+  { Password, lock, wrong } = require('../owner/password.js'),
+  { spawnSync } = require('child_process');
 const DAY = 864e5,
   T0 = Date.parse('2027-03-10T09:00:00Z'),
   at = (i) => new Date(T0 - i * DAY).toISOString().slice(0, 10);
@@ -55,7 +57,7 @@ function door(o = {}) {
     stats: { days: o.days || [], from: T0 - 40 * DAY, sum: () => row(0, o.today), skip: (p) => !!p.ours },
     health: () => ({ up: 9000, saved: 3, errors: 0, tick: 0.4 }),
   });
-  const ask = async (P, { post, cookie, ours = true, ip = '10.0.0.1' } = {}) => {
+  const ask = async (P, { post, cookie, ours = true, ip = '10.0.0.1', word, letter } = {}) => {
     const r = { code: 0, head: {}, body: '' };
     const said = await B.page(
       P,
@@ -69,7 +71,14 @@ function door(o = {}) {
           r.body = String(b);
         },
       },
-      { ip, ours },
+      {
+        ip,
+        ours,
+        read: async () => {
+          if (letter) return letter();
+          return 'word=' + encodeURIComponent(word || '');
+        },
+      },
     );
     return said ? r : null;
   };
@@ -161,6 +170,118 @@ module.exports.pure = async (test) => {
       assert.equal(await D.ask('/admin', { cookie: `${COOKIE}=${String(i).padStart(43, 'b')}` }), null);
     assert.equal((await D.ask('/admin', { cookie: c })).code, 200);
     assert.equal((await D.ask('/admin/in/' + k)).code, 200);
+  });
+  const WORD = 'сорока на чердаке 7',
+    TRY = '/admin/enter',
+    locked = async (o) => {
+      const D = door(o);
+      assert(D.B.password.set(await lock(WORD)));
+      return D;
+    };
+  await test('owner: with a password there is a form, the right one lets a browser in, also after a new start', async () => {
+    const D = await locked(),
+      form = await D.ask('/admin');
+    assert.equal(form.code, 200);
+    assert(/<form method="post" action="\/admin\/enter">/.test(form.body) && />Войти</.test(form.body));
+    assert.equal((form.body.match(/<input/g) || []).length, 1);
+    assert(/type="password" autocomplete="current-password"/.test(form.body));
+    assert(!/Люди|Новые/.test(form.body), 'a number stands there for a stranger');
+    for (const P of ['/admin/page.js', '/admin/phone', '/admin/x', '/administrator'])
+      assert.equal(await D.ask(P), null, P);
+    const r = await D.ask(TRY, { post: true, word: WORD });
+    assert.equal(r.code, 303);
+    assert.match(
+      r.head['Set-Cookie'],
+      /^__Secure-mm-owner=[\w-]{43}; Path=\/admin; Max-Age=15552000; HttpOnly; Secure; SameSite=Strict$/,
+    );
+    assert(/Новые люди/.test((await D.ask('/admin', { cookie: D.key(r) })).body));
+    // the server starts anew: another object on the same folder
+    const N = new Owner(Object.assign({}, D.B, { dir: D.dir })),
+      res = { writeHead: (n) => (res.code = n), end() {} };
+    assert(await N.page('/admin', { method: 'GET', headers: { cookie: D.key(r) } }, res, { ours: true }));
+    assert.equal(res.code, 200);
+    assert.equal(await N.password.check(WORD, 'h'), 'in');
+    // a link works beside it, and a cookie that is no more shows the form
+    assert.equal((await D.ask('/admin/in/' + D.B.doors.link(), { post: true })).code, 303);
+    assert(/action="\/admin\/enter"/.test((await D.ask('/admin', { cookie: `${COOKIE}=${'x'.repeat(43)}` })).body));
+  });
+  await test('owner: a wrong password, another site, a letter that is none: nobody comes in', async () => {
+    const D = await locked(),
+      r = await D.ask(TRY, { post: true, word: WORD + '!' });
+    assert.equal(r.code, 401);
+    assert(!r.head['Set-Cookie'] && /не подошёл/.test(r.body) && !r.body.includes('сорока'));
+    assert.equal(await D.ask(TRY, { post: true, word: WORD, ours: false }), null, 'from another site');
+    assert.equal((await D.ask(TRY, { word: WORD })).head['Set-Cookie'], undefined, 'with GET');
+    const big = () => Promise.reject(new Error('too big'));
+    assert.equal(await D.ask(TRY, { post: true, letter: big }), null);
+    for (const word of ['', 'x'.repeat(500)])
+      assert.equal((await D.ask(TRY, { post: true, word, ip: '10.0.0.7' })).code, 401);
+    assert.equal(D.files().filter((f) => f.startsWith('on')).length, 0);
+    // no password was set: all as before
+    const N = door();
+    for (const o of [{}, { post: true, word: WORD }]) assert.equal(await N.ask(TRY, o), null);
+    assert.equal(await N.ask('/admin'), null);
+  });
+  await test('owner: five wrong ones from one home and sixty from everybody, then even the right one waits; who is in stays in', async () => {
+    const D = await locked(),
+      say = async (word, ip) => (await D.ask(TRY, { post: true, word, ip })).code,
+      cookie = D.key(await D.ask(TRY, { post: true, word: WORD }));
+    // at the same moment, so that nobody slips through while the first is worked out
+    const l = await Promise.all(Array.from({ length: 8 }, () => say('wrong')));
+    assert.deepEqual(l.sort(), [401, 401, 401, 401, 401, 403, 403, 403]);
+    assert.equal(await say(WORD), 403);
+    assert(/Подожди/.test((await D.ask(TRY, { post: true, word: WORD })).body));
+    assert.equal((await D.ask('/admin', { cookie })).code, 200, 'a browser that is in was locked out');
+    assert.equal(await say(WORD, '10.0.0.2'), 303, 'another home');
+    D.c.t += 15 * 6e4 + 1;
+    assert.equal(await say(WORD), 303, 'after 15 minutes');
+    for (let i = 0; i < 55; i++) D.B.password.counters('h' + i)[1].n++;
+    assert.equal(await say(WORD, '10.0.0.3'), 403, 'the ceiling for all homes');
+    assert.equal((await D.ask('/admin/in/' + D.B.doors.link(), { post: true })).code, 303, 'the link knows no ceiling');
+    D.c.t += 60 * 6e4;
+    assert.equal(await say(WORD, '10.0.0.3'), 303);
+    assert(D.B.password.homes.size < 3, 'old counters stay in the memory');
+  });
+  await test('owner: a new password puts everybody out, and neither the disk nor a log knows the word', async () => {
+    const D = await locked(),
+      cookie = D.key(await D.ask(TRY, { post: true, word: WORD })),
+      NEXT = 'другая сорока 88',
+      tool = path.join(__dirname, '..', '..', '..', 'deploy', 'owner-password.mjs'),
+      set = (word, dir = D.dir) =>
+        spawnSync(process.execPath, [tool, '--test', word, '--data', dir], { encoding: 'utf8' }),
+      said = [],
+      log = console.log,
+      err = console.error;
+    console.log = console.error = (...a) => said.push(a.join(' '));
+    try {
+      await D.ask(TRY, { post: true, word: WORD + ' wrong' });
+    } finally {
+      console.log = log;
+      console.error = err;
+    }
+    assert.deepEqual(said, []);
+    const r = set(NEXT);
+    assert.equal(r.status, 0, r.stderr);
+    assert(/Пароль установлен/.test(r.stdout) && !/сорока|16/.test(r.stdout + r.stderr));
+    assert(/action="\/admin\/enter"/.test((await D.ask('/admin', { cookie })).body), 'the old browser is still in');
+    assert.equal((await D.ask(TRY, { post: true, word: WORD })).code, 401);
+    assert.equal((await D.ask(TRY, { post: true, word: NEXT })).code, 303);
+    const disk = D.files()
+      .map((f) => fs.readFileSync(path.join(D.dir, 'owner', f), 'utf8'))
+      .join();
+    assert(!disk.includes('сорока') && /"hash":"[0-9a-f]{64}"/.test(disk));
+    if (process.platform !== 'win32')
+      assert.equal(fs.statSync(path.join(D.dir, 'owner', 'password')).mode & 0o777, 0o600);
+    // the same word twice is another hash
+    assert.notEqual(await lock(WORD), await lock(WORD));
+    // what is refused changes nothing
+    for (const w of ['', '   ', 'short', 'two lines\nof a password', ' a space before it']) {
+      const x = set(w);
+      assert.equal(x.status, 1, JSON.stringify(w));
+      assert(x.stderr.trim() === wrong(w) && !(w.trim() && x.stderr.includes(w.trim())), x.stderr);
+    }
+    assert.equal(new Password(path.join(D.dir, 'owner')).set('{"v":1,"salt":"","hash":""}'), false);
+    assert.equal((await D.ask(TRY, { post: true, word: NEXT })).code, 303);
   });
   await test('owner: the picture for the phone is one more link that works once', async () => {
     const D = door(),
@@ -367,7 +488,7 @@ module.exports.pure = async (test) => {
       ga: 'https://example.com',
       at: '10:00',
     });
-    assert(/счёт с 8 марта/.test(h));
+    assert(/Время в игре считаем с 8 марта/.test(h));
     assert(/id="n7" checked/.test(h));
     assert(
       /id="n1" checked/.test(
@@ -385,6 +506,63 @@ module.exports.pure = async (test) => {
     assert(/Больше всего людей теряем на шаге/.test(h));
     assert(/считаем с 8 марта/.test(h));
     assert(!/undefined|NaN|null|\[object/.test(h), (/.{60}(undefined|NaN|null|\[object).{40}/.exec(h) || [])[0]);
+  });
+  await test('owner: people and AIs stand at the top, each with its time, the owner apart, and what is new is not shown as nothing before', () => {
+    const o = {
+        sent: 0,
+        work: waiting('/nothing-here'),
+        health: { up: 5, saved: 1, errors: 0, tick: 0.1 },
+        ga: 'x',
+        at: '',
+      },
+      fresh = {
+        who: 12,
+        web: 3600,
+        hs: [0, 0, 0, 0, 12],
+        ht: [0, 0, 0, 0, 0, 12],
+        own: [600, 1200, 300, 40],
+        ais: 5,
+        aip: 4,
+        req: 240,
+        kinds: { Claude: 3, terminal: 2 },
+        hc: [0, 0, 0, 4],
+        i7: [6, 5],
+        i30: [7, 6],
+        page: 1200,
+        gsec: 600,
+        chat: 900,
+        hp: [0, 0, 4],
+        hg: [0, 3],
+      },
+      R = numbers({
+        days: [row(3, { page: 600, chat: 60, hp: [0, 0, 1] }), row(2, fresh), row(1, fresh)],
+        today: row(0, fresh),
+        from: T0 - 3 * DAY,
+      }),
+      T = R.spans[7].top;
+    assert.deepEqual([T.who, T.play, T.web, T.game, T.both], [24, 15, 7200, 4200, 7200 + 4200]);
+    assert.deepEqual([T.ais, T.aip, T.req, T.chat], [6, 5, 480, 1860]);
+    assert.deepEqual(T.own, [1200, 2400, 600, 80]);
+    assert.deepEqual(T.kinds, { Claude: 6, terminal: 4 });
+    assert.equal(T.since, at(2));
+    assert.equal(R.spans[1].top.ais, 5);
+    assert.equal(R.spans[1].top.since, null, 'today is known from its beginning');
+    const h = page(R, Object.assign({ live: 'https://example.com/live' }, o)),
+      seven = h.slice(h.indexOf('<div class="p7"><section class="group">'));
+    assert(h.indexOf('<h2>Люди</h2>') < h.indexOf('<h2>ИИ</h2>') && h.indexOf('<h2>ИИ</h2>') < h.indexOf('<h1>'));
+    assert(/На сайте<\/th><td>2\u00a0ч<\/td>/.test(seven), 'the time on the site');
+    assert(/Ты сам, отдельно:<\/strong> на сайте 20\u00a0мин, в игре 40\u00a0мин/.test(seven));
+    assert(/кто зашёл, считаем с 8 марта/.test(seven));
+    assert(h.includes('https://example.com/live') && /только тех, кто нажал «Да»/.test(h));
+    // days from before: nothing is known, and that is not zero
+    const old = numbers({ days: [row(2, { page: 600 }), row(1)], today: row(0), from: T0 - 9 * DAY }),
+      g = page(old, o);
+    assert.equal(old.spans[7].top.web, null);
+    assert.equal(old.spans[7].top.game, 600);
+    assert(/На сайте<\/th><td>\u2013<\/td><td>\u2013<\/td>/.test(g));
+    assert(!/undefined|NaN|null|\[object/.test(g + h));
+    // the first day of the new sums: the whole days before it have nothing, so the page opens with today
+    assert(/id="n1" checked/.test(page(numbers({ days: [row(1)], today: row(0, fresh), from: T0 - 9 * DAY }), o)));
   });
   await test('owner: no name and no word of a player stands there, and nothing that looks like code is code', async () => {
     const evil = '<img src=x onerror=alert(1)>',

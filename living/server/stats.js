@@ -8,15 +8,18 @@
 // Beside the new people stands from how many homes they came (one address of the net, or players who live together for fame.js): a crowd from one home is seen as one.
 // A player whose page was never opened has no home that we know (an AI comes from the address of its maker), and is counted as such. One home has 50 different guests
 // a day at most and all homes together 50,000: a program that calls itself another browser each time fills neither the numbers nor the memory.
-// Players of the keepers, players for tests and robots are not counted. What is counted costs the same for every request, however many people play.
+// Players for tests and robots are not counted; the owner of the game is counted apart from everybody. A player is one for tests when admin.json says so,
+// or when their AI ever sent the header x-mm-test: our own programs send it, and nobody has to keep a list of what they made.
+// What is counted costs the same for every request, however many people play.
 // The first steps of a player (STEPS) are remembered with the player, so that each is told once: a page whose person said yes to Google Analytics
 // asks for them (site/public/stat.js), and what leaves is only the name of the step and the kind of the AI.
+// The time on the pages of the site and people as a whole are in stats/site.js, the AIs in stats/ais.js, days and long lists in stats/sums.js.
 'use strict';
 const fs = require('fs'),
   path = require('path'),
   crypto = require('crypto');
-const SEC = 1000,
-  GAP = 300 * SEC,
+const { SEC, EDGES, dayOf, no, day, inc, tally, middle } = require('./stats/sums.js');
+const GAP = 300 * SEC,
   KEEP = 760,
   SEEN = 5,
   HOME = 50,
@@ -34,9 +37,9 @@ const STEPS = [
     'came_back',
   ],
   BIT = Object.fromEntries(STEPS.map((s, i) => [s, 1 << i]));
-const EDGES = [1, 2, 3, 5, 7, 10, 15, 20, 30, 45, 60, 90, 120, 180, 300]; // minutes: a day of a person falls between two of them, and the middle of many people is found from that
 const DOORS = ['link', 'mcp', 'open', 'api'],
-  AIS = ['Claude', 'ChatGPT', 'Gemini', 'Copilot', 'Cursor', 'Grok', 'Mistral', 'DeepSeek', 'Qwen', 'Kimi'];
+  AIS = ['Claude', 'ChatGPT', 'Gemini', 'Copilot', 'Cursor', 'Grok', 'Mistral', 'DeepSeek', 'Qwen', 'Kimi'],
+  KINDS = ['terminal', 'program', 'connector'];
 const ROBOT =
   /bot\b|bot\/|crawl|spider|slurp|headless|phantom|lighthouse|prerender|puppeteer|playwright|selenium|externalhit|monitor|uptime/i;
 // where a person came from: only these words are kept, whatever the page says
@@ -73,29 +76,6 @@ const come = (ref, utm) => {
   }
   return 'direct';
 };
-const clock = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Europe/Warsaw',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
-const dayOf = (t) => clock.format(t),
-  no = (d) => Math.round(Date.parse(d + 'T00:00:00Z') / 864e5),
-  day = (n) => new Date(n * 864e5).toISOString().slice(0, 10);
-const inc = (o, k, n = 1) => {
-    o[k] = (o[k] || 0) + n;
-  },
-  cell = (sec) => {
-    const m = sec / 60;
-    let i = 0;
-    while (i < EDGES.length && m >= EDGES[i]) i++;
-    return i;
-  };
-const tally = (h, sec, n = 1) => {
-  const i = cell(sec);
-  while (h.length <= i) h.push(0);
-  h[i] += n;
-};
 // one home of the net: an address, and of the new long addresses the half that a home gets as its own
 const net = (ip) => {
   const s = String(ip || '');
@@ -111,28 +91,20 @@ const net = (ip) => {
     .map((x) => parseInt(x, 16).toString(16))
     .join(':');
 };
-// the middle of many days of people: half of them stayed longer. In minutes, null for nobody
-function middle(h) {
-  const all = h.reduce((a, b) => a + b, 0);
-  if (!all) return null;
-  let c = 0;
-  for (let i = 0; i < h.length; i++) {
-    if (c + h[i] >= all / 2) {
-      const a = i ? EDGES[i - 1] : 0,
-        b = i < EDGES.length ? EDGES[i] : a * 1.5;
-      return a + (b - a) * ((all / 2 - c) / h[i]);
-    }
-    c += h[i];
-  }
-  return null;
-}
-
 class Stats {
   // W: the world; fame, ways, hands: what is known about players; pilots: who is in the air; owner: is this a player of the keepers
   constructor(o) {
     Object.assign(
       this,
-      { now: Date.now, mark() {}, pilots: () => [], ways: () => ({}), hands: () => [], owner: () => false },
+      {
+        now: Date.now,
+        mark() {},
+        pilots: () => [],
+        ways: () => ({}),
+        hands: () => [],
+        chats: () => new Map(),
+        owner: () => false,
+      },
       o,
     );
     this.born0 = this.now();
@@ -143,7 +115,7 @@ class Stats {
     this.load();
   }
   skip(p) {
-    return !p || p.npc || this.fame.test.has(p.id) || this.owner(p);
+    return !p || p.npc || !!p.tst || this.fame.test.has(p.id) || this.owner(p);
   }
   human(ua, h) {
     return /^Mozilla\//.test(ua) && !ROBOT.test(ua) && !(h && h['x-mm-test']);
@@ -201,10 +173,15 @@ class Stats {
     if (early && !t) {
       Object.assign(this.T.D, { born: early.born.length, steps: early.steps });
       this.T.b = early.born;
-      for (const id of early.act) this.T.P.set(id, { g: 0, c: 0, v: 1, at: 0, ct: 0 });
+      for (const id of early.act) this.T.P.set(id, Object.assign(this.blank(), { v: 1 }));
     }
     if (t) {
-      for (const [id, e] of Object.entries(t.P || {})) this.T.P.set(id, { g: e[0], c: e[1], v: e[2], at: 0, ct: 0 });
+      for (const [id, e] of Object.entries(t.P || {}))
+        this.T.P.set(
+          id,
+          Object.assign(this.blank(), { g: e[0], c: e[1], v: e[2], w: e[3] || 0, in: e[4] || 0, q: e[5] || 0 }),
+        );
+      for (const [k, e] of Object.entries(t.A || {})) this.T.A.set(k, { p: k.split('/')[0], k: e[0], q: e[1] });
       this.T.lost = t.G || [];
       this.T.site = t.site || 0;
       this.T.b = t.b || [];
@@ -219,6 +196,7 @@ class Stats {
       d,
       n: no(d),
       P: new Map(),
+      A: new Map(),
       G: new Map(),
       H: new Map(),
       lost: [],
@@ -247,13 +225,25 @@ class Stats {
       d: T.d,
       D: T.D,
       b: T.b,
-      site: T.site + [...T.G.values()].filter((e) => !e.n).length,
-      P: Object.fromEntries([...T.P].map(([id, e]) => [id, [Math.round(e.g), Math.round(e.c), e.v]])),
+      site: T.site + [...T.G.values()].filter((e) => !e.n && !e.w).length,
+      P: Object.fromEntries(
+        [...T.P].map(([id, e]) => [id, [Math.round(e.g), Math.round(e.c), e.v, Math.round(e.w), e.in, e.q]]),
+      ),
+      A: Object.fromEntries([...T.A].map(([k, e]) => [k, [e.k, e.q]])),
       G: [
-        ...T.lost.map((e) => [e[0], e[1], e[2], 0, nth('l' + e[4]), e[5] || 0]),
+        ...T.lost.map((e) => [e[0], e[1], e[2], 0, nth('l' + e[4]), e[5] || 0, e[6] || 0, e[7] || 0]),
         ...[...T.G.values()]
-          .filter((e) => e.n)
-          .map((e) => [Math.round(e.s), e.n, e.conv, t - e.at < 3e4 ? 1 : 0, nth(e.h), e.from || 0]),
+          .filter((e) => e.n || e.w)
+          .map((e) => [
+            Math.round(e.s),
+            e.n,
+            e.conv,
+            t - e.at < 3e4 ? 1 : 0,
+            nth(e.h),
+            e.from || 0,
+            Math.round(e.w),
+            e.took || 0,
+          ]),
       ],
     });
   }
@@ -285,7 +275,8 @@ class Stats {
     return t;
   }
   // after a new start of the server the guests who were here a moment ago are still the same people. null: this home, or the whole day, is full
-  guest(tag, ip) {
+  // site: they are on a page of the site, so one who was there a moment ago is taken first
+  guest(tag, ip, site) {
     let e = this.T.G.get(tag);
     if (!e) {
       const H = this.T.H,
@@ -296,11 +287,21 @@ class Stats {
         return null;
       }
       H.set(h, in1 + 1);
-      const i = this.now() - this.born0 < 12e4 ? this.T.lost.findIndex((x) => x[3]) : -1,
+      const near = this.now() - this.born0 < 12e4 ? this.T.lost.filter((x) => x[3]) : [],
+        i = this.T.lost.indexOf(near.find((x) => !x[1] === !!site) || near[0]),
         l = i >= 0 ? this.T.lost.splice(i, 1)[0] : null;
       e = l
-        ? { s: l[0], n: l[1], conv: l[2], from: l[5] || 0, at: this.now(), was: new Set() }
-        : { s: 0, n: 0, conv: 0, at: 0, was: new Set() };
+        ? {
+            s: l[0],
+            n: l[1],
+            conv: l[2],
+            from: l[5] || 0,
+            w: l[6] || 0,
+            took: l[7] || 0,
+            at: this.now(),
+            was: new Set(),
+          }
+        : { s: 0, n: 0, conv: 0, w: 0, at: 0, was: new Set() };
       e.h = l ? 'l' + l[4] : h;
       this.T.G.set(tag, e);
     }
@@ -309,7 +310,7 @@ class Stats {
   // a page of the world asks what moves (server.js, live): that is all it takes to know that somebody looks at it
   page(p, ip, ua, h) {
     if (!p || p.npc || !this.human(ua, h)) return;
-    if (!p.guest && this.skip(p)) return;
+    if (!p.guest && this.skip(p) && !this.owner(p)) return;
     const t = this.tag(p, ip, ua),
       k = p.guest ? 'g' + t : p.id,
       g = p.guest ? this.guest(t, ip) : null;
@@ -323,53 +324,63 @@ class Stats {
       g.at = this.now();
     }
   }
-  // an AI of a player asks for something
-  chat(p) {
-    if (!p || p.guest || this.skip(p)) return;
+  // an AI of a player asks for something. a: its access, kind: what it says of itself (stats/ais.js)
+  chat(p, a, kind) {
+    if (!p || p.guest || (this.skip(p) && !this.owner(p))) return;
     const t = this.now(),
       e = this.one(p),
       d = t - e.ct;
     if (d < GAP) e.c += d / SEC;
     else if (t - e.at > GAP) e.v++;
     e.ct = t;
+    e.q++;
+    this.works(p, a, kind);
     if (!this.hot.has(p.id)) this.hot.set(p.id, { t: '', guest: false, ids: new Map(), chat: 1 });
   }
+  blank() {
+    return { g: 0, c: 0, v: 0, w: 0, in: 0, q: 0, at: 0, ct: 0 };
+  }
+  // the day of a player. g, c, w: seconds in the game, of their AI, on the site; v: visits to the game, none for somebody who was only on the site
+  row(p) {
+    if (!this.T.P.has(p.id)) this.T.P.set(p.id, this.blank());
+    return this.T.P.get(p.id);
+  }
+  // the same for one who plays: that makes it the last day on which they were here
   one(p) {
-    let e = this.T.P.get(p.id);
-    if (!e) {
-      this.T.P.set(p.id, (e = { g: 0, c: 0, v: 0, at: 0, ct: 0 }));
-      if (p.last !== this.T.n) {
-        p.last = this.T.n;
-        this.mark(p);
-      }
+    if (p.last !== this.T.n) {
+      p.last = this.T.n;
+      this.mark(p);
     }
-    return e;
+    return this.row(p);
   }
   // a page of the site or of the world was opened. known: somebody who has a world here already, they are no newcomer
   came(ip, ua, h, known, b) {
     if (known || !this.human(ua, h)) return;
-    const g = this.guest(this.tag(null, ip, ua), ip);
+    const g = this.guest(this.tag(null, ip, ua), ip, true);
     if (!g) return;
     g.site = 1;
     if (g.from) return;
     g.from = 1;
     inc(this.T.D.from, come(b && b.ref, b && b.utm));
   }
-  // an AI has brought a new player, and through which door
-  born(p, door, label) {
+  // an AI has brought a new player, and through which door. test: it says itself that it only tries the game
+  born(p, door, label, test) {
     if (!p || p.guest || p.npc || p.cnt) return;
     p.cnt = 1;
+    if (test) p.tst = 1;
     p.st = [0, 0, 0];
     this.mark(p);
     if (this.skip(p)) return;
-    const D = this.T.D;
+    const D = this.T.D,
+      way = DOORS.includes(door) ? door : 'api',
+      kind = this.ai(label);
     D.born++;
-    this.T.b.push(p.id);
-    inc(D.doors, DOORS.includes(door) ? door : 'api');
-    inc(D.ai, this.ai(label));
+    this.T.b.push([p.id, way, kind]);
+    inc(D.doors, way);
+    inc(D.ai, kind);
   }
   ai(label) {
-    return AIS.find((a) => String(label || '').includes(a)) || 'other';
+    return AIS.find((a) => String(label || '').includes(a)) || (KINDS.includes(label) ? label : 'other');
   }
   // the world forgets a player who never built anything: they were here all the same
   out(id) {
@@ -397,7 +408,7 @@ class Stats {
         if (g && seen.length) {
           const k = Math.max(1, seen.filter((id) => g.was.has(id)).length);
           /* a page that was opened anew is no second person: two are two when both look twice in a row */ g.s +=
-            sec * (k + Math.max(0, k - (g.k || k)));
+            this.free(g, sec, t) * (k + Math.max(0, k - (g.k || k)));
           /* and then their first ten seconds are theirs as well */ g.k = k;
           g.n = Math.max(g.n, g.conv + k);
           g.was = new Set(seen);
@@ -411,7 +422,7 @@ class Stats {
           if (!e.g) this.grown(p, e, h.t);
           if (t - Math.max(e.at, e.ct) > GAP) e.v++;
           e.at = t;
-          e.g += sec;
+          e.g += this.free(e, sec, t);
         }
         this.look(p, air.has(k), seen.length || h.chat);
       }
@@ -424,17 +435,6 @@ class Stats {
       this.keep();
     }
     this.cost = Number(process.hrtime.bigint() - t0) / 1e6;
-  }
-  // the guest of a minute ago has a world now: one person, and their time goes with them
-  grown(p, e, tag) {
-    const g = this.T.G.get(tag),
-      left = g ? g.n - g.conv : 0;
-    if (left < 1) return;
-    const s = g.s / left;
-    g.s -= s;
-    e.g += s;
-    if (dayOf(p.since) === this.T.d) g.conv++;
-    else g.n--;
   }
 
   // ---------- the first steps ----------
@@ -537,7 +537,7 @@ class Stats {
     const homes = new Set();
     for (const [id, e] of T.P) {
       const p = W.players.get(id);
-      if (p && this.skip(p)) continue;
+      if ((p && this.skip(p)) || !e.v) continue;
       D.act++;
       if (p && dayOf(p.since) < T.d) D.ret++;
       D.page += e.g;
@@ -545,10 +545,11 @@ class Stats {
       D.visits += e.v;
       if (e.g) tally(D.hp, e.g);
     }
-    for (const [s, n, conv, , h] of [
-      ...T.lost.map((e) => [e[0], e[1], e[2], 0, 'l' + e[4]]),
-      ...[...T.G.values()].map((e) => [e.s, e.n, e.conv, 0, e.h]),
-    ]) {
+    const guests = [
+      ...T.lost.map((e) => ({ s: e[0], n: e[1], conv: e[2], h: 'l' + e[4], w: e[6] || 0 })),
+      ...T.G.values(),
+    ];
+    for (const { s, n, conv, h } of guests) {
       const left = n - conv;
       if (left > 0) homes.add(h);
       D.came += Math.max(1, n);
@@ -561,10 +562,20 @@ class Stats {
       }
     }
     D.gh = homes.size;
-    const born = T.b.map((id) => W.players.get(id)).filter((p) => p && !this.skip(p)),
+    // a player who turns out to be one for tests is taken out of the day again. A plain number: written before the way and the kind stood beside it
+    for (const [id, way, kind] of T.b.filter(Array.isArray)) {
+      const p = W.players.get(id);
+      if (!p || !this.skip(p)) continue;
+      D.born--;
+      inc(D.doors, way, -1);
+      inc(D.ai, kind, -1);
+    }
+    const born = T.b.map((e) => W.players.get(Array.isArray(e) ? e[0] : e)).filter((p) => p && !this.skip(p)),
       housed = born.filter((p) => p.paged || p.clicked || (p.home || []).length || (p.crowd || []).length);
     D.bh = new Set(housed.map((p) => (this.fame.roof ? this.fame.roof(p) : p.id))).size;
     D.bq = born.length - housed.length;
+    this.folk(D, guests);
+    this.agents(D);
     for (const k of ['page', 'chat', 'gsec']) D[k] = Math.round(D[k]);
     return Object.assign(D, this.span());
   }
@@ -660,4 +671,5 @@ class Stats {
     return early;
   }
 }
+Object.assign(Stats.prototype, require('./stats/site.js'), require('./stats/ais.js'));
 module.exports = { Stats, STEPS, EDGES, AIS, FROM: FROM.map((f) => f[0]), middle, dayOf, come, net };

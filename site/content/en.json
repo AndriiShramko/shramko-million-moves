@@ -334,7 +334,7 @@
       },
       {
         "t": "What our server counts",
-        "p": "Without Google and without an extra cookie, our own server keeps sums for each day: page views per language, how many people came, played and came back, how long they stayed, which first steps they made, which kind of AI they use, from which kind of place they came (a search, a social network), clicks on GitHub links. To count one person once, it mixes the IP address and the kind of browser with a random word of that day into a mark. The mark is only in the memory of the server, is never written down and is gone at the end of the day. For players it notes until midnight how long they played today, and with the player the last day they were here and which first steps are done. The sums hold no names and are deleted after 25 months at the latest. The basis is our legitimate interest in knowing whether the game works."
+        "p": "Without Google and without an extra cookie, our own server keeps sums for each day: page views per language, how many people came, played and came back, how long they were on the site and in the game, which first steps they made, how many AIs worked, for how long, with how many requests and of which kind, from which kind of place they came (a search, a social network), clicks on GitHub links. While a page of the site is in front of you, it tells our server so every 15 seconds; nothing is stored in your browser for this. To count one person once, it mixes the IP address and the kind of browser with a random word of that day into a mark. The mark is only in the memory of the server, is never written down and is gone at the end of the day. If this browser holds the key of your world (the cookie __Host-mm), your time counts for your player instead of the mark. For players it notes until midnight how long they were on the site and played today and how long, how often and which kind of AI worked for them, and with the player the last day they were here and which first steps are done. The sums hold no names and are deleted after 25 months at the latest. The basis is our legitimate interest in knowing whether the game works."
       },
       {
         "t": "What you send on purpose",
@@ -349,7 +349,7 @@
         "p": "You can ask for a copy or the deletion of your data at any time: write to zmei116@gmail.com. You can also complain to the data protection office of your country; in Poland that is UODO."
       }
     ],
-    "updated": "Last updated 24 December 2026."
+    "updated": "Last updated 25 December 2026."
   },
   "feedback": {
     "button": "Feedback",

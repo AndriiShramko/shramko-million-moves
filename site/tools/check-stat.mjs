@@ -45,11 +45,11 @@ const up = async (u) => { try { return (await fetch(u)).ok; } catch { return fal
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, protocolTimeout: 40000, args: ['--no-first-run', `--user-agent=${UA}`, '--host-resolver-rules=MAP *.google-analytics.com 127.0.0.1:9,MAP *.analytics.google.com 127.0.0.1:9,MAP *.doubleclick.net 127.0.0.1:9'] });
 const problems = [];
 async function visitor(o = {}) {
-    const ctx = await browser.createBrowserContext(), V = { ctx, google: [], hits: [], all: [], pages: [] };
+    const ctx = await browser.createBrowserContext(), V = { ctx, google: [], hits: [], all: [], pages: [], here: [] };
     V.page = async () => {
         const p = await ctx.newPage(); V.pages.push(p); await p.setViewport({ width: o.w || 1280, height: o.h || 800 }); if (o.gpc) await p.evaluateOnNewDocument(() => Object.defineProperty(Navigator.prototype, 'globalPrivacyControl', { get: () => true }));
         await p.setRequestInterception(true); p.on('request', (r) => {
-            const u = new URL(r.url()); if (u.origin === BASE || !/^https?:$/.test(u.protocol)) return r.continue(); V.google.push(r.url()); V.all.push([r.url(), r.postData() || '', JSON.stringify(r.headers())].join('\n'));
+            const u = new URL(r.url()); if (u.pathname === '/api/world/here') V.here.push(JSON.parse(r.postData() || '{}').s); if (u.origin === BASE || !/^https?:$/.test(u.protocol)) return r.continue(); V.google.push(r.url()); V.all.push([r.url(), r.postData() || '', JSON.stringify(r.headers())].join('\n'));
             if (/\/collect$/.test(u.pathname)) { for (const line of (r.postData() || '').split('\n').filter(Boolean).length ? r.postData().split('\n') : ['']) { const q = new URLSearchParams(u.search); for (const [k, v] of new URLSearchParams(line)) q.set(k, v); V.hits.push(Object.fromEntries(q)); } return r.respond({ status: 204, headers: { 'access-control-allow-origin': '*' } }); }
             if (u.hostname === 'www.googletagmanager.com' && u.pathname === '/gtag/js') return r.continue(); problems.push(`asked for ${u.origin}${u.pathname}`); return r.abort();
         });
@@ -66,6 +66,15 @@ async function silent() { // before an answer, after a no, and in a browser that
     const G = await visitor({ gpc: true }), g = await G.page(); await g.goto(`${BASE}/en/`, { waitUntil: 'networkidle0' }); ok('a browser that says no by itself is not asked', !(await g.$('.mm-ask')) && !G.google.length); await V.ctx.close(); await G.ctx.close();
 }
 
+async function stays() { // our own count of the time on the site: without a yes, without a trace in the browser, only while the page is in front
+    const V = await visitor(), p = await V.page(), sum = () => V.here.reduce((a, s) => a + s, 0); await p.goto(`${BASE}/en/`, { waitUntil: 'networkidle0' });
+    const hide = (on) => p.evaluate((v) => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v ? 'hidden' : 'visible' }); document.dispatchEvent(new Event('visibilitychange')); }, on);
+    ok('a page in front says so by itself', await until(() => V.here.length, 20000) && V.here[0] >= 14 && V.here[0] <= 16, V.here.join()); await sleep(3000); await hide(true); ok('and once more when it is hidden', await until(() => V.here.length === 2, 3000) && V.here[1] >= 2 && V.here[1] <= 5, V.here.join());
+    const was = V.here.length; await sleep(16500); ok('a hidden page says nothing', V.here.length === was, V.here.join()); await hide(false); await sleep(2500); await p.goto(`${BASE}/ru/privacy/`); ok('the rest is told when the page is left', await until(() => V.here.length === was + 1, 3000) && V.here[was] >= 2 && V.here[was] <= 5, V.here.join());
+    const left = await p.evaluate(() => ({ kept: Object.keys(localStorage).concat(Object.keys(sessionStorage)), cookie: document.cookie })); ok('nothing of it is kept in the browser', !left.kept.length && !left.cookie, JSON.stringify(left)); ok('and nothing goes to Google', !V.google.length);
+    await sleep(1200); await p.goto(`${BASE}/world/`); await sleep(500); const n = V.here.length; await sleep(17000); ok('the world counts its time itself', V.here.length === n, V.here.join()); ok('all of it together', sum() > 19 && sum() < 30, String(sum())); await V.ctx.close();
+}
+
 async function fits() { // the question covers neither the main button of the page nor those of the world
     for (const [w, h] of [[360, 640], [390, 844], [768, 1024], [1440, 900]]) for (const u of ['/en/', '/ru/', '/pl/fpv/', '/world/?lang=ru']) {
         const V = await visitor({ w, h }), p = await V.page(); await p.goto(BASE + u); if (!await until(() => p.$('.mm-ask'), 12000)) { ok(`${u} ${w}: the question comes`, false); continue; } await sleep(u.startsWith('/world') ? 1200 : 300);
@@ -80,7 +89,7 @@ async function fits() { // the question covers neither the main button of the pa
 async function whole() { // a yes, the way from a post through the site into the world, an AI, the first building, and back to a no
     const NICK = 'Zorblina', THING = 'Quetzalcastle', WORDS = 'purple whisper', V = await visitor(), p = await V.page(); await p.goto(`${BASE}/en/?utm_source=reddit&utm_medium=post&utm_campaign=moves-launch&k=${KEY}#in=${KEY}`, { waitUntil: 'networkidle0' }); await p.bringToFront(); await click(p, YES);
     ok('one page_view after a yes', await until(() => V.events('page_view').length) && (await sleep(1500), V.events('page_view').length === 1), String(V.events('page_view').length)); const h = V.events('page_view')[0] || {}; ok('statistics allowed, advertising not (gcs=G101)', h.gcs === 'G101', h.gcs); ok('the right property', h.tid === 'G-TFLDN0T46P', h.tid); ok('the address is ours and clean', h.dl === `${BASE}/en/?utm_source=reddit&utm_medium=post&utm_campaign=moves-launch`, h.dl); ok('no advertising signals', h.npa === '1' || !h.npa, h.npa); const names = await V.cookies(); ok('the two cookies are named as the data page says', names.sort().join() === 'mm_ga,mm_ga_TFLDN0T46P', names.join());
-    await click(p, 'a[data-ga="page_nav"]'); ok('a click is counted by its own word', await until(() => V.events('page_nav').length), JSON.stringify(V.hits.map((x) => x.en))); ok('with its place', (V.events('page_nav')[0] || {})['ep.place'] === 'start'); await sleep(2500);
+    await click(p, 'a[data-ga="page_nav"]'); ok('a click is counted by its own word', await until(() => V.events('page_nav').length), JSON.stringify(V.hits.map((x) => x.en))); ok('with its place', (V.events('page_nav')[0] || {})['ep.place'] === 'fpv'); await sleep(2500);
     const before = V.hits.length; await Promise.all([p.waitForNavigation(), click(p, 'main a[data-track="world_open"]')]); await until(() => p.evaluate(() => window.MMStat && document.querySelector('#ai').innerText.trim())); ok('the words of the link go along into the world', new URL(p.url()).searchParams.get('utm_source') === 'reddit', p.url()); ok('the world does not ask again', !(await p.$('.mm-ask'))); ok('open_world', await until(() => V.events('open_world').length)); ok('the world is one of the known pages', V.events('page_view').some((x) => x.dl.startsWith(`${BASE}/world/`)));
     // time is counted although the page of the statistics itself is never in front
     const time = V.hits.reduce((s, x) => s + Number(x._et || 0), 0); ok('time on the page is counted', time > 1500, `${time} ms in ${before} hits`);
@@ -94,6 +103,6 @@ async function whole() { // a yes, the way from a post through the site into the
     await click(p, 'main [data-consent] button'); ok('and can switch it on again', await until(() => V.google.length > n)); await V.ctx.close();
 }
 
-try { const l = await Promise.allSettled([silent(), whole(), fits()]); for (const r of l) if (r.status === 'rejected') ok('the check ran to its end', false, r.reason.stack.split('\n').slice(0, 4).join('\n')); // now and then Google's script wants to tell Google about itself with a picture (googletagmanager.com/td): our rules for that page forbid pictures, so it stays here, and that is right
+try { const l = await Promise.allSettled([silent(), whole(), stays(), fits()]); for (const r of l) if (r.status === 'rejected') ok('the check ran to its end', false, r.reason.stack.split('\n').slice(0, 4).join('\n')); // now and then Google's script wants to tell Google about itself with a picture (googletagmanager.com/td): our rules for that page forbid pictures, so it stays here, and that is right
     const odd = problems.filter((x) => !/^Loading the image 'https:\/\/www\.googletagmanager\.com\/(td|a)\?/.test(x)); ok('nothing else was blocked, nothing foreign was asked for', !odd.length, [...new Set(odd)].slice(0, 6).join('\n')); } finally { await browser.close(); for (const k of kids) k.kill(); await sleep(400); rmSync(dir, { recursive: true, force: true }); }
 console.log(`statistics: ${good} passed, ${bad} failed`); process.exit(bad ? 1 : 0);

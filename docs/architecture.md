@@ -68,7 +68,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | how a car, a boat or a ship moves | one file for each law: `client/wheels.js`, `client/afloat.js`, `client/glide.js`; a new law is one more file and a word in `client/bodies.js:LAWS` | [vehicles.md](vehicles.md); `test/bodies.js` holds it against measured vehicles |
 | which vehicle may come on whose road | `client/rides.js:guests`, the word `also` of a race; `client/course.js:guest` makes the same road for it | `rules.md`, `test/guests.js` |
 | animals, cars, things in the sky | one small file for each kind in `life/`, checked by `check-life.js`; where each one is `client/ways.js`, how it looks `client/life.js`, what somebody does to it `beings.js:act` | [add-an-animal.md](add-an-animal.md), `test/creatures.js` |
-| the numbers about the game and the page of its owner | what is counted `stats.js`, the page `report.js`, who gets in `owner.js` | sums of days only, no name of a player; `test/stats.js`, `test/owner.js` |
+| the numbers about the game and the page of its owner | what is counted `stats.js` with `stats/site.js` and `stats/ais.js`, who asks `access/label.js:asks`, the page `report.js` with `report/top.js`, who gets in `owner.js` | sums of days only, no name of a player; `test/stats.js`, `test/owner.js` |
 | something that asks where a person is | `spaces.at(p)` gives the place, a `World`; never the common land by name. The page of somebody gets only that place: `doors/pages.js:eye` | `test/inside.js` |
 | how much can be built, and why not more | the numbers in `laws.js` (`INNER` for inner worlds), `town.js`, `open.js`, `models.js`; what an AI reads of them `can.js` | [limits.md](limits.md) with every number and its measurement; `test/can.js` |
 | a world on the server of its owner (`elsewhere` in a move) | which address may be opened `beyond.js:host`, the word itself `beyond.js:read`, who sees it `beyond.js:sight`; the list of hosts `hosts.json`; seats `seats.js`, the signed pass `pass.js`; the card, the frame and the bar `client/beyond.js`, what the two pages say `client/beyond-talk.js` | [beyond.md](beyond.md), `deploy/nginx.conf` (`frame-src`), `test/beyond.js` |
@@ -264,7 +264,12 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `tell/note.js` | a note comes in, is answered, is taken back | ideas laws shelf clean terms version |
 | `tell/page.js` | what a chat reads about its notes, and the ways to mend the game itself | ideas library known terms |
 | `words.js` | languages of the page, translated by players | laws problems |
+| `stats/sums.js` | which day it is in Warsaw, and how long the days of many people were | |
+| `stats/site.js`, `stats/ais.js` | methods of `stats.js`: the time on the site and people as a whole; the AIs at work | sums |
+| `stats.js` | sums of days: how many people came, played, came back; no name, no address | the three above |
+| `report/words.js`, `report/top.js` | the page of the owner: its Russian words, and the two groups at its top, people and AIs | sums |
 | `stats.js` | sums of days: how many people came, played, came back; no name, no address | |
+| `owner/password.js` | the password of that page: its hash, what a new one must be like, how often somebody may guess | |
 | `report.js`, `owner.js`, `qr.js` | the page of the owner of the game under `/admin/`: the numbers, who gets in, the link as a picture for the phone | stats inbox tell |
 | `shelf.js` | files that strangers fill, never larger than a limit | |
 | `save.js` | what is a row of the save and when it is written, how the world comes back at the start | store |

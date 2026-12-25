@@ -6,7 +6,7 @@ const { text } = require('../laws.js'),
   { PUBLIC } = require('../where.js'),
   { limit, WAVE } = require('../limit.js'),
   { q, lost, LOST } = require('../say.js'),
-  { chatLabel, sha } = require('../access.js'),
+  { sha } = require('../access.js'),
   { official, notOurs } = require('../bin.js'),
   { Entry } = require('../entry.js'),
   { mark } = require('../save.js');
@@ -90,7 +90,7 @@ function newsPage(key, since) {
   return t;
 }
 const waits = (key) => A.waits(String(key || '')),
-  opened = (key) => A.step(key, 'read');
+  opened = (key, label) => A.step(key, 'read', label);
 const FULL = 'NOT DONE. The server found no free place for a new world. Try again later.';
 // nobody has to think of a name before they have seen anything
 function newcomer(name, color) {
@@ -104,7 +104,8 @@ function settle(p, key, label) {
   mark(p);
   return A.born(p.id, key, label);
 }
-function start(key, name, ua, door) {
+// as: who asks (access/label.js, asks)
+function start(key, name, as, door) {
   const w = A.who(key, 'chat'),
     was = w && w.a && W.players.get(w.id);
   if (w && w.dead) return entry.dead(w.dead);
@@ -124,8 +125,8 @@ function start(key, name, ua, door) {
   const p = newcomer(name);
   if (!p) return FULL;
   const v = waits(key),
-    came = settle(p, key, chatLabel('', ua));
-  stats.born(p, door, (v && v.label) || chatLabel('', ua));
+    came = settle(p, key, as.label);
+  stats.born(p, door, (as.label === 'chat' && v && v.label) || as.kind, as.test);
   for (const o of [picks, desk.P, works]) o.move('i:' + (v.c || sha(key)), p.id);
   way.touch(p);
   const why = works.came(p, `${PUBLIC}/w/${key}`) + desk.came(p, came.chat.id, `${PUBLIC}/w/${key}`);
@@ -136,7 +137,8 @@ function start(key, name, ua, door) {
     way.hello(p, key, entry.link(p, came.chat.id, { first: true }), !!why)
   );
 }
-const seen = (w) => {
+// as: who asks, for an AI
+const seen = (w, as) => {
   const p = w && w.a ? W.players.get(w.id) : undefined,
     now = Date.now();
   if (p) {
@@ -145,7 +147,13 @@ const seen = (w) => {
       p.noted = now;
       mark(p);
     }
-    if (w.a.kind === 'chat' || w.a.kind === 'old') stats.chat(p);
+    if (as && as.test && !p.tst) {
+      p.tst = 1;
+      mark(p);
+    }
+    // an AI that came through curl may say its name later, with another of its tools
+    if (as && (!w.a.label || w.a.label === 'chat')) A.label(w.id, w.a.id, as.label);
+    if (w.a.kind === 'chat' || w.a.kind === 'old') stats.chat(p, w.a, as && as.kind);
   }
   return p;
 };

@@ -19,7 +19,7 @@
 'use strict';
 const crypto = require('crypto'),
   { T, MAX, sha, typed } = require('./access/terms.js'),
-  { chatLabel, pageLabel } = require('./access/label.js'),
+  { chatLabel, pageLabel, asks, talk } = require('./access/label.js'),
   { site } = require('./access/site.js');
 // in this order: a part needs only what stands before it
 const PARTS = [
@@ -113,4 +113,4 @@ function create({
     invites,
   };
 }
-module.exports = { create, site, chatLabel, pageLabel, typed, sha, T, MAX };
+module.exports = { create, site, chatLabel, pageLabel, asks, talk, typed, sha, T, MAX };

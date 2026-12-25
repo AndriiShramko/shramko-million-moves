@@ -138,7 +138,7 @@ class H(SimpleHTTPRequestHandler):
             return self._json(400, {"ok": False})
         LOG.append((self.path, body))
         print("POST", self.path, json.dumps(body)[:160], flush=True)
-        if self.path in ("/api/e", "/api/world/came"):
+        if self.path in ("/api/e", "/api/world/came", "/api/world/here"):
             self.send_response(204)
             self.end_headers()
             return
