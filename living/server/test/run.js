@@ -1811,9 +1811,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     // what drives, flies and draws by numbers has a line() of its own that is no sentence
     const files = fs
         .readdirSync(dir)
-        .filter(
-          (f) => /\.js$/.test(f) && !/^(?:three\.min|gsfpv|karting|race|radio|radio-dji|ribbon|ways)\.js$/.test(f),
-        )
+        .filter((f) => /^(?!(three\.min|gsfpv|karting|race(-drive|-hands)?|radio(-dji)?|ribbon|ways)\.).*\.js$/.test(f))
         .map((f) => [f, fs.readFileSync(path.join(dir, f), 'utf8')]),
       keys = new Set(),
       places = [];
