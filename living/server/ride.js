@@ -1,14 +1,16 @@
 // A thing of a player that somebody drives: a yacht, a dragon, a broom, a walking castle. The word `ride` of a thing (vehicle.js) says how it moves; how it
 // looks are its own boxes. The page of the driver moves it (client/roam.js), this file says who may sit down, where the thing is, and when it goes home.
 //  1. One seat, one driver, and only whoever asked for it sits in it. The owner may always, and says for the others: everybody, friends or nobody.
-//     Whom the owner shuts out on the way gets out there, and the thing is home at once.
+//     Whom the owner shuts out on the way gets out there, and the thing is home at once. After four minutes of somebody else the owner may take the seat.
 //  2. Driving is a pleasure and no weapon. While it is driven, and until it is home again, a thing hits nobody, holds nobody up, digs and carries nothing.
 //  3. It stays where one got out. When nobody used it for some minutes it is back in its place by itself, so nobody can take it away from anybody. Left on
-//     the land of somebody who shut out its driver or its owner, it goes back at once.
+//     the land of somebody who shut out its driver or its owner, it goes back at once, and nobody hangs about there in it: one may only pass.
 //  4. Its program goes on while it is driven, and hears the hands of the driver: numbers from -1 to 1 and two buttons, nothing else.
 'use strict';
 const { most } = require('./vehicle.js');
 const HOME = 240, // seconds without a driver, and it goes home
+  TURN = 240, // seconds with other drivers, and the owner may have the seat
+  PASS = 4, // seconds over the land of somebody who shut one out
   LOST = 8, // seconds without a word of the page: nobody sits there any more
   LH = 12,
   AXES = ['forward', 'strafe', 'turn', 'lift', 'slide'];
@@ -52,6 +54,7 @@ class Ride {
     this.world = world;
     this.limit = limit || (() => true);
     this.seats = new Map(); // the number of a thing -> what is kept of it while it is not at home
+    this.sent = new Map(); // the number of a pilot who was put out -> [why, when], until their page asks
   }
   // why somebody may not sit down there, or ''. P: a pilot as fly.js has them, id for the seat and pid for the player, '' for a guest
   why(P, u) {
@@ -59,7 +62,7 @@ class Ride {
       S = u && this.seats.get(u.id);
     if (!u || !u.T.ride || u.T.item) return 'gone';
     if (S && S.by === P.id) return '';
-    if (S && S.by) return 'taken';
+    if (S && S.by) return P.pid && P.pid === u.p ? (W.t - S.since > TURN ? '' : 'turn') : 'taken';
     if (u.out) return 'broken';
     const no = this.barred(P.pid, u);
     if (no) return no;
@@ -77,12 +80,23 @@ class Ride {
     if (who === 'friends' && !(pid && W.friendly(pid, u.p))) return who;
     return pid && W.closed(u.p, pid) ? 'shut' : '';
   }
-  // the same by the number of the thing, for whoever has just lost the seat
-  no(P, id) {
-    const u = this.world().units.get(Number(id));
-    return u && u.T.ride ? this.barred(P.pid, u) : '';
+  // does this pilot sit in it
+  drives(P, id) {
+    const S = this.seats.get(Number(id));
+    return !!S && S.by === P.id;
   }
-  // somebody sits down. { ok, most } or { why }: gone, taken, broken, nobody, friends, shut, busy, many, often
+  // somebody is put out, and their page will ask why
+  out(S, why) {
+    this.sent.set(S.by, [why, this.world().t]);
+    this.left(S.u.id);
+  }
+  // why a pilot does not sit there any more; it is said once
+  reason(P) {
+    const l = this.sent.get(P.id);
+    this.sent.delete(P.id);
+    return l ? l[0] : 'gone';
+  }
+  // somebody sits down. { ok, most } or { why }: gone, taken, turn, broken, nobody, friends, shut, busy, many, often
   seat(P, id) {
     const W = this.world(),
       u = W.units.get(Number(id)),
@@ -90,7 +104,11 @@ class Ride {
     if (why) return { why };
     for (const S of [...this.seats.values()]) if (S.by === P.id && S.u !== u) this.left(S.u.id);
     let S = this.seats.get(u.id);
-    if (!S) S = this.lift(u);
+    if (S && S.by && S.by !== P.id) this.out(S, 'owner');
+    S = this.seats.get(u.id) || this.lift(u);
+    // the time of the others counts together, whoever of them drives, until the owner drives or it is home
+    if (P.pid && P.pid === u.p) S.since = null;
+    else if (S.since === null) S.since = W.t;
     S.by = P.id;
     S.pid = P.pid;
     S.name = P.name || '';
@@ -106,6 +124,7 @@ class Ride {
         u,
         T: u.T,
         by: 0,
+        since: null,
         name: '',
         at: 0,
         thought: 0,
@@ -184,10 +203,10 @@ class Ride {
     S.thought = this.world().tick;
     return { by: S.name, ...S.hand, a, b, acts };
   }
-  // the driver got out, or is gone: it stands there, level, and waits
-  left(id) {
+  // the driver got out, or is gone: it stands there, level, and waits. by: only when this pilot sits in it
+  left(id, by) {
     const S = this.seats.get(Number(id));
-    if (!S || !S.by) return;
+    if (!S || !S.by || (by && S.by !== by)) return;
     S.by = 0;
     S.hand = {};
     S.press = [0, 0];
@@ -197,6 +216,7 @@ class Ride {
     const near = Math.hypot(S.u.x - S.home.x, S.u.z - S.home.z) < 1 && S.u.lv === S.home.lv;
     if (near || this.barred(S.pid, S.u) || this.unwelcome(S)) this.back(S);
   }
+  // it is over the land of somebody who shut out the driver or the owner of the thing
   unwelcome(S) {
     const W = this.world(),
       r = W.regAt(S.u.x, S.u.z),
@@ -224,14 +244,26 @@ class Ride {
     }
     W.stir(u.reg, true);
   }
+  // may the driver stay in it?
+  watch(S) {
+    const t = this.world().t,
+      no = this.barred(S.pid, S.u);
+    if (S.u.out) return this.out(S, 'broken');
+    if (t - S.at > LOST) return this.left(S.u.id);
+    if (no) return this.out(S, no);
+    if (!this.unwelcome(S)) S.over = 0;
+    else if (!S.over) S.over = t;
+    else if (t - S.over > PASS) this.out(S, 'land');
+  }
   // now and then: who is gone gets out, what nobody uses goes home, what is no more is forgotten
   step() {
     const W = this.world();
+    for (const [id, l] of this.sent) if (W.t - l[1] > 60) this.sent.delete(id);
     for (const S of [...this.seats.values()]) {
       if (W.units.get(S.u.id) !== S.u) this.seats.delete(S.u.id);
-      else if (S.by && (S.u.out || W.t - S.at > LOST || this.barred(S.pid, S.u))) this.left(S.u.id);
-      else if (!S.by && !S.u.out && W.t - S.at > HOME) this.back(S);
+      else if (S.by) this.watch(S);
+      else if (!S.u.out && W.t - S.at > HOME) this.back(S);
     }
   }
 }
-module.exports = { Ride, turned, HOME, LOST };
+module.exports = { Ride, turned, HOME, TURN, LOST };

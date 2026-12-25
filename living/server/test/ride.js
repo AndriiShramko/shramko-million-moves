@@ -7,7 +7,7 @@ const assert = require('assert'),
   Roam = require('../../client/roam.js'),
   M = require('../../client/solid.js'),
   { read, most, body } = require('../vehicle.js'),
-  { Ride, turned, HOME, LOST } = require('../ride.js'),
+  { Ride, turned, HOME, TURN, LOST } = require('../ride.js'),
   { Library } = require('../library.js'),
   { Fly } = require('../fly.js');
 const code = (o) => '(' + JSON.stringify(o) + ')',
@@ -111,7 +111,7 @@ exports.pure = async (test) => {
       d = x.add('Di', { like: 'boat', who: 'nobody' });
     assert.equal(x.r.seat(x.guest(1), a.u.id).ok, true, 'a guest without an account');
     assert.equal(x.r.seat(b.P, a.u.id).why, 'taken');
-    assert.equal(x.r.seat(a.P, a.u.id).why, 'taken', 'the owner throws nobody out of the seat');
+    assert.equal(x.r.seat(a.P, a.u.id).why, 'turn', 'the owner throws nobody out of the seat who has just sat down');
     assert.equal(x.r.seat(x.guest(1), a.u.id).ok, true, 'whoever sits there may ask again');
     // one person, one vehicle: getting into the next one is getting out of the first
     assert.equal(x.r.seat(x.guest(1), b.u.id).ok, true);
@@ -407,6 +407,69 @@ exports.pure = async (test) => {
     assert.equal(d.r.why, 'friends');
     assert.deepEqual([a.u.x, a.u.z], home);
     assert(!a.u.drv && !x.r.seats.size);
+  });
+
+  await test('ride: after four minutes of other drivers the owner gets the seat, and whoever sat there moves nothing any more', () => {
+    const x = sky(),
+      a = x.add('Ola', 'boat'),
+      b = x.add('Bo', 'car'),
+      d = x.sit(null, a.u.id),
+      go = (seconds, e) => {
+        for (let i = 0; i < seconds; i++) {
+          x.w.t += 1;
+          x.r.moved(a.u.id, { x: a.u.x + 1, y: 0, z: a.u.z });
+          x.r.step();
+        }
+        return e;
+      };
+    d.say([[x.c.t, ...d.at, 1]]);
+    go(TURN - 20);
+    assert.equal(x.r.why(a.P, a.u), 'turn');
+    // the others hand it to one another: that begins no new four minutes
+    x.r.left(a.u.id);
+    assert.equal(x.r.seat(b.P, a.u.id).ok, true);
+    go(30);
+    assert.equal(x.r.seat(x.guest(5), a.u.id).why, 'taken', 'a third one waits');
+    const o = x.sit(a.p, a.u.id);
+    assert(o.k, 'the owner has it back');
+    assert.equal(x.r.reason(b.P), 'owner');
+    // a page that comes back late does not steer what somebody else drives now, and does not throw them out
+    const at = [a.u.x, a.u.z];
+    d.say([[x.c.t, at[0] + 1, 0, at[1]]], { h: [1, 1, 1, 0, 0, 1, 1] });
+    assert.equal(d.r.why, 'gone');
+    assert.deepEqual([a.u.x, a.u.z, x.r.news(a.u).a], [...at, 0]);
+    assert(a.u.drv.by, 'the owner sits there still');
+    go(TURN + 20);
+    assert.equal(x.r.seat(b.P, a.u.id).why, 'taken', 'the owner drives as long as they like');
+  });
+
+  await test('ride: over the land of somebody who shut one out one may pass, and not stay', () => {
+    const x = place(),
+      a = x.add('Ola', 'boat'),
+      b = x.add('Bo', 'car'),
+      c = x.add('Cy', 'car'),
+      home = a.u.x;
+    x.w.closed = (h, pid) => h === c.p.id && pid === b.p.id;
+    const over = (seconds) => {
+      for (let i = 0; i < seconds; i++) {
+        x.w.t += 1;
+        x.r.moved(a.u.id, { x: c.u.x + 3, y: 30, z: c.u.z });
+        x.r.step();
+      }
+    };
+    assert.equal(x.r.seat(b.P, a.u.id).ok, true);
+    over(3);
+    x.r.moved(a.u.id, { x: home + 5, y: 0, z: a.u.z });
+    x.r.step();
+    over(3);
+    assert(x.r.drives(b.P, a.u.id), 'passing twice is passing');
+    over(4);
+    assert(!x.r.drives(b.P, a.u.id) && a.u.x === home, 'it went home');
+    assert.equal(x.r.reason(b.P), 'land');
+    assert.equal(x.r.reason(b.P), 'gone', 'said once');
+    assert.equal(x.r.seat(x.guest(1), a.u.id).ok, true);
+    over(30);
+    assert(x.r.drives(x.guest(1), a.u.id), 'whoever is not shut out stays as long as they like');
   });
 
   await test('ride: a move says ride, the page gets the seat, the thing goes where its driver goes, and stays there when he gets out', () => {

@@ -281,7 +281,7 @@ class Fly {
   sit(P, n) {
     const id = Number.isInteger(n) && n > 0 ? n : 0;
     if (id === P.thing) return '';
-    if (P.thing) this.rides.left(P.thing);
+    if (P.thing) this.rides.left(P.thing, P.id);
     P.thing = 0;
     if (!id) return '';
     const r = this.rides ? this.rides.seat(P, id) : { why: 'gone' };
@@ -413,7 +413,7 @@ class Fly {
   // waits for the place: then the thing stays as it stands. Gives '' or the word why nobody sits in it any more
   drive(P, b, q) {
     if (!P.thing) return '';
-    let at = this.rides.at(P.thing);
+    let at = this.rides.drives(P, P.thing) ? this.rides.at(P.thing) : null;
     for (const e of at && Array.isArray(b.p) ? b.p.slice(0, 40) : []) {
       const to = said(e);
       if (!to) continue;
@@ -430,9 +430,8 @@ class Fly {
       at = { ...at, x: P.at[0], y: P.at[1], z: P.at[2] };
     }
     if (!at || !this.rides.moved(P.thing, { ...at, q })) {
-      const id = P.thing;
       this.sit(P, 0);
-      return this.rides.no(P, id) || 'gone';
+      return this.rides.reason(P);
     }
     const [forward, strafe, turn, lift, slide, x, y] = Array.isArray(b.h) ? b.h : [];
     this.rides.hands(P.thing, { forward, strafe, turn, lift, slide, a: x, b: y });
