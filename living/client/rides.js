@@ -136,4 +136,12 @@ function tune(o) {
     }
   return { ride: like, V, odd, cut };
 }
-export { RIDES, DIALS, kind, tune };
+// size: wide, high and long in the open, when a player gives no look of their own. hum: how high its engine sounds
+const BODY = {
+  car: { size: [1.5, 1.2, 2.4], hum: 1 },
+  offroad: { size: [1.8, 1.7, 2.8], hum: 0.85 },
+  boat: { size: [1.8, 1.5, 3.4], hum: 0.7 },
+  ship: { size: [2.4, 1.2, 3], hum: 1.5 },
+  submarine: { size: [1.8, 1.8, 4], hum: 0.45 },
+};
+export { RIDES, BODY, DIALS, kind, tune };

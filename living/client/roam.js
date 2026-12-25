@@ -221,15 +221,6 @@ const tune = (o) => {
 };
 
 // ---------- the vehicle as the cockpit knows it ----------
-const KIND = { ground: 'ground', water: 'water', space: 'space' },
-  HUM = { car: 1, offroad: 0.85, boat: 0.7, ship: 1.5, submarine: 0.45 },
-  SIZE = {
-    car: [1.5, 1.2, 2.4],
-    offroad: [1.8, 1.7, 2.8],
-    boat: [1.8, 1.5, 3.4],
-    ship: [2.4, 1.2, 3],
-    submarine: [1.8, 1.8, 4],
-  };
 const one = (v) => (Number.isFinite(v) ? clamp(v, -1, 1) : 0),
   more = (a, b) => (Math.abs(a) >= Math.abs(b) ? a : b);
 // o: numbers of a vehicle as rides.js takes them, and its size [wide, high, long]. Gives null when nobody knows such a vehicle; `cut` says what was too much and `odd` what nobody knows
@@ -237,11 +228,9 @@ function make(o, place = {}) {
   const T = tune(o);
   if (!T) return null;
   const V = T.V,
-    kind = KIND[V.way],
+    own = Rides.BODY[T.ride],
     [w, h, l] =
-      o && Array.isArray(o.size) && o.size.length === 3 && o.size.every((n) => n > 0 && n < 1e3)
-        ? o.size
-        : SIZE[T.ride],
+      o && Array.isArray(o.size) && o.size.length === 3 && o.size.every((n) => n > 0 && n < 1e3) ? o.size : own.size,
     B = shape(w / 2, l / 2, h),
     u = { gas: 0, brake: 0, steer: 0, slide: 0, lift: 0, side: 0 };
   let c = stand(0, 0, 0, 0),
@@ -259,14 +248,14 @@ function make(o, place = {}) {
       return Number.isFinite(g) ? clamp(g, 0, 30) / 9.81 : 1;
     };
   const X = {
-    kind,
+    kind: V.way,
     like: T.ride,
     V,
     body: B,
     odd: T.odd,
     cut: T.cut,
     most: Math.hypot(V.top * 1.25, FALL),
-    hum: HUM[T.ride],
+    hum: own.hum,
     acts: (o && Array.isArray(o.acts) ? o.acts : []).slice(0, 2).map((a) => String(a).slice(0, 24)),
     eye: { back: 3.4 + B.l * 1.5, up: 1.2 + B.h * 0.75, look: B.h * 0.6, fov: 66 },
     at: { x: 0, y: 0, z: 0, q: [1, 0, 0, 0], v: [0, 0, 0], yaw: 0, lean: 0 },
@@ -365,4 +354,4 @@ function make(o, place = {}) {
   return X;
 }
 
-export { step, stand, shape, room, speed, ahead, tune, open, make, SIZE, HIGH, FALL };
+export { step, stand, shape, room, speed, ahead, tune, open, make, HIGH, FALL };

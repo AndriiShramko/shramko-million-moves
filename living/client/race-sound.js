@@ -3,6 +3,7 @@ import { u } from './race-hands.js';
 import { pl } from './race-places.js';
 import { app, race } from './race-state.js';
 import * as W from './ribbon.js';
+import * as Rides from './rides.js';
 
 let snd = null;
 
@@ -50,9 +51,7 @@ function hum(k) {
   }
   const v = race.c ? W.speed(race.c) : 0,
     gear = (v % 8.5) / 8.5,
-    hz =
-      (52 + v * 3.1 + gear * 34 + (race.c.boost > 0 ? 30 : 0)) *
-      ({ boat: 0.7, ship: 1.5, submarine: 0.45, offroad: 0.85 }[pl.d.ride] || 1),
+    hz = (52 + v * 3.1 + gear * 34 + (race.c.boost > 0 ? 30 : 0)) * Rides.BODY[pl.d.ride].hum,
     t = AC.currentTime;
   snd.a.frequency.setTargetAtTime(hz, t, 0.05);
   snd.b.frequency.setTargetAtTime(hz * 0.5, t, 0.05);
