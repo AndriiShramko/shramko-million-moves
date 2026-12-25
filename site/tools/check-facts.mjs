@@ -17,7 +17,9 @@ const day = (s) => /^\d{4}-\d\d-\d\d$/.test(s) && Date.parse(s) <= Date.now() + 
 // ---------- 1. the list itself: a day for everything, and a proof in the code ----------
 ok('the list has a day', day(F.checked), F.checked);
 for (const x of F.ais) { ok(`a day for ${x.id}`, day(x.checked), x.checked); ok(`a source for ${x.id}`, /^https:\/\//.test(x.source || '')); if (Date.now() - Date.parse(x.checked) > 45 * 864e5) old.push(x.id); }
-const proof = (name, [file, words]) => { const p = join(REPO, file); ok(`${name}: ${file} is there`, existsSync(p)); if (existsSync(p) && words) ok(`${name}: ${file} says so`, read(p).includes(words), `"${words}" is gone, so the fact may be wrong now`); };
+// code is compared without its line breaks (living/tools/plain.cjs)
+const { times } = createRequire(import.meta.url)('../../living/tools/plain.cjs'), says = (file, words) => times(file, read(join(REPO, file)), words) > 0;
+const proof = (name, [file, words]) => { const p = join(REPO, file); ok(`${name}: ${file} is there`, existsSync(p)); if (existsSync(p) && words) ok(`${name}: ${file} says so`, says(file, words), `"${words}" is gone, so the fact may be wrong now`); };
 for (const x of F.can) for (const p of x.proof) proof(x.id, p);
 for (const r of F.radios) proof(r.name, r.proof);
 for (const r of F.repo) ok(`${r.path} is in the repository`, existsSync(join(REPO, r.path)));
@@ -36,7 +38,7 @@ const texts = [...['README.md', 'AGENTS.md', 'AGENT_SETUP.md', 'CONTRIBUTING.md'
     ...LANGS.map((l) => [`site/content/${l}.json`, strings(JSON.parse(read(join(ROOT, `content/${l}.json`)))).join('\n')])];
 const KNOWN = new Set(F.addresses.map((a) => a.path)), KEYED = [/^\/play\/<key>$/, /^\/w\/<key>\//, /^\/mcp\/<key>$/, /^\/world\/\?give=ID#key$/, /^\/world\/#(help|have)$/, /^\/api\/world\/join$/, /^\/mcp\/server-card$/];
 // what the game learned since is no untruth any more
-for (const c of F.cannot.filter((x) => x.say)) ok(`still true: ${c.why}`, !read(join(REPO, c.until[0])).includes(c.until[1]), `${c.until[0]} has "${c.until[1]}" now: take the line out of "cannot" and tell people`);
+for (const c of F.cannot.filter((x) => x.say)) ok(`still true: ${c.why}`, !says(c.until[0], c.until[1]), `${c.until[0]} has "${c.until[1]}" now: take the line out of "cannot" and tell people`);
 // numbers of what grows stand only in the running world; a goal ("100,000 people who will write") is no such number
 const GROWS = [/(?:\b\d[\d,.]*|\b(?:two|three|a) dozen|\bdozens of)\s+(?:open |real )*(?:problems|players|moves|contributors|worlds)\b/i, /\b\d[\d.]*\s+(?:problemas|jugadores|jugadas|mundos)\b/i, /(?<![\d\p{L}])\d[\d ]*\s+(?:problem(?:ów|y)|graczy|światów|ruchów)(?!\p{L})/iu, /(?<![\d\p{L}])\d[\d ]*\s+(?:задач|проблем|игроков|миров|ходов)(?!\p{L})/iu];
 const GONE = ['Idea stage', 'help choose what we build', 'goal card', 'two dozen'];
