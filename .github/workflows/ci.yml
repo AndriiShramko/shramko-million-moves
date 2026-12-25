@@ -114,6 +114,9 @@ jobs:
       - name: No file uses a name that nobody in it knows
         if: ${{ !cancelled() }}
         run: node --test living/tools/check-names.test.mjs && node living/tools/check-names.mjs
+      - name: No object and no class says one name twice
+        if: ${{ !cancelled() }}
+        run: node --test living/tools/check-doubled-names.test.mjs && node living/tools/check-doubled-names.mjs
 
   # Is what the page, the README and the cards for AIs say still true? The list is site/content/facts.json. It runs beside the
   # other checks, holds no secret and only reads. Red: change the entry of the list, or the text that it names.
