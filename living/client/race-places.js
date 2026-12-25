@@ -84,7 +84,7 @@ function readyPlaces() {
     busy: 0,
     mid: [KART.CX, 0, KART.CZ],
     r: 66,
-    door: [KART.CX - 43.5, 3.4, KART.CZ + 9],
+    door: [KART.CX - 46.3, 3.4, KART.CZ + 4.5],
     eye: [KART.CX - 26, 26, KART.CZ + 62],
     look: [KART.CX - 40, 0, KART.CZ],
     box: [KART.CX - 66, KART.CZ - 66, 132],

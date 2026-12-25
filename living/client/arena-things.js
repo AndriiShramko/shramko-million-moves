@@ -64,7 +64,7 @@ function flags(h) {
   pole(40, -40, 36, 4, '#ffd23f');
   [
     ['#d8412f', -50, -26],
-    ['#ffd23f', -50, 26],
+    ['#ffd23f', -50, 17],
     ['#2f7dd1', -37, -26],
     ['#2a9d6f', -37, 26],
   ].forEach(([c, x, z]) => pole(x, z, 0, 7, c));
@@ -109,9 +109,10 @@ function tents(h) {
       ].map((e) => [CX + x + e[0], 2.2, CZ + z + e[1]]);
     p.forEach((e, i) => tri(h, p[(i + 1) % 4], e, t, col(i % 2 ? c : '#f6f3ec')));
   };
-  tent(-34, -14, '#2f7dd1');
-  tent(-34, -7, '#d8412f');
-  tent(-34, 0, '#2a9d6f');
+  // in the yard, along the road that goes down into the crater
+  tent(-38, -21, '#2f7dd1');
+  tent(-40.4, -14, '#d8412f');
+  tent(-42.4, -7, '#2a9d6f');
 }
 function tyres(h) {
   const pile = (x, z) => {
@@ -132,19 +133,26 @@ function tyres(h) {
       );
   };
   for (const [x, z] of [
-    [-50.4, 12],
-    [-50.4, 10.8],
-    [-50.4, -12],
-    [-50.4, -10.8],
-    [-61.7, 30],
-    [-61.7, -30],
+    [-49.8, 13.4],
+    [-49.8, 12.2],
+    [-49.8, -12],
+    [-49.8, -10.8],
+    [-62.2, 30],
+    [-62.2, -30],
   ])
     pile(x, z);
 }
 function lamps(h, g) {
-  for (let q = -20; q <= 20; q += 10) {
-    block(h, CX - 36.6, 0, CZ + q, 0.2, 5, 0.2, 0, col('#5b6673'));
-    block(g, CX - 37, 4.9, CZ + q, 1, 0.2, 0.5, 0, col('#fff3c0'));
+  for (const [x, z] of [
+    [-34.5, -24.5],
+    [-37.6, -17.5],
+    [-39.8, -10.5],
+    [-41.2, -3],
+    [-42.1, 5.2],
+    [-45.6, 13.5],
+  ]) {
+    block(h, CX + x, 0, CZ + z, 0.2, 5, 0.2, 0, col('#5b6673'));
+    block(g, CX + x - 0.4, 4.9, CZ + z, 1, 0.2, 0.5, 0, col('#fff3c0'));
   }
 }
 // trees at the border, where no road goes
