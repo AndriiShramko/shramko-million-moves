@@ -363,6 +363,9 @@ const line = (h, p, dim, ...b) => {
   return d;
 };
 
+// the place in front of the first gate of a track
+const front = (t) => ({ x: t.x, z: t.z, m: t.m, gate: { x: t.x, y: t.y, z: t.z, turn: t.turn, size: 3 } });
+
 function tell() {
   const box = $('fl-lists');
   if (!box) return;
@@ -400,7 +403,7 @@ function tell() {
         ]
           .filter(Boolean)
           .join('. '),
-        btn(S.flGo, () => take({ x: t.x, z: t.z, m: t.m, gate: { x: t.x, y: t.y, z: t.z, turn: t.turn, size: 3 } })),
+        btn(S.flGo, () => take(front(t))),
       ),
     );
   if (list.top.length) {
@@ -421,7 +424,7 @@ async function open(like) {
   $('hangar').hidden = false;
   $('hangar').scrollTop = 0;
   kept.join();
-  const p = on ? { x: pos[0], z: pos[2] } : app.place();
+  const p = on ? { x: pos[0], z: pos[2] } : (wanted && mateAt) || app.place();
   if (set.by === 'radio' && !on)
     load()
       .then(() => R.again())
@@ -431,6 +434,8 @@ async function open(like) {
       );
   try {
     list = await get('fly?x=' + Math.round(p.x) + '&z=' + Math.round(p.z) + (seat.mateLink ? '&g=' + seat.group : ''));
+    const t = wanted && list.tracks.find((t) => t.m === wanted);
+    if (t && seat.front) seat.front = front(t);
     lead();
     tell();
   } catch (e) {
@@ -455,7 +460,8 @@ async function mates() {
   }
 }
 
-let mateAt = null;
+let mateAt = null,
+  wanted = ''; // the track of the link
 
 function start() {
   setInterval(mates, 4000);
@@ -474,10 +480,19 @@ function start() {
 
 let way = null; // the way in for goggles (goggles.js), when the page was opened from them
 
-// the link of a friend: /world/?fly=code&at=x-z, the place where the friend was then
+// the link of a friend: /world/?fly=code&at=x-z, the place where the friend was then; the link of a track: /world/?track=<move>&at=x-z
 function invited() {
-  const c = new URLSearchParams(location.search).get('fly');
-  if (c === null) return false;
+  const q = new URLSearchParams(location.search),
+    c = q.get('fly'),
+    a = /^(\d{1,5})-(\d{1,5})$/.exec(q.get('at') || '');
+  wanted = (/^m\d{1,9}$/.exec(q.get('track') || '') || [''])[0];
+  if (c === null && !wanted) return false;
+  if (a) mateAt = { x: +a[1], z: +a[2] };
+  if (wanted) {
+    seat.front = mateAt; // until the list has said where its first gate stands
+    open('drone');
+    return true;
+  }
   way = MMGoggles({ S, F: api, el, aiButton: () => S.ai });
   if (way) {
     way.start();
@@ -486,8 +501,6 @@ function invited() {
   if (/^[a-z0-9]{6,12}$/.test(c)) {
     seat.group = c;
     seat.mateLink = true;
-    const a = /^(\d{1,5})-(\d{1,5})$/.exec(new URLSearchParams(location.search).get('at') || '');
-    if (a) mateAt = { x: +a[1], z: +a[2] };
   }
   open();
   return true;

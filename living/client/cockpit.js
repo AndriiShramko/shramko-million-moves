@@ -189,7 +189,7 @@ async function take(p) {
   seat.sum = r.sum.slice();
   if (!p) {
     const m = r.air.find((e) => e.mate);
-    p = m ? { x: m.x, z: m.z } : (seat.mateLink && mateAt) || seat.place.start(seat.ride.kind);
+    p = m ? { x: m.x, z: m.z } : (seat.mateLink && mateAt) || seat.front || seat.place.start(seat.ride.kind);
   }
   status('');
   on = true;
@@ -200,6 +200,7 @@ async function take(p) {
   $('fly-ui').hidden = false;
   $('hangar').hidden = true;
   seat.mateLink = false;
+  seat.front = null;
   dress();
   pts.length = 0;
   startAt = performance.now();

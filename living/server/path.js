@@ -4,7 +4,7 @@
 'use strict';
 const { Ideas } = require('./ideas.js'),
   Lead = require('./lead.js'),
-  { DRIVING, vehicles } = require('./path-drive.js'),
+  { DRIVING, courses, vehicles } = require('./path-drive.js'),
   { WAITS } = require('./prizes.js');
 const MIN = 60000,
   HOUR = 60 * MIN,
@@ -536,13 +536,9 @@ class Path {
       things,
       ...this.sought(p),
       fixes: Math.max(p.fixes || 0, ...l.map((m) => (m.rev || 1) - 1), 0),
-      raced: l.some((m) => m.race || m.track),
+      ...courses(l, this.base),
       ...vehicles(ts),
       flew: this.flew(p.id),
-      run: ((r) =>
-        r
-          ? { id: r.race.id, name: r.race.name, who: r.race.who, link: `${this.base}/world/?race=${r.race.id}` }
-          : null)(l.filter((m) => m.race && !m.race.draft && m.race.who !== 'nobody').pop()),
       thinks: ts.some((t) => t.thinks),
       hears: l.some((m) => /\bheard\b/.test(m.code) || (m.rules && m.rules.on)),
       rules: l.some((m) => m.rules),
