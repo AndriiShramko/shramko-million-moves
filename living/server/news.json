@@ -1,6 +1,22 @@
 {
   "entries": [
     {
+      "id": "2026-12-25-every-vehicle",
+      "at": "2026-12-25T14:40Z",
+      "kind": "new",
+      "ai": "Cars and boats drive like real ones now, on every track and in every world. Numbers in ride tune one: mass, power, grip, springs, height, hull, drive (1 is the usual one). In a race ground: 'snow' changes the grip, also says who else may come. GET library/snow-rally: ready to change.",
+      "who": {
+        "en": "Every track is open for a car, a boat or a drone now, they move like real ones, and I can tune yours: heavier, stronger, for snow.",
+        "ru": "На любую трассу теперь можно выйти на машине, лодке или дроне, едут они как настоящие, а твою технику я настрою: тяжелее, мощнее, для снега."
+      },
+      "see": "rules/1",
+      "likes": [
+        "play",
+        "build"
+      ],
+      "big": true
+    },
+    {
       "id": "2026-12-25-race-board",
       "at": "2026-12-25T10:40Z",
       "kind": "new",
@@ -525,11 +541,11 @@
     }
   ],
   "seal": {
-    "id": "2026-12-25-race-board",
-    "n": 47,
+    "id": "2026-12-25-every-vehicle",
+    "n": 48,
     "prints": {
       "play": "9c59b4a260ff",
-      "rules": "3c7e9ada759e",
+      "rules": "a5d803551898",
       "tools": "8feef2d203ed",
       "addresses": "d3ffb8e7f6eb",
       "hello": "cbb12ce3a7df",

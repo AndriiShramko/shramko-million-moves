@@ -13,7 +13,7 @@ A vehicle is a list of numbers (`living/client/rides.js`) and one of the laws (`
 | thrusters | `living/client/glide.js` | space ship, submarine |
 | drone | `living/client/drone.js`, `living/client/gsfpv.js` | the drones, with the model of the simulator ShramkoGSFPV |
 
-A law never asks where it is. It asks what is around it: where is the floor under this point, what is it made of, is there water, is there a wall, how strong is gravity, how thick is the air. Two files answer: `living/client/track.js` for a road, a channel or a tunnel of rings, `living/client/roam.js` for free land with houses and things of players. So a new law works on every track and in every world at once, and a new kind of ground works for every vehicle.
+A law never asks where it is. It asks what is around it: where is the floor under this point, what is it made of, is there water, is there a wall, how strong is gravity, how thick is the air. Two files answer: `living/client/track.js` for a road, a channel or a tunnel of rings, `living/client/land.js` for free land with houses and things of players. So a new law works on every track and in every world at once, and a new kind of ground works for every vehicle.
 
 The page and the judge run the same files step by step, 120 steps a second. Only what was pressed goes over the wire.
 
@@ -51,13 +51,67 @@ The page and the judge run the same files step by step, 120 steps a second. Only
 
 ## Real vehicles are the measure
 
-The numbers of a vehicle are put in, its behaviour comes out and is compared. An ordinary car is no vehicle of the game (an AI can make one), it is there because a test of it was published: when the law with its numbers brakes and turns like the real one, the law is right and not tuned for one toy.
+The numbers of a vehicle are put in, its behaviour comes out and is compared. The ordinary car, the rigid inflatable and the fishing boat are no vehicles of the game, they are there because tests of them were published: when the law with their numbers brakes, turns and planes like the real ones, the law is right and not tuned for one toy.
 
 | Vehicle | What it is | Published | Source |
 |---|---|---|---|
 | ordinary car | Toyota Corolla 2017: 1,341 kg, 132 hp, front axle, wheelbase 2.70 m | 0 to 60 mph 9.5 s, 0 to 100 mph 29.7 s, from 70 mph to a stop 183 ft, 0.82 g on a circle; turning circle 35.6 ft | [Car and Driver](https://autos.yahoo.com/2017-toyota-corolla-automatic-221300998.html), [Edmunds](https://www.edmunds.com/toyota/corolla/2017/st-401668050/features-specs) |
 | car | a kart with gears, class KZ: 175 kg with its driver, 6 gears, close to 50 hp | 0 to 60 mph in about 4 s | [FIA Karting](https://www.fia.com/events/karting/season-2020/fia-karting-kz-championships), [British Superkart Racing Club](https://gbsuperkarts.com/classinfo/classinfo-125kz) |
 | off-road car | Polaris RZR Trail 900: 522 kg dry, 75 hp, wheelbase 2.01 m, wheels travel 25 cm, all wheels driven | | [Polaris](https://www.polaris.com/en-us/off-road/rzr/2020/2-seat/rzr-trail-900/rzr-trail-900-white-2020-rzr/) |
+| rigid inflatable | Zodiac Open 5.5: 1,036 kg on the test, 115 hp | 0 to 30 mph 10.2 s, 46.5 mph | [BoatTest](https://www.boattest.com/review/zodiac/3951_open-5-5) |
+| fishing boat | Tracker Pro Guide V-165 WT: 900 kg on the test, 115 hp | 0 to 30 mph 9.2 s, 42.7 mph | [BoatTest](https://www.boattest.com/review/tracker/3691_pro-guide-v-165-wt) |
 | boat | a racing inflatable, class ThunderCat P750: at least 325 kg with its crew, 50 hp | more than 60 mph, more than 2 g in tight bends | [APBA rules](https://apba.org/documents/1436037217-08292018-2018%20THUNDERCATrules.pdf), [Powerboat News](https://powerboat.news/thundercats-head-to-cocoa-beach-as-ihra-offshore-adds-inflatable-class/), [Sail-World](https://www.sail-world.com/-58482/) |
 
 And what a stop on other ground costs, against dry asphalt: about 1.5 times the way on gravel, 4.5 times on packed snow, 9 times on ice (University of Illinois).
+
+## What the driver gets for free
+
+A person sits before a screen and feels nothing of the seat. So each law has a few helps, all of them in reach of a good driver, none of them lifts or pushes a vehicle:
+
+- No wheel locks or spins by the pedals, and a slide is caught when one steers against it (`help` in `RIDES`; without it both cars spin round, `test/bodies.js` tries it).
+- The front wheels turn only as far as the tyres hold, and as far as a high car bears before it falls over (`bear` in `wheels.js`, from its width, its height and its springs). When it begins to lean on two wheels, they turn back.
+- The leg of the outboard engine turns less when the boat is fast, a light boat with a strong engine less than others. When it leans far, leg and gas give way.
+- Whoever lies on the side for a second stands on wheels or keel again.
+- A wall of a race track takes speed (`RUB` in `track.js`), always more than steering would have cost, and it turns a slow nose along the road (`LEAD`), so nobody gets stuck.
+
+What stays impossible: no hands lift a car from the ground or a boat from the water. In the air there is only falling, and no step makes speed out of nothing. All three are checks.
+
+## Open land and other worlds
+
+On free land `living/client/land.js` answers the four questions of a law: the floor under a point out of houses, hills and things, what the floor is made of, walls, and gravity and air of the place. A boat on dry land has a pond of its own under it, level like water, so a boat goes everywhere from the first second; the pond carries it over hills. Waves of a channel (`waves` in a race) are drawn out of the same numbers that lift the hull, so what one sees is what one feels.
+
+## Change a vehicle with numbers
+
+An AI changes a vehicle with shares of the usual one, in a race or in a thing (`living/server/rules.md`). 1 is as usual; what is too much comes to the limit, and the answer says so.
+
+| Word | Wheels | Hull | Space ship, submarine |
+|---|---|---|---|
+| `mass` | 0.5 to 3 | 0.6 to 3 | |
+| `power` | 0.4 to 2 | 0.4 to 1.6 | 0.5 to 1.8 |
+| `acc`, the same as `power` | 0.4 to 2 | 0.4 to 1.6 | 0.5 to 1.8 |
+| `top` | 0.5 to 1.5 | 0.5 to 1.5 | 0.5 to 1.5 |
+| `brake` | 0.5 to 1.5 | | 0.5 to 1.6 |
+| `grip` | 0.4 to 1.4 | 0.4 to 1.8 | 0.4 to 1.6 |
+| `turn` | 0.6 to 1.5 | 0.6 to 1.4 | 0.6 to 1.4 |
+| `springs` | 0.8 to 1.6 | | |
+| `height` | 0.6 to 1.4 | | |
+| `drive` | `front`, `rear`, `all` | | |
+| `hull`, how steep its V is | | 0.4 to 1.6 | |
+| `lift` | | | 0.5 to 1.6 |
+| `help: false` | no helps | no helps | |
+
+The words live in `DIALS` of `living/client/rides.js`. A new word is one line there: which numbers it moves, from where to where. `node test/run.js "bodies:"` drives every edge of every word with wild hands, and many edges together: whatever numbers somebody writes, it drives, stops, and gets up again when it has fallen over. The limits end where that ends. Whoever wants a monster truck makes the whole thing bigger with its `look`: size, mass and engine grow together (`resize`).
+
+## Another law
+
+Hovercraft, a tank on tracks, a sailing boat, a bicycle: whoever wants a vehicle that none of the laws can describe writes one file.
+
+1. `living/client/<name>.js` exports `PART` (which numbers travel between page and judge), `stand(V, where)`, which gives a vehicle at rest, and `step(c, u, dt, V, A)`: one step of `dt` seconds. `V` are its numbers, `c` its place, turn and speed, `u` the hands, `A` answers what is around it. The head of `bodies.js` says it in full; look at `glide.js` first, it is the shortest.
+2. One line in `living/client/bodies.js`, a kind with this `law` in `RIDES`, its words in `DIALS`.
+3. Rules that hold for every law, and that `test/bodies.js` asks: the same input gives the same result to the last digit, on the page and on the server; nothing is kept between two steps outside `c`; no step makes speed out of nothing; it never leaves the way it belongs to; no clock, no chance, no question to the page.
+4. The measure: at least two published numbers of a real vehicle of this kind (time to a speed, way to a stop, top speed, circle), with their addresses in the table above, and a check that fails when the law is more than a third away.
+
+## A first pull request
+
+- **A ground.** One line in `living/client/grounds.js` (rails, cobbles, wet leaves): how well a tyre holds before and after it slides, how much it brakes, how rough it is, its two colours, and where the numbers come from. Races use it with `ground: '<name>'` at once; add its name to the section "A race" of `living/server/rules.md`.
+- **A real vehicle as a measure.** Find a road test of a car, a boat or a buggy that is not in the table, add its published numbers with the address and a check like the one of the Corolla in `living/server/test/bodies.js`. When our law is far away from it, you have found something worth mending.

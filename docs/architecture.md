@@ -245,7 +245,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `store.js` | the file of the save on the disk | |
 
 **Run by hand or by CI:** `check-library.js`, `check-problems.js`, `check-life.js` (pull requests with files of strangers), `inbox.js` (what players told us), `node news.js --seal`, `node owner.js link` (through `deploy/owner.sh`).
-**Data:** `play.md`, `rules.md`, `known.json`, `font.json`, `facts/`, ready races for every AI to change: `patterns/boat-race.js`, `patterns/star-race.js`, `patterns/tower-climb.js`, and ready things to drive: `patterns/yacht.js`, `patterns/dragon.js`, `patterns/moon-drone.js`.
+**Data:** `play.md`, `rules.md`, `known.json`, `font.json`, `facts/`, ready races for every AI to change: `patterns/boat-race.js`, `patterns/star-race.js`, `patterns/tower-climb.js`, `patterns/snow-rally.js`, and ready things to drive: `patterns/yacht.js`, `patterns/dragon.js`, `patterns/moon-drone.js`.
 
 ## The page, file by file
 
