@@ -19,7 +19,11 @@ class Folk {
     this.marked = new Set(); // who is to be written to the disk again (save.js)
     this.people = [0, 0]; // how many players and how many guests there are now
     this.stands = new Map(); // where a move stands: its number and the number of the place ('' is the common land)
-    this.stock = new Stock(); // how much text the moves of everybody are
+    // how much the moves of everybody are, as text and in the memory
+    this.stock = new Stock(undefined, (id) => {
+      const p = this.players.get(id);
+      return !!p && !p.npc && this.now() - (p.since || 0) < L.YOUNG.days * 864e5;
+    });
     this.books = new Map(); // in which places somebody has anything: their number and the numbers of the places
     this.log = []; // what happened on the common land: the news that everybody may read
     this.wrote = new Map(); // who writes letters now: since when, and how many (tired)

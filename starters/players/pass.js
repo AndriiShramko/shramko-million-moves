@@ -6,7 +6,7 @@ const LATE = 30; // seconds that two clocks may differ
 const part = (s) => JSON.parse(Buffer.from(s, 'base64url').toString('utf8'));
 
 // token: the pass. key: the public key of the game, as JWK (GET <game>/api/world/pass/key). want: { iss: the address of the game, aud: the origin of
-// your page, now: seconds }. Gives { sub, name, world, exp }, or throws with a reason
+// your page, world: the number of your world in the game, like 'world12', now: seconds }. Gives { sub, name, world, exp }, or throws with a reason
 function check(token, key, want) {
   const [head, body, sign, more] = String(token || '').split('.');
   if (!sign || more !== undefined || token.length > 2000) throw new Error('this is no pass');
@@ -26,6 +26,8 @@ function check(token, key, want) {
   const now = want.now === undefined ? Date.now() / 1000 : want.now;
   if (b.iss !== want.iss) throw new Error('from another game');
   if (b.aud !== want.aud) throw new Error('for another address');
+  // any player can say that their own world runs at your address, and lets in there whom they like: only the number tells their visitors from yours
+  if (!want.world || b.world !== want.world) throw new Error('for another world');
   if (!(b.exp > now - LATE)) throw new Error('too old');
   if (!(b.iat < now + LATE)) throw new Error('from the future');
   if (typeof b.sub !== 'string' || !b.sub) throw new Error('for nobody');

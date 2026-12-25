@@ -60,12 +60,14 @@ const L = {
   // land and not by cells (8 KB at most for 32 by 32 steps of one level), so a piece that is begun counts as `piece` cells at least (docs/inner-worlds.md)
   GROUND: { world: 270000, all: 2000000, piece: 128 },
   // an inner world has no neighbours, so it is held only by what the machine carries, measured in docs/limits.md. things, moving, thinking: of one player
-  // in one place; code: signs of one move; json: signs of what its code gives; reach: how wide a marked place may be
+  // in one place; code: signs of one move; json: signs of what its code gives; reach: how wide a marked place may be,
+  // drawn: the boxes of all things of a player there, each as often as it stands, because the page of every visitor draws them
   INNER: {
     things: 6000,
     moving: 400,
     thinking: 150,
     boxes: 1200,
+    drawn: 1800000,
     count: 1000,
     builds: 1000,
     code: 120000,
@@ -77,6 +79,11 @@ const L = {
   JSON: 200000,
   // the text of all moves, their code and their plan, in bytes: it lies on the disk, and the code in memory too (stock.js). free: so much of the disk stays empty
   TEXT: { player: 4e6, all: 1.2e8, free: 1e9 },
+  // the same moves in the memory of the program, which has 512 MB: a box of a look, written in 14 signs, takes ten times as much there (docs/limits.md)
+  HELD: { player: 2e7, all: 3e8, box: 130, thing: 900 },
+  // once a common room is half full, whoever came less than `days` ago gets one part of `parts` of what a player may have: new keys cost nothing, and with a
+  // handful of them one person could otherwise take all that is left from everybody
+  YOUNG: { days: 3, parts: 20 },
   MAX_PER_PLAYER: 2000,
   MAX_ALIVE: 150,
   KINDS: 200,

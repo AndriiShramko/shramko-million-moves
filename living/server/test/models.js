@@ -331,6 +331,9 @@ async function moves(test) {
     assert.deepEqual(w.defs[Object.values(r.move.types)[0].def].model, [SUM, 4.5, 90]);
     assert.deepEqual(w.defs[Object.values(r.move.types)[0].def].look, look, 'the boxes are what one hits');
     assert.deepEqual(Models.shown(w, true), [['car', SUM, GOOD.url, 2400, 1]]);
+    // only hosts under jumps may send on
+    const at = (url) => Models.read({ car: { ...GOOD, url } }).models.get('car').jumps;
+    assert.deepEqual([at(GOOD.url), at('https://huggingface.co/a/b/resolve/main/car.glb')], [false, true]);
     assert(!r.notes.some((n) => /model/.test(n)), r.notes.join());
     // the size comes from the boxes when nobody says it, and nothing is larger than it may be
     const size = (m) => {
@@ -422,6 +425,7 @@ async function page(test) {
   await test('models: the courier gives away what it was asked for, stops at the promised size, and answers nobody but our page', async () => {
     const run = (parts, status = 200) => {
       const told = [],
+        clock = [],
         parent = { postMessage: (m, to) => told.push([m, to]) },
         seen = {};
       let hear;
@@ -431,7 +435,7 @@ async function page(test) {
         URL,
         AbortController,
         Uint8Array,
-        setTimeout,
+        setTimeout: (f, ms) => (clock.push(ms), setTimeout(f, ms)),
         clearTimeout,
         addEventListener: (_, f) => (hear = f),
         fetch: async (url, o) => {
@@ -451,6 +455,7 @@ async function page(test) {
       vm.runInContext(fs.readFileSync(path.join(CLIENT, 'courier.js'), 'utf8'), ctx);
       return {
         told,
+        clock,
         seen,
         parent,
         ask: (e) => hear({ source: parent, origin: 'https://moves.flyreelstudio.eu', ...e }),
@@ -464,6 +469,15 @@ async function page(test) {
     const [m, to] = c.told[1];
     assert.deepEqual([m.t, m.n, m.bytes.byteLength, to], ['here', 1, 5, 'https://moves.flyreelstudio.eu']);
     assert.deepEqual([c.seen.o.credentials, c.seen.o.referrerPolicy], ['omit', 'no-referrer']);
+    // name.github.io sends on to any address its owner likes: that one would hear of the visitor, who was never asked
+    assert.equal(c.seen.o.redirect, 'error', 'it goes on to an address nobody has looked at');
+    c.ask({ data: { ...get, stay: false } });
+    await wait();
+    assert.equal(c.seen.o.redirect, 'follow');
+    // a server that gives one byte now and then: it ends with the page's patience
+    c = run([[1]]);
+    c.ask({ data: get });
+    assert(c.clock.includes(180000), 'nothing ends a file that never comes to its end');
     c = run([[1, 2, 3], [4, 5, 6], [7]]);
     c.ask({ data: get });
     await wait();
@@ -528,7 +542,7 @@ async function page(test) {
     const kb = Math.ceil(B.byteLength / 1024);
     assert.equal(sum(Buffer.from(await bytesOf(S, GOOD.url, kb))), S);
     assert.deepEqual(made, [['sandbox', 'allow-scripts']], 'the frame of the courier has more rights than one');
-    assert.deepEqual({ ...asked[0][0] }, { smm: 1, t: 'get', n: 1, url: GOOD.url, most: kb * 1024 });
+    assert.deepEqual({ ...asked[0][0] }, { smm: 1, t: 'get', n: 1, url: GOOD.url, most: kb * 1024, stay: false });
     await bytesOf(S, GOOD.url, kb);
     assert.equal(asked.length, 1, 'it is fetched again though it is here');
     // somebody changed the file behind the address
@@ -552,6 +566,7 @@ async function page(test) {
       }),
       cards = [],
       loaded = [],
+      stays = [],
       freed = [],
       keep = new Map(),
       later = [],
@@ -597,8 +612,8 @@ async function page(test) {
         },
         {
           made: async (d) => ({ parts: [{ geo: d.sum, mats: ['good', 'plain'] }], free: () => freed.push(d.sum) }),
-          read: (b) => ({ sum: b, memory: 1000 }),
-          bytesOf: async (s) => (loaded.push(s), s),
+          read: (b) => ({ sum: b, memory: 1000, triangles: 1e5 }),
+          bytesOf: async (s, u, k, stay) => (loaded.push(s), stays.push(stay), s),
           Lost: Error,
           A: new Map(),
           here,
@@ -630,13 +645,28 @@ async function page(test) {
     await step();
     await step();
     assert.deepEqual(loaded, ['near', 'far']);
+    assert.deepEqual(stays, [true, true], 'they may come from another address than the one that is known');
     assert(card.hidden);
     assert.equal(M.figure(kind('near')).l[0].k, 2);
     assert.equal(M.laid(kind('unseen')), null);
+    // the near one stands there thousands of times now: too much for the card, its things are boxes again and it is not tried anew
+    for (let i = 0; i < 200; i++) here.ST.push({ d: kind('near'), x: 5, z: i });
+    assert.deepEqual([...(await step())], ['near']);
+    await step();
+    assert.deepEqual(
+      [M.figure(kind('near')), loaded.length],
+      [null, 2],
+      'a model on thousands of things stops the card',
+    );
+    assert(M.figure(kind('far')));
+    here.ST.length = 2;
+    M.tend(3); // the same picture on a weak card
+    later.splice(0).forEach((f) => f());
+    assert.deepEqual(freed.splice(0), ['near']);
     here.place = { id: 'p5', models: undefined };
-    assert.deepEqual([...(await step())].sort(), ['far', 'near'], 'the things are not drawn anew');
+    assert.deepEqual([...(await step())].sort(), ['far'], 'the things are not drawn anew');
     for (const f of later.splice(0)) f();
-    assert.deepEqual(freed.sort(), ['far', 'near'], 'the memory is not given back');
+    assert.deepEqual(freed.sort(), ['far'], 'the memory is not given back');
     // another host: asked once for this world, whatever its size
     here.place = { id: 'p4', models: far('b.dev', 100) };
     await step();

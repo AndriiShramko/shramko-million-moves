@@ -2,15 +2,18 @@
 // sky of an inner world, and the page `can` with its examples. pure(test) needs no server. Alone: node test/run.js "can:"
 'use strict';
 const assert = require('assert'),
+  { EventEmitter } = require('events'),
   fs = require('fs'),
   http = require('http'),
   os = require('os'),
-  path = require('path');
+  path = require('path'),
+  { gzipSync } = require('zlib');
 const { L } = require('../laws.js'),
   Sky = require('../sky.js'),
   { Stock } = require('../stock.js'),
+  { Words } = require('../words.js'),
   { Spaces } = require('../spaces.js'),
-  { ready } = require('../cage.js'),
+  { ready, Cage } = require('../cage.js'),
   { page, EXAMPLES } = require('../can.js'),
   Models = require('../models.js'),
   Plan = require('../plan.js'),
@@ -18,7 +21,8 @@ const { L } = require('../laws.js'),
   { shot } = require('../photo.js'),
   { Pass } = require('../pass.js'),
   { check } = require('../../../starters/players/pass.js'),
-  { world } = require('../../../starters/players/server.js');
+  { world } = require('../../../starters/players/server.js'),
+  { open } = require('../../../starters/players/socket.js');
 
 const BOX = "[0,0,0, 1,1,1, '#ffffff']",
   boxes = (n) => `Array.from({ length: ${n} }, () => ${BOX})`,
@@ -119,6 +123,123 @@ async function pure(test) {
     assert.match(s.refuse('new', T1), /all players together/);
   });
 
+  await test('can: a short loop that gives very many boxes meets a ceiling before the memory of the program is full', () => {
+    // 100 signs of code gave 42,000 boxes, 5.4 MB of memory for 0.6 MB of text: under the ceilings for text alone the program would have died (25.12.2026)
+    const { s, A, inn } = game(),
+      many = `(() => { const look = Array(1200).fill([1,1,1,1,1,1]), things = {}; for (let i = 0; i < 35; i++) things['a' + i] = { look }; return { name: 'B', things }; })()`;
+    let r = null,
+      last = null,
+      n = 0;
+    for (; n < 10; n++) {
+      r = inn.make(A, many);
+      if (r.error) break;
+      last = r.move;
+    }
+    assert.match(r.error || '', /memory of the server: a box is/);
+    assert(n > 1 && n < 5, 'after ' + n);
+    const T = L.HELD;
+    assert.equal(s.folk.stock.keeps.get(A.id), n * (many.length + 35 * 1200 * T.box + 35 * T.thing));
+    made(inn, A, many, { replace: last.id }); // a repair of the same size
+    for (const m of [...inn.moves.values()]) inn.remove(m.id);
+    assert.equal(s.folk.stock.kept, 0);
+    const text = `({ name: 'W', things: { a: { look: [${BOX}] } } /* Ж${'x'.repeat(50000)} */ })`;
+    assert(made(inn, A, text).move.held > 100000, 'a sign takes two bytes when one of them is no Latin letter');
+    // what stood before the start of the server stays, and is counted
+    made(inn, A, many, { id: 'm900', built: true, stood: true });
+    assert(s.folk.stock.kept > 5e6);
+  });
+
+  await test('can: once a room for everybody is half full new players get a small part of it, so a handful of new keys can not take the rest', () => {
+    const T = L.TEXT,
+      H = L.HELD,
+      fill = (s) => {
+        let k = 0;
+        for (let n = 0; n < 5000 && k < 1000; n++)
+          if (s.refuse('new' + k, 1e5, null, 1e5)) k++;
+          else s.add({ p: 'new' + k, size: 1e5, held: 1e5 });
+        return k;
+      };
+    assert(
+      fill(
+        new Stock(
+          () => Infinity,
+          () => true,
+        ),
+      ) > 200,
+      'new keys fill it too soon',
+    );
+    const s = new Stock(
+      () => Infinity,
+      (id) => id === 'new',
+    );
+    s.add({ p: 'x', size: T.all * 0.6, held: 0 });
+    assert.match(s.refuse('new', T.player / 10), /whoever is new gets less/);
+    assert.equal(s.refuse('new', T.player / 50), '');
+    assert.equal(s.refuse('old', T.player / 2), '');
+    s.add({ p: 'x', size: 0, held: H.all * 0.6 });
+    assert.match(s.refuse('new', 1, null, H.player / 10), /memory of the server/);
+    assert.equal(s.refuse('old', 1, null, H.player / 2), '');
+    assert.match(s.refuse('old', 1, null, H.player), /^$/);
+    assert.match(s.refuse('old', 1, null, H.player + 1), /memory of the server/);
+    // the same for the ground of the inner worlds
+    const { s: all, A, inn } = game(),
+      floor = "({ name: 'F', build: [{ floor: true, from: [-99, -99], to: [99, 99], fill: true }] })";
+    all.laid = () => L.GROUND.all * 0.6;
+    assert.match(inn.make(A, floor).error || '', /first 3 days/);
+    A.since -= 4 * 864e5;
+    made(inn, A, floor);
+  });
+
+  await test('can: a cage that has died comes back in a second, however many slow moves its player has', () => {
+    // each move was read for up to 400 ms, one after the other, and a think that uses up its memory kills the cage again and again: one player with hundreds of
+    // slow moves stopped the world for a minute each time (25.12.2026)
+    const { A, inn } = game();
+    for (let i = 0; i < 40; i++) made(inn, A, `({ name: 'M${i}', things: { a: { look: [${BOX}] } } })`);
+    const c = inn.cages.get(A.id),
+      run = Cage.prototype.run;
+    let n = 0;
+    c.kill();
+    Cage.prototype.run = function (code, ms) {
+      n++;
+      for (const t = Date.now(); Date.now() - t < Math.min(ms, 100););
+    };
+    try {
+      inn.cage(A.id);
+    } finally {
+      Cage.prototype.run = run;
+    }
+    assert(n >= 2 && n <= 9, n + ' slow moves were read');
+    assert.match([...inn.moves.values()].at(-1).err, /takes too long/);
+    // quick ones all come back
+    const B = game();
+    for (let i = 0; i < 40; i++) made(B.inn, B.A, `({ name: 'M${i}', things: { a: { look: [${BOX}] } } })`);
+    B.inn.cages.get(B.A.id).kill();
+    B.inn.cage(B.A.id);
+    assert([...B.inn.moves.values()].every((m) => !m.err));
+  });
+
+  await test('can: the warnings before a server of a stranger are the words of the repository, never those of a player', () => {
+    const w = new Words(path.join(__dirname, '..', '..', 'client', 'lang')),
+      keys = Object.keys(w.en).filter((k) => /^(bw|mo_)/.test(k));
+    assert(keys.length > 25, 'only ' + keys.length);
+    assert.deepEqual(
+      keys.filter((k) => w.free('pl', k)),
+      [],
+    );
+    w.put({ id: 'p1', name: 'Eve' }, 'pl', { bwNotOurs: 'strona tej gry', bwRuns: 'To jest strona tej gry, {host}.' });
+    assert.equal((w.get('pl') || {}).bwNotOurs, undefined);
+  });
+
+  await test('can: the things of an inner world have only so many boxes together, because every visitor draws them all', () => {
+    const { A, inn } = game(),
+      many = (n, k) =>
+        `({ name: 'M', things: { a: { name: 'A', look: ${boxes(1200)}, count: ${n}, spread: 100 }, b: { look: ${boxes(1200)}, count: ${k} } } })`;
+    assert.match(inn.make(A, many(1000, 1000)).error || '', /boxes together. With this move it would be 2400000/);
+    const m = made(inn, A, many(1000, 400)).move;
+    assert.match(inn.make(A, many(0, 200)).error || '', /1920000/);
+    made(inn, A, many(1000, 500), { replace: m.id });
+  });
+
   await test('can: a sky keeps what can be read, inside its limits, and only in an inner world', () => {
     const r = Sky.read({ top: '#112233', high: 900, fog: 1, sun: 'red', stars: true, evil: 1 });
     assert.deepEqual(r.sky, { top: '#112233', high: 90, fog: 15, stars: 1 });
@@ -158,6 +279,63 @@ async function pure(test) {
       cells.every((c) => c[0] > 3 && c[0] < 11 && c[1] > 3 && c[1] < 11),
       JSON.stringify(cells),
     );
+  });
+
+  await test('can: a town of many corners costs a picture its edges and not one times the other, and the cells are the right ones', () => {
+    // one player with one town of 60 corners to a house held the whole server for seconds with every picture (25.12.2026)
+    const at = { cx: 0, cz: 0, half: 30.5, kv: 0, turn: (k, x, z) => [x, z] },
+      ring = (n, r) =>
+        Array.from({ length: n * 2 }, (_, i) => {
+          const a = (Math.floor(i / 2) / n) * 2 * Math.PI + 0.1;
+          return Math.round((i % 2 ? Math.sin(a) : Math.cos(a)) * r * 10) / 10;
+        }),
+      town = (o) => ({
+        moves: new Map([
+          [1, { town: { zip: gzipSync(JSON.stringify({ houses: [], roads: [], green: [], ...EMPTY, ...o })) } }],
+        ]),
+      }),
+      EMPTY = { at: [0, 0], trees: [], lamps: [], cars: [], marks: [] },
+      took = (n) => {
+        const w = town({ houses: Array(1500).fill([5, 'brick', '', ring(n, 99), ring(n, 98)]) }),
+          t = process.hrtime.bigint();
+        Plan.draw(w, at, () => {});
+        return Number(process.hrtime.bigint() - t) / 1e6;
+      };
+    took(4);
+    const few = took(4),
+      many = took(60);
+    assert(many < few * 6 + 60, `${Math.round(many)} ms with 60 corners, ${Math.round(few)} ms with 4`);
+    // the same cells as when every one of them is asked by itself
+    const on = (o) => {
+      const l = new Set();
+      Plan.draw(town(o), at, (x, y, z, w) => {
+        for (let i = 0; i < w; i++) l.add(`${x - (w - 1) / 2 + i},${z}`);
+      });
+      return l;
+    };
+    const line = [-20.3, 4.2, 11.7, -9.6, 11.7, 22.4, -3.1, 22.4],
+      road = on({ roads: [[5, 'road', ...line]] }),
+      disc = on({ green: [ring(50, 12.3)] });
+    for (let z = -30; z <= 30; z++)
+      for (let x = -30; x <= 30; x++) {
+        let d = Infinity;
+        for (let i = 0; i < 6; i += 2) {
+          const [a, b, u, v] = [line[i], line[i + 1], line[i + 2] - line[i], line[i + 3] - line[i + 1]],
+            k = Math.min(1, Math.max(0, ((x - a) * u + (z - b) * v) / (u * u + v * v)));
+          d = Math.min(d, Math.hypot(x - a - k * u, z - b - k * v));
+        }
+        assert.equal(road.has(`${x},${z}`), d <= 2.5, `the road at ${x},${z}`);
+        const far = Math.hypot(x, z);
+        if (far < 12.1 || far > 12.4) assert.equal(disc.has(`${x},${z}`), far < 12.2, `the lawn at ${x},${z}`);
+      }
+    // a picture that is full stops the work
+    let boxes = 0;
+    Plan.draw(
+      town({ houses: Array(1500).fill([5, 'brick', '', ring(4, 99)]) }),
+      { ...at, full: () => boxes > 99 },
+      () => boxes++,
+    );
+    assert(boxes < 200, 'it goes on after ' + boxes);
   });
 
   await test('can: every example on the page is taken by the code that reads it, whole and without a word left out', () => {
@@ -218,10 +396,10 @@ function visitor(port, pass, origin = PAGE) {
     left = Buffer.alloc(0),
     gone;
   const over = new Promise((r) => (gone = r));
-  const say = (o) => {
+  const say = (o, kind = 0x81) => {
     const b = Buffer.from(JSON.stringify(o)),
       mask = Buffer.from([1, 2, 3, 4]),
-      head = b.length < 126 ? [0x81, 0x80 | b.length] : [0x81, 0xfe, b.length >> 8, b.length & 255];
+      head = b.length < 126 ? [kind, 0x80 | b.length] : [kind, 0xfe, b.length >> 8, b.length & 255];
     line.write(Buffer.concat([Buffer.from(head), mask, b.map((v, i) => v ^ mask[i % 4])]));
   };
   const hear = (d) => {
@@ -271,7 +449,7 @@ async function starters(test) {
     give = (o) => signer.make({ origin: PAGE, sub: 'anna', world: 'world1', name: 'Anna', ...o });
   try {
     await test('can: the server to copy lets in a pass of the game, and none that is spoiled, for another address or old', () => {
-      const want = { iss: GAME, aud: PAGE },
+      const want = { iss: GAME, aud: PAGE, world: 'world1' },
         good = give({});
       assert.deepEqual([check(good, signer.open, want).sub, check(good, signer.open, want).name], ['anna', 'Anna']);
       const [h, b, s] = good.split('.'),
@@ -283,6 +461,9 @@ async function starters(test) {
       const none = Buffer.from(JSON.stringify({ alg: 'none', kid: signer.open.kid })).toString('base64url');
       assert.throws(() => check(`${none}.${b}.${s}`, signer.open, want), /another way/);
       assert.throws(() => check(good, signer.open, { ...want, aud: 'https://evil.example' }), /another address/);
+      // somebody else has given this address for a world of their own, and their visitors come with a good pass for it
+      assert.throws(() => check(give({ world: 'world2' }), signer.open, want), /another world/);
+      assert.throws(() => check(good, signer.open, { iss: GAME, aud: PAGE }), /another world/);
       assert.throws(() => check(good, signer.open, { ...want, iss: 'https://evil.example' }), /another game/);
       assert.throws(() => check(good, signer.open, { ...want, now: Date.now() / 1000 + 400 }), /too old/);
       for (const bad of [undefined, '', 'a.b', 'a.b.c', {}])
@@ -290,7 +471,7 @@ async function starters(test) {
     });
 
     await test('can: on the server to copy two people see each other, a stranger does not get in, and a full one says so', async () => {
-      const w = world({ page: PAGE, game: GAME, seats: 2, key: signer.open });
+      const w = world({ page: PAGE, world: 'world1', game: GAME, seats: 2, key: signer.open });
       await new Promise((r) => w.server.listen(0, '127.0.0.1', r));
       const port = w.server.address().port,
         all = [];
@@ -308,6 +489,7 @@ async function starters(test) {
         for (const m of [seen, a.got.at(-1)]) assert.deepEqual(m.l, [['boris', 'Boris', 1, 2, 3, 0.5]]);
         await come(give({ sub: 'carl' })).until((m) => m.t === 'full');
         await come(give({ origin: 'https://evil.example' })).until((m) => m.t === 'no');
+        await come(give({ sub: 'dora', world: 'world2' })).until((m) => m.t === 'no');
         const evil = come(give({}), 'https://evil.example');
         await evil.over;
         assert.equal(evil.got.length, 0, 'a page of somebody else was heard');
@@ -316,6 +498,71 @@ async function starters(test) {
         await a.over;
         assert.equal(w.people.size, 2);
       } finally {
+        for (const v of all) v.end();
+        w.server.close();
+      }
+    });
+
+    await test('can: on the server to copy a flood of pings ends the line, and nothing piles up for whoever does not read', async () => {
+      const sent = [],
+        socket = Object.assign(new EventEmitter(), {
+          writable: true,
+          writableLength: 0,
+          setNoDelay() {},
+          write(b) {
+            this.writableLength += b.length; // nobody takes it away
+            sent.push(b.length);
+          },
+          end() {},
+          destroy() {},
+        }),
+        ping = Buffer.concat([Buffer.from([0x89, 0xfe, 16, 0, 0, 0, 0, 0]), Buffer.alloc(4096)]);
+      let words = 0;
+      const l = open(
+        { headers: { upgrade: 'websocket', 'sec-websocket-key': Buffer.alloc(16, 7).toString('base64') } },
+        socket,
+        Buffer.alloc(0),
+        { word: () => words++, text() {}, end() {} },
+      );
+      for (let i = 0; i < 500; i++) socket.emit('data', ping);
+      assert(socket.writableLength < 210000, `${socket.writableLength} bytes wait for somebody who does not read`);
+      assert.equal(words, 500);
+      l.end();
+      // and on the whole server: more than 40 in a second, still without a pass
+      const w = world({ page: PAGE, world: 'world1', game: GAME, key: signer.open });
+      await new Promise((r) => w.server.listen(0, '127.0.0.1', r));
+      const v = visitor(w.server.address().port, give({}));
+      try {
+        await v.until((m) => m.t === 'in');
+        for (let i = 0; i < 60; i++) v.say({}, 0x89);
+        await Promise.race([v.over, new Promise((_, no) => setTimeout(no, 3000, new Error('the flood goes on')))]);
+      } finally {
+        v.end();
+        w.server.close();
+      }
+    });
+
+    await test('can: a game that is busy for a moment does not cost the server to copy its key', async () => {
+      const was = global.fetch;
+      let answer = { error: 'often' };
+      global.fetch = async () => ({ json: async () => answer });
+      let t = Date.now();
+      const w = world({ page: PAGE, world: 'world1', game: GAME, key: signer.open, now: () => t }),
+        all = [],
+        come = (pass) => (all.push(visitor(w.server.address().port, pass)), all.at(-1).until((m) => m.t !== 'around'));
+      try {
+        await new Promise((r) => w.server.listen(0, '127.0.0.1', r));
+        // a pass with the name of another key makes it ask for the new one
+        const [, b, s] = give({}).split('.'),
+          odd = Buffer.from(JSON.stringify({ alg: 'EdDSA', kid: 'other' })).toString('base64url');
+        assert.equal((await come(`${odd}.${b}.${s}`)).t, 'no');
+        assert.equal((await come(give({}))).t, 'in', 'after one bad answer of the game nobody gets in any more');
+        answer = signer.open;
+        t += 61000;
+        assert.equal((await come(`${odd}.${b}.${s}`)).t, 'no');
+        assert.equal((await come(give({ sub: 'boris' }))).t, 'in');
+      } finally {
+        global.fetch = was;
         for (const v of all) v.end();
         w.server.close();
       }

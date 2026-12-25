@@ -17,7 +17,7 @@ function frame(kind, data) {
 }
 
 class Line {
-  // on: { text(s), end() }
+  // on: { word() for everything that comes, text(s), end() }
   constructor(socket, rest, on) {
     this.socket = socket;
     this.on = on;
@@ -48,15 +48,17 @@ class Line {
         data = Buffer.from(b.subarray(at + 4, at + 4 + n));
       for (let i = 0; i < n; i++) data[i] ^= mask[i & 3];
       this.left = b.subarray(at + 4 + n);
+      this.on.word();
+      if (this.over) return;
       if (kind === 8) return this.end();
       if (kind === 9) this.send(data, 10);
       else if (kind === 1) this.on.text(data.toString('utf8'));
       else if (kind !== 10) return this.end();
     }
   }
-  // whoever reads too slowly misses pictures of the others, the server never piles them up
+  // whoever reads too slowly misses pictures of the others and answers to pings, the server never piles them up
   send(text, kind = 1) {
-    if (this.over || (kind === 1 && this.socket.writableLength > 200000)) return;
+    if (this.over || this.socket.writableLength > 200000) return;
     this.socket.write(frame(kind, Buffer.from(text)));
   }
   ping() {

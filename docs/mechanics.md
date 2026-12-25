@@ -148,7 +148,7 @@ An answer to a real problem can stand in your world as a thing of blocks, drawn 
 |---|---|---|---|---|
 | Write rules for your world | Free. The last move with rules counts | Everybody is the maker of their own game | `lands.js: law = m` | Yes, this is the place to try a new "what for what" |
 | Change how it feels | Speed 0.4 to 1.8, size 0.4 to 2.2, weather, light, music | Strange is welcome, stuck is not | `lands.js: clamp(num(f.speed, 1), .4, 1.8)` `lands.js: clamp(num(f.size, 1), .4, 2.2)` | Yes |
-| Mark places that answer | Up to 24 places, each up to 6 steps wide from its middle | What one server carries | `lands.js: Object.keys(obj(r.zones)).slice(0, 24)` `lands.js: .8, 6)` | Yes |
+| Mark places that answer | Up to 24 places, each up to 6 steps wide from its middle; in an inner world up to 100, each up to 60 | What one server carries | `lands.js: slice(0, open ? L.INNER.zones : 24)` `lands.js: open ? L.INNER.reach : 6)` `laws.js: L.INNER.zones = 100` `laws.js: L.INNER.reach = 60` | Yes |
 | Live by the clock of the land | A day has 10 minutes, the night begins after 0.62 of it | Long enough to feel, short enough to wait for | `laws.js: L.DAY = 600` `laws.js: L.NIGHT_FROM = 0.62` | Yes: `feel: { time: 'night' }` |
 
 ## Animals, cars and what flies
@@ -256,7 +256,7 @@ What is broken in the game, what somebody wishes for it, and open questions of t
 
 ## What no player feels
 
-Laws of one server or of the drawing, not of the play; they need no row: `L.W` `L.H` `L.SIDE` `L.PLOT` `L.YARD` `L.DT` `L.HERO` `L.LEVELS` `L.RISE` `L.MAX_THINGS` `L.GROUND` `L.KINDS` `L.COUNT` `L.BUILDS` `L.BOXES` `L.CODE`.
+Laws of one server or of the drawing, not of the play; they need no row: `L.W` `L.H` `L.SIDE` `L.PLOT` `L.YARD` `L.DT` `L.HERO` `L.LEVELS` `L.RISE` `L.MAX_THINGS` `L.GROUND` `L.KINDS` `L.COUNT` `L.BUILDS` `L.BOXES` `L.CODE` `L.JSON` `L.TEXT` `L.HELD` `L.YOUNG`.
 
 ## What we are not sure about
 

@@ -19,7 +19,7 @@ const WHY = {
   big: ['the file is larger than the kb of the move says', false],
   slow: ['its server stopped sending', true],
   closed: [
-    'its server does not answer, or does not allow other pages to read it (it has to send Access-Control-Allow-Origin: *)',
+    'its server does not answer, sends on to another address (GitHub Pages with a name of your own does: give that address), or does not allow other pages to read it (it has to send Access-Control-Allow-Origin: *)',
     true,
   ],
 };
@@ -56,7 +56,7 @@ function courier() {
   document.body.append(frame);
   return frame.stands;
 }
-async function carry(url, most) {
+async function carry(url, most, stay) {
   const n = ++number;
   let timer;
   try {
@@ -64,7 +64,7 @@ async function carry(url, most) {
       asked.set(n, { yes, no });
       timer = setTimeout(() => no(new Lost('it took too long', true)), LATE);
       // the courier has no origin that could be named here; it gets nothing but the address, which every visitor may know
-      courier().then(() => frame.contentWindow.postMessage({ smm: 1, t: 'get', n, url, most }, '*'));
+      courier().then(() => frame.contentWindow.postMessage({ smm: 1, t: 'get', n, url, most, stay }, '*'));
     });
   } finally {
     clearTimeout(timer);
@@ -107,8 +107,8 @@ async function forget(sum) {
   }
 }
 
-// sum, url, kb: as they stand in the move. An ArrayBuffer, or it throws Lost
-export async function bytesOf(sum, url, kb) {
+// sum, url, kb: as they stand in the move. stay: only from this very address, not from where its server sends on to. An ArrayBuffer, or it throws Lost
+export async function bytesOf(sum, url, kb, stay) {
   if (!globalThis.crypto || !crypto.subtle)
     throw new Lost('this page was opened without https, so no sum can be checked');
   const old = await kept(sum);
@@ -116,7 +116,7 @@ export async function bytesOf(sum, url, kb) {
     if (await same(old, sum)) return old;
     await forget(sum);
   }
-  const bytes = await carry(url, kb * 1024);
+  const bytes = await carry(url, kb * 1024, !!stay);
   if (!(await same(bytes, sum)))
     throw new Lost(
       'it is another file now: its sum is not the sha256 of the move. Whoever changed the file sends the move again with the new sum',
