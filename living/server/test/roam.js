@@ -1,6 +1,8 @@
 // Checks of driving in the open: cars, boats and ships among walls, on steps, roofs and hills, on water and without it, in every gravity, with any hands
 'use strict';
 const assert = require('assert'),
+  fs = require('fs'),
+  path = require('path'),
   R = require('../../client/roam.js'),
   M = require('../../client/solid.js'),
   Rides = require('../../client/rides.js');
@@ -292,6 +294,27 @@ exports.pure = async (test) => {
       assert([V.at.x, V.at.y, V.at.z, ...V.at.q].every(Number.isFinite));
     }
   });
+  await test('roam: a vehicle answers everything that the cockpit asks of one', () => {
+    const file = (...p) => fs.readFileSync(path.join(__dirname, '..', '..', '..', ...p), 'utf8'),
+      part = file('docs', 'cockpit.md')
+        .split(/^## /m)
+        .find((s) => /^2\. /.test(s)),
+      asked = [...part.matchAll(/^\| ((?:`[^`]+`(?:, )?)+) \|/gm)].flatMap((m) =>
+        [...m[1].matchAll(/`(\w+)/g)].map((n) => n[1]),
+      ),
+      groups = file('living', 'client', 'pilot.js').split('const GROUPS = [')[1].split('].map(')[0];
+    assert(asked.length > 10 && asked.includes('step') && asked.includes('look'), 'the table is not read: ' + asked);
+    for (const ride of Object.keys(Rides.RIDES)) {
+      const V = R.make(ride, { solid: new M.Space() });
+      for (const n of asked) if (n !== 'make') assert(V[n] !== undefined, `${ride} does not answer "${n}"`);
+      assert.deepEqual(V.look, { ride, look: undefined, color: undefined });
+      for (const g of V.fits)
+        assert(new RegExp(`\\[\\s*'${g}',`).test(groups), 'the pilot has no such group of settings: ' + g);
+    }
+    const look = [[0, 0.4, 0, 1, 0.5, 2, '#c0392b']];
+    assert.equal(R.make({ like: 'boat', look }).look.look, look);
+  });
+
   await test('roam: numbers of a player stay inside the limits and what was squeezed is said', () => {
     const V = R.make(
         { like: 'boat', top: 9, grip: 0.8, wings: 3, acts: ['anchor', 'horn', 'third'], size: [2, 2, 7] },

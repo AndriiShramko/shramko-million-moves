@@ -222,7 +222,9 @@ const tune = (o) => {
 
 // ---------- the vehicle as the cockpit knows it ----------
 const one = (v) => (Number.isFinite(v) ? clamp(v, -1, 1) : 0),
-  more = (a, b) => (Math.abs(a) >= Math.abs(b) ? a : b);
+  more = (a, b) => (Math.abs(a) >= Math.abs(b) ? a : b),
+  // the groups of the settings of a pilot (pilot.js) that mean something here: rates, wind and motors belong to a drone
+  FITS = ['sticks', 'screen', 'sound'];
 // o: numbers of a vehicle as rides.js takes them, and its size [wide, high, long]. Gives null when nobody knows such a vehicle; `cut` says what was too much and `odd` what nobody knows
 function make(o, place = {}) {
   const T = tune(o);
@@ -255,7 +257,10 @@ function make(o, place = {}) {
     odd: T.odd,
     cut: T.cut,
     most: Math.hypot(V.top * 1.25, FALL),
-    hum: own.hum,
+    fits: FITS,
+    // crafts.js draws it: a look and a colour of a player, or the usual one
+    look: { ride: T.ride, look: (o && o.look) || undefined, color: (o && o.color) || undefined },
+    sound: own.hum,
     acts: (o && Array.isArray(o.acts) ? o.acts : []).slice(0, 2).map((a) => String(a).slice(0, 24)),
     eye: { back: 3.4 + B.l * 1.5, up: 1.2 + B.h * 0.75, look: B.h * 0.6, fov: 66 },
     at: { x: 0, y: 0, z: 0, q: [1, 0, 0, 0], v: [0, 0, 0], yaw: 0, lean: 0 },
