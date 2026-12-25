@@ -188,7 +188,8 @@ bash deploy/deploy.sh --sync-api
 
 ```bash
 bash deploy/world.sh --check   # its tests and a look at the hub, nothing is uploaded
-bash deploy/world.sh           # tests, upload, backup of data/world, swap, restart, health or revert
+bash deploy/world.sh           # tests, upload, a trial start on a copy of the world, backup of data/world, swap, restart, health or revert
+bash deploy/world.sh --turn F  # the same when the save gets a new form: F turns it over while the world stands (some seconds)
 ```
 
 Players keep everything they built: moves are compiled again at the start from `world.jsonl`. People are away for
