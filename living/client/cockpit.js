@@ -35,6 +35,7 @@ let on = false,
   crashAt = 0,
   hitAt = -1e9,
   trailAt = 0,
+  lastAt = 0, // the picture before this one, also in a pause
   endAt = -1e9, // when it was said last that the place ends here
   atEnd = false; // is one there already
 
@@ -377,7 +378,7 @@ function fly(now, dt) {
   if (h.a) seat.press[0] = 1;
   if (h.b) seat.press[1] = 1;
   if (ride.show && !crashAt && shown(ride.show, h, now)) crashAt = hitAt = seat.lost = now; // it was its last flight
-  const a = ride.step(h, dt, now);
+  const a = ride.step(h, dt, performance.now()); // the clock of the sticks, which goes on while the picture is made
   pos[0] = a.x;
   pos[1] = a.y;
   pos[2] = a.z;
@@ -405,6 +406,8 @@ const Q0 = new T.Quaternion(),
   V0 = new T.Vector3(),
   E0 = new T.Euler(0, 0, 0, 'YXZ'),
   X1 = new T.Vector3(1, 0, 0);
+
+const CATCH = 0.25; // seconds: so much a slow picture catches up, as in the simulator
 
 const LOW = 0.3; // metres over the vehicle: from here the view from outside begins
 
@@ -465,6 +468,8 @@ function camera(dt) {
 
 // called by the page for every picture, before it is drawn. The page looks from F.eye while F.on
 function frame(now, dt) {
+  const gone = Math.min(CATCH, (now - lastAt) / 1000);
+  lastAt = now;
   if (on && refused()) {
     toast(refused(), 6000);
     land();
@@ -477,7 +482,8 @@ function frame(now, dt) {
       if (now - waitTill > -8300 && ((solid(L) && !there) || now > waitTill)) begin();
     }
     if (st === 'fly') {
-      if (!paused) fly(now, dt);
+      if (!paused) fly(now, gone);
+      else if (seat.ride.still) seat.ride.still(performance.now());
       L.near(pos[0], pos[2], now, false);
     }
     camera(paused ? 0 : dt);

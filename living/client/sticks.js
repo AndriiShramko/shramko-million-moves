@@ -3,7 +3,7 @@
 import { on as flying, paused, st } from './cockpit.js';
 import { G, P, keep } from './engine.js';
 import { X, how } from './hangar.js';
-import { big, cfg } from './instruments.js';
+import { big } from './instruments.js';
 import { mode, switched } from './mode.js';
 import { asSticks, inputs, seen } from './radio-wheel.js';
 import { seat, set } from './seat.js';
@@ -28,10 +28,10 @@ const env = {
   sim: () => (st === 'fly' && seat.ride && seat.ride.sim) || null,
   paused: () => paused,
   ground: () => seat.ride.low(),
-  lag: () => cfg.lag.control,
-  send: (c) => {
+  send: (c, t) => {
     last.set(c);
     hears = seat.ride;
+    hears.hear(forDrone(hears), t);
   },
   lost: (back) => {
     if (flying && set.by === 'radio') big(back ? S.rcBackOn : S.rcLost, 5000);
@@ -148,32 +148,17 @@ function settle(p) {
   gate = new G.ArmGate({ keepArmedAfterCrash: true });
 }
 
-// the delay of the pilot's own radio link (camera.linkControlMs, 0 at first): the drone hears what the sticks said that many milliseconds ago
-const past = [];
-
-function told() {
-  const lag = env.lag ? env.lag() : 0,
-    now = performance.now();
-  if (!lag) {
-    past.length = 0;
-    return ch;
-  }
-  past.push([now, ch.slice()]);
-  while (past.length > 1 && past[1][0] <= now - lag) past.shift();
-  return past[0][1];
-}
-
+// t: when the sticks said it. The delay of the pilot's own radio link (camera.linkControlMs) comes after this, on the way to the model (drone.js)
 function push(t, age) {
   const sim = env.sim(),
     p = axes();
   if (!p) return;
   settle(p);
   if (!sim) return;
-  const said = told();
-  out.set(said);
+  out.set(ch);
   const c = centred();
-  if (c) centre.apply(said, out, t);
-  out[4] = gate.update(p, c ? out : said, age, document.visibilityState === 'visible', sim.crashed);
+  if (c) centre.apply(ch, out, t);
+  out[4] = gate.update(p, c ? out : ch, age, document.visibilityState === 'visible', sim.crashed);
   const a = p.arm;
   if (
     latch.on &&
@@ -184,7 +169,7 @@ function push(t, age) {
     latch.reset();
     ch[4] = -1;
   }
-  env.send(out);
+  env.send(out, t);
 }
 
 // The mode switch is asked all the time, not only when a frame comes: some radios say something only when a stick moves, and one that was just set
@@ -308,7 +293,7 @@ function step(now) {
   tick0 = now;
   const age = late ? 0 : now - rc.at;
   if (age > 100) gone += dt;
-  if (age > 100 || past.length > 1) push(now, age);
+  if (age > 100) push(now, age);
 }
 
 // back after a silence: a stick that is still held over is not a wish to start. The motors wait until all sticks have rested once
@@ -325,7 +310,6 @@ function reset() {
   calm.clear();
   own.fill(0);
   latch.reset();
-  past.length = 0;
   ch[4] = -1;
   gate = new G.ArmGate({ keepArmedAfterCrash: true });
   centre.reset();
