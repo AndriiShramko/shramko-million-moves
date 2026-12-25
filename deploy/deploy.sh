@@ -268,12 +268,25 @@ if [ "$SYNC" = 1 ]; then
         echo "REFUSED: nginx -t inside moves-web failed with the new nginx.conf; the previous file is back, nginx was not reloaded"
         exit 1
       fi
+      asked=$(date -u +%Y-%m-%dT%H:%M:%SZ)
       if ! docker exec moves-web nginx -s reload >/dev/null 2>&1; then
         [ -f nginx.conf.prev ] && cat nginx.conf.prev > nginx.conf
         echo "ERROR: nginx -s reload failed in moves-web; the previous nginx.conf is back"
         exit 1
       fi
-      echo "nginx.conf: written in place, tested in moves-web, reloaded (sha256 ${want:0:12})"
+      # "reload" only hands over a signal. A running nginx can still turn the new file down (a limit that counts by another
+      # key, for example) and goes on with the old rules; it says so in its log only. A new start takes the file as it is
+      sleep 2
+      if docker logs --since "$asked" moves-web 2>&1 | grep -q '\[emerg\]'; then
+        docker restart moves-web >/dev/null
+        for _ in $(seq 1 30); do
+          web_running && [ "$(status_of /healthz)" = 200 ] && break
+          sleep 1
+        done
+        [ "$(status_of /healthz)" = 200 ] || { echo "ERROR: moves-web does not answer after its restart with the new nginx.conf"; exit 1; }
+        echo "nginx.conf: the running nginx would not take it over, so moves-web was started anew"
+      fi
+      echo "nginx.conf: written in place, tested in moves-web, in force (sha256 ${want:0:12})"
     else
       # the hub file was replaced at some time (new inode): moves-web reads it only after a restart
       docker restart moves-web >/dev/null
