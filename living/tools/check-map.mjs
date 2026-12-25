@@ -27,7 +27,9 @@ export function check(map, read, files) {
   const wrong = [];
   const named = new Set();
   for (const [, body] of map.matchAll(/`([^`\n]+)`/g)) {
-    for (const [, file, name] of body.matchAll(/((?:[a-z]+\/)?[\w.-]+\.(?:js|json|md|css|html))(?::([A-Za-z_$][\w$]*))?/g)) {
+    for (const [, file, name] of body.matchAll(
+      /((?:[a-z]+\/)?[\w.-]+\.(?:js|json|md|css|html))(?::([A-Za-z_$][\w$]*))?/g,
+    )) {
       if (/^(?:docs|living|library|deploy)\//.test(body) || body.startsWith('.')) continue;
       named.add(file);
       if (!name) continue;
@@ -41,20 +43,31 @@ export function check(map, read, files) {
 }
 
 export function files() {
-  const list = (dir, at) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
-    if (e.name === 'node_modules' || e.name === 'data' || e.name === 'facts' || e.name === 'lang') return [];
-    if (e.isDirectory()) return list(path.join(dir, e.name), at + e.name + '/');
-    return /\.(js|css|html)$/.test(e.name) ? [at + e.name] : [];
-  });
+  const list = (dir, at) =>
+    fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+      if (e.name === 'node_modules' || e.name === 'data' || e.name === 'facts' || e.name === 'lang') return [];
+      if (e.isDirectory()) return list(path.join(dir, e.name), at + e.name + '/');
+      return /\.(js|css|html)$/.test(e.name) ? [at + e.name] : [];
+    });
   return [...list(SERVER, ''), ...list(path.join(LIVING, 'client'), 'client/')];
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const map = fs.readFileSync(path.join(ROOT, 'docs', 'architecture.md'), 'utf8');
-  const read = (f) => { try { return fs.readFileSync(place(f), 'utf8'); } catch { return null; } };
+  const read = (f) => {
+    try {
+      return fs.readFileSync(place(f), 'utf8');
+    } catch {
+      return null;
+    }
+  };
   const all = files();
   const wrong = check(map, read, all);
   for (const w of wrong) console.log('not right:', w);
-  console.log(wrong.length ? `${wrong.length} to repair in docs/architecture.md` : `the map is right: ${all.length} files, every name is there`);
+  console.log(
+    wrong.length
+      ? `${wrong.length} to repair in docs/architecture.md`
+      : `the map is right: ${all.length} files, every name is there`,
+  );
   process.exitCode = wrong.length ? 1 : 0;
 }
