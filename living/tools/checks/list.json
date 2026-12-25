@@ -914,6 +914,14 @@
         "client/stage"
       ]
     ],
+    "roads.js": [
+      "Nothing that stands beside the Crater Ring reaches into one of its roads.",
+      [
+        "client/arena",
+        "client/arena-things",
+        "client/race-places"
+      ]
+    ],
     "far.js": [
       "The land has no edge: many players, sleeping worlds, small answers, and old saves are read.",
       [
