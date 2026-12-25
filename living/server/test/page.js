@@ -96,6 +96,49 @@ module.exports = async (test) => {
             `${f} looks for ${name} on the window`,
           );
   });
+  await test('page: it opens itself again for a file it needs, never for the statistics, and never once it stands', () => {
+    const run = (what) => {
+      let opened = 0,
+        hear,
+        out;
+      const busy = { hidden: true },
+        code = fs.readFileSync(path.join(CLIENT, 'late.js'), 'utf8').replace(/^export const (\w+)/gm, 'out.$1');
+      out = {};
+      new Function(
+        ...['out', 'sessionStorage', 'document', 'location', 'performance', 'addEventListener'],
+        ...['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', code],
+      )(
+        out,
+        { getItem: () => null, setItem: () => 0 },
+        { getElementById: () => busy },
+        { reload: () => opened++ },
+        { getEntriesByType: () => [] },
+        (name, f) => (hear = f),
+        (f) => ({ f }),
+        (t) => t && (t.f = null),
+        () => 0,
+        () => 0,
+      );
+      return what(hear, out, busy);
+    };
+    const refused = (src) => ({ target: { tagName: 'SCRIPT', src } });
+    run((hear, out, busy) => {
+      hear(refused('http://localhost/stat.js'));
+      assert(busy.hidden, 'the statistics do not come and the page opens itself again');
+      hear(refused('http://localhost/world/main.js'));
+      assert(!busy.hidden, 'main.js does not come and nobody says so');
+      out.stands();
+      assert(busy.hidden, 'it stands and still says that it does not');
+    });
+    run((hear, out, busy) => {
+      out.failed(new TypeError('Failed to fetch dynamically imported module: app.js'));
+      assert(!busy.hidden, 'a file does not come and nobody says so');
+    });
+    run((hear, out, busy) => {
+      assert.throws(() => out.failed(new Error('ours')), /ours/);
+      assert(busy.hidden, 'a fault of our own opens the page again');
+    });
+  });
   await test('page: every name that a file takes from another one is given out there', () => {
     const read = (f) => fs.readFileSync(path.join(CLIENT, f), 'utf8'),
       words = (l) =>
