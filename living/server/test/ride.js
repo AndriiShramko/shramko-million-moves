@@ -8,6 +8,7 @@ const assert = require('assert'),
   M = require('../../client/solid.js'),
   { read, most, body } = require('../vehicle.js'),
   { Ride, turned, HOME, LOST } = require('../ride.js'),
+  { Library } = require('../library.js'),
   { Fly } = require('../fly.js');
 const code = (o) => '(' + JSON.stringify(o) + ')',
   hull = [
@@ -479,6 +480,38 @@ exports.pure = async (test) => {
     x.fly.bye(d.k);
   });
 
+  await test("ride: the ready vehicles stand in anybody's world as they are, cost nothing, and their two buttons do something", () => {
+    const l = new Library('', '').own;
+    for (const [id, like, kind] of [
+      ['yacht', 'boat', 'yacht'],
+      ['dragon', 'ship', 'dragon'],
+      ['moon-drone', 'drone', 'drone'],
+    ]) {
+      const x = place(),
+        p = x.w.join({ name: 'Ola' }),
+        { move: m, error } = x.w.make(p, l.get(id).body),
+        u = m && [...m.us].find((e) => e.T.kind === kind);
+      assert(!error && u, id + ': ' + error);
+      assert.equal(m.cost, 0, id + ' costs force');
+      assert(u.T.ride.like === like && !(u.T.rideNotes || []).length && u.T.ride.acts.length === 2, id);
+      x.w.rides = x.r;
+      const P = { id: 5, pid: p.id, name: 'Ola' };
+      assert.deepEqual(x.r.seat(P, u.id).ok, true, id);
+      const says = () => JSON.stringify([u.act.pose, u.act.say, u.act.sound, u.act.fx]);
+      x.pass(4);
+      const heard = ['a', 'b'].map((k) => {
+        const quiet = says();
+        x.r.hands(u.id, { [k]: 1 });
+        for (let i = 0; i < 30; i++) {
+          x.pass(0.2);
+          if (says() !== quiet) return true;
+        }
+        return false;
+      });
+      assert.deepEqual(heard, [true, true], id + ': a button without an answer');
+      assert(!m.err, id + ': ' + m.err);
+    }
+  });
   await test('ride: the answer to a move says how to get in, what was changed, and offers the word to what looks like a vehicle', () => {
     const { told } = require('../vehicle.js'),
       T = (o) => {

@@ -39,7 +39,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | a task that somebody can take | a fault: `known.json`; a wish or a problem of the world: `jobs.json`; work that is never over: `standing.js`. The number on GitHub comes by itself (`issues.js`) | `test/jobs.js`, `test/standing.js` |
 | a new word (tool) for the AI | two places. What is said about it: an entry in `TOOLS`, `doors/tools.js`. What it does: a row under the same name in `doors/words.js`; the connector and the address `/w/<key>/<word>` are both made from it, and the row says whether the AI hears the news of the game with it | `play.md` or `rules.md`, `news.json` |
 | what an AI reads first | `play.md`, `rules.md` (parts begin at `<<<PART n>>>`), `doors/hello.js:guide` | `news.json`, then `--seal` |
-| what the AI offers next | the list `STEPS` in `path.js` | `test/run.js` |
+| what the AI offers next | the list `STEPS` in `path.js` (driving and racing: `path-drive.js`) | `test/run.js` |
 | what an AI is told about news of the game | `news.json`, `news.js:greet` | `node living/server/news.js --seal` |
 | fame | `fame.js:side`, `fame.js:event` | `docs/mechanics.md` |
 | thanks, sorry, helping, somebody who bothers others | `kind.js` | |
@@ -152,7 +152,8 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 |---|---|---|
 | `deeds.js` | what an AI does for its person: builds (`make`), takes away (`gone`), hides the treasure, and all orders (`doit`: go, visit, say, pay, ride, wear, …) | laws event cells bin photo library look |
 | `look.js` | what an AI sees: its own world, the world of somebody, the ground around a point as signs, the picture, the list of worlds; and what the page hears about its own player | world laws photo path desk works |
-| `path.js` | `next`: the way of a player, one offer at a time | ideas lead |
+| `path.js` | `next`: the way of a player, one offer at a time | ideas lead path-drive |
+| `path-drive.js` | The steps of `next` about driving and racing | vehicle |
 | `lead.js` | from a thing that somebody built to a real problem about the same | |
 | `fame.js` | one number out of six sides | |
 | `kind.js` | thanks, sorry, who could use a hand | laws |
@@ -241,7 +242,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `store.js` | the file of the save on the disk | |
 
 **Run by hand or by CI:** `check-library.js`, `check-problems.js`, `check-life.js` (pull requests with files of strangers), `inbox.js` (what players told us), `node news.js --seal`, `node owner.js link` (through `deploy/owner.sh`).
-**Data:** `play.md`, `rules.md`, `known.json`, `font.json`, `facts/`, and ready races for every AI to change: `patterns/boat-race.js`, `patterns/star-race.js`, `patterns/tower-climb.js`.
+**Data:** `play.md`, `rules.md`, `known.json`, `font.json`, `facts/`, ready races for every AI to change: `patterns/boat-race.js`, `patterns/star-race.js`, `patterns/tower-climb.js`, and ready things to drive: `patterns/yacht.js`, `patterns/dragon.js`, `patterns/moon-drone.js`.
 
 ## The page, file by file
 

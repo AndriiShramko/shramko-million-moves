@@ -132,6 +132,7 @@ function onward() {
     inhand: (p, at, bare) => works.inhand(p, at, bare),
     ask: process.env.ASK !== '0',
     ways: (id) => A.ways(id),
+    flew: (id) => !!game.fly && game.fly.flew(id),
     tasks: (p, w) => {
       const t =
           tasks.offer(p, w) ||

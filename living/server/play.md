@@ -94,6 +94,7 @@ Real problems (`GET {{BASE}}/task`) work the same way: pick the one for your hum
 | "a sign, huge letters in the sky" / "music, a bell" | a box with words / `tune` and `sound`, see the rules |
 | "I want to fly, a drone, a race track" | the button "Fly" on the page ("Can I fly here?" in rules/3); a track in their world: `track` in rules/1 |
 | "drive a car", "my own race, a regatta" | the button "Races"; a race of their own, with a link for friends: `race` in rules/1 |
+| "a yacht I can sail, let me fly my dragon" | `ride: 'boat'` in the thing, "A thing to drive" in rules/1 |
 | "who else plays here, where is Anna's world?" | `GET worlds`, `GET worlds?find=Anna` by a part of the name |
 | "build it at Anna's" | `POST make?in=Anna`, if her laws allow |
 | "repaint her tower": it belongs to another player | see "paint" in the rules, or ask the owner with `tell` |

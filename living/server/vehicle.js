@@ -115,4 +115,4 @@ function guess(t) {
   return '';
 }
 
-module.exports = { read, told, most, body, HOW };
+module.exports = { read, told, guess, most, body, HOW };

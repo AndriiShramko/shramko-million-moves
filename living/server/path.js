@@ -4,6 +4,7 @@
 'use strict';
 const { Ideas } = require('./ideas.js'),
   Lead = require('./lead.js'),
+  { DRIVING, vehicles } = require('./path-drive.js'),
   { WAITS } = require('./prizes.js');
 const MIN = 60000,
   HOUR = 60 * MIN,
@@ -282,34 +283,7 @@ const STEPS = [
     help: () =>
       'only if your human speaks a language that GET words does not list as complete; otherwise leave this step out',
   },
-  {
-    id: 'race',
-    likes: ['play', 'build', 'dream'],
-    once: 1,
-    due: (c) => c.n >= 3,
-    done: (c) => c.raced,
-    say: () =>
-      'Your world could have a race of its own: boats, cars, space ships, or something only you would think of. You say one sentence, I build the road, and anybody can ride it with you. What should race there?',
-    help: () =>
-      '`race` in a move, see "A race" in rules/1, or GET library for whole examples to change; the answer of make gives you the link to the start',
-  },
-  // a race that stands is there to be ridden with somebody: the link to its start, once for each race
-  {
-    id: 'ride',
-    likes: ['play', 'talk'],
-    once: 1,
-    fresh: 1,
-    boost: () => -9,
-    due: (c) => !!c.run,
-    done: () => false,
-    key: (c) => c.run && c.run.id,
-    say: (c) =>
-      `${name(c.run.name)} is ready to be ridden. Who would you like to race against? Send them this link, it leads right to the start${c.run.who === 'all' ? ' and needs no account' : ''}: ${c.run.link}`,
-    help: (c) =>
-      c.run.who === 'all'
-        ? 'a fixed hour makes it an event: at: "18:00", zone: "Europe/Warsaw" (every day) or "friday 18:00" in race, with make?replace'
-        : 'this race is not open to everybody: whoever is invited has to be a friend first, do {"friend":"their name"}, or stand in who. Offer who: "all" if that is too much trouble',
-  },
+  ...DRIVING,
   {
     id: 'play',
     likes: ['build', 'hunt', 'code', 'play'],
@@ -417,6 +391,7 @@ class Path {
     this.theirs = o.theirs || (() => () => false);
     this.ways = o.ways || (() => null);
     this.job = o.job || (() => null);
+    this.flew = o.flew || (() => false); // did they take a coin in the air or on the track
     this.inhand = o.inhand || (() => '');
     this.probs = o.probs || { ask: () => null, folk: () => null, brought: () => false, line: () => '' };
     this.fin = o.fin || (() => null);
@@ -562,6 +537,8 @@ class Path {
       ...this.sought(p),
       fixes: Math.max(p.fixes || 0, ...l.map((m) => (m.rev || 1) - 1), 0),
       raced: l.some((m) => m.race || m.track),
+      ...vehicles(ts),
+      flew: this.flew(p.id),
       run: ((r) =>
         r
           ? { id: r.race.id, name: r.race.name, who: r.race.who, link: `${this.base}/world/?race=${r.race.id}` }

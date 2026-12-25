@@ -77,6 +77,13 @@ One function reads nature (limits of `inner-worlds.md`), on the server and once 
 - Speed: `most` of the vehicle, never above the 75 m/s the server believes today.
 - Seats: one person, one vehicle. Getting out, another place, a lost radio or a closed page stop the motors. Nobody seats, locks in or pushes somebody.
 
+**A thing of a player as a vehicle** (`ride` in a move, `server/vehicle.js` reads it, `server/ride.js` keeps the seat):
+- The page asks before it sits down (`/api/world/fly/go` with the number of the thing); the answer is the exact place where it stands, or one word why not: `gone`, `taken`, `broken`, `nobody`, `friends`, `shut`, `busy`, `many`, `often`. The page says it as a sentence, `flSeat…` in `lang/`.
+- The thing stays one thing. While it is driven the server takes it off the ground (`Ride.lift`): it has no strength and is no wall. Its number travels with the driver, so every page moves the picture that it has already (`client/frame.js`, `led` in `client/hulls.js`) and draws no second one.
+- The body that hits walls is the box of its look, at most 4 by 5 by 8 metres, else a castle would fit into no street.
+- Its program hears the hands as numbers from -1 to 1 and how often a button was pressed (`w.driver`), never the name or the kind of the device. What it answers about height and turn waits until it is home.
+- No line on the disk says that it was driven. After a restart everything stands in its own place.
+
 **The ground, the same for model, wheels, picture and server.** One height for each corner of a square metre; each square is two triangles, always cut from (0, 0) to (1, 1); two neighbouring corners differ by 0.7 m at most, steeper is a wall and comes as boxes.
 
 ## 5. Why it is so
@@ -95,6 +102,7 @@ One function reads nature (limits of `inner-worlds.md`), on the server and once 
 | `client/spot.js` | where there is room to start and to come back, asked from the walls and the ground of the place |
 | `client/nature.js` | reads the nature of a place, with its limits (section 3) |
 | `client/garage.js` | which vehicle one has chosen, `MAKERS`. A new one: a line there, a line in `HULLS`, its name in `RIDES` or among the drones of `server/fly.js`, and its two sentences `fl_name`, `fl_nameP` |
+| `client/boarding.js` | which thing of a player is beside one, and in |
 | `client/hulls.js`, `client/motor.js` | how a vehicle looks from outside, `HULLS`; how it sounds |
 | `client/place.js` | the common land as a place, `LAND` |
 | `client/drone.js` | the vehicle drone |

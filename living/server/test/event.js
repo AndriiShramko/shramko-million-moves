@@ -789,6 +789,22 @@ async function pure(test) {
     assert(!ids().includes('race') && !ids().includes('ride'));
     box('C');
     assert(ids().includes('race'), 'nobody hears that a race of their own is possible');
+    // the same for what one can sit down in: in general to somebody who has flown, by its name when something looks like a vehicle, never again when one drives
+    const drive = () => open().find((e) => e.id === 'drive'),
+      boat = (ride, id) =>
+        x.w.make(
+          p,
+          code({ name: 'Bay', things: { a: { name: 'Little boat', look: [[0, 0, 0, 1, 1, 1, '#ffcc00']], ...ride } } }),
+          id ? { replace: id } : {},
+        ).move;
+    assert.equal(drive(), undefined, 'it comes to somebody who has nothing to do with vehicles');
+    way.flew = () => true;
+    assert(/can be driven/.test(drive().say(way.facts(p))));
+    way.flew = () => false;
+    const bay = boat({});
+    assert(/"Little boat"/.test(drive().say(way.facts(p))) && /ride: 'boat'/.test(drive().help(way.facts(p))));
+    boat({ ride: 'boat' }, bay.id);
+    assert.equal(drive(), undefined);
     const m = race('Swans'),
       step = () => open().find((s) => s.id === 'ride'),
       says = () => {
@@ -985,8 +1001,7 @@ async function pure(test) {
   });
   await test('events: the patterns of the game can be ridden as they are, and nobody stands behind them as an author', () => {
     const l = new Library('', '').own;
-    assert.deepEqual([...l.keys()], ['boat-race', 'star-race', 'tower-climb']);
-    for (const e of l.values()) {
+    for (const e of ['boat-race', 'star-race', 'tower-climb'].map((id) => l.get(id))) {
       const x = place(),
         r = x.w.make(x.w.join({ name: 'Ola' }), e.body);
       assert(!r.error, e.id + ': ' + r.error);

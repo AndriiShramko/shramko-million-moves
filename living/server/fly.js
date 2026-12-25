@@ -104,6 +104,9 @@ class Fly {
   }
 
   // ---------- the purse: one for the air and the race track ----------
+  flew(who) {
+    return (this.sums.get(who) || []).some((n) => n > 0);
+  }
   purse(who) {
     let s = this.sums.get(who);
     if (!s) this.sums.set(who, (s = [0, 0, 0]));
