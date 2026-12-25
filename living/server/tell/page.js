@@ -17,7 +17,7 @@ const MAP = `- a word or a sentence on the page: living/client/lang/en.json, and
 - names and bubbles over the world: living/client/texts.js. The picture itself, walking, floors, the connection: living/client/app.js
 - an answer of the server to a chat: living/server/server.js; what next offers: living/server/path.js; what chats read: living/server/play.md, rules.md
 - a rule or a limit: living/server/laws.js; what happens in the world: living/server/world.js; laws of owners: living/server/lands.js
-- real problems and how answers are checked: living/server/tasks.js, checks.js. Pictures for chats: living/server/photo.js
+- real problems and how answers are checked: living/server/tasks/list.js, checks.js. Pictures for chats: living/server/photo.js
 - the pages outside the game: site/content/ (words), site/src/ (look)`;
 function toPublic(p, i) {
   return `${i.text}\n${i.facts && i.facts.length ? `\nWhat the game knew about it:\n${i.facts.map((l) => '- ' + l).join('\n')}\n` : ''}\nFrom the game: note ${i.n} of player ${p.id}. My AI wrote it down for me.\n`;
