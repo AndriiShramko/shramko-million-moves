@@ -64,6 +64,9 @@ function png(w, h, rgb, packed) {
     chunk('IEND', Buffer.alloc(0)),
   ]);
 }
+// the same, packed away from the main thread
+const packed = (w, h, rgb, level) =>
+  new Promise((ok, no) => zlib.deflate(rows(w, h, rgb), { level }, (e, b) => (e ? no(e) : ok(png(w, h, rgb, b)))));
 const rgb = (c) => {
   const n = parseInt(String(c || '#888888').slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
@@ -101,7 +104,8 @@ function land(W, tint, x, z) {
     shut = Splat.shut(W, x, z);
   return up || shut ? [up - 1, 1, shut ? '#8d8a86' : tint] : [-0.3, 0.3, tint];
 }
-// W: the world, base: the first cell of a level, o: { x, z, r, level: 'sky' | 'under' | number, view }
+// W: the world, base: the first cell of a level, o: { x, z, r, level: 'sky' | 'under' | number, view }; soft: in small pieces, a promise; wide: so many pixels wide
+// and not packed, for a card (postcard.js): { px, w, h, mid: the line of the middle }
 function shot(W, base, o) {
   const view = VIEW[o.view] === undefined ? 'south' : o.view,
     kv = VIEW[view],
@@ -420,7 +424,7 @@ function shot(W, base, o) {
   for (const b of boxes) if (Math.abs(b[0]) <= half + 2 && Math.abs(b[2]) <= half + 2) yHi = Math.max(yHi, b[1] + b[4]);
   yHi = Math.min(yHi + 0.5, yLo + 125);
   const span = 2 * half,
-    s = clamp(Math.min(MAXW / span, MAXH / (span * kz + (yHi - yLo) * ky)), 2, 30),
+    s = o.wide ? o.wide / span : clamp(Math.min(MAXW / span, MAXH / (span * kz + (yHi - yLo) * ky)), 2, 30),
     Ww = Math.max(8, Math.round(span * s)),
     Hh = Math.max(8, Math.round((span * kz + (yHi - yLo) * ky) * s)),
     oy = (yHi - yLo) * ky * s;
@@ -552,10 +556,8 @@ function shot(W, base, o) {
       i = draw(i, 5e5);
       await new Promise(setImmediate);
     }
-    const packed = await new Promise((ok, no) =>
-      zlib.deflate(rows(Ww, Hh, px), { level: 1 }, (e, b) => (e ? no(e) : ok(b))),
-    );
-    return { png: png(Ww, Hh, px, packed), text: text(), w: Ww, h: Hh };
+    if (o.wide) return { px, w: Ww, h: Hh, mid: sy(0, 0) };
+    return { png: await packed(Ww, Hh, px, 1), text: text(), w: Ww, h: Hh };
   })();
 }
 // how wide words come out in this font, where a letter is 11 high
@@ -566,4 +568,4 @@ const inkWide = (s) =>
         return n + (g ? g[0] : FONT.space);
       }, 0)
     : 0;
-module.exports = { shot, png, inkWide };
+module.exports = { shot, png, packed, inkWide };

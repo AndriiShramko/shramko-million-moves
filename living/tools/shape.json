@@ -151,7 +151,8 @@
       "works/terms.js",
       "works/time.js",
       "workshop.js",
-      "links.js"
+      "links.js",
+      "postcard.js"
     ],
     "save": [
       "save.js",
@@ -159,6 +160,7 @@
     ],
     "doors": [
       "doors/head.js",
+      "doors/shown.js",
       "access.js",
       "access/born.js",
       "access/codes.js",

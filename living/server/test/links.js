@@ -2,15 +2,18 @@
 'use strict';
 const assert = require('assert'),
   fs = require('fs'),
+  os = require('os'),
   path = require('path');
 const { Spaces } = require('../spaces.js'),
   { Words } = require('../words.js'),
   { Links } = require('../links.js'),
   Head = require('../doors/head.js'),
+  { Postcards, draw, W: WIDE, H: HIGH } = require('../postcard.js'),
   { ownServer } = require('./own-server.js');
 const CLIENT = path.join(__dirname, '..', '..', 'client'),
   HTML = fs.readFileSync(path.join(CLIENT, 'index.html'), 'utf8'),
   BOX = "look: [[0,0,0, 1,1,1, '#ffffff']]";
+const size = (png) => [png.readUInt32BE(16), png.readUInt32BE(20)];
 const par = (s) => {
   const u = new URLSearchParams(s);
   return { get: (k) => u.get(k), has: (k) => u.has(k) };
@@ -170,8 +173,105 @@ exports.pure = async (test) => {
       fs.writeFileSync(path.join(O.dir, 'admin.json'), JSON.stringify({ previews: [id] }));
       await O.again();
       assert(/^Red kite/.test(meta((await get('?m=' + id)).t, 'og:title')), 'the word of a keeper is not heard');
+      const no = await fetch(`${O.base}/api/world/card/thing-m999.png`);
+      assert.equal(no.status, 404);
+      const src = new URL(meta((await get('?m=' + id)).t, 'og:image').replace(/&amp;/g, '&')),
+        png = await fetch(src);
+      assert.equal(png.headers.get('content-type'), 'image/png');
+      assert.deepEqual(size(Buffer.from(await png.arrayBuffer())), [WIDE, HIGH]);
+      assert.deepEqual(
+        fs.readdirSync(path.join(O.dir, 'cards')).map((f) => f.split('.')[0]),
+        ['thing-' + id],
+      );
+      // what stands behind the question mark orders nothing
+      await fetch(`${O.base}/api/world/card/thing-${id}.png?v=000000000000&name=x`);
+      assert.equal(fs.readdirSync(path.join(O.dir, 'cards')).length, 1);
     } finally {
       await O.end();
     }
+  });
+  await test('links: the picture has the size of a card, another name gives another one, and what cannot be drawn is said in words', async () => {
+    const { s, W, anna, links } = game(),
+      m = made(W, anna, `({name:'Blue well',things:{well:{${BOX}}}})`),
+      e = links.card('thing', m.id),
+      a = await draw(e),
+      b = await draw({ ...e, name: 'Red well' });
+    assert.deepEqual(size(a), [WIDE, HIGH]);
+    assert(!a.equals(b), 'the name is not in the picture');
+    const w = s.open(anna.id);
+    made(w, anna, `({name:'Old town',things:{a:{${BOX}}}})`);
+    anna.lets = 'all';
+    assert.equal(links.card('inner', anna.id).plain, '');
+    w.scan = { m: { id: 'm1', p: anna.id }, s: {} };
+    const p = links.card('inner', anna.id);
+    assert.equal(p.plain, 'scan');
+    assert(!(await draw(p)).equals(await draw({ ...p, plain: '' })), 'an empty field is shown for a scanned place');
+    assert(/scanned in 3D/.test(Head.told(p, 'en').about));
+  });
+  await test('links: pictures are drawn one at a time, each once a minute at most, so many for everybody, and the oldest go when the folder is full', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-cards-'));
+    let now = 1e6,
+      at = 0,
+      most = 0,
+      n = 0,
+      free = 1e10;
+    const o = {
+        dir,
+        now: () => now,
+        room: () => free,
+        least: 1e9,
+        files: 3,
+        each: 5,
+        draw: async () => {
+          most = Math.max(most, ++at);
+          await new Promise((r) => setTimeout(r, 2));
+          at--;
+          n++;
+          return Buffer.alloc(10);
+        },
+      },
+      C = new Postcards(o),
+      e = (id, k = 'a') => ({ kind: 'thing', id, sig: k.repeat(12) }),
+      name = (f) => path.basename(f);
+    const l = await Promise.all([C.get(e('m1')), C.get(e('m1')), C.get(e('m2'))]);
+    assert.deepEqual([n, most], [2, 1]);
+    assert.equal(l[0], l[1]);
+    // it has changed: the old one until the minute is over
+    assert.equal(name(await C.get(e('m1', 'b'))), 'thing-m1.aaaaaaaaaaaa.png');
+    now += 60001;
+    assert.equal(name(await C.get(e('m1', 'b'))), 'thing-m1.bbbbbbbbbbbb.png');
+    assert.equal(n, 3);
+    await C.get(e('m3'));
+    await C.get(e('m4'));
+    assert.deepEqual(
+      fs
+        .readdirSync(dir)
+        .map((f) => f.split('.')[0])
+        .sort(),
+      ['thing-m1', 'thing-m3', 'thing-m4'],
+    );
+    await C.get(e('m5'));
+    await C.get(e('m6'));
+    assert.equal(await C.get(e('m7')), '', 'more than the ceiling of a minute');
+    now += 60001;
+    free = 1;
+    assert.equal(await C.get(e('m8')), '', 'drawn although the disk is full');
+    fs.writeFileSync(path.join(dir, 'thing-m9.new'), 'half');
+    const D = new Postcards(o);
+    assert.equal(D.have.size, 3);
+    assert(!fs.existsSync(path.join(dir, 'thing-m9.new')));
+    assert(await D.get(e('m6')), 'the pictures are forgotten after a restart');
+    // one that can not be drawn stops nobody
+    free = 1e10;
+    D.draw = async () => {
+      throw new Error('no');
+    };
+    const say = console.log;
+    console.log = () => {};
+    assert.equal(await D.get(e('m10')), '');
+    console.log = say;
+    D.draw = o.draw;
+    assert(await D.get(e('m11')));
+    fs.rmSync(dir, { recursive: true });
   });
 };

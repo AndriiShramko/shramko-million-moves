@@ -105,9 +105,9 @@ put('404.html', notFoundPage(enCtx));
 cpSync(join(ROOT, 'public'), DIST, { recursive: true });
 cpSync(join(ROOT, 'og/og.png'), join(DIST, 'og.png'));
 // The public lists of the game and the door for joining may be used by an AI that keeps to this file, the rest of /api/ is not for
-// robots. /play/ and /mcp stay open: a person sends their own AI there, and a polite one would turn back
+// robots, only the pictures of shared links: a reader of previews asks this file first. /play/ and /mcp stay open: a person sends their own AI there, and a polite one would turn back
 const open = facts.addresses.filter((a) => a.path.startsWith('/api/world/') && a.list).map((a) => `Allow: ${a.path}\n`).join('');
-put('robots.txt', `User-agent: *\nAllow: /\n${open}Allow: /api/world/join\nDisallow: /api/\n\nSitemap: ${site}/sitemap.xml\n`);
+put('robots.txt', `User-agent: *\nAllow: /\n${open}Allow: /api/world/join\nAllow: /api/world/card/\nDisallow: /api/\n\nSitemap: ${site}/sitemap.xml\nSitemap: ${site}/world/sitemap.xml\n`);
 const tr = langs.filter((l) => l.translated);
 // the day a page changed is the day of the last commit to its texts or its template; without git the line is left out, never guessed
 const day = (code) => { try { return execFileSync('git', ['log', '-1', '--format=%cs', '--', `content/${code}.json`, 'templates/pages.mjs'], { cwd: ROOT, encoding: 'utf8' }).trim(); } catch { return ''; } };

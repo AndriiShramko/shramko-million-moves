@@ -43,6 +43,7 @@ const PARTS = [
     require('./doors/pages.js'),
     require('./doors/beyond.js'),
     require('./doors/head.js'),
+    require('./doors/shown.js'),
     http,
   ],
 ];

@@ -4,7 +4,7 @@
 const fs = require('fs'),
   path = require('path'),
   crypto = require('crypto');
-const { text } = require('./laws.js'),
+const { L, text } = require('./laws.js'),
   { DATA, PUBLIC, CLIENT } = require('./where.js'),
   { limit } = require('./limit.js'),
   { q } = require('./say.js'),
@@ -21,6 +21,8 @@ const { text } = require('./laws.js'),
   { Kind } = require('./kind.js'),
   { Pick, HANDS } = require('./pick.js'),
   { Links } = require('./links.js'),
+  { Postcards } = require('./postcard.js'),
+  { room } = require('./stock.js'),
   shelf = require('./shelf.js'),
   { Fly } = require('./fly.js'),
   { Race } = require('./race.js'),
@@ -95,6 +97,11 @@ function people() {
     base: PUBLIC,
     reports: shelf.rows(path.join(DATA, 'reports.jsonl')),
     test: (p) => !!p.tst || fame.test.has(p.id),
+  });
+  game.cards = new Postcards({
+    dir: path.join(DATA, 'cards'),
+    room,
+    least: L.TEXT.free,
   });
   tell = game.tell = new Tell({
     W: () => W,

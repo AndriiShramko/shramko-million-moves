@@ -86,6 +86,13 @@ want '/world/ for a browser goes to the world' "$(h "$(head_of -H "Accept: $WEB"
 want '/world/ for an AI is the card' "$(type_of -H "Accept: $MD" "$U/world/?lang=ru")" '200 text/markdown*'
 want '/play for an AI goes to the world' "$(h "$(head_of -H "Accept: $MD" $U/play)" X-Was)" '*GET|'
 want '/mcp goes to the world' "$(h "$(head_of -X POST $U/mcp)" X-Was)" '*POST|'
+want 'the picture of a link goes to the world' "$(h "$(head_of $U/api/world/card/world-p1.png)" X-Was)" '*GET|'
+want 'a link with a thing in it goes to the world' "$(h "$(head_of -H "Accept: $WEB" "$U/world/?track=m1&at=5-5")" X-Was)" '*GET|'
+want 'also for a reader of previews that takes everything' "$(h "$(head_of -A 'facebookexternalhit/1.1' "$U/world/?m=m1")" X-Was)" '*GET|'
+want 'the readable page of a world goes to the world' "$(h "$(head_of -H "Accept: $WEB" $U/world/w/1/)" X-Was)" '*GET|'
+want 'and for an AI too' "$(h "$(head_of -H "Accept: $MD" $U/world/w/1/)" X-Was)" '*GET|'
+want 'the list of the worlds goes to the world' "$(h "$(head_of $U/world/sitemap.xml)" X-Was)" '*GET|'
+want 'robots.txt lets the pictures be read' "$(curl -s $U/robots.txt | grep -c '^Allow: /api/world/card/$')" 1
 want '/api/world/health goes to the world' "$(h "$(head_of $U/api/world/health)" X-Was)" '*GET|'
 a=$(head_of $U/world/courier.html); want 'the courier has the rules of the world server only' "$(h "$a" X-Was)$(h "$a" Content-Security-Policy)$(h "$a" X-Frame-Options)" '*GET|'
 want '/api/nope' "$(type_of $U/api/nope)" '404 application/json*'

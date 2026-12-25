@@ -92,6 +92,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `doors/http.js` | the door over HTTP: who asks, how often, for what; the words of an AI as addresses | laws limit where address, answer files hello letters mcp pages tools |
 | `doors/files.js` | the files of the page: read and packed once, "nothing new" for whoever has them; the page itself goes out with the head of its link | where limit answer head |
 | `doors/head.js` | the head of the page for each link: name, words, picture, for whoever makes a preview | where, links words |
+| `doors/shown.js` | what strangers see of a link beside the page: its picture | where limit, answer links postcard |
 | `doors/pages.js` | every address of the page, `/api/world/<what>`: one row for each | laws limit say where access bin tasks, answer hello letters |
 | `doors/beyond.js` | what the page asks about a world on another server: a seat, a pass, the open key | laws beyond seats pass, answer hello letters |
 | `doors/mcp.js` | the door for a chat with connectors | laws limit where access entry, hello tools |
@@ -144,6 +145,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `join.js` | one class out of several files; two files with one name stop the server at its start | |
 | `cage.js`, `cage-thread.js` | the only place where code of players runs: one worker thread, QuickJS, limits of time and memory | |
 | `links.js` | what a link means and whether a stranger may read about it: closed, unknown, reported things have no preview | laws cells splat beyond track |
+| `postcard.js` | the picture of a shared link: the place, its name, one drawing at a time, kept in the folder `cards` with a ceiling | photo |
 | `photo.js` | a PNG of a part of the world for an AI, without a graphics card | laws client/course.js client/ribbon.js |
 | `fly.js` | flights: tracks, times of laps, points for coins in the air, who is in the air | laws cells client/solid.js client/karting.js |
 | `event.js` | the word `race` of a move: what is too much is made to fit, what can not work stays as a draft with its reason | client/course.js client/grounds.js client/ribbon.js client/rides.js client/starts.js |
@@ -279,7 +281,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `store.js` | the file of the save on the disk | |
 
 **Run by hand or by CI:** `check-library.js`, `check-problems.js`, `check-life.js` (pull requests with files of strangers), `inbox.js` (what players told us), `node news.js --seal`, `node owner.js link` (through `deploy/owner.sh`).
-**Data:** `play.md`, `rules.md`, `known.json`, `font.json`, `facts/`, ready races for every AI to change: `patterns/boat-race.js`, `patterns/star-race.js`, `patterns/tower-climb.js`, `patterns/snow-rally.js`, and ready things to drive: `patterns/yacht.js`, `patterns/dragon.js`, `patterns/moon-drone.js`.
+**Data:** `play.md`, `rules.md`, `known.json`, `font.json`, `card-font.json`, `facts/`, ready races for every AI to change: `patterns/boat-race.js`, `patterns/star-race.js`, `patterns/tower-climb.js`, `patterns/snow-rally.js`, and ready things to drive: `patterns/yacht.js`, `patterns/dragon.js`, `patterns/moon-drone.js`.
 
 ## The page, file by file
 
