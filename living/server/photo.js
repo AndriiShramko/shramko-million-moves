@@ -6,6 +6,7 @@ const zlib = require('zlib'),
   fs = require('fs'),
   path = require('path');
 const { L, bare, clamp, num, lev, text: clean } = require('./laws.js'),
+  { SOIL } = require('./open.js'),
   Course = require('../client/course.js'),
   W1 = require('../client/ribbon.js');
 // everything that a player wrote or named stands in quotes here, with its own quote marks escaped: a caption is read by an AI, and what a thing says must never sound like the game
@@ -15,6 +16,8 @@ const LH = 12,
   MAXH = 1100,
   KZ = 0.62,
   KY = 0.78;
+// the colour of a cell of ground inside a world: its law says it, otherwise it is grass, or the calm ground of an inner world
+const grass = (W, r, x, z) => (r && r.feel.ground) || (W.id && SOIL) || ((x + z) & 1 ? '#9ccc7a' : '#96c674');
 const CRC = (() => {
   const t = new Uint32Array(256);
   for (let n = 0; n < 256; n++) {
@@ -124,7 +127,7 @@ function shot(W, base, o) {
         const own = W.ownerAt(x + 0.5, z + 0.5),
           r = own && W.rule(own),
           [px, pz] = turn(kv, dx, dz);
-        add(px, -0.3, pz, 1, 0.3, 1, own ? (r && r.feel.ground) || ((x + z) & 1 ? '#9ccc7a' : '#96c674') : '#d9c59a');
+        add(px, -0.3, pz, 1, 0.3, 1, own ? grass(W, r, x, z) : '#d9c59a');
       }
   let used = new Set([0]);
   // only the plots that the picture touches are looked at

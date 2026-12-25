@@ -21,7 +21,7 @@ const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k),
   cap = (s) => s[0].toUpperCase() + s.slice(1);
 
 class Pick {
-  // o: W() the common land, place(p) the place where a player is, gives(p, move) this thing may be offered to the game now, TASKS, did(id of a player, task) what tasks.js knows of
+  // o: W() the common land, place(p) the place where a player is, open(p, id of an owner) this inner world is open to them, gives(p, move) this thing may be offered to the game now, TASKS, did(id of a player, task) what tasks.js knows of
   // their answer, aside(id of a player, task) do not offer it again, other(who) a task was taken, steps(who) what they hold of problems of people: [{ at, words }], the one touched last first, more(p, at) what there is when all of this is done, easier(p) a light task, home(task) the id of the one who asks, limit(name, who, max, seconds), text(s, n) cleans a text, dir where the files lie, now
   constructor(o) {
     this.W = o.W;
@@ -32,6 +32,7 @@ class Pick {
     this.dir = o.dir || '';
     this.now = o.now || Date.now;
     this.gives = o.gives || (() => false);
+    this.open = o.open || (() => false);
     this.did = o.did || (() => null);
     this.aside = o.aside || (() => {});
     this.light = o.easier || (() => null);
@@ -136,7 +137,11 @@ class Pick {
     return {
       ok: true,
       give: (m && this.gives(p, m)) || undefined,
-      may: { build: W.may(p.id, 'build', host), take: W.may(p.id, 'take', host) },
+      may: {
+        build: W.may(p.id, 'build', host),
+        take: W.may(p.id, 'take', host),
+        inside: (e.all && !e.own && this.open(p, host)) || undefined,
+      },
     };
   }
   pointed(p, at) {

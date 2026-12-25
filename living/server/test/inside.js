@@ -334,7 +334,7 @@ async function server(test) {
     const about = (await W(ANNA, 'inside')).t;
     assert(/on the common land now/.test(about) && /nothing stands yet; only your person can go in/.test(about), about);
     const t = await done(ANNA, 'inside');
-    assert(/inner world of your person now/.test(t) && /It is empty/.test(t), t);
+    assert(/in their own inner world now/.test(t) && /It is empty/.test(t), t);
     const me = (await anna.ask('/api/world/me')).j;
     assert.equal(me.w, me.id);
     assert(me.hero && Array.isArray(me.yard));
@@ -347,6 +347,10 @@ async function server(test) {
       [me.id, 'Anna', true, undefined],
       JSON.stringify(s.map).slice(0, 400),
     );
+    // what the page draws the empty land with: how far it goes and its colour
+    assert.equal(s.map.place.far, 4000);
+    assert.match(s.map.place.soil, /^#[0-9a-f]{6}$/);
+    assert.deepEqual(s.map.place.start, [mid[0], mid[1] + 3]);
     assert(/NOTHING STANDS HERE YET/.test((await W(ANNA, 'look')).t));
     assert(/What should it be\?/.test((await W(ANNA, 'next')).t));
   });
@@ -439,6 +443,13 @@ async function server(test) {
     await done(ANNA, 'inside/let/friends');
     assert.match((await W(BORIS, 'inside/world10', '')).t, /^NOT DONE/);
     await done(ANNA, 'do', { friend: 'Boris' }).catch(() => 0);
+    // the page shows him the way in where he stands: on her land, and nowhere else
+    const door = async () => (await boris.ask('/api/world/me')).j.inner.door;
+    assert.equal(await door(), undefined);
+    const [x, z] = /\{"go":\[(\d+),(\d+)\]\}/.exec((await W(BORIS, 'do', { visit: 'world10' })).t).slice(1);
+    await W(BORIS, 'do', { go: [+x, +z] });
+    for (let i = 0; i < 100 && !(await door()); i++) await sleep(300);
+    assert.equal(await door(), id, 'he stands on her land and sees no way in');
     const t = await done(BORIS, 'inside/world10');
     assert(/inner world of "Anna"/.test(t), t);
     const s = await seen(boris, ...mid);
@@ -448,6 +459,7 @@ async function server(test) {
     await done(ANNA, 'inside/let/nobody');
     assert(!(await seen(boris, ...mid)).live.w, 'he is still inside');
     assert(!(await boris.ask('/api/world/me')).j.w);
+    assert.equal(await door(), undefined, 'the way in is shown to somebody who may not go in');
   });
   await test('inside: a removed thing comes back from the bin into the place where it stood', async () => {
     await done(ANNA, 'inside');

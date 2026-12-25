@@ -66,6 +66,7 @@ function people() {
   picks = game.picks = new Pick({
     W: () => W,
     place: (p) => spaces.at(p),
+    open: (p, id) => spaces.may(p, id),
     TASKS,
     limit,
     text,

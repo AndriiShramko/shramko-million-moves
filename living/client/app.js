@@ -6,6 +6,7 @@ import { MMFly } from './fly.js';
 import { frame } from './frame.js';
 import { givePage } from './give.js';
 import { far } from './ground.js';
+import { go } from './inner.js';
 import { MMLife } from './life.js';
 import { asking, poll, snaps } from './live.js';
 import { hud, mine } from './me.js';
@@ -61,6 +62,9 @@ here.Q = QUIET({
   get,
   guest: () => guest(),
   post: (...a) => post(...a),
+  get inner() {
+    return here.place;
+  },
   get me() {
     return here.me;
   },
@@ -86,6 +90,7 @@ here.Q = QUIET({
   ready: (e) => !!here.RC.on && here.RC.ready(e),
   order: (o) => order(o),
   visit: (c) => visit(c),
+  inside: (where) => go(where),
   connect: (want) => here.E.open(want),
   came: (want) => here.E.came(want),
   when: (t) => here.E.when(t),
@@ -164,6 +169,9 @@ const pages = {
   level: () => here.VL,
   vis,
   look,
+  get inner() {
+    return here.place;
+  },
   get me() {
     return here.me;
   },
@@ -212,6 +220,9 @@ here.Y = MMLife({
   get F() {
     return here.RC.on ? here.RC : here.F;
   } /* whose eye it is seen with */,
+  get inner() {
+    return here.place;
+  },
   get me() {
     return here.me;
   },

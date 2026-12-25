@@ -280,6 +280,13 @@ async function pure(test) {
         if (v !== null) bad.push(`${drone} from ${at.map((e) => e.toFixed(0))} to ${aim}: ${v.toFixed(1)} m/s`);
       }
     assert.equal(bad.length, 0, `of ${n} flights in the crater broke ${bad.length}: ${bad.slice(0, 6).join('; ')}`);
+    // the same numbers of the map in an inner world are flat land: the race track lies on the common land only
+    const flat = new M.Space(false),
+      deep = starts[0];
+    assert(ring.floor(deep[0], deep[1], deep[2], 1, {}).y < -1, 'the crater is gone');
+    assert.equal(flat.floor(deep[0], 1, deep[2], 1, {}).y, 0);
+    assert.equal(flat.hill(deep[0], 1, deep[2]), null);
+    assert.equal(flat.earth(deep[0], 1, deep[2]), 1);
     // hills as a place has them: ground(x, z) of its space, a slope up to 45 degrees that begins 12 m before the drone
     const way = (z) => Math.max(0, 488 - z),
       hills = {

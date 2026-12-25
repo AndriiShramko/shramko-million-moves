@@ -325,7 +325,7 @@ export function MMLife(app) {
       x = eye ? eye.x : target.x,
       z = eye ? eye.z : target.z - app.dist * 0.12,
       r = eye ? 100 : min(118, 20 + app.dist * 1.05),
-      l = W.near(x, z, r, clock)
+      l = (app.inner ? [] : W.near(x, z, r, clock)) // animals and cars live on the common land
         .map(([c, s]) => ({ c, d: hypot(s.x - x, s.z - z) * (c.id[0] === 'a' ? 1 : 0.8) }))
         .sort((a, b) => a.d - b.d);
     for (const e of on.values()) {

@@ -13,6 +13,7 @@ const { L, num, text } = require('../laws.js'),
   { mine } = require('../look.js'),
   { make, doit } = require('../deeds.js'),
   { go, allow } = require('../inside.js'),
+  { FAR, SOIL } = require('../open.js'),
   { asker } = require('../solving.js'),
   { give } = require('../giving.js'),
   { mark } = require('../save.js'),
@@ -267,7 +268,15 @@ const PAGES = {
           ? {
               run: w.run,
               seq: W.folk.seq,
-              place: { id: w.id, name: host.name, start: w.start, empty: w.moves.size ? undefined : true },
+              place: {
+                id: w.id,
+                name: host.name,
+                start: w.start,
+                far: FAR,
+                soil: SOIL,
+                empty: w.moves.size ? undefined : true,
+                world: w.laws.has(w.id) ? w.worldOf(w.laws.get(w.id)) : undefined,
+              },
             }
           : {
               run: w.run,

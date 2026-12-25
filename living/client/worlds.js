@@ -1,5 +1,6 @@
 // The worlds of others, the races and the people who need help.
 import { look, press } from './eye.js';
+import { out } from './inner.js';
 import { get, order, own } from './net.js';
 import { $, esc, here, target } from './state.js';
 import { alone } from './windows.js';
@@ -14,9 +15,10 @@ const theirs = (q) =>
         .slice(0, 3); // the server knows only the first names of the characters
 const maybe = (v) => (Array.isArray(v) ? v.join(', ') : S.let[v]);
 // into the world of somebody else: a player walks in, a guest only looks
-function visit(c) {
+async function visit(c) {
   $('worlds').hidden = true;
   if (here.key && here.me && !here.me.guest) {
+    if (!(await out())) return;
     order({ visit: c.p, in: 1 });
     here.following = true;
     here.manual = false;

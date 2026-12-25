@@ -1,12 +1,20 @@
 # Inner worlds: the numbers before anything is built
 
-**Nobody can enter an inner world yet.** What stands since 25.12.2026 is the ground for it: the people of the game are apart from the land (`living/server/folk.js`), the common land is one place in a list of places (`living/server/spaces.js`), and a second one lives next to it in a check (`living/server/test/spaces.js`). Still to come, in this order:
+**The first inner world stands (25.12.2026).** Every player has one, empty at first and all of it theirs. The person goes in with a button of the page or through their AI (`inside`), the AI builds there with the same words as outside, one flies and drives there from the same cockpit, and everything is still there after the server was started anew. It is closed to others until its owner opens it, to friends or to all (`inside/let/friends`). Who stands inside is not seen or heard outside, and nothing inside can be reached from there. `living/server/test/inside.js` holds all of this.
 
-1. inside, all the land belongs to the owner, without plots, with the ceilings of section 1;
-2. rows on the disk for each place, and waking in slices;
-3. the way in and out: the addresses of the AI and the page know in which place a person is;
-4. sleep, and a second thread for the cages;
-5. what happens inside comes into the news of the common land only with the name of the place.
+| File | Work |
+|---|---|
+| `living/server/spaces.js` | the list of places: who is where, who may come in, the clock |
+| `living/server/open.js` | the ground of an inner world: how far it goes, how much one move may lay |
+| `living/server/inside.js` | the way in and out, and what an AI reads there |
+| `living/client/inner.js`, `place.js`, `soil.js`, `turf.js` | the page: going in and out, what the cockpit asks, colour and ground |
+
+Still to come, in this order:
+
+1. sleep of a world in which something stands (today it stays in memory, its clock goes on), waking in slices, and a second thread for the cages, with the ceilings of section 1;
+2. the way in as a thing on the plot, made by its owner (D3); today it is a button, at home for the own world and on the land of somebody whose world is open to the visitor;
+3. nature and hills of a world of its own (section 7), style and code in git (D4 to D7);
+4. what happens inside comes into the news of the common land only with the name of the place; today it does not come there at all.
 
 The decisions are in [decisions.md](decisions.md) (24.12.2026, D1 to D9). Here is what was measured on copies on 24.12.2026, and what follows from it. The laptop used is about as fast per step as our server, but **our server gives the world half of one processor**: of the 200 ms between two steps only 100 ms are ours. All ceilings below count from 100.
 
@@ -38,14 +46,14 @@ What follows:
 Everybody has one, and nothing is stored for it. It is computed on the page from the number of the player:
 
 - horizon, soft light, a ground of one colour, the way back, a sign: "Nothing is here yet. Say to your AI what this should be." in the language of the visitor;
-- the server answers `{ space: 'p12', empty: true }`, no `World` is made, no row written, nothing steps;
+- the server says `empty: true` with the land. No row is written; a `World` of 7 KB is made for as long as somebody is inside, because walking, flying and building ask it, and it is gone when the last one leaves (`tidy` in `spaces.js`);
 - the first thing somebody makes there writes the first row, and only then the space exists.
 
 Cost for 100,000 players who never build: 0 bytes, 0 ms.
 
 A frame of a land with nobody but the visitor is 194 bytes today, so even an empty space with a visitor inside costs next to nothing.
 
-**The word "door" is taken.** `door` is the tool that opens the world of a player on another device. Decision D3 needs another word for the way into an inner world, in the code and for people. Proposal: *the way in* (`inside`), and `inside` as the word of the AI.
+**The word "door" is taken.** `door` is the tool that opens the world of a player on another device. The word for the way into an inner world is `inside`, in the code and for the AI.
 
 ## 3. How much code
 

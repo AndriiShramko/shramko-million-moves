@@ -4,7 +4,8 @@
 const { clamp } = require('./laws.js');
 const FAR = 4000, // so many steps from the middle one can build; a pilot is led back from there too (docs/inner-worlds.md, section 7)
   ROOM = 65536, // cells of floors, walls and water that one move may lay: 256 by 256 steps
-  IN = FAR - 16; // what stands outside is brought to this line, with room for its own size
+  IN = FAR - 16, // what stands outside is brought to this line, with room for its own size
+  SOIL = '#a7b392'; // the colour of the ground as long as no law of the world names another; the light of the day makes it a fifth brighter
 
 class Open {
   constructor(r) {
@@ -29,4 +30,4 @@ class Open {
     return Math.abs(x) + ex <= FAR && Math.abs(z) + ez <= FAR;
   }
 }
-module.exports = { Open, FAR, ROOM };
+module.exports = { Open, FAR, ROOM, SOIL };

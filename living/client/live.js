@@ -1,5 +1,6 @@
 // The world as it goes on: what the server says again and again, and the plots, looks and things that this page asks for because of it.
 import { paint } from './ground.js';
+import { learn, settle } from './inner.js';
 import { get, own } from './net.js';
 import { drop, fit, merge, numbers, reach, todo } from './plots.js';
 import * as PROBLEMS from './problems.js';
@@ -38,8 +39,7 @@ async function refresh(x, z, r) {
     m.circles.forEach(own);
     M.circles = m.circles;
     M.hands = m.hands;
-    M.task = m.task;
-    M.peace = m.peace;
+    learn(m.place);
     for (const c of ask) c.want = c.mv;
     const got = [];
     for (const q of m.plots) {
@@ -108,9 +108,12 @@ async function poll() {
       r = await get('live?since=' + here.seq + '&x=' + X + '&z=' + Z + '&r=' + R);
     bad = 0;
     if (r.run !== here.run) {
-      if (here.run) anew();
+      const moved = (r.w || '') !== (here.place ? here.place.id : '');
+      if (moved && !(await settle(r.w || ''))) return void setTimeout(poll, 100);
+      if (here.run || moved) anew();
       here.run = r.run;
       here.seq = 0;
+      if (moved) return void setTimeout(poll, 0); /* this answer is about the place where the eye was before */
     }
     await defs(r.u.flatMap((u) => [u[5], u[7]]));
     if (!here.RC.on) {

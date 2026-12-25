@@ -4,6 +4,7 @@ import { close } from './quiet-card.js';
 import { JB, PB, choose, taskCard } from './quiet-cards.js';
 import { hunting } from './quiet-hunt.js';
 import { startAt } from './quiet-start.js';
+import { placeName } from './place.js';
 import { $, C, app, esc, hero, lordAt, mine, nameOf, now, quiet, say, store, target } from './quiet-state.js';
 import { life, load, tasks } from './quiet-tasks.js';
 import { WORDS as S } from './words.js';
@@ -29,7 +30,29 @@ const plain = (id) => {
   return !w || !w.name || w.name === w.by || w.name === app.me.name;
 };
 let gone = 0;
+// inside an inner world: whose it is, the way out, and a sentence as long as nothing stands there
+function inside(t) {
+  const w = app.inner,
+    own = mine() && w.id === app.me.id,
+    s = say('here', { what: placeName(w) }),
+    sign = own ? S.iwEmpty : say('iwEmptyOf', { who: w.name }),
+    seen = $('hint').textContent;
+  here = herePlot = w.id;
+  if ($('here').textContent !== s) $('here').textContent = s;
+  button('follow', app.following ? '' : S.iwMe);
+  button('inner', S.iwOut);
+  if (w.empty && !seen) hint(sign, 0);
+  else if (!w.empty && seen === sign) hint('', 0);
+}
+// a button with this word on it; without a word there is none
+function button(id, word) {
+  const b = $(id);
+  b.hidden = !word;
+  if (word && b.textContent !== word) b.textContent = word;
+}
 function place(t) {
+  $('race').hidden = !!app.inner; // cars race on the common land only
+  if (app.inner) return inside(t);
   const id = lordAt(target.x, target.z),
     k =
       id ||
@@ -65,8 +88,19 @@ function place(t) {
     : startAt && Math.hypot(target.x - startAt[0], target.z - startAt[1]) > 14;
   if (!away) gone = 0;
   else gone = gone || performance.now();
-  $('follow').hidden =
-    !away || performance.now() - gone < 1500; /* not for the moment in which the page finds its place */
+  /* not for the moment in which the page finds its place */
+  button('follow', away && performance.now() - gone >= 1500 ? S.home : '');
+  wayIn(away);
+}
+// the way into an inner world: into the own one at home, for whoever has built something (a newcomer has enough to look at), and into that of
+// the owner on whose land the person stands, when it is open to them
+function wayIn(away) {
+  const me = mine() ? app.me : {},
+    n = me.inner || {},
+    at = away ? herePlot : me.id,
+    open = away ? n.door && n.door === at : n.n || app.M.moves.some((m) => m.p === at);
+  $('inner').dataset.to = (open && at) || '';
+  button('inner', !open || !at ? '' : away ? S.iwGo : S.iwIn);
 }
 let busyT = 0;
 function bar() {

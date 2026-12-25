@@ -527,6 +527,12 @@ function nobody(name, p) {
       .join(', ');
   return `There is no world with the name ${q(text(name, 40))}.${strange(name) ? ' Its letters were lost on the way: your shell could not send them (curl on Windows does that to letters outside English).' : ''} Every world has a number that works wherever a name does and needs only English letters: {"visit":"world12"}, world?name=world12, make?in=world12, {"tell":{"to":"world12",...}}. Find a world by a part of its name: worlds?find=... Some of the ${count()} worlds, the nearest first: ${all}.`;
 }
+// whose land the person stands on, if the inner world behind it is open to them; nothing at home and inside
+function door(p, w) {
+  const h = !w.id && w.body(p),
+    id = h && w.ownerAt(h.x, h.z);
+  return id && id !== p.id && spaces.may(p, id) ? id : undefined;
+}
 // what a page or a chat knows about its own player
 function mine(p, a) {
   const w = p && spaces.at(p);
@@ -540,7 +546,7 @@ function mine(p, a) {
           guest: p.guest,
           // the place where their person is, nothing on the common land; hero, at and yard belong to it
           w: w.id || undefined,
-          inner: p.guest ? undefined : { lets: p.lets || 'nobody', n: spaces.own(p) },
+          inner: p.guest ? undefined : { lets: p.lets || 'nobody', n: spaces.own(p), door: door(p, w) },
           hero: (w.body(p) || {}).id,
           at: ((h) => h && [Math.round(h.x), Math.round(h.z), h.lv])(w.body(p)),
           yard: w.home(p),

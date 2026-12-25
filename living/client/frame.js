@@ -54,7 +54,7 @@ function storey(under) {
     levels();
   }
   if (++frames % 45 === 0) levels();
-  woods.visible = well.visible = !under;
+  woods.visible = well.visible = !under && !here.place;
   far.visible = !under && !here.F.on;
   /* a flight has a far land of its own (horizon.js) */ far.position.set(target.x, -0.12, target.z);
   rock.visible = under;
@@ -80,7 +80,7 @@ function ground(now, under) {
   const eye = here.RC.on ? here.RC.eye : here.F.on ? here.F.eye : cam;
   eyes.setFromProjectionMatrix(eyeM.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse));
   for (const ch of CH.values()) {
-    ch.ground.visible = !under && !KART.kept(ch.i, ch.j);
+    ch.ground.visible = !under && (!!here.place || !KART.kept(ch.i, ch.j));
     room.min.set(ch.x - 40, Math.min(0, here.VL * LH) - 2, ch.z - 40);
     room.max.set(ch.x + 40, 9 * LH, ch.z + 40);
     if ((ch.g.visible = eyes.intersectsBox(room))) for (const c of ch.g.children) c.visible = vis(c.userData.lv);
@@ -335,7 +335,8 @@ function frame(now) {
   const t = now / 1000,
     T0 = here.lag === null ? 0 : t - here.lag - 0.62,
     n0 = Math.min(1, Math.max(0, here.day > 0.62 ? Math.min((here.day - 0.62) / 0.06, (1 - here.day) / 0.06) : 0)),
-    tw = (landOf(target.x, target.z) || { feel: {} }).feel.time;
+    // no evening comes to an inner world by itself
+    tw = (landOf(target.x, target.z) || { feel: {} }).feel.time || (here.place ? 'day' : '');
   dusk += ((tw === 'night' ? 1 : tw === 'day' ? 0 : n0) - dusk) * Math.min(1, dt * 2);
   const n = dusk;
   const h0 = here.me && A.get(here.me.hero);
@@ -355,7 +356,7 @@ function frame(now) {
   for (const ch of CH.values()) for (const w of ch.water) w.position.y = Math.sin(t * 1.3) * 0.025;
   eye(now, dt, h0);
   here.F.frame(now, dt);
-  here.RC.frame(now, dt, here.VL >= 0);
+  here.RC.frame(now, dt, here.VL >= 0 && !here.place);
   gl.render(scene, here.RC.on ? here.RC.eye : here.F.on ? here.F.eye : cam);
   if (!here.F.on && !here.RC.on) here.Q.frame(now);
 }

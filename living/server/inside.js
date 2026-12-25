@@ -74,7 +74,7 @@ function came(p, w, base) {
   const mine = w.id === p.id,
     n = w.moves.size,
     [x, z] = mine ? w.home(p) : w.start.map(Math.round);
-  return `DONE. Your person stands in ${whose(p, w.id)} now, and their page goes there by itself. ${
+  return `DONE. Your person stands in ${mine ? 'their own inner world' : whose(p, w.id)} now, and their page goes there by itself. ${
     n
       ? `Here ${stand(n)}: GET ${base}/look names what there is, GET ${base}/photo shows it.`
       : 'It is empty: flat ground and light, nothing else. ' +
@@ -97,7 +97,11 @@ function inside(p, key, a = {}) {
   if (act === 'let') {
     const who = String(a.who || '').toLowerCase();
     if (!allow(p, who)) return 'NOT DONE. who is one of: nobody, friends, all.';
-    return `DONE. From now on ${WHO[who]}: the inner world of your person${who === 'nobody' ? ' is closed, and whoever was inside stands outside again' : `. They come in with inside, world "world${p.plot + 1}"`}.`;
+    return `DONE. The inner world of your person: from now on ${WHO[who]}. ${
+      who === 'nobody'
+        ? 'Whoever else was inside stands outside again'
+        : `They come in with inside, world "world${p.plot + 1}"`
+    }.`;
   }
   if (act !== 'in' && act !== 'out') return 'NOT DONE. act is one of: in, out, let.';
   const e = act === 'out' ? null : a.world ? W.who(named(a.world)) : p;

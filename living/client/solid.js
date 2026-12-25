@@ -133,7 +133,9 @@ function row(k, n, f) {
 const key = (x, y, z) => ((y + 64) * 16384 + z) * 16384 + x;
 // All boxes near the drone. The question is always the same: how far is the nearest wall (below zero: inside it).
 class Space {
-  constructor() {
+  // crater: the race track of everybody lies in it, as on the common land
+  constructor(crater = true) {
+    this.crater = crater;
     this.cells = new Map();
     this.plots = new Map();
     this.wide = new Set();
@@ -143,10 +145,13 @@ class Space {
     this.lean = { d: 0, x: 0, y: 1, z: 0 };
     this.ground = null;
   }
-  // ---- the earth. A place with hills gives its heights: ground(x, z). Without them it is the common land, flat but for the crater of the race track ----
+  // ---- the earth. A place with hills gives its heights: ground(x, z). Without them it is flat, on the common land but for the crater of the race track ----
+  pit(x, z) {
+    return this.crater && KART.inside(x, z);
+  }
   // how far it is to the earth, below zero: inside it. On a slope that is the height times its cosine
   earth(x, y, z) {
-    if (!this.ground) return KART.inside(x, z) ? KART.earth(x, y, z) : y;
+    if (!this.ground) return this.pit(x, z) ? KART.earth(x, y, z) : y;
     const h = y - this.ground(x, z);
     return h * STEEP >= REACH ? h * STEEP : h * this.slope(x, y, z, this.lean).y;
   }
@@ -155,7 +160,7 @@ class Space {
     n.x = 0;
     n.y = 1;
     n.z = 0;
-    if (!this.ground) return KART.inside(x, z) ? KART.slope(x, y, z, n) : n;
+    if (!this.ground) return this.pit(x, z) ? KART.slope(x, y, z, n) : n;
     const e = 0.05,
       gx = (this.ground(x + e, z) - this.ground(x - e, z)) / (2 * e),
       gz = (this.ground(x, z + e) - this.ground(x, z - e)) / (2 * e);
@@ -168,7 +173,7 @@ class Space {
   // the earth as a wall, for the brake: how far it is and which way is out of it. null: here it is flat, one flies along it
   hill(x, y, z) {
     const o = this.lean;
-    if (!this.ground) return KART.cliff(x, y, z, o);
+    if (!this.ground) return this.crater ? KART.cliff(x, y, z, o) : null;
     this.slope(x, y, z, o);
     o.d = (y - this.ground(x, z)) * o.y;
     return o;
@@ -269,7 +274,7 @@ class Space {
   floor(x, y, z, up, out) {
     out.y = this.ground ? this.ground(x, z) : 0;
     out.b = null;
-    if (!this.ground && KART.inside(x, z)) {
+    if (!this.ground && this.pit(x, z)) {
       let h = y + up;
       for (let n = 0; n < 60; n++) {
         const d = KART.earth(x, h, z);
