@@ -171,28 +171,13 @@ see(
   'a radio on the cable is set up by its window, and then steers the drone and everything in the garage',
   async () => {
     const p = await open(await player('Leo'), PC, { init: PAD });
-    await hangar(p);
-    await press(p, GARAGE.car, '#hangar');
+    // with the drone chosen the window asks for four sticks, and those drive everything; with a car it would ask for a wheel and a trigger
+    await drone(p);
     await plug(p);
     await shot(p, 'radio-check');
-    await press(p, [W.flFly || 'Fly', 'Fly', W.flGoOn]);
-    for (const like of ['car', 'offroad', 'boat', 'ship', 'submarine']) {
-      if (like !== 'car') {
-        await hangar(p);
-        await press(p, GARAGE[like], '#hangar');
-        await press(p, [W.flGetIn, W.flGoOn]);
-      }
-      const mid = DEEP.includes(like) ? 0 : -1;
-      await trip(p, `${like} with a radio`, {
-        hold: () => put(p, DEEP.includes(like) ? { 1: 1, 2: 0.6 } : { 1: 1 }),
-        bend: () => put(p, DEEP.includes(like) ? { 3: 0.8, 2: 0 } : { 0: 0.8 }),
-        let: () => put(p, { 0: 0, 1: 0, 2: mid, 3: 0 }),
-      });
-    }
+    await press(p, W.flSave);
     // the motors of the drone run only once the throttle is down and the switch has been put over
     await put(p, { ...REST, 4: -1 });
-    await drone(p);
-    await press(p, [W.flTake, W.flGoOn]);
     await trip(p, 'the drone with a radio', {
       async hold() {
         // on a busy computer a late frame of the radio stops the motors before they run: then the switch goes over once more
@@ -209,37 +194,42 @@ see(
       bend: () => put(p, { 1: 0, 3: 0.6 }),
       let: () => put(p, { ...REST, 4: -1 }),
     });
+    for (const like of ['car', 'offroad', 'boat', 'ship', 'submarine']) {
+      await hangar(p);
+      await press(p, GARAGE[like], '#hangar');
+      await press(p, [W.flGetIn, W.flGoOn]);
+      const mid = DEEP.includes(like) ? 0 : -1;
+      await trip(p, `${like} with a radio`, {
+        hold: () => put(p, DEEP.includes(like) ? { 1: 1, 2: 0.6 } : { 1: 1 }),
+        bend: () => put(p, DEEP.includes(like) ? { 3: 0.8, 2: 0 } : { 0: 0.8 }),
+        let: () => put(p, { 0: 0, 1: 0, 2: mid, 3: 0 }),
+      });
+    }
     await shut(p);
   },
 );
 
-const board = (p, name) =>
+// a vehicle by its number: other checks make the same ones beside this one, and they are called the same
+const made = async (who, use) => {
+  const r = await ai(who, 'make?use=' + use),
+    id = /#(\d+) /.exec(r);
+  must(/^DONE/.test(r) && id, `${use}: ${r.slice(0, 160)}`);
+  return Number(id[1]);
+};
+const there = (p, id, or) =>
+  until(p, (n) => [...window.__mm.A.values(), ...window.__mm.ST].some((a) => a.id === n), or, 15, id);
+const board = (p, id) =>
   p.evaluate((n) => {
-    const a = [...window.__mm.A.values(), ...(window.__mm.ST || [])].find((a) => a.d.name === n);
-    if (a) window.__mm.F.board(a);
-    return !!a;
-  }, name);
+    window.__mm.F.board([...window.__mm.A.values(), ...window.__mm.ST].find((a) => a.id === n));
+  }, id);
 see('the ready vehicles that an AI takes with one line stand there, and a person drives each of them', async () => {
   const ina = await player('Ina'),
-    names = [];
-  for (const id of ['yacht', 'dragon', 'moon-drone']) {
-    const r = await ai(ina, 'make?use=' + id);
-    must(/^DONE/.test(r), `${id}: ${r.slice(0, 160)}`);
-  }
+    ids = {};
+  for (const use of ['yacht', 'dragon', 'moon-drone']) ids[use] = await made(ina, use);
   const p = await open(ina, PC);
-  await until(
-    p,
-    () => [...window.__mm.A.values(), ...window.__mm.ST].filter((a) => a.d.ride).length >= 3,
-    'the three vehicles are not on the page',
-    15,
-  );
-  names.push(
-    ...(await p.evaluate(() =>
-      [...window.__mm.A.values(), ...window.__mm.ST].filter((a) => a.d.ride).map((a) => a.d.name),
-    )),
-  );
-  for (const n of names.slice(0, 3)) {
-    must(await board(p, n), 'there is no ' + n);
+  for (const [n, id] of Object.entries(ids)) {
+    await there(p, id, `the ${n} is not on the page`);
+    await board(p, id);
     await up(p, n);
     const a = await at(p);
     await p.keyboard.down('Space');
@@ -256,41 +246,31 @@ see('the ready vehicles that an AI takes with one line stand there, and a person
 });
 see('the seat of somebody else stays theirs, and everybody sees who drives', async () => {
   const ann = await player('Ann'),
-    ben = await player('Ben');
-  must(/^DONE/.test(await ai(ann, 'make?use=yacht')), 'no yacht');
-  const a = await open(ann, PC, { apart: true }),
-    name = await (async () => {
-      await until(
-        a,
-        () => [...window.__mm.A.values(), ...window.__mm.ST].some((x) => x.d.ride),
-        'the yacht is not there',
-        15,
-      );
-      return a.evaluate(() => [...window.__mm.A.values(), ...window.__mm.ST].find((x) => x.d.ride).d.name);
-    })(),
-    [x, z] = await a.evaluate((n) => {
-      const t = [...window.__mm.A.values(), ...window.__mm.ST].find((t) => t.d.name === n);
-      return [t.x, t.z];
-    }, name);
-  must(await board(a, name), 'no yacht on the page of its player');
-  await up(a, name);
+    ben = await player('Ben'),
+    yacht = await made(ann, 'yacht');
+  const a = await open(ann, PC, { apart: true });
+  await there(a, yacht, 'the yacht is not there');
+  const [x, z] = await a.evaluate((n) => {
+    const t = [...window.__mm.A.values(), ...window.__mm.ST].find((t) => t.id === n);
+    return [t.x, t.z];
+  }, yacht);
+  await board(a, yacht);
+  await up(a, 'the yacht');
   const b = await open(ben, PC, { apart: true });
   await b.evaluate((x, z) => window.__mm.look(x, z, 50), x, z);
+  await there(b, yacht, 'the other one does not see the yacht');
+  await board(b, yacht);
+  // the server says whose seat it is; how long its answer takes is not what this looks at
   await until(
     b,
-    (n) => [...window.__mm.A.values(), ...window.__mm.ST].some((t) => t.d.name === n),
-    'the other one does not see the yacht',
+    (t) => document.querySelector('#toast').textContent.includes(t),
+    'two people sit on one seat, or the other one is not told why',
     15,
-    name,
+    W.flSeatTaken,
   );
-  await board(b, name);
-  await wait(1500);
-  must((await at(a)).on, 'the one who drove was thrown out');
+  await wait(300);
   must(!(await at(b)).on, 'two people sit on one seat');
-  must(
-    (await text(b, '#toast')).includes(W.flSeatTaken),
-    'the other one is not told why: ' + (await text(b, '#toast')),
-  );
+  must((await at(a)).on, 'the one who drove was thrown out');
   await shut(a);
   await shut(b);
 });

@@ -1,7 +1,7 @@
 // Runs one check of the list, or many side by side, and says what came of it.
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import net from 'node:net';
+import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { ROOT } from './list.mjs';
@@ -44,15 +44,12 @@ const HAVE = {
 // what this computer lacks for a check
 export const lacks = (check) => (check.needs || []).filter((n) => !HAVE[n]());
 
-export const freePort = () =>
-  new Promise((done) => {
-    const s = net.createServer().listen(0, '127.0.0.1', () => {
-      const { port } = s.address();
-      s.close(() => done(port));
-    });
-  });
-async function answers(url, seconds) {
-  for (let i = 0; i < seconds * 4; i++) {
+// the same ports as in the suite: one that the system deals out may be among those that fetch and Chrome refuse to talk to (1720, for one)
+export const { freePort } = createRequire(import.meta.url)('../../server/test/own-server.js');
+// p: the process that shall answer. Beside the whole suite a world takes more than a minute to wake up, so the clock says little; a dead one is told at once
+async function answers(url, seconds, p) {
+  const end = Date.now() + seconds * 1000;
+  while (Date.now() < end && p.exitCode === null && p.signalCode === null) {
     try {
       if ((await fetch(url)).status < 500) return true;
     } catch {
@@ -74,11 +71,18 @@ const PLACES = {
       dir = fs.mkdtempSync(path.join(os.tmpdir(), 'moves-check-')),
       p = spawn(process.execPath, ['living/server/server.js'], {
         cwd: ROOT,
-        stdio: 'ignore',
+        stdio: ['ignore', 'pipe', 'pipe'],
         env: { ...process.env, ...(check.env || {}), PORT: String(port), DATA_DIR: dir },
       }),
       url = `http://localhost:${port}`;
-    if (!(await answers(url + '/api/world/health', 60))) throw new Error('the world for this check did not start');
+    let said = '';
+    for (const o of [p.stdout, p.stderr]) o.on('data', (d) => (said = (said + d).slice(-900)));
+    if (!(await answers(url + '/api/world/health', 180, p))) {
+      kill(p);
+      throw new Error(
+        `the world for this check ${p.exitCode === null ? 'did not start in 3 minutes' : 'went down'}: ${said}`,
+      );
+    }
     return {
       value: url,
       end() {
@@ -96,7 +100,7 @@ const PLACES = {
     const port = await freePort(),
       p = spawn(python(), ['-X', 'utf8', 'site/tools/serve.py', String(port)], { cwd: ROOT, stdio: 'ignore' }),
       url = `http://127.0.0.1:${port}`;
-    if (!(await answers(url + '/en/', 30))) throw new Error('the built site was not served');
+    if (!(await answers(url + '/en/', 60, p))) throw new Error('the built site was not served');
     return { value: url, end: () => kill(p) };
   },
   async shots(check) {
