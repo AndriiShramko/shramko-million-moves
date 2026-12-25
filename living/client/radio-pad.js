@@ -19,6 +19,15 @@ const WORK = {
   13: 'tilt.down',
 };
 
+// What stands on its four buttons, by the maker (USB vendor: Sony 054c, Nintendo 057e, everybody else as Xbox). The place of a button is the same
+// on all of them, the letter is not: the X of a PlayStation lies where the A of an Xbox is
+const SIGNS = { '054c': ['✕', '○', '□', '△'], '057e': ['B', 'A', 'Y', 'X'], '': ['A', 'B', 'X', 'Y'] };
+
+function signs(id) {
+  const [below, right, left, above] = SIGNS[(/054c|057e/i.exec(id) || [''])[0].toLowerCase()];
+  return { below, right, left, above };
+}
+
 // the pad as the browser sees it, or nothing when it is no standard one
 function standard(src) {
   const g = navigator.getGamepads && navigator.getGamepads()[src.index];
@@ -51,4 +60,4 @@ function padSetup(key, name) {
   };
 }
 
-export { padSetup, standard };
+export { padSetup, signs, standard };

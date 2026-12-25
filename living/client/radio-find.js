@@ -55,31 +55,42 @@ async function usual() {
   return null;
 }
 
+// Was this device pulled out? A gamepad is not on the list of the browser any more, and anything else is closed by the browser
+function gone() {
+  if (!rc.dev) return false;
+  const { kind, src } = rc.dev;
+  if (kind === 'gamepad') return ![...navigator.getGamepads()].some((p) => p && p.id === src.id);
+  return !!src.device && !src.device.opened;
+}
+
 let looking = null;
 
-// a radio that was set up here before flies again without a question
-const again = () =>
-  looking ||
-  (looking = (async () => {
-    try {
-      if (rc.dev && rc.dev.prof) return true;
-      const r =
-        (await G.findSavedHid(lookup, set.last || null, 900)) ||
-        (G.namesRc2(Object.keys(set.profiles || {})) && (await G.findSavedRc2(lookup))) ||
-        (await G.findSavedGamepad(lookup, 1200)) ||
-        (await usual());
-      if (!r) {
-        dji.resume();
-        return false;
-      }
-      use(r.kind, r.hid || r.gamepad, r.profile.deviceName, r.profile);
-      return true;
-    } catch (e) {
+// a radio that was set up here before flies again without a question, also in the place of one that was pulled out
+async function search() {
+  try {
+    const r =
+      (await G.findSavedHid(lookup, set.last || null, 900)) ||
+      (G.namesRc2(Object.keys(set.profiles || {})) && (await G.findSavedRc2(lookup))) ||
+      (await G.findSavedGamepad(lookup, 1200)) ||
+      (await usual());
+    if (!r) {
+      dji.resume();
       return false;
-    } finally {
-      looking = null;
     }
-  })());
+    use(r.kind, r.hid || r.gamepad, r.profile.deviceName, r.profile);
+    return true;
+  } catch (e) {
+    return false;
+  } finally {
+    looking = null;
+  }
+}
+
+async function again() {
+  if (rc.dev && rc.dev.prof && !gone()) return true;
+  looking = looking || search(); // two who ask at the same time get one search
+  return looking;
+}
 
 const first = (src, ms) =>
   new Promise((ok) => {
@@ -161,6 +172,7 @@ function djiBack(isBack, device) {
   if (!rc.dev || rc.dev.src.device !== device) return;
   if (isBack) back0();
   if (env.lost) env.lost(isBack);
+  env.changed();
 }
 
 const dji = MMRadioDji({
@@ -179,4 +191,4 @@ const isDji = () => !!rc.dev && rc.dev.kind === 'hid' && dji.owns(rc.dev.src.dev
 // the name without the numbers that some browsers add to it
 const title = () => (rc.dev ? String(rc.dev.name || '').replace(/\s*\([^()]*Vendor:[^()]*\)/i, '') : '');
 
-export { again, cable, dji, drop, gamepad, isDji, known, plain, title, use };
+export { again, cable, dji, drop, gamepad, gone, isDji, known, plain, title, use };

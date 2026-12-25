@@ -5,6 +5,7 @@ import { P, R } from './engine.js';
 import { big } from './instruments.js';
 import { next } from './mode.js';
 import { btn, down, el, seat, set, txt, ui } from './seat.js';
+import { half } from './tips.js';
 import { WORDS as S } from './words.js';
 
 const NAME = { acro: 'ACRO', horizon: 'HORIZON', angle: 'LEVEL' }, // as pilots say it, in every language
@@ -12,6 +13,9 @@ const NAME = { acro: 'ACRO', horizon: 'HORIZON', angle: 'LEVEL' }, // as pilots 
   FIRST = 400, // ms a key is held before the angle runs on, and then so long for every degree
   EVERY = 50,
   LARGE = 1100; // ms: what has just changed is seen without a search
+
+// what one presses for another mode
+const press = () => (set.by === 'radio' && R.signs ? R.signs.left : P.keyName(P.key('mode')));
 
 const drone = () => (seat.ride && seat.ride.sim ? seat.ride : null);
 
@@ -87,7 +91,8 @@ function loud(b, now, yes) {
 }
 
 let mode = '',
-  tilt = '';
+  tilt = '',
+  raw = false; // does the pilot hold the height with half the power in the middle of the stick
 
 function draw(now) {
   const d = !paused && st === 'fly' && drone();
@@ -102,16 +107,19 @@ function draw(now) {
     t = Math.round(d.tilt) + '°',
     pilot = set.by === 'radio'; // the mouse moves the camera all the time: there only the keys of the angle are news
   loud(modeB, now, mode && m !== mode);
+  const counts = pilot && d.on && half();
+  if (counts && !raw) big(S.flAcroHalf, 5000);
+  raw = counts;
   loud(tiltB, now, tilt && t !== tilt && (pilot || said));
   said = false;
   if (m !== mode || t !== tilt) {
-    modeB.title = S.say('flMarkMode', { mode: m, key: P.keyName(P.key('mode')) });
+    modeB.title = S.say('flMarkMode', { mode: m, key: press() });
     modeB.setAttribute('aria-label', modeB.title);
     tiltB.title = S.say('flMarkTilt', { n: Math.round(d.tilt) });
     tiltB.setAttribute('aria-label', tiltB.title);
   }
   txt(modeT, (mode = m));
-  txt(modeK, P.keyName(P.key('mode')));
+  txt(modeK, press());
   txt(tiltT, (tilt = t));
 }
 

@@ -552,6 +552,220 @@ async function pure(test) {
     assert(s.roll > 0.4 && s.pitch > 0.9, JSON.stringify(s));
   });
 
+  await test('radio: a remote that was pulled out is not there any more, and the next one that comes is taken without a question', async () => {
+    const pads = [],
+      events = {},
+      hears = (name, f) => (events[name] = f),
+      hangar = { hidden: true },
+      box = vm.createContext({
+        console,
+        performance,
+        setTimeout,
+        clearTimeout,
+        addEventListener: hears,
+        navigator: { getGamepads: () => pads, hid: { addEventListener: (name, f) => (events.hid = f) } },
+      }),
+      set = { by: 'radio', profiles: {} },
+      rc = { dev: null },
+      nothing = () => {};
+    // the search: what is known of the remotes stands in the list of the pilot
+    const found = { hid: null, pad: null },
+      G = { findSavedHid: async () => found.hid, namesRc2: () => false, findSavedGamepad: async () => found.pad },
+      env = { changed: nothing },
+      dji = { leave: nothing, resume: nothing };
+    const Find = inside('radio-find.js', box, {
+      G,
+      keep: nothing,
+      Garage: {},
+      MMRadioDji: () => dji,
+      padSetup: nothing,
+      standard: () => null,
+      finish: nothing,
+      setup: nothing,
+      w: String,
+      el: nothing,
+      set,
+      back0: nothing,
+      covers: nothing,
+      env,
+      flip: nothing,
+      heard: nothing,
+      rc,
+      reset: nothing,
+      rest: { reset: nothing },
+      rolls: nothing,
+      watch: { reset: nothing },
+      S: {},
+    });
+    const src = (more) => ({ key: 'k', stop: nothing, close: nothing, ...more }),
+      wheel = { deviceName: 'Car Link', wheel: {} };
+    assert.equal(Find.gone(), false, 'nothing is there, so nothing is gone');
+    pads.push({ id: 'Car Link', index: 0 }, null);
+    Find.use('gamepad', src({ id: 'Car Link', index: 0 }), 'Car Link', wheel);
+    assert.equal(Find.gone(), false);
+    assert.equal(await Find.again(), true);
+    pads[0] = null;
+    assert.equal(Find.gone(), true, 'the browser does not list it any more');
+    assert.equal(await Find.again(), false, 'and it does not count as connected');
+    found.pad = { kind: 'gamepad', gamepad: src({ id: 'Xbox', index: 1 }), profile: { deviceName: 'Xbox', axes: {} } };
+    pads[1] = { id: 'Xbox', index: 1 };
+    assert.equal(await Find.again(), true);
+    assert.equal(rc.dev.name, 'Xbox', 'the other one is in its place');
+    const cable = src({ device: { opened: true } });
+    Find.use('hid', cable, 'TX16S', { axes: {} });
+    assert.equal(Find.gone(), false);
+    cable.device.opened = false;
+    assert.equal(Find.gone(), true, 'the browser closes what was pulled out');
+
+    // the hands: what happens in a flight and in the window when a device comes
+    const did = [],
+      R = {
+        dev: {},
+        gone: false,
+        busy: false,
+        again: async () => did.push('again') && R.known,
+        fits: () => R.fit,
+        gamepad: () => did.push('learn'),
+        known: true,
+        fit: true,
+      },
+      seat = { me: 'trip', ride: { kind: 'air' } },
+      Offer = inside('padoffer.js', box, {
+        on: true,
+        st: 'fly',
+        pause: () => did.push('pause'),
+        resume: () => did.push('resume'),
+        R,
+        keep: nothing,
+        load: async () => {},
+        how: () => did.push('window'),
+        status: nothing,
+        seat,
+        set,
+        $: () => hangar,
+      }),
+      come = async (id) => {
+        did.length = 0;
+        events.gamepadconnected({ gamepad: { id } });
+        await new Promise((ok) => setTimeout(ok, 5));
+        return did.join();
+      };
+    assert.equal(await come('Xbox'), '', 'one flies with a remote that is there: another one changes nothing');
+    assert.equal(Offer.offered(1), '');
+    R.gone = true;
+    assert.equal(await come('Xbox'), 'pause,again,resume', 'the old one is gone: the flight goes on with the new one');
+    R.fit = false;
+    assert.equal(await come('Car Link'), 'pause,again,window', 'it can not fly: the window says so');
+    R.fit = R.known = false;
+    assert.equal(await come('New'), 'pause,again,window,learn', 'nobody knows it: it is asked for its sticks');
+    hangar.hidden = false;
+    R.known = R.fit = true;
+    assert.equal(await come('Xbox'), 'again,window', 'in the window it is only shown as connected');
+    R.busy = true;
+    assert.equal(await come('Xbox'), '', 'a set-up that is going on is left alone');
+    R.busy = R.gone = false;
+    assert.equal(await come('Xbox'), 'window', 'the same one is back: the window shows it');
+    R.gone = true;
+    hangar.hidden = true;
+    // two were on the cable, and the one in the hands is pulled out: the other is offered
+    pads.splice(0, 9, null, { id: 'Xbox (STANDARD GAMEPAD)', index: 1 });
+    events.gamepaddisconnected();
+    seat.me = 'next';
+    assert.equal(Offer.offered(1), 'Xbox');
+    set.by = 'keys';
+    did.length = 0;
+    assert.equal(await come('Xbox'), '', 'who flies with keys is asked');
+    assert.equal(Offer.offered(1), 'Xbox');
+  });
+
+  await test('radio: the page names the buttons as they are printed on this gamepad', () => {
+    const { signs } = inside('radio-pad.js', vm.createContext({ console }), { G: {} }),
+      four = (id) => Object.values(signs(id)).join(' ');
+    assert.equal(four('Xbox 360 Controller (XInput STANDARD GAMEPAD)'), 'A B X Y');
+    assert.equal(four('Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 09cc)'), '✕ ○ □ △');
+    assert.equal(four('057e-2009-Pro Controller'), 'B A Y X');
+    // and no sentence has a letter of its own
+    for (const lang of ['en', 'ru']) {
+      const words = JSON.parse(fs.readFileSync(path.join(CLIENT, 'lang', lang + '.json'), 'utf8'));
+      for (const k of ['flPadButtons', 'flDrivePad']) assert(!/(^|[^A-Za-z{])[ABXY]:/.test(words[k]), lang + ' ' + k);
+    }
+  });
+
+  await test('radio: a remote with two channels is told soon that it can not fly, a pilot who turns the second stick a little later is not', () => {
+    const page = vm.createContext({ console, document: { documentElement: {} }, requestAnimationFrame: () => {} });
+    const { short } = inside('radio-wizard.js', page, {
+      G: { words: { en: {} } },
+      keep: null,
+      Garage: null,
+      pick: null,
+      dji: null,
+      drop: null,
+      known: null,
+      title: null,
+      use: null,
+      Wheel: null,
+      el: null,
+      set: null,
+      covers: null,
+      env: null,
+      rc: null,
+      reset: null,
+      rolls: null,
+      S: {},
+    });
+    const all = (moved, n = 8) => Array.from({ length: n }, (_, i) => ({ lo: 0, hi: i < moved ? 0.9 : 0 }));
+    assert.equal(short(all(0), 1000), 0);
+    assert.equal(short(all(0), 60000), 0, 'nobody has touched it yet');
+    assert.equal(short(all(2), 61000), 0);
+    assert.equal(short(all(2), 63000), 0, 'the other stick may still come');
+    assert.equal(short(all(2), 64000), 2, 'after three seconds it is clear');
+    assert.equal(short(all(4), 65000), 0, 'the other stick came after all');
+    assert.equal(short(all(4), 99000), 0);
+    assert.equal(short(all(1, 2), 100000), 1, 'one that has only two channels is known at once');
+  });
+
+  await test('radio: who changes to acro with a stick that springs back hears that its middle is half the power', () => {
+    const run = (mode, centred) => {
+      const seat = { ride: { mode } };
+      return inside('tips.js', vm.createContext({ console }), {
+        MMBrake: null,
+        crashAt: 0,
+        height: null,
+        hitAt: 0,
+        paused: false,
+        st: 'fly',
+        startAt: 0,
+        P: null,
+        R: { centred: () => centred },
+        locked: false,
+        refused: false,
+        cfg: {},
+        missed: null,
+        offered: null,
+        fresh: null,
+        hinted: null,
+        nearest: null,
+        pos: [],
+        seat,
+        set: {},
+        S: {},
+      }).half();
+    };
+    assert.equal(run('acro', true), true);
+    assert.equal(run('acro', false), false, 'a stick that stays where it is left starts from the bottom');
+    assert.equal(run('angle', true), false, 'in level its middle holds the height');
+    // and it is so in the model: a drone in the air, hands off, another mode
+    const x = flight({}, true);
+    x.start();
+    x.fly(1.5, {});
+    const y = x.ride.at.y;
+    x.fly(1, {});
+    assert(Math.abs(x.ride.at.y - y) < 0.6, 'level holds the height');
+    x.Mode.choose('acro');
+    x.fly(1, {});
+    assert(x.ride.at.y - y > 3, 'acro climbs with the stick in the middle');
+  });
+
   await test('radio: the table "simulator and game" answers for every line, and every task it names is open', () => {
     const at = (f) => fs.readFileSync(path.join(__dirname, '../../..', f), 'utf8'),
       rows = at('docs/simulator-and-game.md')

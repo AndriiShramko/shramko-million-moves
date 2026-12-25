@@ -16,7 +16,8 @@
 //   R.held(name)        -> is the switch on that the pilot chose for this: act.a, act.b (the buttons of a thing), slide (the hand brake), tilt.up, tilt.down (the camera)
 //   R.act(name)         says that an action has happened (whoever reads the keys calls it) -> true when somebody listened
 import { P } from './engine.js';
-import { again, cable, dji, drop, gamepad, isDji, plain, title } from './radio-find.js';
+import { again, cable, dji, drop, gamepad, gone, isDji, plain, title } from './radio-find.js';
+import { signs } from './radio-pad.js';
 import { anew, change, check, draw, finish, match, w } from './radio-wizard.js';
 import {
   act,
@@ -99,6 +100,12 @@ const R = {
   },
   /* a gamepad of the usual kind, with its sticks and buttons as they come */ get plain() {
     return !!rc.dev && rc.dev.kind === 'gamepad' && plain(rc.dev.src);
+  },
+  /* what stands on the four buttons of such a gamepad */ get signs() {
+    return R.plain ? signs(rc.dev.src.id) : null;
+  },
+  /* it was pulled out */ get gone() {
+    return gone();
   },
   get silent() {
     return performance.now() - rc.at > 400;

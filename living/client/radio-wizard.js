@@ -15,7 +15,7 @@ const lang = (document.documentElement.lang || 'en').split('-')[0],
   w = (k, o) => String(W[k] || '').replace(/\{(\w+)\}/g, (m, n) => (o && o[n] !== undefined ? o[n] : m));
 
 const CALM_MS = 9000,
-  NEW_MS = 4000;
+  STILL_MS = 2500; // nobody turns one stick for so long and forgets the other
 
 let stepId = '',
   stepAt = 0, // nobody is told off for sticks that had no time to move yet
@@ -157,14 +157,20 @@ const button = (t, f, hot, off) => {
   return b;
 };
 
-// A remote with fewer than four channels flies nothing: that is said as soon as it is seen, with what it can do. Is it said now?
+// How many channels of this remote move when they are too few for a drone, else 0. It is clear when it has no more of them, or when nothing new has
+// moved for a while
+function short(channels, now) {
+  const n = channels.filter((c) => c.hi - c.lo > 0.6).length;
+  if (n !== few.n) few = { n, at: now };
+  return n < 4 && (channels.length < 4 || now - few.at > STILL_MS) ? n : 0;
+}
+
+// that is said as soon as it is seen, with what this remote can do. Is it said now?
 function tooFew(s, now) {
   const e = rc.box.querySelector('.fl-few');
   if (!e) return false;
-  const n = s.channels.filter((c) => c.hi - c.lo > 0.6).length;
-  if (n !== few.n) few = { n, at: now };
-  const seen = s.channels.length < 4 || (now - stepAt > CALM_MS && now - few.at > NEW_MS);
-  e.hidden = !(n > 0 && n < 4 && seen && rc.box.closest('#hangar'));
+  const n = short(s.channels, now);
+  e.hidden = !(n && rc.box.closest('#hangar'));
   if (!e.hidden && e.dataset.n !== String(n)) {
     e.dataset.n = n;
     e.replaceChildren(el('p', '', S.say('whFew', { n })), ...rides());
@@ -350,4 +356,4 @@ const loop = () => {
 };
 requestAnimationFrame(loop);
 
-export { anew, change, check, draw, finish, match, setup, w };
+export { anew, change, check, draw, finish, match, setup, short, w };

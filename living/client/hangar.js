@@ -113,7 +113,7 @@ function how() {
       load().then(redo, () => status(S.lost));
       return;
     }
-    const d = R.dev && R.dev.prof ? R.dev : null,
+    const d = R.dev && R.dev.prof && !R.gone ? R.dev : null,
       box2 = el('div', 'fl-dev'),
       note = el('p', 'dim'),
       say = (t) => {
