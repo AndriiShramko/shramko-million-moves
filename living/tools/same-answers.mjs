@@ -9,6 +9,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { page } from './same-page.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)),
   FROZEN = path.join(HERE, 'frozen.cjs');
@@ -24,7 +25,14 @@ const [before, after, data, data2 = data] = words.map((w) => path.resolve(w));
 const PORTS = [8871, 8872],
   KEY = (id) => `frozen${id}`.padEnd(24, 'x');
 // what is new with every release and says nothing about the game
-const plain = (s) => s.replace(/\d{4}-\d\d-\d\d-[0-9a-f]{7}\b/g, '<version>');
+const plain = (s) => s.replace(/\d{4}-\d\d-\d\d-[0-9a-f]{7}\b/g, '<version>').replace(/"rss":\d+/, '"rss":0');
+// the heads of an answer that say something about the game
+const heads = (h) =>
+  Object.entries(h)
+    .filter(([k]) => !['date', 'connection', 'keep-alive', 'transfer-encoding', 'content-length'].includes(k))
+    .map(([k, v]) => `${k}: ${[].concat(v).join(' | ')}\n`)
+    .sort()
+    .join('');
 
 const hidden = (at) => at.replace(/frozen(p\d+)x*/, '<$1>').split('?')[0];
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -73,15 +81,15 @@ class World {
     });
   }
   // run: this answer waits for the world to go on (a photo), so the time goes on while it waits
-  ask({ method = 'GET', at, body, type, run }) {
+  ask({ method = 'GET', at, body, type, run, headers: more }) {
     const answer = new Promise((ok, no) => {
-      const headers = { host: 'localhost:8870', 'user-agent': 'same-answers' };
+      const headers = { host: 'localhost:8870', 'user-agent': 'same-answers', ...more };
       if (body !== undefined) headers['content-type'] = type || 'text/plain';
       const r = http.request({ port: this.port, path: at, method, headers }, (res) => {
         const l = [];
         res.on('data', (b) => l.push(b));
         res.on('end', () =>
-          ok(`${res.statusCode} ${res.headers['content-type']}\n${plain(Buffer.concat(l).toString('utf8'))}`),
+          ok(`${res.statusCode}\n${heads(res.headers)}\n${plain(Buffer.concat(l).toString('utf8'))}`),
         );
       });
       r.setTimeout(20000, () => r.destroy(new Error(`no answer in 20 seconds: ${hidden(at)}`)));
@@ -326,23 +334,21 @@ let asked = 0,
   bad = 0,
   signs = 0;
 const both = async (f) => Promise.all(W.map(f));
-const round = async (name, list) => {
-  for (const q of list) {
-    const [a, b] = await both((w) => w.ask(q));
-    asked++;
-    signs += a.length;
-    if (a === b) continue;
-    bad++;
-    let i = 0;
-    while (a[i] === b[i]) i++;
+// one question to both; the answer of the first one, for whoever wants to go on from it
+const same = async (name, q) => {
+  const [a, b] = await both((w) => w.ask(q));
+  asked++;
+  signs += a.length;
+  if (a === b) return a;
+  bad++;
+  let i = 0;
+  while (a[i] === b[i]) i++;
+  console.log(`DIFFERENT ${name}: ${q.method || 'GET'} ${hidden(q.at)}, from sign ${i} of ${a.length} and ${b.length}`);
+  if (show)
     console.log(
-      `DIFFERENT ${name}: ${q.method || 'GET'} ${hidden(q.at)}, from sign ${i} of ${a.length} and ${b.length}`,
+      `   before: ${JSON.stringify(a.slice(Math.max(0, i - 60), i + 120))}\n   after:  ${JSON.stringify(b.slice(Math.max(0, i - 60), i + 120))}`,
     );
-    if (show)
-      console.log(
-        `   before: ${JSON.stringify(a.slice(Math.max(0, i - 60), i + 120))}\n   after:  ${JSON.stringify(b.slice(Math.max(0, i - 60), i + 120))}`,
-      );
-  }
+  return a;
 };
 try {
   await both((w) => w.up);
@@ -362,9 +368,10 @@ try {
   // one player after the other, and the clock goes on between them: nobody may ask too often within a minute
   for (const when of ['at the start', 'later'])
     for (const id of who) {
-      await round(when, questions([id], doors, mine));
+      for (const q of questions([id], doors, mine)) await same(when, q);
       await both((w) => w.tell({ run: 61000 }));
     }
+  await page((q) => same('a page', q));
   await both((w) => w.tell({ run: 1000 }));
   console.log(`${who.length} players, ${asked} questions, ${Math.round(signs / 1024)} KB of answers, ${bad} different`);
 } finally {
