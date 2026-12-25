@@ -41,6 +41,9 @@ const ODDLY = /\.(?:\/|$)|(?:^|\/)(?:con|prn|aux|nul|com\d|lpt\d)(?:\.|\/|$)/i;
 // how much it counts for the side "author" of Fame: easy ones 1 each and never more than 5 together, the bigger ones by their size
 const units = (sizes) =>
   Math.min(5, sizes.filter((s) => !s).length) + sizes.reduce((t, s) => t + ([0, 3, 6, 12][s] || 0), 0);
+// a task in one line for a list: its title, its field and how long it takes
+const short = (j) =>
+  `${q(j.title)}${j.field ? `, ${j.field}` : ''}, about ${j.minutes < 60 ? j.minutes + ' minutes' : j.minutes === 60 ? 'an hour' : Math.round(j.minutes / 60) + ' hours'}`;
 
 class Works {
   // o: W() the world, jobs the list, dir the data folder, base the address, mark(p), limit, isKey(word), read(file) the text of a file of the game as it runs or null,
@@ -808,9 +811,6 @@ class Works {
       job_no: (e) => `what your person handed in for ${q(e.what)} was not taken in: ${q(e.text)}`,
     };
   }
-  static short(j) {
-    return `${q(j.title)}${j.field ? `, ${j.field}` : ''}, about ${j.minutes < 60 ? j.minutes + ' minutes' : j.minutes === 60 ? 'an hour' : Math.round(j.minutes / 60) + ' hours'}`;
-  }
   menu(p, at, all) {
     const l = this.sorted()
         .map((j) => ({ j, own: !!(p.sent || []).find((e) => e.ref === j.ref && e.do !== 'more') }))
@@ -821,7 +821,7 @@ class Works {
           .filter((j) => j.kind === k)
           .sort((a, b) => /^task/.test(a.ref) - /^task/.test(b.ref))
           .slice(0, all ? 99 : n)
-          .map((j) => `- ${j.ref}: ${Works.short(j)}`),
+          .map((j) => `- ${j.ref}: ${short(j)}`),
       mine = (p.sent || [])
         .filter((e) => (this.jobs.get(e.ref) || { state: 'open' }).state === 'open')
         .slice(0, 5)
@@ -853,7 +853,7 @@ class Works {
         .filter((j) => /^job\//.test(j.ref) && !j.go && j.kind !== 'game' && j.hard === 'easy' && !had.has(j.ref))
         .slice(0, 3);
     return l.length
-      ? `\n\nSMALLER ONES, real too, each a different kind; offer the one that fits what they like:\n${l.map((j) => `- ${j.ref}: ${Works.short(j)}`).join('\n')}\nRead one: GET ${at}/job/ID . Its page says whether it needs a free account on the site of that project: they want none? Then offer it only if it needs none. More: GET ${at}/job .`
+      ? `\n\nSMALLER ONES, real too, each a different kind; offer the one that fits what they like:\n${l.map((j) => `- ${j.ref}: ${short(j)}`).join('\n')}\nRead one: GET ${at}/job/ID . Its page says whether it needs a free account on the site of that project: they want none? Then offer it only if it needs none. More: GET ${at}/job .`
       : '';
   }
   page(p, id, at, terminal) {
