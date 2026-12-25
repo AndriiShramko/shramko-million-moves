@@ -1,5 +1,6 @@
 // Tracks around the pilot, and the lap: the same rule as on the server.
 import { st } from './cockpit.js';
+import { flat, kind, who } from './garage.js';
 import { list } from './hangar.js';
 import { big } from './instruments.js';
 import { app, eye, pos, seat, time } from './seat.js';
@@ -9,11 +10,14 @@ import { WORDS as S } from './words.js';
 let near = [],
   nearAt = 0;
 
+// may one come here in what one sits in? A track with a road of its own is driven in its race (race.js), in the air above it drones fly their laps
+const lets = (t) => kind() === 'drone' || (!t.race && (!t.also || t.also.includes(kind())));
+
 const tracks = () => {
   const now = performance.now();
   if (now > nearAt) {
     nearAt = now + 400;
-    near = seat.place.play().tracks;
+    near = seat.place.play().tracks.filter(lets);
     if (seat.lap) {
       const t = near.find((e) => e.m === seat.lap.t.m);
       if (!t || t.sig !== seat.lap.t.sig) seat.lap = null;
@@ -22,8 +26,15 @@ const tracks = () => {
   return near;
 };
 
-function next() {
-  if (st !== 'fly' || seat.ride.pays === false) return null;
+// what comes next, as the pilot sees it: for a car or a boat the gate stands on the ground before it
+const low = {},
+  next = () => {
+    const g = coming();
+    return g && flat() ? Object.assign(low, g, { y: pos[1] + g.size / 2 }) : g;
+  };
+
+function coming() {
+  if (st !== 'fly') return null;
   if (seat.lap) return seat.lap.t.gates[seat.lap.i % seat.lap.t.gates.length];
   const l = tracks(),
     t =
@@ -40,10 +51,10 @@ function next() {
 const FAR = 900;
 
 function away() {
-  if (st !== 'fly' || !seat.risen || !list || seat.ride.pays === false) return null;
+  if (st !== 'fly' || !(seat.risen || flat()) || !list) return null;
   let best = null,
     d = FAR;
-  for (const t of list.tracks) {
+  for (const t of list.tracks.filter(lets)) {
     const f = Math.hypot(t.x - pos[0], t.z - pos[2]);
     if (f < d) {
       d = f;
@@ -71,7 +82,7 @@ function look(a, b, now) {
   if (!c) return;
   const h = g.size / 2 + 0.15,
     du = Math.abs(c.u) - h,
-    dv = Math.abs(c.v) - h;
+    dv = flat() ? -h : Math.abs(c.v) - h;
   miss = '';
   if (du > PAST || dv > PAST) return;
   if (c.back) miss = backs(g) ? '' : S.flMissBack;
@@ -89,6 +100,7 @@ const wrong = (g) => {
 
 // the same rule as on the server: the start gate begins a lap at any time, the others count only in their order
 function gates(a, b, ms, dt) {
+  if (seat.lap && seat.lap.who !== who()) seat.lap = null;
   look(a, b, performance.now());
   const l = tracks();
   for (let n = 0, past = -1; n < 5; n++) {
@@ -96,7 +108,7 @@ function gates(a, b, ms, dt) {
       t = null,
       i = -1;
     const see = (e, j) => {
-        const h = M.through(e.gates[j], a, b, 0.15);
+        const h = M.through(e.gates[j], a, b, 0.15, flat());
         if (h >= 0 && h > past && h < k) {
           k = h;
           t = e;
@@ -125,10 +137,10 @@ function gates(a, b, ms, dt) {
       big(S.say('flDone', { time: time(seat.last.ms) }), 3000);
       app.tune('c5 e5 g5 c6:2', 600, 'square', 0.06);
     } else app.tune('g5 g5', 500, 'square', 0.05);
-    seat.lap = { t, i: 1, t0: at };
+    seat.lap = { t, i: 1, t0: at, who: who() };
     seat.silentLap = 0;
     seat.chosen = t.m;
   }
 }
 
-export { away, gates, missed, next, tracks, wrong };
+export { away, gates, lets, missed, next, tracks, wrong };

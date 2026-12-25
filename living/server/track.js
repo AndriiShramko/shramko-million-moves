@@ -1,6 +1,7 @@
 // A track for drones: a line of gates in the air. A move says only where the gates stand; the frames that everybody sees, the numbers
 // on them and the ways they face are made here, so that a chat never has to draw a gate box by box.
 'use strict';
+const { others } = require('./vehicle.js');
 const GATES = 30,
   PAINT = ['#ff6b2b', '#ffd23f', '#2a9d6f', '#3f88c5', '#c65bcf'],
   BAR = 0.22;
@@ -54,7 +55,7 @@ function read(t, home, text, local, soil) {
           );
     };
   // a word that the game does not know is said to the chat: a gate made wider with "width" would stay as it was without a word
-  if (!Array.isArray(t)) strange(t, ['name', 'gates', 'line']);
+  if (!Array.isArray(t)) strange(t, ['name', 'gates', 'line', 'also']);
   for (const g of raw.slice(0, GATES)) {
     if (g && typeof g === 'object' && !Array.isArray(g)) strange(g, ['x', 'y', 'height', 'z', 'turn', 'size']);
     const a = Array.isArray(g)
@@ -100,7 +101,8 @@ function read(t, home, text, local, soil) {
       b = l[i];
     way += Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
   }
-  const things = {};
+  const things = {},
+    said = [];
   l.forEach((g, i) => {
     things['gate ' + (i + 1)] = {
       name: i ? 'Gate ' + (i + 1) : 'Start gate',
@@ -121,6 +123,8 @@ function read(t, home, text, local, soil) {
   return {
     name: (Array.isArray(t) ? '' : text(t.name, 40)) || 'Track',
     line,
+    also: others('drone', Array.isArray(t) ? undefined : t.also, (s) => said.push(s)),
+    said,
     way: Math.round(way),
     gates,
     things,
@@ -131,5 +135,5 @@ function read(t, home, text, local, soil) {
   };
 }
 const HOW =
-  'track: { name, gates: [[x, height, z, turn, size], ...], line }, 2 to 30 gates; turn = the way one flies through in degrees, 0 is north, 90 to the right; size = width and height of the opening, 1.5 to 8, usual 3; line: true = from the start to a finish';
+  'track: { name, gates: [[x, height, z, turn, size], ...], line }, 2 to 30 gates; turn = the way one flies through in degrees, 0 is north, 90 to the right; size = width and height of the opening, 1.5 to 8, usual 3; line: true = from the start to a finish; cars and boats may come too, they pass under the gates and have tables of their own, also: false keeps it for drones';
 module.exports = { read, frame, GATES, HOW };

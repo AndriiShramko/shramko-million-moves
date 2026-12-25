@@ -5,6 +5,7 @@ const assert = require('assert'),
   { Race, LEAD } = require('../race.js'),
   { World } = require('../world.js'),
   W = require('../../client/ribbon.js'),
+  Vehicle = require('../vehicle.js'),
   Rides = require('../../client/rides.js'),
   Course = require('../../client/course.js'),
   Event = require('../event.js'),
@@ -714,6 +715,25 @@ async function pure(test) {
     assert.equal(x.race.go(null, { c: s.id }).heat[1], Date.parse('2026-12-24T17:00Z'));
     assert.equal(JSON.parse(JSON.stringify(Event.show(s.d))).zone, 'Europe/Warsaw');
   });
+  await test('events: the maker hears of a bend that this vehicle does not steer round at speed, and who else may come', () => {
+    const x = place(),
+      road = [
+        [-10, 0.3, 8],
+        [-10, 0.3, -8],
+        [-8.4, 0.3, -9.6],
+        [-6.8, 0.3, -8],
+        [-6.8, 0.3, 8],
+        [-8.4, 0.3, 9.6],
+      ],
+      s = set(x, 'Ola', { ride: 'boat', road }),
+      wide = again(x, s, { road: LOOP }),
+      say = Vehicle.besides;
+    assert(/narrower than this vehicle steers|is very tight/.test(s.notes), s.notes);
+    assert(!/narrower than this vehicle steers|is very tight/.test(wide.notes), wide.notes);
+    assert(/car, offroad, drone \(also: false/.test(say('boat')), say('boat'));
+    assert(/: car \(also/.test(say('boat', ['car'])) && /under the gates/.test(say('drone')), say('drone'));
+    assert(/^Nobody else/.test(say('boat', [])), say('boat', []));
+  });
   await test('events: the link in the answer promises only what it keeps', () => {
     const x = place(),
       s = set(x, 'Ola');
@@ -982,7 +1002,7 @@ async function pure(test) {
   });
   await test('events: the patterns of the game can be ridden as they are, and nobody stands behind them as an author', () => {
     const l = new Library('', '').own;
-    for (const e of ['boat-race', 'star-race', 'tower-climb'].map((id) => l.get(id))) {
+    for (const e of ['boat-race', 'star-race', 'tower-climb', 'snow-rally'].map((id) => l.get(id))) {
       const x = place(),
         r = x.w.make(x.w.join({ name: 'Ola' }), e.body);
       assert(!r.error, e.id + ': ' + r.error);

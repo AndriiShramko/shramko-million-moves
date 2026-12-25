@@ -1,19 +1,18 @@
-// The board for laps with a drone: who flies this track right now, and the best times that wait to be beaten. A page asks for nothing, it comes with the answer to a
+// The board for laps through gates: who flies or drives this track right now, and the best times that wait to be beaten. A page asks for nothing, it comes with the answer to a
 // pilot who is on a lap or has just finished one
 'use strict';
 const STAY = 45000, // so long after the last gate somebody still belongs to those who fly here
   EVERY = 900; // ms between two of them for one pilot
 
-// which track somebody is on: { m: move, sig, side: 'top' or 'own' (a drone that was changed) }
+// which track somebody is on: { m: move, sig, side: the table it belongs to (fly.js, side) }
 const on = (P, t) => {
-  if (P.lap) return { m: P.lap.m, sig: P.lap.sig, side: P.lap.own ? 'own' : 'top' };
+  if (P.lap) return { m: P.lap.m, sig: P.lap.sig, side: P.lap.side };
   return P.flew && t - P.flew.t < STAY ? P.flew : null;
 };
 
 // a lap is over: it counts for this pilot, for the board only
-function flown(P, m, ms, own, t) {
-  const side = own ? 'own' : 'top',
-    was = P.flew && P.flew.sig === m.track.sig && P.flew.side === side ? P.flew : { laps: 0, best: 0 };
+function flown(P, m, ms, side, t) {
+  const was = P.flew && P.flew.sig === m.track.sig && P.flew.side === side ? P.flew : { laps: 0, best: 0 };
   P.flew = {
     m: m.id,
     sig: m.track.sig,

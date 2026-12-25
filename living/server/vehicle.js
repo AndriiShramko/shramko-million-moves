@@ -90,6 +90,23 @@ function read(o, t = {}) {
     );
   return { ride, notes };
 }
+// which other vehicles may come on the road or through the gates of a player. like: the one of the maker, also: the word of the maker. Without a word everything
+// that can move there, false: only that of the maker. Gives nothing for all of them
+function others(like, also, note) {
+  const all = Rides.guests(like);
+  if (also === undefined || also === true) return undefined;
+  const l = also === false ? [] : (Array.isArray(also) ? also : [also]).map((k) => Rides.kind(k || '-')),
+    ok = all.filter((k) => l.includes(k));
+  if (l.some((k) => k !== like && !all.includes(k)))
+    note(`also says which other vehicles may come: of ${all.join(', ')}, or false for none`);
+  return ok.length === all.length ? undefined : ok;
+}
+// the same as a sentence for the maker
+function besides(like, also) {
+  const l = also || Rides.guests(like);
+  if (!l.length) return `Nobody else may come than ${like}, as it is written (also).`;
+  return `Others may come too, each kind with best times of its own: ${l.join(', ')}${like === 'drone' ? '; what drives or swims passes under the gates' : ''} (also: false keeps them away).`;
+}
 // the fastest such a thing can ever be, in metres in a second. null: the server believes what it believes a drone
 const most = (ride) => (ride && ride.like !== 'drone' ? Roam.make(ride).most : null);
 
@@ -124,4 +141,4 @@ function guess(t) {
   return '';
 }
 
-module.exports = { read, told, guess, most, body, LONG, HOW };
+module.exports = { read, told, guess, most, others, besides, body, LONG, HOW };

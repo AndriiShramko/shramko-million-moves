@@ -4,6 +4,7 @@
 'use strict';
 const crypto = require('crypto'),
   Rides = require('../client/rides.js'),
+  { others } = require('./vehicle.js'),
   Course = require('../client/course.js'),
   Grounds = require('../client/grounds.js'),
   W = require('../client/ribbon.js'),
@@ -46,7 +47,7 @@ const KNOWN = [
   'waves',
 ];
 const HOW =
-  'race: { name, ride: "car" | "offroad" | "boat" | "ship" | "submarine" | "drone", road: [[x, height, z, width], ...], laps }, 3 to 60 points in the order in which one drives';
+  'race: { name, ride: "car" | "offroad" | "boat" | "ship" | "submarine" | "drone", road: [[x, height, z, width], ...], laps }, 3 to 60 points in the order in which one drives; other vehicles may come too, each with best times of its own, also: false keeps it for this one';
 
 // One point of the road: [x, height, z, width] or { x, height, z, width, jump, open }
 function point(p, wide) {
@@ -185,16 +186,6 @@ function advise(K, V, size, note) {
         `near the points ${a} and ${b} the road passes itself with too little room between: one part has to lie ${r2(Course.HIGH * size)} steps or more over the other one, or both on the same height, then it is a crossing`,
       );
 }
-// which other vehicles may come on this road. Without a word everything that can move on it; false: only that of its maker
-function others(like, also, note) {
-  const all = Rides.guests(like);
-  if (also === undefined || also === true) return undefined;
-  const l = also === false ? [] : (Array.isArray(also) ? also : [also]).map((k) => Rides.kind(k || '-')),
-    ok = all.filter((k) => l.includes(k));
-  if (l.some((k) => k !== like && !all.includes(k)))
-    note(`also says which other vehicles may ride on this road: of ${all.join(', ')}, or false for none`);
-  return ok.length === all.length ? undefined : ok;
-}
 // the numbers of a race and who may come
 function rules(race, r, { looks, who, things }, note) {
   if (obj(r.ride) && r.ride.look !== undefined) {
@@ -249,6 +240,7 @@ function read(r, home, soil, { text, local, looks, color, who, things, nature })
       track: {
         name,
         line: !!r.line,
+        also: r.also,
         gates: raw
           .map((p) => point(p, 3))
           .filter(Boolean)

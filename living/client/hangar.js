@@ -7,6 +7,7 @@ import * as Garage from './garage.js';
 import { MMGoggles } from './goggles.js';
 import { big, drive } from './instruments.js';
 import { get } from './net.js';
+import { lets } from './laps.js';
 import { call, others } from './pilots.js';
 import { DRONES, app, btn, el, nameOf, pos, seat, set, time, touchy } from './seat.js';
 import { $ } from './state.js';
@@ -370,26 +371,33 @@ function tell() {
       );
     box.append(line(nameOf(e.name, e.no), o && o.mate ? S.flMate : '', '', ...b));
   }
-  if (Garage.kind() !== 'drone') return; // laps and coins are won in the air
+  const kind = Garage.kind(),
+    drone = kind === 'drone',
+    tracks = list.tracks.filter(lets);
   H(S.flTracks);
-  if (!list.tracks.length) box.append(el('p', 'dim', S.flNoTracks));
-  for (const t of list.tracks)
+  if (!tracks.length) box.append(el('p', 'dim', S.flNoTracks));
+  for (const t of tracks) {
+    const best = drone ? t.best[0] : t.rode[kind];
     box.append(
       line(
         t.name,
         S.say(t.by ? 'flTrack' : 'flTrackAll', { by: t.by, n: t.gates, m: t.way }),
         [
-          t.best.length
-            ? S.say('flBestOf', { name: t.best[0][0], time: time(t.best[0][1]) }) +
-              (t.best[0][2] ? ' · ' + model(t.best[0][2]) : '')
+          best
+            ? S.say('flBestOf', { name: best[0], time: time(best[1]) }) +
+              (drone && best[2] ? ' · ' + model(best[2]) : '')
             : '',
-          t.own && t.own.length ? S.say('flBestOwn', { name: t.own[0][0], time: time(t.own[0][1]) }) : '',
+          drone && t.own.length ? S.say('flBestOwn', { name: t.own[0][0], time: time(t.own[0][1]) }) : '',
         ]
           .filter(Boolean)
           .join('. '),
-        btn(S.flGo, () => take({ x: t.x, z: t.z, m: t.m, gate: { x: t.x, y: t.y, z: t.z, turn: t.turn, size: 3 } })),
+        btn(drone ? S.flGo : S.flGoR, () =>
+          take({ x: t.x, z: t.z, m: t.m, gate: { x: t.x, y: t.y, z: t.z, turn: t.turn, size: 3 } }),
+        ),
       ),
     );
+  }
+  if (!drone) return; // coins are won in the air
   if (list.top.length) {
     H(S.flTop);
     const o = el('ol', 'fl-top');

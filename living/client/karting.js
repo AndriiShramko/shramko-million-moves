@@ -361,7 +361,14 @@ const track = () => {
       turn: Math.round((((o.yaw / RAD) % 360) + 360) % 360),
     });
   }
-  return (air = { name: 'Crater Ring', line: false, way: Math.round(K.main.len), gates, sig: 'crater-ring-1' });
+  return (air = {
+    name: 'Crater Ring',
+    line: false,
+    way: Math.round(K.main.len),
+    gates,
+    race: 1,
+    sig: 'crater-ring-1',
+  });
 };
 
 export {

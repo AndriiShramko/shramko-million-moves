@@ -497,10 +497,11 @@ class Space {
 // ---- gates ----
 // a gate is a square to fly through: the middle, half its width and height, where one flies to (0 = north, to the right clockwise, in degrees)
 // where a move from a to b goes through it: the part of the move, or -1. Both ways count as 'back' when flown from behind.
-function through(g, a, b, slack) {
+// flat: for what drives or swims a gate stands on the ground, however high it hangs: the way under it counts
+function through(g, a, b, slack, flat) {
   const c = cross(g, a, b),
     h = g.size / 2 + (slack || 0);
-  return c && !c.back && Math.abs(c.u) <= h && Math.abs(c.v) <= h ? c.k : -1;
+  return c && !c.back && Math.abs(c.u) <= h && (flat || Math.abs(c.v) <= h) ? c.k : -1;
 }
 // where a move from a to b goes past a gate: k how far along the move, u metres to the left of its middle, v metres over it; back when it comes from the wrong side
 function cross(g, a, b) {

@@ -87,10 +87,10 @@ function made(p, r, key) {
       : '\nThe code ran once without mistakes; whether it does what the player wanted you see only by looking.') +
     (r.move.todo ? `\nTo be built by your things before everybody's eyes: ${r.move.todo} cells.` : '') +
     (r.move.race && !r.move.race.draft
-      ? `\nRACE: ${Event.told(r.move.race, `${PUBLIC}/world/?race=${r.move.race.id}`)}. Drones may fly the same way (the button Fly). Nobody has ridden it yet: give your player the link and ask how it rides; every number in race can be changed with make?replace=${r.move.id}, the link stays the same.${((l) => (l.length ? ` IN THE WAY, the vehicles would drive through it: ${l.map((u) => `#${u.id} ${u.T.kind} at ${Math.round(u.x)},${Math.round(u.z)}`).join(', ')}. Move it beside the road.` : ''))(Event.blocks(r.move.race, W.units.values()))}`
+      ? `\nRACE: ${Event.told(r.move.race, `${PUBLIC}/world/?race=${r.move.race.id}`)}. ${Vehicle.besides(r.move.race.ride, r.move.race.also)} Nobody has ridden it yet: give your player the link and ask how it rides; every number in race can be changed with make?replace=${r.move.id}, the link stays the same.${((l) => (l.length ? ` IN THE WAY, the vehicles would drive through it: ${l.map((u) => `#${u.id} ${u.T.kind} at ${Math.round(u.x)},${Math.round(u.z)}`).join(', ')}. Move it beside the road.` : ''))(Event.blocks(r.move.race, W.units.values()))}`
       : '') +
     (r.move.track && !r.move.track.race
-      ? `\nTRACK: ${q(r.move.track.name)} stands, ${r.move.track.gates.length} gates, ${r.move.track.way} steps ${r.move.track.line ? 'from the start to the finish' : 'for a lap'}. Everybody may fly it on the page of the world: the button Fly, then the track in the list. The straight way from each gate to the next must be free: a drone breaks on everything that is drawn there, also on walls that people walk through. Nobody has tried it: ask the player to fly one lap.`
+      ? `\nTRACK: ${q(r.move.track.name)} stands, ${r.move.track.gates.length} gates, ${r.move.track.way} steps ${r.move.track.line ? 'from the start to the finish' : 'for a lap'}. Everybody may fly it on the page of the world: the button "Fly or drive", then the track in the list. ${Vehicle.besides('drone', r.move.track.also)} The straight way from each gate to the next must be free: a drone breaks on everything that is drawn there, also on walls that people walk through. Nobody has tried it: ask the player to fly one lap.`
       : '') +
     `\nThings: ${
       us

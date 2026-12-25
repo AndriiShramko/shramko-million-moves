@@ -58,6 +58,9 @@ const said = (e) =>
 
 const FROM = ['goggles']; // the programs with a button that opens the flight
 const ROUND = { id: 'karting', track: KART.track() };
+// what drives or swims goes under a gate, and never faster than its engine: metres in a second
+const flat = (like) => drives(like) && (RIDES[like].way === 'ground' || RIDES[like].way === 'water'),
+  PACE = (like) => RIDES[like].top * 1.25;
 
 class Fly {
   constructor({ world, db, now, limit, rides }) {
@@ -284,6 +287,7 @@ class Fly {
     if (id === P.thing) return '';
     if (P.thing) this.rides.left(P.thing, P.id);
     P.thing = 0;
+    P.lap = null; // it was driven in something else
     if (!id) return '';
     const r = this.rides ? this.rides.seat(P, id) : { why: 'gone' };
     if (r.why) return r.why;
@@ -374,8 +378,9 @@ class Fly {
     }
     const d = known(b.d, P.drone),
       u = b.u === undefined ? P.own : b.u ? 1 : 0;
-    /* a lap on which the drone became another one is no lap of either */ if (P.lap && (d !== P.drone || u !== P.own))
-      P.lap.own = 1;
+    // a lap on which the drone became another one is no lap of either, and nobody changes from a car into a boat on the way
+    if (P.lap && !P.thing && (d !== P.drone || u !== P.own))
+      P.lap = drives(d) || drives(P.drone) ? null : { ...P.lap, side: 'own' };
     P.drone = d;
     P.own = u;
     P.armed = b.a ? 1 : 0;
@@ -397,9 +402,9 @@ class Fly {
       P.thing = b.n = heir;
       P.most = anew.most || FAST;
     }
+    P.done = null;
     const got = [],
       why = this.sit(P, b.n) || this.drive(P, b, q && P.q);
-    P.done = null;
     if (!P.thing) for (const e of Array.isArray(b.p) ? b.p.slice(0, 40) : []) this.point(P, e, t, got);
     const r = { t, o: this.others(P), sum: P.sum, got, c: this.around(P) };
     if (why) r.why = why;
@@ -437,8 +442,11 @@ class Fly {
         can = hop || !far ? 1 : Math.min(1, reach / far);
       P.reach = hop ? reach : reach - far * can;
       P.credit -= dt;
+      const was = P.last;
       P.last = { ms: e[0], at: to };
       P.at = [at.x + (to[0] - at.x) * can, at.y + (to[1] - at.y) * can, at.z + (to[2] - at.z) * can].map(f2);
+      if (hop || !was || (dt > 1500 && far > 1.5)) this.hopped(P, P.at);
+      else if (e[0] > was.ms) this.gates(P, { ms: was.ms, at: [at.x, at.y, at.z] }, { ms: e[0], at: P.at });
       at = { ...at, x: P.at[0], y: P.at[1], z: P.at[2] };
     }
     if (!at || !this.rides.moved(P.thing, { ...at, q })) {
@@ -448,6 +456,30 @@ class Fly {
     const [forward, strafe, turn, lift, slide, x, y] = Array.isArray(b.h) ? b.h : [];
     this.rides.hands(P.thing, { forward, strafe, turn, lift, slide, a: x, b: y });
     return '';
+  }
+  // put back somewhere else on a lap: it goes on only near the last gate
+  hopped(P, b) {
+    const g = P.lap && P.lap.gates[P.lap.i - 1];
+    if (!g || Math.hypot(b[0] - g.x, flat(this.like(P)) ? 0 : b[1] - g.y, b[2] - g.z) > 25) P.lap = null;
+  }
+  // what one sits in, by its kind; a drone is anything that flies like one
+  like(P) {
+    return P.thing ? this.rides.like(P.thing) : P.drone;
+  }
+  // the table a lap belongs to: one for drones, one for drones that somebody changed, and one for each kind that drives or swims. A thing of a player is a
+  // build of its own, it stands beside the usual ones of its kind
+  side(P) {
+    const like = this.like(P);
+    return drives(like) ? (P.thing ? 'own ' : '') + like : P.thing || P.own ? 'own' : 'top';
+  }
+  // does a car say that it came further than its engine can
+  hurried(P, a, b, dt) {
+    const v = (PACE(P.drone) * dt) / 1000;
+    P.ahead = Math.min(2, P.ahead === undefined ? 2 : P.ahead) + v;
+    P.ahead -= Math.hypot(b[0] - a[0], flat(P.drone) ? 0 : b[1] - a[1], b[2] - a[2]);
+    if (P.ahead >= 0) return false;
+    P.ahead = 2;
+    return true;
   }
   point(P, e, t, got) {
     const a = P.last,
@@ -459,10 +491,7 @@ class Fly {
     if (e[4] || !a) {
       P.mute = t + 500;
       if (!this.limit('flyjump', P.id, 40, 60)) P.mute = t + 5000;
-      if (P.lap && e[4]) {
-        const g = P.lap.gates[P.lap.i - 1];
-        if (!g || Math.hypot(b[0] - g.x, b[1] - g.y, b[2] - g.z) > 25) P.lap = null;
-      }
+      if (e[4]) this.hopped(P, b);
       return;
     }
     const dt = ms - a.ms;
@@ -482,12 +511,12 @@ class Fly {
       P.lap = null;
       return;
     }
-    if (drives(P.drone)) {
+    if (drives(P.drone) && this.hurried(P, a.at, b, dt)) {
       P.lap = null;
       return;
     }
     if (t < P.mute && !P.lap) return;
-    if (t >= P.mute) this.catch(P, a.at, b, got);
+    if (t >= P.mute && !drives(P.drone)) this.catch(P, a.at, b, got);
     this.gates(P, a, { ms, at: b });
   }
   catch(P, a, b, got) {
@@ -525,7 +554,12 @@ class Fly {
     return o;
   }
   gates(P, a, b) {
-    const near = this.tracks(b.at[0], b.at[2]);
+    const like = this.like(P),
+      low = flat(like),
+      // a track with a road of its own is driven in its race (race.js); on the others comes who may
+      near = this.tracks(b.at[0], b.at[2]).filter(
+        (m) => !drives(like) || (!m.track.race && (!m.track.also || m.track.also.includes(like))),
+      );
     if (P.lap) {
       const m = this.track(P.lap.m);
       if (!m || !m.track || m.track.sig !== P.lap.sig || b.ms - P.lap.t0 > LONG) P.lap = null;
@@ -536,7 +570,7 @@ class Fly {
         m = null,
         i = -1;
       const look = (mv, n) => {
-        const h = M.through(mv.track.gates[n], a.at, b.at, 0.15);
+        const h = M.through(mv.track.gates[n], a.at, b.at, 0.15, low);
         if (h >= 0 && h > from && h < k) {
           k = h;
           m = mv;
@@ -560,14 +594,15 @@ class Fly {
         continue;
       }
       if (lap && m.id === lap.m && lap.i === n) this.finish(P, m, at - lap.t0, lap);
-      P.lap = { m: m.id, sig: m.track.sig, gates: m.track.gates, i: 1, t0: at, since: this.now(), own: P.own };
+      P.lap = { m: m.id, sig: m.track.sig, gates: m.track.gates, i: 1, t0: at, since: this.now(), side: this.side(P) };
     }
   }
   finish(P, m, ms, lap) {
     ms = Math.round(Math.max(ms, (this.now() - lap.since) * 0.8 - 1500));
     if (!(ms > 500)) return;
     const id = way(m.track.sig),
-      side = lap.own ? 'own' : 'top',
+      side = lap.side,
+      like = this.like(P),
       mine = id + side,
       before = P.best.get(mine) || 0;
     if (!before || ms < before) P.best.set(mine, ms);
@@ -581,7 +616,7 @@ class Fly {
       const was = l.find((e) => e[0] === P.who);
       if (!was || ms < was[2]) {
         l = l.filter((e) => e !== was);
-        l.push([P.who, P.name, ms, this.now(), P.drone]);
+        l.push([P.who, P.name, ms, this.now(), drives(like) ? like : P.drone]);
         l.sort((a, b) => a[2] - b[2]);
         l.length = Math.min(l.length, TOP);
         T[side] = l;
@@ -590,12 +625,28 @@ class Fly {
       }
       rank = l.findIndex((e) => e[0] === P.who && e[2] === ms) + 1;
     }
-    P.done = [m.id, ms, before && before < ms ? before : ms, rank, lap.own ? 1 : 0];
-    Laps.flown(P, m, ms, lap.own, this.now());
+    P.done = [m.id, ms, before && before < ms ? before : ms, rank, side.startsWith('own') ? 1 : 0];
+    Laps.flown(P, m, ms, side, this.now());
   }
   best(sig, side = 'top') {
     const T = this.laps.get(way(sig));
     return (T && T[side]) || [];
+  }
+  // for the list of tracks: the best ones in a drone, the best build of a player, and the best one of each kind that drives or swims
+  records(track) {
+    const row = (e) => [e[1], e[2], e[4] || ''],
+      rode = {};
+    for (const k of Object.keys(RIDES)) {
+      const l = this.best(track.sig, k);
+      if (l.length) rode[k] = row(l[0]);
+    }
+    return {
+      best: this.best(track.sig).slice(0, 3).map(row),
+      own: this.best(track.sig, 'own').slice(0, 1).map(row),
+      rode,
+      race: track.race,
+      also: track.also,
+    };
   }
 
   // ---------- what a pilot sees ----------
@@ -679,12 +730,7 @@ class Fly {
               turn: g.turn,
               gates: m.track.gates.length,
               way: m.track.way,
-              best: this.best(m.track.sig)
-                .slice(0, 3)
-                .map((e) => [e[1], e[2], e[4] || '']),
-              own: this.best(m.track.sig, 'own')
-                .slice(0, 1)
-                .map((e) => [e[1], e[2], e[4]]),
+              ...this.records(m.track),
             });
         }
       const top = [...this.sums]
@@ -709,12 +755,7 @@ class Fly {
           turn: g0.turn,
           gates: ROUND.track.gates.length,
           way: ROUND.track.way,
-          best: this.best(ROUND.track.sig)
-            .slice(0, 3)
-            .map((e) => [e[1], e[2], e[4] || '']),
-          own: this.best(ROUND.track.sig, 'own')
-            .slice(0, 1)
-            .map((e) => [e[1], e[2], e[4]]),
+          ...this.records(ROUND.track),
         },
         ...this.listed.tr,
       ];
