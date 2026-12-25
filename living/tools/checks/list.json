@@ -900,7 +900,8 @@
       "about": [
         "living/tools/broken",
         "living/tools/checks/break"
-      ]
+      ],
+      "slow": true
     },
     {
       "name": "day",
