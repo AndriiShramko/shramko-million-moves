@@ -125,7 +125,7 @@ check_headers() {
 check_headers "/ (302)" "$URL/"
 # only the page of the world may show a frame of another server (docs/beyond.md), whatever the world server itself answers
 h=$(curl -s -D - -o /dev/null "$URL/world/")
-expect "/world/ CSP (exact)" "$(hdr "$h" Content-Security-Policy)" "$CSP_WANT; frame-src https:"
+expect "/world/ CSP (exact)" "$(hdr "$h" Content-Security-Policy)" "$CSP_WANT; frame-src 'self' https:"
 expect "/world/ no COEP" "$(hdr "$h" Cross-Origin-Embedder-Policy)" ""
 expect "/world/ no COOP" "$(hdr "$h" Cross-Origin-Opener-Policy)" ""
 expect "/api/world/health CSP (exact)" "$(hdr "$(curl -s -D - -o /dev/null "$URL/api/world/health")" Content-Security-Policy)" "$CSP_WANT"
