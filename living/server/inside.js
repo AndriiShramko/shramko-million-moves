@@ -6,6 +6,7 @@ const { L, num, lev, pt, clamp } = require('./laws.js'),
   { limit } = require('./limit.js'),
   { q, ago, some, lvl, named } = require('./say.js'),
   { FAR } = require('./open.js'),
+  Splat = require('./splat.js'),
   { around, moveLines, letters, nobody } = require('./look.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
 let W, spaces, mark;
@@ -167,7 +168,9 @@ function within(p, o = {}) {
     out.push(
       `Your person stands at ${Math.round(me.x)},${Math.round(me.z)}${lvl(me.lv)}${me.ride ? ', riding ' + q((w.units.get(me.ride) || { T: { name: '' } }).T.name) : ''}${me.out ? ', knocked out, back in a few seconds' : ''}${me.carry > 0 && w.units.get(me.carry) ? `, carrying ${q(w.units.get(me.carry).T.name)} ({"drop":true} puts it down)` : ''}${me.last ? '. Last: ' + me.last : ''}.`,
     );
-  const l = w.mine(p.id);
+  const l = w.mine(p.id),
+    real = Splat.words(w);
+  if (real) out.push('', real);
   if (!all.length)
     out.push(
       '',
@@ -221,7 +224,7 @@ function within(p, o = {}) {
         Math.round(clamp(num(o.r, 14), 3, 24)),
         lev(o.level === undefined ? c[2] : o.level, 0),
         w,
-      ),
+      ) + Splat.spot(w, c[0], c[1]),
     );
   out.push(
     '',

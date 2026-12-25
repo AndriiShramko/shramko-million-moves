@@ -22,6 +22,7 @@ const { L, num, text } = require('../laws.js'),
   { FULL, waits, newcomer, settle, seen } = require('./hello.js'),
   { HEAD, send } = require('./answer.js'),
   Town = require('../town.js'),
+  Splat = require('../splat.js'),
   { show } = require('./card.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
 let W, spaces, A, NEWS, db, entry, way, stats, picks, desk, fame, tell, tasks, words, fly, race, pilots;
@@ -281,6 +282,7 @@ const PAGES = {
                 empty: w.moves.size ? undefined : true,
                 world: w.laws.has(w.id) ? w.worldOf(w.laws.get(w.id)) : undefined,
                 towns: Town.towns(w),
+                splat: Splat.shown(w),
               },
             }
           : {
@@ -307,6 +309,33 @@ const PAGES = {
       'Cache-Control': 'private, max-age=604800, immutable',
     });
     res.end(m.town.zip);
+  },
+  // How high the ground of the real place in this world is (splat.js). Anybody who is in the world reads it; only the page of the owner writes it, for the
+  // scene that stands there now, and a chat can not: it has seen nothing
+  '/api/world/splat': {
+    get: ({ req, res, ip, par }) => {
+      if (!limit('splat', ip, 300, 60)) return send(res, 429, 'Too many requests. Wait a minute.');
+      const [w] = eye(req, par.get('k'));
+      if (!w.scan || !w.scan.g || par.get('v') !== w.scan.m.earth.tag) return send(res, 404, { error: 'none' });
+      res.writeHead(200, {
+        ...HEAD,
+        'Content-Type': 'application/json; charset=utf-8',
+        'Content-Encoding': 'gzip',
+        'Cache-Control': 'private, max-age=604800, immutable',
+      });
+      res.end(w.scan.m.earth.zip);
+    },
+    post: async ({ req, res, ip }) => {
+      if (!A.site.ours(req.headers)) return send(res, 403, { error: 'origin' });
+      const v = entry.viewer(req),
+        p = seen(v),
+        w = p && spaces.at(p);
+      if (!p || p.guest || v.a.kind !== 'page' || !w.id || w.id !== p.id) return send(res, 403, { error: 'owner' });
+      if (!limit('heights', p.id, 30, 3600) || !limit('heights-ip', ip, 60, 3600))
+        return send(res, 429, { error: 'slow down' });
+      const no = Splat.measured(w, json(await body(req, 130000)));
+      return send(res, no ? 400 : 200, no ? { error: no } : { ok: true, earth: w.scan.m.earth.tag });
+    },
   },
   // the animals and cars: what they look like and say, once for a page; and what a tap on one of them does
   '/api/world/life': {

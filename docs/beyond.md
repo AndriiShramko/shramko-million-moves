@@ -79,12 +79,13 @@ Decided by the owner of the game on 25.12.2026, together with "no video streams"
 What the AI tells its person: make a free account on SuperSplat (superspl.at), upload the splat there, publish it, copy the link of the scene, give it to me. The same way as in the simulator ShramkoGSFPV.
 
 ```js
-splat: { url: 'https://superspl.at/scene/70b50d42', name: 'Old town', at: [0, 0], up: 0, turn: 0, size: 1 }
+splat: { url: 'https://superspl.at/scene/70b50d42', name: 'Old town', at: [0, 0], up: 0, turn: 0, size: 1, by: 'who made the scan', licence: 'CC BY 4.0' }
 ```
 
-- Our server reads only the id of the scene (6 to 32 hex signs) out of the link and keeps it. It never opens it. Every other address is refused with the four steps above.
+- Our server reads only the id of the scene (6 to 32 hex signs) out of the link and keeps it. It never opens it. Every other address is refused with the four steps above. `at` is where the middle of the scene (its 0,0,0) lies, in steps from the middle of the world; `up` lifts it, `turn` is in degrees, `size` 0.02 to 50. One world has one: the newest move that brings one counts, and it goes with its move. A town may stand beside it.
 - The page of the visitor fetches the scene from the public store of SuperSplat (one fixed host in `connect-src` of /world) and draws it in the same picture as our things, so that a thing behind a wall is behind it.
-- The walls of the scene (its voxels) are where a drone hits and a person stands.
-- Our server knows no walls. The page of the owner measures the ground once and sends it as a small grid of heights, so things stand on the street and the AI can read where the street is.
+- The walls of the scene are where a drone hits, a shot ends and a person stands. They are its voxels; a scene that was published without them gets coarse ones, which the page makes from the splats around the start.
+- Our server knows no walls. The page of the owner measures the ground once and sends it (`POST /api/world/splat`) as a grid of at most 128 by 128 whole numbers: how high the ground is, and where one can walk to from the start. Only the key of the owner's own page may do that, only for the scene that stands there now. So things stand on the street or on the roof, `up` counts from there, people walk around the houses, whoever comes in arrives where the scene begins, and `look`, `around` and `photo` tell the AI where streets and roofs are. The gates of a track and the floors of the levels count from height 0 as everywhere.
 - Weak graphics cards first: a budget of splats for each step of quality, levels of detail, near first.
-- Only scenes that a person may show: own ones, or ones whose author allows it. The author and the licence stand under the scene.
+- Only scenes that a person may show: own ones, or ones whose author allows it. The page can not ask SuperSplat who the author is (its list answers only its own site), so the AI says it: `by` and `licence`. They and the link of the scene always stand under the picture; without `by` the link alone.
+- What the page can open: scenes published as SOG, with levels or as one file, which is what SuperSplat makes of an upload today. An older scene (one .ply), a moving one, a private or a deleted one is told in a plain sentence, and the world stays as it is.

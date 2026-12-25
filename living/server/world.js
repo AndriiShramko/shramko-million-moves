@@ -14,7 +14,8 @@ const { L, clamp, d2, f1, looks } = require('./laws.js'),
   { Treasures } = require('./world/treasures.js'),
   { Build } = require('./world/build.js'),
   { Make, wrap } = require('./world/make.js'),
-  { Paths } = require('./world/paths.js');
+  { Paths } = require('./world/paths.js'),
+  { door } = require('./splat.js');
 const DT = L.DT,
   AT = Symbol.for('mm.at');
 let births = 0; // how many places were made since the server began
@@ -243,7 +244,7 @@ class World {
     this.stir(u.reg);
   }
   hero(p) {
-    const h = this.home(p),
+    const h = door(this) || this.home(p),
       T = {
         kind: 'person',
         name: p.name,

@@ -7,6 +7,7 @@ const zlib = require('zlib'),
   path = require('path');
 const { L, bare, clamp, num, lev, text: clean } = require('./laws.js'),
   { SOIL } = require('./open.js'),
+  Splat = require('./splat.js'),
   Course = require('../client/course.js'),
   W1 = require('../client/ribbon.js'),
   Grounds = require('../client/grounds.js');
@@ -128,7 +129,11 @@ function shot(W, base, o) {
         const own = W.ownerAt(x + 0.5, z + 0.5),
           r = own && W.rule(own),
           [px, pz] = turn(kv, dx, dz);
-        add(px, -0.3, pz, 1, 0.3, 1, own ? grass(W, r, x, z) : '#d9c59a');
+        const up = Splat.rise(W, x + 0.5, z + 0.5);
+        // of a real place only its heights are known here: grey is what nobody can walk on
+        if (up || Splat.shut(W, x + 0.5, z + 0.5))
+          add(px, up - 1, pz, 1, 1, 1, Splat.shut(W, x + 0.5, z + 0.5) ? '#8d8a86' : grass(W, r, x, z));
+        else add(px, -0.3, pz, 1, 0.3, 1, own ? grass(W, r, x, z) : '#d9c59a');
       }
   let used = new Set([0]);
   // only the plots that the picture touches are looked at
@@ -160,7 +165,7 @@ function shot(W, base, o) {
       ku = ((Math.round(a / (Math.PI / 2)) % 4) + 4) % 4,
       [px, pz] = turn(kv, x - cx, z - cz),
       k = (ku + kv) & 3,
-      y0 = lv * LH + upY;
+      y0 = lv * LH + Splat.rise(W, x, z, lv) + upY;
     // a rolled or leaning thing: every box is cut into small cubes and each cube is turned (the renderer knows only upright boxes)
     if (u.roll || u.lean) {
       const ro = ((u.roll || 0) * Math.PI) / 180,
@@ -286,7 +291,13 @@ function shot(W, base, o) {
         const [qx, qz] = turn(kv, u.x - cx, u.z - cz);
         add(
           qx,
-          u.lv * LH + top * size + (T.up || 0) + (u.hi || 0) + (T.flies && u.lv >= 0 ? 2.6 : 0) + 0.35,
+          u.lv * LH +
+            Splat.rise(W, u.x, u.z, u.lv) +
+            top * size +
+            (T.up || 0) +
+            (u.hi || 0) +
+            (T.flies && u.lv >= 0 ? 2.6 : 0) +
+            0.35,
           qz,
           Math.max(1, [...u.label].length * 0.42 + 0.4),
           0.95,
@@ -397,7 +408,8 @@ function shot(W, base, o) {
           }
       }
   // only what lies inside the picture decides its height
-  const yLo = (one ? lo : o.level === 'under' ? Math.min(...used, -1) : 0) * LH - 0.5;
+  const deep = lo <= 0 && hi >= 0 && W.scan ? boxes.reduce((n, b) => Math.min(n, b[1] + b[4]), 0) : 0,
+    yLo = (one ? lo : o.level === 'under' ? Math.min(...used, -1) : 0) * LH - 0.5 + (o.level === 'under' ? 0 : deep);
   let yHi = yLo + 4;
   for (const b of boxes) if (Math.abs(b[0]) <= half + 2 && Math.abs(b[2]) <= half + 2) yHi = Math.max(yHi, b[1] + b[4]);
   yHi = Math.min(yHi + 0.5, yLo + 125);

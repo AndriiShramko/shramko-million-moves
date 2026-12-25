@@ -5,6 +5,7 @@
 const path = require('path');
 const { INSIDE } = require('./folk.js'),
   { Store } = require('./store.js'),
+  Splat = require('./splat.js'),
   { DATA } = require('./where.js');
 let spaces = null,
   W = null,
@@ -100,6 +101,7 @@ function moveRow(m) {
       use: m.use,
       find: m.find,
       by: m.by,
+      earth: Splat.kept(m),
     }).slice(0, -1) +
     ',"data":' +
     data +
@@ -253,6 +255,7 @@ function back() {
       cut: m.cut,
       tints: m.tints,
       data: m.data || undefined,
+      earth: m.earth && Splat.back(m.earth),
       ord: m.ord,
     });
     if (r.error) {

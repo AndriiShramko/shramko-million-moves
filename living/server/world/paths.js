@@ -2,6 +2,7 @@
 'use strict';
 const KART = require('../../client/karting.js'),
   { L, clamp, d2 } = require('../laws.js'),
+  { shut } = require('../splat.js'),
   { W, H, N, SIDE, base, lvOf, ci, xOf, zOf, kOf, middle } = require('../cells.js');
 const DT = L.DT,
   WIN = 512,
@@ -23,6 +24,8 @@ const Paths = {
       !KART.inside(u.x, u.z)
     )
       return false;
+    // the walls and trees of a real place; whoever stands on one of them gets down
+    if (c < N && this.scan && shut(this, xOf(c) + 0.5, zOf(c) + 0.5) && !shut(this, u.x, u.z)) return false;
     if (!b) return c < N || middle(k);
     if ((c >= N && !b.real[k]) || (b.moat && b.moat[k]) || (b.wall && b.wall[k] > 0)) return false;
     const s = b.solid ? b.solid[k] : 0;

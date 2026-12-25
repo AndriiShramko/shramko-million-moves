@@ -8,7 +8,8 @@
 //  4. Its program goes on while it is driven, and hears the hands of the driver: numbers from -1 to 1 and two buttons, nothing else.
 //  5. A thing stays in the place of the game it was made in (spaces.js), and only a pilot who is there can sit down in it.
 'use strict';
-const { most } = require('./vehicle.js');
+const { most } = require('./vehicle.js'),
+  { rise, storey } = require('./splat.js');
 const HOME = 240, // seconds without a driver, and it goes home
   TURN = 240, // seconds with other drivers, and the owner may have the seat
   PASS = 4, // seconds over the land of somebody who shut one out
@@ -159,7 +160,8 @@ class Ride {
     const S = this.seats.get(Number(id)),
       u = S && S.u;
     if (!u || !S.by || S.W.units.get(u.id) !== u || u.out) return null;
-    const y = (e) => +(e.lv * LH + (e.hi || 0) + (u.T.up || 0) + (u.T.flies ? 2.6 : 0)).toFixed(2),
+    const y = (e) =>
+        +(e.lv * LH + rise(S.W, e.x, e.z, e.lv) + (e.hi || 0) + (u.T.up || 0) + (u.T.flies ? 2.6 : 0)).toFixed(2),
       a = u.face === undefined ? u.a : u.face;
     return {
       x: +u.x.toFixed(2),
@@ -178,8 +180,9 @@ class Ride {
     if (![at.x, at.y, at.z].every(fin)) return true;
     u.x = at.x;
     u.z = at.z;
-    u.lv = clamp(Math.floor((at.y + 0.02) / LH), 0, 8);
-    u.hi = +(at.y - u.lv * LH - (u.T.up || 0) - (u.T.flies ? 2.6 : 0)).toFixed(1);
+    const [lv, over] = storey(S.W, at.x, at.y, at.z);
+    u.lv = lv;
+    u.hi = +(over - (u.T.up || 0) - (u.T.flies ? 2.6 : 0)).toFixed(1);
     if (Array.isArray(at.q) && at.q.length === 4 && at.q.every(fin)) Object.assign(u, turned(at.q));
     S.W.settle(u);
     return true;
@@ -252,7 +255,7 @@ class Ride {
     S.press = [0, 0];
     S.thought = S.W.tick;
     // y: how high it is; held: is a button down now
-    const y = +(u.lv * LH + (u.hi || 0) + (S.T.up || 0) + (S.T.flies ? 2.6 : 0)).toFixed(1);
+    const y = +(u.lv * LH + rise(S.W, u.x, u.z, u.lv) + (u.hi || 0) + (S.T.up || 0) + (S.T.flies ? 2.6 : 0)).toFixed(1);
     return {
       by: S.name,
       ...S.hand,

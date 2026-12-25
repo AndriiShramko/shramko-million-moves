@@ -3,7 +3,8 @@
 const KART = require('../../client/karting.js'),
   { L, clamp, d2, f1, color, lev, local, WALL } = require('../laws.js'),
   { W, H, LV, base, ci, xOf, zOf, kOf, FAR } = require('../cells.js'),
-  { NOACT, NOTHING } = require('../near.js');
+  { NOACT, NOTHING } = require('../near.js'),
+  { settle } = require('../splat.js');
 const GONE = Object.freeze({ n: -1, kind: '', name: '', look: [] });
 const Build = {
   // a look that nobody wears any more is forgotten, its number is never given again
@@ -207,6 +208,7 @@ const Build = {
       if (q.over) q.over.delete(m);
     }
     this.moves.delete(id);
+    if (this.id) settle(this);
     this.folk.stands.delete(id);
     if (m.race && this.races.get(m.race.id) === m) this.races.delete(m.race.id);
     this.book(m.p).moves.delete(m);
