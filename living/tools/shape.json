@@ -154,7 +154,6 @@
     "server/desk.js:say": 170,
     "server/event.js:read": 209,
     "server/inbox.js:report": 260,
-    "server/look.js:look": 235,
     "server/path.js:page": 231,
     "server/photo.js:shot": 448,
     "server/problems.js:page": 158,
