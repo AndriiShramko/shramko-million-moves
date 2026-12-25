@@ -508,17 +508,18 @@
       "title": "Do sailors report glowing white seas mostly on dark nights?",
       "what": "Sometimes a huge stretch of ocean glows white at night, even for weeks. Scientists put reports from 1600 on into one open table and compared them with climate patterns. We found no count of how bright the Moon was on those nights, though moonlight can hide a faint glow.",
       "who": "Scientists who want to study a glowing sea up close",
-      "first": "Open the page of the table and get the file. Take the first ten sightings with confidence 0, which means high, and a full date (month, day, year). For each, find the phase of the Moon with a free calculator and write it next to the date.",
-      "done": "A second person counts all dated sightings by Moon phase and gets the same table. Then anyone can see whether dark nights lead.",
+      "first": "Get the table: the file at Dryad, or the copy of the authors at Zenodo, a PDF. Take the first ten sightings with high confidence and a full date (month, day, year). For each, find the phase of the Moon with a free calculator and write it next to the date.",
+      "done": "A second person counts all dated sightings by the lit part of the Moon at midnight there: up to a third, up to two thirds, more. Satellites need dark nights to see the glow, so they are counted apart. The table is the same. Then anyone can see whether dark nights lead.",
       "judge": "count",
       "source": [
         "https://datadryad.org/dataset/doi:10.5061/dryad.0gb5mkmbc",
+        "https://zenodo.org/records/14984656",
         "https://repository.library.noaa.gov/view/noaa/75188"
       ],
       "since": "2025-03-11",
       "to": "folder",
       "field": "earth",
-      "licence": "Dryad open data; the paper is CC BY-NC 4.0",
+      "licence": "Dryad open data; the copy at Zenodo is CC BY 4.0, the paper CC BY-NC 4.0",
       "looked": "2026-12-24",
       "hard": "easy",
       "minutes": 60,
@@ -531,8 +532,8 @@
         "ru": {
           "title": "Правда ли, что светящееся белое море чаще видят в тёмные ночи?",
           "what": "Иногда огромный участок океана по ночам светится белым, порой неделями. Учёные собрали сообщения начиная с 1600 года в открытую таблицу и сравнили их с климатом. Подсчёта, как ярко светила Луна в эти ночи, мы не нашли, хотя лунный свет может скрыть слабое свечение.",
-          "first": "Открой страницу таблицы и возьми файл. Выбери первые десять наблюдений с надёжностью 0 (это высокая) и полной датой: в файле сначала месяц, потом день и год. Для каждого узнай фазу Луны в бесплатном калькуляторе и запиши рядом.",
-          "done": "Другой человек раскладывает все датированные наблюдения по фазам Луны и получает ту же таблицу. Тогда видно, лидируют ли тёмные ночи."
+          "first": "Возьми таблицу: файл на Dryad или копию авторов на Zenodo, это PDF. Выбери первые десять наблюдений с высокой надёжностью и полной датой: сначала идёт месяц, потом день и год. Для каждого узнай фазу Луны в бесплатном калькуляторе и запиши рядом.",
+          "done": "Другой человек раскладывает все датированные наблюдения по освещённой части Луны в полночь того места: до трети, до двух третей, больше. Спутнику для этого свечения нужна тёмная ночь, поэтому спутники считаются отдельно. Таблица выходит та же. Тогда видно, лидируют ли тёмные ночи."
         }
       },
       "state": "open"

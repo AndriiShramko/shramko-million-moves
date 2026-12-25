@@ -12,9 +12,9 @@ const SIZES = [
   ],
   TIMES = SIZES.map((e) => e[0]),
   WORDS = {
-    '10min': 'about ten minutes',
-    hour: 'about an hour',
-    evening: 'an evening',
+    '10min': 'ten to twenty minutes',
+    hour: 'up to an hour',
+    evening: 'an evening, one to three hours',
     weekend: 'a weekend or longer',
   };
 const timeOf = (minutes) => SIZES.find(([, most]) => !(minutes > most))[0];
@@ -27,10 +27,11 @@ function meant(s) {
   const m = /^(\d{1,4}) ?(?:(m|min|minutes?)|(h|hours?))?$/.exec(s);
   return m && Number(m[1]) ? timeOf(m[1] * (m[3] ? 60 : 1)) : '';
 }
-// what a task costs, as far as anybody has measured it (25.12.2026: Claude Code with the model sonnet in an empty folder; the seats of York in
-// 41 seconds, a new open question found in 80). The page says the same (client/lang, jCost). A new measurement changes both
+// what a task costs, as far as anybody has measured it, all on 25.12.2026, Claude Code with the model sonnet: the seats of York in 41 seconds, a new
+// open question found in 80 and in 62, the glowing seas (an hour on its card) in 114, from the yes to what was handed in. The page says the same
+// (client/lang, jCost, jCostBig). A new measurement changes all of them
 const COST =
-  'They ask what it costs: only time of yours, out of what they already pay for you, and nothing else. Measured until now: two small tasks took one AI 41 and 80 seconds. What part of a weekly limit that is, and how much a big task takes, nobody has measured: say so, and name no number of your own. The minutes of a task are a guess for the two of you together, you alone are mostly quicker. They can stop you at any time, and a half result counts as well: hand it in and say where the next one goes on.';
+  'They ask what it costs: only time of yours, out of what they already pay for you, and nothing else. Measured until now: small tasks took one AI 41 to 80 seconds, one of an hour about two minutes. What part of a weekly limit that is, and how much a big task takes, nobody has measured: say so, and name no number of your own. The minutes of a task are a guess for the two of you together, you alone are mostly quicker. They can stop you at any time, and a half result counts as well: hand it in and say where the next one goes on.';
 const NONE = `NOT DONE. time is ${TIMES.join(', ')}, or a number of minutes.`;
 
 const Time = {
@@ -75,7 +76,7 @@ const Time = {
       world.length ? `REAL ONES, OPEN IN THE WORLD:\n${world.join('\n')}` : '',
       game.length ? `THE GAME ITSELF, only when they want to help here:\n${game.join('\n')}` : '',
       world.length || game.length ? '' : 'Nothing of this size waits now. Take a neighbour of it.',
-      `One of them: GET ${at}/job/ID (the word before the colon). They say yes: POST ${at}/job/ID/take, it is theirs for three days. ${COST}`,
+      `Read its page before you offer it: GET ${at}/job/ID (the word before the colon). It says what to do, whether it wants the eyes or an account of your person, and how it becomes theirs when they say yes: most by POST ${at}/job/ID/take, for three days. The time you name is the one of that task. ${COST}`,
       `Another size: ${TIMES.filter((t) => t !== time)
         .map((t) => `GET ${at}/job?time=${t} (${n[t]})`)
         .join(

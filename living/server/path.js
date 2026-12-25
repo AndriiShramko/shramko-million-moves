@@ -1066,7 +1066,7 @@ class Path {
             : this.probs.worked && this.probs.worked(p)
               ? 'They have helped with the trouble of a real person here. Nothing of their own stands in the world yet.'
               : (p.sent || []).some((e) => !e.do)
-                ? `What they sent for the list of tasks is with a keeper now, there is nothing to do about it${p.temp ? ', but it has no name yet: ask once which name shall stand on it, if you have not asked' : ''}. Nothing of their own stands in the world yet.`
+                ? `What came out of the task they did is with a keeper now, there is nothing to do about it${p.temp ? ', but it has no name yet: ask once which name shall stand on it, if you have not asked' : ''}. Nothing of their own stands in the world yet.`
                 : 'Nothing of this player stands in the world yet.') +
           ' Ask for one wish, or offer three small things that fit this person, and build the first version within a minute.',
       );
@@ -1193,7 +1193,7 @@ class Path {
         : `Only its last line depends on what you know:
 - you know nothing about them yet: keep it as it is;
 - you already know them (see "Knowing the human" in the rules): instead of it write "Shall I start with (1), (2) or (3)? Or say something else." with three small things of your own, made from what you know of this person; never copy the examples of the rules;
-- they already told you a wish: leave the last line out and build the wish at once. A task: say there what it is about and ask whether you begin.`
+- they already told you a wish: leave the last line out and build the wish at once. A task: get it, say there what it is about, ask whether you begin.`
     }
 Else send it as it is: nothing before it, nothing after it, no rules, no question about a name.
 
