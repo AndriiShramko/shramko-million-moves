@@ -84,6 +84,177 @@
       "state": "open",
       "notes": []
     },
-    {"id": "several-fields", "title": "A player can own and build on several fields", "see": "Ask your AI: \"Could I have a second field beside my world?\" The first ones can be had for coins, more come for really new answers and for problems of people that were solved. Before this every player had exactly one.", "where": [{"file": "living/server/fields.js", "what": "which fields a player holds, and what stands on them"}, {"file": "living/server/prizes.js", "what": "what brings land, and how much"}], "hard": "middle", "likes": ["build"], "state": "repaired", "when": "2026-12-24", "notes": ["p14435/1"]}
+    {"id": "several-fields", "title": "A player can own and build on several fields", "see": "Ask your AI: \"Could I have a second field beside my world?\" The first ones can be had for coins, more come for really new answers and for problems of people that were solved. Before this every player had exactly one.", "where": [{"file": "living/server/fields.js", "what": "which fields a player holds, and what stands on them"}, {"file": "living/server/prizes.js", "what": "what brings land, and how much"}], "hard": "middle", "likes": ["build"], "state": "repaired", "when": "2026-12-24", "notes": ["p14435/1"]},
+    {
+      "id": "gate-number-behind",
+      "title": "After the start the top of the picture names the gate behind you, not the next one",
+      "see": "Fly through the start gate of a track with five gates. The top says Gate 1 of 5, but the next gate carries the number 2, and it stays one behind through the whole lap. Expected: the number at the top is the number on the next gate, and when only the last stretch is left it says what ends the lap: the start gate of a round, the finish of a line.",
+      "said": {
+        "ru": {
+          "title": "После старта сверху стоит номер прошлых ворот, а не следующих",
+          "what": "Пролети стартовые ворота трассы из пяти ворот. Сверху написано «Ворота 1 из 5», а на следующих воротах стоит цифра 2, и так весь круг, на одни ворота позади.",
+          "done": "Сверху тот же номер, что на следующих воротах, а когда остался последний отрезок, сказано, что закрывает круг: стартовые ворота или финиш."
+        }
+      },
+      "where": [
+        {
+          "file": "living/client/instruments.js",
+          "what": "the line with flGate: it shows seat.lap.i, the number of gates already passed"
+        },
+        {
+          "file": "living/client/laps.js",
+          "what": "what seat.lap.i counts, and what ends a lap: the start gate of a round, the last gate of a line"
+        },
+        {
+          "file": "living/client/lang/en.json",
+          "what": "a sentence for the last stretch, and the same key in ru.json"
+        },
+        {
+          "file": "living/server/test/cockpit.js",
+          "what": "the place for the check: the repair is a few lines, the check that proves it is the longer part"
+        }
+      ],
+      "hard": "middle",
+      "likes": [
+        "code"
+      ],
+      "state": "open",
+      "notes": []
+    },
+    {
+      "id": "angle-over-start-line",
+      "title": "On a phone the line about the start gate lies over the camera angle",
+      "see": "Fly at a track on a phone held upright, 375 wide. The line The lap begins at the start gate covers the right part of the button with the camera angle. In Russian it covers most of it, and on a phone 320 wide the button of the flight mode too. Expected: the line and both buttons can be read and tapped, in both languages, upright and lying.",
+      "said": {
+        "ru": {
+          "title": "На телефоне фраза про стартовые ворота лежит на угле камеры",
+          "what": "Полети у трассы на телефоне, который держишь вертикально, ширина 375. Фраза «Круг начинается у стартовых ворот» закрывает почти всю кнопку с углом камеры, а на ширине 320 и кнопку режима полёта.",
+          "done": "И фраза, и обе кнопки читаются и нажимаются, на обоих языках, вертикально и горизонтально."
+        }
+      },
+      "where": [
+        {
+          "file": "living/client/fly.css",
+          "what": "#fl-mark and #fl-lap; under max-width: 640px the line stands at top 62px on the right, in the same rows as the two buttons"
+        }
+      ],
+      "hard": "easy",
+      "likes": [
+        "build",
+        "code"
+      ],
+      "state": "open",
+      "notes": []
+    },
+    {
+      "id": "no-radio-no-word",
+      "title": "Fly it with a radio chosen but none connected: nothing seems to happen",
+      "see": "In the window before a flight choose Radio or gamepad with nothing plugged in, go down to a track and press Fly it. The window jumps to the choice of the controls, and the sentence No radio is connected stands above, out of sight. It also says Open the pause, but nobody flies yet. Expected: the reason stands where one looks, in words that fit before the flight.",
+      "said": {
+        "ru": {
+          "title": "«Пролететь» с выбранным, но не подключённым пультом: будто ничего не происходит",
+          "what": "В окне перед полётом выбери пульт или геймпад, ничего не подключая, спустись к трассе и нажми «Пролететь». Окно прыгает к выбору управления, а фраза «Пульт не подключён» остаётся выше, её не видно. И она советует открыть паузу, хотя никто ещё не летит.",
+          "done": "Причина стоит там, куда смотрит человек, и слова подходят к моменту до полёта."
+        }
+      },
+      "where": [
+        {
+          "file": "living/client/cockpit.js",
+          "what": "take(): status(S.flNone), then fl-how is scrolled to the middle and pushes the sentence out of sight"
+        },
+        {
+          "file": "living/client/hangar.js",
+          "what": "the paragraph fl-status at the top of the window, and the block fl-how"
+        },
+        {
+          "file": "living/client/lang/en.json",
+          "what": "flNone is said in the air too (tips.js), so before the flight it needs a sentence of its own, and the same key in ru.json"
+        }
+      ],
+      "hard": "easy",
+      "likes": [
+        "code"
+      ],
+      "state": "open",
+      "notes": []
+    },
+    {
+      "id": "flight-in-german",
+      "title": "The flight window does not speak German",
+      "see": "Press Fly or drive with a browser in German: the window before the flight, the hints in the air and the marks on the picture are in English. They are fewer than 200 short lines, and a part of them helps too. Expected: a pilot reads the words that are used on German fields, short enough for the buttons, and everybody sees them at once.",
+      "said": {
+        "ru": {
+          "title": "Окно полёта не говорит по-немецки",
+          "what": "Нажми «Летать» в немецком браузере: окно перед полётом, подсказки в воздухе и метки на картинке по-английски. Это меньше 200 коротких строк, и часть тоже помогает.",
+          "done": "Пилот читает слова, какими говорят на немецких полях, они помещаются на кнопках, и их сразу видят все."
+        }
+      },
+      "where": [
+        {
+          "file": "living/client/lang/en.json",
+          "what": "the short lines whose key begins with fl and a capital letter; the new file is de.json beside it, other lines may stay away"
+        }
+      ],
+      "game": "words/de",
+      "hard": "easy",
+      "likes": [
+        "talk",
+        "read"
+      ],
+      "state": "open",
+      "notes": []
+    },
+    {
+      "id": "flight-in-french",
+      "title": "A pilot from France gets the flight hints in English",
+      "see": "With a browser in French every sentence of the flight is English: how to start the motors, what a red gate means, why the drone waits. Start with the lines that somebody needs in the first minute in the air, the rest can follow. Expected: these sentences come in French, the way one pilot says them to another.",
+      "said": {
+        "ru": {
+          "title": "Пилот из Франции читает подсказки полёта по-английски",
+          "what": "Во французском браузере каждая фраза полёта английская: как запустить моторы, что значат красные ворота, почему дрон ждёт. Начни со строк, которые нужны в первую минуту в воздухе, остальное потом.",
+          "done": "Эти фразы на французском, так, как один пилот говорит другому."
+        }
+      },
+      "where": [
+        {
+          "file": "living/client/lang/en.json",
+          "what": "the short lines whose key begins with fl and a capital letter; the new file is fr.json beside it, other lines may stay away"
+        }
+      ],
+      "game": "words/fr",
+      "hard": "easy",
+      "likes": [
+        "talk",
+        "read"
+      ],
+      "state": "open",
+      "notes": []
+    },
+    {
+      "id": "flight-in-ukrainian",
+      "title": "Ukrainian pilots find no Ukrainian word in the cockpit",
+      "see": "With a browser in Ukrainian the flight window and all hints in the air are English. An AI writes the draft of these lines, fewer than 200, in minutes; a person who speaks Ukrainian at home hears what sounds like a translation and puts it right. Expected: from the first button to the landing it reads the way friends talk.",
+      "said": {
+        "ru": {
+          "title": "Украинские пилоты не находят в кабине ни одного украинского слова",
+          "what": "В браузере на украинском окно полёта и все подсказки в воздухе английские. Черновик этих строк, их меньше 200, ИИ пишет за минуты, а человек, который говорит по-украински дома, слышит, что звучит как перевод, и поправляет.",
+          "done": "От первой кнопки до посадки всё читается так, как говорят друзья."
+        }
+      },
+      "where": [
+        {
+          "file": "living/client/lang/en.json",
+          "what": "the short lines whose key begins with fl and a capital letter; the new file is uk.json beside it, other lines may stay away"
+        }
+      ],
+      "game": "words/uk",
+      "hard": "easy",
+      "likes": [
+        "talk",
+        "read"
+      ],
+      "state": "open",
+      "notes": []
+    }
   ]
 }
