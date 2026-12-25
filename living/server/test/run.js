@@ -39,12 +39,10 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await require('./fly.js').pure(test);
   await require('./cockpit.js').pure(test);
   await require('./race.js').pure(test);
-  for (const f of ['radio', 'bodies', 'robots', 'event', 'guests', 'roads', 'roam', 'ride', 'pilots', 'town'])
+  for (const f of ['radio', 'bodies', 'robots', 'event', 'guests', 'roads', 'roam', 'ride', 'pilots', 'town', 'models'])
     await require(`./${f}.js`).pure(test);
   await require('./problems.js').pure(test);
-  await require('./stake.js').pure(test);
-  await require('./lead.js').pure(test);
-  await require('./prizes.js').pure(test);
+  for (const f of ['stake', 'lead', 'prizes']) await require(`./${f}.js`).pure(test);
   await require('./greedy.js').pure(test);
   await require('./creatures.js').pure(test);
   await require('./doors.js').pure(test);
@@ -3814,8 +3812,9 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     await require('./mechanics.js').server(t, req, { dir });
     await require('./mechanics.js').tried(t);
   });
-  const own = 'far entry story after fields finds names problems jobs time found house stake prizes stats news inside',
-    logs = await Promise.all(own.split(' ').map((n) => group(require(`./${n}.js`).server || require(`./${n}.js`))));
+  const own =
+    'far entry story after fields finds names problems jobs time found house stake prizes stats news inside models';
+  const logs = await Promise.all(own.split(' ').map((n) => group(require(`./${n}.js`).server || require(`./${n}.js`))));
   await report.twice();
   log += logs.join('\n');
   srv.kill();

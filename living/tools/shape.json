@@ -3,6 +3,7 @@
   "parts": {
     "laws": [
       "asks.js",
+      "beyond.js",
       "checks.js",
       "event.js",
       "gate.js",
@@ -10,6 +11,7 @@
       "laws.js",
       "limit.js",
       "manners.js",
+      "models.js",
       "problems/clean.js",
       "problems/terms.js",
       "qr.js",

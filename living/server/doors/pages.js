@@ -22,6 +22,7 @@ const { L, num, text } = require('../laws.js'),
   { FULL, waits, newcomer, settle, seen } = require('./hello.js'),
   { HEAD, send } = require('./answer.js'),
   Town = require('../town.js'),
+  Models = require('../models.js'),
   { show } = require('./card.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
 let W, spaces, A, NEWS, db, entry, way, stats, picks, desk, fame, tell, tasks, words, fly, race, pilots;
@@ -252,7 +253,7 @@ const PAGES = {
   '/api/world/map': ({ req, res, ip, par }) => {
     if (!limit('map', ip, 4000, 60)) return send(res, 429, 'Too many requests. Wait a minute.');
     const l = par.get('l'),
-      [w] = eye(req, par.get('k')),
+      [w, me] = eye(req, par.get('k')),
       host = w.id && W.players.get(w.id);
     return send(
       res,
@@ -281,6 +282,7 @@ const PAGES = {
                 empty: w.moves.size ? undefined : true,
                 world: w.laws.has(w.id) ? w.worldOf(w.laws.get(w.id)) : undefined,
                 towns: Town.towns(w),
+                models: Models.shown(w, !!me && (me.id === w.id || W.folk.friendly(me.id, w.id))),
               },
             }
           : {

@@ -124,6 +124,8 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `fields.js` | a world of more than one place: whose land it is, where the next field lies; also what the AI hears about it (`Ground`) | laws cells prizes |
 | `laws.js` | limits, prices, reading of what a player wrote into plain safe data | track event |
 | `town.js` | the plan of a town in an inner world: numbers that are looked over and packed once | laws |
+| `beyond.js` | `host` says whether an address of a player may be opened by the browser of a visitor, and whether a keeper has looked at its host (`hosts.json`). This server never opens one | where |
+| `models.js` | the words `models` and `model`: address, sum and size of real models in an inner world, who sees which | laws beyond |
 | `track.js` | gates in the air: from a short line in a move to boxes | laws |
 | `say.js` | small words for an AI: names in quotes, how long ago, how many | laws |
 | `limit.js` | how often somebody may ask: counters that forget | |
@@ -353,6 +355,9 @@ Modules of the browser, sent as they are, without a build. A file says with `imp
 | `client/style.js`, `client/sky.js`, `client/lens.js` | `real`, `dressed`, `picture` | the real style of an inner world: materials; sky and sun; shade, bloom, film and the lens of a drone |
 | `client/skins.js` | `wall`, `shops`, `soil`, `leaves`, `puff`, `evening` | pictures of walls, ground, leaves and smoke, drawn on the page |
 | `client/town.js`, `client/town-build.js`, `client/town-street.js` | `tend`, `walls`, `raise`, `street` | a town from its plan: fetching it, what one can hit; houses and roads; trees, lamps, cars |
+| `client/models.js` | `tend`, `figure`, `laid` | real models of an inner world: which ones the things around need, the question to the visitor, one after the other, giving memory back; `client/plots.js:redress` draws their things anew |
+| `client/model-bytes.js`, `client/courier.html`, `client/courier.js` | `bytesOf` | the bytes of a model by its sum: from the store of the browser, or by a page without an origin that alone may talk to other servers (its rules: `doors/files.js:COURIER`) |
+| `client/glb.js`, `client/glb-mesh.js` | `read`, `LIMITS`; `made` | a strict reader of .glb files that strangers made: numbers in, a sentence when something is odd; geometry and materials of what it read |
 | `client/clay.js`, `client/clay-kit.js`, `client/clay-sky.js` | `clay`, `kit`, `shine` | the clay style of an inner world: its stuff with marks of fingers; modelling small forms; sky, clouds, moon and light |
 | `client/clay-town.js`, `client/clay-near.js`, `client/clay-marks.js`, `client/clay-folk.js` | `raise`, `crowd`, `marks`, `walkers` | a town of clay from its plan; what is modelled only around the eye; famous things; its people |
 | `client/fumes.js`, `client/guns.js` | `blast`, `blaze`, `fumes`, `shown`, `nose` | fire and smoke; what a button of a driven thing shows at once, and the nose that its pilot sees |
@@ -498,6 +503,8 @@ These are the places where a change in one file breaks another without a word:
 | `test/roam.js` | driving in the open: walls, steps, hills, water, gravity |
 | `test/robots.js` | robots that learn: calm at first, better with every lap, never past the measured limit; the board and the order of a race |
 | `test/town.js` | the plan of a town within its limits, and every form of a look inside its box |
+| `test/models.js` | real models: the words of a move, who sees them, the courier, the question, and the reader with good, broken and spoiled files |
+| `test/make-glb.js` | no checks: makes small .glb files. `node living/server/test/make-glb.js car.glb` writes one and says its sum |
 | `test/ride.js` | things of players that somebody drives: the word `ride`, seats, no strength on the way, the way home |
 | `test/creatures.js` | animals, cars, things in the sky |
 | `test/roads.js` `test/streets.js` | nothing solid stands on a road: the Crater Ring, the streets of the cars and the paths of the animals. `node living/tools/roads.mjs <address>` asks the same of a running world |
