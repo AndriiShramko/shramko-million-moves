@@ -15,6 +15,7 @@ const MIN = 6e4,
   KEY = /^[\w-]{43}$/,
   MUCH = 1e6;
 const GA = 'https://analytics.google.com/analytics/web/#/p571535075/reports/reportinghub',
+  LIVE = 'https://analytics.google.com/analytics/web/#/p571535075/realtime/overview',
   STEPS = 'https://analytics.google.com/analytics/web/#/analysis/p571535075';
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex'),
   fresh = () => crypto.randomBytes(32).toString('base64url');
@@ -160,6 +161,7 @@ class Owner {
       work: this.kept.work,
       health: this.health(),
       ga: GA,
+      live: LIVE,
       steps: STEPS,
       at: new Intl.DateTimeFormat('ru-RU', { timeZone: 'Europe/Warsaw', hour: '2-digit', minute: '2-digit' }).format(t),
     };

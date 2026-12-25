@@ -8,7 +8,7 @@ const { L, num, text } = require('../laws.js'),
   { limit, WAVE, GUESTS } = require('../limit.js'),
   { lost, LOST, named } = require('../say.js'),
   { TASKS } = require('../tasks.js'),
-  { chatLabel, pageLabel, sha } = require('../access.js'),
+  { asks, pageLabel, sha } = require('../access.js'),
   { official, notOurs } = require('../bin.js'),
   { mine } = require('../look.js'),
   { make, doit } = require('../deeds.js'),
@@ -78,7 +78,16 @@ const cameOrStep = async ({ req, res, P, ip, ua }) => {
   stats.came(ip, ua, req.headers, !!(w && w.a && w.a.kind === 'page'), b);
   return send(res, 200, { ok: true });
 };
-const joinOrGuest = async ({ req, res, P, ip, ua }) => {
+// a page of the site is in front of somebody: how many seconds since it said so the last time (stats/site.js)
+const here = async ({ req, res, ip, ua }) => {
+  if (!A.site.ours(req.headers)) return send(res, 403, { error: 'origin' });
+  if (!limit('here', ip, 20000, 3600)) return send(res, 429, { error: 'slow down' });
+  const w = entry.viewer(req),
+    b = json(await body(req, 200)) || {};
+  stats.here(w && w.a && w.a.kind === 'page' ? W.players.get(w.id) : null, ip, ua, req.headers, b);
+  return send(res, 200, { ok: true });
+};
+const joinOrGuest = async ({ req, res, P, ip }) => {
   const guest = P.endsWith('guest'),
     b = json(await body(req, 4000));
   if (!b) return send(res, 400, 'The body must be JSON: {"name":"..."}');
@@ -95,11 +104,12 @@ const joinOrGuest = async ({ req, res, P, ip, ua }) => {
     ? W.join({ name: b.name || 'Guest', color: b.color, guest })
     : newcomer(text(b.name, 24).trim(), b.color);
   if (!p) return send(res, 503, FULL);
-  const key = guest ? A.guest(p.id) : A.newKey(),
-    link = guest ? undefined : entry.link(p, settle(p, key, chatLabel('', ua)).chat.id, { first: true });
+  const as = asks(req.headers),
+    key = guest ? A.guest(p.id) : A.newKey(),
+    link = guest ? undefined : entry.link(p, settle(p, key, as.label).chat.id, { first: true });
   if (!guest) {
     way.touch(p);
-    stats.born(p, 'api', chatLabel('', ua));
+    stats.born(p, 'api', as.kind, as.test);
   }
   return send(res, 200, {
     key,
@@ -356,6 +366,7 @@ const PAGES = {
     ),
   '/api/world/came': { post: cameOrStep },
   '/api/world/step': { post: cameOrStep },
+  '/api/world/here': { post: here },
   // what is new in the game, for an AI without a key too; a file about the game can be compared with its version
   '/api/world/news': ({ res, ip, par }) =>
     limit('news', ip, 600, 60)

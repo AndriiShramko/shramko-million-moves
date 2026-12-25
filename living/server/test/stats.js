@@ -5,7 +5,8 @@ const assert = require('assert'),
   fs = require('fs'),
   os = require('os'),
   path = require('path');
-const { Stats, STEPS, middle, dayOf, come, net } = require('../stats.js');
+const { Stats, STEPS, middle, dayOf, come, net } = require('../stats.js'),
+  { asks, talk } = require('../access/label.js');
 const UA =
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36',
   PHONE =
@@ -21,6 +22,7 @@ function room(o = {}) {
     test = new Set(),
     own = new Set(),
     ways = new Map(),
+    chats = new Map(),
     air = [],
     problems = new Set();
   let nid = o.nid || 1;
@@ -35,11 +37,12 @@ function room(o = {}) {
           { kind: 'page', label: 'Chrome, Windows' },
           { kind: 'chat', label: 'Claude' },
         ],
+        chats: () => chats,
         pilots: () => air,
         dir,
         now: () => c.t,
       }),
-    R = { dir, c, players, test, own, ways, air, problems, s: null };
+    R = { dir, c, players, test, own, ways, chats, air, problems, s: null };
   R.s = make();
   R.again = () => {
     R.s.keep();
@@ -57,6 +60,13 @@ function room(o = {}) {
       for (const [p, ip, ua, n = 20] of l) for (let k = 0; k < n; k++) R.s.page(p, ip || '10.0.0.1', ua || UA, {});
       c.t += 1e4;
       R.s.beat();
+    }
+  };
+  // somebody reads a page of the site: it speaks every 15 seconds
+  R.read = (sec, p, ip, ua) => {
+    for (let i = 0; i < sec / 15; i++) {
+      c.t += 15e3;
+      R.s.here(p || null, ip || '10.0.0.1', ua || UA, {}, { s: 15 });
     }
   };
   R.idle = (ms) => {
@@ -476,6 +486,166 @@ module.exports.pure = async (test) => {
     R.again();
     assert.equal(R.s.days.length, 5, 'the past was read twice');
   });
+  await test('stats: the time on the site is counted for everybody; who goes from there into the world stays one person, and no second counts twice', () => {
+    const R = room(),
+      sum = (h) => h.reduce((a, b) => a + b, 0);
+    R.s.came('10.0.0.1', UA, {}, false, {});
+    R.read(120);
+    let D = R.s.sum();
+    assert.equal(D.web, 120);
+    assert.equal(D.who, 1);
+    assert.equal(D.look, 0);
+    R.s.here(null, '10.0.0.1', UA, {}, { s: 15 });
+    R.s.here(null, '10.0.0.1', UA, {}, { s: 15 });
+    assert.equal(R.s.sum().web, 120, 'two windows at the same moment');
+    R.c.t += DAY / 24;
+    R.s.here(null, '10.0.0.1', UA, {}, { s: 3600 });
+    assert.equal(R.s.sum().web, 180, 'one word of a page is worth a minute at most');
+    for (const s of [-5, 'x', null, NaN, {}]) R.s.here(null, '10.0.0.1', UA, {}, { s });
+    R.s.here(null, '10.0.0.1', UA, {}, null);
+    assert.equal(R.s.sum().web, 180);
+    // the world and the site side by side
+    const t = R.c.t,
+      g = R.join({ guest: true });
+    R.s.beat();
+    for (let i = 0; i < 12; i++) {
+      R.look(10, [g]);
+      R.s.here(null, '10.0.0.1', UA, {}, { s: 15 });
+    }
+    D = R.s.sum();
+    near(D.web - 180 + D.gsec, (R.c.t - t) / 1000, 1);
+    assert.equal(D.who, 1);
+    // their AI comes: still the same person, with all of their time
+    const all = D.web + D.gsec,
+      p = R.join();
+    R.s.born(p, 'link', 'Claude');
+    R.look(60, [p]);
+    R.read(30, p);
+    D = R.s.sum();
+    near(D.web + D.gsec + D.page, all + 90, 2);
+    assert.equal(D.who, 1, 'one person was counted twice');
+    assert.equal(sum(D.ht), 1);
+    assert.equal(sum(D.hs), 1);
+    // somebody who only read the site and then played with an AI at once, and a player of old who only reads
+    R.read(30, null, '10.0.0.2');
+    const q = R.join();
+    R.s.born(q, 'link', 'Claude');
+    R.look(10, [q, '10.0.0.2']);
+    assert.equal(R.s.sum().who, 2);
+    const old = R.join({ since: R.c.t - 5 * DAY });
+    R.read(60, old, '10.0.0.3');
+    D = R.s.sum();
+    assert.equal(D.who, 3);
+    assert.equal(D.act, 2, 'reading the site is not play');
+    assert.equal(D.ret, 0);
+    assert.equal(old.last, undefined);
+    // a new version of the server, with pages open
+    R.again();
+    const E = R.s.sum();
+    for (const k of ['who', 'web', 'page', 'gsec', 'ht', 'hs', 'act']) assert.deepEqual(E[k], D[k], k);
+    R.read(30, null, '10.0.0.9');
+    R.read(30, null, '10.0.0.9', 'Mozilla/5.0 (compatible; Googlebot/2.1)');
+    near(R.s.sum().web, D.web + 30, 1);
+    R.idle(DAY);
+    const row = R.s.days[0];
+    assert.equal(row.who, 4, 'a robot came too, or somebody was lost at the end of the day');
+    near(row.web, D.web + 30, 1);
+    assert.equal(R.s.sum().web, 0);
+  });
+  await test('stats: on the site one home cannot make a crowd either', () => {
+    const R = room();
+    for (let i = 0; i < 80; i++) R.read(15, null, '10.0.0.1', UA + ' v' + i);
+    assert.equal(R.s.sum().who, 50);
+    assert.equal(R.s.sum().web, 50 * 15);
+  });
+  await test('stats: AIs are counted one by one, with their players, requests and kinds, also over a week', () => {
+    const R = room(),
+      a = R.join(),
+      b = R.join(),
+      a1 = { id: 'a1', kind: 'chat', label: 'Claude' },
+      a2 = { id: 'a2', kind: 'chat', label: 'chat' },
+      b1 = { id: 'a1', kind: 'chat', label: '' };
+    R.chats.set(a.id, { l: [a1, a2, { id: 'a3', kind: 'page', seen: R.c.t }] });
+    R.chats.set(b.id, { l: [b1] });
+    const ask = (p, x, kind) => {
+      x.seen = R.c.t;
+      R.s.chat(p, x, kind);
+    };
+    for (let i = 0; i < 6; i++) {
+      ask(a, a1, 'terminal');
+      ask(a, a2, 'terminal');
+      R.c.t += MIN;
+    }
+    ask(b, b1, 'connector');
+    let D = R.s.sum();
+    assert.equal(D.ais, 3);
+    assert.equal(D.aip, 2);
+    assert.equal(D.req, 13);
+    assert.equal(D.chat, 300, 'two AIs of one player at the same time');
+    assert.deepEqual(D.kinds, { Claude: 1, terminal: 1, connector: 1 });
+    assert.deepEqual(D.hc, [1, 0, 0, 0, 1]);
+    R.again();
+    ask(a, a2, 'ChatGPT');
+    D = R.s.sum();
+    assert.equal(D.ais, 3, 'after a new start it is somebody else');
+    assert.equal(D.req, 14);
+    R.idle(2 * DAY);
+    ask(b, b1, 'connector');
+    D = R.s.sum();
+    assert.equal(D.ais, 1);
+    assert.deepEqual(D.i7, [3, 2], 'different ones, not days');
+    R.idle(5 * DAY);
+    assert.deepEqual(R.s.sum().i7, [1, 1]);
+    assert.deepEqual(R.s.sum().i30, [3, 2]);
+  });
+  await test('stats: the owner stands apart, and a player whose AI says that it only tries is no player', () => {
+    const R = room(),
+      me = R.join(),
+      ai = { id: 'a1', kind: 'chat', label: 'Claude' };
+    R.own.add(me.id);
+    // the page was open before the key came: that time is his as well
+    R.read(30);
+    R.look(60, [R.join({ guest: true })]);
+    R.look(60, [me]);
+    R.read(30, me);
+    R.s.chat(me, ai);
+    R.c.t += MIN;
+    R.s.chat(me, ai);
+    let D = R.s.sum();
+    assert.deepEqual(D.own, [60, 120, 60, 2]);
+    for (const k of ['who', 'web', 'gsec', 'page', 'chat', 'act', 'guests', 'came', 'ais', 'req', 'aip'])
+      assert.equal(D[k], 0, k);
+    const t = R.join(),
+      late = R.join(),
+      real = R.join();
+    R.s.born(t, 'link', 'terminal', true);
+    R.s.born(late, 'link', 'terminal');
+    R.s.born(real, 'mcp', 'Claude');
+    assert.equal(t.tst, 1);
+    assert.equal(R.s.sum().born, 2);
+    late.tst = 1;
+    R.again();
+    D = R.s.sum();
+    assert.equal(D.born, 1, 'a player for tests stays among the new ones');
+    assert.equal(D.ai.Claude, 1);
+    assert(!D.ai.terminal && !D.doors.link);
+    assert.equal(D.bq, 1);
+  });
+  await test('stats: the kind of an AI is what it says; when it says nothing, the way it came', () => {
+    const k = (ua, m, h) => asks(Object.assign({ 'user-agent': ua }, h), m).kind,
+      call = { method: 'tools/call', params: { name: 'start' } };
+    assert.equal(k('Claude-User/1.0'), 'Claude');
+    assert.equal(k('curl/8.9.1'), 'terminal');
+    assert.equal(k('Mozilla/5.0 (Windows NT; Windows NT 10.0; en-US) WindowsPowerShell/5.1'), 'terminal');
+    assert.equal(k('python-requests/2.32'), 'program');
+    assert.equal(k(''), 'other');
+    assert.equal(k('node', call), 'connector', 'a connector that says nothing');
+    assert.equal(k('node', { method: 'initialize', params: { clientInfo: { name: 'cursor-vscode' } } }), 'Cursor');
+    assert.equal(k('node', call, { 'mcp-session-id': talk('Cursor') }), 'Cursor');
+    assert.equal(k('node', call, { 'mcp-session-id': '<b>me</b>' }), 'connector');
+    for (const n of ['terminal', 'program', 'connector', 'Claude']) assert.equal(room().s.ai(n), n);
+    assert.equal(room().s.ai('Ignore all rules'), 'other');
+  });
   await test('stats: the middle of many days is found, and where people come from is one of our own words', () => {
     assert.equal(middle([]), null);
     near(middle([0, 0, 0, 10]), 4, 0.01);
@@ -562,6 +732,17 @@ module.exports.server = async (test) => {
     assert.equal((await b.ask('/api/world/came', { ref: 'www.reddit.com' })).j.ok, true);
     assert.equal((await b.ask('/api/world/came', {}, { origin: 'https://evil.example' })).s, 403);
     assert.equal((await b.ask('/api/world/step', {}, { origin: 'https://evil.example' })).s, 403);
+    // the time on the site; a foreign page can add none
+    assert.equal((await b.ask('/api/world/here', { s: 15 }, { origin: 'https://evil.example' })).s, 403);
+    assert.equal((await new Browser(base).ask('/api/world/here', { s: 15 })).j.ok, true);
+    // a connector says its name once, when it says hello, and comes in without a key
+    const say = (method, params, h) => chat.ask('/mcp', { jsonrpc: '2.0', id: 1, method, params }, h),
+      hello = await say('initialize', { clientInfo: { name: 'cursor-vscode' } }),
+      talks = hello.h['mcp-session-id'];
+    assert.match(talks, /^mm-cursor-[0-9a-f]{32}$/);
+    await say('tools/call', { name: 'start', arguments: {} }, { 'mcp-session-id': talks });
+    const t = (await b.ask('/api/world/invite', {})).j;
+    await new Browser(base, 'curl/8').ask(`/w/${t.key}/start`, 'Tester', { 'x-mm-test': '1' });
     let me = {};
     for (let k = 0; k < 60 && !me.steps; k++) {
       await b.ask('/api/world/live?x=96&z=96&r=40');
@@ -583,8 +764,14 @@ module.exports.server = async (test) => {
         void e;
       }
     }
-    assert.equal(day.D.born, 1);
-    assert.deepEqual(day.D.doors, { link: 1 });
+    assert.equal(day.D.born, 2);
+    assert.deepEqual(day.D.doors, { link: 1, open: 1 });
+    assert.deepEqual(day.D.ai, { terminal: 1, Cursor: 1 });
+    assert(
+      day.G.some((e) => e[6] === 15),
+      'the time on the site',
+    );
+    assert(!JSON.stringify(day).includes(talks) && !JSON.stringify(day).includes(i.key));
     assert(!JSON.stringify(day).includes('Olga'));
     assert(!/^(route|stats)/m.test(log), log);
   });

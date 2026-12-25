@@ -334,7 +334,7 @@
       },
       {
         "t": "Qué cuenta nuestro servidor",
-        "p": "Sin Google y sin ninguna cookie propia para ello, nuestro propio servidor guarda sumas de cada día: visitas a páginas por idioma, cuántas personas vinieron, jugaron y volvieron, cuánto tiempo estuvieron, qué primeros pasos dieron, qué tipo de IA usan, de qué tipo de lugar vienen (un buscador, una red social), clics en enlaces a GitHub. Para contar a una persona una sola vez, mezcla la dirección IP y el tipo de navegador con una palabra aleatoria de ese día y obtiene una marca. La marca está solo en la memoria del servidor, nunca se escribe y desaparece al final del día. De los jugadores anota hasta la medianoche cuánto jugaron hoy, y junto al jugador, el último día que estuvo aquí y qué primeros pasos ya dio. Las sumas no contienen nombres y se borran a los 25 meses como máximo. La base es nuestro interés legítimo en saber si el juego funciona."
+        "p": "Sin Google y sin ninguna cookie propia para ello, nuestro propio servidor guarda sumas de cada día: visitas a páginas por idioma, cuántas personas vinieron, jugaron y volvieron, cuánto tiempo estuvieron en el sitio y en el juego, qué primeros pasos dieron, cuántas IA trabajaron, durante cuánto tiempo, con cuántas solicitudes y de qué tipo son, de qué tipo de lugar vienen (un buscador, una red social), clics en enlaces a GitHub. Mientras tienes delante una página del sitio, esta avisa a nuestro servidor cada 15 segundos; para ello no se guarda nada en tu navegador. Para contar a una persona una sola vez, mezcla la dirección IP y el tipo de navegador con una palabra aleatoria de ese día y obtiene una marca. La marca está solo en la memoria del servidor, nunca se escribe y desaparece al final del día. Si este navegador tiene la clave de tu mundo (la cookie __Host-mm), tu tiempo se cuenta para tu jugador y no con la marca. De los jugadores anota hasta la medianoche cuánto tiempo estuvieron hoy en el sitio y jugaron, y cuánto tiempo, cuántas veces y qué tipo de IA trabajó para ellos, y junto al jugador, el último día que estuvo aquí y qué primeros pasos ya dio. Las sumas no contienen nombres y se borran a los 25 meses como máximo. La base es nuestro interés legítimo en saber si el juego funciona."
       },
       {
         "t": "Qué envías a propósito",
@@ -349,7 +349,7 @@
         "p": "Puedes pedir una copia o el borrado de tus datos en cualquier momento: escribe a zmei116@gmail.com. También puedes reclamar ante la autoridad de protección de datos de tu país; en Polonia es la UODO."
       }
     ],
-    "updated": "Última actualización: 24 de diciembre de 2026."
+    "updated": "Última actualización: 25 de diciembre de 2026."
   },
   "feedback": {
     "button": "Comentarios",

@@ -367,7 +367,7 @@ module.exports.pure = async (test) => {
       ga: 'https://example.com',
       at: '10:00',
     });
-    assert(/счёт с 8 марта/.test(h));
+    assert(/Время в игре считаем с 8 марта/.test(h));
     assert(/id="n7" checked/.test(h));
     assert(
       /id="n1" checked/.test(
@@ -385,6 +385,63 @@ module.exports.pure = async (test) => {
     assert(/Больше всего людей теряем на шаге/.test(h));
     assert(/считаем с 8 марта/.test(h));
     assert(!/undefined|NaN|null|\[object/.test(h), (/.{60}(undefined|NaN|null|\[object).{40}/.exec(h) || [])[0]);
+  });
+  await test('owner: people and AIs stand at the top, each with its time, the owner apart, and what is new is not shown as nothing before', () => {
+    const o = {
+        sent: 0,
+        work: waiting('/nothing-here'),
+        health: { up: 5, saved: 1, errors: 0, tick: 0.1 },
+        ga: 'x',
+        at: '',
+      },
+      fresh = {
+        who: 12,
+        web: 3600,
+        hs: [0, 0, 0, 0, 12],
+        ht: [0, 0, 0, 0, 0, 12],
+        own: [600, 1200, 300, 40],
+        ais: 5,
+        aip: 4,
+        req: 240,
+        kinds: { Claude: 3, terminal: 2 },
+        hc: [0, 0, 0, 4],
+        i7: [6, 5],
+        i30: [7, 6],
+        page: 1200,
+        gsec: 600,
+        chat: 900,
+        hp: [0, 0, 4],
+        hg: [0, 3],
+      },
+      R = numbers({
+        days: [row(3, { page: 600, chat: 60, hp: [0, 0, 1] }), row(2, fresh), row(1, fresh)],
+        today: row(0, fresh),
+        from: T0 - 3 * DAY,
+      }),
+      T = R.spans[7].top;
+    assert.deepEqual([T.who, T.play, T.web, T.game, T.both], [24, 15, 7200, 4200, 2 * 5400]);
+    assert.deepEqual([T.ais, T.aip, T.req, T.chat], [6, 5, 480, 1860]);
+    assert.deepEqual(T.own, [1200, 2400, 600, 80]);
+    assert.deepEqual(T.kinds, { Claude: 6, terminal: 4 });
+    assert.equal(T.since, at(2));
+    assert.equal(R.spans[1].top.ais, 5);
+    assert.equal(R.spans[1].top.since, null, 'today is known from its beginning');
+    const h = page(R, Object.assign({ live: 'https://example.com/live' }, o)),
+      seven = h.slice(h.indexOf('<div class="p7"><section class="group">'));
+    assert(h.indexOf('<h2>Люди</h2>') < h.indexOf('<h2>ИИ</h2>') && h.indexOf('<h2>ИИ</h2>') < h.indexOf('<h1>'));
+    assert(/На сайте<\/th><td>2\u00a0ч<\/td>/.test(seven), 'the time on the site');
+    assert(/Ты сам, отдельно:<\/strong> на сайте 20\u00a0мин, в игре 40\u00a0мин/.test(seven));
+    assert(/кто зашёл, считаем с 8 марта/.test(seven));
+    assert(h.includes('https://example.com/live') && /только тех, кто нажал «Да»/.test(h));
+    // days from before: nothing is known, and that is not zero
+    const old = numbers({ days: [row(2, { page: 600 }), row(1)], today: row(0), from: T0 - 9 * DAY }),
+      g = page(old, o);
+    assert.equal(old.spans[7].top.web, null);
+    assert.equal(old.spans[7].top.game, 600);
+    assert(/На сайте<\/th><td>\u2013<\/td><td>\u2013<\/td>/.test(g));
+    assert(!/undefined|NaN|null|\[object/.test(g + h));
+    // the first day of the new sums: the whole days before it have nothing, so the page opens with today
+    assert(/id="n1" checked/.test(page(numbers({ days: [row(1)], today: row(0, fresh), from: T0 - 9 * DAY }), o)));
   });
   await test('owner: no name and no word of a player stands there, and nothing that looks like code is code', async () => {
     const evil = '<img src=x onerror=alert(1)>',

@@ -2,7 +2,9 @@
 // numbers() makes everything out of the sums of days (stats.js) and touches nothing else, so that another program can count the same again; page() draws it,
 // in Russian, for a phone. No name of a player and no word of a player stands on it.
 'use strict';
-const { middle, dayOf } = require('./stats.js');
+const { middle, dayOf } = require('./stats/sums.js'),
+  { counts, top } = require('./report/top.js'),
+  { date, esc, big, many, people, long, bars, KIND } = require('./report/words.js');
 const SPANS = [1, 7, 30],
   WAY = ['came', 'look', 'born', 'first_build', 'first_answer', 'pull_request'],
   GOAL = 100000,
@@ -54,7 +56,9 @@ function numbers({ days, today, from }) {
       l,
     };
   };
-  const out = { day: today.d, from: dayOf(from), spans: {} };
+  // the first day with the time on the site, with everybody who came and with the AIs in its sums
+  const since = [...days, today].filter((r) => r.who !== undefined).map((r) => r.d)[0] || null,
+    out = { day: today.d, from: dayOf(from), since, spans: {} };
   for (const n of SPANS) {
     const a = span(n, 0),
       b = span(n, 1),
@@ -74,6 +78,7 @@ function numbers({ days, today, from }) {
       return r;
     };
     out.spans[n] = {
+      top: counts(a.l, n, { since, from: out.from, start: dayAt(N - (n > 1 ? n : 0)) }),
       now: flat(a),
       was: flat(b),
       way,
@@ -95,7 +100,8 @@ function numbers({ days, today, from }) {
   if (out.word === 'up' && q > a / 2 && a - q < b * 1.2) out.word = 'blind';
   out.a = a;
   out.b = b;
-  out.first = N === first;
+  // a count that began today has nothing in the whole days before it: the page then opens with today
+  out.first = N === first || since === today.d;
   out.sent = 0;
   for (let i = N - 7; i <= N; i++) out.sent += ((rows.get(i) || {}).steps || {}).pull_request || 0; // new senders of code: seven days and today
   out.chart = [];
@@ -107,41 +113,7 @@ function numbers({ days, today, from }) {
 }
 
 // ---------- words ----------
-const MONTH = [
-    'января',
-    'февраля',
-    'марта',
-    'апреля',
-    'мая',
-    'июня',
-    'июля',
-    'августа',
-    'сентября',
-    'октября',
-    'ноября',
-    'декабря',
-  ],
-  date = (d) => `${Number(d.slice(8))} ${MONTH[Number(d.slice(5, 7)) - 1]}`;
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`),
-  big = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
-const many = (n, one, few, lot) => {
-  const a = Math.abs(Math.round(n)) % 100,
-    b = a % 10;
-  return `${big(n)}\u00a0${a > 10 && a < 20 ? lot : b === 1 ? one : b > 1 && b < 5 ? few : lot}`;
-};
-const people = (n) => many(n, 'человек', 'человека', 'человек'),
-  homes = (n) => `примерно из ${many(n, 'места', 'разных мест', 'разных мест')}`,
-  long = (min) =>
-    min === null
-      ? '\u2013'
-      : min < 1
-        ? 'меньше минуты'
-        : min < 90
-          ? `${Math.round(min)}\u00a0мин`
-          : `${(min / 60)
-              .toFixed(min < 600 ? 1 : 0)
-              .replace('.', ',')
-              .replace(',0', '')}\u00a0ч`;
+const homes = (n) => `примерно из ${many(n, 'места', 'разных мест', 'разных мест')}`;
 const WORD = {
   up: ['\u25b2', 'Проект растёт'],
   flat: ['\u25a0', 'Проект стоит на месте'],
@@ -219,17 +191,6 @@ const TILES = [
       () => ['разные игроки, каждый посчитан один раз'],
     ],
     [
-      'time',
-      'Сколько времени провели',
-      (s) => long(s.middle),
-      (s) => s.middle,
-      (s) => [
-        'обычный человек за день',
-        s.page ? `все вместе: ${long(s.page / 60)}` : '',
-        s.chat >= 60 ? `и ИИ играли за них: ${long(s.chat / 60)}` : '',
-      ],
-    ],
-    [
       'born',
       'Подключили свой ИИ',
       (s) => big(s.born),
@@ -240,7 +201,7 @@ const TILES = [
   KNOWN = new Set(['back', 'born']); // these two are known for the days before the count began as well
 
 // ---------- the page ----------
-function tile(S, n, [k, name, show, val, sub, since = 'счёт']) {
+function tile(S, n, [k, name, show, val, sub, since]) {
   const a = S.now,
     b = S.was,
     lone = !KNOWN.has(k);
@@ -249,7 +210,7 @@ function tile(S, n, [k, name, show, val, sub, since = 'счёт']) {
   else {
     const d = val(a) - val(b),
       dir = d > 0 ? 'up' : d < 0 ? 'down' : 'same';
-    more = `<i class="${dir}">${d > 0 ? '\u25b2' : d < 0 ? '\u25bc' : '='}</i> ${n === 1 ? 'вчера' : 'было'} ${k === 'time' ? long(val(b)) : big(val(b))}`;
+    more = `<i class="${dir}">${d > 0 ? '\u25b2' : d < 0 ? '\u25bc' : '='}</i> ${n === 1 ? 'вчера' : 'было'} ${big(val(b))}`;
   }
   return `<div class="tile"><h3>${name}</h3><b>${show(a)}</b><p>${more}</p><p class="dim">${[...sub(a), lone && a.since ? `${since} с ${date(a.since)}` : ''].filter(Boolean).join('<br>')}</p></div>`;
 }
@@ -260,24 +221,6 @@ function way(S) {
   return `<ol class="way">${l.map((s, i) => `<li${i === w ? ' class="worst"' : ''}><span>${STEP[s.k]}</span><b>${big(s.n)}</b><em style="width:${Math.max(s.n ? 1.5 : 0, (s.n / top) * 100).toFixed(1)}%"></em></li>`).join('')}</ol>
 <p class="say">${w === null ? 'Людей пока мало, чтобы сказать, где они теряются.' : `<strong>Больше всего людей теряем на шаге «${STEP[l[w].k]}».</strong> До него дошли ${people(l[w - 1].n)}, прошли ${l[w].n ? `только ${big(l[w].n)}` : 'ноль'}.`}</p>`;
 }
-const bars = (o, names) => {
-  const l = Object.entries(o)
-      .filter((e) => e[1] > 0)
-      .sort((a, b) => b[1] - a[1]),
-    all = l.reduce((a, e) => a + e[1], 0),
-    top = l.length ? l[0][1] : 1;
-  return l.length
-    ? `<ul class="bars">${l
-        .slice(0, 8)
-        .map(
-          ([k, v]) =>
-            `<li><span>${esc(names[k] || (k === 'other' ? 'Другой' : k))}</span><b>${big(v)}</b><em style="width:${Math.max(1.5, (v / top) * 100).toFixed(1)}%"></em></li>`,
-        )
-        .join(
-          '',
-        )}</ul>${l.length > 8 ? `<p class="dim">и ещё ${big(l.slice(8).reduce((a, e) => a + e[1], 0))} из ${big(all)}</p>` : ''}`
-    : '<p class="dim">Пока никого.</p>';
-};
 // the server in one line. A step of the world has 200 ms (laws.js, DT)
 const server = (H) => {
   const full = Math.round(H.tick / 2),
@@ -301,7 +244,7 @@ function chart(l) {
     .map((r) => `<tr><td>${date(r.d)}</td><td>${r.born}</td><td>${r.ret}</td></tr>`)
     .join('')}</table></details>`;
 }
-// r: numbers(); o: { sent, week, work, health, at, ga }
+// r: numbers(); o: { sent, week, work, health, at, ga, live, steps }
 function page(r, o) {
   const W = WORD[r.word],
     part = (f) => SPANS.map((n) => `<div class="p${n}">${f(r.spans[n], n)}</div>`).join(''),
@@ -325,17 +268,18 @@ function page(r, o) {
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="color-scheme" content="light dark"><link rel="icon" href="data:,"><title>Million Moves: как идут дела</title><style>${CSS}</style></head><body>
 <input type="radio" name="n" id="n1"${r.first ? ' checked' : ''}><input type="radio" name="n" id="n7"${r.first ? '' : ' checked'}><input type="radio" name="n" id="n30">
 <main>
-<header class="${r.word}"><h1><i>${W[0]}</i> ${W[1]}</h1><p>За 7 дней, не считая сегодня, свой ИИ подключили ${people(r.a)}. За 7 дней до этого: ${big(r.b)}.</p><details><summary>По какому правилу</summary><p>Сравниваются люди, которые подключили свой ИИ: за 7 дней и за 7 дней до этого. Растёт или падает, если разница не меньше пятой части и она больше, чем бывает случайно. Если за обе недели вместе меньше 20 человек, вывода нет. Если у большинства новых страницу игры никто не открывал, а остальных больше не стало, это не рост: так может подключаться и программа. Ты, проверочные игроки и роботы здесь не считаются.</p></details></header>
 <nav aria-label="За какое время"><label for="n1">Сегодня</label><label for="n7">7 дней</label><label for="n30">30 дней</label></nav>
-<p class="dim against">${SPANS.map((n) => `<span class="p${n}">${n === 1 ? (r.first ? 'Считать всех, кто открыл игру, и их время начали сегодня. Игроков со своим ИИ знаем с первого дня игры.' : 'Сегодня до этой минуты. Рядом весь вчерашний день.') : `Последние ${n} полных дней, без сегодняшнего. «Было»: ${n} дней перед ними.`}</span>`).join('')}</p>
-<section class="tiles" aria-label="Главные числа">${part((S, n) => TILES.map((t) => tile(S, n, t)).join(''))}</section>
+<p class="dim against">${SPANS.map((n) => `<span class="p${n}">${n === 1 ? (r.day === r.from ? 'Считать всех, кто открыл игру, и их время начали сегодня. Игроков со своим ИИ знаем с первого дня игры.' : 'Сегодня до этой минуты. Рядом весь вчерашний день.') : `Последние ${n} полных дней, без сегодняшнего. «Было»: ${n} дней перед ними.`}</span>`).join('')}</p>
+${part((S, n) => top(S.top, n))}
+<header class="${r.word}"><h1><i>${W[0]}</i> ${W[1]}</h1><p>За 7 дней, не считая сегодня, свой ИИ подключили ${people(r.a)}. За 7 дней до этого: ${big(r.b)}.</p><details><summary>По какому правилу</summary><p>Сравниваются люди, которые подключили свой ИИ: за 7 дней и за 7 дней до этого. Растёт или падает, если разница не меньше пятой части и она больше, чем бывает случайно. Если за обе недели вместе меньше 20 человек, вывода нет. Если у большинства новых страницу игры никто не открывал, а остальных больше не стало, это не рост: так может подключаться и программа. Ты, проверочные игроки и роботы здесь не считаются.</p></details></header>
+<section class="tiles" aria-label="Новые и вернулись">${part((S, n) => TILES.map((t) => tile(S, n, t)).join(''))}</section>
 <section><h2>Где теряются люди</h2>${part((S) => way(S) + (S.waySince && S.now.since ? `<p class="dim">Счёт с ${date(S.waySince)}. Кто пришёл сразу через свой ИИ, мог не заходить на сайт.</p>` : '<p class="dim">Кто пришёл сразу через свой ИИ, мог не заходить на сайт.</p>'))}</section>
 <section><h2>До цели</h2><p class="goal"><b>${big(o.sent)}</b> из ${big(GOAL)} прислали код на GitHub со своего аккаунта</p><div class="meter"><i style="width:${Math.max(o.sent ? 0.6 : 0, Math.min(100, (o.sent / GOAL) * 100)).toFixed(2)}%"></i></div><p class="dim">${r.sent ? `За последние 7 дней и сегодня прибавилось: ${big(r.sent)}` : 'За последние 7 дней никто не прибавился'}.</p></section>
 <section><h2>Игроки со своим ИИ по дням</h2><p class="dim">Без людей, которые только смотрели. Кто играл снова три дня, стоит в каждом из трёх. Нажми на столбик, увидишь числа дня.</p>${chart(r.chart)}</section>
 <section><h2>Откуда приходят</h2>${part((S) => bars(S.came, PLACE) + since(S))}</section>
-<section><h2>Как люди подключали свой ИИ</h2>${part((S) => bars(S.doors, DOOR))}<h3>Какой это ИИ</h3>${part((S) => bars(S.ai, { other: 'Другой или не сказал' }) + since(S))}</section>
+<section><h2>Как люди подключали свой ИИ</h2>${part((S) => bars(S.doors, DOOR))}<h3>Какой это ИИ</h3>${part((S) => bars(S.ai, KIND) + since(S))}</section>
 <section><h2>Что нужно разобрать</h2>${work.length ? `<ul class="work">${work.map(([n, ...w]) => `<li>${many(n, ...w)}</li>`).join('')}</ul><p class="dim">Это разбирают твои агенты. Скажи в чате: «разбери, что прислали игроки».</p>` : '<p>Сейчас ничего.</p>'}${J.much ? '<p class="dim">Сообщений игроков так много, что здесь они не посчитаны.</p>' : ''}<p class="dim">${server(H)}</p></section>
-<section class="ga"><a class="btn" href="${esc(o.ga)}" rel="noreferrer">Подробно в Google Аналитике</a><a class="btn quiet" href="${esc(o.steps || o.ga)}" rel="noreferrer">Там же: отчёт «Путь игрока»</a><p class="dim">В Аналитике видно, откуда пришли, что открывали и сколько были. Google показывает день полностью на следующий день. Числа Google всегда меньше и не совпадут с этими: там только те, кто согласился на статистику. Здесь считает сам сервер, и здесь все, даже те, кто играет только через свой ИИ.</p></section>
+<section class="ga"><h2>Google Аналитика</h2><a class="btn" href="${esc(o.live || o.ga)}" rel="noreferrer">Кто на сайте прямо сейчас</a><a class="btn quiet" href="${esc(o.ga)}" rel="noreferrer">Все отчёты Google</a><a class="btn quiet" href="${esc(o.steps || o.ga)}" rel="noreferrer">Там же: отчёт «Путь игрока»</a><p class="dim">Google видит только тех, кто нажал «Да». Обычные отчёты приходят на день или два позже и заканчиваются вчерашним днём. Кто на сайте прямо сейчас, видно в разделе «В реальном времени» (Realtime). Поэтому числа Google всегда меньше и не совпадут с этими: здесь считает сам сервер, и здесь все.</p></section>
 <section class="far"><form method="post" action="/admin/phone"><button class="btn quiet">Открыть эту страницу на телефоне</button></form><p class="dim">Покажет код для камеры телефона. По нему можно войти один раз, в ближайшие 15 минут.</p></section>
 <footer class="dim">${date(r.day)}, ${esc(o.at)}. Людей без своего ИИ и время считаем с ${date(r.from)}, игроков со своим ИИ с начала игры. «Место» это одно подключение к интернету: дом, школа, кафе. Если много новых людей пришло из одного места, это, скорее всего, один человек, одна семья или класс. Место неизвестно, если ИИ подключили, а страницу игры ни разу не открыли. Имён, адресов и слов игроков здесь нет.</footer>
 </main><script src="/admin/page.js"></script></body></html>`;
@@ -364,7 +308,8 @@ nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--ca
 #n1:checked~main label[for=n1],#n7:checked~main label[for=n7],#n30:checked~main label[for=n30]{background:var(--ink);color:var(--card)}#n1:focus-visible~main label[for=n1],#n7:focus-visible~main label[for=n7],#n30:focus-visible~main label[for=n30]{outline:3px solid var(--s1);outline-offset:2px}
 .p1,.p7,.p30{display:none}#n1:checked~main .p1,#n7:checked~main .p7,#n30:checked~main .p30{display:block}
 .against{margin:0 4px}@media (max-width:600px){.far{display:none}}
-.tiles{background:none;padding:0}#n1:checked~main .tiles>.p1,#n7:checked~main .tiles>.p7,#n30:checked~main .tiles>.p30{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tile{background:var(--card);border-radius:16px;padding:14px;min-width:0}.tile:last-child{grid-column:1/-1}.tile b{display:block;font-size:32px;line-height:1.15;margin:4px 0 2px;overflow-wrap:anywhere}.tile p{margin:2px 0;font-size:14px}.tile i{font-style:normal}
+.tiles{background:none;padding:0}#n1:checked~main .tiles>.p1,#n7:checked~main .tiles>.p7,#n30:checked~main .tiles>.p30{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tile{background:var(--card);border-radius:16px;padding:14px;min-width:0}.tile b{display:block;font-size:32px;line-height:1.15;margin:4px 0 2px;overflow-wrap:anywhere}.tile p{margin:2px 0;font-size:14px}.tile i{font-style:normal}
+.p1,.p7,.p30{min-width:0}.group+.group{margin-top:14px}.group h2{font-size:24px;margin-bottom:6px}.facts{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fact{margin:0}.fact b{display:block;font-size:36px;line-height:1.15}.fact span{display:block;font-size:15px}.time{margin:14px 0 10px}.time th,.time td{font-size:16px;padding:9px 4px;vertical-align:bottom}.time th[scope=col]{font-size:13px;font-weight:400;color:var(--dim);width:34%}.time td{font-weight:600}.group>h3{margin:14px 0 6px}.self{background:var(--track);border-radius:10px;padding:10px 12px}
 .way,.bars,.work{list-style:none;margin:0;padding:0}.way li,.bars li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:7px 0}.way em,.bars em{grid-column:1/-1;display:block;height:12px;background:var(--s1);border-radius:0 4px 4px 0}.way li b,.bars li b{font-variant-numeric:tabular-nums}.way .worst{background:color-mix(in srgb,var(--s2) 14%,transparent);margin:0 -10px;padding:7px 10px;border-radius:10px}.way .worst em{background:var(--s2)}.say{margin-top:10px}.work li{padding:5px 0;border-bottom:1px solid var(--line)}
 .goal b{font-size:32px}.meter{height:12px;border-radius:6px;background:var(--track);overflow:hidden}.meter i{display:block;height:100%;background:var(--s1);border-radius:6px}
 .key i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin:0 4px 0 0}.key i+i,.key .s2{margin-left:12px}.s1{background:var(--s1)}.s2{background:var(--s2)}#day{font-weight:600}

@@ -59,7 +59,7 @@ class Browser {
               const m = /^mm(-was)?=([^;]*)/.exec(c);
               if (m) this[m[1] ? 'was' : 'cookie'] = m[2];
             }
-            ok({ s: res.statusCode, t, j, set });
+            ok({ s: res.statusCode, t, j, set, h: res.headers });
           });
         },
       );
