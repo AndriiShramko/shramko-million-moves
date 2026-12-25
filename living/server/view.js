@@ -206,6 +206,7 @@ const View = {
         life: y.life.length ? y.life : undefined,
         cuts: y.cuts.length ? y.cuts : undefined,
         shut: y.shut || undefined,
+        juts: y.juts && y.juts.length ? y.juts : undefined,
         loot,
         moves: all.map((m) => ({
           id: m.id,
