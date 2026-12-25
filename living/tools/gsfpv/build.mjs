@@ -55,6 +55,7 @@ const TAKEN = [
   'respawn.target',
   'respawn.rewindS',
   'respawn.unstuck',
+  'battery.refill',
   'input.stickMode',
   'input.throttleStyle',
   'input.mouseSensitivity',

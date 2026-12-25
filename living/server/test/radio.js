@@ -725,6 +725,102 @@ async function pure(test) {
     assert.equal(short(all(1, 2), 100000), 1, 'one that has only two channels is known at once');
   });
 
+  await test('radio: what was learned of a remote stays when another vehicle is chosen before Save, and a finished set-up asks nothing again', () => {
+    const page = vm.createContext({
+        console,
+        performance,
+        document: { documentElement: {} },
+        requestAnimationFrame: () => {},
+        clearInterval: () => {},
+        setInterval: () => 0,
+      }),
+      nothing = () => {};
+    let way = 'air';
+    const set = { sticks: 2, profiles: {} },
+      rc = { dev: null, wiz: null, learn: null },
+      known = (src) => set.profiles[src.key] || null,
+      rolls = (w) => w === 'ground' || w === 'water',
+      ended = [],
+      W = inside('radio-wizard.js', page, {
+        G: {
+          words: { en: {} },
+          profileToSave: (p) => ({ ...p }),
+          recogniseSource: () => null,
+          CalibrationWizard: class {
+            start() {}
+          },
+        },
+        keep: nothing,
+        Garage: { way: () => way },
+        pick: null,
+        dji: { leave: nothing },
+        drop: () => (rc.dev = null),
+        known,
+        title: null,
+        use: (kind, src, name) => (rc.dev = { kind, src, name, key: src.key, prof: null }),
+        Wheel: { Learn: class {} },
+        el: null,
+        set,
+        covers: (p, w) => !!p && (!!p.axes || (!!p.wheel && rolls(w))),
+        env: { changed: nothing },
+        rc,
+        reset: nothing,
+        rolls,
+        S: {},
+      }),
+      start = () => {
+        rc.dev = { kind: 'hid', src: { key: 'tx' }, name: 'TX', key: 'tx', prof: null };
+        rc.done = (saved) => ended.push(saved);
+      };
+    start();
+    // in the middle of the four sticks a car needs only a wheel and a trigger
+    rc.wiz = { state: { profile: null } };
+    way = 'ground';
+    W.change();
+    assert(rc.learn && !rc.wiz, 'the car asks for a wheel');
+    assert.deepEqual(Object.keys(set.profiles), [], 'half a set-up is none');
+    // all four are known and shown for a check, nobody has pressed Save: they drive the car as they are
+    rc.learn = null;
+    rc.wiz = { state: { profile: { axes: { roll: {} } } } };
+    W.change();
+    assert(set.profiles.tx && set.profiles.tx.axes, 'the four sticks are kept');
+    assert.equal(rc.dev && rc.dev.prof, set.profiles.tx, 'and in use');
+    assert(!rc.wiz && !rc.learn, 'nothing is asked again');
+    assert.deepEqual(ended, [false], 'nobody is sent off by that: the window stays');
+    // the other way round: the wheel stays while the drone asks for its four sticks
+    set.profiles = {};
+    start();
+    rc.learn = { step: 'check', wheel: { right: {} } };
+    way = 'air';
+    W.change();
+    assert(set.profiles.tx.wheel, 'the wheel is kept');
+    assert(rc.wiz && !rc.learn, 'the drone still needs four sticks');
+  });
+
+  await test('radio: a radio that is back after a silence starts nothing by the push that woke it, and a worn stick that rests beside its middle still starts', () => {
+    const x = flight({});
+    x.start();
+    const away = () => {
+        for (let i = 0; i < 60; i++) {
+          x.now += 1000 / 60;
+          x.Sticks.step(x.now);
+          x.ride.step({ raw: x.Sticks.forDrone(x.ride) }, 1 / 60, x.now);
+        }
+        x.ride.put(0, 300, 0, 0);
+        x.ride.sim.s[x.G.S.armed] = 0;
+      },
+      push = (from) => {
+        for (let v = from; v < 0.7; v += 0.05) x.fly(1 / 60, { up: v });
+        x.fly(0.3, { up: 0.7 });
+      };
+    away();
+    push(0.05);
+    assert.equal(x.ride.on, false, 'the push was on its way when it was first seen');
+    x.fly(0.8, { roll: 0.05 });
+    push(0.05);
+    assert.equal(x.ride.on, true, 'it has rested, a little beside the middle, and is pushed again');
+  });
+
   await test('radio: who changes to acro with a stick that springs back hears that its middle is half the power', () => {
     const run = (mode, centred) => {
       const seat = { ride: { mode } };

@@ -1865,7 +1865,7 @@
  "fs_physics_tauMsH": "How fast the motors reach new revolutions. Less: the drone answers sharper.",
  "fs_physics_dragScaleH": "How strongly the air brakes the frame. More: the drone slows down sooner and its top speed is lower.",
  "fs_physics_ductDragH": "How the propellers and their guards calm speed and swinging, as on a cinewhoop.",
- "fs_physics_propInertiaH": "Heavier propellers: throttle and turns are softer.",
+ "fs_physics_propInertiaH": "Heavier propellers: turning left and right starts harder, because their spin-up pushes the drone round. Throttle, roll and pitch stay as they are.",
  "fs_physics_propWashH": "The drone sinks into its own stream of air, loses thrust and shakes, for example when you catch a dive. 1 as in life, 0 off, 2 twice as strong.",
  "fs_camera_fovDegH": "How wide the camera sees. Every drone has a value of its own.",
  "fs_camera_linkVideoMsH": "From the camera to the goggles. A change here chooses “Custom” above.",

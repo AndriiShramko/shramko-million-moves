@@ -66,18 +66,17 @@ const OWN = ['act.a', 'act.b', 'slide', 'mode.next', 'tilt.up', 'tilt.down'],
 const ACTIONS = { 'respawn.rewind': 'back', 'respawn.start': 'start', 'pause.toggle': 'pause', 'hud.toggle': 'hud' };
 
 // a radio that said nothing for so long while the page kept running was gone, not late: when it is back the motors do not start by themselves
-const GONE = 500,
-  LETGO = 0.15;
+const GONE = 500;
 
 const ch = new Float32Array([0, 0, -1, 0, -1, -1, 0, 0]),
   out = new Float32Array(8),
   latch = new G.ArmLatch(),
-  rest = new G.RestWatch();
+  rest = new G.RestWatch(),
+  calm = new G.RestFirst(); // after a silence: when a push may start the motors again. It knows a worn stick, which never comes back to its middle
 
 let gate = new G.ArmGate({ keepArmedAfterCrash: true }),
   tick0 = 0,
   gone = 0,
-  held = false,
   flips = null;
 
 const watch = new G.SwitchActionWatch(),
@@ -122,6 +121,7 @@ const centre = new G.CentrePilot({
   ground: () => env.ground(),
   mode,
   speed: () => set.speed,
+  rest: calm,
   toggleArm: () => {
     const a = rc.dev && rc.dev.prof && rc.dev.prof.arm;
     return !!a && (a.kind === 'key' || (a.kind === 'button' && !!a.toggle));
@@ -172,10 +172,7 @@ function push(t, age) {
   const said = told();
   out.set(said);
   const c = centred();
-  if (c) {
-    if (held && [0, 1, 2, 3].every((i) => Math.abs(said[i]) < LETGO)) held = false;
-    centre.apply(held ? rested(said) : said, out, t);
-  }
+  if (c) centre.apply(said, out, t);
   out[4] = gate.update(p, c ? out : said, age, document.visibilityState === 'visible', sim.crashed);
   const a = p.arm;
   if (
@@ -314,23 +311,18 @@ function step(now) {
   if (age > 100 || past.length > 1) push(now, age);
 }
 
-// back after a silence: a stick that is still held over is not a wish to start. The motors wait until all sticks were let go once
-const quiet = new Float32Array(8),
-  rested = (a) => {
-    quiet.set(a);
-    quiet.fill(0, 0, 4);
-    return quiet;
-  };
-
+// back after a silence: a stick that is still held over is not a wish to start. The motors wait until all sticks have rested once
 function back0() {
   reset();
-  held = true;
+  const p = axes(),
+    r = p && p.throttleRest;
+  calm.start(!centred() || r === 'bottom' || r === 'parked');
 }
 
 const pressed = (name) => own[OWN.indexOf(name)] === 2 && performance.now() - rc.at < GONE;
 
 function reset() {
-  held = false;
+  calm.clear();
   own.fill(0);
   latch.reset();
   past.length = 0;

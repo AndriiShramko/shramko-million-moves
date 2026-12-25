@@ -960,6 +960,47 @@ async function pure(test) {
       assert.equal(Q.own(), own, id);
     }
   });
+  await test('flying: what the page says about heavier propellers is what the model does: the turn starts harder, throttle and roll stay', () => {
+    const G = simulator(),
+      sp = new M.Space();
+    sp.ground = () => 0;
+    const fly = (propInertia) => {
+        const s = new G.Sim(G.compileParams(G.drones.five, { propInertia, wake: 0 }), sp),
+          c = new Float32Array([0, 0, -1, 0, -1, -1, 0, 0]),
+          go = (ms, i, v) => {
+            c[i] = v;
+            s.setChannels(c);
+            for (let k = 0; k < ms; k++) s.step();
+          };
+        s.respawn(0, 300, 0, 0, { soc: 1, platform: true, keepArmed: true });
+        go(50, 4, -1);
+        go(50, 4, 1);
+        go(800, 2, 0);
+        return { s: s.s, go };
+      },
+      of = (heavy) => {
+        const up = fly(heavy),
+          roll = fly(heavy),
+          yaw = fly(heavy);
+        up.go(300, 2, 1);
+        roll.go(20, 0, 1);
+        yaw.go(4, 3, 1);
+        return [up.s[4], roll.s[12], Math.abs(yaw.s[11])];
+      },
+      [as, much] = [of(1), of(3)];
+    assert(as[0] > 5 && Math.abs(as[1]) > 1, 'it flies: ' + as);
+    assert(Math.abs(as[0] - much[0]) < 0.01, 'throttle: ' + as[0] + ' ' + much[0]);
+    assert(Math.abs(as[1] - much[1]) < 0.01 * Math.abs(as[1]), 'roll: ' + as[1] + ' ' + much[1]);
+    assert(much[2] > 1.5 * as[2], 'turn: ' + as[2] + ' ' + much[2]);
+    for (const [lang, soft] of [
+      ['en', /soft/],
+      ['ru', /мягче/],
+    ])
+      assert(
+        !soft.test(JSON.parse(fs.readFileSync(path.join(CLIENT, 'lang', lang + '.json'), 'utf8')).fs_physics_propInertiaH),
+        lang + ' promises something softer',
+      );
+  });
   await test('flying: a profile goes to a friend as one line of text, comes back the same, and is only data', () => {
     const G = simulator(),
       P = pilotOf(G);

@@ -2,8 +2,8 @@
 // the model of the drone, the reading of radios and gamepads with the setup wizard, the easy way to fly by keys, mouse and fingers, and what a
 // pilot can set: the definitions with their ranges and defaults, the rates editor, the switches of a radio and the delay of a video link.
 // build.mjs makes living/client/gsfpv.js out of this file. Nothing is changed on the way: a repair of the model belongs into the simulator.
-import { S, Sim, MODE_CHANNEL, SIM_CORE_VERSION, attitude, compileParams, hoverSolve, modeFromChannel, RATE_AXES, RATE_FIELDS, RATE_LIMIT_MIN, RATE_LIMIT_MAX, shownText, readField, readRateLimit, withField, fullStickRates, curveSamples, fitRates, ratesCli, copyRates, throttleCurve, parseBetaflightDiff } from '@gsfpv/sim-core';
-import { ArmGate, ArmLatch, CalibrationWizard, RestWatch, knownProfile, mapFrame, profileArmLevel, profileInMode, profileStyle, profileToSave, radioSetsMode, recognise, sideOf, STICK_LAYOUT, knobsFrom, hidDisplayName, ModeSwitchDetector, SwitchActionWatch, assignRange, bandOf, channelUs, fnOn, copySwitches, defaultSwitchModes, importOver, inputName, modeInput, modePositions, setModePositions, switchesFromBetaflight, switchesFromProfile, tablePairs } from '@gsfpv/input';
+import { S, Sim, Runner, MODE_CHANNEL, SIM_CORE_VERSION, attitude, compileParams, hoverSolve, modeFromChannel, RATE_AXES, RATE_FIELDS, RATE_LIMIT_MIN, RATE_LIMIT_MAX, shownText, readField, readRateLimit, withField, fullStickRates, curveSamples, fitRates, ratesCli, copyRates, throttleCurve, parseBetaflightDiff } from '@gsfpv/sim-core';
+import { ArmGate, ArmLatch, CalibrationWizard, RestWatch, knownProfile, mapFrame, profileArmLevel, profileInMode, profileStyle, profileToSave, radioSetsMode, recognise, sideOf, STICK_LAYOUT, knobsFrom, hidDisplayName, ModeSwitchDetector, SwitchActionWatch, assignRange, bandOf, channelUs, fnOn, copySwitches, defaultSwitchModes, importOver, inputName, modeInput, modePositions, readChannelTable, readSwitches, setModePositions, switchesFromBetaflight, switchesFromProfile, tablePairs, validModeSwitch, validSwitchInput } from '@gsfpv/input';
 import { HidSource } from '@fly/devices/hid';
 import { GamepadSource } from '@fly/devices/gamepad';
 import { findSavedGamepad, findSavedHid } from '@fly/devices/reconnect';
@@ -15,7 +15,9 @@ import { RC_SETUP, setupFacts, systemOf, udevLine } from '@fly/devices/rc-setup'
 import { GameAssist, mouseToAim } from '@fly/play/game';
 import { AutoArm } from '@fly/play/assist';
 import { CentrePilot } from '@fly/play/centre-pilot';
+import { RestFirst } from '@fly/play/lesson-pilot';
 import { GroundCache, groundClearance } from '@fly/play/ground';
+import { SimClock } from '@fly/simclock';
 import { LINK_PRESETS, PoseDelay, latencyOfLink } from '@fly/session/latency';
 import { PAYLOADS } from '@fly/drones3d/payloads';
 import { CRASH_DEFS } from '@gsfpv/defs/crash';
@@ -51,12 +53,12 @@ for (const id of GSFPV_TAKEN) defs[id] = all.find((d) => d.id === id);
 (globalThis as Record<string, unknown>).GSFPV = {
     commit: GSFPV_COMMIT, model: SIM_CORE_VERSION, words: GSFPV_WORDS, texts: GSFPV_TEXTS, defs,
     drones: { whoop, cine, five, race, air65, air65champ, air65iichamp, pavopico, pavo20pro2, pavo20pro24s, taurusx8 },
-    S, Sim, MODE_CHANNEL, attitude, compileParams, hoverSolve, modeFromChannel,
+    S, Sim, Runner, SimClock, MODE_CHANNEL, attitude, compileParams, hoverSolve, modeFromChannel,
     ArmGate, ArmLatch, CalibrationWizard, RestWatch, knownProfile, mapFrame, profileArmLevel, profileInMode, profileStyle, profileToSave, radioSetsMode, recognise, sideOf, STICK_LAYOUT, knobsFrom, hidDisplayName,
     HidSource, GamepadSource, findSavedHid, findSavedGamepad, recogniseSource,
-    GameAssist, mouseToAim, AutoArm, CentrePilot, GroundCache, groundClearance,
+    GameAssist, mouseToAim, AutoArm, CentrePilot, RestFirst, GroundCache, groundClearance,
     RATE_AXES, RATE_FIELDS, RATE_LIMIT_MIN, RATE_LIMIT_MAX, shownText, readField, readRateLimit, withField, fullStickRates, curveSamples, fitRates, ratesCli, copyRates, throttleCurve, parseBetaflightDiff,
-    ModeSwitchDetector, SwitchActionWatch, assignRange, bandOf, channelUs, fnOn, copySwitches, defaultSwitchModes, importOver, inputName, modeInput, modePositions, setModePositions, switchesFromBetaflight, switchesFromProfile, tablePairs,
+    ModeSwitchDetector, SwitchActionWatch, assignRange, bandOf, channelUs, fnOn, copySwitches, defaultSwitchModes, importOver, inputName, modeInput, modePositions, readChannelTable, readSwitches, setModePositions, switchesFromBetaflight, switchesFromProfile, tablePairs, validModeSwitch, validSwitchInput,
     DjiRc2Device, DjiSteps, DjiWatch, grantedDji, findSavedRc2, namesRc2, onRadioLost, tellWhenLost, chooseDji, lookAt, reportText, shownName, usbApi, RC_SETUP, setupFacts, systemOf, udevLine,
     LINK_PRESETS, PoseDelay, latencyOfLink, PAYLOADS,
 };
