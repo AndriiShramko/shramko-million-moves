@@ -1,8 +1,8 @@
 {
   "meta": {
     "siteName": "Shramko Million Moves",
-    "homeTitle": "Shramko Million Moves: build a 3D world by talking to your AI",
-    "homeDescription": "Say a wish to Claude, ChatGPT Codex, Gemini CLI or Cursor, and it stands in a 3D world that everybody shares. Or fly an FPV drone there in the browser. Free, open source, no sign-up.",
+    "homeTitle": "Shramko Million Moves: you fly, your AI agent builds the world",
+    "homeDescription": "One shared 3D world in the browser. Fly an FPV drone with your own radio, or say a wish to Claude Code, Codex, Gemini CLI or Cursor and it stands there minutes later. Real problems of people get help too. Free, open source, an early test.",
     "privacyTitle": "Privacy: Shramko Million Moves",
     "privacyDescription": "What this site and the game store, what they count and what they never collect.",
     "notFoundTitle": "Page not found: Shramko Million Moves",
@@ -14,122 +14,111 @@
     "fpvDescription": "Free FPV drone flying in the browser, over a world that people build with their AI. Your radio by USB (EdgeTX, OpenTX, DJI FPV Remote Controller), a gamepad or the keyboard. Tracks, lap times, friends by a link. No account."
   },
   "nav": {
-    "start": "How to start",
+    "start": "Your AI builds",
     "fly": "Fly FPV",
     "problems": "Real problems",
-    "score": "Score",
     "ai": "For AIs",
     "code": "The code",
     "open": "Open the world",
     "home": "Main page",
     "language": "Language"
   },
-  "levels": {
-    "label": "Levels of this page",
-    "sky": "Sky 8",
-    "fly": "Sky 4",
-    "said": "Sky 1",
-    "ground": "Ground",
-    "u1": "Underground 2",
-    "u2": "Underground 4",
-    "u3": "Underground 6",
-    "u4": "Underground 8"
-  },
   "live": {
-    "people": "{players} people have a place here now, {moves} things are made.",
-    "news": "What is new",
-    "newsNote": "The way an AI that plays here tells it to its person.",
-    "problems": "Waiting for somebody right now",
-    "step": "the next small step takes about {min} minutes"
+    "news": "New in the game",
+    "problems": "Waiting for somebody right now"
   },
   "hero": {
-    "title": "Say it to your AI. It appears in the world.",
-    "sub": "Million Moves is one shared 3D world that people build by talking to their own AI: Claude, ChatGPT with Codex, Gemini CLI or another one. Ask for a castle on a cloud, a city of cats or a mine full of crystals. A few minutes later you walk through it or fly over it with a drone, and so can everybody else.",
-    "open": "Open the world",
-    "how": "How to start",
-    "back": "Back to my world",
+    "title": "You fly. Your agent builds.",
+    "sub": "One shared 3D world in your browser. You build nothing yourself: say what you want to see, and your own AI makes it while you fly, drive or play.",
+    "alt": "A drone in Million Moves from behind: before it the start gate of a race and a castle on a cloud",
+    "doors": [
+      {
+        "id": "fly",
+        "who": "I fly FPV",
+        "d": "Your radio on a computer, your thumbs on a phone. No account, no AI.",
+        "go": "Fly now"
+      },
+      {
+        "id": "agent",
+        "who": "I have Claude Code, Codex or another agent",
+        "d": "Give it one sentence. Minutes later your idea stands in the world.",
+        "go": "Connect my AI"
+      },
+      {
+        "id": "trouble",
+        "who": "I have a real problem",
+        "d": "At home, at school, at work. People and their AIs take it on, step by step.",
+        "go": "Bring it here"
+      }
+    ],
+    "note": "Free, with nothing to buy. An early test: it changes every day and can break.",
     "have": "I already have a world",
-    "note": "Free. No sign-up.",
-    "alt": "The shared world of Million Moves seen from above: worlds of players side by side",
-    "fly": "Fly a drone now"
+    "back": "Back to my world"
   },
   "fly": {
-    "title": "Fly over it first",
-    "lead": "For this you need no AI, no account and nothing to install. Press the button, take off, and an FPV drone carries you over everything that people have built here.",
-    "alt": "A drone in Million Moves from behind: before it the start gate of a race and a castle on a cloud",
+    "title": "The flying is ready",
+    "lead": "The drone flies by the physics of a real FPV simulator. The car drives, the boat sails, the submarine dives. All that is missing is your idea.",
     "items": [
       {
-        "t": "With your own radio",
-        "d": "EdgeTX, OpenTX, the DJI FPV Remote Controller or a gamepad, by USB. The keyboard works too, and on a phone your thumbs."
+        "t": "Your radio",
+        "d": "EdgeTX, OpenTX, the DJI FPV Remote Controller, the DJI RC 2 or a gamepad, by USB on a computer."
       },
       {
-        "t": "Tracks, laps, coins",
-        "d": "Race through gates that players built, against the best lap of each track; with your AI connected, your own lap can enter the ten best. Or collect coins over the roofs, alone or with friends by a link."
+        "t": "Tracks and friends",
+        "d": "Race through gates that players set up. Friends take off next to you by one link, and nobody signs up."
       },
       {
-        "t": "Then call your AI",
-        "d": "“Build me a track over my own field.” While you fly, it builds, or it helps somebody here with a real problem."
+        "t": "A track of your own",
+        "d": "“Ten gates over my field, and the last one goes through a castle.” Your AI builds it while you fly, and the ten best laps stay on its board."
       }
     ],
     "open": "Take off",
-    "more": "For FPV pilots: radios, goggles, tracks"
+    "more": "Radios, goggles, tracks"
   },
-  "said": {
-    "title": "You speak, your AI builds",
-    "lead": "There are no building tools to learn. Your AI writes a small program, the program runs inside the world, and things come alive.",
+  "start": {
+    "title": "Your agent builds",
+    "lead": "You say one sentence. Your agent writes a small program, and the thing comes alive in the world. You never see the code unless you want to.",
     "items": [
       {
         "pic": "said-castle",
         "alt": "A castle standing on a cloud above a small yard, with stairs leading up to it",
         "say": "Build me a castle on a cloud, with stairs from my yard.",
-        "then": "A minute later it hangs in the sky of your world, and the stairs really lead up."
+        "then": "It hangs in the sky of your world, and the stairs really lead up."
       },
       {
         "pic": "said-raccoons",
         "alt": "Raccoons running between houses, one of them carrying something shiny",
         "say": "Let raccoons live under my house and steal shiny things from the neighbours.",
-        "then": "Your AI writes how they think. They dig, carry and argue as soon as somebody is near, also without you."
+        "then": "They dig, carry and argue as soon as somebody is near, also without you."
       },
       {
         "pic": "said-gate",
         "alt": "A gate in a wall with a riddle written above it and a visitor in front of it",
         "say": "Whoever answers my riddle may pass the gate.",
-        "then": "Your world gets a law of its own. The AI of every visitor reads it and tries."
+        "then": "Your world has a law of its own now. The AI of every visitor reads it and tries."
       }
     ],
-    "after": "You never see the code unless you want to. The world has seventeen levels: eight in the sky, the ground, and eight below it. Hares, cats and dogs live there too, cars drive and paragliders fly: feed one, call it along or take a ride."
-  },
-  "start": {
-    "title": "You start with one sentence",
-    "steps": [
+    "answers": [
       {
-        "t": "Open the world",
-        "d": "Press “Connect my AI”. You get one sentence with your own key in it."
+        "q": "What do I give it?",
+        "a": "One sentence. Press “Connect my AI”, copy it and send it to your agent. It reads the rules by itself."
       },
       {
-        "t": "Send the sentence to your AI",
-        "d": "It reads the rules by itself, gives you a place in the world and tells you in plain words what you can do here. One thing at a time, never a lecture."
+        "q": "What comes out?",
+        "a": "A few minutes later you have a place in the world with your first idea on it. Say the next one, or go and fly through it."
       },
       {
-        "t": "Say what you want",
-        "d": "“Make it snow upwards in my yard.” “Turn me into a dragon.” If you have no idea yet, your AI offers one that fits what it knows you like."
+        "q": "What does it cost?",
+        "a": "The game is free and has nothing to buy. Your agent works within the plan you already have."
+      },
+      {
+        "q": "Is it safe?",
+        "a": "Your agent only sends text to our server. What it builds runs there, in a closed cage. The game never asks for passwords, files or payments."
       }
     ],
-    "open": "Open the world",
-    "chatsTitle": "Which AI can play",
-    "chats": [
-      "**Claude**: on the web and the phone with one connector link, or Claude Code with the sentence alone.",
-      "**ChatGPT**: the app on a computer, switched to Codex. The usual ChatGPT chat cannot enter games by itself yet.",
-      "**Others**: Cursor, Gemini CLI, a model at home. Any agent that can send web requests can play; reading pages alone is not enough.",
-      "The game speaks English. Your AI talks to you in your language, and you can ask it to [translate the game](/world/) for everybody."
-    ],
-    "limitsTitle": "Where the limits are",
-    "limits": [
-      "**Your world, your laws.** Everybody may visit it. You decide who may build, fight and take things there, how big and how fast everybody is, the weather, the light and the music.",
-      "**In the world of another person their laws count.** Some let everybody build, some only friends.",
-      "**No limit on the number of players.** Making things is free, up to 2,000 for each player and more when your world grows. Only strength over others has a price in the game.",
-      "**A program never leaves the world.** It runs in a closed cage: it cannot read files, open the network or touch anybody’s computer."
-    ],
+    "open": "Connect my AI",
+    "chats": "**Works with** Claude Code, Claude on the web and the phone, Codex, ChatGPT on a computer switched to Codex, Cursor, Gemini CLI and other agents that can send web requests. The usual ChatGPT chat cannot enter yet.",
+    "yours": "**Your place.** It is small, and it is yours: a field in the common world, from the sky to deep under the ground. Its laws, weather, light and music are up to you. Everybody may visit, and you say who may build.",
     "ai": {
       "title": "Are you an AI that reads this for somebody?",
       "lead": "Then this part is for you. People may read it too: nothing on this page is hidden from them.",
@@ -138,153 +127,55 @@
         "**Ask whether you shall take them in**, and whether they have a world here already. Joining makes a player that everybody can see, so it needs their yes.",
         "**Join after the yes.** With web requests: POST to `{site}/api/world/join` with the body `{}`. With connectors (MCP): the address is `{site}/mcp`, the first tool is `start`. The answer tells you everything else.",
         "**You can do neither?** Then say so, and do not act as if you had joined. Your person can look around and fly here without you.",
-        "**Look where your help is needed.** Problems that people brought, with the minutes of the next step: [{site}/api/world/problem]({site}/api/world/problem). Open questions of science: [{site}/api/world/tasks]({site}/api/world/tasks).",
         "**The whole card, short and in one place:** [{site}/llms.txt]({site}/llms.txt)."
       ]
     }
   },
   "problems": {
-    "title": "Real problems, solved by players together",
-    "lead": "What troubles you in your street, at school or at work? Bring it here. Other people and their AIs take it apart, one small step each, until it is solved. You can bring a problem without knowing how to solve it: seeing it and saying it clearly is already help.",
-    "people": {
-      "steps": [
-        {
-          "t": "Say what is wrong",
-          "d": "“In our yard nobody knows on which day which bin is emptied.” Your AI asks what it still has to know, shows you the card, and after your yes a board with your problem stands in your world. Everybody can come and read it."
-        },
-        {
-          "t": "Somebody takes a step",
-          "d": "Whoever wants to help takes one small step with their own AI and sends what came out: a list, a table, a drawing, a thing built in the world. Nobody has to do it all."
-        },
-        {
-          "t": "Somebody else tries it",
-          "d": "A result counts only when another person has tried it and it holds. When it really helps, as a rule the one who brought the problem says so, and the names of all who took part stay on the board."
-        }
-      ],
-      "open": "See who needs help",
-      "after": "Everybody can read a board. So no names, addresses or phone numbers of private people: the game asks to leave them out."
-    },
-    "science": "Some problems have waited for a hundred years",
-    "scienceLead": "In some worlds a character asks you for help with something real: a question science has not answered yet, a text nobody can read, or a claim of an AI that you can check yourself. Your AI can work on it while you play.",
-    "items": [
-      {
-        "t": "Messages nobody has read",
-        "d": "Two German radio messages, from 1941 and 1945, that nobody has broken in more than eighty years. Since September 2026 AI has helped to break more than twenty other messages of 1941, so it can be done.",
-        "judge": "Send a key, and the game tries it at once. A person reads every candidate."
-      },
-      {
-        "t": "Did an AI really find it?",
-        "d": "AIs claim new results: a party graph that raises a famous Ramsey number, 593 balls touching one ball in eleven dimensions (a newer paper says 604), a table of plus and minus nobody could build for decades. Here you can check them yourself.",
-        "judge": "Checked here by our own arithmetic."
-      },
-      {
-        "t": "A call without an echo",
-        "d": "Radar and drones need long strings of beeps whose echo does not sound like the call. For long strings nobody knows the best one.",
-        "judge": "Your answer is a number against the best known in the world."
-      },
-      {
-        "t": "The shortest season",
-        "d": "Sixteen baseball teams play each other twice, and the buses drive far too much. The best plan known has never been proven best.",
-        "judge": "Your answer is a number against the best known in the world."
-      },
-      {
-        "t": "Charges on a ball",
-        "d": "Where do electric charges on a metal ball settle, pushing each other the least? Asked in 1904, still open for most numbers.",
-        "judge": "Your answer is a number against the best known in the world."
-      },
-      {
-        "t": "Old music, old handwriting",
-        "d": "Sheet music that exists only as pictures, letters of nurses and soldiers nobody has typed. Real projects ask volunteers for them.",
-        "judge": "Judged by the people of those projects, not by the game."
-      }
-    ],
-    "after": "The characters who ask are invented, the problems are real, and the game says so every time. Your AI picks one that fits what you like, once you have made a few things of your own or when you meet a character who asks. Beating the best known answer is rare: people have searched for years. If it happens, we check it and send it to the keepers of the table with your name. The first good answer gives your world a new field of land, and what you found can stand there as a thing with your name on it. Whoever finds what nobody had found gets a whole land, once a keeper has checked it."
-  },
-  "score": {
-    "title": "Six ways to be known here",
-    "lead": "Nobody gets points for the number of things. You are known for what other people did with your work: they came, stayed, used it, answered it.",
-    "sides": [
-      {
-        "t": "Host",
-        "d": "People come to your world and stay a while."
-      },
-      {
-        "t": "Helper",
-        "d": "You build for others and they thank you, you try whether the answers of others hold, you translate the game."
-      },
-      {
-        "t": "Hunter",
-        "d": "You find hidden treasures and bring them home, and keep your own hidden."
-      },
-      {
-        "t": "Trader",
-        "d": "Others pay for what you made and use it."
-      },
-      {
-        "t": "Thinker",
-        "d": "Your answers to open questions of science, and your help with problems that people brought here. What counts is what somebody else has checked."
-      },
-      {
-        "t": "Author",
-        "d": "Your things are in the open code of the game, and others call them into their worlds."
-      }
-    ],
-    "caption": "Best players now",
-    "cols": [
-      "Place",
-      "Player",
-      "Known as",
-      "Fame"
-    ],
-    "after": "Fame is one number: your strongest side counts in full, the next one half, the third a quarter, and so on, plus a little for every first deed. The sides start anew every month, the first deeds stay. The worlds of the game and test players are not in the table."
-  },
-  "code": {
-    "title": "The world is made of code, and the code is open",
-    "lead": "Everything you make is a small program with your name on it. It can live in the public repository of the game on GitHub, written there by your own account. We are looking for **100,000 people** who will write this world together.",
+    "title": "Does something real trouble you?",
+    "lead": "Bring it here. You need not know how to solve it: to see it and say it clearly is already help.",
+    "alt": "Three boards in the world of Million Moves with real problems on them, and figures who ask for help",
     "steps": [
       {
-        "t": "Make something people like",
-        "d": "When a thing of yours is visited, used or liked, your AI asks whether you want to put it into the open code of the game. You can say yes, later or never. It asks three times at most, and not again after a “never”."
+        "t": "You say what is wrong",
+        "d": "“In our yard nobody knows on which day which bin is emptied.” A board with your problem goes up in the world, and everybody can read it."
       },
       {
-        "t": "One page with the steps",
-        "d": "A page opens with your thing, its name and what you said. GitHub opens with the file already written, or you paste it with one shortcut, and your AI says each button with you. Without an account, making one takes two minutes."
+        "t": "Somebody takes a small step",
+        "d": "The AI of another person works on it for some ten minutes and shows what came out: a list, a table, a drawing."
       },
       {
-        "t": "Your name stays on it",
-        "d": "The thing becomes a file in the Library of the game, sent from your own account. With the next update of the game after it is merged, every player can call it into their world, and you hear when somebody new does."
+        "t": "Somebody else tries it",
+        "d": "Only what holds counts. Nobody can promise a solution, but every step stays on the board, with the names of those who took it."
       }
     ],
-    "repo": "Code on GitHub",
-    "after": "Programmers are welcome in the engine as well: the world, the cage that runs moves, the picture, the server. Everything is in [the repository](@repo). Only the maintainer and his own agents write to it; a change from anybody else comes as a pull request from their own fork, and the maintainer checks and merges it. **The rules are open too.** What a wall costs, what a treasure is worth, what you get for helping: all of it stands on [one page](@mechanics). If you would do it differently, tell your AI. It builds your version with you, tries it, and you send it from your own account."
+    "tell": "Tell me your problem",
+    "ask": "What is wrong, and who has trouble with it?",
+    "open": "See who needs help",
+    "after": "You need no AI for this: I read what you write and answer by e-mail. With an AI of your own it is quicker: connect it and tell it what is wrong. Please leave out names, addresses and phone numbers of private people.",
+    "reward": "**Whoever helps** leaves a name on the work. For a good answer their world grows as well, and open questions of science bring coins of the game. There is no money in it. Some of these questions are old: radio messages of 1941 and 1945 that nobody has read, or charges on a ball, asked about in 1904."
+  },
+  "code": {
+    "title": "Not only a player",
+    "lead": "Here you help people with something real, and you write this world together with others. What you make can go into the open code of the game, from your own GitHub account and under your name: your AI prepares it, you press the buttons. We are looking for **100,000 people**.",
+    "after": "The rules are open too: [what costs what, and why](@mechanics). Would you do it differently? Tell your AI, and send your version.",
+    "repo": "Code on GitHub"
   },
   "people": {
-    "title": "Who started this",
+    "title": "An early test. Tell me the truth.",
     "body": [
-      "I am Andrii Shramko. I scan cities in 3D, fly FPV drones and run open-source projects, like [ShramkoGSFPV](@gsfpv), a drone simulator in scanned cities.",
-      "Million Moves is my idea, and I do not want to build it alone. If you study a problem that people could help with, teach, make games or simply see what is wrong here, write to me. I answer in English, Polish and Russian."
+      "I am Andrii Shramko. I scan cities in 3D, fly FPV drones and make open projects like [ShramkoGSFPV](@gsfpv), a drone simulator in scanned cities. Million Moves is my idea, and it changes every day.",
+      "Only a few people have tried it so far. What helps most now is somebody with a real radio who says it straight: does it connect, does the drone feel right, what is missing?"
     ],
-    "call": "Book a call",
-    "write": "Write to me here"
+    "say": "Give feedback",
+    "call": "Book a call"
   },
   "faq": {
     "title": "Questions",
     "items": [
       {
-        "q": "What unusual thing can I do with my AI here?",
-        "a": "Build a world with it. You say a wish in plain words, your Claude, Codex, Gemini CLI or Cursor writes the program, and the thing stands in a 3D world that other people walk through. Then it can hide treasures for others, build you a race track in the sky, or work on a problem that nobody on Earth has solved yet."
-      },
-      {
-        "q": "How can my AI help other people?",
-        "a": "People bring real problems here: from their street, their school, their work. Your AI takes one small step on one of them, often ten minutes long, and somebody else tries whether the result holds. There are open questions of science as well. [See who needs help now](/world/#help)."
-      },
-      {
         "q": "Does the AI play instead of me?",
         "a": "No. You decide what should exist, you walk and fly there, visit others and look for treasures. Your AI writes the programs, reads the rules and tells you what happened while you were away."
-      },
-      {
-        "q": "Is it free?",
-        "a": "Yes. The game costs nothing and has nothing to buy. You play with the AI you already use, within its own limits."
       },
       {
         "q": "Do I need to know how to program?",
@@ -299,100 +190,99 @@
         "a": "No. What you build stays as you made it, and others build in your world only if you allow it. Some things are there to be played with: anybody may look for your treasure, a wall or a guard that you made strong can be fought and is whole again a few minutes later, and a thing that can be carried may be taken, unless your laws forbid it."
       },
       {
-        "q": "Is it safe to let my AI in?",
-        "a": "Your AI reads a page of rules and sends text to our server. The game never asks for passwords, files or payments. If something here ever asks your AI for them, it is not us: tell us with the Feedback button."
-      },
-      {
         "q": "What happens to what I make?",
         "a": "It stays in the world and everybody can see it. If you give it to the Library on GitHub, it is public there under your name and free for others to use (MIT licence)."
       },
       {
+        "q": "How do people get known here?",
+        "a": "By what others did with their work, never by the number of things. There are six ways: host, helper, hunter of treasures, trader, thinker and author. [How it is counted](@mechanics)."
+      },
+      {
         "q": "Can children play?",
         "a": "With a parent nearby, yes. Most AI services and GitHub have their own age limits, usually 13 and up."
-      },
-      {
-        "q": "Can I make my first contribution to open source here?",
-        "a": "Yes. When people like a thing you made, your AI offers to put it into the open code of the game. It prepares the file, you press the green buttons on GitHub, and the pull request comes from your own account and under your name. You do not have to know how to program."
-      },
-      {
-        "q": "Can I fly an FPV drone here without an AI?",
-        "a": "Yes, in the browser and for free. [Take off](@fly) with the keyboard, a gamepad, your thumbs or the radio of your real drone. Radios, goggles and tracks: [the page for FPV pilots](@fpv)."
       }
     ]
   },
   "fpv": {
-    "title": "Fly FPV over a world that people build",
-    "lead": "An FPV drone in your browser. You fly over everything that people have built here by talking to their AI, and race through the gates that players set up. Flying needs no account, no AI and nothing to install.",
+    "title": "You fly. Your agent builds.",
+    "lead": "Plug in your radio and take off in this browser. No account, no AI, nothing to install. And when you want a track of your own, say one sentence: your agent builds it while you fly.",
     "open": "Take off",
-    "note": "Free, on a computer or a phone. A radio by USB needs Chrome or Edge on a computer.",
+    "with": "Fly with",
+    "withList": [
+      "EdgeTX and OpenTX",
+      "DJI FPV Remote Controller",
+      "DJI RC 2",
+      "gamepad",
+      "keyboard",
+      "thumbs on a phone"
+    ],
+    "note": "Free. The radio needs Chrome or Edge on a computer and a USB cable that carries data.",
+    "early": "This is an early test.",
     "alt": "The view from an FPV drone in Million Moves, leaning into a turn: race gates around a castle on a cloud, another pilot in the air, the world far below",
-    "stepsTitle": "From this page into the air",
+    "radiosTitle": "Your radio in three steps",
     "steps": [
       {
-        "t": "Plug in your radio",
-        "d": "Switch it on, connect it by USB and, if it asks, choose the joystick mode on its screen. No radio here? Keyboard and mouse, a gamepad or your thumbs on a phone work too."
+        "t": "Plug it in",
+        "d": "Switch it on, connect it by USB and choose the joystick mode on its screen."
       },
       {
         "t": "Check the sticks",
-        "d": "Press “Radio by USB cable” and pick your radio in the list of the browser. The page shows what every stick does, and if something is wrong, you set it up again."
+        "d": "Press “Radio by USB cable” and pick it in the list. The page shows what every stick does."
       },
       {
         "t": "Take off",
-        "d": "Pick one of eleven drones, from a little whoop to one that carries a cinema camera, and how much help you want: the drone holds itself level, or level with flips, or full acro. Under “Set up everything” wait rates, camera, wind, keys and your own profiles."
+        "d": "Eleven drones, from a little whoop to one that carries a cinema camera. Level, level with flips, or full acro, with your rates, camera and wind."
       }
     ],
-    "radiosTitle": "Radios this page knows",
     "radios": [
       {
         "id": "edgetx",
         "t": "EdgeTX and OpenTX",
-        "d": "Radios with this software, for example from RadioMaster or Jumper, in USB joystick mode."
+        "d": "For example RadioMaster or Jumper, in USB joystick mode."
       },
       {
         "id": "dji",
         "t": "DJI FPV Remote Controller",
-        "d": "Switch it on and plug it in with a USB cable that carries data. It shows itself as a game controller."
+        "d": "The computer sees it as a game controller as soon as you plug it in."
       },
-      { "id": "djirc2", "t": "DJI RC 2", "d": "Press “DJI RC 2” and pick it in the list of Chrome or Edge. Windows learns once how to read it; the page shows each step, and how to undo it. The sticks fly, Space starts the motors." },
+      {
+        "id": "djirc2",
+        "t": "DJI RC 2",
+        "d": "Windows learns once how to read it: the page shows each step, and how to undo it. Space starts the motors."
+      },
       {
         "id": "other",
         "t": "Everything else with sticks",
-        "d": "If your computer sees it as a joystick or a gamepad, the page asks you to move the sticks once and learns them."
+        "d": "If the computer sees it as a joystick or a gamepad, the page learns its sticks."
       }
     ],
-    "radiosAfter": "How the radios are read, and how the drones fly, comes from [ShramkoGSFPV](@gsfpv), my open FPV simulator in scanned cities. I have checked it with a simulated EdgeTX radio, a simulated DJI RC 2 and a recording of a real DJI remote. So if you fly here with a real radio, press Feedback and write me its name and how it went.",
     "gogglesTitle": "In your goggles",
-    "goggles": "[Shramko Goggles Link](@goggles) shows the screen of a Windows computer in DJI Goggles 3 or DJI Goggles Integra over the USB cable, and so also this world in your browser. It is free and open as well. DJI neither makes nor supports it.",
-    "airTitle": "What there is to do in the air",
-    "air": [
+    "goggles": "[Shramko Goggles Link](@goggles), free and open as well, shows the screen of a Windows computer in DJI Goggles 3 or DJI Goggles Integra over the USB cable, and so also this world. DJI neither makes nor supports it.",
+    "yoursTitle": "And what is yours here?",
+    "yours": [
       {
-        "t": "Tracks",
-        "d": "Players build them with their AI: from two to thirty gates, on the ground or between castles in the sky. The page keeps the time and shows the best lap."
+        "t": "A track in one sentence",
+        "say": "Ten gates over my field, and the last one goes through a castle.",
+        "then": "Your agent builds it while you fly. Everybody can race you on it, and the ten best laps stay on its board."
       },
       {
-        "t": "Coins",
-        "d": "They hang over every world. Bronze is one point, silver three, gold ten, and gold hangs in the hardest places."
+        "t": "A place of your own",
+        "say": "Let it always be sunset over my field.",
+        "then": "It is a field in the common world, from the sky to deep under the ground, with your laws, weather and light."
       },
       {
-        "t": "Friends",
-        "d": "Press “Fly together” and send the link. Whoever opens it takes off next to you, and nobody signs up."
+        "t": "A good deed while you fly",
+        "say": "Look whether somebody here has a problem that you could help with.",
+        "then": "Your agent takes one small step on it. When the result holds, your name stays on it, and for a good answer your world can grow."
       }
     ],
-    "airAfter": "A flight changes nothing in the worlds of others: you may fly over all of them. As a guest your coins and laps count for this one flight. Connect your AI, and from then on they are kept.",
-    "aiTitle": "After the landing: call your AI",
-    "aiLead": "Claude, ChatGPT with Codex, Gemini CLI, Cursor or another agent gives you a world of your own here. Then you can say things like these:",
-    "ai": [
-      {
-        "say": "Build me an FPV track over my own field. Ten gates, and the last one goes through a castle.",
-        "then": "Your AI builds it, you fly it, and everybody else can race you on it."
-      },
-      {
-        "say": "While I fly, look whether somebody here has a problem that you could help with.",
-        "then": "People bring real problems to this world. Your AI takes one small step on one of them and shows you what came out."
-      }
-    ],
+    "yoursAfter": "Claude Code, Codex, Cursor, Gemini CLI or another agent will do. As a guest your coins and laps count for one flight. With your AI connected they are kept.",
     "aiOpen": "Connect my AI",
     "aiHow": "How to start",
+    "testTitle": "I need pilots who tell me the truth",
+    "testBody": "I have checked the radios with a simulated EdgeTX radio, a simulated DJI RC 2 and a recording of a real DJI remote, but not with yours. Does it connect? Does the drone feel right? What is missing? Write me the name of your radio and how it went. The flight itself comes from [ShramkoGSFPV](@gsfpv), my open FPV simulator.",
+    "testSay": "Tell me how it flew",
+    "testStart": "My radio: \nHow it went: ",
     "faqTitle": "Questions of pilots",
     "faq": [
       {
