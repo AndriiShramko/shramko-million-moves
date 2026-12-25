@@ -210,6 +210,11 @@ async function pure(test) {
     assert(most('all') >= need * 60, 'the server allows ' + most('all') + ' a minute');
     assert(most('invite') >= 40 * 3, 'invitations: ' + most('invite'));
     assert(Number(/zone=moves_world:\w+ rate=(\d+)r\/s/.exec(ngx)[1]) >= need, 'nginx is stricter than a class needs');
+    // the same class opens the page at the same moment: every page asks for all its files
+    const files = fs.readdirSync(path.join(ROOT, 'living', 'client')).filter((f) => /\.(js|css)$/.test(f)).length + 8,
+      burst = Number(/zone=moves_files burst=(\d+)/.exec(ngx)[1]);
+    assert(burst >= 40 * files, `nginx lets ${burst} files through at once, a class asks for ${40 * files}`);
+    assert(most('files') >= 40 * files * 2, 'the server allows ' + most('files') + ' files a minute');
   });
   await test('tell: known.json is whole, its faults are open ones that a person can repair, and a wrong entry is refused in words', () => {
     const raw = JSON.parse(fs.readFileSync(path.join(HERE, 'known.json'), 'utf8')).entries,

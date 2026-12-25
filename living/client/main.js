@@ -99,6 +99,27 @@ function menu(S, list, lang) {
     };
 }
 
+// how often this page was opened anew because one of its files did not come
+const tries = (n) => {
+  try {
+    if (n !== undefined) sessionStorage.setItem('mm-anew', String(n));
+    return Number(sessionStorage.getItem('mm-anew')) || 0;
+  } catch (e) {
+    return 3;
+  }
+};
+// a file did not come: the page says so and opens itself again, each time later, and a crowd not all at the same moment.
+// A fault inside a file is something else: it goes to the window that tells about faults
+const anew = (e) => {
+  if (!(e instanceof TypeError && /import|module/i.test(e.message))) throw e;
+  const n = tries(),
+    box = document.getElementById('busy');
+  tries(n + 1);
+  box.textContent = WORDS.lost;
+  box.hidden = false;
+  setTimeout(() => location.reload(), Math.min(60, 2 ** (n + 1)) * (500 + 1000 * Math.random()));
+};
+
 (async () => {
   const [en, list] = await Promise.all([get('lang/en.json'), get('/api/world/words')]),
     code = chosen || browser(list),
@@ -109,6 +130,6 @@ function menu(S, list, lang) {
   Object.assign(WORDS, build(en || {}, D || {}, lang));
   TELL.speak(WORDS);
   menu(WORDS, list || [{ code: 'en', name: 'English', share: 1, by: [] }], lang);
-  import('./app.js');
+  import('./app.js').then(() => tries(0), anew);
   stat(lang);
 })();

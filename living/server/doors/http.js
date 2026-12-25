@@ -1,16 +1,15 @@
 // The door over HTTP. Who asks, how often, for what: the addresses of the page stand in pages.js, the words of an AI in words.js,
 // a chat with connectors goes to mcp.js, the rest is what an AI reads first and the files of the page
 'use strict';
-const fs = require('fs'),
-  path = require('path');
 const { L } = require('../laws.js'),
-  { PUBLIC, CLIENT } = require('../where.js'),
+  { PUBLIC } = require('../where.js'),
   { limit } = require('../limit.js'),
   { lane } = require('../address.js'),
   { WORDS } = require('./tools.js'),
   { query, body, json } = require('./letters.js'),
   { RULES, rules, guide, waits, opened, start, seen } = require('./hello.js'),
   { HEAD, send } = require('./answer.js'),
+  { files } = require('./files.js'),
   { mcp } = require('./mcp.js'),
   { PAGES } = require('./pages.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
@@ -22,14 +21,6 @@ const meet = (G) => {
 const BEHIND = /^(10[.]|172[.](1[6-9]|2[0-9]|3[01])[.]|192[.]168[.])/;
 // the address of one word of an AI: /w/<key>/<word>, or /w/<key>/<word>/<what>
 const DOOR = new RegExp(`^/w/([A-Za-z0-9]{8,40})/(${WORDS.join('|')})(?:/([^/]{1,200}(?:/[^/]{1,60}){0,2}))?$`);
-const TYPES = {
-  '.html': 'text/html',
-  '.js': 'text/javascript',
-  '.css': 'text/css',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.json': 'application/json',
-};
 // addresses that answer for everything below them
 const BELOW = Object.keys(PAGES).filter((a) => a.endsWith('/'));
 // one word of an AI that comes as an address, /w/<key>/<name>/<at>: start and rules are for everybody, the others are rows of doors/words.js
@@ -99,6 +90,8 @@ async function route(req, res) {
     ua = String(req.headers['user-agent'] || ''),
     par = query(req.url, req);
   if (!post && req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Use GET or POST.');
+  // one opening of the page asks for some 160 files at once, and a whole class opens it in the same minute behind one address
+  if (!post && P.startsWith('/world/') && limit('files', ip, 60000, 60) && files(P, req, res)) return;
   if (P.startsWith('/mcp') ? !limit('mcp', ip, 12000, 60) : !limit('all', ip, 12000, 60))
     return send(res, 429, 'Too many requests. Wait a minute.');
   const row = PAGES[P] || PAGES[BELOW.find((a) => P.startsWith(a))],
@@ -152,9 +145,7 @@ async function route(req, res) {
       res.writeHead(301, { Location: '/world/' });
       return res.end();
     }
-    const f = path.join(CLIENT, path.normalize(P.slice(6) || '/index.html'));
-    if (f.startsWith(CLIENT) && fs.existsSync(f) && fs.statSync(f).isFile())
-      return send(res, 200, fs.readFileSync(f, 'utf8'), TYPES[path.extname(f)]);
+    if (!post && files(P, req, res)) return;
   }
   return send(res, 404, 'Nothing here. Agents: read ' + PUBLIC + '/play');
 }

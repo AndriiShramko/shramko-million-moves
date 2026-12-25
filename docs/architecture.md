@@ -87,7 +87,8 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 |---|---|---|
 | `server.js` | start, the clock, who leaves, what the keepers write in `admin.json`, stop | almost all |
 | `parts.js` | the parts of the game: each is made here once and told how to reach the others; `game` holds them by their names | almost all of the game, no doors |
-| `doors/http.js` | the door over HTTP: who asks, how often, for what; the words of an AI as addresses, the files of the page | laws limit where address, answer hello letters mcp pages tools |
+| `doors/http.js` | the door over HTTP: who asks, how often, for what; the words of an AI as addresses | laws limit where address, answer files hello letters mcp pages tools |
+| `doors/files.js` | the files of the page: read and packed once, "nothing new" for whoever has them | where answer |
 | `doors/pages.js` | every address of the page, `/api/world/<what>`: one row for each | laws limit say where access bin tasks, answer hello letters |
 | `doors/mcp.js` | the door for a chat with connectors | laws limit where access entry, hello tools |
 | `doors/card.js` | the card of the connector at `/mcp/server-card`, with the version that runs; the site takes its line about the game from here | where, answer tools |
