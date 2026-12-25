@@ -84,7 +84,7 @@ One function reads nature (limits of `inner-worlds.md`), on the server and once 
 | `client/drone.js` | the vehicle drone |
 | `client/roam.js` | car, off-road car, boat, ship and submarine as one vehicle: `MMRoam.make(numbers, place)` |
 | `client/rides.js` | only their numbers, read by the page and the server |
-| `client/brake.js`, `radio.js`, `radio-dji.js`, `pilot.js`, `settings.js`, `kept.js` | the hands and what a pilot sets for himself; none of them knows a place or a vehicle |
+| `client/brake.js`, `sticks.js`, `radio.js`, `radio-find.js`, `radio-wizard.js`, `radio-dji.js`, `pilot.js`, `settings.js` and their parts, `kept.js` | the hands and what a pilot sets for himself; none of them knows a place or a vehicle |
 | `server/fly.js` | the list of pilots of each place, gates, laps, coins |
 | `server/ride.js` | what holds for a thing of a player that somebody drives: `seat(player, thing)` yes or why not, `moved(thing, at)`, `hands(thing, numbers)`, `left(thing)` |
 | the space of an inner world | its answers of section 1, nature with its limits |

@@ -91,6 +91,35 @@ module.exports = async (test) => {
             `${f} looks for ${name} on the window`,
           );
   });
+  await test('page: every name that a file takes from another one is given out there', () => {
+    const read = (f) => fs.readFileSync(path.join(CLIENT, f), 'utf8'),
+      words = (l) =>
+        l
+          .split(',')
+          .map((w) => w.trim())
+          .filter(Boolean),
+      given = (f) => {
+        const s = read(f),
+          l = new Set([...s.matchAll(/^export (?:async )?(?:const|let|function|class) (\w+)/gm)].map((m) => m[1]));
+        // one line can begin several names: export const a = …,\n  b = …;
+        for (const [, list] of s.matchAll(/^export (?:const|let) ([\s\S]*?);$/gm))
+          for (const m of list.matchAll(/^ {2}(\w+) = /gm)) l.add(m[1]);
+        for (const m of s.matchAll(/^export \{([^}]*)\};/gm)) for (const w of words(m[1])) l.add(w.split(' as ').pop());
+        return l;
+      };
+    let n = 0;
+    for (const f of fs.readdirSync(CLIENT).filter((e) => e.endsWith('.js') && !/^(?:three\.min|gsfpv)\.js$/.test(e)))
+      for (const m of read(f).matchAll(
+        /^import \{([^}]*)\} from '\.\/([^']+)';|\{([^{}]*)\} = await import\('\.\/([^']+)'\)/gm,
+      )) {
+        const has = given(m[2] || m[4]);
+        for (const w of words(m[1] || m[3])) {
+          assert(has.has(w.split(/ as |:/)[0].trim()), `${f} takes ${w} from ${m[2] || m[4]}, which does not give it`);
+          n++;
+        }
+      }
+    assert(n > 200, 'the check reads nothing: ' + n);
+  });
   await test('page: in 200 random crowds no text lies on another or under a button, and there are never too many', () => {
     let shown = 0;
     for (let n = 0; n < 200; n++) {

@@ -5,11 +5,10 @@ import { compile, place, sim } from './drone.js';
 import { G, P, R, keep, kept, load } from './engine.js';
 import { api } from './fly.js';
 import { MMGoggles } from './goggles.js';
-import { big, dress, drive, keysHelp } from './instruments.js';
+import { big, drive, keysHelp } from './instruments.js';
 import { get } from './net.js';
 import { call, others } from './pilots.js';
 import { DRONES, app, btn, clamp, el, nameOf, pos, seat, set, time, touchy, trail } from './seat.js';
-import { MMSettings } from './settings.js';
 import { $, EDGE } from './state.js';
 import { MMSticksMenu } from './sticks-menu.js';
 import { WORDS as S } from './words.js';
@@ -206,25 +205,12 @@ async function all() {
   status(S.flWait);
   try {
     await load();
+    X = await import('./settings.js');
   } catch (e) {
     status(S.lost);
     return;
   }
   if ($('hangar').hidden) return;
-  if (!X)
-    X = MMSettings({
-      S,
-      G,
-      P,
-      set,
-      el,
-      btn,
-      copy: app.copy,
-      radio: () => (R.dev && R.dev.prof ? R : null),
-      back: draw,
-      live: () => dress(),
-      drone: other,
-    });
   const d = el('div');
   d.id = 'fl-set';
   $('hangar-in').replaceChildren(d);
@@ -481,4 +467,4 @@ const stickMenu = MMSticksMenu({
 setInterval(stickMenu.step, 45);
 start();
 
-export { all, draw, how, invited, lead, list, mateAt, open, status, X };
+export { all, draw, how, invited, lead, list, mateAt, open, other, status, X };

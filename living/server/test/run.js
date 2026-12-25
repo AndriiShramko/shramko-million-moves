@@ -1864,8 +1864,8 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
         'hangar.js app.copy link()',
         'hangar.js line nameOf(e.name, e.no)',
         'hangar.js line t.name',
-        "pilot.js line ''",
-        'pilot.js line n',
+        "pilot-line.js line ''",
+        'pilot-line.js line n',
         'settings.js line name.value',
       ]),
       fresh = [...new Set(places)].filter((p) => !known.has(p));

@@ -569,7 +569,8 @@ async function pure(test) {
       .filter((f) => /\.js$/.test(f))
       .map((f) => [f, fs.readFileSync(path.join(CLIENT, f), 'utf8')])
       .filter(
-        ([f, s]) => /^(?:pilot|radio-dji)\.js$/.test(f) || /^import \{[^}]*\bG\b[^}]*\} from '\.\/engine/m.test(s),
+        ([f, s]) =>
+          /^(?:pilot(?:-\w+)?|radio-dji)\.js$/.test(f) || /^import \{[^}]*\bG\b[^}]*\} from '\.\/engine/m.test(s),
       );
     assert(files.length > 7, 'the check reads nothing: ' + files.length);
     for (const [f, s] of files) {
@@ -828,6 +829,7 @@ async function server(test, req) {
       'fly.js',
       'radio.js',
       'radio-dji.js',
+      'sticks.js',
       'kept.js',
       'horizon.js',
       'brake.js',
