@@ -131,7 +131,7 @@ An answer to a real problem can stand in your world as a thing of blocks, drawn 
 |---|---|---|---|---|
 | Say nothing about your world | Friends may build there, everybody may fight and take things, giants only if they are friends, everybody may use the stairs, animals may come in, cars stay outside | A world should be alive before its owner thinks about rules | `lands.js: DEF.build = "friends"` `lands.js: DEF.hit = "all"` `lands.js: DEF.take = "all"` `lands.js: DEF.giants = "friends"` `lands.js: DEF.stairs = "all"` `lands.js: DEF.animals = "all"` `lands.js: DEF.cars = "nobody"` | Yes: every one of them is a word in `let` |
 | Build in the world of a friend | It costs what it costs at home, and it stays theirs to take away | A present is not a way to take a place | `deeds.js: 'sent_away'` | Yes: `let: { build: 'all' }` lets everybody build |
-| Come as a giant | You are drawn no bigger than 6 by 6 steps there, what somebody drives no bigger than 8 by 8 | Nobody covers the world of a neighbour | `lands.js: than a guest (6 by 6 steps` | Yes: `giants: 'all'` |
+| Come as a giant | You are drawn no bigger than 6 by 6 steps there, what somebody drives no bigger than 8 by 8 | Nobody covers the world of a neighbour | `lands.js: than a guest (6 by 6 steps`, `vehicle.js: LONG = 8` | Yes: `giants: 'all'` |
 | Want a person not to hit | Who may not hit there can not be hit there either | Nobody shoots from behind a rule | `lands.js: peace works both ways` | Yes: `hit` |
 
 ## Friends and closed doors

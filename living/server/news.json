@@ -342,6 +342,20 @@
   ],
   "words": [
     {
+      "at": "2026-12-25T09:45Z",
+      "why": "the buttons are called by their names",
+      "parts": [
+        "rules"
+      ]
+    },
+    {
+      "at": "2026-12-25T09:44Z",
+      "why": "the first page says it shorter",
+      "parts": [
+        "play"
+      ]
+    },
+    {
       "at": "2026-12-25T09:33Z",
       "why": "rules and patterns: buttons of a thing that is driven, hold, a move made anew keeps its driver",
       "parts": [
@@ -498,10 +512,10 @@
   ],
   "seal": {
     "id": "2026-12-25-things-to-drive",
-    "n": 44,
+    "n": 46,
     "prints": {
-      "play": "f28a2b53c7b5",
-      "rules": "5a8d88a74485",
+      "play": "9c59b4a260ff",
+      "rules": "9603fdd3324b",
       "tools": "8feef2d203ed",
       "addresses": "d3ffb8e7f6eb",
       "hello": "cbb12ce3a7df",
