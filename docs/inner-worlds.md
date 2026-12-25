@@ -96,7 +96,7 @@ What players have today: 25 moves, 157 KB together, the largest player 51 KB, th
 
 ## 7. Flying and driving in a space
 
-Every space can be flown and driven in from its first second, the empty one too, with every radio, keys and thumbs (D9). **The first release of inner worlds is not finished without it.** The cockpit is one and the same everywhere. It does not know what an inner world is: it asks the place it is in, and the place answers. The questions are the subject of `docs/cockpit.md`, which the line of the flight writes; what follows is what a space answers. Its draft of 24.12.2026 has the names of this table. This line has agreed to it with the changes that are already written in here, and the line of the flight has taken them over on 25.12.2026; `docs/cockpit.md` is there when the line of the races has answered.
+Every space can be flown and driven in from its first second, the empty one too, with every radio, keys and thumbs (D9). **The first release of inner worlds is not finished without it.** The cockpit is one and the same everywhere. It does not know what an inner world is: it asks the place it is in, and the place answers. The questions are the subject of `docs/cockpit.md`, which the line of the flight writes; what follows is what a space answers. Its draft of 24.12.2026 has the names of this table. This line has agreed to it with the changes that are already written in here, and the line of the flight has taken them over on 25.12.2026. The line of the races has not answered yet.
 
 ### The answers
 
@@ -106,8 +106,8 @@ Every space can be flown and driven in from its first second, the empty one too,
 | `size` | how far one may go, `{ x0, z0, x1, z1, low, high }`, never nothing. Beyond it one is led back, never stopped in the air | the map, 200 m up | no edge (D6) unless its owner sets one; 4 km from the start one is led back, which a drone at 75 m/s reaches in under a minute | the same 4 km, 200 m up |
 | `start(kind)` | a free spot and the direction to look, for `air`, `ground`, `water` or `space`, or nothing: then this kind is not offered | as today | beside the way in | beside the way in |
 | `solid` | the solid things near a point: the same object the flight model asks today (`MMSolid.Space`) | walls of the plots around | walls of that space | nothing but the ground |
-| `ground(x, z)` | height of the firm ground, under water the height of the bottom | 0 | what its owner made | 0 |
-| `hill(x, y, z)` | how far the ground is and which way is out of it, `{ d, x, y, z }`. A place with flat ground does not have this answer | none | where the ground is not flat | none |
+| `ground(x, z)` | height of the firm ground, under water the height of the bottom | 0, in the crater of the race track down to -27 | what its owner made | 0 |
+| `hill(x, y, z)` | how far the ground is and which way is out of it, `{ d, x, y, z }`. A place with flat ground does not have this answer | only in that crater | where the ground is not flat | none |
 | `water(x, z)` | height of the surface, or nothing | where there is water | `sea` of its nature, or water that was built | nothing, see "Lent water" |
 | `nature` | gravity, air, wind. Nothing means: as the pilot has set it | nothing | what its owner set, inside the limits below | nothing |
 | `light` | day or night, for lamps and screens | as today | its own | day |
@@ -126,7 +126,7 @@ The page asks and the page answers, without waiting for the network. The server 
 
 ### What has to change for it
 
-Flying knows only the common land today: positions are cut to its size, walls and coins hang on numbers of plots, the ground is `y = 0` for everybody, and water is left out of the solid things without a trace (`living/server/fly.js`, `living/client/solid.js`).
+Flying knows only the common land today: positions are cut to its size, walls and coins hang on numbers of plots, the ground is `y = 0` for everybody but in the crater of the race track, and water is left out of the solid things without a trace (`living/server/fly.js`, `living/client/solid.js`).
 
 - **Each space has its own list of pilots.** Otherwise people in two worlds at the same numbers would see each other, take each other's coins and break each other's laps. A list exists while a pilot is there. An empty inner world needs only this list, no `World` and no row.
 - **It is also cheaper.** Every pilot writes ten times a second:
@@ -138,7 +138,7 @@ Flying knows only the common land today: positions are cut to its size, walls an
 | 300 in 30 worlds | 3,448 ms, more than there is | 598 ms |
 
   The laptop was busy with another suite meanwhile, so the lines may be compared with each other, not taken as times of the server. There 500 ms of every second are ours, for everything.
-- **The height of a pilot is no longer the height over the ground.** The instruments, the horizon and the help of the first seconds take `y` for it today, because the ground is 0 everywhere.
+- **The height of a pilot is no longer the height over the ground.** The instruments, the horizon and the help of the first seconds take `y` for it today, because the ground is 0 nearly everywhere.
 - **When it gets tight, pilots write less often, nobody is refused.** The server says in its answer how often: every 100 ms, from 40 pilots in all spaces together every 200 ms, from 80 on every 400 ms. The page fills the time between with the speed it knows.
 - **Walls are no problem.** 1,000 things of 12 boxes are ready in 13 ms on the page, the longest piece 0.9 ms; one question of the flight model costs 21 µs there and 5 µs with 200 things.
 
@@ -170,7 +170,9 @@ Heights are enough, the flight model needs no slopes from us. So that the model,
 
 Tried on 24.12.2026 with the flight model, eight lands, two drones, flown with keys. The distance to the ground is the height times the cosine of the slope right below. At the foot of a hill that is up to 0.34 m too much, and a drone was still never under the ground; the exact distance costs nine times as much and the flights are the same. **The brake before walls has to know the ground too**: today it leaves it out, and 6 of 32 flights at a slope of 30 or 45 degrees crashed at 4 to 8 m/s. When it asks `hill`, none of 32 does, and on flat ground every decision stays as it is today. Not tried: hills together with walls, a landing with a radio on a slope, wheels.
 
-**`hill` is not `floor`.** `solid.floor(x, y, z, up, out)` of the wheels is the highest floor under a point, and it starts from the bare earth at 0. On a place with hills it has to start from `ground(x, z)` instead, also where the ground lies below 0; otherwise a car drives through the hill. The space gives its `solid` this height, the wheels ask as before.
+**`hill` is not `floor`.** `solid.floor(x, y, z, up, out)` of the wheels is the highest floor under a point, and it starts from the bare earth: 0, or the earth of the race track. On a place with hills it has to start from `ground(x, z)` instead, also where the ground lies below 0; otherwise a car drives through the hill. The space gives its `solid` this height, the wheels ask as before.
+
+**A cliff is not the nearest ground.** The crater of the race track is the first ground of the game that is not flat, and its cliffs are earth, not boxes. Tried there on 25.12.2026, 224 flights with keys: 18 crashed with the brake of today, 14 when `hill` gave the nearest earth, none when it looked first whether the point lies inside the earth and then named the way out to the side. Who slides low over the ground always has the ground below as the nearest. In an inner world there are no such cliffs, what is steeper than 45 degrees comes as boxes; a place that makes an exception has to name the cliff first.
 
 ### Lent water
 

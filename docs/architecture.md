@@ -56,7 +56,14 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | which words may stand over the world | `client/texts.js:layout`, `client/quiet.js:gather` | `test/page.js` |
 | the card of a thing, the bar, the bell | `client/cards.js`, `client/quiet.js:open`, `client/quiet.js:bar`, `client/quiet.js:news` | `test/life.js` |
 | how the world is drawn, camera, sound, weather (which weather it is: the laws of that world, `feel.weather` in `lands.js:rules`) | `client/app.js`: `frame`, `refresh`, `paint`, `sheet`, `click`, `notes`, `weather` | |
-| flying | `client/fly.js`, `client/radio.js` (sticks), `client/solid.js` (walls, also used by the server), `fly.js` (times of laps, coins caught in the air, others in the air), `track.js` (gates). These coins are points of the pilots, not money of the purse, and a finished lap pays nothing. The sentences: `flBtn`, `flHead` and the like in `client/lang/en.json` | `docs/mechanics.md`, `test/fly.js` |
+| flying | `client/fly.js`; walls and the ground under a drone `client/solid.js` (also used by the server), slowing down before a wall `client/brake.js`; on the server `fly.js` (times of laps, coins caught in the air, others in the air), `track.js` (gates). These coins are points of the pilots, not money of the purse, and a finished lap pays nothing. The sentences: `flBtn`, `flHead` and the like in `client/lang/en.json`. More: [flying.md](flying.md), and before anything new is built, the cockpit paper of the flight | `docs/mechanics.md`, `test/fly.js` |
+| radios, sticks, keys | `client/radio.js`, a DJI controller with a screen `client/radio-dji.js`, the sticks as a mouse for a window `client/sticks-menu.js`, the way in for goggles `client/goggles.js` | `docs/flying.md` |
+| a setting of a pilot | what there is and its limits `client/pilot.js`, the window `client/settings.js`, where it is kept `client/kept.js` and `pilots.js` | `test/pilots.js` |
+| racing | the road and one step of a car `client/ribbon.js`, the common track `client/karting.js`, how it looks `client/arena.js`; the driver's side `client/race.js`; the judge `race.js:tick`, `race.js:drive`, `race.js:lap`. More: [racing.md](racing.md) | the page and the judge run the same files; `test/race.js` |
+| a race that a player makes (`race` in a move) | `event.js:read` fits it into limits, `client/course.js:build` makes the road of it, `client/stage.js` draws it, `client/starts.js` says when it begins; ready ones in `patterns/` | `rules.md`, `test/event.js` |
+| a new vehicle | `client/rides.js` (numbers and limits) | `docs/racing.md` |
+| animals, cars, things in the sky | one small file for each kind in `life/`, checked by `check-life.js`; where each one is `client/ways.js`, how it looks `client/life.js`, what somebody does to it `beings.js:act` | [add-an-animal.md](add-an-animal.md), `test/creatures.js` |
+| the numbers about the game and the page of its owner | what is counted `stats.js`, the page `report.js`, who gets in `owner.js` | sums of days only, no name of a player; `test/stats.js`, `test/owner.js` |
 | how often somebody may ask | calls of `server.js:limit`; the outer wall is `deploy/nginx.conf` | |
 | something new about a player | Put it on the player and call `mark(p)` (`server.js`; inside the world `this.marked.add(p.id)`). It is then saved and comes back by itself; `server.js:playerRow` lists only what is left out. **Who hears it:** nobody, until you add it: other people's pages get what `view.js:face` and `view.js:card` list, the own page `server.js:mine`, the own AI `server.js:look` | an old save must still load; `acts.js` when a stranger's change must be taken back |
 | something that keeps its own rows | its own prefix in the store, see "Where things are kept" | |
@@ -79,17 +86,21 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 |---|---|---|
 | `world.js` | the class `World`: players, moves, things, one step, fights, treasures, building | laws track bin cage, and the five below |
 | `cells.js` | the ground: places, floors, walls, water, kept only where something is built | laws |
-| `near.js` | who is where, who is awake, search, memory of things | laws cells |
+| `beings.js` | animals, cars and things in the sky: what somebody does to one of them. Where they are follows from the clock (`client/ways.js`), nothing is kept | laws cells problems check-life |
+| `near.js` | who is where, who is awake, search, memory of things | laws cells client/karting.js |
 | `lands.js` | the laws of a place: who may build, hit, take; the program `rules.on` | laws cells |
-| `view.js` | what one page gets: only what is around it | laws cells |
+| `view.js` | what one page gets: only what is around it | laws cells event |
 | `fields.js` | a world of more than one place: whose land it is, where the next field lies; also what the AI hears about it (`Ground`) | laws cells prizes |
-| `laws.js` | limits, prices, reading of what a player wrote into plain safe data | track |
+| `laws.js` | limits, prices, reading of what a player wrote into plain safe data | track event |
 | `track.js` | gates in the air: from a short line in a move to boxes | laws |
 | `cage.js`, `cage-thread.js` | the only place where code of players runs: one worker thread, QuickJS, limits of time and memory | |
-| `photo.js` | a PNG of a part of the world for an AI, without a graphics card | laws |
-| `fly.js` | flights: tracks, times of laps, points for coins in the air, who is in the air | laws cells client/solid.js |
+| `photo.js` | a PNG of a part of the world for an AI, without a graphics card | laws client/course.js client/ribbon.js |
+| `fly.js` | flights: tracks, times of laps, points for coins in the air, who is in the air | laws cells client/solid.js client/karting.js |
+| `event.js` | the word `race` of a move: what is too much is made to fit, what can not work stays as a draft with its reason | client/course.js client/ribbon.js client/rides.js client/starts.js |
+| `race.js` | the judge of all races: the page says what was pressed, the same car is driven here once more | laws event, and of the page course karting ribbon solid |
+| `pilots.js` | the settings of a pilot, one small plain object for each player | |
 
-`cells.js` stands alone. `near.js`, `lands.js`, `view.js` and `Fields` of `fields.js` are methods of `World` in files of their own: inside them `this` is the world, so they see and change everything `world.js` has.
+`cells.js` stands alone. `near.js`, `lands.js`, `view.js` and `Fields` of `fields.js` are methods of `World` in files of their own: inside them `this` is the world, so they see and change everything `world.js` has. `beings.js` is a class of its own that stands on the world as `W.beings`.
 
 **Who comes in, and the way back**
 
@@ -128,11 +139,13 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `mechanics.js` | gives `docs/mechanics.md` to the AI of a player | library |
 | `tell.js`, `ideas.js` | faults, opinions, wishes | laws library shelf |
 | `words.js` | languages of the page, translated by players | laws problems |
+| `stats.js` | sums of days: how many people came, played, came back; no name, no address | |
+| `report.js`, `owner.js`, `qr.js` | the page of the owner of the game under `/admin/`: the numbers, who gets in, the link as a picture for the phone | stats inbox tell |
 | `shelf.js` | files that strangers fill, never larger than a limit | |
 | `store.js` | the save on the disk | |
 
-**Run by hand or by CI:** `check-library.js`, `check-problems.js` (pull requests with files of strangers), `inbox.js` (what players told us), `node news.js --seal`.
-**Data:** `play.md`, `rules.md`, `known.json`, `font.json`, `facts/`.
+**Run by hand or by CI:** `check-library.js`, `check-problems.js`, `check-life.js` (pull requests with files of strangers), `inbox.js` (what players told us), `node news.js --seal`, `node owner.js link` (through `deploy/owner.sh`).
+**Data:** `play.md`, `rules.md`, `known.json`, `font.json`, `facts/`, and ready races for every AI to change: `patterns/boat-race.js`, `patterns/star-race.js`, `patterns/tower-climb.js`.
 
 ## The page, file by file
 
@@ -147,13 +160,24 @@ Plain scripts, loaded in this order by `client/index.html`. No build, no modules
 | `client/problems.js` | `PROBLEMS` | problems of people: list, card, steps |
 | `client/quiet.js` | `QUIET` | puts words, cards, news and the bar on the screen |
 | `client/entry.js` | `MMEntry` | coming in, coming back, who is connected, what changed |
-| `client/solid.js` | `MMSolid` | walls for a drone; the server uses the same file |
-| `client/radio.js` | `MMRadio` | a radio or gamepad |
+| `client/ribbon.js` | `MMRibbon` | a road through the air and how a car drives on it; the server uses the same file |
+| `client/karting.js` | `MMKarting` | the Crater Ring: its road, its coins, its earth (the only ground of the game that is not flat); the server uses the same file |
+| `client/solid.js` | `MMSolid` | walls and ground for a drone; the server uses the same file |
+| `client/brake.js` | `MMBrake` | who flies with keys or fingers slows down before a wall |
+| `client/radio-dji.js`, `client/radio.js` | `MMRadioDji`, `MMRadio` | a DJI controller with a screen; every radio or gamepad |
+| `client/kept.js`, `client/pilot.js`, `client/settings.js` | `MMKept`, `MMPilot`, `MMSettings` | where the settings of a pilot live, what they are, the window for them |
+| `client/sticks-menu.js`, `client/goggles.js` | `MMSticksMenu`, `MMGoggles` | the sticks as a mouse; the way in for a pilot with goggles on |
+| `client/horizon.js` | `MMHorizon` | how far one sees from high up |
 | `client/fly.js` | `MMFly` | a flight; loads `client/gsfpv.js` (the simulator, built by `living/tools/gsfpv/build.mjs`, never edited by hand) |
-| `client/words.js` | `WORDS` | the languages; when the words are here it starts `app.js` |
+| `client/arena.js` | `MMArena` | how the Crater Ring looks |
+| `client/rides.js`, `client/course.js`, `client/starts.js` | `MMRides`, `MMCourse`, `MMStarts` | vehicles as numbers, a road out of points, when a race begins; the server uses the same files |
+| `client/stage.js`, `client/race.js` | `MMStage`, `MMRace` | how a race of a player looks; driving, windows, instruments |
+| `client/ways.js` | `WAYS` | where the animals and cars are at a moment; the server uses the same file |
+| `client/life.js` | `MMLife` | draws them, and what a tap on one does |
+| `client/words.js` | `WORDS` | the languages; when the words are here it starts `client/app.js` |
 | `client/app.js` | `__mm` | the window into the world: scene, ground, things, events, hands, sound, every frame |
 
-Styles: `client/app.css`, `client/entry.css`, `client/fly.css`. The page decides nothing. It draws what the server says and sends where somebody clicked.
+Styles: `client/app.css`, `client/entry.css`, `client/fly.css`, `client/race.css`, `client/goggles.css`. The page decides nothing. It draws what the server says and sends where somebody clicked.
 
 ## Around the game
 
@@ -162,6 +186,7 @@ Styles: `client/app.css`, `client/entry.css`, `client/fly.css`. The page decides
 | `site/` | the page with the first words, in four languages (`site/content/`), and the texts for AIs. `site/content/facts.json` says what is true about the game, each fact with its day and its proof in the code |
 | `api/` | a small Python server for the site; the world does not need it |
 | `library/`, `problems/` | files of players and people, sent as pull requests, checked by `check-library.js` and `check-problems.js` |
+| `life/` | animals, cars and things in the sky, one small file of data for each kind, sent as pull requests |
 | `living/seed/` | the first characters and the people with real problems: ordinary moves |
 | `deploy/` | only for the maintainer: `deploy/world.sh` brings out the world, `deploy/deploy.sh` the site |
 
@@ -206,11 +231,13 @@ All in `DATA_DIR` (on the server `data/world`). `server.js:save` runs every 5 se
 | `l:<n>` | the last 400 lines of the news | `server.js:gather` |
 | `b:` `d:` `n:` | the bin, the diary, former names of a world | `bin.js` |
 | `r:<problem>:<n>` | one deed around a problem of somebody | `problems.js` |
-| `t:` `f:` | times of laps, points of pilots | `fly.js` |
+| `t:` `f:` `w:` | times of laps, points of pilots, how many flights another program opened | `fly.js` |
+| `race:<road>` | the best times on a road | `race.js` |
+| `s:<id>` | the settings of a pilot | `pilots.js` |
 | `i:` | invitations that wait for a chat | `access.js` through `server.js` |
 | `tasks` `words` `news` `problems` | answers to tasks, translations, news of the game, the counter of problems | `server.js`, `problems.js` |
 
-Files beside it: `moves.jsonl` (every move ever made, open at `/api/world/export`), `admin.json` (the keepers write, `server.js:admin` reads it every 3 seconds), `wishes.jsonl`, `notes.jsonl`, `faults.json` (what players and pages told), `picks.json`, `finds.json` (which answers stand where), `prizes.json` (the keepers write it: which new answer is right), `problems.json`, `problems.jsonl`, and lists for the keepers: `prizes-waiting.json`, `claims.jsonl`, `candidates.jsonl`, `records.jsonl`, `asks.jsonl`. `world.json` is the save of an older version, read only when there is no `world.jsonl`.
+Files beside it: `moves.jsonl` (every move ever made, open at `/api/world/export`), `admin.json` (the keepers write, `server.js:admin` reads it every 3 seconds), `wishes.jsonl`, `notes.jsonl`, `faults.json` (what players and pages told), `picks.json`, `finds.json` (which answers stand where), `prizes.json` (the keepers write it: which new answer is right), `problems.json`, `problems.jsonl`, and lists for the keepers: `prizes-waiting.json`, `claims.jsonl`, `candidates.jsonl`, `records.jsonl`, `asks.jsonl`. The numbers: `stats.json` (one row for a day), `stats-day.json` (today), `stats-before.json` (the copy of before), and the folder `owner/` with fingerprints of who may open `/admin/`. `world.json` is the save of an older version, read only when there is no `world.jsonl`.
 
 Never kept: places and life of things, who is awake, guests, limits. After a start everything is built again from the moves and begins where the move says.
 
@@ -218,7 +245,7 @@ Never kept: places and life of things, who is awake, guests, limits. After a sta
 
 ## Start and stop
 
-`server.js:main` → the cage → `server.js:load` (reads the store, players, then moves, then memory, then the villagers of `living/seed/`) → `server.js:begin` (fame, library, path, tell, desk, problems, flights) → clocks: step 0.2 s, villagers and leaving guests 3 s, save 5 s, fame 10 s and 60 s. On SIGTERM it writes everything and closes. A move that does not start is kept and tried again next time.
+`server.js:main` → the cage → `server.js:load` (reads the store, players, then moves, then memory, then the villagers of `living/seed/`) → `server.js:begin` (fame, library, path, tell, desk, problems, flights, races, animals, numbers) → clocks: step 0.2 s, villagers and leaving guests 3 s, save 5 s, fame and numbers 10 s, fame anew 60 s. On SIGTERM it writes everything and closes. A move that does not start is kept and tried again next time.
 
 ## Wires you do not see
 
@@ -228,8 +255,10 @@ These are the places where a change in one file breaks another without a word:
 - `news.js:texts` reads `TOOLS`, the list of words and the greeting of `/mcp` out of the text of `server.js` with patterns.
 - `docs/mechanics.md` and `site/content/facts.json` quote pieces of the code with the name of the file. Move or rewrite such a line and `test/mechanics.js` or `site/tools/check-facts.mjs` turns red. **One part stays silent:** the list `cannot` in the facts holds until certain words appear in a certain file. Move that code to another file and nobody notices when the sentence stops being true.
 - Tests read the text of files too: `test/run.js`, `test/life.js`, `test/news.js`, `test/tell.js`, `test/fly.js` look for words and patterns in `client/*.js` and `server.js`.
-- `.github/workflows/ci.yml` copies `check-library.js library.js laws.js track.js` and `check-problems.js` from the main branch into an empty folder and runs them there. If one of them needs another file, the check of every pull request turns red.
-- `client/solid.js` runs in the browser and on the server.
+- `.github/workflows/ci.yml` takes the three checks of what strangers give from the main branch, with the whole folders `living/server` and `living/client`. If one of them needs a file outside of these two, the check of every pull request turns red.
+- Eight files of the page run on the server too: `client/solid.js`, `client/karting.js`, `client/ribbon.js`, `client/rides.js`, `client/course.js`, `client/starts.js`, `client/ways.js` and, in tests, `client/brake.js`. No `window` and no `THREE` in them. Even `laws.js` needs four of them, through `event.js`.
+- **The earth of the Crater Ring** goes down to 27 m below zero. `client/solid.js:dist` knows it, `client/brake.js` does not, and `near.js`, `world.js` and `client/ways.js` leave its sixteen places alone (`client/karting.js:kept`).
+- Lines are long here. A remark with `//` in the middle of one switches off all that stands behind it; `test/swallowed.js` looks for that.
 - `deploy/world.sh` checks and lays out files by name.
 
 ## Tests
@@ -248,7 +277,11 @@ These are the places where a change in one file breaks another without a word:
 | `test/checks.js` | every judge with a good and a broken answer |
 | `test/page.js` `test/window.js` `test/life.js` | page and chat of one player |
 | `test/tell.js` `test/news.js` `test/mechanics.js` | faults, news, the map of the mechanics |
-| `test/fly.js` | flying |
+| `test/fly.js` `test/pilots.js` | flying, the settings of a pilot |
+| `test/race.js` `test/event.js` | the race track and its judge, races that players make |
+| `test/creatures.js` | animals, cars, things in the sky |
+| `test/stats.js` `test/owner.js` | the numbers, the page of the owner |
+| `test/swallowed.js` | code that a remark in the middle of a line switches off |
 | `test/load.js` | a crowd: 5,000 worlds; run by hand |
 | `test/clock.js` `test/table.js` | no tests: a server whose clock a test can put forward, a server with a worse table of known answers |
 

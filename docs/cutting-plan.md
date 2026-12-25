@@ -32,7 +32,7 @@ The whole suite ran on a formatted copy on 24.12.2026: 336 checks green, 7 red, 
 
 | Part | May know |
 |---|---|
-| laws and data (`laws`, `track`, `checks`, texts) | only each other |
+| laws and data (`laws`, `track`, `event`, `checks`, texts) | only each other, and the files of the page that hold only arithmetic (`ribbon`, `course`, `rides`, `starts`, `karting`, `solid`, `ways`) |
 | the world (`world.js`, `world/`, `cage`, `cells`, `lands`) | laws and data |
 | the game (`tasks`, `problems`, `fame`, `path`, `inbox`, …) | the world, laws and data |
 | the save (`store`, `save`) | the world and the game |
@@ -41,7 +41,7 @@ The whole suite ran on a formatted copy on 24.12.2026: 336 checks green, 7 red, 
 
 - **The map.** `check-map.mjs` is red when a file is not in `docs/architecture.md`, or a name in the map does not exist.
 
-In the first commit with a folder: `deploy/world.sh` and `tell.js:version` walk through folders too, `ci.yml` keeps copying the same four files. Files that exist stay where they are; only new parts go into folders. So a pull request that is open meanwhile still finds its file.
+In the first commit with a folder: `deploy/world.sh` and `tell.js:version` walk through folders too, `ci.yml` already takes whole folders. Files that exist stay where they are; only new parts go into folders. So a pull request that is open meanwhile still finds its file.
 
 ## 4. The cuts, one commit each
 
@@ -60,7 +60,7 @@ Order: what most people touch comes first. Sizes are of today, in KB.
 | 8 | | `world/build.js` | `make`, `trim`, `lay`, `place`, `hide`, `dig` |
 | 9 | | `world/minds.js`, `world/orders.js` | `ask`, `think`, `once`, `will`, `tell`; `act`, `labour`, `orders` |
 | 10 | `client/app.js` 70 | `ground.js`, `show.js`, `frame.js` | `paint`, `raise`, `stills`, `flowers`, `rings`; `happen`; the parts of `frame` |
-| 11 | `client/fly.js` 45, `entry.js` 42, `quiet.js` 36 | two or three each | the wizard of the radio, the race, the hits; the door, the pages of the key, giving; the list of what a card says |
+| 11 | `client/fly.js` 58, `race.js` 54, `entry.js` 42, `quiet.js` 37 | two or three each; `fly.js` along the lines of the cockpit, by the line of the flight | the wizard of the radio, the race, the hits; the door, the pages of the key, giving; the list of what a card says |
 | 12 | all of `client/` | modules of the browser | `import` instead of `window` and the order in `index.html` |
 | 13 | `problems.js` 81 | `problems/` | the class, reading what a person writes, the page of a card |
 | 14 | `access.js` 37 | `access/` | one function of 30 KB: codes, guests, the shut door |
