@@ -4,10 +4,8 @@
   const T = window.THREE, S = window.WORDS, $ = (id) => document.getElementById(id), API = '/api/world/', TAU = Math.PI * 2; const esc = (s) => String(s === undefined ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   // the world has levels: 0 is the ground, above it the sky, below it the underground. A level is LH high on the screen
   const LH = 12;
-  const begins = Object.keys(S.npc || {}).filter((k) => k.endsWith(' ')); // a word with a space at its end is the beginning of a sentence: a name or a number follows
   const theirs = (q) => Object.keys(S.npc || {}).filter((k) => q.length > 2 && k.length < 40 && S.npc[k].toLowerCase().includes(q.toLowerCase())).sort((a, b) => S.npc[a].length - S.npc[b].length).slice(0, 3); // the server knows only the first names of the characters
-  const forms = Object.keys(S.npc || {}).filter((k) => k.includes('{who}')).map((k) => [new RegExp('^' + k.split('{who}').map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.{1,40})') + '$'), S.npc[k]]); // a sentence with the name of a player in it
-  const own = (o) => { if (!S.npc) return o; const has = (k) => Object.prototype.hasOwnProperty.call(S.npc, k); if (typeof o === 'string') { if (has(o)) return S.npc[o]; const k = begins.find((b) => o.startsWith(b)), f = !k && forms.find((e) => e[0].test(o)); return k ? S.npc[k] + own(o.slice(k.length)) : f ? f[1].replace('{who}', () => f[0].exec(o)[1]) : o; } for (const k of ['name', 'who', 'what', 'text', 'owner', 'by', 'to', 'say', 'about']) if (typeof o[k] === 'string') o[k] = own(o[k]); return o; };
+  const own = window.MMNpc(S);
   for (const [id, k] of [['dig', 'dig'], ['ai', 'ai'], ['follow', 'home'], ['wb', 'worlds'], ['w-h', 'worlds']]) $(id).textContent = S[k];
   for (const [id, k] of [['lv-up', 'up'], ['lv-dn', 'down'], ['lv-sky', 'sky'], ['snd', 'snd']]) { $(id).title = S[k]; $(id).setAttribute('aria-label', S[k]); }
 

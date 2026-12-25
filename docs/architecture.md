@@ -175,6 +175,7 @@ Plain scripts, loaded in this order by `client/index.html`. No build, no modules
 | `client/stage.js`, `client/race.js` | `MMStage`, `MMRace` | how a race of a player looks; driving, windows, instruments |
 | `client/ways.js` | `WAYS` | where the animals and cars are at a moment; the server uses the same file |
 | `client/life.js` | `MMLife` | draws them, and what a tap on one does |
+| `client/npc.js` | `MMNpc` | the sentences of the characters of the game in the language of the page |
 | `client/words.js` | `WORDS` | the languages; when the words are here it starts `client/app.js` |
 | `client/app.js` | `__mm` | the window into the world: scene, ground, things, events, hands, sound, every frame |
 
