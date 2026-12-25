@@ -259,7 +259,7 @@ const Fields = {
     f.of = p.id;
     Object.defineProperty(f, 'of', { enumerable: false });
     this.acres.set(f.id, f);
-    this.marked.add(p.id);
+    this.folk.marked.add(p.id);
     this.far = Math.max(this.far, r.px, r.pz);
     this.stir(r, true);
     this.refit(r);
@@ -288,7 +288,7 @@ const Fields = {
     )
       return null;
     const f = {
-      id: o.id || 'p' + this.nid++,
+      id: o.id || 'p' + this.folk.nid++,
       no: o.no && !had.includes(o.no) ? o.no : no,
       plot: Number.isInteger(o.plot) ? o.plot : this.beside(p, o.way),
       paid: o.paid || 0,
@@ -328,7 +328,7 @@ const Fields = {
     const r = this.regs.get(key(f.plot));
     p.fields = (p.fields || []).filter((e) => e !== f);
     this.acres.delete(f.id);
-    this.marked.add(p.id);
+    this.folk.marked.add(p.id);
     if (!r || r.fd !== f.id) return;
     r.owner = '';
     r.fd = '';

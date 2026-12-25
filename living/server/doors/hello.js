@@ -94,7 +94,7 @@ const waits = (key) => A.waits(String(key || '')),
 const FULL = 'NOT DONE. The server found no free place for a new world. Try again later.';
 // nobody has to think of a name before they have seen anything
 function newcomer(name, color) {
-  const p = W.join({ name: name || 'Newcomer ' + W.nid, color });
+  const p = W.join({ name: name || 'Newcomer ' + W.folk.nid, color });
   if (p && !name) p.temp = 1;
   return p;
 }

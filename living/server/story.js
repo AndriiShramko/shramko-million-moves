@@ -445,7 +445,7 @@ class Story {
       }
     }
     if (nick) {
-      if (W.names.taken(nick, p.id)) out.left.push({ name: nick, why: 'taken' });
+      if (W.folk.names.taken(nick, p.id)) out.left.push({ name: nick, why: 'taken' });
       else {
         bin.named(p.id, me, p.name, u);
         E.rename(p, nick);
@@ -473,7 +473,7 @@ class Story {
     out.back.sort((x, y) => at(x) - at(y));
     const r = W.homeOf(p);
     if (r) W.wake(r);
-    W.marked.add(p.id);
+    W.folk.marked.add(p.id);
     // Everybody who read what happened here reads how it ended: which things are gone, and which stand there again
     const names = (l) => {
         const k = [...new Set(l)];

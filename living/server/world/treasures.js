@@ -95,7 +95,7 @@ const Treasures = {
           error:
             'That thing stands where nobody can walk to it. Lay a floor from it to the stairs in the middle of the world first.',
         };
-      if (u.p !== p.id) this.inbox(this.players.get(u.p), 'guest_treasure', { who: p.name, thing: u.T.name });
+      if (u.p !== p.id) this.folk.inbox(this.players.get(u.p), 'guest_treasure', { who: p.name, thing: u.T.name });
     } else {
       const q = pt([o.x, o.z]);
       if (!q)
@@ -213,7 +213,7 @@ const Treasures = {
     const q = this.where(p.treasure);
     this.open(p, q[0], q[1], q[2]);
     this.news('open', { p: p.id, who: p.name, what: p.treasure.name, x: f1(q[0]), z: f1(q[1]) });
-    this.inbox(p, 'open', { what: p.treasure.name, why, x: Math.round(q[0]), z: Math.round(q[1]) });
+    this.folk.inbox(p, 'open', { what: p.treasure.name, why, x: Math.round(q[0]), z: Math.round(q[1]) });
   },
   dig(u) {
     // one look under the ground: found, or warmer and colder
@@ -253,8 +253,8 @@ const Treasures = {
         z: f1(u.z),
         coins: Math.round(T.value),
       });
-      this.inbox(bp, 'found', { who: me.name, by: u.T.name, what: T.name });
-      if (this.kind) this.kind.rough(me, bp, this.ownerAt(u.x, u.z), 'treasure');
+      this.folk.inbox(bp, 'found', { who: me.name, by: u.T.name, what: T.name });
+      if (this.folk.kind) this.folk.kind.rough(me, bp, this.ownerAt(u.x, u.z), 'treasure');
       return 'found';
     }
     if (u.fog > this.rand()) best = this.rand() * 20;
@@ -266,7 +266,7 @@ const Treasures = {
     const a = best < L.DIG.hot ? 'hot' : best < L.DIG.warm ? 'warm' : best < L.DIG.cool ? 'cool' : 'cold';
     u.last = a;
     this.ev('dig', { id: u.id, x: f1(u.x), z: f1(u.z), a });
-    if (bp && real < L.DIG.warm) this.inbox(bp, 'near', { who: me.name, by: u.T.name, cells: Math.round(real) });
+    if (bp && real < L.DIG.warm) this.folk.inbox(bp, 'near', { who: me.name, by: u.T.name, cells: Math.round(real) });
     return a;
   },
   letGo(u) {
@@ -322,8 +322,8 @@ const Treasures = {
     me.coins += v;
     me.found++;
     this.news('won', { p: me.id, who: me.name, by: u.T.name, hero: !!u.hero, owner: own.name, what: T.name, coins: v });
-    this.inbox(me, 'won', { what: T.name, owner: own.name, coins: v });
-    this.inbox(own, 'lost', { what: T.name, who: me.name, coins: v });
+    this.folk.inbox(me, 'won', { what: T.name, owner: own.name, coins: v });
+    this.folk.inbox(own, 'lost', { what: T.name, who: me.name, coins: v });
   },
 };
 module.exports = { Treasures };

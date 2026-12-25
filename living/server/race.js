@@ -147,7 +147,7 @@ class Race {
     if ((c.m.in && W1.closed(c.m.in, who)) || this.fly.apart({ pid: who }, { pid: own })) return false;
     if (d.who === 'all') return true;
     if (!who || d.who === 'nobody') return false;
-    if (d.who === 'friends') return W1.friendly(who, own);
+    if (d.who === 'friends') return W1.folk.friendly(who, own);
     const p = W1.players.get(who);
     return !!p && d.who.includes(p.name.toLowerCase());
   }

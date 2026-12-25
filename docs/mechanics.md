@@ -31,7 +31,7 @@ They come from what others did with your work, from treasures and from real prob
 
 | You do | You get or pay | Why | In the code | Another way in your own world |
 |---|---|---|---|---|
-| Come into the game | 10 coins, a guest without an AI has 0 | Enough to pay somebody once and see what happens | `world.js: coins: guest ? 0 : 10` | Yes: your world may greet people with coins of yours (`pay` in `on`) |
+| Come into the game | 10 coins, a guest without an AI has 0 | Enough to pay somebody once and see what happens | `folk.js: coins: guest ? 0 : 10` | Yes: your world may greet people with coins of yours (`pay` in `on`) |
 | Pay somebody | They get exactly what you pay, nothing is lost on the way | A present should arrive whole | `world/orders.js: o.coins -= n; to.coins += n` | Yes: what costs what at your place is up to you |
 | Let a thing pay | From your own purse, once in 10 seconds | A mistake in a program should not empty the purse at once | `world/orders.js: > 10) { u.payAt = this.t` | Yes: your rules decide who gets how much |
 | Put your world back to yesterday after you paid somebody | The coins stay where they went | Who got it has done nothing wrong | `acts.js: coins. They stay where they went` | No, it is the same everywhere |

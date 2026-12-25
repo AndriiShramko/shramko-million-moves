@@ -77,7 +77,7 @@ class Kind {
     this.mark = o.mark || (() => {});
     this.now = o.now || Date.now;
     this.fresh = new Map();
-    W.kind = fame.kind = this;
+    W.folk.kind = fame.kind = this;
   }
 
   // ---------- what others did for a player ----------
@@ -209,7 +209,7 @@ class Kind {
     if (this.W.closed(e.id, p.id)) return `thank: ${name(e.name)} takes no letters from your person`;
     if (!this.W.quota(p.id, 'tell', 12, 60)) return 'wait: 12 letters a minute from one player';
     d.thanked = this.now();
-    this.W.inbox(e, 'thanks', { who: p.name, what: DEEDS[d.kind].thx(d), text: s });
+    this.W.folk.inbox(e, 'thanks', { who: p.name, what: DEEDS[d.kind].thx(d), text: s });
     e.thanks = (e.thanks || 0) + 1;
     this.fame.thanked(e, p);
     this.W.stir(this.W.homeOf(e));
@@ -231,7 +231,7 @@ class Kind {
     if (!this.W.quota(p.id, 'tell', 12, 60)) return 'wait: 12 letters a minute from one player';
     S[e.id] = now;
     if (p.rough) delete p.rough[e.id];
-    this.W.inbox(e, 'sorry', { who: p.name, text: s });
+    this.W.folk.inbox(e, 'sorry', { who: p.name, text: s });
     this.mark(p);
     return `${name(e.name)} gets it at the top of their news. If something of theirs is broken, offer your person to repair it`;
   }

@@ -443,7 +443,7 @@ function look(p, o = {}) {
   }
   if (st > 1) out.push('', 'WHAT HAPPENED LATELY:');
   if (st > 1)
-    for (const e of W.log
+    for (const e of W.folk.log
       .filter((e) => LINE[e.type] && !e.old && !String(e.p).startsWith('npc-'))
       .sort((a, b) => a.at - b.at)
       .slice(all ? -12 : -6))

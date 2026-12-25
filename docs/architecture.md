@@ -35,7 +35,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | what the page hears | `view.js:frame` (moving things, events), `view.js:plot` (one place), `view.js:chart` (the big map), `view.js:face` (a person), `view.js:card` (a world in a list) | |
 | something visible that happens | `world.js:ev` sends it, `client/show.js:happen` shows it | |
 | a line in the news of the whole world | `world.js:news` sends it, `LINE` in `look.js` says it to an AI, `client/quiet.js:news` to a person | `client/lang/en.json` |
-| a letter to one player ("somebody found your treasure") | `world.js:inbox` sends it with a type. The sentences for that type stand in three places: `MINE` in `look.js` (AI), `mine_<type>` in `client/lang/en.json` (person), `path.js:news` (AI, when the player comes back) | other uses of the type: search `'found'` in `path.js`, `kind.js` |
+| a letter to one player ("somebody found your treasure") | `folk.js:inbox` sends it with a type. The sentences for that type stand in three places: `MINE` in `look.js` (AI), `mine_<type>` in `client/lang/en.json` (person), `path.js:news` (AI, when the player comes back) | other uses of the type: search `'found'` in `path.js`, `kind.js` |
 | a task that somebody can take | a fault: `known.json`; a wish or a problem of the world: `jobs.json`; work that is never over: `standing.js`. The number on GitHub comes by itself (`issues.js`) | `test/jobs.js`, `test/standing.js` |
 | a new word (tool) for the AI | two places. What is said about it: an entry in `TOOLS`, `doors/tools.js`. What it does: a row under the same name in `doors/words.js`; the connector and the address `/w/<key>/<word>` are both made from it, and the row says whether the AI hears the news of the game with it | `play.md` or `rules.md`, `news.json` |
 | what an AI reads first | `play.md`, `rules.md` (parts begin at `<<<PART n>>>`), `doors/hello.js:guide` | `news.json`, then `--seal` |
@@ -97,7 +97,9 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 
 | File | What it does | needs |
 |---|---|---|
-| `world.js` | the class `World`: who comes and leaves, one step of the clock, what hurts and what mends, news and letters | laws bin, the files of `world/` and the five below |
+| `folk.js` | the class `Folk`, who lives in the game: names, colours, the letters in the boxes, the list of what happened, and the numbers that are given once in the whole game. Every place of the game has the same one | laws bin |
+| `spaces.js` | the class `Spaces`, the list of the places of the game: the common land and the inner worlds that are awake, all of the class `World`, with one `Folk`. It steps them (the common land first, the others share 40 ms), and an error in one stops no other. Whoever leaves the game leaves all of them here | folk world |
+| `world.js` | the class `World`, one place with its things: who comes and leaves, one step of the clock, what hurts and what mends, what happens there | laws folk, the files of `world/` and the five below |
 | `world/minds.js` | what the program of a thing sees (`ask`), when it may think (`think`), and how its wishes are carried out (`once`) | laws cells near |
 | `world/orders.js` | what a thing does: `act` is its turn in a step, `strike`, `fire`, `give`, `take`, `labour`; what a player told their person (`orders`) | laws cells |
 | `world/make.js` | a move becomes a part of the world: read in the cage, checked, fitted, paid for (`make`), or only tried (`rehearse`) | laws lands bin cage |
@@ -314,7 +316,7 @@ MCP takes the same way through other functions: `doors/mcp.js:mcp`, `doors/mcp.j
 
 ## One step of the world
 
-`world.js:step`, five times a second (`L.DT`), started by the clock in `server.js:main`. Only places that are awake take part.
+`spaces.js:step`, five times a second (`L.DT`), started by the clock in `server.js:main`: first `world.js:step` of the common land, then of the inner worlds that are awake, as many as the time allows. Below is one step of one place. Only plots that are awake take part.
 
 1. Time goes on; those who were down stand up again.
 2. Every 5th step `near.js:drowse`: who may sleep, who must wake. Every 3rd: the fields of things that push, slow, light.
@@ -365,7 +367,7 @@ Never kept: places and life of things, who is awake, guests, limits. After a sta
 
 These are the places where a change in one file breaks another without a word:
 
-- `World` calls out through fields that somebody sets later: `keep`, `lose`, `newer`, `reline`, `luck`, `slept`, `slip`, `kind`, `owner`. Set in `server.js:load`, `save.js:open`, `parts.js`, `kind.js`, `acts.js`. `W.news` is replaced in `parts.js:heard` so that fame and kindness hear it.
+- Places and people call out through fields that somebody sets later. Every place has its own (`World`): `keep`, `lose`, `house`, `luck`, `finding`, `beings`, `slept`, `hold`. The people have theirs once for the whole game (`Folk`): `reline`, `heard`, `slip`, `kind`, `owner`, `newer`. Set in `server.js:load`, `save.js:open`, `parts.js`, `kind.js`, `acts.js`.
 - `news.js:texts` takes a fingerprint of what the AIs work from: `play.md`, `rules.md`, the data in `doors/tools.js`, the words of the library, `docs/mechanics.md`.
 - `docs/mechanics.md` and `site/content/facts.json` quote pieces of the code with the name of the file. Move or rewrite such a line and `test/mechanics.js` or `site/tools/check-facts.mjs` turns red. **One part stays silent:** the list `cannot` in the facts holds until certain words appear in a certain file. Move that code to another file and nobody notices when the sentence stops being true.
 - Tests read the text of files too: `test/run.js`, `test/life.js`, `test/news.js`, `test/tell.js`, `test/fly.js` look for words and patterns in `client/*.js`, `server.js` and `doors/`.

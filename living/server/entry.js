@@ -153,7 +153,7 @@ class Entry {
     if (row.find) r.find = row.find;
     if (was) this.after(p, by, undo ? 'undone' : 'replaced', was, Object.assign({ to: r.name }, undo));
     else this.bin.note(p.id, Object.assign({ why: 'back', by, m: r }, undo));
-    W.marked.add(owner.id);
+    W.folk.marked.add(owner.id);
     return { move: r };
   }
   // What the accesses did that were just disconnected, and what happens when it is taken back. strange: those of them that are new and that the person

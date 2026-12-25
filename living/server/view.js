@@ -80,7 +80,7 @@ const View = {
       if (this.heard(e, v, me) || (e.news && LOUD.has(e.type) && far++ < 6)) ev.push(e);
     }
     const life = this.beings ? this.beings.live(v) : '';
-    return `{"t":${+this.t.toFixed(2)},"day":${+this.day.toFixed(3)},"seq":${this.seq},"v":[${nums}],"people":[${this.crowd()}],${life ? `"life":${life},` : ''}"u":[${u}],"ev":${JSON.stringify(ev.reverse())}}`;
+    return `{"t":${+this.t.toFixed(2)},"day":${+this.day.toFixed(3)},"seq":${this.folk.seq},"v":[${nums}],"people":[${this.crowd()}],${life ? `"life":${life},` : ''}"u":[${u}],"ev":${JSON.stringify(ev.reverse())}}`;
   },
   // how many players and guests there are, counted anew every few seconds
   crowd() {
@@ -308,7 +308,7 @@ const View = {
   live(since) {
     const u = [];
     for (const q of this.units.values()) if (!q.by && q.live) u.push(this.row(q));
-    return { t: +this.t.toFixed(2), seq: this.seq, u, ev: this.events.filter((e) => e.n > since).slice(-120) };
+    return { t: +this.t.toFixed(2), seq: this.folk.seq, u, ev: this.events.filter((e) => e.n > since).slice(-120) };
   },
   map() {
     return {

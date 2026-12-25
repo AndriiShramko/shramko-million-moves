@@ -11,7 +11,7 @@ const FILE = path.join(DATA, 'world.jsonl'),
   FORM = 3, // the form of the rows. The server reads this one and no other: a save of another form stops it, before anything in it is lost
   LATELY = 400;
 const mark = (p) => {
-    if (p) W.marked.add(p.id);
+    if (p) W.folk.marked.add(p.id);
   },
   wrote = [];
 let headAt = 0,
@@ -108,7 +108,7 @@ const lineOf = new WeakMap(),
     db.put('l:' + (n % LATELY), n, () => JSON.stringify(e));
   };
 function gather() {
-  for (const id of W.marked) {
+  for (const id of W.folk.marked) {
     const p = W.players.get(id);
     if (!p || p.guest || p.npc) continue;
     const row = (k) => () => (W.players.get(id) === p ? JSON.stringify(playerRows(p)[k]) : null);
@@ -116,15 +116,15 @@ function gather() {
     db.put('o:' + id, p.plot, row('often'));
     letters(p);
   }
-  W.marked.clear();
-  const l = W.log,
+  W.folk.marked.clear();
+  const l = W.folk.log,
     fresh = [];
   for (let i = l.length - 1; i >= 0 && l[i].n > logged && fresh.length < LATELY; i--) fresh.push(l[i]);
   if (fresh.length) logged = l[l.length - 1].n;
   for (const e of fresh.reverse()) putLine(e, ++logN);
   if (db.todo.size || Date.now() - headAt > 60000) {
     headAt = Date.now();
-    db.put('h', 0, () => JSON.stringify({ v: FORM, t: W.t, nid: W.nid, ord: W.ord, seq: W.seq, logN }));
+    db.put('h', 0, () => JSON.stringify({ v: FORM, t: W.t, nid: W.folk.nid, ord: W.folk.ord, seq: W.folk.seq, logN }));
   }
 }
 // what the things of the players remember (a score, a count of visitors) lives on over a new version of the server: a player whose things were at work is written every two minutes, as many at a time as fit into 25 ms, and all of them at the end
@@ -185,7 +185,7 @@ function open(world, access) {
   W.lose = (m) => db.del('m:' + m.id);
   W.slept = memo;
   W.hold = 1;
-  W.reline = (e) => {
+  W.folk.reline = (e) => {
     const n = lineOf.get(e);
     if (n && logN - n < LATELY) putLine(e, n);
   };
@@ -234,15 +234,15 @@ function back() {
   };
   if (h) {
     W.t = h.t;
-    W.nid = h.nid;
-    W.ord = h.ord;
-    W.seq = logged = h.seq;
+    W.folk.nid = h.nid;
+    W.folk.ord = h.ord;
+    W.folk.seq = logged = h.seq;
     logN = h.logN;
     for (const k of db.keys('l:')) {
       const e = db.get(k);
       if (e) {
         lineOf.set(e, db.at.get(k).n);
-        W.log.push(e);
+        W.folk.log.push(e);
       }
     }
     for (const k of db.keys('i:')) {

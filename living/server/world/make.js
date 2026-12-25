@@ -64,7 +64,7 @@ function weighed(world, J) {
       ? 'The track needs at least two gates. ' + HOW
       : 'The move has nothing in it. Add things: { kind: { name, look, ... } }, build: [ ... ], track: { ... }, race: { ... } or rules: { ... }.';
   const sign =
-    R && !p.npc && !(world.owner && world.owner(p)) && official(R.name || data.name)
+    R && !p.npc && !(world.folk.owner && world.folk.owner(p)) && official(R.name || data.name)
       ? text(R.name || data.name, 40)
       : '';
   if (sign) {
@@ -187,7 +187,7 @@ function moveOf(world, J) {
   const { p, code, o, id, data, old, into, fd, home, r, left, soil, made, T, R, count, ox, oz, todo } = J;
   return {
     id,
-    ord: old ? old.ord : o.ord || ++world.ord,
+    ord: old ? old.ord : o.ord || ++world.folk.ord,
     reg: r,
     ox,
     oz,
@@ -231,7 +231,7 @@ function stand(world, J, m) {
     m.race.id = 'g' + m.ord;
     world.races.set(m.race.id, m);
   }
-  if (old && old.id !== id && world.newer) world.newer(p.id, old.id, id);
+  if (old && old.id !== id && world.folk.newer) world.folk.newer(p.id, old.id, id);
   world.enlist(r, m);
   if (soil) {
     const l = new Set();
@@ -313,7 +313,7 @@ function tellAll(world, J, m) {
   if (R || (old && old.rules)) world.relaw(p.id);
   if (into && !o.quiet) {
     world.event(into, 'build', world.units.get(p.hero), { what: m.name });
-    world.inbox(host, 'guest_move', { who: p.name, what: m.name, m: id });
+    world.folk.inbox(host, 'guest_move', { who: p.name, what: m.name, m: id });
   }
   world.vet(r);
   world.stir(r, true);
@@ -390,7 +390,7 @@ const Make = {
       return {
         error: `The move is longer than ${L.CODE} characters. Split it into two moves, or draw with small helper functions.`,
       };
-    const id = o.id || 'm' + this.nid++;
+    const id = o.id || 'm' + this.folk.nid++;
     let data;
     if (p.froze > 5) return { error: 'Your moves froze the world too many times. No new moves from this player.' };
     // a saved move comes with its data and needs no cage until its things think

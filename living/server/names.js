@@ -11,7 +11,7 @@ const meet = (G) => {
 // a name of the player, asked when something of theirs stands there
 // the nick is changed; what it was stays with the player for a while (bin.js)
 function nick(p, nm) {
-  for (const e of W.renamed(p.id, p.name, nm)) W.reline(e);
+  for (const e of W.folk.renamed(p.id, p.name, nm)) W.folk.reline(e);
   /* and in the boxes of the others: who paid or wrote has one name, the present one */ if (nm !== p.name)
     for (const o of W.players.values()) {
       let hit = false;
@@ -22,9 +22,9 @@ function nick(p, nm) {
         }
       if (hit) mark(o);
     }
-  W.names.delete(p.name.toLowerCase());
+  W.folk.names.delete(p.name.toLowerCase());
   p.name = nm;
-  W.names.set(nm.toLowerCase(), p.id);
+  W.folk.names.set(nm.toLowerCase(), p.id);
   if (/^newcomer \d+$/i.test(nm)) p.temp = 1;
   else delete p.temp;
   const u = W.units.get(p.hero);
@@ -70,7 +70,7 @@ function rename(p, s, by) {
     return 'NOT DONE. "Newcomer" with a number is what the game calls people who have no name yet. Ask the player for a nickname of their own.';
   if (official(name) && !owner(p)) return `NOT DONE. ${notOurs(name)} Ask your person for a nickname of their own.`;
   if (!limit('name', p.id, 5, 86400)) return 'NOT DONE. Five names a day are enough. Tomorrow again.';
-  const taken = (n) => /^newcomer \d+$/i.test(n) || W.names.taken(n, p.id);
+  const taken = (n) => /^newcomer \d+$/i.test(n) || W.folk.names.taken(n, p.id);
   let nm = name,
     k = 2;
   while (taken(nm)) nm = name.slice(0, 20) + ' ' + k++;

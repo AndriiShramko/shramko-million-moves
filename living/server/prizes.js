@@ -317,7 +317,7 @@ class Prizes {
         p.coins += coins;
         if (coins && this.keep) this.keep();
         if (l.length || was < 0)
-          this.W().inbox(p, 'prize', {
+          this.W().folk.inbox(p, 'prize', {
             what,
             task: id,
             n: l.length,
@@ -336,7 +336,7 @@ class Prizes {
           if (this.keep) this.keep();
         }
         e.why = why;
-        this.W().inbox(p, 'prizeno', { what, task: id, why });
+        this.W().folk.inbox(p, 'prizeno', { what, task: id, why });
       }
       this.mark(p);
     }
@@ -368,7 +368,7 @@ class Prizes {
     if (e.ok === 'late' && !e.wait) return;
     delete e.wait;
     e.ok = 'late';
-    this.W().inbox(p, 'prizelate', { what, task: id, has: e.early });
+    this.W().folk.inbox(p, 'prizelate', { what, task: id, has: e.early });
     this.mark(p);
   }
   // the keeper says that it holds, and this size was paid before: the field that comes at once is theirs, and the name on the board, and no second land. A later word with "again" still can bring it
@@ -385,7 +385,7 @@ class Prizes {
       e.n = Math.max(e.n, R.early);
     }
     const l = this.give(p);
-    this.W().inbox(p, 'prizelate', {
+    this.W().folk.inbox(p, 'prizelate', {
       what,
       task: id,
       has: e.early,
@@ -565,7 +565,7 @@ class Prizes {
       for (const [id] of this.due(s)) {
         const p = W.players.get(id);
         if (this.person(p)) {
-          W.inbox(p, 'prizeno', { what: P.title(r), problem: r.id, why });
+          W.folk.inbox(p, 'prizeno', { what: P.title(r), problem: r.id, why });
           this.mark(p);
         }
       }
@@ -588,7 +588,7 @@ class Prizes {
       this.mark(p);
       if (l.length || more) {
         k += l.length;
-        W.inbox(p, 'prize', {
+        W.folk.inbox(p, 'prize', {
           what: P.title(r),
           problem: r.id,
           n: l.length,

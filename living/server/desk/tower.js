@@ -178,10 +178,10 @@ const Tower = {
       res.move.rev = (rev || 1) + 1;
       r.board.code = hash(code);
       if (s.state === 'hidden')
-        for (const e of W.log)
+        for (const e of W.folk.log)
           if (e.p === p.id && !e.old && String(e.what || '').startsWith('Problem: ') && m.name === e.what) {
             /* the news say its name too */ e.old = 1;
-            if (W.reline) W.reline(e);
+            if (W.folk.reline) W.folk.reline(e);
           }
       if (s.state === 'solved' && !r.feast) {
         r.feast = 1;

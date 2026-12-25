@@ -231,7 +231,7 @@ const Build = {
   put(T, p, x, z, m, lv, by) {
     const B = this.book(p.id),
       u = {
-        id: this.nid++,
+        id: this.folk.nid++,
         T,
         p: p.id,
         m: m ? m.id : '',
@@ -266,7 +266,7 @@ const Build = {
         path: null,
         pathAt: -9,
         mk: this.t + 3,
-        due: this.tick + 1 + (this.nid % 3) * 2,
+        due: this.tick + 1 + (this.folk.nid % 3) * 2,
         base: T.dyn ? [f1(x), f1(z)] : null,
         heard: NOTHING,
         order: '',

@@ -33,6 +33,8 @@
       "cells.js",
       "check-life.js",
       "fields.js",
+      "folk.js",
+      "spaces.js",
       "lands.js",
       "near.js",
       "view.js",
@@ -168,11 +170,11 @@
     "server/acts.js": 1012,
     "server/beings.js": 908,
     "server/path.js": 1237,
-    "server/test/after.js": 1815,
+    "server/test/after.js": 1814,
     "server/test/jobs.js": 1740,
     "server/test/prizes.js": 2328,
     "server/test/problems.js": 2782,
-    "server/test/run.js": 3843
+    "server/test/run.js": 3841
   },
   "functions": {
     "client/cards.js:cards": 448,

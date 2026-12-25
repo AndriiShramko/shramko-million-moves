@@ -536,7 +536,7 @@ function make(p, key, code, o, by) {
       if (a && a !== p && a.claim && Library.mark(a.claim) === from.claim) {
         const u = bare(fame.facts(a).used)[from.id] || [];
         if (!u.includes(p.id)) {
-          W.inbox(a, 'lent', { who: p.name, what: from.title });
+          W.folk.inbox(a, 'lent', { who: p.name, what: from.title });
           kind.deed(a, p, 'lent', { what: from.title });
         }
         fame.used(a, from.id, p);
@@ -565,10 +565,10 @@ function gone(p, id, o, by) {
     if (!r.n && !r.cells)
       return `NOT DONE. ${q(m.name)} has nothing like that. Look at it first: look names its things, around?level=... shows a level.`;
     entry.after(p, by, 'trimmed', was);
-    if (m.p !== p.id) W.inbox(W.players.get(m.p), 'trimmed', { who: p.name, what: m.name, n: r.n });
+    if (m.p !== p.id) W.folk.inbox(W.players.get(m.p), 'trimmed', { who: p.name, what: m.name, n: r.n });
     return `DONE. A part of ${q(m.name)} is gone: ${r.n} thing${r.n === 1 ? '' : 's'}${r.cells ? ' and ' + r.cells + ' cells of floors and walls' : ''}. The rest of it stays as it was.${BACK}`;
   }
-  if (m.p !== p.id) W.inbox(W.players.get(m.p), 'sent_away', { who: p.name, what: m.name });
+  if (m.p !== p.id) W.folk.inbox(W.players.get(m.p), 'sent_away', { who: p.name, what: m.name });
   const s =
       m.problem &&
       desk.P.mine(p.id).find((e) => e.id === m.problem && !['closed', 'hidden', 'known'].includes(e.state)),

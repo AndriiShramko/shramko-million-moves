@@ -48,6 +48,7 @@ module.exports = async (test) => {
     const A = l[40],
       n = A.plot;
     w.leave(A.id);
+    w.folk.gone(A);
     assert.equal(w.join({ name: 'New' }).plot, n, 'a free place is not given again');
     const B = l[1999];
     assert(!w.make(B, CAT).error);

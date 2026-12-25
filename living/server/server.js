@@ -5,7 +5,7 @@ const { createServer } = require('http'),
   fs = require('fs'),
   path = require('path');
 const { ready } = require('./cage.js'),
-  { World } = require('./world.js'),
+  { Spaces } = require('./spaces.js'),
   disk = require('./save.js'),
   { mark, gather, memos, save } = disk,
   { Tasks } = require('./tasks.js'),
@@ -39,7 +39,8 @@ const VOICE = {
     return !!p && Date.now() - p.since >= 3 * 864e5;
   },
 };
-let W = null,
+let W = null, // the common land
+  spaces = null, // all places, the common land too
   db = null,
   bin = null,
   entry = null,
@@ -59,7 +60,7 @@ const keepWords = () => db.put('words', 0, () => JSON.stringify(words.data())),
   keepTasks = () => db.put('tasks', 0, () => JSON.stringify(tasks.data()));
 function out(id) {
   if (game.stats) game.stats.out(id);
-  W.leave(id);
+  spaces.leave(id);
   A.forget(id);
   bin.forget(id);
   game.pilots.forget(id);
@@ -68,9 +69,14 @@ function out(id) {
 // the world, the accounts and the bin, and everything that the store gives back
 function load() {
   fs.mkdirSync(DATA, { recursive: true });
-  W = new World();
-  W.owner = owner;
-  W.newer = (p, a, b) => game.desk.P.moved(p, a, b);
+  spaces = new Spaces({
+    fault: (e, id) => {
+      if (errors++ < 50) console.log('step', id, e && e.stack);
+    },
+  });
+  W = spaces.common;
+  W.folk.owner = owner;
+  W.folk.newer = (p, a, b) => game.desk.P.moved(p, a, b);
   db = disk.open(W, A);
   W.house = (a, b) => game.desk.P.home(a, b);
   W.luck = (p, who, coins, home) => entry.story.acts.luck(p, who, coins, home);
@@ -85,7 +91,7 @@ function load() {
     }
     owners(a);
   }
-  W.names.holder = (look) => bin.holder(look);
+  W.folk.names.holder = (look) => bin.holder(look);
   entry = new Entry({
     A,
     bin,
@@ -98,7 +104,7 @@ function load() {
     brought: (claim, id) => {
       for (const o of [game.picks, game.desk.P, game.works]) o.move('i:' + sha(claim), id);
     },
-    relined: (e) => W.reline(e),
+    relined: (e) => W.folk.reline(e),
   });
   if (db.get('h')) {
     tasks = new Tasks(db.get('tasks') || undefined);
@@ -154,7 +160,7 @@ function admin() {
         const p = W.players.get(id);
         if (p && p.github !== login) {
           p.github = login;
-          W.inbox(p, 'github', { text: login.split('+').pop() });
+          W.folk.inbox(p, 'github', { text: login.split('+').pop() });
           game.fame.first(p, 'given');
           mark(p);
         }
@@ -220,11 +226,7 @@ async function main() {
     let k = 0;
     while (Date.now() >= next && k++ < 5) {
       next += L.DT * 1000;
-      try {
-        W.step();
-      } catch (e) {
-        if (errors++ < 50) console.log('step', e && e.stack);
-      }
+      spaces.step();
     }
     if (Date.now() - next > 5000) next = Date.now();
     setTimeout(tick, Math.max(5, next - Date.now()));

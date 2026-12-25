@@ -183,7 +183,7 @@ const PAGES = {
     return send(
       res,
       200,
-      `{"run":"${W.runId}",${up.length ? `"fly":${JSON.stringify(up)},` : ''}${cars ? `"race":${JSON.stringify(cars)},` : ''}` +
+      `{"run":"${W.folk.runId}",${up.length ? `"fly":${JSON.stringify(up)},` : ''}${cars ? `"race":${JSON.stringify(cars)},` : ''}` +
         W.frame(v, Number(par.get('since')) || 0, me).slice(1),
       'application/json',
     );
@@ -261,8 +261,8 @@ const PAGES = {
                 .map((s) => s.split(':').map(Number)),
             ),
         {
-          run: W.runId,
-          seq: W.seq,
+          run: W.folk.runId,
+          seq: W.folk.seq,
           well: L.WELL,
           peace: L.PEACE,
           task: Object.assign({ who: 'npc-cooper' }, tasks.shown('cellar'), { view: undefined }),
@@ -287,7 +287,7 @@ const PAGES = {
   },
   '/api/world/defs': ({ res, par }) =>
     send(res, 200, {
-      run: W.runId,
+      run: W.folk.runId,
       defs: String(par.get('l') || '')
         .split(',')
         .slice(0, 400)
@@ -304,7 +304,7 @@ const PAGES = {
     send(
       res,
       200,
-      W.log
+      W.folk.log
         .filter((e) => !e.old)
         .sort((a, b) => a.at - b.at)
         .slice(-80)

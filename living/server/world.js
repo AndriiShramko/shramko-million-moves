@@ -2,8 +2,8 @@
 // What people wrote runs only in cages (cage.js). This file never evaluates anybody's text.
 'use strict';
 const { join } = require('./join.js');
-const { L, clamp, d2, f1, color, text, looks } = require('./laws.js'),
-  { Names } = require('./bin.js'),
+const { L, clamp, d2, f1, looks } = require('./laws.js'),
+  { Folk, COLORS } = require('./folk.js'),
   { Lands } = require('./lands.js'),
   { Cells, Field, base, lvOf, ci, xOf, zOf, plotXY, SIDE, W, H } = require('./cells.js'),
   { Near } = require('./near.js'),
@@ -17,7 +17,6 @@ const { L, clamp, d2, f1, color, text, looks } = require('./laws.js'),
   { Paths } = require('./world/paths.js');
 const DT = L.DT,
   AT = Symbol.for('mm.at');
-const COLORS = ['#e4572e', '#3f88c5', '#f3a712', '#7a5cc9', '#2a9d6f', '#d7408a', '#1fa8a8', '#b5651d'];
 const HERO_LOOK = (c) => [
   [-0.16, 0, 0, 0.2, 0.5, 0.24, '#3b3f4a', 'step'],
   [0.16, 0, 0, 0.2, 0.5, 0.24, '#3b3f4a', 'step'],
@@ -35,15 +34,16 @@ const CHEST = [
 ];
 
 class World {
+  // folk: the people of the whole game (folk.js). id: which place this is, '' is the common land
   constructor(opt = {}) {
-    this.rand = opt.rand || Math.random;
-    this.now = opt.now || Date.now;
+    this.folk = opt.folk || new Folk(opt);
+    this.id = opt.id || '';
+    this.players = this.folk.players;
+    this.rand = this.folk.rand;
+    this.now = this.folk.now;
     this.t = 0;
     this.tick = 0;
-    this.seq = 0;
-    this.nid = 1;
     this.mv = 1;
-    this.ord = 0;
     this.vt = 0;
     this.budget = 12;
     this.asks = [];
@@ -51,15 +51,11 @@ class World {
     this.calls = new Map();
     this.gave = new Map();
     this.came = new Map();
-    this.players = new Map();
     this.moves = new Map();
     /* the races of players by the address that stays when the maker changes them */ this.races = new Map();
     this.units = new Map();
     this.cages = new Map();
     this.books = new Map();
-    this.names = new Names();
-    this.twins = new Map();
-    this.tones = new Map();
     this.acres = new Map(); // the fields of all players by their name (fields.js)
     // the plots with something on them, the net of cells, and the short lists of what needs a look by the clock, asleep or not (near.js)
     this.regs = new Map();
@@ -75,11 +71,8 @@ class World {
     this.picB = 0;
     this.low = 0;
     this.far = 5;
-    this.marked = new Set();
-    this.runId = Math.random().toString(36).slice(2, 8);
     this.defs = [];
     this.events = [];
-    this.log = [];
     this.shots = [];
     this.said = [];
     // floors and walls of the whole land, kept by plots (cells.js); the walls that lie in ruins and when they stand again
@@ -100,114 +93,26 @@ class World {
   }
   // every event knows its place, so that a page hears only of what is near it
   ev(type, o, at) {
-    const e = Object.assign({ n: ++this.seq, t: f1(this.t), type }, o),
+    const e = Object.assign({ n: ++this.folk.seq, t: f1(this.t), type }, o),
       u = at || (e.id !== undefined && this.units.get(e.id));
     e[AT] = e.x !== undefined ? [e.x, e.z] : u ? [u.x, u.z] : null;
     this.events.push(e);
     if (this.events.length > 3000) this.events.splice(0, 1000);
     return e;
   }
-  // A thing that finds a treasure every minute would push all that people build out of the news. The same player and the same thing are one line an hour, which is changed:
-  // how many it has found, and the last one. l: the lines so far; the line that took e in, or null. Whoever is looking hears every single one as before (ev)
-  static fold(l, e) {
-    const hunt = (x) => x.type === 'found' || x.type === 'won';
-    if (!hunt(e)) return null;
-    let r = null;
-    for (let i = l.length - 1; i >= 0 && !r; i--) {
-      if (e.at - l[i].at >= 2 * 36e5) break;
-      if (hunt(l[i]) && l[i].p === e.p && l[i].by === e.by && !l[i].hero === !e.hero) r = l[i];
-    }
-    if (!r || e.at - (r.from || r.at) >= 36e5) return null;
-    const same = r.owner === e.owner && r.what === e.what,
-      n = r.times || 1;
-    r.from = r.from || r.at;
-    r.at = e.at;
-    if (e.type === 'won' && (n > 1 || (same && r.type === 'found'))) {
-      /* it brings home what it has found: that is no other treasure */ if (n === 1) {
-        r.type = 'won';
-        r.coins = e.coins;
-        delete r.x;
-        delete r.z;
-      }
-      return r;
-    }
-    Object.assign(r, { type: 'found', times: n + 1, owner: e.owner, what: e.what, coins: e.coins, x: e.x, z: e.z });
-    return r;
-  }
+  // news are events that also stay in the list of what happened
   news(type, o) {
     const h = o.p && this.players.get(o.p),
-      e = Object.assign({ at: this.now() }, this.ev(type, Object.assign({ news: 1 }, o), h && this.units.get(h.hero))),
-      r = World.fold(this.log, e);
-    if (r) {
-      if (this.reline) this.reline(r);
-      return e;
-    }
-    this.log.push(e);
-    if (this.log.length > 3000) this.log.splice(0, 1000);
+      e = Object.assign({ at: this.now() }, this.ev(type, Object.assign({ news: 1 }, o), h && this.units.get(h.hero)));
+    this.folk.tell(e);
     return e;
-  }
-  // slip: these are words of an access (acts.js), and what lands in the box carries their number, so that they can be taken out of it again
-  // A nick was changed: the news of before show the name of today. The number of the player stands in them for who did it; the others are only there by name. Returns the lines that are different now
-  renamed(id, was, now) {
-    const l = [];
-    if (was !== now)
-      for (const e of this.log) {
-        const o = { who: e.who, by: e.by, owner: e.owner, to: e.to };
-        if (e.p === id) {
-          if (e.hero && e.by === e.who) e.by = now;
-          if (e.who !== undefined) e.who = now;
-        }
-        if (e.owner === was) e.owner = now;
-        if (e.to === was) e.to = now;
-        for (const k in o)
-          if (o[k] !== e[k]) {
-            l.push(e);
-            break;
-          }
-      }
-    return l;
-  }
-  inbox(p, type, o) {
-    if (!p || p.guest || p.npc) return;
-    this.marked.add(p.id);
-    const s = this.slip;
-    if (s) {
-      s.to = p.id;
-      s.type = type;
-    }
-    p.inbox.push(Object.assign({ at: this.now(), type }, o, s ? { act: s.n } : null));
-    if (p.inbox.length > 80) p.inbox.splice(0, 30);
   }
 
   // ---------- people ----------
+  // somebody new comes to live on the common land, or a guest who only looks around
   join(o) {
-    const name = text(o.name, 24) || 'Guest',
-      tw = name.slice(0, 20).toLowerCase(),
-      k0 = this.twins.get(tw) || 2;
-    let nm = name,
-      k = k0;
-    while (this.names.taken(nm)) nm = name.slice(0, 20) + ' ' + k++;
-    if (k !== k0) this.twins.set(tw, k);
-    const guest = !!o.guest,
-      p = {
-        id: o.id || 'p' + this.nid++,
-        name: nm,
-        color: color(o.color, this.fresh()),
-        guest,
-        npc: !!o.npc,
-        coins: guest ? 0 : 10,
-        force: o.force || L.FORCE,
-        plot: -1,
-        friends: [],
-        inbox: [],
-        found: 0,
-        kept: 0,
-        github: '',
-        since: this.now(),
-        seen: this.now(),
-        treasure: null,
-      };
-    if (!guest) {
+    const p = this.folk.person(o);
+    if (!p.guest) {
       // a saved player comes back to the same plot
       const n = this.whose(o.plot) === '' ? o.plot : this.freePlot(!!o.village);
       if (n < 0) return null;
@@ -224,14 +129,12 @@ class World {
         hand: 0,
         off: [0, 0],
       };
-      this.tones.set(p.color, (this.tones.get(p.color) || 0) + 1);
     }
-    this.players.set(p.id, p);
-    this.names.set(p.name.toLowerCase(), p.id);
+    this.folk.enter(p);
     if (!p.npc) this.hero(p);
     if (!p.npc && !o.quiet) {
       this.touch(p);
-      this.news(guest ? 'visit' : 'join', { p: p.id, who: p.name });
+      this.news(p.guest ? 'visit' : 'join', { p: p.id, who: p.name });
     }
     return p;
   }
@@ -239,13 +142,11 @@ class World {
   restore(q) {
     const p = Object.assign({}, q);
     delete p.inside;
-    this.players.set(p.id, p);
-    this.names.set(p.name.toLowerCase(), p.id);
+    this.folk.enter(p);
     const n = this.whose(p.plot) === '' ? p.plot : this.freePlot(false);
     if (n < 0) return null;
     const r = this.seat(p, n),
       T = p.treasure;
-    this.tones.set(p.color, (this.tones.get(p.color) || 0) + 1);
     if (T && T.state === 'safe') {
       T.x = r.x;
       T.z = r.z;
@@ -260,12 +161,6 @@ class World {
     const [i, j] = plotXY(n),
       r = this.regs.get(j * SIDE + i);
     return r ? r.owner : '';
-  }
-  fresh() {
-    const n = COLORS.map((c) => this.tones.get(c) || 0),
-      m = Math.min(...n),
-      l = COLORS.filter((c, i) => n[i] === m);
-    return l[Math.floor(this.rand() * l.length)];
   }
   home(p) {
     return p && p.plot >= 0 ? [p.mid[0], p.mid[1]] : [L.WELL[0], L.WELL[1] + 3];
@@ -301,7 +196,7 @@ class World {
   dress(p, l) {
     if (l && l.length) p.look = l;
     else delete p.look;
-    this.marked.add(p.id);
+    this.folk.marked.add(p.id);
     const u = this.units.get(p.hero);
     if (!u) return;
     const T = Object.assign({}, u.T, { look: p.look || HERO_LOOK(p.color) });
@@ -358,6 +253,7 @@ class World {
     p.hero = u.id;
     return u;
   }
+  // all that somebody has in this place goes. Who leaves the game leaves every place (spaces.js)
   leave(id) {
     const p = this.players.get(id);
     if (!p) return;
@@ -368,14 +264,8 @@ class World {
       if (u.hero) this.undef(u.T);
       this.drop(u);
     }
-    if (p.treasure) {
-      this.unpost(p);
-      this.tones.set(p.color, (this.tones.get(p.color) || 1) - 1);
-    }
+    if (p.treasure) this.unpost(p);
     this.vacate(p);
-    this.players.delete(id);
-    this.names.delete(p.name.toLowerCase());
-    this.twins.delete(p.name.toLowerCase().replace(/ \d+$/, ''));
     this.here.delete(id);
     this.books.delete(id);
     this.laws.delete(id);
@@ -390,12 +280,6 @@ class World {
     for (const m of this.book(p.id).moves) c += m.cost;
     return c;
   }
-  friendly(a, b) {
-    if (a === b) return true;
-    const p = this.players.get(b);
-    return !!(p && p.friends.includes(a));
-  }
-
   labour1(u) {
     // true while there is something to build
     const s = this.site(u);
@@ -421,7 +305,7 @@ class World {
     this.stir(m.reg, true);
     this.ev('lay', { id: u.id, x: s.x, z: s.z, k: s.b.kind });
     u.last = 'built';
-    if (!m.todo) this.inbox(this.players.get(u.p), 'built', { what: m.name });
+    if (!m.todo) this.folk.inbox(this.players.get(u.p), 'built', { what: m.name });
     return true;
   }
   // a building with strength stands on this cell; what is free takes no ground from anybody
@@ -454,8 +338,8 @@ class World {
     const me = this.players.get(u.p),
       he = by && this.players.get(by.p);
     if (me && he && me !== he) {
-      this.inbox(me, 'out', { what: u.hero ? 'your person' : u.T.name, who: he.name, by: by.T.name });
-      if (this.kind) this.kind.rough(he, me, u.land, 'out');
+      this.folk.inbox(me, 'out', { what: u.hero ? 'your person' : u.T.name, who: he.name, by: by.T.name });
+      if (this.folk.kind) this.folk.kind.rough(he, me, u.land, 'out');
     }
     if (u.hero) u.queue = [];
   }
@@ -475,8 +359,8 @@ class World {
     const m = this.moves.get(q.m),
       me = m && this.players.get(m.p);
     if (me && by && by.p !== me.id) {
-      this.inbox(me, 'wall', { who: (this.players.get(by.p) || {}).name || '', by: by.T.name });
-      if (this.kind) this.kind.rough(this.players.get(by.p), me, this.ownerAt(x, z), 'wall');
+      this.folk.inbox(me, 'wall', { who: (this.players.get(by.p) || {}).name || '', by: by.T.name });
+      if (this.folk.kind) this.folk.kind.rough(this.players.get(by.p), me, this.ownerAt(x, z), 'wall');
     }
   }
   peace(x, z) {
@@ -550,7 +434,7 @@ class World {
     if (s.cell >= 0) this.harm(s.cell, s.S.power, by);
     if (s.S.splash) {
       for (const e of this.near(s.x, s.z, s.S.splash + 7, s.lv))
-        if (!e.out && !this.friendly(e.p, by.p) && !e.calm && !this.peace(e.x, e.z)) {
+        if (!e.out && !this.folk.friendly(e.p, by.p) && !e.calm && !this.peace(e.x, e.z)) {
           const d = Math.max(0, d2(e.x, e.z, s.x, s.z) - e.T.ext * 0.5);
           if (d < s.S.splash) this.hurt(e, s.S.power * (1 - (d / s.S.splash) * 0.6), by);
         }
@@ -628,7 +512,7 @@ class World {
         if (d > f.r + (e.T.speed ? 0 : e.T.ext * 0.4)) continue;
         felt.add(e);
         if (f.lift && e.T.speed) e.lift = 1;
-        if (this.friendly(e.p, u.p)) {
+        if (this.folk.friendly(e.p, u.p)) {
           if (f.heal) e.hp = Math.min(e.T.hp, e.hp + f.heal * dt);
           if (f.hide) e.veil = Math.max(e.veil, f.hide);
           if (!f.friends) continue;

@@ -82,7 +82,11 @@ class Tell {
         thank = by && by !== p && !by.guest && !by.npc ? by : null;
       if (!H[e.id]) {
         H[e.id] = 1;
-        this.W().inbox(p, 'fixed', { what: (i && (i.said || i.title)) || e.title, who: e.by || undefined, id: e.id });
+        this.W().folk.inbox(p, 'fixed', {
+          what: (i && (i.said || i.title)) || e.title,
+          who: e.by || undefined,
+          id: e.id,
+        });
         if (thank && this.kind) {
           const d = this.kind.deed(p, thank, 'repaired', { what: e.title });
           if (d) d.asked = this.now();

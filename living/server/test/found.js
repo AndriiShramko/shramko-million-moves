@@ -434,7 +434,7 @@ async function pure(test) {
       got = [],
       fame = { prob: (p, k, id) => got.push([p.id, k, id]), first: () => {}, proud: () => {} },
       d = new Desk({
-        W: () => ({ players: t.players, moves: new Map(), mine: () => [], inbox: () => {} }),
+        W: () => ({ players: t.players, moves: new Map(), mine: () => [], folk: { inbox: () => {} } }),
         fame,
         picks: { now_: () => null, of: () => null, hands: () => [] },
       });

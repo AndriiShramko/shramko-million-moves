@@ -299,6 +299,7 @@ module.exports.pure = async (test) => {
       at = w.mid(A, f.id);
     ID(w.make(A, box('Bench'), { field: 2 }));
     w.leave(A.id);
+    w.folk.gone(A);
     assert.equal(w.ownerAt(at[0], at[1]), '');
     assert(!w.acres.size && ![...w.moves.values()].some((m) => m.p === A.id));
   });

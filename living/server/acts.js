@@ -64,7 +64,7 @@ class Acts {
         u,
       ),
     );
-    W.marked.add(p.id);
+    W.folk.marked.add(p.id);
     const r = W.homeOf(p);
     if (r) W.stir(r);
     return true;
@@ -73,12 +73,12 @@ class Acts {
   mail(p, by, words, f) {
     const { bin } = this.E,
       W = this.E.world(),
-      slip = (W.slip = { n: ++bin.n, to: '', type: '' });
+      slip = (W.folk.slip = { n: ++bin.n, to: '', type: '' });
     let r;
     try {
       r = f();
     } finally {
-      W.slip = null;
+      W.folk.slip = null;
     }
     if (slip.to)
       bin.act(p.id, {
@@ -162,7 +162,7 @@ class Acts {
   // last line of all when none does. The older ones stay written down (old: 1), the owner reads all of them in "What changed"
   tidy(p) {
     const W = this.E.world(),
-      l = W.log.filter((e) => e.type === 'turned' && e.p === p.id);
+      l = W.folk.log.filter((e) => e.type === 'turned' && e.p === p.id);
     if (l.length < 2) return;
     const t = this.E.bin.acted(p.id).filter((a) => a.why === 'turned'),
       root = (a) => {
@@ -217,7 +217,7 @@ class Acts {
               e.at,
             ),
     };
-    for (const e of W.log)
+    for (const e of W.folk.log)
       if (e.p === p.id && !e.not && deed[e.type]) {
         const d = deed[e.type](e);
         if (d && bad(d)) {
@@ -249,7 +249,7 @@ class Acts {
           );
           if (d && bad(d)) {
             y.not = 1;
-            W.marked.add(g.id);
+            W.folk.marked.add(g.id);
           }
         }
   }
@@ -271,7 +271,7 @@ class Acts {
         e.inbox.splice(i, 1);
         n++;
       }
-    if (n) this.E.world().marked.add(e.id);
+    if (n) this.E.world().folk.marked.add(e.id);
     return n;
   }
   // the lines about coins in the box of whoever got them
@@ -517,7 +517,7 @@ class Acts {
         out.push({ act, all: 1 });
         continue;
       }
-      const l = Array.isArray(v) ? v.map((s) => W.names.get(s)).filter(Boolean) : [],
+      const l = Array.isArray(v) ? v.map((s) => W.folk.names.get(s)).filter(Boolean) : [],
         who = [...new Set([...f, ...l, ...ties.keys()])]
           .filter(
             (id) =>
@@ -787,7 +787,7 @@ class Acts {
       W.safe(p);
       T.name = o.name;
       T.value = o.s === 'hidden' ? Math.max(0, o.worth - (o.nu ? L.VALUE.start : 0)) : o.value;
-      W.marked.add(p.id);
+      W.folk.marked.add(p.id);
     }
     if (a.look !== undefined) this.wore(p, me, () => W.dress(p, a.look), u);
     // a field that comes back is there before the things are built on it again; one that goes, goes after them
@@ -798,7 +798,7 @@ class Acts {
         if (x.to && !x.had && !f) continue;
         if (!f) p.coins = Math.max(0, was + x.coins);
         this.land(p, me, f || x.f, x.to, p.coins - was, u);
-        W.marked.add(p.id);
+        W.folk.marked.add(p.id);
       }
     for (const x of a.letters) {
       const e = W.players.get(x.who),
@@ -806,7 +806,7 @@ class Acts {
       if (i < 0) continue;
       if ((e.read || 0) > i) e.read--;
       e.inbox.splice(i, 1);
-      W.marked.add(e.id);
+      W.folk.marked.add(e.id);
       if (x.type === 'sorry' && p.sorry) delete p.sorry[e.id];
       x.off = u.b;
       bin.keepAct(p.id, x);
@@ -869,7 +869,7 @@ class Acts {
         W.shed(p, f);
         p.coins += x.coins;
         this.land(p, me, f, 0, x.coins, u);
-        W.marked.add(p.id);
+        W.folk.marked.add(p.id);
       }
     if (a.hid && a.hid.s === 'hidden') {
       const o = a.hid.in,
@@ -890,8 +890,8 @@ class Acts {
           y.not = u.b;
           const e = W.players.get(x.who);
           if (e.inbox.indexOf(y) < (e.read || 0) || y.at <= (e.left || 0)) y.fix = 1;
-          W.marked.add(e.id);
-          if (W.kind) W.kind.unpaid(e, p.id, y.coins);
+          W.folk.marked.add(e.id);
+          if (W.folk.kind) W.folk.kind.unpaid(e, p.id, y.coins);
         }
     // what the "take back" that is undone now had told the others is not true any more
     if (u.bu)
@@ -910,7 +910,7 @@ class Acts {
             );
         }
     for (const id of uniq(a.letters.map((x) => x.who)))
-      W.inbox(W.players.get(id), 'withdrawn', {
+      W.folk.inbox(W.players.get(id), 'withdrawn', {
         who: p.name,
         n: a.letters.filter((x) => x.who === id).length,
         own: a.letters.some((x) => x.who === id && a.strange(x)) ? undefined : 1,
@@ -934,7 +934,7 @@ class Acts {
         const e = bin.put(g.id, { why: 'left', by: '', row, host: p.name });
         what.n = e ? e.n : 0;
       }
-      W.marked.add(g.id);
+      W.folk.marked.add(g.id);
       add(sent, g.id, what);
     }
     for (const x of a.come) {
@@ -960,7 +960,7 @@ class Acts {
           p.id,
           Object.assign({ by: me, why, who: id, name: g.name, things, own: a.own.has(id) ? 1 : undefined }, u),
         );
-        W.inbox(g, type, {
+        W.folk.inbox(g, type, {
           who: p.name,
           what: things
             .slice(0, 5)

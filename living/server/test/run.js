@@ -420,6 +420,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     assert(w.wallAt(c) > 0);
     const n = w.moves.size;
     w.leave(A.id);
+    w.folk.gone(A);
     assert(w.moves.size < n && ![...w.moves.values()].some((m) => m.in === A.id), 'moves stay in a world that is gone');
   });
   await test('peace works both ways, walls and treasures are never closed by rules', () => {
@@ -1012,7 +1013,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     assert.equal(f.tune, 'e4 g4 a4:2 - c#5');
     assert.equal(f.tempo, 90);
     assert.equal(f.wave, 'square');
-    const n0 = w.seq;
+    const n0 = w.folk.seq;
     run(w, 4);
     const row = w.row(hand);
     assert.deepEqual(row.slice(14), [0, 75, 90, -30], 'the tail of the row is ' + row.slice(11));
@@ -1726,7 +1727,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     assert(/sounds like the game itself/.test(w.make(A, "({name:'The Game',rules:{about:'x'}})").error));
     assert(!W1('Garden of Ann').error);
     A.github = 'x';
-    w.owner = (p) => p === A;
+    w.folk.owner = (p) => p === A;
     assert(!W1('Million Moves').error, 'the owner may');
   });
   await test('the news of a player, the offers of the path and the proud lines put every name of somebody else in quotes', () => {
@@ -2346,13 +2347,10 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
         w = new World({ now }),
         fame = new Fame(w, { now }),
         kind = new Kind(w, fame, { now }),
-        way = new Path(w, fame, { now, kind, base: 'B' }),
-        news = w.news.bind(w);
-      w.news = (t, o) => {
-        const e = news(t, o);
-        fame.event(t, e);
-        kind.event(t, e);
-        return e;
+        way = new Path(w, fame, { now, kind, base: 'B' });
+      w.folk.heard = (e) => {
+        fame.event(e.type, e);
+        kind.event(e.type, e);
       };
       const A = w.join({ name: 'Anna' }),
         B = w.join({ name: 'Boris' });
@@ -2515,9 +2513,9 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
       /already/.test(kind.sorry(B, { to: 'Anna', text: 'a third time' })),
       'a closed door hears sorry again and again',
     );
-    w.names.delete('boris');
+    w.folk.names.delete('boris');
     B.name = 'Other';
-    w.names.set('other', B.id);
+    w.folk.names.set('other', B.id);
     assert(!w.may(B.id, 'build', A.id), 'a new name opens the door');
     assert(/is open to "Other"/.test(kind.let(A, { again: 'Other' })) && w.may(B.id, 'build', A.id));
     assert(/say who/.test(kind.let(A, { not: 'Nobody' })));
@@ -2591,9 +2589,9 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     tick(3 * HOUR);
     way.touch(A);
     assert(!kind.hand(A, [B]), 'an answered wish is offered');
-    w.inbox(B, 'lost', { who: 'Anna', what: 'pie' });
+    w.folk.inbox(B, 'lost', { who: 'Anna', what: 'pie' });
     assert(!kind.hand(A, [B]), 'who took it is asked to comfort');
-    w.inbox(B, 'lost', { who: 'Zed', what: 'pie' });
+    w.folk.inbox(B, 'lost', { who: 'Zed', what: 'pie' });
     assert.equal(kind.hand(A, [B]).why, 'lost');
   });
   await test('a player saved before there was kindness comes back and everything of it works', () => {
@@ -2669,7 +2667,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     assert(was >= 4, s);
     const w2 = new World({}),
       B = w2.join({ name: 'Anna' });
-    w2.nid += 500;
+    w2.folk.nid += 500;
     assert(!w2.make(B, scored(), { id: r.move.id, quiet: true, built: true, data: JSON.parse(w.read1) }).error);
     w2.recall(B.id, o);
     run(w2, 3);

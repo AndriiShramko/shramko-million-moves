@@ -223,18 +223,15 @@ function land() {
     best: (p) => tasks.best1(p.id),
   });
 }
-// what the world tells goes to fame and kindness too
+// what happens in any place of the game goes to fame and kindness too
 function heard() {
-  const news = W.news.bind(W);
-  W.news = (t, o) => {
-    const e = news(t, o);
+  W.folk.heard = (e) => {
     try {
-      fame.event(t, e);
-      kind.event(t, e);
+      fame.event(e.type, e);
+      kind.event(e.type, e);
     } catch (x) {
       console.log('fame', x.message);
     }
-    return e;
   };
 }
 // whose files are in the library: the code in the head of a file was given only to that player
@@ -248,7 +245,7 @@ function given() {
       for (const e of l)
         if (!p.lib.includes(e.id)) {
           p.lib.push(e.id);
-          W.inbox(p, 'lib', { what: e.title });
+          W.folk.inbox(p, 'lib', { what: e.title });
           fame.first(p, 'given');
         }
     }

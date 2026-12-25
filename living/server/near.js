@@ -454,7 +454,7 @@ const Near = {
 
   // ---------- treasures: which plot each one lies in ----------
   post(p) {
-    this.marked.add(p.id);
+    this.folk.marked.add(p.id);
     const T = p.treasure,
       b = this.book(p.id),
       s = T.state,
@@ -554,7 +554,7 @@ const Near = {
       for (const [q, t] of this.came) if (this.now() - t > 3600000 || this.came.size > 20000) this.came.delete(q);
     this.came.set(k, this.now());
     p.visits = (p.visits || 0) + 1;
-    this.marked.add(p.id);
+    this.folk.marked.add(p.id);
     this.stir(this.homeOf(p));
   },
   popular(n) {

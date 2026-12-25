@@ -27,7 +27,7 @@ const Paths = {
     const s = b.solid ? b.solid[k] : 0;
     if (!s || s === u.id) return true;
     const q = this.units.get(s);
-    return !q || q.out > 0 || q.T.soft || (q.T.gate && this.friendly(u.p, q.p));
+    return !q || q.out > 0 || q.T.soft || (q.T.gate && this.folk.friendly(u.p, q.p));
   },
   clear(u, x1, z1) {
     const l = d2(u.x, u.z, x1, z1),

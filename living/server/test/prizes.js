@@ -926,7 +926,7 @@ module.exports.pure = async (test) => {
       now: o.now,
       home: near,
       dir: d,
-      tell: (id, l) => o.w.inbox(o.w.players.get(id), 'problem', l),
+      tell: (id, l) => o.w.folk.inbox(o.w.players.get(id), 'problem', l),
     });
     o.z.P = () => P;
     o.z.dir = d;
@@ -1075,7 +1075,7 @@ module.exports.pure = async (test) => {
           now: o.now,
           home: near,
           dir: d,
-          tell: (id, l) => o.w.inbox(o.w.players.get(id), 'problem', l),
+          tell: (id, l) => o.w.folk.inbox(o.w.players.get(id), 'problem', l),
         });
         P.load();
         P.prizes = o.z;
@@ -1870,10 +1870,10 @@ module.exports.pure = async (test) => {
         };
       houses[A.id] = 'one';
       assert(send(A, good).record);
-      const had = n(A);
-      assert.equal(had, 2, 'a first good answer and one field at once');
+      assert.equal(n(A), 2, 'a first good answer and one field at once');
       assert.equal(z.waiting().length, 1);
       w.leave(A.id);
+      w.folk.gone(A);
       assert.equal(z.waiting().length, 0, 'nobody is left to be paid');
       z.kept = { [A.id + '/labs101']: { do: 'pay' } };
       z.apply();
