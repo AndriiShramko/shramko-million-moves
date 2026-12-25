@@ -147,7 +147,7 @@ const Minds = {
         },
       });
     }
-    const hero = this.units.get(me0.hero),
+    const hero = this.body(me0),
       world = {
         t: f1(this.t),
         night: this.night,

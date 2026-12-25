@@ -119,7 +119,7 @@ const Note = {
       now = this.now(),
       g = this.pages.get(p.id) || null,
       fresh = (l) => (l || []).filter((e) => now - e.at < HALF).sort((a, b) => b.at - a.at),
-      h = W.units.get(p.hero),
+      h = W.body(p),
       host = h ? W.ownerAt(h.x, h.z) : '',
       P = this.pointed(p),
       u = P && P.id !== undefined ? W.units.get(P.id) : null;

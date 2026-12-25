@@ -27,7 +27,7 @@ function nick(p, nm) {
   W.folk.names.set(nm.toLowerCase(), p.id);
   if (/^newcomer \d+$/i.test(nm)) p.temp = 1;
   else delete p.temp;
-  const u = W.units.get(p.hero);
+  const u = W.body(p);
   if (u) {
     const T = Object.assign({}, u.T, { name: nm });
     W.undef(u.T);

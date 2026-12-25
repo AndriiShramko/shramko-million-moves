@@ -73,7 +73,7 @@ const View = {
         }
       }
     }
-    const h = me && this.units.get(me.hero);
+    const h = this.body(me);
     if (h && !l.includes(h.reg)) u.push(JSON.stringify(this.row(h)));
     for (let i = this.events.length - 1; i >= 0 && this.events[i].n > since && ev.length < 120; i--) {
       const e = this.events[i];
@@ -154,13 +154,14 @@ const View = {
     return s;
   },
   face(p) {
+    const r = this.homeOf(p);
     return {
       id: p.id,
       name: p.name,
       color: p.color,
       guest: p.guest,
       npc: p.npc,
-      hero: p.hero || 0,
+      hero: (this.body(p) || { id: 0 }).id,
       coins: p.coins,
       found: p.found,
       kept: p.kept,
@@ -168,8 +169,8 @@ const View = {
       visits: p.visits || 0,
       thx: p.thanks || 0,
       n: p.plot + 1,
-      x: p.plot >= 0 ? p.mid[0] : 0,
-      z: p.plot >= 0 ? p.mid[1] : 0,
+      x: r ? r.x : 0,
+      z: r ? r.z : 0,
     };
   },
   // which of the eight plots around belong to the same owner, as bits: north-west, north, north-east, west, east, south-west, south, south-east
@@ -188,7 +189,7 @@ const View = {
   // one plot for the page; had is the number of the heavy part the page has already
   plot(r, had, faces) {
     const o = r.owner && this.players.get(r.owner),
-      T = o && o.treasure,
+      T = this.chest(o),
       loot = [],
       law = o && this.laws.get(o.id);
     if (o) faces.add(o.id);
@@ -272,15 +273,16 @@ const View = {
   // one line of the list of worlds
   card(p) {
     const r = this.rule(p.id),
-      l = this.lands(p);
+      l = this.lands(p),
+      [x, z] = this.home(p);
     return {
       p: p.id,
       by: p.name,
       n: p.plot + 1,
       name: (r && r.name) || '',
       about: (r && r.about) || '',
-      x: p.mid[0],
-      z: p.mid[1],
+      x,
+      z,
       visits: p.visits || 0,
       fields: l.length > 1 ? l.length - 1 : undefined,
       moves: l.reduce((n, q) => n + q.moves.length, 0),
@@ -300,7 +302,7 @@ const View = {
     return {
       near: near.map((p) => this.card(p)),
       top: this.popular(12).map((p) => this.card(p)),
-      all: [...this.players.values()].reduce((n, p) => n + (p.plot >= 0 ? 1 : 0), 0),
+      all: [...this.players.values()].reduce((n, p) => n + (this.homeOf(p) ? 1 : 0), 0),
     };
   },
 

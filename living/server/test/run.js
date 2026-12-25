@@ -68,8 +68,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await require('./found-prize.js').pure(test);
   await require('./cheat.js').pure(test);
   await require('./house.js').pure(test);
-  await require('./small.js').pure(test);
-  await require('./shape.js').pure(test);
+  for (const f of ['small', 'spaces', 'shape']) await require(`./${f}.js`).pure(test);
 
   await test('page: no word of the page stands twice in a language, the second one would silently take the place of the first', () => {
     // the button of a radio read "Race" for an hour (24.12.2026): two lines of work had chosen the same name
@@ -266,7 +265,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
       `({things:{fan:{field:{r:14,lift:true},look:[[0,0,0,1,1,1,'#00aaff']]},cat:{count:2,crowd:10,speed:3,look:[[0,0,0,.3,.3,.5,'#ffaa00']]}},build:[{wall:'stone',ring:[0,0],r:8}]})`,
     );
     assert(!r.error && !r.notes.length, r.error || r.notes.join());
-    const u = w.units.get(A.hero);
+    const u = w.body(A);
     u.queue.push({ k: 'go', at: [h[0] + 12, h[1]], id: 0 });
     for (let i = 0; i < 40; i++) w.step();
     assert(u.x > h[0] + 9, 'stayed at ' + (u.x - h[0]));
@@ -359,7 +358,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
       const w = new World({}),
         A = w.join({ name: 'Anna' }),
         B = w.join({ name: 'Boris' });
-      return { w, A, B, ha: w.home(A), hb: w.home(B), b: w.units.get(B.hero) };
+      return { w, A, B, ha: w.home(A), hb: w.home(B), b: w.body(B) };
     };
   const SHOP =
     "({name:'Shop',things:{shop:{hp:50,at:[6,6],look:[[0,0,0,2,2,2,'#aa7744']]}},build:[{wall:'wood',from:[-8,8],to:[-4,8]},{floor:'#aabbcc',from:[3,3],to:[5,5],fill:true}]})";
@@ -452,7 +451,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     const C = w.join({ name: 'Cecil' });
     void C;
     w.make(B, `({things:{${G}}})`);
-    const v = w.units.get(A.hero),
+    const v = w.body(A),
       hb = w.home(B);
     w.jump(v, [hb[0] + 1.5, hb[1] + 8]);
     run(w, 8);
@@ -546,7 +545,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   });
   await test('the own person of a player may look like anything, and keeps the look', () => {
     const { w, A } = two(),
-      u = w.units.get(A.hero),
+      u = w.body(A),
       was = u.T.def,
       r = w.wear(A, [
         [0, 0, 0, 2, 1.2, 4, '#3d8a4c'],
@@ -568,7 +567,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     const { w, A, B, ha, hb } = two(),
       F = "({name:'Sky',build:[{floor:'#ddeeff',from:[-5,-5],to:[5,5],fill:true,level:2}]})";
     assert(!w.make(A, F).error && !w.make(B, F).error);
-    const u = w.units.get(B.hero),
+    const u = w.body(B),
       go = (at) => {
         u.queue.push({ k: 'go', at, id: 0 });
         for (let i = 0; i < 600 && u.queue.length; i++) w.step();
@@ -621,7 +620,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
       A = w.join({ name: 'Anna' }),
       B = w.join({ name: 'Boris' }),
       ha = w.home(A),
-      b = w.units.get(B.hero);
+      b = w.body(B);
     assert(/no free floor/.test(w.hide(A, { x: ha[0] + 6.5, z: ha[1] + 0.5, level: -3 }).error), 'hidden in the rock');
     w.make(A, "({name:'Island',build:[{floor:'#554433',from:[5,5],to:[7,5],level:-3}]})");
     assert(
@@ -653,7 +652,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   });
   await test('what has no strength is free in its world and safe: it jumps between levels, makes others, leaves', () => {
     const { w, A, ha, b } = two(),
-      a = w.units.get(A.hero),
+      a = w.body(A),
       r = w.make(
         A,
         "({name:'Show',things:{house:{at:[0,8],look:[[0,0,0,7,4,3,'#cc9966']]},star:{at:[3,3],look:[[0,0,0,1,1,1,'#ffee00']],think(me,w,mem){mem.n=(mem.n||0)+1;if(mem.n===1)return{to:[me.home[0]-5,me.home[1]-5,6],label:'Star',tint:'#ff00ff',size:3};if(mem.n<6)return{make:{kind:'spark',at:[me.x+mem.n,me.z,6]}};return{}}},spark:{count:0,speed:2,flies:true,look:[[0,0,0,.3,.3,.3,'#ffffff']],think(me,w,mem){mem.n=(mem.n||0)+1;return mem.n>12?{gone:true}:{}}}}})",
@@ -742,7 +741,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     const clock = Date.UTC(2026, 11, 23, 14, 5, 9),
       w = new World({ now: () => clock }),
       A = w.join({ name: 'Anna' }),
-      a = w.units.get(A.hero);
+      a = w.body(A);
     const r = w.make(
       A,
       "({name:'Clock',things:{clock:{at:[3,3],look:[[0,0,0,1,3,1,'#888888']],think(me,w){return{label:w.utc.join(':')+' '+Math.round(w.you.x)+','+Math.round(w.you.z)+','+w.you.level}}}}})",
@@ -755,7 +754,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   });
   await test('the owner of a world may let people fly in it', () => {
     const { w, A, ha, b } = two(),
-      a = w.units.get(A.hero),
+      a = w.body(A),
       r = w.make(A, "({name:'Bat land',rules:{let:{fly:'owner'}}})");
     assert(!r.error, r.error);
     assert.deepEqual(r.move.rules.let.fly, []);
@@ -880,7 +879,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     assert.equal(l[2].length, 7);
     assert.deepEqual(l[3].slice(7), ['spin', 'bhi/b']);
     const { w, A, B, ha, b } = two(),
-      a = w.units.get(A.hero),
+      a = w.body(A),
       r = w.make(
         A,
         "({name:'Rides',things:{train:{at:[-8,6],speed:4,seat:[0,1.5,0],look:[[0,0,0,3,2,1.4,'#cc3333']],think(me,w){return{go:[me.home[0]+(Math.floor(w.t/8)%2?-8:8),me.home[1]+6,Math.floor(w.t/8)%2?0:-2],label:me.riders.join('+')}}},guard:{at:[10,-10],speed:2,hp:50,hit:{power:5},look:[[0,0,0,1,2,1,'#333333']]},catcher:{at:[9,9],look:[[0,0,0,1,3,1,'#553311']],think(me,w){const p=w.things.find(t=>t.person&&!t.mine);return p&&dist(me,p)<2.5?{put:{who:p,at:[me.home[0]-10,me.home[1]-12,0]}}:{}}}}})",
@@ -950,7 +949,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
       { base } = require('../world.js'),
       { w, A, B, ha } = two(),
       hb = w.home(B),
-      a = w.units.get(A.hero);
+      a = w.body(A);
     const r = w.make(
       A,
       "({name:'Big',things:{whale:{at:[0,0],speed:6,flies:true,look:[[0,0,0,20,6,8,'#3355aa'],[0,6,0,6,2,.3,'#111111','','КИТ']],think(me,w,mem){return{go:[" +
@@ -1047,7 +1046,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
       dz = Math.sign(hb[1] - ha[1]);
     assert.equal(Math.abs(dx) + Math.abs(dz), 1, 'no neighbour found: ' + ha + ' ' + hb);
     const V = w.join({ name: 'Vera' }),
-      b = w.units.get(V.hero),
+      b = w.body(V),
       half = (sx, sz) =>
         `({name:'Way',rules:{let:{stairs:'owner'}},build:[${[-1, 2, 0].map((l) => `{floor:'#5b4a3a',from:[0,0],to:[${sx * 16},${sz * 16}],width:3,level:${l}}`).join()}]})`;
     const own = w.make(w.players.get(A.id), half(dx, dz));
@@ -1110,7 +1109,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     b.queue.push({ k: 'go', at: [ha[0] + 3.5, ha[1] + 3.5, 0], id: 0 });
     run(w, 14);
     assert.equal(b.lv, 0, 'the visitor could not come back to the ground: ' + b.last);
-    const a = w.units.get(A.hero);
+    const a = w.body(A);
     a.queue.push({ k: 'go', at: [ha[0] + 3.5, ha[1] + 3.5, -1], id: 0 });
     run(w, 12);
     assert.equal(a.lv, -1, 'the owner could not use the own stairs');
@@ -1161,7 +1160,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     x = w.paint(A, { thing: wheel.id, color: '' });
     assert.equal(x.n, 1);
     assert.equal(wheel.tint, '');
-    const hero = w.units.get(A.hero);
+    const hero = w.body(A);
     x = w.paint(B, { thing: hero.id, color: '#00ff00' });
     assert.equal(x.n, 0, 'a person was painted');
     // paint stays after a start of the server: the move is made again from its code and its paint
@@ -1231,7 +1230,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
       );
     assert(!r.error && !r.bad.length, r.error || r.bad.join());
     const cabin = [...w.units.values()].find((u) => u.T.kind === 'cabin'),
-      h = w.units.get(A.hero);
+      h = w.body(A);
     run(w, 4);
     assert(cabin.hi > 20, 'the cabin did not rise: ' + cabin.hi);
     w.jump(h, [cabin.x, cabin.z + 1, 0]);
@@ -1359,7 +1358,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
       'a led row is not sent to the page',
     );
     assert.equal([...w.units.values()].find((u) => u.T.kind === 'car').label, 'car 0');
-    const h = w.units.get(A.hero),
+    const h = w.body(A),
       car = [...w.units.values()].find((u) => u.T.kind === 'car');
     w.jump(h, [car.x, car.z, 0]);
     h.ride = car.id;
@@ -2016,7 +2015,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
       "({name:'Lift',build:[{floor:'#888888',from:[2,2],to:[10,10],fill:true,level:3}],things:{cabin:{level:3,at:[6,6],seat:[-3,1,0],look:[[0,0,0,2,1,2,'#00ffff']]}}})",
     );
     assert(!r.error, r.error);
-    const h = w.units.get(A.hero),
+    const h = w.body(A),
       cab = [...w.units.values()].find((u) => u.T.kind === 'cabin'),
       wr = w.wear(A, [[0, 0, 0, 1, 1.6, 1, '#ff00ff']]);
     assert(!wr.error, wr.error);
@@ -2464,7 +2463,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     );
     kind.thank(A, { to: 'Boris', text: 'x' });
     const hb = w.home(A);
-    w.jump(w.units.get(B.hero), [hb[0] + 2, hb[1] + 9]);
+    w.jump(w.body(B), [hb[0] + 2, hb[1] + 9]);
     w.step();
     for (let i = 0; i < 13; i++) {
       tick(10000);
@@ -2487,8 +2486,8 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     assert(/"Boris" says sorry to your person: "I am sorry for the wall"/.test(way.page(A, 'k')));
     tick(25 * HOUR);
     assert(/top of their news/.test(kind.sorry(B, { to: 'Anna', text: 'once more' })));
-    const u = w.units.get(B.hero),
-      v = w.units.get(A.hero),
+    const u = w.body(B),
+      v = w.body(A),
       h = w.home(A);
     w.make(A, "({name:'Fence',build:[{wall:'wood',from:[5,5],to:[5,7]}]})");
     const c = (h[1] + 5) * 32768 + h[0] + 5;
@@ -2558,7 +2557,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     assert.equal(kind.calm(A), '', 'a trap in the own world is play');
     const k = kindly(),
       h = k.w.home(k.A),
-      f = k.w.units.get(k.B.hero);
+      f = k.w.body(k.B);
     k.w.make(k.A, "({name:'Fence',build:[{wall:'wood',from:[5,5],to:[9,5]}]})");
     for (let i = 0; i < 3; i++) {
       k.w.harm((h[1] + 5) * 32768 + h[0] + 5 + i, 5000, f);
@@ -3268,7 +3267,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
       say: 'Vera has a trouble',
       menu: l.length ? '' : 'MENU',
     });
-    w.jump(w.units.get(A.hero), [h[0] + 3, h[1] + 9]);
+    w.jump(w.body(A), [h[0] + 3, h[1] + 9]);
     w.step();
     const stay = (n) => {
       for (let i = 0; i < n; i++) {

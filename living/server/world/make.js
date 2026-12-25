@@ -21,7 +21,7 @@ function where(world, J) {
         : old && old.in
           ? world.players.get(old.in)
           : p,
-    host = at && at.plot >= 0 ? at : null,
+    host = world.homeOf(at) ? at : null,
     into = host && host !== p ? host.id : '';
   if (!host) return 'There is no world of ' + text(o.in, 24) + '. The names are listed by look.';
   if (into && !o.built && !o.dry && !world.may(p.id, 'build', into))
@@ -312,7 +312,7 @@ function tellAll(world, J, m) {
   const { p, o, id, old, host, into, home, r, R } = J;
   if (R || (old && old.rules)) world.relaw(p.id);
   if (into && !o.quiet) {
-    world.event(into, 'build', world.units.get(p.hero), { what: m.name });
+    world.event(into, 'build', world.body(p), { what: m.name });
     world.folk.inbox(host, 'guest_move', { who: p.name, what: m.name, m: id });
   }
   world.vet(r);

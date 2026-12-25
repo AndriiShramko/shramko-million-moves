@@ -98,7 +98,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | File | What it does | needs |
 |---|---|---|
 | `folk.js` | the class `Folk`, who lives in the game: names, colours, the letters in the boxes, the list of what happened, and the numbers that are given once in the whole game. Every place of the game has the same one | laws bin |
-| `spaces.js` | the class `Spaces`, the list of the places of the game: the common land and the inner worlds that are awake, all of the class `World`, with one `Folk`. It steps them (the common land first, the others share 40 ms), and an error in one stops no other. Whoever leaves the game leaves all of them here | folk world |
+| `spaces.js` | the class `Spaces`, the list of the places of the game: the common land and the inner worlds that are awake, all of the class `World`, with one `Folk`. It opens and closes them and steps them: the common land first, the others share 40 ms and take turns, and an error in one stops no other. Whoever leaves the game leaves all of them here. **Nobody can go into an inner world yet**: no address and no row on the disk knows of them | folk world cells |
 | `world.js` | the class `World`, one place with its things: who comes and leaves, one step of the clock, what hurts and what mends, what happens there | laws folk, the files of `world/` and the five below |
 | `world/minds.js` | what the program of a thing sees (`ask`), when it may think (`think`), and how its wishes are carried out (`once`) | laws cells near |
 | `world/orders.js` | what a thing does: `act` is its turn in a step, `strike`, `fire`, `give`, `take`, `labour`; what a player told their person (`orders`) | laws cells |
@@ -385,6 +385,7 @@ These are the places where a change in one file breaks another without a word:
 |---|---|
 | `test/run.js` | runs everything, and holds most checks of the world and of HTTP |
 | `test/far.js` | places, sleep, fair turns, the store, an old save |
+| `test/spaces.js` | the common land and an inner world next to each other: the same people, nothing else in common |
 | `test/access.js` `test/entry.js` `test/story.js` `test/after.js` | who comes in, the way back, what stays after a stranger |
 | `test/problems.js` `test/stake.js` | problems of people, coins on them |
 | `test/prizes.js` `test/fields.js` `test/finds.js` `test/lead.js` | land for work, answers as things, the way to a problem |

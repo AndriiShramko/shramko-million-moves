@@ -1,6 +1,14 @@
 # Inner worlds: the numbers before anything is built
 
-**Nothing of this exists in the game yet.** The decisions are in [decisions.md](decisions.md) (24.12.2026, D1 to D9). Here is what was measured on copies on 24.12.2026, and what follows from it. The laptop used is about as fast per step as our server, but **our server gives the world half of one processor**: of the 200 ms between two steps only 100 ms are ours. All ceilings below count from 100.
+**Nobody can enter an inner world yet.** What stands since 25.12.2026 is the ground for it: the people of the game are apart from the land (`living/server/folk.js`), the common land is one place in a list of places (`living/server/spaces.js`), and a second one lives next to it in a check (`living/server/test/spaces.js`). Still to come, in this order:
+
+1. inside, all the land belongs to the owner, without plots, with the ceilings of section 1;
+2. rows on the disk for each place, and waking in slices;
+3. the way in and out: the addresses of the AI and the page know in which place a person is;
+4. sleep, and a second thread for the cages;
+5. what happens inside comes into the news of the common land only with the name of the place.
+
+The decisions are in [decisions.md](decisions.md) (24.12.2026, D1 to D9). Here is what was measured on copies on 24.12.2026, and what follows from it. The laptop used is about as fast per step as our server, but **our server gives the world half of one processor**: of the 200 ms between two steps only 100 ms are ours. All ceilings below count from 100.
 
 The live world that evening: 16 places awake, 293 things moving, 23 ms a step on average, 102 MB of memory of 900.
 

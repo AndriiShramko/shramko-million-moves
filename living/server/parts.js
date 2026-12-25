@@ -303,8 +303,8 @@ function labour() {
     },
     boards: () => (shop ? shop.refs : []),
     shop: () => {
-      const p = W.players.get('npc-workshop');
-      return p && p.plot >= 0 ? { p: p.id, x: p.mid[0], z: p.mid[1] } : undefined;
+      const r = W.homeOf(W.players.get('npc-workshop'));
+      return r ? { p: r.owner, x: r.x, z: r.z } : undefined;
     },
     hub: new Hub(path.join(DATA, 'github.json')),
   });

@@ -429,7 +429,7 @@ class Beings {
   // verb: feed, pet, call, shoo, wave or ride. what: a kind, the number of one of them (c), 'all' with shoo, or nothing for the nearest that fits. Gives { ok, text } and for a page also the event
   act(p, verb, what, c) {
     const W = this.W,
-      u = this.hero(p && p.hero),
+      u = this.hero((W.body(p) || {}).id),
       no = (s, why) => ({ ok: 0, why: why || 'no', text: s }),
       t = W.t;
     if (!u) return no('Your person is not here at the moment.');

@@ -45,6 +45,7 @@ class World {
     this.tick = 0;
     this.mv = 1;
     this.vt = 0;
+    this.start = [L.WELL[0], L.WELL[1] + 3]; // where somebody without a yard stands at first
     this.budget = 12;
     this.asks = [];
     this.laws = new Map();
@@ -95,6 +96,7 @@ class World {
   ev(type, o, at) {
     const e = Object.assign({ n: ++this.folk.seq, t: f1(this.t), type }, o),
       u = at || (e.id !== undefined && this.units.get(e.id));
+    if (this.id) e.place = this.id;
     e[AT] = e.x !== undefined ? [e.x, e.z] : u ? [u.x, u.z] : null;
     this.events.push(e);
     if (this.events.length > 3000) this.events.splice(0, 1000);
@@ -103,7 +105,7 @@ class World {
   // news are events that also stay in the list of what happened
   news(type, o) {
     const h = o.p && this.players.get(o.p),
-      e = Object.assign({ at: this.now() }, this.ev(type, Object.assign({ news: 1 }, o), h && this.units.get(h.hero)));
+      e = Object.assign({ at: this.now() }, this.ev(type, Object.assign({ news: 1 }, o), this.body(h)));
     this.folk.tell(e);
     return e;
   }
@@ -117,6 +119,7 @@ class World {
       const n = this.whose(o.plot) === '' ? o.plot : this.freePlot(!!o.village);
       if (n < 0) return null;
       const q = this.seat(p, n);
+      p.plot = n;
       p.treasure = {
         name: 'treasure chest',
         look: CHEST,
@@ -147,6 +150,7 @@ class World {
     if (n < 0) return null;
     const r = this.seat(p, n),
       T = p.treasure;
+    p.plot = n;
     if (T && T.state === 'safe') {
       T.x = r.x;
       T.z = r.z;
@@ -163,11 +167,12 @@ class World {
     return r ? r.owner : '';
   }
   home(p) {
-    return p && p.plot >= 0 ? [p.mid[0], p.mid[1]] : [L.WELL[0], L.WELL[1] + 3];
+    const r = this.homeOf(p);
+    return r ? [r.x, r.z] : this.start.slice();
   }
   // the own person of a player may look like anything, as big as a dragon: only the picture changes, the strength stays
   wear(p, a) {
-    const u = this.units.get(p.hero);
+    const u = this.body(p);
     if (!u) return { error: 'There is no person to dress.' };
     if (this.t - (p.woreAt || -9) < 3) return { error: 'wear: wait 3 seconds between two looks' };
     const l = a
@@ -197,7 +202,7 @@ class World {
     if (l && l.length) p.look = l;
     else delete p.look;
     this.folk.marked.add(p.id);
-    const u = this.units.get(p.hero);
+    const u = this.body(p);
     if (!u) return;
     const T = Object.assign({}, u.T, { look: p.look || HERO_LOOK(p.color) });
     this.undef(u.T);
@@ -250,8 +255,23 @@ class World {
     );
     u.hero = true;
     u.queue = [];
-    p.hero = u.id;
+    this.book(p.id).body = u.id;
     return u;
+  }
+  // somebody comes in: from now on their own little person stands here
+  come(p) {
+    const u = this.body(p) || this.hero(p);
+    this.touch(p);
+    return u;
+  }
+  // and goes out again. What they have built here stays
+  go(p) {
+    const u = this.body(p);
+    if (!u) return;
+    this.undef(u.T);
+    this.drop(u);
+    this.book(p.id).body = 0;
+    this.here.delete(p.id);
   }
   // all that somebody has in this place goes. Who leaves the game leaves every place (spaces.js)
   leave(id) {

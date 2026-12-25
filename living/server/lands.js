@@ -210,7 +210,7 @@ const Lands = {
         error:
           'paint: say what: {"paint":{"thing":123,"color":"#22cc44"}} with the number of the thing from look, around or world, or {"kind":"wheel"} for all of a kind in the world where your person stands',
       };
-    const h = this.units.get(p.hero),
+    const h = this.body(p),
       here = (h && this.ownerAt(h.x, h.z)) || p.id,
       hosts = new Set(),
       yard = this.lands(this.players.get(here));
@@ -254,7 +254,7 @@ const Lands = {
     const h = this.home(p),
       here = (u) => !u.out && !u.lv && this.ownerAt(u.x, u.z) === p.id,
       l = [...this.book(p.id).units].filter((u) => !u.T.item && here(u)),
-      me = this.units.get(p.hero),
+      me = this.body(p),
       f = (p.npc
         ? l.find((u) => u.T.name === p.name) || l.find((u) => u.T.thinks && u.T.speed)
         : me && here(me) && me) || { x: h[0] + 0.5, z: h[1] + 5 };

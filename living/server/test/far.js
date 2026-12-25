@@ -86,7 +86,7 @@ module.exports = async (test) => {
     run(w, 5);
     assert.equal(at(), two, 'a page that went away keeps it awake');
     w.touch(B);
-    w.jump(w.units.get(B.hero), w.front(A));
+    w.jump(w.body(B), w.front(A));
     run(w, 4);
     assert.notEqual(at(), two, 'a visitor does not wake it');
     run(w, 330);
@@ -193,7 +193,7 @@ module.exports = async (test) => {
     assert(same.plots.length === 1 && !same.plots[0].floor, 'what the page has is sent again');
     const f = JSON.parse(b.w.frame(b.w.view(x, z, 20), 0, b.l[0]));
     assert(
-      f.u.some((u) => u[0] === b.l[0].hero),
+      f.u.some((u) => u[0] === b.w.body(b.l[0]).id),
       'the own person is lost from sight',
     );
     assert(f.u.length < 20);
@@ -219,7 +219,7 @@ module.exports = async (test) => {
       near.every((p) => Math.hypot(w.home(p)[0] - x, w.home(p)[1] - z) < 100),
       'neighbours are far',
     );
-    const b = w.units.get(l[5].hero);
+    const b = w.body(l[5]);
     w.jump(b, w.front(l[333]));
     b.queue.push({ k: 'go', at: [w.home(l[333])[0], w.home(l[333])[1] + 5], id: 0 });
     run(w, 8);

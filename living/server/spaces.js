@@ -2,7 +2,9 @@
 // its own. All of them share one list of people (Folk, folk.js). Nothing else in the game keeps a list of places.
 'use strict';
 const { Folk } = require('./folk.js'),
+  { plotNo } = require('./cells.js'),
   { World } = require('./world.js');
+const MIDDLE = plotNo(128, 128); // the yard of the owner of an inner world, with 4 km of land on its short sides
 const ROOM = 40; // so many milliseconds of a step belong to all inner worlds together (docs/inner-worlds.md, section 1)
 
 class Spaces {
@@ -16,10 +18,15 @@ class Spaces {
   of(id) {
     return id ? this.inner.get(id) : this.common;
   }
+  // the inner world of a player wakes; nothing when nobody has this number
   open(id) {
-    const w = this.of(id);
+    const w = this.inner.get(id);
     if (w) return w;
-    const n = new World({ folk: this.folk, id });
+    const p = this.folk.players.get(id);
+    if (!p || p.guest) return undefined;
+    const n = new World({ folk: this.folk, id }),
+      r = n.seat(p, MIDDLE);
+    n.start = [r.x, r.z + 3];
     this.inner.set(id, n);
     return n;
   }
@@ -38,6 +45,7 @@ class Spaces {
   leave(id) {
     const p = this.folk.players.get(id);
     if (!p) return;
+    this.close(id);
     for (const w of this) w.leave(id);
     this.folk.gone(p);
   }

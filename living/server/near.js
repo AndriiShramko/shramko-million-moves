@@ -69,8 +69,15 @@ const Near = {
     r.mv = ++this.mv;
     if (heavy) r.cv = r.mv;
   },
+  // the yard of a player in this place; nothing for somebody who only visits it
   homeOf(p) {
-    return p && p.plot >= 0 ? this.regs.get(p.rk) : undefined;
+    const b = p && this.books.get(p.id);
+    return b ? b.yard : undefined;
+  },
+  // their own little person in this place; nothing when they are not here
+  body(p) {
+    const b = p && this.books.get(p.id);
+    return b ? this.units.get(b.body) : undefined;
   },
   *ring(r, k) {
     const x = r.px,
@@ -153,13 +160,12 @@ const Near = {
     }
     return -1;
   },
+  // the yard number n is theirs from now on
   seat(p, n) {
     const [i, j] = plotXY(n),
       r = this.reg1(j * SIDE + i);
     r.owner = p.id;
-    p.plot = n;
-    p.rk = r.k;
-    p.mid = [r.x, r.z];
+    this.book(p.id).yard = r;
     this.far = Math.max(this.far, i, j);
     this.stir(r);
     this.refit(r);
@@ -187,6 +193,8 @@ const Near = {
       this.books.set(
         id,
         (b = {
+          yard: undefined,
+          body: 0,
           units: new Set(),
           moves: new Set(),
           alive: 0,
@@ -334,7 +342,7 @@ const Near = {
     const t = this.t + (sec || NAP);
     if (!(this.here.get(p.id) > t)) this.here.set(p.id, t);
     for (const r of this.lands(p)) this.wake(r, 5);
-    const u = this.units.get(p.hero);
+    const u = this.body(p);
     if (u) this.greet(u, 5);
   },
   led(u, h) {
@@ -344,7 +352,7 @@ const Near = {
   drowse() {
     for (const [id, t] of this.here) {
       const p = this.players.get(id),
-        u = p && this.units.get(p.hero);
+        u = this.body(p);
       if (!p || (t < this.t && !(u && u.queue.length))) {
         this.here.delete(id);
         continue;
@@ -561,7 +569,7 @@ const Near = {
     if (!this.top || this.t - this.topAt > 20) {
       this.topAt = this.t;
       this.top = [...this.players.values()]
-        .filter((p) => p.plot >= 0 && p.visits)
+        .filter((p) => p.visits && this.homeOf(p))
         .sort((a, b) => b.visits - a.visits)
         .slice(0, 60)
         .map((p) => p.id);
@@ -587,7 +595,7 @@ const Near = {
     if (!q) return [];
     const one = this.who(q);
     for (const p of this.players.values()) {
-      if (p.plot < 0) continue;
+      if (!this.homeOf(p)) continue;
       const a = p.name.toLowerCase(),
         r = this.rule(p.id),
         b = r && r.name ? r.name.toLowerCase() : '';
@@ -601,7 +609,7 @@ const Near = {
               : a.includes(q) || b.includes(q)
                 ? 3
                 : 9;
-      if (k < 9) hit.push([k, d2(p.mid[0], p.mid[1], x, z), p]);
+      if (k < 9) hit.push([k, d2(...this.home(p), x, z), p]);
     }
     return Object.assign(
       hit

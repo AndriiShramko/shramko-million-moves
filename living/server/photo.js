@@ -237,7 +237,7 @@ function shot(W, base, o) {
       if (host && u.p !== host && W.ownerAt(u.x, u.z) === host) {
         const pl = W.players.get(u.p),
           k =
-            (pl && pl.hero === u.id ? 'the person' : JSON.stringify(T.name || T.kind || 'thing')) +
+            (pl && W.body(pl) === u ? 'the person' : JSON.stringify(T.name || T.kind || 'thing')) +
             ' of ' +
             (pl ? q(pl.name) : 'the valley');
         others.set(k, (others.get(k) || 0) + 1);

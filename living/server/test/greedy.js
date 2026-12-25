@@ -134,7 +134,7 @@ const OLD = [
       const h = g.w.home(g.me);
       for (let i = 0; i < 300; i++) {
         const f = g.F[i % 12],
-          u = g.w.units.get(f.hero);
+          u = g.w.body(f);
         g.w.hide(g.me, { x: h[0] + 5, z: h[1] + 5 });
         g.tick(DAY);
         g.w.jump(u, [h[0] + 5, h[1] + 5, 0]);

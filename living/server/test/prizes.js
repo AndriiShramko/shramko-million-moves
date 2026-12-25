@@ -227,7 +227,7 @@ module.exports.pure = async (test) => {
       B.coins = 0;
       w.hide(A, { x: h[0] + 5, z: h[1] + 5 });
       tick(DAY);
-      const u = w.units.get(B.hero);
+      const u = w.body(B);
       w.jump(u, [h[0] + 5, h[1] + 5, 0]);
       assert.equal(w.dig(u), 'found');
       w.arrive(u);

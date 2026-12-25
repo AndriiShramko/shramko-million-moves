@@ -69,9 +69,18 @@ const Treasures = {
         this.surface(p, 'the floor that led to it is gone');
       }
   },
+  // The treasure of a player as this place knows it. The game of hiding and finding belongs to the common land: in an inner world the owner decides who comes in
+  chest(p) {
+    return this.id ? null : (p && p.treasure) || null;
+  },
   hide(p, o) {
-    const T = p.treasure;
-    if (!T) return { error: 'Guests have no treasure. Join first.' };
+    const T = this.chest(p);
+    if (!T)
+      return {
+        error: p.guest
+          ? 'Guests have no treasure. Join first.'
+          : 'A treasure is hidden on the common land, not in here.',
+      };
     if (T.state !== 'safe' && T.state !== 'hidden')
       return { error: 'Your treasure is not at home now, its state is: ' + T.state + '. Bring it back or wait.' };
     let x,
@@ -169,7 +178,7 @@ const Treasures = {
   },
   // What an owner digs up brings a few coins a day: a treasure pays for danger, not for time. The rest stays in it. A treasure from before the mark nu pays once what was shown
   cash(p) {
-    const T = p.treasure;
+    const T = this.chest(p);
     if (!T || T.state !== 'hidden')
       return {
         error:

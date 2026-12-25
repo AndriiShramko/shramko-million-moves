@@ -24,7 +24,7 @@ let headAt = 0,
 function playerRows(p) {
   const q = Object.assign({}, p, { treasure: Object.assign({}, p.treasure) }, A.save(p.id)),
     often = { n: {}, here: {} };
-  for (const k of ['mid', 'rk', 'hero', 'rest', 'inbox']) delete q[k];
+  for (const k of ['rest', 'inbox']) delete q[k];
   if (q.treasure.state === 'hand' || q.treasure.state === 'ground') {
     q.treasure.state = 'safe';
     q.treasure.hand = 0;

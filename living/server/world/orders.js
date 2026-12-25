@@ -121,7 +121,7 @@ const Orders = {
     this.stir(this.homeOf(to));
     this.news('pay', { p: o.id, who: o.name, to: to.name, coins: n, by });
     this.folk.inbox(to, 'coins', { who: o.name, by, coins: n });
-    if (by !== 'the rules of this world') this.event(to.id, 'pay', this.units.get(o.hero), { coins: n });
+    if (by !== 'the rules of this world') this.event(to.id, 'pay', this.body(o), { coins: n });
   },
   who(q) {
     if (q && typeof q === 'object' && q.id) q = Number(q.id);

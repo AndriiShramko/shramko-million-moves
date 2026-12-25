@@ -27,7 +27,7 @@ function land(o = {}) {
     x = { W, B };
   x.join = (name) => {
     const p = W.join({ name }),
-      u = W.units.get(p.hero);
+      u = W.body(p);
     all.push(p);
     return {
       p,

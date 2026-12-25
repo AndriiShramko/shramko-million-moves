@@ -452,7 +452,7 @@ async function arrived(D) {
 async function doit(p, list, wait, by) {
   by = by || '';
   if (!Array.isArray(list)) list = [list];
-  const h = W.units.get(p.hero),
+  const h = W.body(p),
     out = [];
   if (!h) return 'Your person is not here.';
   if (lost(JSON.stringify(list))) return LOST;

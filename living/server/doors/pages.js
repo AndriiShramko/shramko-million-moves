@@ -96,7 +96,7 @@ const joinOrGuest = async ({ req, res, P, ip, ua }) => {
     id: p.id,
     first: guest ? undefined : way.hello(p, key, link),
     name: p.name,
-    hero: p.hero,
+    hero: (W.body(p) || {}).id,
     yard: W.home(p),
     guest,
     watch: link,
@@ -472,7 +472,7 @@ const PAGES = {
         if (w.a.kind === 'page') fame.same(p, ip);
         if ([].concat(b.orders || []).some((o) => o && o.go)) p.clicked = 1;
       }
-      const h = W.units.get(p.hero);
+      const h = W.body(p);
       if (h && b.now) h.queue = [];
       return send(res, 200, { text: await doit(p, b.orders || [], 0, by) });
     },

@@ -360,8 +360,8 @@ class Ground {
       m = W.bounds(p);
     return {
       fields: n,
-      things: b.units.size - (p.hero ? 1 : 0),
-      alive: b.alive - (p.hero ? 1 : 0),
+      things: b.units.size - (b.body ? 1 : 0),
+      alive: b.alive - (b.body ? 1 : 0),
       room: m,
       next: W.price(p),
       gift: p.gifted ? 0 : 1,
