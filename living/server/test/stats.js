@@ -768,8 +768,8 @@ module.exports.server = async (test) => {
     assert.deepEqual(day.D.doors, { link: 1, open: 1 });
     assert.deepEqual(day.D.ai, { terminal: 1, Cursor: 1 });
     assert(
-      day.G.some((e) => e[6] === 15),
-      'the time on the site',
+      Object.values(day.P).some((e) => e[3] === 15),
+      'the time on the site went with the guest who is a player now',
     );
     assert(!JSON.stringify(day).includes(talks) && !JSON.stringify(day).includes(i.key));
     assert(!JSON.stringify(day).includes('Olga'));
