@@ -57,7 +57,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | which words may stand over the world | `client/texts.js:layout`, `client/quiet.js:gather` | `test/page.js` |
 | the card of a thing, the bar, the bell | `client/cards.js`, `client/quiet.js:open`, `client/quiet.js:bar`, `client/quiet.js:news` | `test/life.js` |
 | how the world is drawn, camera, sound, weather (which weather it is: the laws of that world, `feel.weather` in `lands.js:rules`) | `client/frame.js:frame` (every picture), `client/live.js:refresh`, `client/ground.js:paint`, `client/ground.js:sheet`, `client/input.js:click`, `client/sound.js:notes`, `client/show.js:weather` | |
-| flying | `client/fly.js`; walls and the ground under a drone `client/solid.js` (also used by the server), slowing down before a wall `client/brake.js`; on the server `fly.js` (times of laps, coins caught in the air, others in the air), `track.js` (gates). These coins are points of the pilots, not money of the purse, and a finished lap pays nothing. The sentences: `flBtn`, `flHead` and the like in `client/lang/en.json`. More: [flying.md](flying.md), and before anything new is built, the cockpit paper of the flight | `docs/mechanics.md`, `test/fly.js` |
+| flying | the flight `client/cockpit.js`, the drone `client/drone.js`, keys and fingers `client/hands.js`, the window before it `client/hangar.js`, what stands over the picture `client/instruments.js`; walls and the ground under a drone `client/solid.js` (also used by the server), slowing down before a wall `client/brake.js`; on the server `fly.js` (times of laps, coins caught in the air, others in the air), `track.js` (gates). These coins are points of the pilots, not money of the purse, and a finished lap pays nothing. The sentences: `flBtn`, `flHead` and the like in `client/lang/en.json`. More: [flying.md](flying.md), and before anything new is built, the cockpit paper of the flight | `docs/mechanics.md`, `test/fly.js` |
 | radios, sticks, keys | `client/radio.js`, a DJI controller with a screen `client/radio-dji.js`, the sticks as a mouse for a window `client/sticks-menu.js`, the way in for goggles `client/goggles.js` | `docs/flying.md` |
 | a setting of a pilot | what there is and its limits `client/pilot.js`, the window `client/settings.js`, where it is kept `client/kept.js` and `pilots.js` | `test/pilots.js` |
 | racing | the road and one step of a car `client/ribbon.js`, the common track `client/karting.js`, how it looks `client/arena.js`; the driver's side `client/race.js`; the judge `race.js:tick`, `race.js:drive`, `race.js:lap`. More: [racing.md](racing.md) | the page and the judge run the same files; `test/race.js` |
@@ -172,7 +172,16 @@ Modules of the browser, sent as they are, without a build. A file says with `imp
 | `client/kept.js`, `client/pilot.js`, `client/settings.js` | `MMKept`, `MMPilot`, `MMSettings` | where the settings of a pilot live, what they are, the window for them |
 | `client/sticks-menu.js`, `client/goggles.js` | `MMSticksMenu`, `MMGoggles` | the sticks as a mouse; the way in for a pilot with goggles on |
 | `client/horizon.js` | `MMHorizon` | how far one sees from high up |
-| `client/fly.js` | `MMFly` | a flight; loads `client/gsfpv.js` (the simulator, built by `living/tools/gsfpv/build.mjs`, never edited by hand) |
+| `client/fly.js` | `MMFly` | the door to the flight: the page gives it what it needs and gets what others may ask |
+| `client/seat.js` | `seat`, `app`, small tools | who sits in the cockpit, where he is; it knows none of the files below |
+| `client/engine.js` | `load`, `G`, `P`, `R` | loads `client/gsfpv.js` (the simulator, built by `living/tools/gsfpv/build.mjs`, never edited by hand), the settings and the radio, only when somebody flies |
+| `client/cockpit.js` | `startAt`, `frame`, `pause`, `land` and others | the flight from the seat: taking off, crash and way back, pause, landing, every picture |
+| `client/place.js`, `client/drone.js` | `ready`, `free`; `fly`, `pace`, `physics` and others | the common land as a place to fly in; the drone: its numbers, its step, how it breaks, looks and sounds |
+| `client/hands.js` | `wish`, `wire`, `lock`, `thumb` | keys, mouse and fingers |
+| `client/hangar.js`, `client/instruments.js` | `open`, `draw`, `invited`; `cfg`, `dress`, `hud`, `drive` and others | the window before a flight; what stands over the picture |
+| `client/air.js`, `client/pilots.js` | `net`, `pts`; `others`, `call`, `live` and others | what the server hears and says; the others in the air |
+| `client/coins.js`, `client/laps.js` | `coins`, `paint`; `gates`, `tracks`, `next` | coins in the air; tracks, gates and the lap |
+| `client/looks.js` | `quality`, `looks`, `quick`, `dear` | how good the picture is while it stays quick |
 | `client/arena.js` | `MMArena` | how the Crater Ring looks |
 | `client/rides.js`, `client/course.js`, `client/starts.js` | the numbers, `build`, `next` | vehicles as numbers (only the server reads them), a road out of points, when a race begins; the server uses the same files |
 | `client/stage.js`, `client/race.js` | `MMStage`, `MMRace` | how a race of a player looks; driving, windows, instruments |

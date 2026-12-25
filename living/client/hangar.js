@@ -1,0 +1,484 @@
+// The window before a flight, which is the pause of a flight too: drone, hands, power, tracks, who is in the air, the link for a friend, and
+// the way to all settings.
+import { back, home, land, on, pause, paused, restart, resume, st, take } from './cockpit.js';
+import { compile, place, sim } from './drone.js';
+import { G, P, R, keep, kept, load } from './engine.js';
+import { api } from './fly.js';
+import { MMGoggles } from './goggles.js';
+import { big, dress, drive, keysHelp } from './instruments.js';
+import { get } from './net.js';
+import { call, others } from './pilots.js';
+import { DRONES, app, btn, clamp, el, nameOf, pos, seat, set, time, touchy, trail } from './seat.js';
+import { MMSettings } from './settings.js';
+import { $, EDGE } from './state.js';
+import { MMSticksMenu } from './sticks-menu.js';
+import { WORDS as S } from './words.js';
+
+let X = null;
+
+let list = null;
+
+const status = (t) => {
+    const e = $('fl-status');
+    if (e) e.textContent = t || '';
+  },
+  link = () => {
+    const p = on ? { x: pos[0], z: pos[2] } : app.place();
+    return `${location.origin}${location.pathname}?fly=${seat.group}&at=${Math.round(p.x)}-${Math.round(p.z)}`;
+  };
+
+let fromTrack = null;
+
+const chips = (name, all, cur, f, note) => {
+  const d = el('div', 'fl-pick');
+  d.append(el('h3', '', name));
+  const r = el('div', 'fl-chips');
+  r.setAttribute('role', 'group');
+  r.setAttribute('aria-label', name);
+  for (const [v, t] of all) {
+    const b = btn(t, () => {
+      f(v);
+      keep();
+    });
+    b.setAttribute('aria-pressed', String(v === cur));
+    r.append(b);
+  }
+  d.append(r);
+  if (note) d.append(el('p', 'dim', note));
+  return d;
+};
+
+function how() {
+  const box = $('fl-how');
+  if (!box) return;
+  box.textContent = '';
+  const redo = () => {
+    how();
+  };
+  if (R && R.busy) {
+    const w = el('div', 'fl-wiz');
+    box.append(w);
+    R.show(w, (saved) => {
+      if (!saved) how();
+      else if (on) resume();
+      else take(null);
+    });
+    return;
+  }
+  if (!(way && set.by === 'radio' && R && R.dev && R.dev.prof))
+    box.append(
+      chips(
+        S.flHow,
+        [
+          ['keys', S.flKeys],
+          ['radio', S.flRadio],
+          ['touch', S.flTouch],
+        ].filter((e) => e[0] !== 'touch' || touchy || set.by === 'touch'),
+        set.by,
+        (v) => {
+          set.by = v;
+          if (v === 'radio')
+            load()
+              .then(() => R.again())
+              .then(redo, () => {});
+          redo();
+        },
+        set.by === 'keys'
+          ? keysHelp()
+          : set.by === 'touch'
+            ? P && P.get('input.thumbs')
+              ? S.flTouchHelpR
+              : S.flTouchHelp
+            : '',
+      ),
+    );
+  if (set.by === 'radio') {
+    if (!R) {
+      load().then(redo, () => status(S.lost));
+      return;
+    }
+    const d = R.dev && R.dev.prof ? R.dev : null,
+      box2 = el('div', 'fl-dev'),
+      note = el('p', 'dim'),
+      say = (t) => {
+        note.textContent = t;
+      };
+    if (d) {
+      box2.append(
+        el('p', 'fact', S.say('flDev', { name: R.title() })),
+        (() => {
+          const r = el('div', 'row');
+          r.append(
+            btn(S.flCheckIt, () => R.check()),
+            btn(S.flAgain, () => R.anew()),
+            btn(S.flOther, () => {
+              R.drop();
+              how();
+            }),
+          );
+          return r;
+        })(),
+      );
+    } else {
+      const r = el('div', 'row');
+      if (G.HidSource.supported()) r.append(btn(S.flHid, () => R.cable(say), 'big'));
+      r.append(btn(S.flPad, () => R.gamepad(say), 'big'));
+      if (G.usbApi()) r.append(btn(S.rcBtn, () => R.dji(say), 'big'));
+      box2.append(el('p', '', G.HidSource.supported() ? S.flHidHelp : S.flHidNo), r);
+      if (G.usbApi()) box2.append(el('p', 'dim', S.rcHint));
+    }
+    if (d && !way) box2.append(el('p', 'dim', S.ggMenu));
+    box2.append(note);
+    box.append(
+      box2,
+      chips(
+        S.flMode,
+        [
+          ['angle', S.flAngle],
+          ['horizon', S.flHorizon],
+          ['acro', S.flAcro],
+        ],
+        set.mode,
+        (v) => {
+          set.mode = v;
+          redo();
+        },
+      ),
+    );
+  }
+  strong();
+}
+
+// how strong: for keys, fingers and a remote with a springing throttle how fast it goes, for a radio how hard the motors pull
+function strong() {
+  const box = $('fl-strong');
+  if (!box) return;
+  box.textContent = '';
+  if (set.by !== 'radio' || (R && R.centred()))
+    box.append(
+      chips(
+        S.flSpeed,
+        [
+          ['slow', S.flSlow],
+          ['normal', S.flNormal],
+          ['fast', S.flFast],
+        ],
+        set.speed,
+        (v) => {
+          set.speed = v;
+          strong();
+        },
+      ),
+    );
+  else if (P) {
+    const now = P.power();
+    box.append(
+      chips(
+        S.fsPower,
+        [
+          ['soft', S.fsSoft],
+          ['plain', S.fsPlain],
+          ['strong', S.fsStrong],
+          ...(now === 'own' ? [['own', S.fsOwnPower]] : []),
+        ],
+        now,
+        (v) => {
+          P.setPower(v);
+          strong();
+        },
+        now === 'plain' ? '' : S.fsBuild,
+      ),
+    );
+  }
+}
+
+// everything a pilot can set (settings.js)
+const other = () => {
+    if (on && st === 'fly') {
+      const p = trail[trail.length - 1] || home;
+      compile();
+      place(p);
+    }
+  },
+  model = (d) => S['fl_' + d] || (G ? G.drones[d].name.replace(/ class,.*/, '') : d);
+
+async function all() {
+  status(S.flWait);
+  try {
+    await load();
+  } catch (e) {
+    status(S.lost);
+    return;
+  }
+  if ($('hangar').hidden) return;
+  if (!X)
+    X = MMSettings({
+      S,
+      G,
+      P,
+      set,
+      el,
+      btn,
+      copy: app.copy,
+      radio: () => (R.dev && R.dev.prof ? R : null),
+      back: draw,
+      live: () => dress(),
+      drone: other,
+    });
+  const d = el('div');
+  d.id = 'fl-set';
+  $('hangar-in').replaceChildren(d);
+  X.show(d);
+  $('hangar').scrollTop = 0;
+}
+
+// from the menu, where nobody sees the drone jump: it is said where it stands now, and who stood there already goes to the start
+function toSafe() {
+  const [x, y, z] = pos;
+  back();
+  const here = Math.hypot(pos[0] - x, pos[1] - y, pos[2] - z) < 2;
+  if (here) restart();
+  resume();
+  big(here ? S.flAtStart : S.flAtSafe, 3200);
+}
+
+const sound = () => {
+  const b = btn(S.snd, () => {
+    $('snd').click();
+    b.setAttribute('aria-pressed', $('snd').getAttribute('aria-pressed'));
+  });
+  b.setAttribute('aria-pressed', $('snd').getAttribute('aria-pressed'));
+  return b;
+};
+
+function draw() {
+  const box = $('hangar-in');
+  box.textContent = '';
+  const row = el('div', 'row'),
+    H = (t) => el('h3', 'w-head', t);
+  box.append(el('h2', '', on ? S.flPaused : S.flHead));
+  const first = el('p');
+  first.id = 'fl-lead';
+  box.append(first);
+  lead();
+  const stat = el('p', 'fl-status');
+  stat.id = 'fl-status';
+  stat.setAttribute('role', 'status');
+  row.append(btn(on ? S.flOn : S.flTake, () => (on ? resume() : take(null)), 'big hot'));
+  if (on) {
+    row.append(btn(S.flBack, toSafe), sound(), btn(S.flLand, land));
+    if (app.race && app.race.near(pos[0], pos[2])) row.append(btn(S.raSit, drive));
+  }
+  box.append(row, stat);
+  box.append(
+    chips(
+      S.flDrone,
+      (DRONES.includes(set.drone) ? DRONES : [...DRONES, set.drone]).map((d) => [d, model(d)]),
+      set.drone,
+      (v) => {
+        set.drone = v;
+        other();
+        draw();
+      },
+      S['fl_' + set.drone + 'P'],
+    ),
+  );
+  const sg = el('div'),
+    hw = el('div');
+  sg.id = 'fl-strong';
+  hw.id = 'fl-how';
+  box.append(sg, hw, btn(S.fsAll, all, 'fs-all'), el('p', 'dim', S.fsAllP));
+  const inv = el('div', 'fl-inv');
+  inv.append(H(S.flInvite), el('p', '', S.flInviteP));
+  const cb = btn(S.flLink, async () => {
+    if (!seat.group)
+      seat.group = [...crypto.getRandomValues(new Uint8Array(4))].map((n) => n.toString(16).padStart(2, '0')).join('');
+    app.copy(link(), cb, S.flLink);
+  });
+  inv.append(cb);
+  box.append(inv);
+  const lists = el('div');
+  lists.id = 'fl-lists';
+  box.append(lists);
+  how();
+  tell();
+}
+
+// the first sentence says what is true now: whoever sent the link may have landed since then, and a lap waits for nobody
+function lead() {
+  const e = $('fl-lead');
+  if (!e) return;
+  const t = on
+    ? seat.lap
+      ? S.flLapOn
+      : ''
+    : !seat.mateLink || !list
+      ? S.flLead
+      : list.air.some((a) => a.mate)
+        ? S.flInvited
+        : S.flGone + (mateAt ? ' ' + S.flGoneAt : '');
+  if (e.textContent !== t) e.textContent = t;
+  e.hidden = !t;
+}
+
+const line = (h, p, dim, ...b) => {
+  const d = el('div', 'w'),
+    t = el('div');
+  t.append(el('h3', '', h));
+  if (p) t.append(el('p', '', p));
+  if (dim) t.append(el('p', 'dim', dim));
+  d.append(t);
+  if (b.length) {
+    const r = el('div', 'fl-two');
+    r.append(...b);
+    d.append(r);
+  }
+  return d;
+};
+
+function tell() {
+  const box = $('fl-lists');
+  if (!box) return;
+  box.textContent = '';
+  const H = (t) => box.append(el('h3', 'w-head', t));
+  if (!list) return;
+  H(S.flAir);
+  const air = list.air.filter((e) => !seat.me || e.id !== seat.me.id);
+  if (!air.length) box.append(el('p', 'dim', on ? S.flAlone : S.flNobody));
+  for (const e of air.slice(0, 12)) {
+    const b = [btn(S.flNear, () => take({ x: e.x, z: e.z, y: e.y }))];
+    const o = others.get(e.id);
+    if (on && !(o && o.mate))
+      b.push(
+        btn(S.flCall, () => {
+          call(e.id);
+        }),
+      );
+    box.append(line(nameOf(e.name, e.no), o && o.mate ? S.flMate : '', '', ...b));
+  }
+  H(S.flTracks);
+  if (!list.tracks.length) box.append(el('p', 'dim', S.flNoTracks));
+  for (const t of list.tracks)
+    box.append(
+      line(
+        t.name,
+        S.say(t.by ? 'flTrack' : 'flTrackAll', { by: t.by, n: t.gates, m: t.way }),
+        [
+          t.best.length
+            ? S.say('flBestOf', { name: t.best[0][0], time: time(t.best[0][1]) }) +
+              (t.best[0][2] ? ' · ' + model(t.best[0][2]) : '')
+            : '',
+          t.own && t.own.length ? S.say('flBestOwn', { name: t.own[0][0], time: time(t.own[0][1]) }) : '',
+        ]
+          .filter(Boolean)
+          .join('. '),
+        btn(S.flGo, () => take({ x: t.x, z: t.z, m: t.m, gate: { x: t.x, y: t.y, z: t.z, turn: t.turn, size: 3 } })),
+      ),
+    );
+  if (list.top.length) {
+    H(S.flTop);
+    const o = el('ol', 'fl-top');
+    for (const [n, p] of list.top) o.append(el('li', '', n + ': ' + S.say('flPts', { n: p })));
+    box.append(o);
+  }
+  box.append(el('p', 'dim fl-more', S.flCoins));
+  if (!app.me || app.me.guest) box.append(el('p', 'dim fl-more', S.flGuestNote));
+}
+
+async function open() {
+  app.alone('hangar');
+  draw();
+  $('hangar').hidden = false;
+  $('hangar').scrollTop = 0;
+  kept.join();
+  const p = on ? { x: pos[0], z: pos[2] } : app.place();
+  if (set.by === 'radio' && !on)
+    load()
+      .then(() => R.again())
+      .then(
+        () => how(),
+        () => {},
+      );
+  try {
+    list = await get('fly?x=' + Math.round(p.x) + '&z=' + Math.round(p.z) + (seat.mateLink ? '&g=' + seat.group : ''));
+    lead();
+    tell();
+  } catch (e) {
+    /* the window works without the lists */
+  }
+}
+
+// while the window of an invitation is open: has the friend taken off or landed?
+async function mates() {
+  if (!seat.mateLink || on || $('hangar').hidden || document.hidden || !list) return;
+  const p = app.place();
+  try {
+    const l = await get('fly?x=' + Math.round(p.x) + '&z=' + Math.round(p.z) + '&g=' + seat.group),
+      sig = (q) => q.air.map((e) => e.id + (e.mate ? '+' : '')).join();
+    if (on || !list) return;
+    const same = sig(l) === sig(list);
+    list = l;
+    lead();
+    if (!same) tell();
+  } catch (e) {
+    /* the next time */
+  }
+}
+
+let mateAt = null;
+
+function start() {
+  setInterval(mates, 4000);
+  const b = $('fly');
+  b.textContent = S.flBtn;
+  b.onclick = () => (on ? pause() : open());
+  const x = $('hangar').querySelector('.x');
+  x.onclick = () => {
+    if (on) resume();
+    else {
+      $('hangar').hidden = true;
+      if (R && R.busy) R.finish(false);
+    }
+  };
+}
+
+let way = null; // the way in for goggles (goggles.js), when the page was opened from them
+
+// the link of a friend: /world/?fly=code&at=x-z, the place where the friend was then
+function invited() {
+  const c = new URLSearchParams(location.search).get('fly');
+  if (c === null) return false;
+  way = MMGoggles({ S, F: api, el, aiButton: () => S.ai });
+  if (way) {
+    way.start();
+    return true;
+  }
+  if (/^[a-z0-9]{6,12}$/.test(c)) {
+    seat.group = c;
+    seat.mateLink = true;
+    const a = /^(\d{1,5})-(\d{1,5})$/.exec(new URLSearchParams(location.search).get('at') || '');
+    if (a) mateAt = { x: clamp(+a[1], 4, EDGE - 4), z: clamp(+a[2], 4, EDGE - 4) };
+  }
+  open();
+  return true;
+}
+
+// the window with the sticks of the radio (sticks-menu.js): a pilot in goggles has no mouse in the hand
+const stickMenu = MMSticksMenu({
+  sticks: () => {
+    const s = R && R.dev && R.dev.prof && !R.busy && set.by === 'radio' ? R.sticks() : null;
+    return s && s.live ? s : null;
+  },
+  box: () => ($('hangar').hidden ? way && way.box() : $('hangar-in')),
+  back: () => {
+    if ($('fl-set')) draw();
+    else if (on) resume();
+    else $('hangar').hidden = true;
+  },
+  idle: () => on && !paused && st === 'fly' && set.by === 'radio' && !sim.armed,
+  open: () => pause(),
+});
+setInterval(stickMenu.step, 45);
+start();
+
+export { all, draw, how, invited, lead, list, mateAt, open, status, X };

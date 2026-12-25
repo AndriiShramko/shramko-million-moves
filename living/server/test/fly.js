@@ -563,12 +563,19 @@ async function pure(test) {
   });
   await test('flying: every name that the page takes from the simulator is there, and each drone takes off and hovers', () => {
     const G = simulator();
-    for (const f of ['radio.js', 'radio-dji.js', 'fly.js', 'pilot.js', 'settings.js']) {
-      const miss = [
-        ...new Set(
-          [...fs.readFileSync(path.join(CLIENT, f), 'utf8').matchAll(/(?<![\w.])G\.([A-Za-z_]\w*)/g)].map((m) => m[1]),
-        ),
-      ].filter((n) => !(n in G));
+    // whoever takes G from engine.js, and the two that are given it
+    const files = fs
+      .readdirSync(CLIENT)
+      .filter((f) => /\.js$/.test(f))
+      .map((f) => [f, fs.readFileSync(path.join(CLIENT, f), 'utf8')])
+      .filter(
+        ([f, s]) => /^(?:pilot|radio-dji)\.js$/.test(f) || /^import \{[^}]*\bG\b[^}]*\} from '\.\/engine/m.test(s),
+      );
+    assert(files.length > 7, 'the check reads nothing: ' + files.length);
+    for (const [f, s] of files) {
+      const miss = [...new Set([...s.matchAll(/(?<![\w.])G\.([A-Za-z_]\w*)/g)].map((m) => m[1]))].filter(
+        (n) => !(n in G),
+      );
       assert.deepEqual(miss, [], f + ' uses names the simulator does not have');
     }
     assert.equal(Object.keys(G.drones).length, 11);

@@ -1,6 +1,6 @@
 # The cockpit: one way to fly and drive, in every place, with every vehicle
 
-**Not built yet (25 December 2026).** Today the whole flight of the common land is one file, `living/client/fly.js`, and the race has its own driving. This paper comes before the code: `fly.js` is cut along these lines, and from then on whoever builds a place (the common land, a race track, an inner world) answers section 1, whoever builds a vehicle answers section 2, and nobody writes a second cockpit. What an inner world answers is described in full in `docs/inner-worlds.md`, with the same names; that paper comes with the inner worlds.
+**Not built yet (25 December 2026).** Today the flight knows only the common land and the drone, though its files already stand along these lines, and the race has its own driving. This paper comes before the code: from then on whoever builds a place (the common land, a race track, an inner world) answers section 1, whoever builds a vehicle answers section 2, and nobody writes a second cockpit. What an inner world answers is described in full in `docs/inner-worlds.md`, with the same names; that paper comes with the inner worlds.
 
 **What it is.** The cockpit is everything around a vehicle: the choice of the vehicle, the radio (`MMRadio`), keys, gamepad, thumbs, the settings of the pilot (`MMPilot`, `MMKept`), camera, instruments, crash and way back, the others around, pause and the way out. It does not know where it is and what it drives. It has one **place** and one **vehicle** and asks both the same questions everywhere. A new place or a new vehicle never changes the cockpit; if it has to, this paper is wrong and is changed first.
 
@@ -79,7 +79,7 @@ One function reads nature (limits of `inner-worlds.md`), on the server and once 
 ## 6. Which file asks and which one answers
 | File | Work |
 |---|---|
-| `client/cockpit.js` (what is `fly.js` today) | seat, camera, instruments, crash and way back, others, pause, way out |
+| `client/cockpit.js` with `seat.js`, `hands.js`, `instruments.js`, `hangar.js`, `air.js`, `pilots.js`, `coins.js`, `laps.js`, `looks.js` | seat, camera, instruments, crash and way back, others, pause, way out |
 | `client/place.js` | the common land as a place |
 | `client/drone.js` | the vehicle drone |
 | `client/roam.js` | car, off-road car, boat, ship and submarine as one vehicle: `MMRoam.make(numbers, place)` |

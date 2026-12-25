@@ -1810,9 +1810,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     // what drives, flies and draws by numbers has a line() of its own that is no sentence
     const files = fs
         .readdirSync(dir)
-        .filter(
-          (f) => /\.js$/.test(f) && !/^(?:three\.min|gsfpv|karting|race|radio|radio-dji|ribbon|ways)\.js$/.test(f),
-        )
+        .filter((f) => /\.js$/.test(f) && !/^(?:three\.min|gsfpv|karting|race|radio(?:-\w+)?|ribbon|ways)\.js$/.test(f))
         .map((f) => [f, fs.readFileSync(path.join(dir, f), 'utf8')]),
       keys = new Set(),
       places = [];
@@ -1840,7 +1838,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
           said = [...x.matchAll(/'([a-zA-Z_:]+)'|\bS\.([a-zA-Z_]+)/g)]
             .map((e) => e[1] || e[2])
             .filter((k) => en[k] !== undefined);
-        for (const k of said) if (f !== 'fly.js') keys.add(k);
+        for (const k of said) if (f !== 'hangar.js') keys.add(k);
         if (!said.length && x && !/^\(|=>/.test(x)) places.push(f + ' ' + m[1] + ' ' + x);
       }
     const open = [...keys].filter((k) => !OURS(k));
@@ -1863,9 +1861,9 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
         'entry.js copied code',
         'tell.js app.copy say',
         'tell.js writeText say',
-        'fly.js app.copy link()',
-        'fly.js line nameOf(e.name, e.no)',
-        'fly.js line t.name',
+        'hangar.js app.copy link()',
+        'hangar.js line nameOf(e.name, e.no)',
+        'hangar.js line t.name',
         "pilot.js line ''",
         'pilot.js line n',
         'settings.js line name.value',
@@ -1936,12 +1934,12 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
       words = (code) => JSON.parse(fs.readFileSync(path.join(dir, 'lang', code + '.json'), 'utf8'));
     const asked = [
         ...new Set(
-          [...app.matchAll(/\bS\.([a-zA-Z]+)(?:\.([a-zA-Z]+))?/g)].map(
+          [...app.matchAll(/(?<![\w.])S\.([a-zA-Z]+)(?:\.([a-zA-Z]+))?/g)].map(
             (m) => m[1] + (['let'].includes(m[1]) && m[2] ? '.' + m[2] : ''),
           ),
         ),
       ],
-      calls = new Set([...app.matchAll(/\bS\.([a-zA-Z]+)\(/g)].map((m) => m[1]));
+      calls = new Set([...app.matchAll(/(?<![\w.])S\.([a-zA-Z]+)\(/g)].map((m) => m[1]));
     const types = [
       ...new Set(
         ['world.js', 'server.js', 'lands.js', 'laws.js'].flatMap((f) =>
