@@ -16,7 +16,7 @@ let S = null, // the scene: { folder, L, ready, full: nothing more may come, see
   closed = false;
 const going = new Set(), // files on the way: the sorting asks for a file again until it has it
   rough = new Set(), // the coarsest files, which come before all others: with them the whole place is there after a megabyte or two
-  had = new Map(); // file -> what it will be; for the survey, which needs some of the same files
+  had = new Map(); // file -> what it will be, for the survey, which needs some of the same files
 
 async function read(i) {
   if (S.ready) return { n: S.ready[i].length / WORDS, data: S.ready[i].slice() };
