@@ -612,7 +612,7 @@ async function page(test) {
         },
         {
           made: async (d) => ({ parts: [{ geo: d.sum, mats: ['good', 'plain'] }], free: () => freed.push(d.sum) }),
-          read: (b) => ({ sum: b, memory: 1000 }),
+          read: (b) => ({ sum: b, memory: 1000, triangles: 1e5 }),
           bytesOf: async (s, u, k, stay) => (loaded.push(s), stays.push(stay), s),
           Lost: Error,
           A: new Map(),
@@ -649,10 +649,24 @@ async function page(test) {
     assert(card.hidden);
     assert.equal(M.figure(kind('near')).l[0].k, 2);
     assert.equal(M.laid(kind('unseen')), null);
+    // the near one stands there thousands of times now: too much for the card, its things are boxes again and it is not tried anew
+    for (let i = 0; i < 200; i++) here.ST.push({ d: kind('near'), x: 5, z: i });
+    assert.deepEqual([...(await step())], ['near']);
+    await step();
+    assert.deepEqual(
+      [M.figure(kind('near')), loaded.length],
+      [null, 2],
+      'a model on thousands of things stops the card',
+    );
+    assert(M.figure(kind('far')));
+    here.ST.length = 2;
+    M.tend(3); // the same picture on a weak card
+    later.splice(0).forEach((f) => f());
+    assert.deepEqual(freed.splice(0), ['near']);
     here.place = { id: 'p5', models: undefined };
-    assert.deepEqual([...(await step())].sort(), ['far', 'near'], 'the things are not drawn anew');
+    assert.deepEqual([...(await step())].sort(), ['far'], 'the things are not drawn anew');
     for (const f of later.splice(0)) f();
-    assert.deepEqual(freed.sort(), ['far', 'near'], 'the memory is not given back');
+    assert.deepEqual(freed.sort(), ['far'], 'the memory is not given back');
     // another host: asked once for this world, whatever its size
     here.place = { id: 'p4', models: far('b.dev', 100) };
     await step();

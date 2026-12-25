@@ -230,6 +230,16 @@ async function pure(test) {
     assert.equal((w.get('pl') || {}).bwNotOurs, undefined);
   });
 
+  await test('can: the things of an inner world have only so many boxes together, because every visitor draws them all', () => {
+    const { A, inn } = game(),
+      many = (n, k) =>
+        `({ name: 'M', things: { a: { name: 'A', look: ${boxes(1200)}, count: ${n}, spread: 100 }, b: { look: ${boxes(1200)}, count: ${k} } } })`;
+    assert.match(inn.make(A, many(1000, 1000)).error || '', /boxes together. With this move it would be 2400000/);
+    const m = made(inn, A, many(1000, 400)).move;
+    assert.match(inn.make(A, many(0, 200)).error || '', /1920000/);
+    made(inn, A, many(1000, 500), { replace: m.id });
+  });
+
   await test('can: a sky keeps what can be read, inside its limits, and only in an inner world', () => {
     const r = Sky.read({ top: '#112233', high: 900, fog: 1, sun: 'red', stars: true, evil: 1 });
     assert.deepEqual(r.sky, { top: '#112233', high: 90, fog: 15, stars: 1 });

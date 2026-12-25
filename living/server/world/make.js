@@ -173,6 +173,7 @@ function grounded(world, { p, o, old, ground }) {
   return '';
 }
 const thinkers = (bk, old) => [...bk.units].filter((u) => u.T.thinks && u.m !== (old && old.id)).length;
+const drawn = (l) => l.reduce((n, [t, many]) => n + t.look.length * (t.crowd || 1) * many, 0);
 // carried: is there room for it in the memory of the server
 function carried(world, J) {
   const { p, o, made, old, T } = J;
@@ -193,6 +194,13 @@ function carried(world, J) {
   const room = world.bounds(p);
   if (mine + count > room.things)
     return `The server carries ${room.things} things of one player (you have ${mine}, this move adds ${count}). It is the size of the machine, not a rule of the game; ${room.things < L.FIELD.total ? `every new field brings room for ${L.FIELD.things} more, up to ${L.FIELD.total}, and in the inner world of your person (inside) ${L.INNER.things} have room at once` : 'more than that it does not carry for one person in one place'}. Draw many small parts as boxes of one thing (a thing holds ${boxes} boxes), or remove an old move. ${world.id ? 'Houses, roads and trees of a town cost no things at all: the word town.' : ''}`.trim();
+  if (world.id && !o.stood) {
+    const n =
+      drawn(T.map((t) => [t, t.count])) +
+      drawn([...bk.units].map((u) => [u.T, u.m && u.m !== (old && old.id) ? 1 : 0]));
+    if (n > L.INNER.drawn)
+      return `The page of a visitor draws every box of every thing, and in an inner world the things of one player may have ${L.INNER.drawn} boxes together. With this move it would be ${n}. It is for the sake of weak graphics cards. Fewer boxes in the kinds that stand there many times, or fewer of them; houses and trees of a town cost no boxes.`;
+  }
   if (alive && live + alive > room.alive)
     return `The server moves ${room.alive} things of one player at once: those that walk, fly, think or can be carried (you have ${live}, this move adds ${alive}). Things that stand still and do not think can be ${room.things}. For a big herd write crowd: 12 in a kind: one thing is drawn as twelve.${world.id ? '' : ` In the inner world of your person (inside) ${L.INNER.moving} move.`}`;
   const minds = room.thinking && thinkers(bk, old) + T.reduce((n, t) => n + (t.thinks ? t.count : 0), 0);

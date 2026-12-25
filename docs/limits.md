@@ -13,6 +13,7 @@ What a limit protects: **machine** (900 MB for the container, 512 MB of heap for
 | boxes of one kind (`look`) | 300 | **1,200** (was 300) | `laws.js` `BOXES`, `INNER.boxes` | cards; on a plot neighbours have to draw it too | 1,200 boxes: 30 KB of text, 0.5 MB, 11 ms more to read than 300 |
 | boxes of all poses of a kind | 900, at most 300 a pose | the same | `laws.js:norm` | cards | guessed |
 | poses | 12 | the same | `laws.js:norm` | nobody remembers | guessed |
+| boxes of all things of one player, each as often as it stands | at most 1.8 million by the lines around | **1.8 million** (new) | `INNER.drawn` | cards: 6,000 things of 1,200 boxes would be 7.2 million boxes, 86 million triangles, for every visitor | counted, not seen on a card |
 | pieces of one kind (`count`, `at`) | 200 | **1,000** (was 200) | `COUNT`, `INNER.count` | neighbours | 6,000 things made in 0.3 s |
 | `spread` | 14 steps | **300** (was 14) | `INNER.spread` | a plot is 14 steps to a side; an inner world is not | no cost |
 | kinds in a move | **200** (was 40) | **200** | `KINDS` | the text of the move holds it anyway | 200 kinds of 12 boxes: 29 ms more than 40 |

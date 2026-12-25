@@ -60,12 +60,14 @@ const L = {
   // land and not by cells (8 KB at most for 32 by 32 steps of one level), so a piece that is begun counts as `piece` cells at least (docs/inner-worlds.md)
   GROUND: { world: 270000, all: 2000000, piece: 128 },
   // an inner world has no neighbours, so it is held only by what the machine carries, measured in docs/limits.md. things, moving, thinking: of one player
-  // in one place; code: signs of one move; json: signs of what its code gives; reach: how wide a marked place may be
+  // in one place; code: signs of one move; json: signs of what its code gives; reach: how wide a marked place may be,
+  // drawn: the boxes of all things of a player there, each as often as it stands, because the page of every visitor draws them
   INNER: {
     things: 6000,
     moving: 400,
     thinking: 150,
     boxes: 1200,
+    drawn: 1800000,
     count: 1000,
     builds: 1000,
     code: 120000,
