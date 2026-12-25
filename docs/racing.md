@@ -16,7 +16,7 @@ Cars, boats, space ships and submarines are driven on the page of the world, wit
 | `living/server/event.js` | Reads the word `race`: limits, what waits as a draft and why, when it starts, who may come |
 | `living/server/race.js` | The judge of all races |
 | `living/client/starts.js` | When the common start is: every day or week at an hour of the clocks where its maker lives, every so many minutes, or once. The page and the judge read the same file |
-| `living/server/patterns/` | Ready races for every AI to take and change: `boat-race`, `star-race`, `tower-climb` |
+| `living/server/patterns/` | Ready races for every AI to take and change: `boat-race`, `star-race`, `tower-climb`; and ready things to drive in the open: `yacht`, `dragon`, `moon-drone` |
 
 ## The judge
 

@@ -3,8 +3,9 @@
 // So up there the haze is thinner, and behind the edge the picture goes on as a map: grass and the net of the roads, up to the line of the sky,
 // and wild forest where the land of the world ends.
 //
-//   const H = MMHorizon(T, scene, side)   side: how many metres the land of the world is long and wide
-//   H.step(eye, far, high)   once a picture: how far things are drawn, how high the pilot is above the ground; far 0: no flight
+//   const H = MMHorizon(T, scene)
+//   H.step(eye, far, high, place)   once a picture: how far things are drawn, how high the pilot is above the ground, and where he is: size is the land,
+//   roads: the net of the plots goes on up there. far 0: no flight
 const FIELD = 32,
   ROAD = 14; // metres from road to road (a plot), and from the middle of a plot to its road
 const LOW = 18,
@@ -13,7 +14,7 @@ const VERTEX =
   'varying vec3 way; void main() { way = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
 // Every colour is made from the colour of the haze, so that evening and rain change the far land too.
 const FRAGMENT = `
-    uniform vec3 haze, from, ahead; uniform float side, near, end, edge, veil, reach; varying vec3 way;
+    uniform vec3 haze, from, ahead; uniform vec4 box; uniform float roads, near, end, edge, veil, reach; varying vec3 way;
     float road(float at, float soft) { return smoothstep(${ROAD}.0 - soft, ${ROAD}.0 + soft, abs(fract(at / ${FIELD}.0) - 0.5) * ${FIELD}.0); }
     float wood(vec2 at) { return fract(sin(dot(mod(floor(at / 40.0), 512.0), vec2(12.99, 78.23))) * 4375.5); } // woods and clearings, light and dark
     void main() {
@@ -23,8 +24,8 @@ const FRAGMENT = `
       float along = from.y / max(-look.y, 0.0005), deep = along * dot(look, ahead);
       vec2 at = from.xz + look.xz * along;
       vec2 raw = fwidth(at), soft = clamp(raw, 0.4, 14.0);
-      float net = max(road(at.x, soft.x), road(at.y, soft.y));
-      vec2 inside = step(vec2(0.0), at) * step(at, vec2(side));
+      float net = roads * max(road(at.x, soft.x), road(at.y, soft.y));
+      vec2 inside = step(box.xy, at) * step(at, box.zw);
       float tone = 0.86 + 0.3 * mix(wood(at), 0.5, smoothstep(12.0, 40.0, max(raw.x, raw.y)));
       vec3 land = haze * mix(vec3(0.62, 0.83, 0.47) * tone, mix(vec3(0.75, 0.93, 0.57), vec3(1.02, 0.9, 0.72), net), inside.x * inside.y);
       float cover = deep < edge ? smoothstep(near, end, deep) : mix(veil, 1.0, smoothstep(edge, reach, deep));
@@ -32,12 +33,13 @@ const FRAGMENT = `
       gl_FragColor = vec4(mix(land, sky, smoothstep(-0.004, 0.004, look.y)), 1.0);
     }`;
 
-export function MMHorizon(T, scene, side) {
+export function MMHorizon(T, scene) {
   const value = {
     haze: { value: scene.fog.color },
     from: { value: new T.Vector3() },
     ahead: { value: new T.Vector3() },
-    side: { value: side },
+    box: { value: new T.Vector4() },
+    roads: { value: 0 },
     near: { value: 40 },
     end: { value: 100 },
     edge: { value: 100 },
@@ -59,7 +61,7 @@ export function MMHorizon(T, scene, side) {
   dome.visible = false;
   scene.add(dome);
 
-  function step(eye, far, high) {
+  function step(eye, far, high, place) {
     dome.visible = far > 0;
     if (!(far > 0)) return;
     const smooth = T.MathUtils.smoothstep,
@@ -69,6 +71,8 @@ export function MMHorizon(T, scene, side) {
     scene.fog.far = end;
     eye.far = far + 4;
     value.from.value.set(eye.position.x, Math.max(1, high), eye.position.z);
+    value.box.value.set(place.size.x0, place.size.z0, place.size.x1, place.size.z1);
+    value.roads.value = place.roads ? 1 : 0;
     eye.getWorldDirection(value.ahead.value);
     value.near.value = near;
     value.end.value = end;

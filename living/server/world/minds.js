@@ -109,6 +109,7 @@ const Minds = {
       }
       const w = { heard: u.heard.map((h) => ({ from: h.from, by: h.by, text: h.text, id: h.id })) };
       if (u.T.nose) w.scent = this.smell(u);
+      if (u.drv && this.rides) w.driver = this.rides.news(u);
       u.heard = NOTHING;
       {
         const dk = this.dark(u);
@@ -341,16 +342,21 @@ const Minds = {
     if (a.label !== undefined) u.label = text(a.label, 40);
     if (a.tint !== undefined) u.tint = color(a.tint, '');
     if (a.size !== undefined) u.size = +clamp(num(a.size, 1), 0.2, 8).toFixed(1);
-    if (a.face !== undefined)
+    if (a.face !== undefined && !u.drv)
       u.face =
         FACE[a.face] !== undefined
           ? FACE[a.face]
           : a.face !== null && a.face !== '' && Number.isFinite(+a.face)
             ? +(((((+a.face % 360) + 360) % 360) * Math.PI) / 180).toFixed(3)
             : undefined;
-    if (a.up !== undefined) u.hi = T.soft ? +clamp(num(a.up, 0), -40, 120).toFixed(1) : 0;
-    if (a.roll !== undefined) u.roll = Math.round(((num(a.roll, 0) % 360) + 360) % 360);
-    if (a.lean !== undefined) u.lean = Math.round(clamp(num(a.lean, 0), -180, 180));
+    // an anchor, a brake: it stays where it is, whatever its driver does, until its program lets go
+    if (a.hold !== undefined && u.drv) u.drv.hold = !!a.hold;
+    // how high it is and how it leans says whoever drives it, until it is home again
+    if (!u.drv) {
+      if (a.up !== undefined) u.hi = T.soft ? +clamp(num(a.up, 0), -40, 120).toFixed(1) : 0;
+      if (a.roll !== undefined) u.roll = Math.round(((num(a.roll, 0) % 360) + 360) % 360);
+      if (a.lean !== undefined) u.lean = Math.round(clamp(num(a.lean, 0), -180, 180));
+    }
     if (a.set && typeof a.set === 'object') this.lead(u, a.set);
     if (a.say) this.say(u, a.say);
     if (a.tell && typeof a.tell === 'object') this.tell(u, a.tell.to, a.tell.text);

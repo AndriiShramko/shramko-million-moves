@@ -4,7 +4,17 @@ A drone flies over the worlds that people built, in the browser, without an acco
 
 ## Keys and fingers
 
-Whoever flies with keys, mouse or thumbs says where to go, and the pilot of the simulator holds the drone level. Before a wall the drone gets slower, slides along it and stops (`living/client/brake.js`, the setting "Slow down before walls"). It asks only what is solid near a point, so it works in every place whose ground is flat. It does not see a slope yet: in the crater of the race track 18 of 224 test flights ended in a cliff ([cockpit.md](cockpit.md) says how that is to be mended). Without it, 179 of 231 test flights of all drones against walls, trees, corners and roofs ended broken, with it none. The sticks of a radio are never touched by it.
+Whoever flies with keys, mouse or thumbs says where to go, and the pilot of the simulator holds the drone level. Before a wall the drone gets slower, slides along it and stops (`living/client/brake.js`, the setting "Slow down before walls"). It asks what is solid near a point and where the ground rises like a wall, so it works in every place: of 224 test flights in the crater of the race track and of 16 at hills up to 45 degrees none broke. Without it, 179 of 231 test flights of all drones against walls, trees, corners and roofs ended broken, with it none. The sticks of a radio are never touched by it.
+
+What the picture says while one flies (`living/client/tips.js`, `coins.js`, `laps.js`), so that nobody takes it for a fault:
+
+- how one gets over a wall, as soon as the drone stands before it, also when the key is up again. Ground that rises too steeply is called a slope and not a wall;
+- with a radio: after a start or a crash the drone stands in the air until the throttle lifts it, and the page says so. Where gravity is weak it says that a little throttle is enough, where it is strong that more is needed;
+- a coin counts for whoever passes it within 2.2 metres. Further away the page says by how many metres it hangs higher or lower, up to 8. It says "+1", "+3" or "+10" where one took it, or in the middle of the picture when one flew right through it;
+- whoever flies past the next gate: that it is more to the left or right, higher or lower. A gate counts only from one side: from the other side it is red, with a sign, and whoever flew through it that way reads that he can turn around and come back through it. Whoever only backs away for another try reads nothing;
+- in a browser that does not let a page catch the mouse: that one holds a button to look around;
+- that the evening or the morning comes, for eight seconds;
+- from high up, where the next track is and how far, as long as no gate is near. A track further away than 900 metres is not shown.
 
 ## Radios
 

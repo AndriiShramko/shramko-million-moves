@@ -1,11 +1,12 @@
 // What one rides in the races of players, besides the cars (karts.js): boat, space ship, submarine, off-road car, or the boxes of the player. How each is drawn,
 // where one sits, how it leans; and the ghost of the best lap. The nose looks to the north.
-import { body } from './arena-state.js';
-import { kart, PAINT, person, pose as lean, robot as figure, safe, spot1, tyre } from './karts.js';
+import { kart, PAINT, person, robot as figure, roll, safe, spot1, tyre } from './karts.js';
 import { block, bright, col, geo, heap, lit, quad } from './mesh.js';
+import { body } from './shapes.js';
 import { THREE as T } from './three.js';
 
-const lift = (l, y, z = 0) => l.map((b) => [b[0], b[1] + y, b[2] + z, ...b.slice(3)]);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v)),
+  lift = (l, y, z = 0) => l.map((b) => [b[0], b[1] + y, b[2] + z, ...b.slice(3)]);
 const HULL = {
     offroad: (c, c2) => [
       [0, 0.58, 0, 1.2, 0.24, 2.1, c],
@@ -200,17 +201,15 @@ function craft(d, color, no) {
   return g;
 }
 
-// where it is and how it leans: a boat lifts its bow, what flies or dives leans into the bend
-function pose(g, x, y, z, yaw, sl, v, steer, slide, dt) {
-  const u = g.userData;
+// how it leans and what turns on it: a boat lifts its bow, what flies or dives leans into the bend
+function stir(g, v, steer, dt) {
+  const u = g.userData,
+    { x, z } = g.position;
   if (!u.ride || u.ws.length) {
-    lean(g, x, y, z, yaw, sl, v, steer, slide, dt);
+    roll(g, v, steer, dt);
     return;
   }
-  g.position.set(x, y, z);
-  g.rotation.order = 'YXZ';
-  g.rotation.set(Math.atan(sl || 0), -yaw - (slide || 0) * 0.34, 0);
-  const k = Math.min(1, v / 14),
+  const k = clamp(v / 14, 0, 1),
     t = performance.now() / 1000;
   u.lean = (u.lean || 0) + (-(steer || 0) * k - (u.lean || 0)) * Math.min(1, dt * 7);
   if (u.ride === 'boat') {
@@ -225,6 +224,13 @@ function pose(g, x, y, z, yaw, sl, v, steer, slide, dt) {
     if (u.flame) u.flame.scale.set(1, 1, 0.15 + k * (0.9 + Math.sin(t * 40) * 0.12));
     if (u.screw) u.screw.rotation.z += dt * (2 + v);
   }
+}
+// where it stands on the road, and the same
+function pose(g, x, y, z, yaw, sl, v, steer, slide, dt) {
+  g.position.set(x, y, z);
+  g.rotation.order = 'YXZ';
+  g.rotation.set(Math.atan(sl || 0), -yaw - (slide || 0) * 0.34, 0);
+  stir(g, v, steer, dt);
 }
 
 // the best lap: the same vehicle, one can see through it
@@ -252,4 +258,4 @@ function shadow(d) {
   return g;
 }
 
-export { craft, pose, shadow };
+export { craft, pose, shadow, stir };

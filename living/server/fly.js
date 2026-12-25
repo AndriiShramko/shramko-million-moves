@@ -1,17 +1,19 @@
 // People who fly drones over the world. The model of the drone runs on the page of the pilot; the page says about ten times a second
 // where the drone was, and hears where the others are, which coins hang around and how the lap goes. Coins and laps are judged here,
-// from the way the drone really went. Flying changes nothing in anybody's world.
+// from the way the drone really went. Flying changes nothing in anybody's world. Who drives a car, a boat or a ship through the world (client/roam.js)
+// is seen by the others in the same list; free driving wins no coins and no laps. Whoever sits in a thing of a player (ride.js) moves that thing.
 'use strict';
 const crypto = require('crypto'),
   M = require('../client/solid.js'),
   KART = require('../client/karting.js'),
+  { RIDES } = require('../client/rides.js'),
   { L, clamp } = require('./laws.js'),
   { SIDE } = require('./cells.js');
 const VALUE = [1, 3, 10],
   KINDS = [0, 0, 0, 0, 0, 1, 1, 2],
   SLOTS = KINDS.length,
-  BACK = 90000,
-  GRAB = 1.5; // a coin comes back at another place after a minute and a half
+  BACK = 90000, // a coin comes back at another place after a minute and a half
+  GRAB = 2.4; // metres: whoever passes a coin that near has it. More than REACH of the page (client/coins.js)
 const FAST = 75,
   SEE = 260,
   AREA = 100,
@@ -21,7 +23,8 @@ const FAST = 75,
   GROUP = 30,
   TOP = 10,
   CEIL = 170,
-  LONG = 600000;
+  LONG = 600000,
+  HOP = 40; // metres: a thing of a player that was put back on its wheels stands no farther away than this
 // what coins that hang around can bring one person in a day, in the air and on the race track together: a robot that goes round all night wins nothing
 const CEILING = 1500,
   dayOf = (t) => Math.floor(t / 86400000);
@@ -43,16 +46,25 @@ const DRONES = [
   'pavo20pro24s',
   'taurusx8',
 ];
+const drives = (d) => Object.keys(RIDES).includes(d),
+  known = (d, or) => (DRONES.includes(d) || drives(d) ? d : or);
+
+// a point of the way that a page says, [ms, x, y, z], brought to where anybody can be; null when it is none
+const said = (e) =>
+  Array.isArray(e) && e.length > 3 && e.slice(0, 4).every((n) => Number.isFinite(n))
+    ? [clamp(e[1], 1, L.W - 1), clamp(e[2], KART.inside(e[1], e[3]) ? -32 : -2, CEIL + 30), clamp(e[3], 1, L.H - 1)]
+    : null;
 
 const FROM = ['goggles']; // the programs with a button that opens the flight
 const ROUND = { id: 'karting', track: KART.track() };
 
 class Fly {
-  constructor({ world, db, now, limit }) {
+  constructor({ world, db, now, limit, rides }) {
     this.world = world;
     this.db = db;
     this.now = now || (() => Date.now());
     this.limit = limit || (() => true);
+    this.rides = rides || null;
     this.pilots = new Map();
     this.byId = new Map();
     this.turns = new Map();
@@ -92,6 +104,9 @@ class Fly {
   }
 
   // ---------- the purse: one for the air and the race track ----------
+  flew(who) {
+    return (this.sums.get(who) || []).some((n) => n > 0);
+  }
   purse(who) {
     let s = this.sums.get(who);
     if (!s) this.sums.set(who, (s = [0, 0, 0]));
@@ -235,7 +250,8 @@ class Fly {
         no: who ? 0 : ++this.guests,
         color: me && me.color ? me.color : '#ffd23f',
         group: CODE.test(o.g || '') && this.mates(o.g).length < GROUP ? o.g : id6(),
-        drone: DRONES.includes(o.d) ? o.d : 'five',
+        drone: known(o.d, 'five'), // or the car, the boat … that one drives
+        thing: 0, // the number of the thing of a player in which one sits
         own: o.u ? 1 : 0,
         armed: 0,
         at: null,
@@ -254,9 +270,27 @@ class Fly {
         best: new Map(),
       };
     if (who) P.sum = this.purse(who);
+    const why = this.sit(P, o.n);
+    if (why) return { error: 'seat', why };
     this.pilots.set(key, P);
     this.byId.set(P.id, P);
-    return { k: key, id: P.id, g: P.group, name: P.name, no: P.no, sum: P.sum, air: this.air(P) };
+    const at = P.thing ? this.rides.at(P.thing) : undefined;
+    return { k: key, id: P.id, g: P.group, name: P.name, no: P.no, sum: P.sum, air: this.air(P), at };
+  }
+  // into a thing of a player and out of it; n: its number, nothing for what belongs to the pilot. Gives '' or the word why not (ride.js, why)
+  sit(P, n) {
+    const id = Number.isInteger(n) && n > 0 ? n : 0;
+    if (id === P.thing) return '';
+    if (P.thing) this.rides.left(P.thing, P.id);
+    P.thing = 0;
+    if (!id) return '';
+    const r = this.rides ? this.rides.seat(P, id) : { why: 'gone' };
+    if (r.why) return r.why;
+    P.thing = id;
+    P.most = r.most || FAST;
+    P.reach = 2;
+    P.last = P.lap = null;
+    return '';
   }
   // where pilots come from, by the word in the address of the page: a number, nothing about the person
   came(from) {
@@ -267,6 +301,7 @@ class Fly {
   bye(key) {
     const P = this.pilots.get(key);
     if (P) {
+      this.sit(P, 0);
       this.pilots.delete(key);
       this.byId.delete(P.id);
     }
@@ -319,7 +354,7 @@ class Fly {
         Math.abs(P.at[2] - v.z) > v.r
       )
         continue;
-      o.push([...this.face(P), ...P.at, ...P.q, ...P.v]);
+      o.push([...this.face(P), ...P.at, ...P.q, ...P.v, P.thing]);
       if (o.length >= MOST) break;
     }
     return o;
@@ -336,7 +371,7 @@ class Fly {
       this.swept = t;
       this.sweep();
     }
-    const d = DRONES.includes(b.d) ? b.d : P.drone,
+    const d = known(b.d, P.drone),
       u = b.u === undefined ? P.own : b.u ? 1 : 0;
     /* a lap on which the drone became another one is no lap of either */ if (P.lap && (d !== P.drone || u !== P.own))
       P.lap.own = 1;
@@ -354,10 +389,21 @@ class Fly {
       if (T && T !== P && !this.apart(P, T) && this.limit('flyask', P.id, 12, 60) && T.asks.length < 4)
         T.asks.push([P.id, P.name, P.no, P.group]);
     }
-    const got = [];
+    // the thing was made anew while one sat in it: it has another number now, and the page hears it until it says so itself
+    const heir = this.rides && b.n ? this.rides.heir(P, b.n) : 0,
+      anew = heir && this.rides.face(heir);
+    if (heir) {
+      P.thing = b.n = heir;
+      P.most = anew.most || FAST;
+    }
+    const got = [],
+      why = this.sit(P, b.n) || this.drive(P, b, q && P.q);
     P.done = null;
-    for (const e of Array.isArray(b.p) ? b.p.slice(0, 40) : []) this.point(P, e, t, got);
+    if (!P.thing) for (const e of Array.isArray(b.p) ? b.p.slice(0, 40) : []) this.point(P, e, t, got);
     const r = { t, o: this.others(P), sum: P.sum, got, c: this.around(P) };
+    if (why) r.why = why;
+    else if (heir) r.anew = anew.page;
+    if (P.thing && this.rides.holds(P.thing)) r.hold = 1;
     if (P.asks.length) {
       r.ask = P.asks;
       P.asks = [];
@@ -371,15 +417,40 @@ class Fly {
     }
     return r;
   }
+  // the way of a thing of a player goes on from where the thing stands, never faster than it can: what its page says beyond that it reaches later.
+  // Put back on its wheels (e[4]) it stands a little way off or in its own place, nowhere else. q: how the page has turned it, nothing while it still
+  // waits for the place: then the thing stays as it stands. Gives '' or the word why nobody sits in it any more
+  drive(P, b, q) {
+    if (!P.thing) return '';
+    let at = this.rides.drives(P, P.thing) ? this.rides.at(P.thing) : null;
+    for (const e of at && Array.isArray(b.p) ? b.p.slice(0, 40) : []) {
+      const to = said(e);
+      if (!to) continue;
+      const far = Math.hypot(to[0] - at.x, to[1] - at.y, to[2] - at.z),
+        dt = P.last ? clamp(e[0] - P.last.ms, 0, P.credit) : 0,
+        home = Math.hypot(to[0] - at.home[0], to[1] - at.home[1], to[2] - at.home[2]) < 4,
+        hop = e[4] && (home || far < HOP) && this.limit('flyjump', P.id, 40, 60),
+        reach = Math.min(P.most / 2, P.reach + (P.most * dt) / 1000), // so far it can have come by now, however many points there are
+        can = hop || !far ? 1 : Math.min(1, reach / far);
+      P.reach = hop ? reach : reach - far * can;
+      P.credit -= dt;
+      P.last = { ms: e[0], at: to };
+      P.at = [at.x + (to[0] - at.x) * can, at.y + (to[1] - at.y) * can, at.z + (to[2] - at.z) * can].map(f2);
+      at = { ...at, x: P.at[0], y: P.at[1], z: P.at[2] };
+    }
+    if (!at || !this.rides.moved(P.thing, { ...at, q })) {
+      this.sit(P, 0);
+      return this.rides.reason(P);
+    }
+    const [forward, strafe, turn, lift, slide, x, y] = Array.isArray(b.h) ? b.h : [];
+    this.rides.hands(P.thing, { forward, strafe, turn, lift, slide, a: x, b: y });
+    return '';
+  }
   point(P, e, t, got) {
-    if (!Array.isArray(e) || e.length < 4 || !e.slice(0, 4).every((n) => Number.isFinite(n))) return;
     const a = P.last,
-      b = [
-        clamp(e[1], 1, L.W - 1),
-        clamp(e[2], KART.inside(e[1], e[3]) ? -32 : -2, CEIL + 30),
-        clamp(e[3], 1, L.H - 1),
-      ],
-      ms = e[0];
+      b = said(e);
+    if (!b) return;
+    const ms = e[0];
     P.at = b.map(f2);
     P.last = { ms, at: b };
     if (e[4] || !a) {
@@ -405,6 +476,10 @@ class Fly {
       dt > 1500 &&
       far > 1.5
     ) {
+      P.lap = null;
+      return;
+    }
+    if (drives(P.drone)) {
       P.lap = null;
       return;
     }
@@ -540,6 +615,7 @@ class Fly {
           t - Q.seen,
           Q.armed,
           Q.trip[0] * VALUE[0] + Q.trip[1] * VALUE[1] + Q.trip[2] * VALUE[2],
+          Q.thing,
         ],
       ]);
     }
@@ -550,7 +626,7 @@ class Fly {
   }
   // the plots around whose coins the page does not know yet, the nearest first and a few at a time
   around(P) {
-    if (!P.at) return [];
+    if (!P.at || P.thing || drives(P.drone)) return [];
     const [x, , z] = P.at,
       l = [];
     for (let j = Math.max(0, Math.floor(z - AREA) >> 5); j <= Math.min(SIDE - 1, Math.floor(z + AREA) >> 5); j++)

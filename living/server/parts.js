@@ -22,6 +22,7 @@ const { text } = require('./laws.js'),
   { Pick, HANDS } = require('./pick.js'),
   { Fly } = require('./fly.js'),
   { Race } = require('./race.js'),
+  { Ride } = require('./ride.js'),
   { Pilots } = require('./pilots.js'),
   { Tell, version, scrub } = require('./tell.js'),
   { Desk, Problems } = require('./desk.js'),
@@ -131,6 +132,7 @@ function onward() {
     inhand: (p, at, bare) => works.inhand(p, at, bare),
     ask: process.env.ASK !== '0',
     ways: (id) => A.ways(id),
+    flew: (id) => !!game.fly && game.fly.flew(id),
     tasks: (p, w) => {
       const t =
           tasks.offer(p, w) ||
@@ -406,7 +408,8 @@ function problems() {
 }
 // drones, races and what a pilot keeps
 function flying() {
-  fly = game.fly = new Fly({ world: () => W, db, limit });
+  const rides = (game.rides = W.rides = new Ride({ world: () => W, limit })); // the things of players that somebody drives
+  fly = game.fly = new Fly({ world: () => W, db, limit, rides });
   fly.load();
   race = game.race = fly.race = new Race({ world: () => W, db, limit, fly });
   race.load();

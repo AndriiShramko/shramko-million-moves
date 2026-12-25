@@ -234,6 +234,13 @@ async function main() {
   tick();
   setInterval(() => {
     try {
+      game.rides.step();
+    } catch (e) {
+      console.log('rides', e.message);
+    }
+  }, 1000);
+  setInterval(() => {
+    try {
       npcs();
       sweep();
     } catch (e) {

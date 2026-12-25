@@ -9,6 +9,7 @@ const Track = require('../track.js'),
   { World } = require('../world.js'),
   M = require('../../client/solid.js'),
   Brake = require('../../client/brake.js'),
+  KART = require('../../client/karting.js'),
   { MMPilot } = require('../../client/pilot.js'),
   CLIENT = path.join(__dirname, '..', '..', 'client');
 const text = (s, n) => String(s || '').slice(0, n),
@@ -218,6 +219,81 @@ async function pure(test) {
     assert.equal(l.tracks.length, 1);
     assert.deepEqual([l.tracks[0].name, l.tracks[0].by, l.tracks[0].gates], ['Ring', 'Anna', 4]);
     assert.equal(l.tracks[0].x, x - 10);
+  });
+  await test('flying: the brake sees the earth where it is not flat, in the crater of the race track and on hills', () => {
+    const G = simulator(),
+      // who flies with the keys from there: what is pressed for how many seconds; gives back how fast the drone broke, or null
+      fly = (sp, drone, at, aim, plan) => {
+        const p = G.compileParams(G.drones[drone], {}),
+          sim = new G.Sim(p, sp),
+          hold = new G.GameAssist({ speed: 'normal' }),
+          arm = new G.AutoArm(),
+          gr = new G.GroundCache(),
+          ch = new Float32Array(8),
+          s = sim.s;
+        sim.respawn(...at, aim, { soc: 1, platform: false });
+        hold.reset();
+        let t = 0,
+          was = false;
+        for (const [sec, keys] of plan)
+          for (let i = 0; i < sec * 60; i++) {
+            t += 1000 / 60;
+            let k = { forward: 0, strafe: 0, turn: 0, lift: 0, ...keys };
+            arm.request();
+            const a = arm.step({ simArmed: sim.armed, crashed: sim.crashed, paused: false, now: t }),
+              go = !a.holdLow && !sim.crashed;
+            if (go && !was) hold.liftoff(1);
+            was = go;
+            const v = [s[3], s[4], s[5]],
+              to = hold.aimYawDeg === null ? G.attitude(s).yaw : hold.aimYawDeg;
+            if (go) k = Brake.careful(sp, [s[0], s[1], s[2]], v, k, to, 15, p.boundRadius);
+            const o = hold.update(k, { p, s, groundM: gr.ask(t, () => G.groundClearance(sp, s, p)) }, 1 / 60, go);
+            ch.set([o.roll, o.pitch, (go ? o.throttle : 0) * 2 - 1, o.yaw, a.arm, 1]);
+            sim.setChannels(ch);
+            for (let q = 0; q < 16; q++) sim.step();
+            sim.events.length = 0;
+            assert(Number.isFinite(s[1]));
+            if (sim.crashed) return Math.hypot(...v);
+          }
+        return null;
+      },
+      up = [1, { lift: 1 }],
+      on = [5, { forward: 1 }],
+      B = KART.BED,
+      ring = new M.Space(),
+      starts = [[KART.CX + B.x, KART.LAKE + 0.6, KART.CZ + B.z]];
+    for (let j = KART.SPOT.j0; j <= KART.SPOT.j1; j++)
+      for (let i = KART.SPOT.i0; i <= KART.SPOT.i1; i++) ring.put(j * 1024 + i, KART.boxes(j * 1024 + i, 1024));
+    for (let a = B.a0 + 45; a < B.a1; a += 105) {
+      const r = KART.bedR(a),
+        q = (a * Math.PI) / 180;
+      starts.push([KART.CX + B.x + r * Math.cos(q), KART.bedY(a) + 0.6, KART.CZ + B.z + r * Math.sin(q)]);
+    }
+    // every start looks eight ways, the two drones take turns. All 224 flights (both drones from everywhere, 1 and 0.4 seconds up) were flown
+    // on 25.12.2026: none broke, and 18 without the question for the earth
+    let n = 0;
+    const bad = [];
+    for (const at of starts)
+      for (let aim = 0; aim < 360; aim += 45, n++) {
+        const drone = (n + Math.floor(n / 8)) % 2 ? 'five' : 'whoop',
+          v = fly(ring, drone, at, aim, [up, on]);
+        if (v !== null) bad.push(`${drone} from ${at.map((e) => e.toFixed(0))} to ${aim}: ${v.toFixed(1)} m/s`);
+      }
+    assert.equal(bad.length, 0, `of ${n} flights in the crater broke ${bad.length}: ${bad.slice(0, 6).join('; ')}`);
+    // hills as a place has them: ground(x, z) of its space, a slope up to 45 degrees that begins 12 m before the drone
+    const way = (z) => Math.max(0, 488 - z),
+      hills = {
+        '45 degrees': (x, z) => Math.min(40, way(z)),
+        '30 degrees': (x, z) => Math.min(40, way(z) * 0.577),
+        waves: (x, z) => 8 - Math.abs((way(z) % 16) - 8),
+        across: (x, z) => Math.max(0, Math.min(40, way(z) * 0.7 + (way(z) ? (x - 500) * 0.7 : 0))),
+      };
+    for (const [name, ground] of Object.entries(hills))
+      for (const drone of ['whoop', 'five']) {
+        const sp = new M.Space();
+        sp.ground = ground;
+        assert.equal(fly(sp, drone, [500, 0.5, 500], 0, [up, on]), null, `${drone} breaks at the hill ${name}`);
+      }
   });
   await test('flying: with keys or fingers nobody breaks a drone on a wall, and the wish of a free way stays as it is', () => {
     const G = simulator(),
@@ -453,6 +529,45 @@ async function pure(test) {
     assert.deepEqual(listed(x, 0, 0, A).sum, p.r.sum);
     assert.equal(listed(x, 0, 0, null).top[0][0], 'Anna');
   });
+  await test('flying: who drives a car, a boat or a ship is seen as such, and wins no coins and no laps', () => {
+    const x = sky(),
+      A = x.w.join({ name: 'Anna' }),
+      B = x.w.join({ name: 'Boris' });
+    assert(!x.w.make(A, RING).error);
+    const [hx, hz] = x.w.home(A),
+      at = (a, z) => [hx + a, 3, hz + z],
+      round = [at(-10, 13), at(-10, -13), at(10, -13), at(10, 13), at(-10, 13), at(-10, 6)];
+    for (const d of ['car', 'offroad', 'boat', 'ship', 'submarine']) {
+      const p = pilot(x, B, { d });
+      p.put(at(-10, 13));
+      p.to(...round);
+      assert.deepEqual([p.done.length, p.r.lap, p.r.c], [0, undefined, []], d);
+      const seen = pilot(x, null);
+      seen.put(at(0, 0));
+      assert.equal(seen.r.o.find((o) => o[1] === 'Boris')[4], d);
+      const k = 300 * 1024 + 300,
+        [, , ...c] = x.fly.coins(k)[0];
+      p.put([c[0], c[1] + 0.2, c[2] - 6]);
+      p.to([c[0], c[1] + 0.2, c[2] + 6]);
+      assert.equal(p.got.length, 0, 'a coin for a ' + d);
+      x.fly.bye([...x.fly.pilots.values()].find((e) => e.who === B.id).key);
+    }
+    // half a lap in a drone, the rest in a ship: no lap. Back in the drone everything counts again
+    const p = pilot(x, B, { d: 'five' });
+    p.put(at(-10, 13));
+    p.to(...round.slice(1, 3));
+    assert(p.r.lap);
+    p.say([x.c.t, ...p.at], { d: 'ship' });
+    assert.equal(p.r.lap, undefined);
+    p.say([x.c.t, ...p.at], { d: 'five' });
+    p.to(...round.slice(3));
+    assert.equal(p.done.length, 0);
+    p.to(...round.slice(1));
+    assert.equal(p.done.length, 1);
+    // a name that nobody knows is a drone
+    for (const d of ['constructor', 'rocket', { a: 1 }, 7])
+      assert.equal(x.fly.pilots.get(pilot(x, null, { d }).k).drone, 'five');
+  });
   await test('flying: a coin never hangs inside a wall', () => {
     const x = sky(),
       A = x.w.join({ name: 'Anna' }),
@@ -474,6 +589,22 @@ async function pure(test) {
         assert(!(Math.abs(c[0] - hx) < 10 && Math.abs(c[2] - hz) < 10 && c[1] < 12), 'a coin inside the hall: ' + c);
       }
     assert(n > 40, 'hardly any coins: ' + n);
+  });
+  await test('flying: whoever passes a coin nearly has it, and the server never takes back what the page gave', () => {
+    const page = +fs.readFileSync(path.join(CLIENT, 'coins.js'), 'utf8').match(/REACH = ([\d.]+)/)[1],
+      // flies by a coin, that many metres beside it
+      by = (side) => {
+        const x = sky(),
+          p = pilot(x, x.w.join({ name: 'Anna' })),
+          k = 300 * 1024 + 300,
+          [s, , ...c] = x.fly.coins(k)[0];
+        p.put([c[0] + side, c[1], c[2] - 6]);
+        p.to([c[0] + side, c[1], c[2] + 6]);
+        return p.got.some((g) => g[0] === k && g[1] === s);
+      };
+    assert(page >= 2, 'the page is as narrow as before: ' + page);
+    assert(by(page + 0.1), 'the page gives a coin that the server does not');
+    assert(!by(page + 0.5), 'a coin comes from too far away');
   });
   await test('flying: friends find each other by the code of a link or by asking, strangers who were shut out do not', () => {
     const x = sky(),
@@ -563,12 +694,20 @@ async function pure(test) {
   });
   await test('flying: every name that the page takes from the simulator is there, and each drone takes off and hovers', () => {
     const G = simulator();
-    for (const f of ['radio.js', 'radio-dji.js', 'fly.js', 'pilot.js', 'settings.js']) {
-      const miss = [
-        ...new Set(
-          [...fs.readFileSync(path.join(CLIENT, f), 'utf8').matchAll(/(?<![\w.])G\.([A-Za-z_]\w*)/g)].map((m) => m[1]),
-        ),
-      ].filter((n) => !(n in G));
+    // whoever takes G from engine.js, and the two that are given it
+    const files = fs
+      .readdirSync(CLIENT)
+      .filter((f) => /\.js$/.test(f))
+      .map((f) => [f, fs.readFileSync(path.join(CLIENT, f), 'utf8')])
+      .filter(
+        ([f, s]) =>
+          /^(?:pilot(?:-\w+)?|radio-dji)\.js$/.test(f) || /^import \{[^}]*\bG\b[^}]*\} from '\.\/engine/m.test(s),
+      );
+    assert(files.length > 7, 'the check reads nothing: ' + files.length);
+    for (const [f, s] of files) {
+      const miss = [...new Set([...s.matchAll(/(?<![\w.])G\.([A-Za-z_]\w*)/g)].map((m) => m[1]))].filter(
+        (n) => !(n in G),
+      );
       assert.deepEqual(miss, [], f + ' uses names the simulator does not have');
     }
     assert.equal(Object.keys(G.drones).length, 11);
@@ -821,6 +960,7 @@ async function server(test, req) {
       'fly.js',
       'radio.js',
       'radio-dji.js',
+      'sticks.js',
       'kept.js',
       'horizon.js',
       'brake.js',

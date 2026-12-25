@@ -1,0 +1,177 @@
+// The flight and the server: this page says where the drone is, the server answers who else flies, which coins hang there and how fast a lap
+// was (server/fly.js). When it says otherwise than the page, it is right.
+import { on, paused, renewed, st, thrown } from './cockpit.js';
+import { coins, pick } from './coins.js';
+import { lead } from './hangar.js';
+import { big, cfg, counts } from './instruments.js';
+import { post } from './net.js';
+import { crowd } from './pilots.js';
+import { app, nameOf, pos, seat, time } from './seat.js';
+import { toast } from './windows.js';
+import { WORDS as S } from './words.js';
+
+const pts = [];
+
+let ptAt = 0,
+  sending = false,
+  sentAt = 0,
+  fails = 0;
+
+function net(now) {
+  if (!seat.me) return;
+  /* in a pause the drone stands still; in the middle of a lap it goes on saying so, else the server takes the silence for the end of the lap */ if (
+    st === 'fly' &&
+    (!paused || (seat.lap && now - ptAt >= 400)) &&
+    (seat.jump || now - ptAt >= 33)
+  ) {
+    ptAt = now;
+    const p = [Math.round(now), +pos[0].toFixed(2), +pos[1].toFixed(2), +pos[2].toFixed(2)];
+    if (seat.jump) {
+      p.push(1);
+      seat.jump = false;
+    }
+    pts.push(p);
+    if (pts.length > 80) pts.splice(0, pts.length - 80);
+  }
+  if (!sending && now - sentAt >= (st !== 'fly' || (paused && !seat.lap) ? 1500 : paused ? 800 : 100)) send(now);
+}
+
+// a thing of a player hears the hands of its driver too: its own program may answer them (server/ride.js)
+const thing = () => (seat.like && seat.like.thing) || undefined;
+function hand() {
+  const h = (!paused && seat.hand) || {},
+    l = ['forward', 'strafe', 'turn', 'lift', 'slide'].map((k) => +(h[k] || 0).toFixed(2));
+  l.push(...seat.press);
+  seat.press = [0, 0];
+  return l;
+}
+
+async function send(now) {
+  sending = true;
+  sentAt = now;
+  const ride = seat.ride,
+    b = {
+      k: seat.me.k,
+      d: ride.like,
+      u: cfg.own ? 1 : 0,
+      g: seat.group,
+      a: ride.on === false ? 0 : 1,
+      p: pts.splice(0, 40),
+      n: thing(),
+      h: thing() && hand(),
+    },
+    mine0 = seat.me;
+  if (st === 'fly') {
+    b.q = ride.at.q.map((n) => +n.toFixed(3));
+    b.v = ride.at.v.map((n) => +n.toFixed(2));
+  }
+  if (seat.ask) {
+    b.ask = seat.ask;
+    seat.ask = null;
+  }
+  try {
+    const r = await post('fly', b);
+    fails = 0;
+    if (seat.me !== mine0) return;
+    if (r.error === 'gone') {
+      seat.me = null;
+      const n = await post('fly', {
+        go: 1,
+        d: ride.like,
+        u: cfg.own ? 1 : 0,
+        g: seat.group,
+        w: seat.place.id || undefined,
+        n: thing(),
+      });
+      if (on && n.why) thrown(n.why);
+      if (on && n.k) {
+        seat.me = n;
+        seat.group = n.g;
+        seat.sum = n.sum.slice();
+        seat.jump = true;
+        coins.clear();
+        counts();
+      }
+    } else if (r.why && b.n && b.n === thing()) thrown(r.why);
+    else hear(r);
+  } catch (e) {
+    if (++fails === 12) toast(S.lost, 3000);
+    if (!seat.me) seat.me = mine0;
+  } finally {
+    sending = false;
+  }
+}
+
+function hear(r) {
+  const now = performance.now();
+  if (r.anew) renewed(r.anew);
+  seat.hold = !!r.hold;
+  if (app.race) app.race.live(r.race);
+  if (r.o)
+    crowd(
+      r.o.map((o) => ({
+        id: o[0],
+        name: o[1],
+        no: o[2],
+        color: o[3],
+        drone: o[4],
+        p: o.slice(5, 8),
+        q: o.slice(8, 12),
+        v: o.slice(12, 15),
+        mate: o[15],
+        ago: o[16],
+        armed: o[17],
+        pts: o[18],
+        thing: o[19],
+      })),
+      now,
+    );
+  // the server reaches a little further than the page, so it may be the first to give a coin. Before the new list, where that coin hangs no more
+  for (const [k, s] of r.got || []) {
+    const c = (coins.get(k) || []).find((e) => e.s === s);
+    if (c) {
+      if (!c.off) pick(c, now);
+      c.off = Infinity;
+    }
+  }
+  for (const [k, l] of r.c || []) {
+    const old = coins.get(k) || [];
+    coins.set(
+      k,
+      l.map((c) => {
+        const o = old.find((e) => e.s === c[0] && e.x === c[2] && e.z === c[4]);
+        return o || { s: c[0], kind: c[1], x: c[2], y: c[3], z: c[4], off: 0 };
+      }),
+    );
+  }
+  if (r.sum) {
+    seat.sum = r.sum.slice();
+    counts();
+  }
+  if (r.ask) {
+    const [id, name, no, g] = r.ask[r.ask.length - 1];
+    seat.called = { id, g, who: nameOf(name, no), till: now + 20000 };
+    app.tune('g5 c6', 300, 'triangle', 0.08);
+  }
+  if (r.done) {
+    const [, ms, best, rank, own] = r.done;
+    seat.last = { ms, best, rank };
+    big(
+      S.say(best === ms ? 'flBest' : 'flDone', { time: time(ms) }) +
+        (rank ? ' ' + S.say(own ? 'flRankOwn' : 'flRank', { n: rank }) : ''),
+      4000,
+    );
+  }
+  // the server lost the lap (a jump, a long silence): so does the page
+  if (seat.lap && !r.lap && now - seat.lap.t0 > 1500) {
+    if (++seat.silentLap > 5) {
+      seat.lap = null;
+      seat.silentLap = 0;
+      lead();
+      if (paused) seat.lapOff = true;
+      else big(S.flLapOff, 2600);
+    }
+  } else seat.silentLap = 0;
+}
+
+export { net, pts };

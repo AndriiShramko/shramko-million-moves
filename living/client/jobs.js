@@ -218,7 +218,7 @@ function page(o) {
     if (n === turnN) o.open(C.card(j, life()), { job: j });
     return j;
   }
-  // the buttons of the card (quiet.js, act)
+  // the buttons of the card (quiet-touch.js, act)
   async function act(id, e, x) {
     const j = x.job;
     if (id === 'tellConnect') o.wish(S.say('c_j_new'));

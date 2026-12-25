@@ -29,6 +29,7 @@ const Build = {
       up: T.up || 0,
       soft: T.soft ? 1 : 0,
       seat: T.seat || null,
+      ride: T.ride,
       field: T.field && T.field.color ? { r: T.field.r, color: T.field.color } : null,
     });
   },

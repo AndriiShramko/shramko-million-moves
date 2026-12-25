@@ -1,0 +1,134 @@
+// Tracks around the pilot, and the lap: the same rule as on the server.
+import { st } from './cockpit.js';
+import { list } from './hangar.js';
+import { big } from './instruments.js';
+import { app, eye, pos, seat, time } from './seat.js';
+import * as M from './solid.js';
+import { WORDS as S } from './words.js';
+
+let near = [],
+  nearAt = 0;
+
+const tracks = () => {
+  const now = performance.now();
+  if (now > nearAt) {
+    nearAt = now + 400;
+    near = seat.place.play().tracks;
+    if (seat.lap) {
+      const t = near.find((e) => e.m === seat.lap.t.m);
+      if (!t || t.sig !== seat.lap.t.sig) seat.lap = null;
+    }
+  }
+  return near;
+};
+
+function next() {
+  if (st !== 'fly' || seat.ride.pays === false) return null;
+  if (seat.lap) return seat.lap.t.gates[seat.lap.i % seat.lap.t.gates.length];
+  const l = tracks(),
+    t =
+      l.find((e) => e.m === seat.chosen) ||
+      l
+        .map((e) => [Math.hypot(e.gates[0].x - pos[0], e.gates[0].z - pos[2]), e])
+        .filter((e) => e[0] < 45)
+        .sort((a, b) => a[0] - b[0])
+        .map((e) => e[1])[0];
+  return t ? t.gates[0] : null;
+}
+
+// the first window speaks of tracks: from high up the way to the nearest one is shown, as long as no gate is near. The list comes from that window
+const FAR = 900;
+
+function away() {
+  if (st !== 'fly' || !seat.risen || !list || seat.ride.pays === false) return null;
+  let best = null,
+    d = FAR;
+  for (const t of list.tracks) {
+    const f = Math.hypot(t.x - pos[0], t.z - pos[2]);
+    if (f < d) {
+      d = f;
+      best = t;
+    }
+  }
+  return best;
+}
+
+// whoever goes past the gate that comes next hears where it was; and a gate counts only from one side
+const PAST = 5; // metres beside the opening: further away nobody tried it
+let miss = '',
+  missAt = -1e9;
+
+// does the pilot look the way the gate counts? Then he only backs away from it for another try
+function backs(g) {
+  const { x, y, z, w } = eye.quaternion,
+    t = (g.turn * Math.PI) / 180;
+  return (1 - 2 * (x * x + y * y)) * Math.cos(t) - 2 * (x * z + w * y) * Math.sin(t) > 0;
+}
+
+function look(a, b, now) {
+  const g = next(),
+    c = g && M.cross(g, a, b);
+  if (!c) return;
+  const h = g.size / 2 + 0.15,
+    du = Math.abs(c.u) - h,
+    dv = Math.abs(c.v) - h;
+  miss = '';
+  if (du > PAST || dv > PAST) return;
+  if (c.back) miss = backs(g) ? '' : S.flMissBack;
+  else if (du > 0 || dv > 0)
+    miss = du > dv ? (c.u > 0 ? S.flMissRight : S.flMissLeft) : c.v > 0 ? S.flMissDown : S.flMissUp;
+  missAt = now;
+}
+const missed = (now) => (now - missAt < 4000 ? miss : '');
+
+// is the pilot on the side of the gate from which it does not count?
+const wrong = (g) => {
+  const t = (g.turn * Math.PI) / 180;
+  return (pos[0] - g.x) * Math.sin(t) - (pos[2] - g.z) * Math.cos(t) > 0;
+};
+
+// the same rule as on the server: the start gate begins a lap at any time, the others count only in their order
+function gates(a, b, ms, dt) {
+  look(a, b, performance.now());
+  const l = tracks();
+  for (let n = 0, past = -1; n < 5; n++) {
+    let k = 2,
+      t = null,
+      i = -1;
+    const see = (e, j) => {
+        const h = M.through(e.gates[j], a, b, 0.15);
+        if (h >= 0 && h > past && h < k) {
+          k = h;
+          t = e;
+          i = j;
+        }
+      },
+      own = seat.lap && l.find((e) => e.m === seat.lap.t.m);
+    if (own && seat.lap.i < own.gates.length) see(own, seat.lap.i);
+    for (const e of l) see(e, 0);
+    if (!t) return;
+    past = k;
+    const at = ms + dt * k,
+      all = t.gates.length;
+    if (own === t && seat.lap && i === seat.lap.i) {
+      seat.lap.i++;
+      app.tune('e5 b5', 700, 'square', 0.05);
+      if (t.line && seat.lap.i === all) {
+        seat.last = { ms: at - seat.lap.t0 };
+        big(S.say('flDone', { time: time(seat.last.ms) }), 3000);
+        seat.lap = null;
+      }
+      continue;
+    }
+    if (own === t && seat.lap && seat.lap.i === all) {
+      seat.last = { ms: at - seat.lap.t0 };
+      big(S.say('flDone', { time: time(seat.last.ms) }), 3000);
+      app.tune('c5 e5 g5 c6:2', 600, 'square', 0.06);
+    } else app.tune('g5 g5', 500, 'square', 0.05);
+    seat.lap = { t, i: 1, t0: at };
+    seat.silentLap = 0;
+    seat.chosen = t.m;
+  }
+}
+
+export { away, gates, missed, next, tracks, wrong };

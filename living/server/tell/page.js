@@ -13,7 +13,7 @@ A new file: {"file":"...","text":"all of it"}. At most 8 files and 40000 letters
 // where to look for which kind of fault
 const MAP = `- a word or a sentence on the page: living/client/lang/en.json, and the same key in the file of the language (a new sentence: en.json and ru.json are enough, the others show the English one until somebody translates it)
 - the look of the page (sizes, colours, something covers something): living/client/app.css, living/client/index.html
-- cards, news, buttons, what happens after a tap: living/client/quiet.js, the words of the cards in living/client/cards.js
+- cards, news, buttons, what happens after a tap: living/client/quiet-*.js, the words of the cards in living/client/cards.js
 - names and bubbles over the world: living/client/texts.js. The picture itself: living/client/frame.js, floors: ground.js, clicks and keys: input.js, the connection: live.js
 - what a chat sees: living/server/look.js; what it can do: living/server/deeds.js; the addresses and tools of a chat: living/server/doors/; what next offers: living/server/path.js; what chats read: living/server/play.md, rules.md
 - a rule or a limit: living/server/laws.js; what happens in the world: living/server/world.js and the files of living/server/world/; laws of owners: living/server/lands.js

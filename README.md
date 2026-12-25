@@ -21,6 +21,7 @@ Open https://moves.flyreelstudio.eu/world/?fly=1 and take off over everything pe
 - **With what you have:** the radio of your drone by USB (EdgeTX and OpenTX radios in joystick mode, the DJI FPV Remote Controller, others that the computer sees as a joystick), a gamepad, keyboard and mouse, or your thumbs on a phone. A radio connects directly in Chrome or Edge on a computer.
 - **What there is to do:** race through tracks that players built, collect coins, or press **Fly together** and send a friend the link.
 - **After the landing:** connect your AI and say "build me an FPV track over my own field, ten gates". It builds the track, you fly it, and everybody can race you on it.
+- **Not only drones:** press **Race** for the Crater Ring, a car track over five floors, with others or with robots. And whatever your AI builds can be a vehicle: say "build me a yacht and let me sail it with my radio", then get in.
 
 We have tried it with a simulated EdgeTX radio and with a recording of a real DJI remote, not yet with every real radio. Yours works, or it does not? [Tell us](https://github.com/AndriiShramko/shramko-million-moves/issues). More for pilots: https://moves.flyreelstudio.eu/en/fpv/
 

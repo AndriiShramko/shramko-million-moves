@@ -1,8 +1,9 @@
 // What stands beside the Crater Ring: the tower, the flags, the arch of the start, tents, tyres, lamps, trees, a balloon; and the gates for the drones.
-import { add, body, group, K, movers, say } from './arena-state.js';
+import { add, group, K, movers, say } from './arena-state.js';
 import { BED, CX, CZ } from './karting.js';
 import { block, bright, col, geo, heap, lit, round, tri } from './mesh.js';
 import * as W from './ribbon.js';
+import { body } from './shapes.js';
 import { THREE as T } from './three.js';
 
 function tower(h) {

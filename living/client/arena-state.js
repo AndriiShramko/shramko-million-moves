@@ -3,10 +3,10 @@ import * as KART from './karting.js';
 import { bright, geo } from './mesh.js';
 import { THREE as T } from './three.js';
 
-// what the race lends: the picture, how a body is made out of boxes, and the words on the arch
-let scene, gl, body, say;
+// what the race lends: the picture and the words on the arch
+let scene, gl, say;
 function lend(o) {
-  ({ scene, gl, body, say } = o);
+  ({ scene, gl, say } = o);
   group.visible = false;
   scene.add(group);
 }
@@ -26,4 +26,4 @@ const add = (h, mat, shade) => {
 // what moves in it, called before every picture with the time in seconds
 const movers = [];
 
-export { add, body, clamp, gl, group, HALF, K, lend, movers, R, say };
+export { add, clamp, gl, group, HALF, K, lend, movers, R, say };

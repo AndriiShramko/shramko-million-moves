@@ -1,6 +1,7 @@
 // Every picture: the light, the things on their way, the camera.
 import { levels } from './eye.js';
 import { far, rock, well, woods } from './ground.js';
+import { led } from './hulls.js';
 import { flag, plane } from './input.js';
 import * as KART from './karting.js';
 import { build, fit, todo } from './plots.js';
@@ -104,9 +105,49 @@ function light(dt, n, under) {
   sun.color.setHex(under ? 0xffd9a0 : n > 0.5 ? 0x9fb8ff : 0xfff1d6);
   hemi.intensity = under ? 0.62 : 0.72 - n * 0.34;
 }
+const BACK = new T.Quaternion(0, 1, 0, 0); // the front of a thing looks to the south, that of a vehicle to the north
+// somebody drives it: it is where its driver is, not where the last answer of the server put it
+function driven(a, to, t, dt) {
+  const g = a.g,
+    p = to.position;
+  if (dt > 0) a.v = Math.hypot(p.x - a.x, p.z - a.z) / dt;
+  const walk = a.v > 0.25;
+  if (walk) a.step += dt * (4 + Math.min(9, a.v) * 1.7);
+  a.x = p.x;
+  a.z = p.z;
+  a.ly = p.y - (a.d.up || 0) - a.fly;
+  a.hs = a.down = a.up = 0;
+  g.position.copy(p);
+  g.quaternion.copy(to.quaternion).multiply(BACK);
+  g.scale.setScalar(a.size);
+  g.visible = to.visible;
+  a.a = Math.atan2(
+    2 * (g.quaternion.x * g.quaternion.z + g.quaternion.w * g.quaternion.y),
+    1 - 2 * (g.quaternion.x ** 2 + g.quaternion.y ** 2),
+  );
+  if (g.visible) stirs(a, t, walk);
+}
+// what turns, bobs, blinks, flaps and steps on it
+function stirs(a, t, walk) {
+  for (const m of a.g.userData.mv) {
+    const u = m.userData;
+    if (u.k === 'spin') m.rotation.y = t * 2;
+    else if (u.k === 'bob') m.position.y = u.y + Math.sin(t * 2.4 + a.id) * 0.14;
+    else if (u.k === 'blink') m.visible = Math.sin(t * 7 + a.id) > -0.2;
+    else if (u.k === 'flap') m.rotation.z = Math.sin(t * (a.fly ? 11 : 4) + a.id) * 0.5 * u.s;
+    else if (u.k === 'step')
+      m.rotation.x = walk ? Math.sin(a.step + (u.s > 0 ? 0 : Math.PI) + (u.z < -0.1 ? Math.PI : 0)) * 0.65 : 0;
+  }
+}
 // every moving thing: its way between two answers of the server, its steps, its look
 function things(t, T0, dt) {
+  const seated = here.F.sits && here.me ? here.me.hero : null; // nobody stands beside the car in which they sit
   for (const a of A.values()) {
+    const to = led.get(a.id);
+    if (to) {
+      driven(a, to, t, dt);
+      continue;
+    }
     const q = a.q;
     if (q && q.length) {
       while (q.length > 2 && q[1].t <= T0) q.shift();
@@ -128,7 +169,7 @@ function things(t, T0, dt) {
     }
     a.ly += ((a.lf === undefined ? a.lv : a.lf) * LH - a.ly) * Math.min(1, dt * 4.5);
     const g = a.g,
-      on = vis(a.lv),
+      on = vis(a.lv) && a.id !== seated,
       walk = (a.v || 0) > 0.25 && a.st !== 1;
     a.hs = (a.hs || 0) + ((a.hi || 0) - (a.hs || 0)) * Math.min(1, dt * 5);
     const base = a.ly + (a.d.up || 0) + a.hs;
@@ -167,16 +208,7 @@ function things(t, T0, dt) {
     }
     if (a.st === 2 && !a.d.solid) g.rotation.x = Math.sin(t * 14) * 0.18 + (a.lean || 0);
     else g.rotation.x = a.lean || 0;
-    if (on)
-      for (const m of g.userData.mv) {
-        const u = m.userData;
-        if (u.k === 'spin') m.rotation.y = t * 2;
-        else if (u.k === 'bob') m.position.y = u.y + Math.sin(t * 2.4 + a.id) * 0.14;
-        else if (u.k === 'blink') m.visible = Math.sin(t * 7 + a.id) > -0.2;
-        else if (u.k === 'flap') m.rotation.z = Math.sin(t * (a.fly ? 11 : 4) + a.id) * 0.5 * u.s;
-        else if (u.k === 'step')
-          m.rotation.x = walk ? Math.sin(a.step + (u.s > 0 ? 0 : Math.PI) + (u.z < -0.1 ? Math.PI : 0)) * 0.65 : 0;
-      }
+    if (on) stirs(a, t, walk);
   }
 }
 // who rides sits on the mount and turns with it

@@ -173,6 +173,7 @@ function oldGoes(world, J) {
       const r = h.ride ? world.units.get(h.ride) : null;
       if (r && r.m === old.id && r.kn !== undefined) sat.push([h, r.T.kind, r.kn]);
     }
+  const drove = old && world.rides ? world.rides.taken(old.us) : [];
   if (old) {
     world.hold = (world.hold || 0) + 1;
     try {
@@ -181,7 +182,7 @@ function oldGoes(world, J) {
       world.hold--;
     }
   } // the floor of the new move is laid first, then treasures are checked
-  Object.assign(J, { kept, mems, sat });
+  Object.assign(J, { kept, mems, sat, drove });
 }
 function moveOf(world, J) {
   const { p, code, o, id, data, old, into, fd, home, r, left, soil, made, T, R, count, ox, oz, todo } = J;
@@ -275,13 +276,14 @@ function stand(world, J, m) {
         .filter((q) => q && soil.k.has(q.k)),
     );
 }
-// riders and treasures come back to the new things of the same kind and number
+// riders, drivers and treasures come back to the new things of the same kind and number
 function seatedAgain(world, J, m) {
-  const { sat, kept } = J;
+  const { sat, kept, drove } = J;
   for (const [h, kind, kn] of sat) {
     const r = [...m.us].find((e) => e.T.kind === kind && e.kn === kn);
     if (r && !h.out) h.ride = r.id;
   }
+  if (drove.length) world.rides.handOver(drove, [...m.us]);
   for (const [q, kind] of kept) {
     const l = [...m.us].filter((u) => !u.T.item),
       u = l.find((e) => e.T.kind === kind) || l.find((e) => e.T.keeps);

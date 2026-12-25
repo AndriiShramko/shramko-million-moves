@@ -8,7 +8,8 @@ const LH = 12,
   REACH = 4,
   TINY = 0.12,
   MANY = 60000,
-  WIDE = 4096;
+  WIDE = 4096,
+  STEEP = 0.7; // the cosine of the steepest earth there is, 45 degrees
 const hash = (x, z) => {
   let h = (x * 374761393 + z * 668265263) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
@@ -139,6 +140,38 @@ class Space {
     this.n = 0;
     this.free = [0, -1e9, 0, -1];
     this.hit = { b: null, x: 0, y: 1, z: 0 };
+    this.lean = { d: 0, x: 0, y: 1, z: 0 };
+    this.ground = null;
+  }
+  // ---- the earth. A place with hills gives its heights: ground(x, z). Without them it is the common land, flat but for the crater of the race track ----
+  // how far it is to the earth, below zero: inside it. On a slope that is the height times its cosine
+  earth(x, y, z) {
+    if (!this.ground) return KART.inside(x, z) ? KART.earth(x, y, z) : y;
+    const h = y - this.ground(x, z);
+    return h * STEEP >= REACH ? h * STEEP : h * this.slope(x, y, z, this.lean).y;
+  }
+  // the way out of the earth
+  slope(x, y, z, n) {
+    n.x = 0;
+    n.y = 1;
+    n.z = 0;
+    if (!this.ground) return KART.inside(x, z) ? KART.slope(x, y, z, n) : n;
+    const e = 0.05,
+      gx = (this.ground(x + e, z) - this.ground(x - e, z)) / (2 * e),
+      gz = (this.ground(x, z + e) - this.ground(x, z - e)) / (2 * e);
+    if (!gx && !gz) return n;
+    n.y = 1 / Math.sqrt(1 + gx * gx + gz * gz);
+    n.x = -gx * n.y;
+    n.z = -gz * n.y;
+    return n;
+  }
+  // the earth as a wall, for the brake: how far it is and which way is out of it. null: here it is flat, one flies along it
+  hill(x, y, z) {
+    const o = this.lean;
+    if (!this.ground) return KART.cliff(x, y, z, o);
+    this.slope(x, y, z, o);
+    o.d = (y - this.ground(x, z)) * o.y;
+    return o;
   }
   span(b) {
     const c = Math.abs(b.c),
@@ -207,7 +240,7 @@ class Space {
   }
   // the nearest of all, but no more than REACH; what it is stays in this.hit.b (null: the ground). What is in off does not count
   dist(x, y, z, off) {
-    let m = off && off.has(null) ? REACH : Math.min(REACH, KART.inside(x, z) ? KART.earth(x, y, z) : y),
+    let m = off && off.has(null) ? REACH : Math.min(REACH, this.earth(x, y, z)),
       at = null;
     const f = (l) => {
       for (const b of l) {
@@ -232,17 +265,108 @@ class Space {
     this.hit.b = at;
     return m;
   }
+  // the highest floor under a point that lies not more than `up` above it: { y, b }. b is the box, null is the bare earth, which a place with hills gives as `ground(x, z)` of its walls
+  floor(x, y, z, up, out) {
+    out.y = this.ground ? this.ground(x, z) : 0;
+    out.b = null;
+    if (!this.ground && KART.inside(x, z)) {
+      let h = y + up;
+      for (let n = 0; n < 60; n++) {
+        const d = KART.earth(x, h, z);
+        if (d < 0.02) break;
+        h -= Math.max(0.05, d);
+        if (h < -80) break;
+      }
+      out.y = h;
+    }
+    const see = (b) => {
+      const t = b.y + b.h;
+      if (t > y + up || t <= out.y) return;
+      const X = x - b.x,
+        Z = z - b.z;
+      if (Math.abs(X * b.c - Z * b.s) <= b.w && Math.abs(X * b.s + Z * b.c) <= b.d) {
+        out.y = t;
+        out.b = b;
+      }
+    };
+    const X = Math.floor(x / CELL),
+      Z = Math.floor(z / CELL);
+    for (let j = Math.floor((y + up) / CELL); j >= Math.floor(out.y / CELL) - 1; j--) {
+      const l = this.cells.get(key(X, j, Z));
+      if (l) for (const b of l) see(b);
+      if (out.b && out.b.y + out.b.h >= j * CELL) break;
+    }
+    for (const b of this.wide) see(b);
+    return out;
+  }
+  // a disc on the ground against everything that stands between the heights y0 and y1: out.x, out.z is the way out of it, out.in: its middle is inside of something
+  wall(x, z, r, y0, y1, out) {
+    let X = x,
+      Z = z,
+      on = false;
+    out.in = false;
+    for (let g = 0; g < 4; g++) {
+      let best = 1e-6,
+        bx = 0,
+        bz = 0;
+      const see = (b) => {
+        if (b.y - b.h >= y1 || b.y + b.h <= y0) return;
+        const px = X - b.x,
+          pz = Z - b.z,
+          lx = px * b.c - pz * b.s,
+          lz = px * b.s + pz * b.c,
+          qx = Math.abs(lx) - b.w,
+          qz = Math.abs(lz) - b.d;
+        if (qx >= r || qz >= r) return;
+        let nx, nz, k;
+        if (qx <= 0 && qz <= 0) {
+          if (!g) out.in = true;
+          if (qx > qz) {
+            nx = lx < 0 ? -1 : 1;
+            nz = 0;
+            k = r - qx;
+          } else {
+            nx = 0;
+            nz = lz < 0 ? -1 : 1;
+            k = r - qz;
+          }
+        } else {
+          const ax = Math.max(qx, 0),
+            az = Math.max(qz, 0),
+            l = Math.hypot(ax, az);
+          if (l >= r) return;
+          nx = (ax / l) * (lx < 0 ? -1 : 1);
+          nz = (az / l) * (lz < 0 ? -1 : 1);
+          k = r - l;
+        }
+        if (k > best) {
+          best = k;
+          bx = (nx * b.c + nz * b.s) * k;
+          bz = (-nx * b.s + nz * b.c) * k;
+        }
+      };
+      const f = (v) => Math.floor(v / CELL);
+      for (let j = f(y0); j <= f(y1); j++)
+        for (let k = f(Z - r); k <= f(Z + r); k++)
+          for (let i = f(X - r); i <= f(X + r); i++) {
+            const l = this.cells.get(key(i, j, k));
+            if (l) for (const b of l) see(b);
+          }
+      for (const b of this.wide) see(b);
+      if (best <= 1e-6) break;
+      on = true;
+      X += bx;
+      Z += bz;
+    }
+    out.x = X - x;
+    out.z = Z - z;
+    return on;
+  }
   // which way is out of the nearest box
   normal(x, y, z) {
     const b = this.hit.b,
       n = this.hit;
-    if (!b) {
-      if (KART.inside(x, z)) return KART.slope(x, y, z, n);
-      n.x = 0;
-      n.y = 1;
-      n.z = 0;
-      return n;
-    }
+    if (!b) return this.slope(x, y, z, n);
     const X = x - b.x,
       Z = z - b.z,
       px = X * b.c - Z * b.s,
@@ -374,18 +498,23 @@ class Space {
 // a gate is a square to fly through: the middle, half its width and height, where one flies to (0 = north, to the right clockwise, in degrees)
 // where a move from a to b goes through it: the part of the move, or -1. Both ways count as 'back' when flown from behind.
 function through(g, a, b, slack) {
+  const c = cross(g, a, b),
+    h = g.size / 2 + (slack || 0);
+  return c && !c.back && Math.abs(c.u) <= h && Math.abs(c.v) <= h ? c.k : -1;
+}
+// where a move from a to b goes past a gate: k how far along the move, u metres to the left of its middle, v metres over it; back when it comes from the wrong side
+function cross(g, a, b) {
   const t = (g.turn * Math.PI) / 180,
     nx = Math.sin(t),
     nz = -Math.cos(t),
     da = (a[0] - g.x) * nx + (a[2] - g.z) * nz,
     db = (b[0] - g.x) * nx + (b[2] - g.z) * nz;
-  if (!(da < 0 && db >= 0)) return -1;
+  if (da < 0 === db < 0) return null;
   const k = da / (da - db),
     x = a[0] + (b[0] - a[0]) * k - g.x,
     y = a[1] + (b[1] - a[1]) * k - g.y,
-    z = a[2] + (b[2] - a[2]) * k - g.z,
-    h = g.size / 2 + (slack || 0);
-  return Math.abs(x * nz - z * nx) <= h && Math.abs(y) <= h ? k : -1;
+    z = a[2] + (b[2] - a[2]) * k - g.z;
+  return { k, u: x * nz - z * nx, v: y, back: da >= 0 };
 }
 // how close a move from a to b comes to a point
 function passed(a, b, p) {
@@ -397,4 +526,4 @@ function passed(a, b, p) {
   return Math.hypot(a[0] + dx * k - p[0], a[1] + dy * k - p[1], a[2] + dz * k - p[2]);
 }
 
-export { LH, TREE, hash, woods, box, plot, Space, through, passed };
+export { LH, TREE, hash, woods, box, plot, Space, through, cross, passed };

@@ -6,7 +6,7 @@
       "see": "Open the page of the world with ?see= and a number that nobody has, for example ?see=999999. The Meadow of Small Things appears, as if it were the right one. Expected: one calm sentence that this world is not there, and then the meadow.",
       "said": { "ru": {"title": "Ссылка на мир, которого нет, молча показывает другой мир", "what": "Открой страницу мира с ?see= и номером, которого ни у кого нет, например ?see=999999. Появится Луг маленьких вещей, будто его и искали.", "done": "Появляется спокойная фраза, что такого мира нет, а потом луг."} },
       "where": [
-        { "file": "living/client/quiet.js", "what": "start(): when the number is not found, the search goes on with the list PRETTY" },
+        { "file": "living/client/quiet-start.js", "what": "start(): when the number is not found, the search goes on with the list PRETTY" },
         { "file": "living/client/lang/en.json", "what": "the new sentence, and the same key in ru.json" }
       ],
       "hard": "easy",
@@ -21,7 +21,7 @@
       "said": { "ru": {"title": "Два засчитанных ответа на одну задачу дают две одинаковые новости", "what": "Строчку в новостях даёт только новый лучший ответ, поэтому пробовать надо в своей копии игры, где ещё никто ничего не решил: отправить в задачу с бочками ответ на 31 бочку и ответ на 37. В списке под колокольчиком появятся две строчки, слово в слово одинаковые.", "done": "Под колокольчиком одна строчка, самая новая."} },
       "where": [
         { "file": "living/server/solving.js", "what": "solve(): W.news('solve', ...) for every size that is new" },
-        { "file": "living/client/quiet.js", "what": "named(): both lines get the name of the task without the number; the list of the news could make one of them" }
+        { "file": "living/client/quiet-news.js", "what": "named(): both lines get the name of the task without the number; the list of the news could make one of them" }
       ],
       "hard": "easy",
       "likes": ["code"],
@@ -35,7 +35,7 @@
       "said": { "ru": {"title": "На телефоне открытая карточка прячет кнопки внизу", "what": "Открой мир на телефоне и нажми на любого жителя. Пока карточка открыта, ряда кнопок внизу нет, и кнопки твоего ИИ тоже.", "done": "Самая важная кнопка остаётся под рукой."} },
       "where": [
         { "file": "living/client/app.css", "what": "body.carded #bar in the part for narrow windows" },
-        { "file": "living/client/quiet.js", "what": "room(): where the card gets its place" }
+        { "file": "living/client/quiet-room.js", "what": "room(): where the card gets its place" }
       ],
       "file": "living/client/app.css",
       "hard": "middle",

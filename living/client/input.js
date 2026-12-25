@@ -1,4 +1,5 @@
 // The hands of the player: a click, a finger, two fingers, the wheel, the keys. A click lands on the level the player looks at.
+import { step } from './boarding.js';
 import { level, press } from './eye.js';
 import { order } from './net.js';
 import { cam, canvas, scene } from './scene.js';
@@ -187,6 +188,7 @@ addEventListener('keydown', (e) => {
     press();
     order({ go: [h.x + d[0], h.z + d[1]] });
   }
+  if (e.code === 'KeyF' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) step();
   if (e.key === 'Escape') alone('');
 });
 

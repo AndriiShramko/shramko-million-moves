@@ -45,4 +45,24 @@ function levels() {
   $('lv-sky').hidden = here.VL !== 0 || ![...s].some((l) => l > 0);
 }
 
-export { level, levels, look, press };
+// somebody drives, flies or races: the map goes with them. It gives back the way out, which stands where they got out: what the page wanted to show
+// meanwhile (a new thing of theirs) would pull the picture away from what they have just left there
+function hold(x, z, lv = 0) {
+  const was = [here.dist, here.VL, here.manual];
+  level(lv);
+  here.following = false;
+  here.focus = null;
+  here.aim = 0;
+  here.dist = 120;
+  target.set(x, 0, z);
+  return (X, Z) => {
+    [here.dist, here.VL, here.manual] = was;
+    here.focus = null;
+    here.aim = 0;
+    target.set(X, 0, Z);
+    here.fitAt = 0;
+    press();
+  };
+}
+
+export { hold, level, levels, look, press };

@@ -66,6 +66,7 @@ const finger = (T, given, parts) => {
       order: nothing,
       alone: nothing,
       windowKey: nothing,
+      step: nothing,
       under: () => null,
       ...given,
       here: { ST: [], VL: 0, dist: 40, me: null, ...parts },
@@ -93,6 +94,30 @@ exports.pure = async (test) => {
     Object.assign(eye, { x: 20, z: 30 });
     await P.mine();
     assert.deepEqual([eye, here.following, here.focus], [{ x: 20, z: 30 }, false, [20, 30]]);
+  });
+
+  await test('page: whoever gets out of a boat or a drone looks at it, not at what the page wanted to show on the way', () => {
+    const at = [0, 0],
+      here = { dist: 40, VL: 0, manual: false, following: true, focus: null, aim: 0, fitAt: 9, Q: { bar() {} } },
+      node = { classList: { toggle() {} }, setAttribute() {} },
+      E = inside(
+        'eye.js',
+        {},
+        {
+          $: () => node,
+          A: new Map(),
+          CH: new Map(),
+          here,
+          M: { circles: [] },
+          plotOf: () => 0,
+          target: { set: (x, y, z) => Object.assign(at, [x, z]) },
+        },
+      ),
+      out = E.hold(10, 20);
+    assert.deepEqual([at, here.following, here.dist], [[10, 20], false, 120]);
+    E.look(500, 600, 84); // a move of theirs is new, while they sail
+    out(30, 40);
+    assert.deepEqual([at, here.focus, here.aim, here.dist, here.following], [[30, 40], null, 0, 40, false]);
   });
 
   // more than 24 of them stopped the drawing of all circles and chests from there on

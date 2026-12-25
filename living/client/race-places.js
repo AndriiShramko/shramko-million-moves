@@ -33,7 +33,7 @@ const enter = (z) => {
   places = () => [crater, ...stage.list.values()],
   world = (p, z = pl) => stage.out(z, p),
   craft = (z, color, no) => (z === crater ? arena.kart(color, no) : crafts.craft(z.d, color, no)),
-  pose = (z, ...a) => (z === crater ? arena.pose(...a) : crafts.pose(...a));
+  pose = (z, ...a) => crafts.pose(...a);
 const record = (z) => {
   try {
     const o = JSON.parse(kept(z.sig ? 'mmRace:' + z.sig : 'mmRace') || 'null');
@@ -60,7 +60,7 @@ const keepBest = () => {
 };
 
 function readyPlaces() {
-  arena = MMArena({ scene, gl, body: app.body, say: (k) => S[k] });
+  arena = MMArena({ scene, gl, say: (k) => S[k] });
   arena.open(app.far);
   crater = {
     id: 'karting',
