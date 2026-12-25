@@ -184,6 +184,7 @@ function cards(S) {
         w.own && more && more.land ? mine(more.land) : '',
         w.own && more && more.land ? say('w_rule') : '',
         w.about || '',
+        w.thx ? say('flowers', { n: w.thx }) + '.' : '',
         rights(w),
         w.own ? say('safeHere') : '',
       ].filter(Boolean),

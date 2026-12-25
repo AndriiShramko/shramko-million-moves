@@ -1,7 +1,11 @@
 // The first minutes of a player: what the page shows and says while somebody new comes in.
 'use strict';
 const assert = require('assert');
-const { inside } = require('./module.js');
+const fs = require('fs'),
+  path = require('path'),
+  vm = require('vm');
+const { inside, CLIENT } = require('./module.js'),
+  CARDS = require(path.join(CLIENT, 'cards.js'));
 
 // me.js in a page that looks at somebody else's meadow. answers: what the server says to "who am I", one after the other
 const page = (answers) => {
@@ -46,5 +50,37 @@ exports.pure = async (test) => {
     Object.assign(eye, { x: 20, z: 30 });
     await P.mine();
     assert.deepEqual([eye, here.following, here.focus], [{ x: 20, z: 30 }, false, [20, 30]]);
+  });
+
+  // more than 24 of them stopped the drawing of all circles and chests from there on
+  await test('page: a world with many thank-yous has 24 flowers, and its card says how many there are', () => {
+    const box = { exports: {}, module: {} };
+    vm.runInNewContext(fs.readFileSync(path.join(CLIENT, 'three.min.js'), 'utf8'), box);
+    const T = box.exports,
+      M = { plots: [{ p: 'p1', x: 48, z: 48, k: 3 }], circles: [], worlds: [], loot: [] },
+      R = inside(
+        'rings.js',
+        {},
+        {
+          T,
+          M,
+          LH: 6,
+          scene: new T.Scene(),
+          body: () => new T.Group(),
+          lit: new T.MeshBasicMaterial(),
+          shape: () => ({ still: new T.BoxGeometry() }),
+          P: new Map([['p1', { name: 'Vera', thx: 31 }]]),
+          here: { Q: { ring: () => true, spots: () => [], own: () => false } },
+        },
+      );
+    R.rings();
+    assert.equal(
+      R.ringG.children.reduce((n, m) => n + m.count, 0),
+      24,
+    );
+    const say = (k, v) => k + (v ? JSON.stringify(v) : ''),
+      card = (thx) => CARDS.cards({ say, npc: {} }).world({ p: 'p1', by: 'Vera', let: {}, thx }, { id: 'p2' }, {}).text;
+    assert(card(31).includes('flowers{"n":31}.'), card(31).join(' | '));
+    assert(!card(0).join().includes('flowers'));
   });
 };

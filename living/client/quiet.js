@@ -454,6 +454,7 @@ export function QUIET(app) {
             n: p.n,
             name: w && w.name !== p.name ? w.name : '',
             by: p.name,
+            thx: p.thx,
             about: w && w.about,
             let: w ? w.let : { build: 'friends', take: 'all' },
             own: !!app.me && id === app.me.id,
