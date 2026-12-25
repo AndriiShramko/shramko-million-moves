@@ -330,7 +330,7 @@ function withPeople(D, o) {
     if (!to || to === p || to.guest) out.push('pay: nobody has that name');
     else if (n < 1 || n > p.coins) out.push(`pay: you have ${some(p.coins, 'coin')}`);
     else {
-      W.pay(p, to, n, '');
+      W.pay(p, to, n, '', w);
       acts.paid(p, by, to, n);
       out.push(`paid ${n} to ${q(to.name)}`);
     }

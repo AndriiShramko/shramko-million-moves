@@ -633,6 +633,42 @@ async function server(test) {
     await done(ANNA, 'inside/out');
     assert(!/House/.test((await W(ANNA, 'look')).t), 'the common land came along');
   });
+  await test('inside: what is taken back or paid in there is no news outside, and of a "take back" that reaches both only the common land is named', async () => {
+    const me = new Browser(base),
+      key = (await me.ask('/api/world/invite', {})).j.key,
+      box = (name) => BOX.replace(/Box/g, name).replace('5, 5', '-6, -6'),
+      since = async (name) =>
+        (await me.go('story')).j.groups.find((g) => g.n && g.lines.some((l) => l.name === name)).n,
+      take = async (o) => {
+        const r = await me.go('take', o);
+        assert.equal(r.s, 200, r.t);
+        return r.j;
+      },
+      news = async (type) => (await boris.ask('/api/world/log')).j.filter((e) => e.type === type && e.who === 'Weaver'),
+      all = async () => (await boris.ask('/api/world/log')).t;
+    assert.equal((await W(key, 'start', 'Weaver')).s, 200);
+    const were = [(await news('turned')).length, (await news('pay')).length];
+    await done(key, 'inside/in');
+    await done(key, 'make', box('Velvet'));
+    const t = await take({ n: await since('Velvet') });
+    assert.deepEqual(t.gone, ['Velvet'], 'the owner does not read what is gone');
+    await take({ b: t.b });
+    assert(/Velvet/.test((await W(key, 'look?all=1')).t), 'it does not come back');
+    assert.match((await W(key, 'do', { pay: { to: 'world11', coins: 1 } })).t, /paid 1 to/);
+    assert.deepEqual([(await news('turned')).length, (await news('pay')).length], were, 'the others read of it');
+    await done(key, 'make', box('Satin'));
+    const n = await since('Satin');
+    await done(key, 'inside/out');
+    await done(key, 'make', box('Linen'));
+    assert.match((await W(key, 'do', { pay: { to: 'world11', coins: 1 } })).t, /paid 1 to/);
+    assert.equal((await news('pay')).length, were[1] + 1, 'a payment on the common land is no news any more');
+    const u = await take({ n });
+    assert.deepEqual([...u.gone].sort(), ['Linen', 'Satin']);
+    assert.equal((await news('turned')).pop().gone, 'Linen');
+    await take({ b: u.b });
+    assert.equal((await news('turned')).pop().came, 'Linen');
+    assert(!/Velvet|Satin/.test(await all()), 'a name from inside stands in the news');
+  });
   srv.kill();
   await sleep(300);
   for (const d of [dir, books]) fs.rmSync(d, { recursive: true, force: true });

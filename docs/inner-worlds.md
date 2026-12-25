@@ -230,7 +230,7 @@ The server has 900 MB. What does not fit is refused before anything changes, in 
 
 **The door is closed for things too.** Who may be in an inner world is asked in one place, `spaces.may`. A thing whose maker may not be there stands still: it does not think, act, speak, write or give, and its field is off (`world.js:awakes`). It goes on when the maker may come in again. From inside, things write and give only to people who may be there now; a person may write to anybody. Nothing comes back out of the bin into a world that is closed to its maker (`entry.js:restore`).
 
-**Nothing inside counts outside.** Visits, rides, a thing of the library that is used there, news: an inner world has its own list of news, 100 lines, and none of it counts for fame. Twelve letters a minute are for the person, wherever their things stand. `test/door.js` and `test/inside.js` hold all of this.
+**Nothing inside counts outside.** Visits, rides, a thing of the library that is used there, news: an inner world has its own list of news, 100 lines, and none of it counts for fame. The public line about a "take back" names only what stood on the common land, and a payment is news in the place where the one who pays stands. Twelve letters a minute are for the person, wherever their things stand. `test/door.js` and `test/inside.js` hold all of this.
 
 ## What this changes in the decisions
 

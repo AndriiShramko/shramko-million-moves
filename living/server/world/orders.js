@@ -113,7 +113,8 @@ const Orders = {
     }
   },
   // by: the name of the thing that pays, or the rules; '' is a person who pays with their own hand. Things and rules give only to people who may be here
-  pay(o, to, n, by) {
+  // at: the place where the one who pays stands. Only those who may read what happens there read of it
+  pay(o, to, n, by, at = this) {
     if (by && !this.welcome(to.id)) return;
     o.coins -= n;
     to.coins += n;
@@ -121,7 +122,7 @@ const Orders = {
     this.folk.marked.add(to.id);
     this.stir(this.homeOf(o));
     this.stir(this.homeOf(to));
-    this.news('pay', { p: o.id, who: o.name, to: to.name, coins: n, by });
+    at.news('pay', { p: o.id, who: o.name, to: to.name, coins: n, by });
     this.folk.inbox(to, 'coins', { who: o.name, by, coins: n });
     if (by !== 'the rules of this world') this.event(to.id, 'pay', this.body(o), { coins: n });
   },
