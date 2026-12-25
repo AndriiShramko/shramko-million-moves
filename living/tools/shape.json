@@ -159,12 +159,10 @@
     "fields.js > prizes.js": "SAY, the sentences about a field, goes into a file of texts (cut 15)"
   },
   "lines": {
-    "client/arena.js": 1034,
     "client/entry.js": 1518,
     "client/fly.js": 2241,
     "client/life.js": 901,
     "client/quiet.js": 1323,
-    "client/race.js": 2103,
     "client/settings.js": 870,
     "server/access.js": 1117,
     "server/acts.js": 1012,
@@ -174,12 +172,9 @@
     "server/test/jobs.js": 1740,
     "server/test/prizes.js": 2328,
     "server/test/problems.js": 2782,
-    "server/test/run.js": 3845
+    "server/test/run.js": 3843
   },
   "functions": {
-    "client/arena.js:MMArena": 1029,
-    "client/arena.js:MMArena/build": 360,
-    "client/arena.js:MMArena/things": 186,
     "client/cards.js:cards": 448,
     "client/entry.js:MMEntry": 1460,
     "client/entry.js:MMEntry/who": 165,
@@ -192,13 +187,11 @@
     "client/problems.js:cards": 310,
     "client/problems.js:page": 227,
     "client/quiet.js:QUIET": 1313,
-    "client/race.js:MMRace": 2090,
     "client/radio-dji.js:MMRadioDji": 220,
     "client/radio.js:MMRadio": 692,
     "client/radio.js:MMRadio/draw": 162,
     "client/settings.js:MMSettings": 855,
     "client/settings.js:MMSettings/hands": 152,
-    "client/stage.js:MMStage": 719,
     "client/ways.js:make": 709,
     "server/access.js:create": 934,
     "server/acts.js:plan": 221,

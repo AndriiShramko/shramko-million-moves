@@ -61,7 +61,7 @@ Order: what most people touch comes first. Sizes are of today, in KB.
 | 8, done | | `world/make.js`, `world/build.js`, `world/treasures.js` | a move becomes a part of the world (`make`, `read`, `rehearse`); things come and leave (`lay`, `place`, `trim`, `drop`); treasures (`hide`, `dig`, `arrive`, `cash`) |
 | 9, done | | `world/minds.js`, `world/orders.js` | `ask`, `think`, `once`, `will`, `tell`; `act`, `labour`, `orders` |
 | 10, done | `client/app.js` 70 | `state.js` (what all of them share), `net.js`, `scene.js`, `shapes.js`, `ground.js`, `things.js`, `rings.js`, `plots.js`, `live.js`, `me.js`, `show.js`, `sound.js`, `eye.js`, `input.js`, `windows.js`, `worlds.js`, `give.js`, `frame.js` | one file for one thing, none over 370 lines; `app.js` only connects them |
-| 11 | `client/fly.js` 58, `race.js` 54, `entry.js` 42, `quiet.js` 37 | two or three each; `fly.js` along the lines of the cockpit, by the line of the flight | the wizard of the radio, the race, the hits; the door, the pages of the key, giving; the list of what a card says |
+| 11, `race.js`, `arena.js` and `stage.js` done | `client/fly.js` 58, `race.js` 54, `arena.js` 34, `entry.js` 42, `quiet.js` 37 | two or three each; `fly.js` along the lines of the cockpit, by the line of the flight | the wizard of the radio, the race, the hits; the door, the pages of the key, giving; the list of what a card says |
 | 12, done | all of `client/` | modules of the browser | `import` instead of `window` and the order in `index.html`; the server and the tests load the same files with `require` |
 | 13, done | `problems.js` 81 | `problems/` | the class, reading what a person writes, the page of a card |
 | 14 | `access.js` 37 | `access/` | one function of 30 KB: codes, guests, the shut door |

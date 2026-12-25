@@ -141,6 +141,52 @@ function page(x, me, id, o = {}) {
 }
 
 async function pure(test) {
+  await test('events: every vehicle can be drawn with a person, a robot and nobody in it, in its usual look and in one of a player', async () => {
+    // three.js wants a window, the shadow under a vehicle is painted on a canvas: here both are empty
+    const had = [globalThis.window, globalThis.document],
+      paint = new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true });
+    globalThis.window = globalThis;
+    globalThis.document = { createElement: () => ({ getContext: () => paint }) };
+    try {
+      const { lend } = await import('../../client/arena-state.js'),
+        C = await import('../../client/crafts.js'),
+        T = globalThis.THREE;
+      // the page makes the boxes, here every one becomes a cube
+      lend({
+        scene: new T.Group(),
+        body: (l) => {
+          const g = new T.Group();
+          for (const b of l) {
+            assert(Array.isArray(b) && b.slice(0, 6).every(Number.isFinite), 'no box: ' + JSON.stringify(b));
+            g.add(new T.Mesh(new T.BoxGeometry(b[3], b[4], b[5])));
+          }
+          return g;
+        },
+      });
+      const look = [
+        [0, 0.4, 0, 1, 0.5, 2, '#c0392b'],
+        [0, 0.9, 0, 0.6, 0.5, 0.8, '#ffffff'],
+      ];
+      const boxes = (g) => {
+        let n = 0;
+        g.traverse((o) => (n += o.geometry ? o.geometry.attributes.position.count : 0));
+        return n;
+      };
+      for (const ride of Object.keys(Rides.RIDES))
+        for (const own of [{}, { look }, { color: '#2e86de' }]) {
+          const [person, robot, empty] = [undefined, 2, null].map((no) =>
+            boxes(C.craft({ ride, ...own }, '#e67e22', no)),
+          );
+          assert(
+            empty > 0 && person > empty && robot > empty,
+            `${ride} ${Object.keys(own)}: ${person} ${robot} ${empty}`,
+          );
+        }
+    } finally {
+      [globalThis.window, globalThis.document] = had;
+    }
+  });
+
   await test('events: a race says what it is, and the judge and the page build the same course out of it', () => {
     const x = place(),
       s = set(x, 'Ola'),
