@@ -119,8 +119,6 @@ here.E = MMEntry({
   be: async (k) => {
     here.key = k || 'cookie';
     here.me = null;
-    here.following = true;
-    here.focus = null;
     const dead = await mine(true);
     if (here.me && !here.me.guest) here.Q.touched();
     return here.me || { dead };

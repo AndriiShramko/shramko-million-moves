@@ -291,6 +291,7 @@ These are the places where a change in one file breaks another without a word:
 | `test/names.js` | words like `__proto__` in every place where a word is taken |
 | `test/checks.js` | every judge with a good and a broken answer |
 | `test/page.js` `test/window.js` `test/life.js` | page and chat of one player |
+| `test/first.js` | the first minutes: what the page shows and says while somebody new comes in |
 | `test/module.js` | no test: a file of the page in a made-up browser, with a clock and a memory of its own |
 | `test/tell.js` `test/news.js` `test/mechanics.js` | faults, news, the map of the mechanics |
 | `test/fly.js` `test/pilots.js` | flying, the settings of a pilot |
