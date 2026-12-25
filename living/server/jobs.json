@@ -506,21 +506,21 @@
       "id": "milky-seas-and-moon",
       "kind": "world",
       "title": "Do sailors report glowing white seas mostly on dark nights?",
-      "what": "Sometimes a huge stretch of ocean glows white at night, even for weeks. Scientists put reports from 1600 on into one open table and compared them with climate patterns. We found no count of how bright the Moon was on those nights, though moonlight can hide a faint glow.",
+      "what": "Sometimes a huge stretch of ocean glows white at night, even for weeks. Scientists put reports from 1600 on into one open table and compared them with climate patterns. In their paper we found no count of the Moon on the nights of the sailors, though moonlight can hide a faint glow and some of them saw it fade when the Moon rose.",
       "who": "Scientists who want to study a glowing sea up close",
-      "first": "Get the table: the file at Dryad, or the copy of the authors at Zenodo, a PDF. Take the first ten sightings with high confidence and a full date (month, day, year). For each, find the phase of the Moon with a free calculator and write it next to the date.",
-      "done": "A second person counts all dated sightings by the lit part of the Moon at midnight there: up to a third, up to two thirds, more. Satellites need dark nights to see the glow, so they are counted apart. The table is the same. Then anyone can see whether dark nights lead.",
+      "first": "Open the first source: the table as plain text, no account needed. Take the first ten sightings by people with a full date (month, day, year), an hour and confidence 0, which means high here. For each, work out with a free calculator if the Moon was above the horizon then and there, and how much of it was lit. The phase alone is not enough: a bright Moon may not have risen yet.",
+      "done": "A second person counts all sightings by people the same way: Moon down, up and less than half lit, up and more. Reports without an hour stand apart, those of satellites stay out: they need dark nights. The table is the same. “The Moon makes no difference” is a full answer too.",
       "judge": "count",
       "source": [
-        "https://datadryad.org/dataset/doi:10.5061/dryad.0gb5mkmbc",
+        "https://raw.githubusercontent.com/JustinRHudson/MilkySeaDatabase/main/DATA/Supplemental_2.tsv",
         "https://zenodo.org/records/14984656",
         "https://repository.library.noaa.gov/view/noaa/75188"
       ],
       "since": "2025-03-11",
       "to": "folder",
       "field": "earth",
-      "licence": "Dryad open data; the copy at Zenodo is CC BY 4.0, the paper CC BY-NC 4.0",
-      "looked": "2026-12-24",
+      "licence": "table CC0 at Dryad and CC BY 4.0 at Zenodo, paper CC BY-NC 4.0",
+      "looked": "2026-12-25",
       "hard": "easy",
       "minutes": 60,
       "likes": [
@@ -531,9 +531,9 @@
       "said": {
         "ru": {
           "title": "Правда ли, что светящееся белое море чаще видят в тёмные ночи?",
-          "what": "Иногда огромный участок океана по ночам светится белым, порой неделями. Учёные собрали сообщения начиная с 1600 года в открытую таблицу и сравнили их с климатом. Подсчёта, как ярко светила Луна в эти ночи, мы не нашли, хотя лунный свет может скрыть слабое свечение.",
-          "first": "Возьми таблицу: файл на Dryad или копию авторов на Zenodo, это PDF. Выбери первые десять наблюдений с высокой надёжностью и полной датой: сначала идёт месяц, потом день и год. Для каждого узнай фазу Луны в бесплатном калькуляторе и запиши рядом.",
-          "done": "Другой человек раскладывает все датированные наблюдения по освещённой части Луны в полночь того места: до трети, до двух третей, больше. Спутнику для этого свечения нужна тёмная ночь, поэтому спутники считаются отдельно. Таблица выходит та же. Тогда видно, лидируют ли тёмные ночи."
+          "what": "Иногда огромный участок океана по ночам светится белым, порой неделями. Учёные собрали сообщения начиная с 1600 года в открытую таблицу и сравнили их с климатом. Подсчёта, где была Луна в ночи моряков, мы в их статье не нашли, хотя лунный свет может скрыть слабое свечение, а некоторые моряки видели, как оно гаснет с восходом Луны.",
+          "first": "Открой первый источник: это сама таблица, простой текст, вход не нужен. Возьми первые десять наблюдений людей с полной датой (месяц, день, год), часом и надёжностью 0: здесь это значит высокая. Для каждого посчитай в бесплатном калькуляторе, была ли Луна тогда и там над горизонтом и какая её часть светилась. Одной фазы мало: яркая Луна могла ещё не взойти.",
+          "done": "Другой человек так же считает все наблюдения людей: Луны нет, видна меньше половины, видна больше. Сообщения без часа отдельно, спутники не берутся: им нужна тёмная ночь. Таблица выходит та же. «Луна ни при чём» тоже полный ответ."
         }
       },
       "state": "open"
@@ -775,21 +775,22 @@
     {
       "id": "gun-wa-ad-1889",
       "kind": "world",
-      "title": "A secret advertisement in a Denver newspaper, 1889",
-      "what": "On 23 July 1889 the Denver Times printed an advertisement in secret writing for the Gun Wa company, which sold doubtful remedies. Nobody has read it. Some readers think a key word of five letters was used, but no key tried so far gives sense.",
+      "title": "Is the secret advertisement of 1889 a cipher or only a show?",
+      "what": "On 23 July 1889 the Denver Times printed lines of capital letters for the Gun Wa company, which sold doubtful remedies. Nobody has found a key. In December 2026 readers of the page argued that it is no cipher, only a trick to make people curious: the same letters stood in two newspapers for months, and they look as if two hands had typed them in turn. The author of the page thinks this may be right.",
       "who": "People who study old secret writing and the history of advertising",
-      "first": "Open the page and copy the four lines of capital letters. Count which letter comes most often among every fifth letter, starting from the first one. Say what you find.",
-      "done": "A key turns all four lines into sensible English, and anyone can run the same key and get the same text.",
+      "first": "Copy the 77 letters from the comments of the first source, without the four that were printed twice. Count how often the next letter lies under the other hand on an English typewriter. Shuffle the letters ten thousand times and count again: how often does chance do as well? Then try English text put into a cipher of that time.",
+      "done": "A second person runs the same counts and gets the same numbers, and the answer says what they mean. “It is no cipher, and here is why” is a full answer. So is a key that turns all the lines into sensible English.",
       "judge": "count",
       "source": [
+        "https://klausschmeh.net/still-unsolved-the-gun-wa-cryptogram/",
         "https://scienceblogs.de/klausis-krypto-kolumne/still-unsolved-the-gun-wa-cryptogram/"
       ],
       "since": "1889-07-23",
       "to": "folder",
       "field": "language",
       "licence": "1889 newspaper text, public domain by age; page is all rights reserved",
-      "looked": "2026-12-24",
-      "hard": "hard",
+      "looked": "2026-12-25",
+      "hard": "middle",
       "minutes": 60,
       "likes": [
         "code",
@@ -797,10 +798,10 @@
       ],
       "said": {
         "ru": {
-          "title": "Шифрованная реклама в денверской газете, 1889",
-          "what": "23 июля 1889 года газета Denver Times напечатала зашифрованную рекламу фирмы Gun Wa, которая продавала сомнительные средства. Её никто не прочитал. Некоторые читатели думают, что был ключ из пяти букв, но ни один ключ пока не дал смысла.",
-          "first": "Открой страницу и перепиши четыре строки заглавных букв. Посчитай, какая буква чаще всего стоит на каждом пятом месте, начиная с первого. Расскажи, что вышло.",
-          "done": "Ключ превращает все четыре строки в осмысленный английский текст, и любой может применить тот же ключ и получить то же самое."
+          "title": "Тайная реклама 1889 года: шифр или только вид?",
+          "what": "23 июля 1889 года газета Denver Times напечатала строки заглавных букв для фирмы Gun Wa, которая продавала сомнительные средства. Ключа никто не нашёл. В декабре 2026 года читатели страницы пришли к мысли, что это не шифр, а приманка для любопытных: одни и те же буквы месяцами стояли в двух газетах и похожи на набитые двумя руками по очереди. Автор страницы допускает, что так и есть.",
+          "first": "Перепиши 77 букв из комментариев первого источника, без четырёх, напечатанных дважды. Посчитай, как часто следующая буква лежит под другой рукой на английской пишущей машинке. Перемешай буквы десять тысяч раз и посчитай снова: как часто столько же выходит случайно? Потом проверь английский текст, зашифрованный способом тех лет.",
+          "done": "Другой человек повторяет те же подсчёты и получает те же числа, а ответ говорит, что они значат. «Это не шифр, и вот почему» считается полным ответом. Ключ, который превращает все строки в осмысленный английский текст, тоже."
         }
       },
       "state": "open"
