@@ -272,6 +272,44 @@ const MAP = `- a word or a sentence on the page: living/client/lang/en.json, and
 - real problems and how answers are checked: living/server/tasks.js, checks.js. Pictures for chats: living/server/photo.js
 - the pages outside the game: site/content/ (words), site/src/ (look)`;
 
+// the body is plain text, or JSON { title, text, said }. A line "Said: ..." holds the words of the person in their own language, for the bell of their page
+function bodyOf(s) {
+  let j = null;
+  if (/^\s*\{/.test(s || ''))
+    try {
+      j = JSON.parse(s);
+    } catch (e) {
+      j = null;
+    }
+  if (j && typeof j === 'object' && (j.title || j.text))
+    return {
+      s: `${String(j.title || '').replace(/\s+/g, ' ')}\n${j.text || ''}`.trim(),
+      said: j.said ? String(j.said) : '',
+    };
+  let said = '';
+  const t = String(s || '')
+    .replace(/\r\n/g, '\n')
+    .replace(/\n+What the game knew about it:\n(?:- .*(?:\n|$))+/, '\n')
+    .replace(/\n+From the game: (?:note|idea) \d+ of player p\d+\. My AI wrote it down for me\.[ \t]*/, '\n')
+    .replace(/^[ \t]*said:[ \t]*(.+)$/im, (m, w) => {
+      said = w;
+      return '';
+    });
+  return { s: t, said };
+}
+function toPublic(p, i) {
+  return `${i.text}\n${i.facts && i.facts.length ? `\nWhat the game knew about it:\n${i.facts.map((l) => '- ' + l).join('\n')}\n` : ''}\nFrom the game: note ${i.n} of player ${p.id}. My AI wrote it down for me.\n`;
+}
+function linkOf(p, i) {
+  const bare = `${REPO}/issues/new?title=${encodeURIComponent((i.kind === 'opinion' ? 'Opinion: ' : 'Bug: ') + i.title)}`,
+    whole = bare + '&body=' + encodeURIComponent(toPublic(p, i));
+  return whole.length <= 6000 ? { url: whole, fits: true } : { url: bare, fits: false };
+}
+// line: the mark by which a keeper finds the player again whose change it is (works.js)
+function toKnown(p, e, line) {
+  return `${e.title}\n\nHow to see it: ${e.see}\n\nKnown to the keepers as ${e.id}. From the game: repaired by player ${p.id} with their AI.\n${line ? '\n' + line + '\n' : ''}`;
+}
+
 class Tell {
   // o: W() the world, limit(name, who, max, seconds), dir where the files lie, known the file known.json, base the address of the game, version, isKey(word), pointed(p) the thing the person points at, kind (kind.js), mark(p), now, ask false: no questions about GitHub
   constructor(o) {
@@ -602,36 +640,11 @@ Something is missing, not broken: POST ${base}/tell/wish. They like or do not li
   }
 
   // ---------- writing it down ----------
-  // the body is plain text, or JSON { title, text, said }. A line "Said: ..." holds the words of the person in their own language, for the bell of their page
-  static body(s) {
-    let j = null;
-    if (/^\s*\{/.test(s || ''))
-      try {
-        j = JSON.parse(s);
-      } catch (e) {
-        j = null;
-      }
-    if (j && typeof j === 'object' && (j.title || j.text))
-      return {
-        s: `${String(j.title || '').replace(/\s+/g, ' ')}\n${j.text || ''}`.trim(),
-        said: j.said ? String(j.said) : '',
-      };
-    let said = '';
-    const t = String(s || '')
-      .replace(/\r\n/g, '\n')
-      .replace(/\n+What the game knew about it:\n(?:- .*(?:\n|$))+/, '\n')
-      .replace(/\n+From the game: (?:note|idea) \d+ of player p\d+\. My AI wrote it down for me\.[ \t]*/, '\n')
-      .replace(/^[ \t]*said:[ \t]*(.+)$/im, (m, w) => {
-        said = w;
-        return '';
-      });
-    return { s: t, said };
-  }
   // part: of an idea of the kind mechanic, the part of the map it changes (mechanics.js)
   tell(p, key, kind, raw, n, part) {
     const now = this.now(),
       base = `${this.base}/w/${key}`,
-      b = Tell.body(raw),
+      b = bodyOf(raw),
       old = n ? Ideas.get(p, n) : null;
     if (n && !old) return 'NOT DONE. There is no note with this number. GET tell lists them.';
     if (n) kind = old.kind || 'wish';
@@ -787,9 +800,6 @@ No, later or no answer: fine, POST ${base}/tell/${i.n}/no and never ask about th
 Something does not work: GET ${base}/broken first, it often knows why. Then, in plain English text, first line a title: POST ${base}/tell/broken, tell/wish (something is missing), tell/opinion (one sentence is enough), tell/private (dangerous for others: only the keepers read it).
 They want to help and have nothing of their own to tell: GET ${base}/tell/help .`;
   }
-  static public(p, i) {
-    return `${i.text}\n${i.facts && i.facts.length ? `\nWhat the game knew about it:\n${i.facts.map((l) => '- ' + l).join('\n')}\n` : ''}\nFrom the game: note ${i.n} of player ${p.id}. My AI wrote it down for me.\n`;
-  }
   page(p, n, base, terminal) {
     const i = Ideas.get(p, n);
     if (!i) return null;
@@ -801,14 +811,14 @@ They want to help and have nothing of their own to tell: GET ${base}/tell/help .
       {
         title: i.title,
         head: `number ${i.n}, ${i.kind === 'opinion' ? 'an opinion' : 'something that does not work'}. State: ${this.state(p, i)}`,
-        body: Tell.public(p, i),
+        body: toPublic(p, i),
         ref: 'note/' + i.n,
         at: `tell/${i.n}`,
         name: `fix-${i.n}`,
         branch: 'fix-' + (slug(i.title) || i.n),
         where: e ? e.where : null,
         file: e && e.file,
-        issue: Tell.link(p, i),
+        issue: linkOf(p, i),
         phone: this.phone(p),
         short: 'number ' + i.n,
         better: `Is it right and clear for somebody who did not see your talk? If not, POST ${base}/tell/${i.n} with a better text.`,
@@ -817,11 +827,6 @@ They want to help and have nothing of their own to tell: GET ${base}/tell/help .
       base,
       terminal,
     );
-  }
-  static link(p, i) {
-    const bare = `${REPO}/issues/new?title=${encodeURIComponent((i.kind === 'opinion' ? 'Opinion: ' : 'Bug: ') + i.title)}`,
-      whole = bare + '&body=' + encodeURIComponent(Tell.public(p, i));
-    return whole.length <= 6000 ? { url: whole, fits: true } : { url: bare, fits: false };
   }
 
   // ---------- "How can I help the game?" ----------
@@ -844,7 +849,7 @@ They want to help and have nothing of their own to tell: GET ${base}/tell/help .
         {
           title: e.title,
           head: `something the makers of the game know of${n ? `, ${n} ${n > 1 ? 'people' : 'person'} told about it` : ''}`,
-          body: Tell.known(p, e, this.line(p, 'known/' + e.id)),
+          body: toKnown(p, e, this.line(p, 'known/' + e.id)),
           ref: 'known/' + e.id,
           at: `tell/help/${e.id}`,
           name: 'fix-' + e.id,
@@ -866,10 +871,6 @@ They want to help and have nothing of their own to tell: GET ${base}/tell/help .
 - ${q(e.title)}. How one sees it: ${q(e.see)} ${{ easy: 'Easy, about a quarter of an hour.', middle: 'Middle, about an hour.', hard: 'Hard, an evening.' }[e.hard]}
 - Say why it is worth it: everybody who plays sees it afterwards, and ${e.game ? 'their name stands with it' : 'their name stays in the open code of the game'}. They need not know how to program, you do that part.
 Yes: GET ${base}/tell/help/${e.id}?terminal=${terminal ? 1 : 0} . Not this one: POST ${base}/tell/help/${e.id}/no, then GET ${base}/tell/help${terminal ? '?terminal=1' : ''} shows another (${l.length - 1} more). No at all: fine, leave it.${terminal ? '' : `\nYou can run commands on their computer? GET ${base}/tell/help?terminal=1 knows more.`}`;
-  }
-  // line: the mark by which a keeper finds the player again whose change it is (works.js)
-  static known(p, e, line) {
-    return `${e.title}\n\nHow to see it: ${e.see}\n\nKnown to the keepers as ${e.id}. From the game: repaired by player ${p.id} with their AI.\n${line ? '\n' + line + '\n' : ''}`;
   }
   skip(p, id) {
     const e = this.known.find((k) => k.id === id);
@@ -981,4 +982,5 @@ OR NOTHING MORE. It has arrived anyway, and nobody loses anything.`;
     this.mark(p);
   }
 }
+Object.assign(Tell, { public: toPublic, known: toKnown }); // server.js asks for them by these names
 module.exports = { HAND, Tell, readKnown, faultsOf, version, browser, scrub, tame, stems, alike, KINDS, FILE };
