@@ -260,11 +260,12 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 
 ## The page, file by file
 
-Modules of the browser, sent as they are, without a build. A file says with `import` what it needs, so their order means nothing. `client/index.html` starts `client/tell.js` and `client/main.js` and names all others in `modulepreload`, or they would come one round after another; `test/page.js` holds that list complete. On `window` stand only things of others (`THREE`, `GSFPV`, `MMStat` of the main site) and `__mm`, a handle for checks from outside.
+Modules of the browser, sent as they are, without a build. A file says with `import` what it needs, so their order means nothing. `client/index.html` starts `client/tell.js`, `client/late.js` and `client/main.js` and names all others in `modulepreload`, or they would come one round after another; `test/page.js` holds that list complete. On `window` stand only things of others (`THREE`, `GSFPV`, `MMStat` of the main site) and `__mm`, a handle for checks from outside.
 
 | File | Exports | What it does |
 |---|---|---|
 | `client/tell.js` | `join`, `report`, `speak` | first and without any import, so that it sees faults of all others; "Something wrong or missing?" |
+| `client/late.js` | `stands`, `failed` | without any import too: a file of the page was refused or hangs, so it says so and opens the page again |
 | `client/main.js` | | the start: which language, the words, then `client/app.js` |
 | `client/words.js` | `WORDS`, `build` | every word of the page in the language of the person |
 | `client/three.js`, `client/three.min.js` | `THREE` | three.js r128, not ours; the first file takes it from `window` |

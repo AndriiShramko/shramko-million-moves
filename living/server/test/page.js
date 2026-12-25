@@ -72,15 +72,20 @@ module.exports = async (test) => {
       html = read('index.html'),
       starts = [...html.matchAll(/<script ([^>]*)>/g)].map((m) => m[1]);
     // tell.js is the first and needs nothing: it has to see it when the rest does not start
-    assert.deepEqual(starts, ['type="module" src="tell.js"', 'type="module" src="main.js"']);
+    // late.js opens the page again when main.js or a file of it does not come, so it needs nothing either
+    assert.deepEqual(
+      starts,
+      ['tell', 'late', 'main'].map((f) => `type="module" src="${f}.js"`),
+    );
     go('tell.js');
-    assert.equal(reach.size, 1, 'tell.js needs another file');
+    go('late.js');
+    assert.equal(reach.size, 2, 'tell.js or late.js needs another file');
     go('main.js');
     assert(reach.size > 20, 'the check reads nothing: ' + reach.size);
     // one after another they would come in five rounds
     assert.deepEqual(
       [...html.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map((m) => m[1]).sort(),
-      [...reach].filter((f) => !['tell.js', 'main.js'].includes(f)).sort(),
+      [...reach].filter((f) => !['tell.js', 'late.js', 'main.js'].includes(f)).sort(),
     );
     // of others: the statistics of the main site, the simulator, three.js. __mm is for checks from outside
     for (const f of reach)
