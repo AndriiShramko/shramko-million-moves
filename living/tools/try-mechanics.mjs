@@ -55,12 +55,15 @@ const WHAT = {
   newcomer: 'comes when half of the time is over, builds one thing and visits somebody',
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms)),
-  port = await new Promise((r) => {
-    const s = net.createServer().listen(0, '127.0.0.1', () => {
-      const p = s.address().port;
-      s.close(() => r(p));
-    });
-  });
+  // a free port. Not one of those that fetch never opens (6000, 6665 to 6669 and others): all of them lie under 11000
+  free = () =>
+    new Promise((r) => {
+      const s = net.createServer().listen(0, '127.0.0.1', () => {
+        const p = s.address().port;
+        s.close(() => r(p > 11000 ? p : free()));
+      });
+    }),
+  port = await free();
 const base = 'http://127.0.0.1:' + port,
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-try-'));
 let log = '';

@@ -5,7 +5,8 @@ const assert = require('assert'),
   fs = require('fs'),
   os = require('os'),
   path = require('path'),
-  { spawnSync } = require('child_process');
+  { spawnSync } = require('child_process'),
+  { times } = require('../../tools/plain.cjs');
 const SERVER = path.join(__dirname, '..'),
   ROOT = path.join(SERVER, '..', '..'),
   at = (...f) => path.join(ROOT, ...f),
@@ -21,7 +22,7 @@ const looked = (file, name) => {
   const m = require(path.join(SERVER, file));
   return name.split('.').reduce((o, k) => (o === undefined || o === null ? undefined : o[k]), m);
 };
-// one place of a row: "file: NAME.of.it = value" is looked up, everything else must stand in the file, word for word
+// one place of a row: "file: NAME.of.it = value" is looked up, everything else must stand in the file (plain.cjs)
 function place(ref, from) {
   const m = /^([\w./-]+\.(?:js|md)): (.+)$/.exec(ref);
   if (!m) return `"${ref}" is not written as file: words`;
@@ -47,7 +48,7 @@ function place(ref, from) {
   } catch (e) {
     return `there is no file ${file}`;
   }
-  const n = s.split(words).length - 1;
+  const n = times(file, s, words);
   return !n
     ? `"${words}" does not stand in ${file} any more`
     : n > 1 && numbers(words).length
@@ -87,6 +88,19 @@ module.exports = { check };
 module.exports.pure = async (test) => {
   const M = require('../mechanics.js'),
     map = M.parse(read('docs', 'mechanics.md'));
+  await test('mechanics: a quoted piece of code is found however its lines are broken, and a changed number is not', () => {
+    const code = 'const n = Math.min(\n    0.3 * a[1],\n    1.5,\n);\nconst n2 = b.c3 + 10.25;';
+    for (const [q, n] of [
+      ['Math.min(.3 * a[1], 1.5', 1],
+      ['Math.min(0.3*a[1],1.5', 1],
+      ['Math.min(.4 * a[1]', 0],
+      ['a[1], .5', 0],
+      ['b.c3 + 10.25', 1],
+      ['const n', 2],
+    ])
+      assert.equal(times('x.js', code, q), n, q);
+    assert.equal(times('x.md', 'a  b', 'a b'), 0, 'a text for people is taken as it is');
+  });
   await test('mechanics: every number of the map stands in the code, and the other way round', () => {
     const bad = check(map.parts);
     assert(!bad.length, 'docs/mechanics.md and the code do not say the same:\n' + bad.join('\n'));

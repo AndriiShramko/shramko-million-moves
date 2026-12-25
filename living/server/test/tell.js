@@ -5,7 +5,7 @@ const assert = require('assert'),
   fs = require('fs'),
   os = require('os'),
   path = require('path');
-const { Tell, readKnown, faultsOf, browser, scrub, tame } = require('../tell.js'),
+const { Tell, version, readKnown, faultsOf, browser, scrub, tame } = require('../tell.js'),
   { World } = require('../world.js'),
   { Kind } = require('../kind.js'),
   { Fame } = require('../fame.js'),
@@ -232,6 +232,24 @@ async function pure(test) {
       [{ hard: 'yes' }, /hard/],
     ])
       assert(re.test(faultsOf(ENTRY(o)).join('; ')), JSON.stringify(o) + faultsOf(ENTRY(o)));
+  });
+  await test('tell: a file in a folder counts for the version of the game, what lies beside the game does not', () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-version-')),
+      put = (f, s) => {
+        fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true });
+        fs.writeFileSync(path.join(d, f), s);
+      },
+      now = () => version([d]).slice(-7);
+    put('a.js', '1');
+    const first = now();
+    for (const f of ['node_modules/x/i.js', 'data/world.json', 'test/a.js', '.git/a.js', 'a.png']) put(f, '1');
+    assert.equal(now(), first);
+    put('doors/tools.js', '1');
+    const second = now();
+    assert.notEqual(second, first);
+    put('doors/tools.js', '2');
+    assert.notEqual(now(), second);
+    fs.rmSync(d, { recursive: true });
   });
   await test('tell: what a page says is made harmless: no text of a person, no key, no address, no exact browser', () => {
     assert.equal(browser(UA.chrome), 'Chrome on Windows');

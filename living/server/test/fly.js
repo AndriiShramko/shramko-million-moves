@@ -230,6 +230,8 @@ async function pure(test) {
         corner: [box(0, 3, -14, 30, 6, 1), box(8, 3, 0, 1, 6, 30)],
         roof: [box(0, 6, 0, 30, 0.3, 30)],
         tree: M.plot(0, 0, null, () => null, [[0, 0, -10, 1.2, 0]]),
+        low: [],
+        porch: [box(0, 1, 0, 30, 0.4, 30)],
       };
     const run = (drone, name, brake) => {
       const sp = new M.Space();
@@ -242,17 +244,20 @@ async function pure(test) {
         ch = new Float32Array(8),
         s = sim.s;
       g.speed = 'normal';
-      sim.respawn(0, 1.3, 0, 0, { soc: 1, platform: true, platformR: 0.8, keepArmed: true });
+      const down = name === 'low' || name === 'porch';
+      let floor = 0;
+      sim.respawn(0, name === 'porch' ? 2.6 : 1.3, 0, 0, { soc: 1, platform: true, platformR: 0.8, keepArmed: true });
       let t = 0,
         was = false;
-      for (let i = 0; i < 300; i++) {
+      for (let i = 0; i < (down ? 420 : 300); i++) {
         t += 1000 / 60;
         let k = {
-          forward: name === 'roof' ? 0 : 1,
+          forward: name === 'roof' || (down && i > 60) ? 0 : 1,
           strafe: name === 'corner' ? 1 : 0,
           turn: 0,
-          lift: name === 'roof' && i > 90 ? 1 : 0,
+          lift: down ? (i < 60 ? 0 : i < 240 ? -1 : 1) : name === 'roof' && i > 90 ? 1 : 0,
         };
+        if (down && i === 239) floor = s[1];
         arm.request();
         const a = arm.step({ simArmed: sim.armed, crashed: sim.crashed, paused: false, now: t }),
           go = !a.holdLow && !sim.crashed,
@@ -266,6 +271,11 @@ async function pure(test) {
         for (let q = 0; q < 17; q++) sim.step();
         if (sim.crashed) return true;
       }
+      if (down)
+        assert(
+          floor < (name === 'low' ? 1 : 2.2) && s[1] > floor + 3,
+          `${drone} went down to ${floor.toFixed(2)} m and comes up only to ${s[1].toFixed(2)} (${name})`,
+        );
       return false;
     };
     for (const drone of ['whoop', 'five', 'taurusx8'])
@@ -291,6 +301,23 @@ async function pure(test) {
       Brake.above(roof, [0, 1.3, 0], 0.19) < 14 && Brake.above(roof, [6, 1.3, 0], 0.19) >= 14,
       'the way over the wall is closed or free',
     );
+    // what is below or beside the drone is no roof: from the ground, from a roof and close along a wall it goes up
+    for (const size of [0.05, 0.1, 0.19, 0.3])
+      for (let y = 0.05; y < 1.2; y += 0.05) {
+        const g = new M.Space();
+        g.put('h', [box(6, 2, 0, 6, 4, 6), box(20, 3, 0, 1, 6, 30)]);
+        for (const at of [
+          [0, y, 0],
+          [6, 4 + y, 0],
+          [20.5 + size + 0.02, 1 + y, 0],
+          [20.5 + size + 0.02, y, 0],
+        ])
+          assert.equal(
+            Brake.careful(g, at, [0, 0, 0], up, 0, 8, size),
+            up,
+            `size ${size} cannot rise from ${at.map((v) => +v.toFixed(2))}`,
+          );
+      }
     for (const size of [1.5, 3, 8]) {
       const g = new M.Space();
       g.put(

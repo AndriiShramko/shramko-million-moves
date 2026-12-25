@@ -69,6 +69,26 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           node test/run.js
 
+  # One look for all the code, small files, and a map that is true. The tools have fixed versions, hold no secret and only read. Red:
+  # the output names the command that repairs it (docs/cutting-plan.md, section 3).
+  shape:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: The tools
+        run: npm ci --ignore-scripts --no-audit --no-fund --prefix living/tools
+      - name: The code is formatted (if not, run "node living/tools/format.mjs" and commit it)
+        run: node living/tools/format.mjs --check
+      - name: The map of the code names every file, and every name in it is there
+        if: ${{ !cancelled() }}
+        run: node living/tools/check-map.mjs
+      - name: No file and no function grew too big, and no part knows what it need not know
+        if: ${{ !cancelled() }}
+        run: node living/tools/check-shape.mjs
+
   # Is what the page, the README and the cards for AIs say still true? The list is site/content/facts.json. It runs beside the
   # other checks, holds no secret and only reads. Red: change the entry of the list, or the text that it names.
   facts:

@@ -23,6 +23,13 @@ const L = {
   LOOSE: 75,
   MEND: 60,
   HEAL_WALL: 180,
+  HIT: 0.3, // force for each point of harm in a second, by hand or by a shot
+  STEPS: [
+    [0.9, 5],
+    [0.97, 10],
+    [0.995, 15],
+    [0.9999, 25],
+  ], // an answer that a program judges: share of the best in the world -> coins, once for each size and player
   DIG: { time: 1.2, every: 3, found: 1.7, hot: 4, warm: 8, cool: 15 },
   LEVELS: 8,
   RISE: 0.8, // level 0 is the ground, above it the sky, below it the underground; a level on the stairs takes RISE seconds
@@ -310,11 +317,11 @@ function norm(kind, o) {
 function price(t) {
   if (t.item || !teeth(t)) return 0;
   let c = t.speed ? 1.2 + t.hp / 40 + t.speed * 0.6 * (t.flies ? 1.8 : 1) : 0.6 + t.hp / 100;
-  if (t.hit) c += (t.hit.power / t.hit.every) * 0.3 * (1 + Math.max(0, t.hit.reach - 1.5) * 0.18);
+  if (t.hit) c += (t.hit.power / t.hit.every) * L.HIT * (1 + Math.max(0, t.hit.reach - 1.5) * 0.18);
   if (t.shot)
     c +=
       (t.shot.power / t.shot.every) *
-      0.3 *
+      L.HIT *
       (1 + t.shot.range / 18) *
       (1 + t.shot.splash * 0.3) *
       (t.shot.over ? 1.25 : 1);
