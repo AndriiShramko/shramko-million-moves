@@ -21,7 +21,7 @@ One question: "What does somebody do there in the first minute?" Not the techniq
 2. **`models`**: this one car, this tree, this face has to be real. A `.glb` on an address of theirs.
 3. **`elsewhere`**: this page can not draw it, or it needs an engine. It runs in the browser of the visitor.
 
-"Like GTA": say that it is the work of many people for years, and offer one street with one thing to do in it. Unreal has no version for the browser. Pictures made on a server are refused by the game.
+"Like GTA": say that it is the work of many people for years, and offer one street with one thing to do in it. Unreal has no version for the browser.
 
 ## 4. Build the smallest piece that can be entered
 
