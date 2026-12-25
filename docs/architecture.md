@@ -441,6 +441,7 @@ These are the places where a change in one file breaks another without a word:
 | File | Guards |
 |---|---|
 | `test/run.js` | runs everything, and holds most checks of the world and of HTTP |
+| `test/report.js` | what a run says: on GitHub every red check is a public annotation and is made again once alone |
 | `test/far.js` | places, sleep, fair turns, the store, an old save |
 | `test/access.js` `test/entry.js` `test/story.js` `test/after.js` | who comes in, the way back, what stays after a stranger |
 | `test/problems.js` `test/stake.js` | problems of people, coins on them |
