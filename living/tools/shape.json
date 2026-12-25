@@ -9,7 +9,8 @@
       "qr.js",
       "shelf.js",
       "track.js",
-      "twice.js"
+      "twice.js",
+      "vehicle.js"
     ],
     "world": [
       "beings.js",
@@ -50,6 +51,7 @@
       "problems.js",
       "race.js",
       "report.js",
+      "ride.js",
       "stake.js",
       "stats.js",
       "story.js",
@@ -75,6 +77,7 @@
     "karting.js",
     "ribbon.js",
     "rides.js",
+    "roam.js",
     "solid.js",
     "starts.js",
     "ways.js"

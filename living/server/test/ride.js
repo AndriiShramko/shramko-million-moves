@@ -1,0 +1,322 @@
+// Checks of the things of players that somebody drives: what `ride` may say, who may sit down, that driving is no weapon, and that everything is back in its place
+'use strict';
+const assert = require('assert'),
+  { World } = require('../world.js'),
+  { ci } = require('../cells.js'),
+  Rides = require('../../client/rides.js'),
+  Roam = require('../../client/roam.js'),
+  M = require('../../client/solid.js'),
+  { read, most, body } = require('../vehicle.js'),
+  { Ride, turned, HOME, LOST } = require('../ride.js');
+const code = (o) => '(' + JSON.stringify(o) + ')',
+  hull = [
+    [0, 0.2, 0, 1.4, 0.8, 3.2, '#c0392b'],
+    [0, 1, -0.6, 1, 0.9, 1.2, '#ffffff'],
+  ];
+// a world with a seat for whoever drives, and a player with one thing. more: what the thing says besides, ride: its word for driving
+function place(limit) {
+  const c = { t: 1.8e12 },
+    w = new World({ now: () => c.t }),
+    r = new Ride({ world: () => w, limit });
+  const add = (name, ride, more = {}) => {
+    const p = w.join({ name }),
+      m = w.make(p, code({ name: 'Harbour', things: { yacht: { look: hull, at: [5, 5], ...more } } }));
+    assert(!m.error, m.error);
+    const u = [...m.move.us][0];
+    u.T.ride = read(ride, u.T).ride;
+    return { p, u, m: m.move, P: { id: 1000 + w.players.size, pid: p.id, name } };
+  };
+  const pass = (sec) => {
+    for (let i = 0; i < sec / 0.2; i++) {
+      w.step();
+      if (i % 5 === 0) r.step();
+    }
+  };
+  return { c, w, r, add, pass, guest: (id) => ({ id, pid: '', name: '' }) };
+}
+
+exports.pure = async (test) => {
+  await test('ride: one word makes a thing drive, what is too much is brought to the limit and said, nothing is refused', () => {
+    const t = { name: 'Yacht', look: hull };
+    assert.deepStrictEqual(read('boat', t), {
+      ride: { like: 'boat', who: 'everybody', size: [1.4, 1.9, 3.2] },
+      notes: [],
+    });
+    assert.equal(read('yacht', t).ride.like, 'boat', 'people have other words for the same');
+    const a = read({ like: 'boat', top: 1.4, grip: 0.6, who: 'friends', acts: ['anchor', 'horn'] }, t);
+    assert.deepStrictEqual(a.notes, []);
+    assert.deepStrictEqual(a.ride, {
+      like: 'boat',
+      top: 1.4,
+      grip: 0.6,
+      who: 'friends',
+      acts: ['anchor', 'horn'],
+      size: [1.4, 1.9, 3.2],
+    });
+    // the page drives with the same numbers that the server has read
+    const V = Roam.make(a.ride).V,
+      U = Roam.make('boat').V;
+    assert(Math.abs(V.top / U.top - 1.4) < 0.01 && Math.abs(V.grip / U.grip - 0.6) < 0.01, 'the shares');
+    assert.deepStrictEqual(Roam.make(a.ride).acts, ['anchor', 'horn']);
+    assert.equal(Roam.make(a.ride).body.h, Roam.make({ like: 'boat', size: [1.4, 1.9, 3.2] }).body.h);
+    const b = read({ like: 'boat', top: 90, wings: 4, who: 'cats', acts: ['a', 'b', 'c'] }, t);
+    assert.equal(b.ride.top, 1.5);
+    assert.equal(b.ride.who, 'everybody');
+    assert.equal(b.ride.acts.length, 2);
+    const s = b.notes.join('\n');
+    assert(/"Yacht".*top \(0\.5 to 1\.5\)/.test(s) && /"wings"/.test(s) && /everybody, friends or nobody/.test(s), s);
+    assert(/two buttons, "c"/.test(s), s);
+    const d = read({ like: 'dragon' }, { ...t, flies: true });
+    assert(d.ride.like === 'ship' && /does not know "dragon"/.test(d.notes[0]), d.notes[0]);
+    assert.equal(read({ like: 'dragon' }, t).ride.like, 'car', 'what does not fly rolls');
+    const f = read({ like: 'drone', top: 3 }, t);
+    assert(f.ride.like === 'drone' && !f.ride.top && /settings of its pilot/.test(f.notes[0]));
+    for (const o of [undefined, null, 0, 7, [], '', false]) assert.equal(read(o, t), null, 'no ride: ' + o);
+    for (const o of [true, {}, { like: {} }, { like: 'boat', top: 'much' }, { like: 'boat', acts: 5 }, { who: [] }])
+      assert(read(o, t).ride.like, 'something always drives: ' + JSON.stringify(o));
+    // letters that could break a page do not come through
+    assert(!/[<>]/.test(JSON.stringify(read({ like: '<b>', acts: ['<img>'], '<i>': 1 }, t))));
+    assert.deepStrictEqual(body([[0, 0, 0, 26, 30, 26, '#fff']]), [4, 5, 8], 'a castle goes through a street');
+    assert(
+      body([]).every((n) => n > 0),
+      'a thing without boxes has a body too',
+    );
+  });
+
+  await test('ride: the server believes as much speed as a thing can really have, and no more than it should', () => {
+    const solid = new M.Space();
+    for (const like of Object.keys(Rides.RIDES))
+      for (const top of [0.5, 1, 1.5]) {
+        const ride = read({ like, top, acc: 1.8 }, { look: hull }).ride,
+          V = Roam.make(ride, { solid });
+        V.put(0, 0, 0, 40);
+        let v = 0;
+        for (let i = 0; i < 1500; i++) {
+          V.step({ forward: 1 }, 1 / 60);
+          v = Math.max(v, Math.hypot(...V.at.v));
+        }
+        assert(v <= most(ride) && v > Roam.make(like).V.top * top * 0.7, `${like} ${top}: ${v} of ${most(ride)}`);
+        assert(most(ride) < 75, 'faster than any drone');
+      }
+    assert.equal(most({ like: 'drone' }), null);
+  });
+
+  await test('ride: the owner says who may drive, everybody has one vehicle, and nobody sits down on somebody', () => {
+    const x = place(),
+      a = x.add('Ola', 'boat'),
+      b = x.add('Bo', 'car'),
+      c = x.add('Cy', { like: 'boat', who: 'friends' }),
+      d = x.add('Di', { like: 'boat', who: 'nobody' });
+    assert.equal(x.r.seat(x.guest(1), a.u.id).ok, true, 'a guest without an account');
+    assert.equal(x.r.seat(b.P, a.u.id).why, 'taken');
+    assert.equal(x.r.seat(a.P, a.u.id).why, 'taken', 'the owner throws nobody out of the seat');
+    assert.equal(x.r.seat(x.guest(1), a.u.id).ok, true, 'whoever sits there may ask again');
+    // one person, one vehicle: getting into the next one is getting out of the first
+    assert.equal(x.r.seat(x.guest(1), b.u.id).ok, true);
+    assert.equal(x.r.seat(b.P, a.u.id).ok, true, 'the first one is free again');
+    assert.equal([...x.r.seats.values()].filter((S) => S.by === 1).length, 1);
+    assert.equal(x.r.seat(x.guest(2), c.u.id).why, 'friends');
+    assert.equal(x.r.seat(a.P, c.u.id).why, 'friends');
+    c.p.friends.push(a.p.id);
+    assert.equal(x.r.seat(a.P, c.u.id).ok, true);
+    assert.equal(x.r.seat(a.P, d.u.id).why, 'nobody');
+    assert.equal(x.r.seat(d.P, d.u.id).ok, true, 'one own things one always may');
+    assert.equal(x.r.seat(x.guest(3), 999999).why, 'gone');
+    const plain = x.w.make(a.p, code({ name: 'Bench', things: { bench: { look: hull, at: [-5, -5] } } })).move;
+    assert.equal(
+      x.r.seat(a.P, [...plain.us][0].id).why,
+      'gone',
+      'a thing that says nothing about driving stands still',
+    );
+  });
+
+  await test('ride: who was shut out does not drive there, what works or is broken stays, and seats are not a drum', () => {
+    let n = 0;
+    const x = place((what, who, most) => what !== 'seat' || ++n <= most),
+      a = x.add('Ola', 'boat'),
+      b = x.add('Bo', 'car');
+    x.w.closed = (host, pid) => host === a.p.id && pid === b.p.id;
+    assert.equal(x.r.seat(b.P, a.u.id).why, 'shut');
+    delete x.w.closed;
+    a.u.hides = new Set([a.p.id]);
+    assert.equal(x.r.seat(b.P, a.u.id).why, 'busy', 'nobody drives away with a treasure');
+    a.u.hides = null;
+    a.u.carry = -1;
+    assert.equal(x.r.seat(b.P, a.u.id).why, 'busy');
+    a.u.carry = 0;
+    a.u.out = 5;
+    assert.equal(x.r.seat(b.P, a.u.id).why, 'broken');
+    a.u.out = 0;
+    n = 0;
+    let why = '';
+    for (let i = 0; i < 40 && !why; i++) {
+      why = x.r.seat(b.P, a.u.id).why || '';
+      x.r.left(a.u.id);
+    }
+    assert.equal(why, 'often');
+  });
+
+  await test('ride: the thing is where its driver is, on every level, and looks where he looks', () => {
+    const x = place(),
+      a = x.add('Ola', 'boat', { up: 0.5 }),
+      g = x.guest(1);
+    x.r.seat(g, a.u.id);
+    const at = { x: a.u.x + 70, y: 26.5, z: a.u.z - 3, q: [1, 0, 0, 0] };
+    assert.equal(x.r.moved(a.u.id, at), true);
+    assert(a.u.x === at.x && a.u.z === at.z && a.u.lv === 2, 'two floors up');
+    assert(Math.abs(a.u.lv * 12 + 0.5 + a.u.hi - 26.5) < 0.06, 'as high as the page says');
+    assert(
+      x.w.near(at.x + 3, at.z, 6, 2).includes(a.u) || [...x.w.near(at.x + 3, at.z, 6, 2)].includes(a.u),
+      'others meet it there',
+    );
+    // the front of a thing looks to the south at 0, the page counts from the north
+    for (const yaw of [0, 0.4, 1.6, 3, -2.2]) {
+      const V = Roam.make('ship', { solid: new M.Space() });
+      V.put(0, 5, 0, (yaw * 180) / Math.PI);
+      const t = turned(V.at.q);
+      assert(Math.abs(Math.sin(t.a) - Math.sin(yaw)) < 1e-6 && Math.abs(Math.cos(t.a) + Math.cos(yaw)) < 1e-6, yaw);
+      assert(t.lean === 0 && t.roll === 0);
+    }
+    for (const bad of [{}, { x: NaN, y: 0, z: 0 }, { x: 'a', y: 0, z: 0 }, { ...at, x: Infinity }, { ...at, q: [1] }]) {
+      x.r.moved(a.u.id, bad);
+      assert(a.u.x === at.x && a.u.z === at.z && [a.u.a, a.u.hi].every(Number.isFinite), JSON.stringify(bad));
+    }
+    x.r.left(a.u.id);
+    assert.equal(x.r.moved(a.u.id, { ...at, x: 30 }), false, 'whoever got out moves nothing');
+    assert.equal(a.u.x, at.x, 'it stays where one got out');
+  });
+
+  await test('ride: driving is no weapon, a tower with a gun, a wall of thorns and a digger rest until they are home', () => {
+    const x = place(),
+      a = x.add(
+        'Ola',
+        { like: 'offroad' },
+        {
+          shot: { power: 20, range: 20 },
+          field: { hurt: 5, r: 6 },
+          hit: { power: 20 },
+          digs: true,
+          carries: true,
+          blocks: true,
+        },
+      ),
+      T = a.u.T,
+      cell = ci(Math.floor(a.u.x), Math.floor(a.u.z), 0),
+      reg = a.u.reg;
+    assert(T.shot && T.field && T.solid && reg.src.has(a.u) && x.w.solidAt(cell) === a.u.id, 'it has all that at home');
+    x.r.seat(x.guest(1), a.u.id);
+    for (const k of [
+      'shot',
+      'field',
+      'hit',
+      'digs',
+      'carries',
+      'keeps',
+      'blocks',
+      'solid',
+      'makes',
+      'nose',
+      'work',
+      'gate',
+    ])
+      assert(!a.u.T[k], k + ' rests');
+    assert.equal(x.w.solidAt(cell), 0, 'its place is free while it is away');
+    for (let i = 0; i < 40; i++) {
+      x.r.moved(a.u.id, { x: a.u.x + 1, y: 0, z: a.u.z, q: [1, 0, 0, 0] });
+      x.pass(0.2);
+    }
+    x.r.left(a.u.id);
+    x.pass(10);
+    const far = ci(Math.floor(a.u.x), Math.floor(a.u.z), 0);
+    assert(!a.u.T.shot && !a.u.T.field, 'parked in front of somebody it is no weapon either');
+    assert(!x.w.solidAt(far), 'and shuts nobody in');
+    x.pass(HOME + 2);
+    assert.equal(a.u.T, T, 'at home it is what it was');
+    assert(a.u.reg === reg && reg.src.has(a.u) && x.w.solidAt(cell) === a.u.id && a.u.fieldy);
+    x.pass(3);
+  });
+
+  await test('ride: nobody can take a thing away, it goes home by itself and is again as it was', () => {
+    const x = place(),
+      a = x.add('Ola', 'boat', { solid: false }),
+      row = JSON.stringify(x.w.row(a.u)),
+      alive = x.w.book(a.p.id).alive,
+      g = x.guest(1);
+    for (let i = 0; i < 6; i++) {
+      assert.equal(x.r.seat(g, a.u.id).ok, true);
+      assert.equal(x.w.book(a.p.id).alive, alive + 1, 'a page sees it move');
+      x.r.moved(a.u.id, { x: a.u.x + 40, y: 3, z: a.u.z + 9, q: [0.8, 0.1, 0.59, 0] });
+      x.r.left(a.u.id);
+      assert(a.u.roll === 0 && a.u.lean === 0, 'it stands level');
+      const q = a.u.x;
+      x.pass(HOME - 5);
+      assert.equal(a.u.x, q, 'it waits a while where one got out');
+      x.pass(8);
+      assert.equal(JSON.stringify(x.w.row(a.u)), row);
+      assert.equal(x.w.book(a.p.id).alive, alive, 'round ' + i);
+      assert(!x.r.seats.size && !a.u.drv && !a.u.live);
+    }
+    // whoever gets out at the place where it stood has nothing to wait for
+    x.r.seat(g, a.u.id);
+    x.r.left(a.u.id);
+    assert(!x.r.seats.size && !a.u.live);
+  });
+
+  await test('ride: a page that is closed or silent sits there no more, and a thing that is taken away or made anew leaves nothing behind', () => {
+    const x = place(),
+      a = x.add('Ola', 'boat'),
+      b = x.add('Bo', 'car');
+    x.r.seat(x.guest(1), a.u.id);
+    x.pass(LOST - 2);
+    assert.equal(x.r.seat(b.P, a.u.id).why, 'taken');
+    x.r.moved(a.u.id, { x: a.u.x + 9, y: 0, z: a.u.z, q: [1, 0, 0, 0] });
+    x.pass(LOST - 2);
+    assert.equal(x.r.seat(b.P, a.u.id).why, 'taken', 'whoever still drives stays');
+    x.pass(5);
+    assert.equal(x.r.seat(b.P, a.u.id).ok, true, 'free again');
+    x.w.remove(a.m.id);
+    assert.equal(x.r.moved(a.u.id, { x: 5, y: 0, z: 5, q: [1, 0, 0, 0] }), false);
+    x.r.left(a.u.id);
+    x.pass(2);
+    assert.equal(x.r.seats.size, 0);
+    // broken while somebody drives: he gets out
+    x.r.seat(x.guest(1), b.u.id);
+    b.u.out = 1e9;
+    assert.equal(x.r.moved(b.u.id, { x: 5, y: 0, z: 5, q: [1, 0, 0, 0] }), false);
+    x.pass(1);
+    assert(![...x.r.seats.values()].some((S) => S.by));
+  });
+
+  await test('ride: the program of a thing hears the hands of its driver, and no press of a button is lost', () => {
+    const x = place(),
+      a = x.add('Ola', { like: 'boat', acts: ['anchor', 'horn'] });
+    assert.equal(x.r.news(a.u), undefined, 'nobody sits in it');
+    x.r.seat({ id: 7, pid: '', name: 'Kim' }, a.u.id);
+    x.r.hands(a.u.id, { forward: 0.333333, turn: -7, lift: NaN, slide: 'x', a: 1, evil: 'rm', b: 0 });
+    x.r.hands(a.u.id, { forward: 1, a: 0 });
+    x.r.hands(a.u.id, { forward: 1, a: 1 });
+    x.r.hands(a.u.id, { forward: 1, a: 0 });
+    assert.deepStrictEqual(x.r.news(a.u), {
+      by: 'Kim',
+      forward: 1,
+      strafe: 0,
+      turn: 0,
+      lift: 0,
+      slide: 0,
+      a: 2,
+      b: 0,
+      acts: ['anchor'],
+    });
+    assert.equal(x.r.news(a.u).a, 0, 'each press is heard once');
+    x.r.hands(a.u.id, { turn: -7, lift: NaN, slide: 'x', forward: Infinity });
+    const n = x.r.news(a.u);
+    assert(n.turn === -1 && n.lift === 0 && n.slide === 0 && n.forward === 0, JSON.stringify(n));
+    // held down is one press
+    for (let i = 0; i < 9; i++) x.r.hands(a.u.id, { b: 1 });
+    assert.equal(x.r.news(a.u).b, 1);
+    for (const o of [null, 5, 'a', []]) x.r.hands(a.u.id, o);
+    x.r.left(a.u.id);
+    x.r.hands(a.u.id, { a: 1 });
+    assert.equal(x.r.news(a.u), undefined, 'the hands of whoever got out are not heard');
+  });
+};

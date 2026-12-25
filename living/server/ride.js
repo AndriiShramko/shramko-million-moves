@@ -1,0 +1,199 @@
+// A thing of a player that somebody drives: a yacht, a dragon, a broom, a walking castle. The word `ride` of a thing (vehicle.js) says how it moves; how it
+// looks are its own boxes. The page of the driver moves it (client/roam.js), this file says who may sit down, where the thing is, and when it goes home.
+//  1. One seat, one driver, and only whoever asked for it sits in it. The owner may always, and says for the others: everybody, friends or nobody.
+//  2. Driving is a pleasure and no weapon. While it is driven, and until it is home again, a thing hits nobody, holds nobody up, digs and carries nothing.
+//  3. It stays where one got out. When nobody used it for some minutes it is back in its place by itself, so nobody can take it away from anybody.
+//  4. Its program goes on while it is driven, and hears the hands of the driver: numbers from -1 to 1 and two buttons, nothing else.
+'use strict';
+const { most } = require('./vehicle.js');
+const HOME = 240, // seconds without a driver, and it goes home
+  LOST = 8, // seconds without a word of the page: nobody sits there any more
+  LH = 12,
+  AXES = ['forward', 'strafe', 'turn', 'lift', 'slide'];
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
+  fin = Number.isFinite;
+
+// a thing without its strength, for the time that somebody drives it
+const calm = (T) =>
+  Object.assign({}, T, {
+    speed: 0,
+    hit: null,
+    shot: null,
+    field: null,
+    solid: false,
+    blocks: false,
+    gate: false,
+    hide: 0,
+    digs: false,
+    nose: 0,
+    work: 0,
+    carries: false,
+    keeps: false,
+    makes: null,
+  });
+// a turn [w, x, y, z] as things have it: the angle of the front, 0 is the south, and how far it leans to the side and forward, in degrees
+function turned([w, x, y, z]) {
+  const fx = -2 * (x * z + w * y),
+    fy = -2 * (y * z - w * x),
+    fz = 2 * (x * x + y * y) - 1,
+    deg = 180 / Math.PI;
+  return {
+    a: Math.atan2(fx, fz),
+    lean: Math.round(Math.asin(clamp(-fy, -1, 1)) * deg),
+    roll: Math.round(Math.atan2(2 * (x * y + w * z), 1 - 2 * (x * x + z * z)) * deg),
+  };
+}
+
+class Ride {
+  // world: a function, for the world may be made anew. limit(what, who, n, seconds): true while somebody asks no more often than that
+  constructor({ world, limit }) {
+    this.world = world;
+    this.limit = limit || (() => true);
+    this.seats = new Map(); // the number of a thing -> what is kept of it while it is not at home
+  }
+  // why somebody may not sit down there, or ''. P: a pilot as fly.js has them, id for the seat and pid for the player, '' for a guest
+  why(P, u) {
+    const W = this.world(),
+      S = u && this.seats.get(u.id);
+    if (!u || !u.T.ride || u.T.item) return 'gone';
+    if (S && S.by === P.id) return '';
+    if (S && S.by) return 'taken';
+    if (u.out) return 'broken';
+    if (P.pid !== u.p || !P.pid) {
+      if (u.T.ride.who === 'nobody') return 'nobody';
+      if (u.T.ride.who === 'friends' && !(P.pid && W.friendly(P.pid, u.p))) return 'friends';
+      if (P.pid && W.closed(u.p, P.pid)) return 'shut';
+    }
+    // what keeps a treasure or carries something has work to do
+    if (u.carry || u.by || (u.hides && u.hides.size)) return 'busy';
+    if (!u.live && !W.room(u.p)) return 'many';
+    return this.limit('seat', P.id, 20, 60) ? '' : 'often';
+  }
+  // somebody sits down. { ok, most } or { why }: gone, taken, broken, nobody, friends, shut, busy, many, often
+  seat(P, id) {
+    const W = this.world(),
+      u = W.units.get(Number(id)),
+      why = this.why(P, u);
+    if (why) return { why };
+    for (const S of [...this.seats.values()]) if (S.by === P.id && S.u !== u) this.left(S.u.id);
+    let S = this.seats.get(u.id);
+    if (!S) S = this.lift(u);
+    S.by = P.id;
+    S.name = P.name || '';
+    S.at = W.t;
+    S.hand = {};
+    S.press = [0, 0];
+    return { ok: true, most: S.most };
+  }
+  // out of its place: it moves now, and it has no strength until it is back
+  lift(u) {
+    const W = this.world(),
+      S = {
+        u,
+        T: u.T,
+        by: 0,
+        name: '',
+        at: 0,
+        thought: 0,
+        hand: {},
+        press: [0, 0],
+        most: most(u.T.ride),
+        live: u.live,
+        home: { x: u.x, z: u.z, lv: u.lv, a: u.a, hi: u.hi, roll: u.roll, lean: u.lean, face: u.face },
+      };
+    if (u.T.solid) W.block(u, false);
+    W.enliven(u);
+    if (u.fieldy) {
+      u.fieldy = false;
+      if (u.reg) u.reg.src.delete(u);
+    }
+    u.T = calm(u.T);
+    Object.assign(u, { path: null, blocked: null, busy: 0, rise: 0, sp: 0, face: undefined, drv: S });
+    this.seats.set(u.id, S);
+    return S;
+  }
+  // where the page of the driver says that it is: at = { x, y, z, q }. fly.js has looked already whether anybody can be there that fast. False: one sits there no more
+  moved(id, at) {
+    const W = this.world(),
+      S = this.seats.get(Number(id)),
+      u = S && S.u;
+    if (!u || !S.by || W.units.get(u.id) !== u || u.out) return false;
+    S.at = W.t;
+    if (![at.x, at.y, at.z].every(fin)) return true;
+    u.x = at.x;
+    u.z = at.z;
+    u.lv = clamp(Math.floor((at.y + 0.02) / LH), 0, 8);
+    u.hi = +(at.y - u.lv * LH - (u.T.up || 0) - (u.T.flies ? 2.6 : 0)).toFixed(1);
+    if (Array.isArray(at.q) && at.q.length === 4 && at.q.every(fin)) Object.assign(u, turned(at.q));
+    W.settle(u);
+    return true;
+  }
+  // what the hands of the driver do. A press of a button is kept until the program has heard it, however short it was
+  hands(id, n) {
+    const W = this.world(),
+      S = this.seats.get(Number(id));
+    if (!S || !S.by || !n || typeof n !== 'object') return;
+    const one = (v) => (fin(v) ? +clamp(v, -1, 1).toFixed(2) : 0),
+      was = S.hand;
+    S.hand = Object.fromEntries(AXES.map((k) => [k, one(n[k])]));
+    ['a', 'b'].forEach((k, i) => {
+      S.hand[k] = n[k] > 0.5 ? 1 : 0;
+      if (S.hand[k] && !was[k]) S.press[i]++;
+    });
+    // its program thinks a little more often now than that of a thing which stands around
+    if (S.T.thinks) S.u.due = Math.min(S.u.due, S.thought + 2);
+  }
+  // what the program of the thing hears each time it thinks: who drives, the hands, and how often a button was pressed since the last time. undefined: nobody sits in it
+  news(u) {
+    const S = u.drv;
+    if (!S || !S.by) return undefined;
+    const [a, b] = S.press,
+      acts = (S.T.ride.acts || []).filter((n, i) => S.press[i]);
+    S.press = [0, 0];
+    S.thought = this.world().tick;
+    return { by: S.name, ...S.hand, a, b, acts };
+  }
+  // the driver got out, or is gone: it stands there, level, and waits
+  left(id) {
+    const S = this.seats.get(Number(id));
+    if (!S || !S.by) return;
+    S.by = 0;
+    S.hand = {};
+    S.press = [0, 0];
+    S.at = this.world().t;
+    S.u.roll = S.u.lean = 0;
+    // at home already, in its own place: nothing to wait for
+    if (Math.hypot(S.u.x - S.home.x, S.u.z - S.home.z) < 1 && S.u.lv === S.home.lv) this.back(S);
+  }
+  // to its own place, with all that it was before
+  back(S) {
+    const W = this.world(),
+      u = S.u;
+    this.seats.delete(u.id);
+    u.T = S.T;
+    delete u.drv;
+    if (W.units.get(u.id) !== u) return;
+    Object.assign(u, S.home, { path: null, blocked: null, sp: 0 });
+    W.settle(u);
+    u.fieldy = W.fieldy(u.T);
+    if (u.fieldy && u.reg) u.reg.src.add(u);
+    if (u.T.solid) W.block(u, true);
+    if (!S.live && u.live) {
+      u.live = false;
+      W.book(u.p).alive--;
+      u.on = !!u.T.makes || u.T.speed > 0;
+      if (!u.on && u.reg) u.reg.act.delete(u);
+    }
+    W.stir(u.reg, true);
+  }
+  // now and then: who is gone gets out, what nobody uses goes home, what is no more is forgotten
+  step() {
+    const W = this.world();
+    for (const S of [...this.seats.values()]) {
+      if (W.units.get(S.u.id) !== S.u) this.seats.delete(S.u.id);
+      else if (S.by && (S.u.out || W.t - S.at > LOST)) this.left(S.u.id);
+      else if (!S.by && !S.u.out && W.t - S.at > HOME) this.back(S);
+    }
+  }
+}
+module.exports = { Ride, turned, HOME, LOST };

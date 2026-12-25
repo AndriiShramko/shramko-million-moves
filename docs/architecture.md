@@ -99,7 +99,9 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `photo.js` | a PNG of a part of the world for an AI, without a graphics card | laws client/course.js client/ribbon.js |
 | `fly.js` | flights: tracks, times of laps, points for coins in the air, who is in the air | laws cells client/solid.js client/karting.js |
 | `event.js` | the word `race` of a move: what is too much is made to fit, what can not work stays as a draft with its reason | client/course.js client/ribbon.js client/rides.js client/starts.js |
+| `vehicle.js` | the word `ride` of a thing: how it drives, who may, its two buttons; what is too much is made to fit | client/rides.js client/roam.js |
 | `race.js` | the judge of all races: the page says what was pressed, the same car is driven here once more | laws event, and of the page course karting ribbon solid |
+| `ride.js` | a thing of a player that somebody drives: who may sit down, where it is, what its program hears, its way home. Not connected yet, it waits for the cockpit | vehicle.js |
 | `pilots.js` | the settings of a pilot, one small plain object for each player | |
 
 `cells.js` stands alone. `near.js`, `lands.js`, `view.js` and `Fields` of `fields.js` are methods of `World` in files of their own: inside them `this` is the world, so they see and change everything `world.js` has. `beings.js` is a class of its own that stands on the world as `W.beings`.
@@ -269,7 +271,7 @@ These are the places where a change in one file breaks another without a word:
 - `docs/mechanics.md` and `site/content/facts.json` quote pieces of the code with the name of the file. Move or rewrite such a line and `test/mechanics.js` or `site/tools/check-facts.mjs` turns red. **One part stays silent:** the list `cannot` in the facts holds until certain words appear in a certain file. Move that code to another file and nobody notices when the sentence stops being true.
 - Tests read the text of files too: `test/run.js`, `test/life.js`, `test/news.js`, `test/tell.js`, `test/fly.js` look for words and patterns in `client/*.js` and `server.js`.
 - `.github/workflows/ci.yml` takes the three checks of what strangers give from the main branch, with the whole folders `living/server` and `living/client`. If one of them needs a file outside of these two, the check of every pull request turns red.
-- Eight files of the page run on the server too: `client/solid.js`, `client/karting.js`, `client/ribbon.js`, `client/rides.js`, `client/course.js`, `client/starts.js`, `client/ways.js` and, in tests, `client/brake.js`. No `window` and no `THREE` in them. The server takes them with `require`, which reads modules since Node 20.19; `client/package.json` tells it that they are modules. Even `laws.js` needs four of them, through `event.js`.
+- Nine files of the page run on the server too: `client/solid.js`, `client/karting.js`, `client/ribbon.js`, `client/rides.js`, `client/roam.js`, `client/course.js`, `client/starts.js`, `client/ways.js` and, in tests, `client/brake.js`. No `window` and no `THREE` in them. The server takes them with `require`, which reads modules since Node 20.19; `client/package.json` tells it that they are modules. Even `laws.js` needs four of them, through `event.js`.
 - **The earth of the Crater Ring** goes down to 27 m below zero. `client/solid.js:dist` knows it, `client/brake.js` does not, and `near.js`, `world.js` and `client/ways.js` leave its sixteen places alone (`client/karting.js:kept`).
 - Lines are long here. A remark with `//` in the middle of one switches off all that stands behind it; `test/swallowed.js` looks for that.
 - `deploy/world.sh` lays out folders by name; it parses every file of the server, in folders too.
@@ -294,6 +296,7 @@ These are the places where a change in one file breaks another without a word:
 | `test/fly.js` `test/pilots.js` | flying, the settings of a pilot |
 | `test/race.js` `test/event.js` | the race track and its judge, races that players make |
 | `test/roam.js` | driving in the open: walls, steps, hills, water, gravity |
+| `test/ride.js` | things of players that somebody drives: the word `ride`, seats, no strength on the way, the way home |
 | `test/creatures.js` | animals, cars, things in the sky |
 | `test/stats.js` `test/owner.js` | the numbers, the page of the owner |
 | `test/swallowed.js` | code that a remark in the middle of a line switches off |
