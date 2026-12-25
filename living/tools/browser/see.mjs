@@ -139,6 +139,53 @@ if (ours) {
       await shut(s);
     },
   );
+  const hero = (p) => until(p, () => !!window.__mm.A.get((window.__mm.me || {}).hero), 'the person has no figure', 12),
+    shown = (p, id, or, s = 12) => until(p, (id) => !document.getElementById(id).hidden, or, s, id),
+    racing = (p, or) => until(p, async () => (await import('/world/race-state.js')).race.on, or, 15);
+  see('who digs gets a button for it, and it digs where the person stands', async () => {
+    const p = await open(await player('Tom'), PC);
+    await hero(p);
+    must(await hidden(p, 'dig'), 'the button to dig stands there before anybody looks for a treasure');
+    await key(p, 'Space');
+    await shown(p, 'dig', 'who digs gets no button for it');
+    const heard = p.waitForResponse((r) => /"dig"/.test(r.request().postData() || ''), { timeout: 8000 });
+    await click(p, 'dig');
+    must((await heard).ok(), 'the server does not take the wish to dig');
+    await shut(p);
+  });
+  see('a person who rides along with a car gets off with the button', async () => {
+    const mia = await player('Mia'),
+      p = await open(mia, PC);
+    await hero(p);
+    let r = '';
+    for (let n = 0; n < 12 && (await hidden(p, 'off')); n++) {
+      r = await ai(mia, 'do', [{ go: [100 + (n % 6) * 7, 96] }, { ride: n % 2 ? 'suv' : 'car' }]);
+      for (let i = 0; i < 25 && (await hidden(p, 'off')); i++) await wait(200);
+    }
+    must(!(await hidden(p, 'off')), 'no car takes the person along: ' + r.slice(0, 300));
+    await shot(p, 'aboard');
+    await click(p, 'off');
+    await until(p, () => document.getElementById('off').hidden, 'the person stays in the car', 10);
+    await shut(p);
+  });
+  see('while the AI works, a button leads to the race, and another one stands over the start', async () => {
+    const eva = await player('Eva'),
+      p = await open(eva, PC);
+    await ai(eva, 'make', '({name:'); // a move that does not work yet: the AI writes it again
+    await shown(p, 'ride', 'the AI works and nobody offers a race for that time', 20);
+    await click(p, 'ride');
+    await racing(p, 'the button "ride" does not lead into the race');
+    await shut(p);
+    const q = await open(null, PHONE);
+    await q.evaluate(async () => {
+      const { crater } = await import('/world/race-places.js');
+      window.__mm.look(crater.door[0], crater.door[2], 70);
+    });
+    await shown(q, 'rc-sit', 'no button over the start of the Crater Ring', 15);
+    await click(q, 'rc-sit');
+    await racing(q, 'the button over the start does not lead into the race');
+    await shut(q);
+  });
   see('a person walks where they click, and their AI knows where they stand', async () => {
     const leo = await player('Leo'),
       p = await open(leo, PC),
@@ -155,4 +202,51 @@ if (ours) {
     await shut(p);
   });
 }
+// a letter, a name of a world and a sign are written by strangers: on the page they are words, whatever stands in them
+if (ours)
+  see('what other people write stays words on the page and never becomes a part of it', async () => {
+    const BAD = '<img src=x onerror=window.hurt=1>',
+      shows = [],
+      eva = await player('Eva'),
+      ben = await player('Ben'),
+      p = await open(eva, PC),
+      seen = async (where) => {
+        const r = await p.evaluate(
+          (id) => ({
+            hurt: window.hurt || document.querySelectorAll('img[src="x"]').length,
+            text: document.getElementById(id).innerText,
+          }),
+          where,
+        );
+        shows.push(`${where}: ${r.text.slice(0, 500)}`);
+        must(!r.hurt, `${where}: the words of a stranger became a part of the page`);
+        return r.text.includes('img src=x');
+      };
+    const said = [
+      await ai(
+        eva,
+        'make',
+        `({name:'${BAD}',rules:{name:'${BAD}',text:'${BAD}'},things:{s:{at:[0,4],look:[[0,0,0,1,1,1,'#ffcc00']],say:'${BAD}'}}})`,
+      ),
+      await ai(ben, 'do', [{ tell: { to: 'Eva', text: BAD } }]),
+      await ai(ben, 'do', [{ thank: { to: 'Eva', text: BAD } }]),
+    ];
+    await wait(4000);
+    // the server takes the brackets away, and the page would not believe it if they came
+    const safe = await p.evaluate(async (t) => (await import('/world/state.js')).esc(t + '"&'), BAD);
+    must(!/[<>"]/.test(safe), 'the page puts words into itself as they come: ' + safe);
+    const met = (await seen('feed')) ? ['feed'] : [];
+    for (const [button, box] of [
+      ['bell', 'news'],
+      ['wb', 'worlds'],
+    ]) {
+      await click(p, button);
+      await wait(1500);
+      if (await seen(box)) met.push(box);
+      await p.keyboard.press('Escape');
+    }
+    must(met.length, 'no window shows the words of the stranger, so this looks at nothing: ' + shows.join(' | '));
+    await shut(p);
+  });
+
 await done();

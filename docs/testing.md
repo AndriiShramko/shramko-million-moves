@@ -33,7 +33,8 @@ folder, and what was green for the same content already is not run twice. Then: 
 
 ## A new check
 
-1. See the fault first: the check has to be **red without your change**.
+1. See the fault first: the check has to be **red without your change**. Without touching the files:
+   `BREAK='{"file":"living/server/x.js","from":"text that stands there once","to":""}' NODE_OPTIONS="--require $PWD/living/tools/checks/break.cjs"` before the command.
 2. Where it belongs: rules, numbers and addresses of the server into a file of `living/server/test/` (`run.js` calls it); what a person sees or drives into
    `living/tools/browser/`, which opens the page of a world in Chrome; the running game only for what no copy can show.
 3. Give it a line in [living/tools/checks/list.json](../living/tools/checks/list.json): one plain sentence that says what it proves, the command, the kind, and
@@ -50,6 +51,10 @@ moves down, with the reason in the text of the commit.
 kinds of races, the settings of a pilot and the pages of the site, and names the checks that speak of each. `--page FILE` writes it as a page for people. A new function without a check turns
 `commit` red. The ones that nobody has checked until now stand in [functions.json](../living/tools/checks/functions.json) under `holes`; this list only grows
 shorter. "Speaks of" means that a check uses the word; whether it asks enough is for you to read.
+
+Do the checks see it when something breaks? `node living/tools/broken.mjs` breaks the places of [broken.json](../living/tools/checks/broken.json) one after
+the other, in memory only, and names every break that nobody noticed. With words behind it only those: `broken.mjs race.js`. You changed something that would
+hurt people? Put the line that guards them there.
 
 ## Red
 

@@ -69,13 +69,13 @@ const kill = (p) =>
 
 // {world}: an empty world on a free port; {site}: the built site as the web server would give it; {shots}: a folder for pictures
 const PLACES = {
-  async world() {
+  async world(check) {
     const port = await freePort(),
       dir = fs.mkdtempSync(path.join(os.tmpdir(), 'moves-check-')),
       p = spawn(process.execPath, ['living/server/server.js'], {
         cwd: ROOT,
         stdio: 'ignore',
-        env: { ...process.env, PORT: String(port), DATA_DIR: dir },
+        env: { ...process.env, ...(check.env || {}), PORT: String(port), DATA_DIR: dir },
       }),
       url = `http://localhost:${port}`;
     if (!(await answers(url + '/api/world/health', 60))) throw new Error('the world for this check did not start');

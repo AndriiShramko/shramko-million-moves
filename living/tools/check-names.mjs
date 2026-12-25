@@ -29,7 +29,7 @@ export const NODE = words(
 export const BROWSER = words(`
   window self top parent document location history screen localStorage sessionStorage indexedDB caches isSecureContext visualViewport devicePixelRatio
   innerWidth innerHeight scrollTo scrollX scrollY open close print alert confirm prompt matchMedia getComputedStyle requestAnimationFrame
-  cancelAnimationFrame requestIdleCallback addEventListener removeEventListener dispatchEvent createImageBitmap Image ImageData Audio AudioContext
+  cancelAnimationFrame requestIdleCallback addEventListener removeEventListener dispatchEvent createImageBitmap Image ImageData Audio AudioContext OfflineAudioContext
   Path2D OffscreenCanvas Element HTMLElement Node DOMParser XMLSerializer CSS EventSource FileReader Worker Notification ResizeObserver
   IntersectionObserver MutationObserver KeyboardEvent PointerEvent MouseEvent TouchEvent WheelEvent speechSynthesis SpeechSynthesisUtterance
   PublicKeyCredential crypto

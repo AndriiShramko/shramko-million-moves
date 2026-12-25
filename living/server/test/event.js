@@ -25,7 +25,12 @@ const LOOP = [
     [3, 0.3, 2, 3],
     [4, 0.3, 10, 3.4],
   ],
-  HIGH = LOOP.map((p, i) => [p[0], 6 + (i % 4) * 2, p[2], 3.6]);
+  HIGH = LOOP.map((p, i) => [p[0], 6 + (i % 4) * 2, p[2], 3.6]),
+  UP = Array.from({ length: 30 }, (_, i) => [
+    +(Math.cos((i / 9) * 6.28) * (12.5 - i * 0.17)).toFixed(2),
+    +(0.3 + i * 0.8).toFixed(2),
+    +(Math.sin((i / 9) * 6.28) * (12.5 - i * 0.17)).toFixed(2),
+  ]);
 function place(db) {
   const c = { t: 1.8e12 },
     w = new World({ now: () => c.t }),
@@ -235,12 +240,7 @@ async function pure(test) {
   });
   await test('events: a way from the first point to the last one ends at the last one', () => {
     const x = place(),
-      up = Array.from({ length: 30 }, (_, i) => [
-        +(Math.cos((i / 9) * 6.28) * (12.5 - i * 0.17)).toFixed(2),
-        +(0.3 + i * 0.8).toFixed(2),
-        +(Math.sin((i / 9) * 6.28) * (12.5 - i * 0.17)).toFixed(2),
-      ]),
-      s = set(x, 'Ola', { ride: 'offroad', line: true, laps: 5, road: up }),
+      s = set(x, 'Ola', { ride: 'offroad', line: true, laps: 5, road: UP }),
       p = page(x, x.w.join({ name: 'Anna' }), s.id);
     assert.equal(s.d.laps, 1);
     assert(
@@ -250,6 +250,29 @@ async function pure(test) {
     assert.equal(p.done.length, 1);
     assert(W.spot(p.car())[1] * s.d.size > 14, 'the finish is not at the top: ' + W.spot(p.car()));
     assert.equal(p.fixes, 0);
+  });
+  await test('events: every vehicle can race from a start to a finish, the server drives the same way and keeps the time', () => {
+    for (const [ride, road] of [
+      ['car', LOOP],
+      ['boat', LOOP],
+      ['ship', UP],
+      ['submarine', UP],
+    ]) {
+      const x = place(),
+        s = set(x, 'Ola', { ride, road, line: true, laps: 1 });
+      assert(s.d && !s.d.draft, ride + ': ' + s.notes);
+      const p = page(x, x.w.join({ name: 'Anna' }), s.id);
+      assert(
+        p.run(150, () => p.fin),
+        ride + ' never comes to the finish: ' + JSON.stringify([p.g(), p.falls]),
+      );
+      if (road === UP) assert(W.spot(p.car())[1] * s.d.size > 14, ride + ': the finish is not at the top');
+      assert.deepEqual([p.done.length, p.fixes], [1, 0], ride + ': the page and the judge do not drive the same');
+      assert.deepEqual(
+        x.race.best(s.d.sig).map((e) => [e[1], e[2]]),
+        [['Anna', p.done[0][2]]],
+      );
+    }
   });
   await test('events: numbers beyond the limits are fitted, and the chat hears what was changed', () => {
     const x = place(),

@@ -285,8 +285,9 @@ module.exports = async (test) => {
     assert(s.packs >= 1, 'it was never packed');
     assert(s.end < 30e6, 'the file has ' + s.end);
     s.close();
+    assert(fs.statSync(f).size < 30e6, 'the packed file did not take the place of the long one');
     s = new Store(f).load();
-    assert.equal(s.get('m:7').i, 12);
+    for (let i = 0; i < 40; i++) assert.equal(s.get('m:' + i).i, i + 5);
     assert.equal(val(s, 'p:a'), '{"n":10}');
     s.close();
     fs.rmSync(d, { recursive: true, force: true });

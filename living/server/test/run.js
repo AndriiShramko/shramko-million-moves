@@ -52,6 +52,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await require('./race.js').pure(test);
   for (const f of ['./event.js', './roads.js', './roam.js', './ride.js']) await require(f).pure(test);
   await require('./pilots.js').pure(test);
+  await require('./settings.js').pure(test);
   await require('./problems.js').pure(test);
   await require('./stake.js').pure(test);
   await require('./lead.js').pure(test);
@@ -139,6 +140,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     process.env.MM_TEST = secret;
     const tries = [
       'typeof process + typeof require + typeof fetch + typeof globalThis.module',
+      'typeof eval + typeof Date + typeof performance + typeof WebAssembly',
       '(function(){return this})().process ? "out" : "in"',
       'Function("return typeof process")()',
       '(async()=>{}).constructor("return 1")()',
@@ -2511,7 +2513,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
         w.may(A.id, 'build', A.id),
       'the world is not closed',
     );
-    assert(!w.fight(u, v));
+    assert(!w.fight(u, v) && !w.fight(u, { p: A.id }) && !w.fight(v, { p: B.id }), 'they fight on the land of nobody');
     w.harm(c, 5000, u);
     assert(w.wallAt(c) > 0, 'the wall of a closed world broke');
     const n = A.inbox.length;
@@ -3230,6 +3232,9 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
       me.coins === c0 && me.inbox.some((e) => e.type === 'thanks' && e.text === 'What a swing!'),
       JSON.stringify(me.inbox),
     );
+    await req(`/w/${G.key}/do`, [{ grow: 1 }]);
+    const { coins, force } = (await req('/api/world/me?k=' + G.key)).j;
+    assert.deepEqual([coins, force], [c0 - 1, me.force + 1], 'one coin is not one force');
     const y = me.yard,
       map = (await req(`/api/world/map?x=${y[0]}&z=${y[1]}&r=20`)).j;
     assert.equal(map.players.find((p) => p.id === G.id).thx, 1);
@@ -3659,8 +3664,11 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
       Array.from({ length: 14 }, () => ({ say: 'x' })),
     );
     assert(/only the first 12 orders/.test(many.t), many.t);
-    const rm = await req(`/w/${K}/remove/${/as move (m\d+)/.exec(m.t)[1]}`, '');
-    assert(/gone/.test(rm.t), rm.t);
+    const id = /as move (m\d+)/.exec(m.t)[1],
+      there = async () => (await req(`/w/${K}/look`)).t.includes(id);
+    assert(await there(), 'look does not name the move');
+    const rm = await req(`/w/${K}/remove/${id}`, '');
+    assert(/gone/.test(rm.t) && !(await there()), rm.t);
   });
   await test('a person picks up an item and puts it down again', async () => {
     const mid = /middle (\d+),(\d+)/.exec((await req(`/w/${K}/look`)).t),

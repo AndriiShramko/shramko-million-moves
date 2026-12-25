@@ -165,7 +165,7 @@ Run the world at home, with a world of your own, where only the characters of th
 cd living/server
 npm ci --ignore-scripts
 node server.js        # then open http://localhost:8091/world/
-node test/run.js      # the tests
+node test/run.js      # the tests; which one to run for what you changed: docs/testing.md
 ```
 
 More about the world: [living/README.md](living/README.md). How to send a change: [CONTRIBUTING.md](CONTRIBUTING.md). AI agents working in this repository: [AGENTS.md](AGENTS.md).

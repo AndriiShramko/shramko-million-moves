@@ -467,6 +467,34 @@
       ]
     },
     {
+      "name": "settings",
+      "kind": "part",
+      "seconds": 70,
+      "needs": [
+        "chrome"
+      ],
+      "proves": "Every setting of the pilot has a control that works, is kept, and does on the picture, in the ears and under the hands what its words say.",
+      "run": "node living/tools/browser/settings.mjs {world} {shots}",
+      "files": [
+        "living/tools/browser/settings.mjs"
+      ],
+      "about": [
+        "client/settings",
+        "client/pilot",
+        "client/kept",
+        "client/instruments",
+        "client/cockpit",
+        "client/drone",
+        "client/sticks",
+        "client/radio",
+        "client/motor",
+        "client/tips",
+        "client/solid",
+        "client/gsfpv",
+        "client/fly.css"
+      ]
+    },
+    {
       "name": "race",
       "kind": "part",
       "seconds": 40,
@@ -787,6 +815,146 @@
         "server/cells",
         "server/limit"
       ]
+    },
+    {
+      "name": "odd",
+      "kind": "rare",
+      "seconds": 60,
+      "every": {
+        "days": 14,
+        "releases": 15
+      },
+      "needs": [
+        "chrome"
+      ],
+      "proves": "The page comes back after a line that broke, works on a phone turned to its side and with the keys alone, and long words of a translation fit into its buttons.",
+      "run": "node living/tools/browser/odd.mjs {world} {shots}",
+      "files": [
+        "living/tools/browser/odd.mjs"
+      ],
+      "about": [
+        "client/live",
+        "client/net",
+        "client/input",
+        "client/entry-window",
+        "client/app.css",
+        "client/entry.css"
+      ]
+    },
+    {
+      "name": "cut",
+      "kind": "rare",
+      "seconds": 90,
+      "every": {
+        "days": 14,
+        "releases": 15
+      },
+      "hurts": true,
+      "proves": "The power may go off while the world is being saved: what was saved before is all there afterwards.",
+      "run": "node living/tools/cut.mjs",
+      "files": [
+        "living/tools/cut.mjs"
+      ],
+      "about": [
+        "server/store",
+        "server/save",
+        "living/tools/cut"
+      ]
+    },
+    {
+      "name": "broken",
+      "kind": "rare",
+      "seconds": 900,
+      "minutes": 60,
+      "every": {
+        "days": 30,
+        "releases": 40
+      },
+      "alone": true,
+      "needs": [
+        "chrome"
+      ],
+      "proves": "The checks see it when the game breaks: about thirty places are broken on purpose, in memory only, and each time a check turns red.",
+      "run": "node living/tools/broken.mjs",
+      "files": [
+        "living/tools/broken.mjs"
+      ],
+      "about": [
+        "living/tools/broken",
+        "living/tools/checks/break"
+      ]
+    },
+    {
+      "name": "day",
+      "kind": "rare",
+      "seconds": 86400,
+      "every": {
+        "days": 30,
+        "releases": 40
+      },
+      "needs": [
+        "person"
+      ],
+      "proves": "The server lives for a day with a crowd in it and needs no more memory at the end than after its first hour.",
+      "how": "On a computer that may work for a day: node living/server/test/load.js 300 20 60 30 86400. Write down \"rss\" and \"msPerTick\" of /api/world/health after one hour and at the end. More than a tenth above the first hour is a fault.",
+      "about": [
+        "server/server",
+        "server/near"
+      ]
+    },
+    {
+      "name": "open-page",
+      "kind": "rare",
+      "seconds": 300,
+      "every": {
+        "days": 14,
+        "releases": 10
+      },
+      "needs": [
+        "person"
+      ],
+      "proves": "A page and a drone in the air outlive a release: the player goes on without a click.",
+      "how": "Before a release open the live world on a phone and on a computer, take off with a drone, and let both stand. After the release both show the new world by themselves within a minute, and the drone can take off again.",
+      "about": [
+        "client/tell",
+        "client/live"
+      ]
+    },
+    {
+      "name": "browsers",
+      "kind": "rare",
+      "seconds": 900,
+      "every": {
+        "days": 30,
+        "releases": 40
+      },
+      "needs": [
+        "person"
+      ],
+      "proves": "The world is drawn and can be used in Firefox and in Safari too, not only in Chrome.",
+      "how": "Open the live world as a guest in Firefox, and in Safari on an iPhone or a Mac: the picture, the buttons Connect my AI, Worlds, Fly or drive and Race, one flight with the keys or the thumbs, one lap. The console of the browser shows no error.",
+      "about": [
+        "client/frame",
+        "client/app"
+      ]
+    },
+    {
+      "name": "simulator",
+      "kind": "rare",
+      "seconds": 1800,
+      "every": {
+        "days": 45,
+        "releases": 60
+      },
+      "needs": [
+        "person"
+      ],
+      "proves": "The drone flies as in the simulator its physics was taken from.",
+      "how": "Build living/client/gsfpv.js anew from the newest ShramkoGSFPV (living/tools/gsfpv/build.mjs), run node living/server/test/run.js fly.js, cockpit.js and settings.js, and fly the same punch, roll and stop in both with the same settings. What differs is named in docs/decisions.md or repaired.",
+      "about": [
+        "client/gsfpv",
+        "client/drone"
+      ]
     }
   ],
   "suite": {
@@ -902,6 +1070,7 @@
       "A race that a player makes can be driven from start to finish by every vehicle, and pays fairly.",
       [
         "server/event",
+        "server/race",
         "server/track",
         "client/arena-state",
         "client/course",
@@ -1148,6 +1317,14 @@
         "client/pilot-values"
       ]
     ],
+    "settings.js": [
+      "Every number that a pilot can set for the drone, the air and the wind changes the flight in the way its words promise.",
+      [
+        "client/pilot",
+        "client/gsfpv",
+        "client/drone"
+      ]
+    ],
     "prizes.js": [
       "Who gets how much land for which work, with every known way to cheat closed.",
       [
@@ -1292,7 +1469,9 @@
     "living/server/test/table.js": "a server with a worse table of known answers",
     "living/server/test/times.json": "how long each check took, written by check.mjs share",
     "living/tools/same-page.mjs": "what a page asks, for same-answers.mjs",
-    "living/tools/same-answers.mjs": "compares the answers of two checkouts; the rare check same-answers uses it"
+    "living/tools/same-answers.mjs": "compares the answers of two checkouts; the rare check same-answers uses it",
+    "living/tools/browser/pad.mjs": "a made-up radio on the cable, for drive.mjs and settings.mjs",
+    "living/tools/checks/break.cjs": "breaks one place of the code in memory only, for broken.mjs"
   },
   "bare": [
     "deploy/inbox.sh",

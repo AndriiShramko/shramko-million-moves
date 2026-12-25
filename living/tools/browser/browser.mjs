@@ -76,15 +76,17 @@ export const ai = async (who, word, body = '') =>
 // no stat.js (it belongs to the site), and a guest who asks who they are hears 404
 const fine = (text) => (ours && /\/stat\.js/.test(text)) || /^404 .*\/api\/world\/me$/.test(text);
 // apart: in a browser of its own, for people who are there at the same time: a page behind another one stands still, and its driver loses the seat
-export async function open(who, view, { init, lang = 'en', at = '/world/', apart = false } = {}) {
+// forgive: a fault that the check itself makes, a line that is cut on purpose
+export async function open(who, view, { init, lang = 'en', at = '/world/', apart = false, forgive = null } = {}) {
   const own = apart && (await launch(extra)),
     c = own ? own.defaultBrowserContext() : await (await browser()).createBrowserContext(),
     p = await c.newPage(),
-    errors = { push: (e) => fine(e) || row.getStore().errors.push(e) };
+    errors = { push: (e) => fine(e) || (forgive && forgive.test(e)) || row.getStore().errors.push(e) };
   if (own) {
     p.apart = own;
     row.getStore().more.add(own);
   }
+  row.getStore().pages.push(p);
   await p.setViewport(view);
   await p.setExtraHTTPHeaders({ 'accept-language': lang });
   await p.evaluateOnNewDocument((l) => {
@@ -189,12 +191,13 @@ export const see = (name, f) => (!only.length || only.some((o) => name.includes(
 export async function done() {
   let red = 0;
   const work = async () => {
-    const mine = { chrome: null, errors: [], more: new Set() };
+    const mine = { chrome: null, errors: [], more: new Set(), pages: [] };
     await row.run(mine, async () => {
       while (list.length) {
         const [name, f] = list.shift(),
           t = Date.now();
         mine.errors = [];
+        mine.pages = [];
         try {
           await f();
           if (mine.errors.length) throw new Error([...new Set(mine.errors)].slice(0, 6).join('\n      '));
@@ -203,6 +206,12 @@ export async function done() {
           red++;
           console.log(`FAIL ${name}\n      ${hide((e && e.message) || e).slice(0, 900)}`);
           for (const e of [...new Set(mine.errors)].slice(0, 6)) console.log('      ' + e);
+          // what stood on the page when it went wrong
+          for (const [i, p] of mine.pages.entries())
+            if (shots && !p.isClosed()) {
+              const file = `red-${name.replace(/\W+/g, '-').slice(0, 60)}-${i + 1}`;
+              if (await shot(p, file).catch(() => 0)) console.log(`      picture: ${path.join(shots, file)}.jpg`);
+            }
         }
         for (const b of mine.more) await b.close().catch(() => {});
         mine.more.clear();
