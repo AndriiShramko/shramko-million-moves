@@ -85,7 +85,6 @@
     "fields.js > prizes.js": "SAY, the sentences about a field, goes into a file of texts (cut 15)"
   },
   "lines": {
-    "client/app.js": 2699,
     "client/arena.js": 1034,
     "client/entry.js": 1513,
     "client/fly.js": 2241,
@@ -109,7 +108,6 @@
     "server/world.js": 3429
   },
   "functions": {
-    "client/app.js:frame": 255,
     "client/arena.js:MMArena": 1029,
     "client/arena.js:MMArena/build": 360,
     "client/arena.js:MMArena/things": 186,
