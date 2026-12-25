@@ -248,8 +248,8 @@ const MAP = `- a word or a sentence on the page: living/client/lang/en.json, and
 - the look of the page (sizes, colours, something covers something): living/client/app.css, living/client/index.html
 - cards, news, buttons, what happens after a tap: living/client/quiet.js, the words of the cards in living/client/cards.js
 - names and bubbles over the world: living/client/texts.js. The picture itself, walking, floors, the connection: living/client/app.js
-- an answer of the server to a chat: living/server/server.js; what next offers: living/server/path.js; what chats read: living/server/play.md, rules.md
-- a rule or a limit: living/server/laws.js; what happens in the world: living/server/world.js; laws of owners: living/server/lands.js
+- what a chat sees: living/server/look.js; what it can do: living/server/deeds.js; the addresses and tools of a chat: living/server/doors/; what next offers: living/server/path.js; what chats read: living/server/play.md, rules.md
+- a rule or a limit: living/server/laws.js; what happens in the world: living/server/world.js and the files of living/server/world/; laws of owners: living/server/lands.js
 - real problems and how answers are checked: living/server/tasks.js, checks.js. Pictures for chats: living/server/photo.js
 - the pages outside the game: site/content/ (words), site/src/ (look)`;
 
