@@ -50,7 +50,7 @@ A plain object of the page. Every answer is there at once, without waiting for t
 | `fits` | which groups of the settings of the pilot mean something here (`rates` for a drone, not for a boat). The others are not shown, never changed |
 | `look`, `sound` | `{ ride, … }`, which `client/hulls.js` turns into boxes, and the tone of the motors in hertz |
 | `scale` | how much larger than real it is drawn. Missing: as large as it is |
-| `pays` | `false`: free driving, in which one wins no coins and no laps. Missing: one does; the server decides it by itself from the name of the vehicle |
+| `pays` | `false`: free driving, in which one wins no coins. Missing: one does; the server decides it by itself from the name of the vehicle. Laps through gates count in everything, each kind has a table of its own (`server/fly.js:side`); what drives or swims passes under a gate, so for it only the way across counts (`flat`) |
 | `acts` | the names of its two free actions (`a` and `b` below), or none |
 
 **Hands** are numbers from -1 to 1 and nothing else: `{ forward, strafe, turn, lift, slide, hold, a, b }`, the same from keys, thumbs, gamepad and radio. `slide` is the hand brake, 0 to 1; `hold` says that the program of the thing holds it where it is, so it only turns; `a` and `b` belong to the vehicle, or to the program of a thing that a player made. No name or number of a device, only for the person who sits in it.
@@ -93,7 +93,7 @@ One function reads nature (limits of `inner-worlds.md`), on the server and once 
 - **What is below or beside the vehicle is no roof.** On 25 December 2026 the brake took the ground under a drone that had landed for a ceiling, and it could not rise again. Whoever asks for the room above leaves out what he touches from above or from the side.
 - **Small gravity needs patience, not other motors.** Motors only push up, what brakes a climb is the weight. A drone that climbed for three seconds at 1.62 and is let go rises on, swings back and hangs still after 10 to 14 seconds; at 4 after two, at 9.81 and 25 at once. All four drones, tried on 25 December 2026.
 - **Thin air makes no weak motors.** The density stands in two formulas of the model, the drag and the wake of the propellers. All four drones of the game took off, flew and stopped at a density of 0, 0.001, 1.2 and 6. In physics the thrust would fall with the air; here a drone on the Moon flies, and the page says "motors as on Earth" when somebody asks.
-- **Gravity holds for wheels too**: a vehicle that falls takes the gravity of the place. Its own number at home is 21, for driving that feels right, so elsewhere it is `21 * gravity / 9.81`.
+- **Gravity holds for wheels and hulls too**: every vehicle takes the gravity of the place, 9.81 at home as everywhere on Earth. With little of it tyres hold less, a car jumps further and a boat sits higher; nothing has a number of its own for that ([vehicles.md](vehicles.md)).
 - **No coins in an inner world**: its owner chooses the walls and the gravity, a corridor full of coins would be the best way to the top of the list.
 
 ## 6. Which file asks and which one answers
@@ -108,12 +108,18 @@ One function reads nature (limits of `inner-worlds.md`), on the server and once 
 | `client/hulls.js`, `client/motor.js` | how a vehicle looks from outside, `HULLS`; how it sounds |
 | `client/place.js` | the common land as a place, `LAND`, and an inner world as a place, `inside(p)` |
 | `client/drone.js` | the vehicle drone |
-| `client/roam.js` | car, off-road car, boat, ship and submarine as one vehicle |
+| `client/roam.js` | car, off-road car, boat, ship and submarine as one vehicle of this paper: hands in, picture and sound out |
+| `client/bodies.js` with `wheels.js`, `afloat.js`, `glide.js` | how they move, one law in each file, the same in a race and in the open ([vehicles.md](vehicles.md)) |
+| `client/land.js` | what they find under and around them in the open, asked from the place |
 | `client/rides.js` | only their numbers, read by the page and the server |
 | `client/brake.js`, `sticks.js`, `radio.js`, `radio-find.js`, `radio-wizard.js`, `radio-dji.js`, `pilot.js`, `settings.js` and their parts, `kept.js` | the hands and what a pilot sets for himself; none of them knows a place or a vehicle |
-| `server/fly.js` | the list of pilots of each place, gates, laps, coins |
+| `server/fly.js` | the list of pilots of each place, gates, laps with a table for each kind of vehicle, coins |
 | `server/ride.js` | what holds for a thing of a player that somebody drives: `seat(player, thing)` yes or why not, `moved(thing, at)`, `hands(thing, numbers)`, `left(thing)`, `holds(thing)` its program holds it like an anchor, `handOver(...)` its move was made anew and its driver stays in it |
 | `client/inner.js` | takes the page into an inner world and out of it: gives the cockpit the place when the server says that the person has moved |
 | `server/spaces.js` | in which place a person is, asked with every message of a pilot |
 
 The check that this paper holds is `test/cockpit.js`: a place of ten lines and a sledge of ten lines, both made up there; one drives, breaks, comes back and gets out, flies by the gravity of that place, and no word about the common land is found in the files of the cockpit.
+
+## 7. A first pull request
+
+A thing to drive for everybody: a sledge, a raft, an old bus. Copy `living/server/patterns/yacht.js`, change its boxes, its numbers in `ride` and what its two buttons do. `node test/run.js "ride:"` in `living/server` builds every pattern and sits down in it.

@@ -206,7 +206,7 @@ A space lends no lake and the server keeps none. What swims brings its own water
 
 ### Wheels
 
-Asked of the line of the races and answered on 25.12.2026: wheels need `solid`, with `ground` inside its `floor`, and `water`, nothing more. Their gravity is 21 at home and becomes `21 * gravity / 9.81` where a world has its own. Slopes are tried in the checks of the vehicle (`test/roam.js`, comes with it).
+Asked of the line of the races and answered on 25.12.2026: wheels need `solid`, with `ground` inside its `floor`, and `water`, nothing more. Their gravity is that of the world: 9.81 at home (`nature`), the own one of an inner world inside. Slopes are tried in the checks of the vehicle (`test/roam.js`, comes with it).
 
 ## 8. Ground, and who is not welcome any more (25.12.2026)
 

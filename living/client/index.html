@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="race.css">
 <link rel="stylesheet" href="goggles.css">
 <link rel="modulepreload" href="app.js">
+<link rel="modulepreload" href="afloat.js">
 <link rel="modulepreload" href="state.js">
 <link rel="modulepreload" href="net.js">
 <link rel="modulepreload" href="scene.js">
@@ -37,6 +38,8 @@
 <link rel="modulepreload" href="arena-state.js">
 <link rel="modulepreload" href="arena-things.js">
 <link rel="modulepreload" href="arena.js">
+<link rel="modulepreload" href="board.js">
+<link rel="modulepreload" href="bodies.js">
 <link rel="modulepreload" href="brake.js">
 <link rel="modulepreload" href="cards.js">
 <link rel="modulepreload" href="course.js">
@@ -61,8 +64,14 @@
 <link rel="modulepreload" href="place.js">
 <link rel="modulepreload" href="spot.js">
 <link rel="modulepreload" href="nature.js">
+<link rel="modulepreload" href="land.js">
 <link rel="modulepreload" href="garage.js">
+<link rel="modulepreload" href="glide.js">
+<link rel="modulepreload" href="grounds.js">
 <link rel="modulepreload" href="drone.js">
+<link rel="modulepreload" href="rigid.js">
+<link rel="modulepreload" href="track.js">
+<link rel="modulepreload" href="wheels.js">
 <link rel="modulepreload" href="hulls.js">
 <link rel="modulepreload" href="motor.js">
 <link rel="modulepreload" href="hands.js">
@@ -75,6 +84,7 @@
 <link rel="modulepreload" href="air.js">
 <link rel="modulepreload" href="coins.js">
 <link rel="modulepreload" href="laps.js">
+<link rel="modulepreload" href="laps-rank.js">
 <link rel="modulepreload" href="pilots.js">
 <link rel="modulepreload" href="goggles.js">
 <link rel="modulepreload" href="horizon.js">
@@ -107,11 +117,13 @@
 <link rel="modulepreload" href="quiet-news.js">
 <link rel="modulepreload" href="quiet-start.js">
 <link rel="modulepreload" href="race-drive.js">
+<link rel="modulepreload" href="race-guest.js">
 <link rel="modulepreload" href="race-hands.js">
 <link rel="modulepreload" href="race-hud.js">
 <link rel="modulepreload" href="race-net.js">
 <link rel="modulepreload" href="race-others.js">
 <link rel="modulepreload" href="race-places.js">
+<link rel="modulepreload" href="race-rank.js">
 <link rel="modulepreload" href="race-seat.js">
 <link rel="modulepreload" href="race-sound.js">
 <link rel="modulepreload" href="race-start.js">
@@ -129,15 +141,18 @@
 <link rel="modulepreload" href="radio-wizard.js">
 <link rel="modulepreload" href="ribbon.js">
 <link rel="modulepreload" href="rides.js">
+<link rel="modulepreload" href="robots.js">
 <link rel="modulepreload" href="settings.js">
 <link rel="modulepreload" href="settings-feel.js">
 <link rel="modulepreload" href="settings-hands.js">
 <link rel="modulepreload" href="soil.js">
 <link rel="modulepreload" href="solid.js">
+<link rel="modulepreload" href="stage-guest.js">
 <link rel="modulepreload" href="stage-road.js">
 <link rel="modulepreload" href="stage-space.js">
 <link rel="modulepreload" href="stage-water.js">
 <link rel="modulepreload" href="stage.js">
+<link rel="modulepreload" href="standing.js">
 <link rel="modulepreload" href="starts.js">
 <link rel="modulepreload" href="sticks-menu.js">
 <link rel="modulepreload" href="texts.js">
@@ -156,7 +171,10 @@
 <div id="fly-ui" hidden></div>
 <div id="race-names" aria-hidden="true"></div>
 <div id="race-ui" hidden></div>
-<button id="rc-sit" type="button" hidden></button>
+<div id="rc-door" hidden>
+<div id="rc-with" class="rc-kinds"></div>
+<button id="rc-sit" type="button"></button>
+</div>
 
 <header id="top">
   <div id="brand"><b>Million Moves</b><button id="lang" type="button" data-ga="world_language">EN</button><span id="here" role="status"></span></div>

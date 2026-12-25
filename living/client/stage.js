@@ -5,8 +5,9 @@ import { frames, next1 } from './arena-things.js';
 import * as Course from './course.js';
 import { craft, pose } from './crafts.js';
 import { bright, geo, heap, lit } from './mesh.js';
-import { app, scene } from './race-state.js';
+import { app, race, scene } from './race-state.js';
 import { ground, LH } from './stage-road.js';
+import { clear } from './stage-guest.js';
 import { space } from './stage-space.js';
 import { water } from './stage-water.js';
 import { body } from './shapes.js';
@@ -74,31 +75,36 @@ function put(m) {
     x1 = Math.max(...X),
     z0 = Math.min(...Z),
     z1 = Math.max(...Z),
-    y0 = Math.min(...Y);
-  return {
-    id: d.id,
-    m: m.id,
-    ver: d.ver,
-    sig: d.sig,
-    d,
-    V: d.V,
-    laps: d.laps,
-    name: d.name,
-    limit: (d.time || 0) * 1000,
-    win: d.win,
-    robots: d.robots,
-    air: m.track,
-    level: Math.floor((y0 + 0.02) / LH),
-    mid: [(x0 + x1) / 2, (y0 + Math.max(...Y)) / 2, (z0 + z1) / 2],
-    r: Math.max(x1 - x0, z1 - z0) / 2 + 2,
-    gone: new Map(),
-    yard: [],
-    built: false,
-    near: false,
-    busy: 0,
-    root: null,
-    hoops: null,
-  };
+    y0 = Math.min(...Y),
+    z = {
+      id: d.id,
+      m: m.id,
+      ver: d.ver,
+      sig: d.sig,
+      d,
+      V: d.V,
+      laps: d.laps,
+      name: d.name,
+      limit: (d.time || 0) * 1000,
+      win: d.win,
+      robots: d.robots,
+      air: m.track,
+      level: Math.floor((y0 + 0.02) / LH),
+      mid: [(x0 + x1) / 2, (y0 + Math.max(...Y)) / 2, (z0 + z1) / 2],
+      r: Math.max(x1 - x0, z1 - z0) / 2 + 2,
+      gone: new Map(),
+      yard: [],
+      built: false,
+      near: false,
+      busy: 0,
+      root: null,
+      // how much higher than the road its water is drawn
+      lift: 0,
+      hoops: null,
+    };
+  // with another vehicle than that of its maker it is a place of its own that belongs to this one (race-guest.js)
+  z.base = z;
+  return z;
 }
 function draw(z) {
   z.built = true;
@@ -167,6 +173,7 @@ function drop(z) {
     scene.remove(z.hoops);
     z.hoops.geometry.dispose();
   }
+  clear(z);
   for (const m of z.root.children) if (m.isMesh) m.geometry.dispose();
 }
 // the races on the land that the page has loaded. keep: somebody drives there, it stays until that one gets out
@@ -206,6 +213,8 @@ function frame(now, seen, eye, flying, goal, keep) {
     if (z.hoops) z.hoops.visible = z.near && !!flying;
     if (!z.near) continue;
     for (const v of z.yard) v.visible = now > z.busy;
+    // the waves go by the clock of who swims there
+    if (z.tide) z.tide.value = z === keep && race.c ? race.c.t : (now / 1000) % 3600;
     const a = now / 620,
       e = [(eye.x - z.frame.x) / z.frame.s, eye.y / z.frame.s, (eye.z - z.frame.z) / z.frame.s];
     let n = 0;

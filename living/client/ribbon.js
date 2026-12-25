@@ -1,5 +1,10 @@
 // A road through the air: a line of places with a width, any number of floors up and down, and how a car drives on it.
 // The page and the server read the same file: the page drives and draws, the server knows from it what is possible and what is not.
+// How a vehicle moves on it is not here: that is its law (bodies.js), and what it finds around it on a road is track.js
+import { law, trial } from './bodies.js';
+import { yaw as heading } from './rigid.js';
+import { Track } from './track.js';
+
 const TAU = Math.PI * 2,
   clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
   mix = (a, b, k) => a + (b - a) * k;
@@ -241,15 +246,16 @@ class Ribbon {
 }
 
 // ---------- how fast one can be ----------
-// speeds over the whole road for a car: no bend quicker than its grip allows, no stronger start or brake than it has. close: a driver who also uses the inner side
-// of a bend. Gives the time from the start to every sample; for a closed road the lap is a flying one
-function pace(R, C, o = {}) {
+// speeds over the whole road for a vehicle: no bend quicker than its grip allows, no stronger start or brake than it has, as it was tried out on such a ground (bodies.js,
+// trial). use: how much of the width a driver takes. Gives the time from the start to every sample; for a closed road the lap is a flying one
+function pace(R, V, o = {}) {
   const n = R.n,
     v = new Float64Array(n),
-    grip = o.grip || C.grip,
-    top = o.top || C.top,
+    C = trial(V, o.place),
+    grip = C.grip * 0.9,
+    { top } = C,
     use = o.use || 0,
-    G = 9.8;
+    hill = V.way === 'space' ? 0 : (o.place && o.place.pull) || 9.81;
   for (let i = 0; i < n; i++) {
     let k = 0;
     for (let d = -3; d <= 3; d++)
@@ -271,7 +277,7 @@ function pace(R, C, o = {}) {
     const i = q % n,
       j = next(i, 1);
     if (!ok(j)) continue;
-    const a = Math.max(0.6, C.acc * (1 - v[i] / (top * 1.04)) - G * C.climb * R.sl[i]);
+    const a = Math.max(0.6, (C.acc[Math.min(C.acc.length - 1, Math.floor(v[i]))] || 0) * 0.95 - hill * R.sl[i]);
     v[j] = Math.min(v[j], Math.sqrt(v[i] * v[i] + 2 * a * R.step));
   }
   for (let q = n * laps - 1; q >= 0; q--) {
@@ -285,213 +291,10 @@ function pace(R, C, o = {}) {
   return { v, t, lap: t[n] };
 }
 
-// ---------- the car ----------
-// top: metres a second. acc, brake: how it gains and loses speed. grip: how hard it holds a bend, slide: the same with the hand brake. climb: how much a slope is felt
-const CAR = {
-    top: 26,
-    acc: 13,
-    brake: 24,
-    back: 7,
-    grip: 17,
-    slide: 25,
-    climb: 0.55,
-    turn: 2.7,
-    wide: 0.75,
-    push: 5.5,
-  },
-  G = 21;
-const car = (o) =>
-    Object.assign(
-      {
-        x: 0,
-        y: 0,
-        z: 0,
-        yaw: 0,
-        vx: 0,
-        vz: 0,
-        vy: 0,
-        w: 0,
-        air: 0,
-        on: null,
-        i: -1,
-        s: 0,
-        lat: 0,
-        fl: 0,
-        hw: 4,
-        sl: 0,
-        k: 0,
-        tx: 0,
-        tz: -1,
-        slide: 0,
-        charge: 0,
-        boost: 0,
-        hit: 0,
-        land: 0,
-        out: false,
-        up: 0,
-        vu: 0,
-      },
-      o,
-    ),
-  F0 = {},
-  F1 = {};
-// One step of dt seconds. u: gas 0..1, brake 0..1, steer -1..1, slide: the hand brake. ways: the main road first, then the branches. deep: how low the land is at a place.
-// One can never leave a road over its walls, so nobody ever gets stuck. Who falls comes to c.out and is put back by the page
-// what wheels, a hull or an engine do with the speed and the direction in one step; where the ground is does not matter here (also roam.js)
-function push(c, u, dt, C) {
-  const fx = Math.sin(c.yaw),
-    fz = -Math.cos(c.yaw),
-    rx = -fz,
-    rz = fx;
-  let f = c.vx * fx + c.vz * fz,
-    r = c.vx * rx + c.vz * rz;
-  const top = C.top * (c.boost > 0 ? 1.19 : 1);
-  let a = u.gas * C.acc * (c.boost > 0 ? 1.6 : 1) * (1 - f / (top * 1.04));
-  if (f > top) a = Math.min(a, (top - f) * 1.2);
-  if (u.brake > 0) a = f > 0.6 ? a - C.brake * u.brake : -C.back * u.brake * (1 + f / C.back);
-  if (!u.gas && !u.brake) a -= clamp(f, -1, 1) * 2.4;
-  a -= 9.8 * C.climb * c.sl * (fx * c.tx + fz * c.tz);
-  f += a * dt;
-  // the hand brake: the back slides out, the bend gets tighter, and after a good slide the car shoots forward
-  const quick = Math.abs(f),
-    was = c.slide;
-  if (u.slide && quick > 8 && (c.slide || Math.abs(u.steer) > 0.15)) {
-    c.slide = c.slide || Math.sign(u.steer);
-    c.charge = Math.min(2.2, c.charge + dt * (0.5 + Math.min(1, Math.abs(r) / 5)));
-  } else {
-    if (was) {
-      if (c.charge > 0.7) c.boost = Math.max(c.boost, Math.min(1.5, c.charge * 0.75));
-      c.charge = 0;
-    }
-    c.slide = 0;
-  }
-  const hold = c.slide ? C.slide : C.grip,
-    bend = Math.min(C.turn, hold / Math.max(quick, 3)) * Math.min(1, quick / 3.5),
-    steer = c.slide ? clamp(u.steer * 0.75 + c.slide * 0.42, -1.1, 1.1) : u.steer;
-  c.w += (steer * bend * (f < -0.5 ? -1 : 1) - c.w) * Math.min(1, dt * (c.slide ? 7 : 11));
-  c.yaw += c.w * dt;
-  // what is lost sideways goes forward for the most part: a bend does not eat the speed
-  const FX = Math.sin(c.yaw),
-    FZ = -Math.cos(c.yaw),
-    RX = -FZ,
-    RZ = FX,
-    vx = fx * f + rx * r,
-    vz = fz * f + rz * r;
-  f = vx * FX + vz * FZ;
-  r = vx * RX + vz * RZ;
-  const r1 = r * Math.exp(-dt * (c.slide ? 2.6 : 9)),
-    back = Math.sign(f || 1) * Math.sqrt(f * f + (r * r - r1 * r1) * (c.slide ? 0.72 : 0.9));
-  c.vx = FX * back + RX * r1;
-  c.vz = FZ * back + RZ * r1;
-}
-function drive(c, u, dt, ways, C, deep) {
-  c.hit = 0;
-  c.land = 0;
-  if (c.boost > 0) c.boost = Math.max(0, c.boost - dt);
-  if (!c.air) {
-    push(c, u, dt, C);
-  } else {
-    c.air += dt;
-    c.w *= Math.exp(-dt * 2);
-    c.yaw += (c.w + u.steer * 0.5) * dt;
-  }
-  c.x += c.vx * dt;
-  c.z += c.vz * dt;
-  if (c.air) {
-    c.vy -= G * dt;
-    c.y += c.vy * dt;
-  }
-  // which road is under the wheels: the one of the last step, or another one whose floor is here
-  const R = c.on || ways[0];
-  let p = R.find(c.x, c.y, c.z, c.i, 9, F0),
-    on = R;
-  if (c.i < 0 || p.i < 0) p = R.find(c.x, c.y, c.z, -1, 0, F0);
-  const inside = (e, m) => e.i >= 0 && !e.end && Math.abs(e.lat) <= e.hw + m;
-  if (!inside(p, 0) || p.fl & (LEFT | RIGHT))
-    for (const Q of ways) {
-      if (Q === R || c.x < Q.x0 || c.x > Q.x1 || c.z < Q.z0 || c.z > Q.z1) continue;
-      const q = Q.find(c.x, c.y, c.z, -1, 0, F1);
-      if (
-        inside(q, 0) &&
-        Math.abs(c.y - q.y) < 1.6 &&
-        (!inside(p, 0) || Math.abs(q.lat) / q.hw < Math.abs(p.lat) / p.hw - 0.15)
-      ) {
-        p = Object.assign(F0, q);
-        on = Q;
-      }
-    }
-  c.on = on;
-  c.i = p.i;
-  c.s = p.s;
-  c.lat = p.lat;
-  c.fl = p.fl;
-  c.hw = p.hw;
-  c.sl = p.sl;
-  c.k = p.k;
-  c.tx = p.tx;
-  c.tz = p.tz;
-  // a way from here to there has a wall at both ends
-  if (p.end && on === ways[0]) {
-    const e = p.i ? on.n - 1 : 0,
-      over = (c.x - on.x[e]) * p.tx + (c.z - on.z[e]) * p.tz,
-      v = c.vx * p.tx + c.vz * p.tz;
-    c.x -= p.tx * over;
-    c.z -= p.tz * over;
-    p.end = false;
-    if (v * over > 0) {
-      c.hit = Math.abs(v);
-      c.vx -= p.tx * v * 1.15;
-      c.vz -= p.tz * v * 1.15;
-    }
-  }
-  // the walls: one slides along them. Over a gap they go on, unseen, so that nobody misses the other side of the jump
-  const edge = p.hw - C.wide,
-    side = Math.sign(p.lat),
-    wall = side > 0 ? !(p.fl & RIGHT) : !(p.fl & LEFT);
-  if (wall && !p.end && Math.abs(p.lat) > edge && Math.abs(p.lat) < p.hw + 3 && c.y > p.y - 2 && c.y < p.y + 4) {
-    const nx = -p.tz * side,
-      nz = p.tx * side,
-      out = c.vx * nx + c.vz * nz,
-      over = Math.abs(p.lat) - edge;
-    c.x -= nx * over;
-    c.z -= nz * over;
-    c.lat = edge * side;
-    if (out > 0) {
-      c.vx -= nx * out * 1.15;
-      c.vz -= nz * out * 1.15;
-      c.hit = out;
-      const keep = 1 - Math.min(0.35, out * 0.022);
-      c.vx *= keep;
-      c.vz *= keep;
-      if (!c.slide || out > 7) {
-        const way = Math.atan2(p.tx, -p.tz),
-          d = Math.atan2(Math.sin(way - c.yaw), Math.cos(way - c.yaw));
-        if (Math.abs(d) < 1.7) c.yaw += clamp(d, -1, 1) * Math.min(1, dt * (4 + out));
-      }
-    }
-  }
-  const floor = inside(p, 0.35) && !(p.fl & GAP) ? p.y : -1e9,
-    flat = c.vx * p.tx + c.vz * p.tz;
-  if (!c.air) {
-    if (floor > -1e8 && c.y - floor < 0.6 + Math.abs(flat) * dt) {
-      c.y = floor;
-      c.vy = p.sl * flat;
-    } else {
-      c.air = dt;
-      c.slide = 0;
-      c.charge = 0;
-    }
-  } else if (floor > -1e8 && c.y <= floor && c.y > floor - 2.2 && c.vy < p.sl * flat + 0.5) {
-    c.land = Math.max(0.01, p.sl * flat - c.vy);
-    c.y = floor;
-    c.vy = p.sl * flat;
-    c.air = 0;
-  }
-  if (c.air && c.y < (deep ? deep(c.x, c.y, c.z) : -60)) c.out = true;
-  return c;
-}
+// seconds of more power for whoever gives gas right when the lights go out
+const KICK = 2;
 const speed = (c) => Math.hypot(c.vx, c.vz),
-  spot = (c) => [c.x, c.y + c.up, c.z];
+  spot = (c) => [c.x, c.y, c.z];
 
 // ---------- how far somebody is ----------
 // g.far: metres since the line of the start, below zero before it, over all laps; g.top: the farthest so far. A place on a branch counts as its share of the main road.
@@ -555,152 +358,90 @@ const passed = (K, top) => {
 // The page says what was pressed and for how many steps; the server drives the same car over the same road and so knows where it is. Nobody can claim to have been
 // somewhere: one has to drive there. r: { slot: the place on the grid, c: the car, g: how far it is }
 const STEP = 1 / 120,
-  PART = [
-    'x',
-    'y',
-    'z',
-    'yaw',
-    'vx',
-    'vz',
-    'vy',
-    'w',
-    'air',
-    'i',
-    's',
-    'lat',
-    'fl',
-    'hw',
-    'sl',
-    'k',
-    'tx',
-    'tz',
-    'slide',
-    'charge',
-    'boost',
-    'up',
-    'vu',
-  ];
-const stand = (K, slot) => {
+  // where on the road: which one it is follows from the way
+  AT = ['i', 's', 'lat'];
+// what is around a vehicle of this kind on this road
+const around = (K, V) => (K.around ||= {})[V.way] || (K.around[V.way] = new Track(K, V.way));
+// a vehicle on the road: on the ground, on the water or between the rings. It knows its place there before its first step
+const put = (K, V, o, v = 0) => {
+  const c = Object.assign(law(V).stand(V, { x: o.x, y: o.y, z: o.z, yaw: o.yaw, v }), {
+    on: null,
+    i: -1,
+    s: 0,
+    lat: 0,
+    out: false,
+  });
+  around(K, V).find(c);
+  return c;
+};
+// r: { slot: the place on the grid, V: what somebody drives, c: how it stands and moves, g: how far it is }
+const stand = (K, slot, V = K.V) => {
   const q = K.slots[slot],
     o = K.main.at((K.s0 || 0) - q.back, q.lat, {});
-  return { slot, c: car({ x: o.x, y: o.y, z: o.z, yaw: o.yaw }), g: { far: -q.back, top: -q.back, way: 0 } };
+  return { slot, V, c: put(K, V, o), g: { far: -q.back, top: -q.back, way: 0 } };
 };
 // back to the last gate that was passed, rolling; before the line to the own place on the grid
 function back(K, r) {
   if (r.g.top < 0) {
-    const n = stand(K, r.slot);
+    const n = stand(K, r.slot, r.V);
     r.c = n.c;
     Object.assign(r.g, n.g, { top: r.g.top });
     return;
   }
   const q = passed(K, r.g.top),
-    L = round(K),
-    o = K.main.at(K.line ? q.far + K.s0 : q.far - Math.floor(q.far / L) * L, 0, {});
+    L = round(K);
   r.g.far = q.far;
   r.g.way = 0;
-  r.c = car({ x: o.x, y: o.y, z: o.z, yaw: o.yaw, vx: Math.sin(o.yaw) * 9, vz: -Math.cos(o.yaw) * 9 });
+  r.c = put(K, r.V, K.main.at(K.line ? q.far + K.s0 : q.far - Math.floor(q.far / L) * L, 0, {}), 9);
 }
-// who flies through a tunnel of rings or dives also goes up and down in it, never through its wall
-function rise(c, u, C) {
-  const m = c.hw * 0.6;
-  c.vu += ((u.lift || 0) * C.rise - c.vu) * Math.min(1, STEP * 5);
-  c.up += c.vu * STEP;
-  if (Math.abs(c.up) > m) {
-    c.up = Math.sign(c.up) * m;
-    c.vu = 0;
-  }
-}
-// one step. True: the car has fallen and stands on the road again
-function step(K, r, u, C, deep) {
+// one step. True: it has fallen and stands on the road again
+function step(K, r, u, deep) {
   const c = r.c,
-    x = c.x,
-    y = c.y,
-    z = c.z;
-  drive(c, u, STEP, K.ways, C, deep);
-  if (C.rise) rise(c, u, C);
+    { x, y, z } = c;
+  law(r.V).step(c, u, STEP, r.V, around(K, r.V));
   gone(r.g, Math.hypot(c.x - x, c.y - y, c.z - z));
+  if (c.air > 0.3 && c.y < (deep ? deep(c.x, c.y, c.z) : -60)) c.out = true;
   if (!c.air && !follow(K, r.g, c.on, c.s)) c.out = true;
   if (!c.out) return false;
   back(K, r);
   return true;
 }
 // what is pressed, in whole hundredths, so that both sides reckon with the same numbers
-const press = (u, C) => [
+const press = (u, V) => [
     Math.round(clamp(u.gas, 0, 1) * 100),
     Math.round(clamp(u.brake, 0, 1) * 100),
     Math.round(clamp(u.steer, -1, 1) * 100),
     u.slide ? 1 : 0,
-    ...(C && C.rise ? [Math.round(clamp(u.lift || 0, -1, 1) * 100)] : []),
+    ...(V && V.rise ? [Math.round(clamp(u.lift || 0, -1, 1) * 100)] : []),
   ],
   keys = (a) => ({ gas: a[0] / 100, brake: a[1] / 100, steer: a[2] / 100, slide: a[3], lift: (a[4] || 0) / 100 });
-// everything about such a car as a row of numbers, and back
-const pack = (K, r) => [...PART.map((k) => r.c[k]), K.ways.indexOf(r.c.on), r.g.far, r.g.top, r.g.way || 0],
-  unpack = (K, slot, a) => {
-    const c = car({}),
-      n = PART.length;
-    PART.forEach((k, i) => {
-      c[k] = a[i];
+// everything about such a vehicle as a row of numbers, and back
+const pack = (K, r) => [
+    ...[...law(r.V).PART, ...AT].map((k) => r.c[k]),
+    K.ways.indexOf(r.c.on),
+    r.g.far,
+    r.g.top,
+    r.g.way || 0,
+  ],
+  unpack = (K, slot, a, V = K.V) => {
+    const keys = [...law(V).PART, ...AT],
+      n = keys.length,
+      r = stand(K, slot, V);
+    keys.forEach((k, i) => {
+      r.c[k] = a[i];
     });
-    c.on = K.ways[a[n]] || null;
-    return { slot, c, g: { far: a[n + 1], top: a[n + 2], way: a[n + 3] } };
+    r.c.yaw = heading(r.c);
+    r.c.on = K.ways[a[n]] || null;
+    r.g = { far: a[n + 1], top: a[n + 2], way: a[n + 3] };
+    return r;
   };
 
-// ---------- drivers that nobody is ----------
-// Where a virtual driver is, only from the clock: every page and the server get the same answer without a word between them. P: the pace of the road, level: how good
-// (1 = as the pace), seed and no: who it is, t: seconds since the start, from: where it stood on the grid (metres before the line). Gives the way since the line and the side
+// a number from 0 to 1 that is the same everywhere for the same two whole numbers
 const hash = (a, b) => {
   let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263)) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 };
-function robot(R, P, level, seed, no, from, t, o) {
-  // everyone has an own skill, the best one as good as the level says and the last one a seventh slower: there is always somebody to catch and somebody to run from
-  level *= 1 - 0.14 * (((no * 5 + seed) % 8) / 7);
-  const h = (q) => hash(seed + no * 101, q),
-    lost = 0.35 + h(1) * 0.35,
-    T0 = Math.max(0, t - 0.1 - h(2) * 0.25);
-  let T = (T0 - lost * (1 - Math.exp(-T0 / 1.1))) * level;
-  T += Math.sin(T0 * (0.11 + h(3) * 0.07) + h(4) * TAU) * 0.55 - Math.sin(h(4) * TAU) * 0.55;
-  if (T0 <= 0) T = 0;
-  T = Math.max(0, T);
-  // it starts behind the line and with no speed: the first metres are its own, then it follows the pace
-  const s0 = P.s0 || 0,
-    run = Math.min(from, 0.5 * 9 * T * T),
-    Tr = Math.sqrt((2 * from) / 9),
-    t2 = Math.max(0, T - Tr) + (P.t0 || 0),
-    laps = R.closed ? Math.floor(t2 / P.lap) : 0,
-    rest = Math.min(P.t[R.n], t2 - laps * P.lap);
-  let a = 0,
-    b = R.n;
-  while (b - a > 1) {
-    const m = (a + b) >> 1;
-    if (P.t[m] <= rest) a = m;
-    else b = m;
-  }
-  const s =
-    run < from ? run - from : laps * R.len + (a + (rest - P.t[a]) / Math.max(1e-6, P.t[a + 1] - P.t[a])) * R.step - s0;
-  const i = Math.floor(((((s + s0) / R.step) % R.n) + R.n) % R.n),
-    hw = R.hw[i] - 1.3,
-    own = (h(5) * 2 - 1) * 0.75,
-    sway = Math.sin(s * 0.021 + h(6) * TAU) * 0.3,
-    lean = clamp(R.k[i] * 14, -0.8, 0.8);
-  o.s = s;
-  o.lat = clamp(own * 0.7 + sway + lean * 0.6, -1, 1) * hw;
-  o.v = !R.closed && rest >= P.t[R.n] ? 0 : (R.step / Math.max(1e-6, P.t[a + 1] - P.t[a])) * level;
-  return o;
-}
-// when such a driver has come this far (metres since the line), in seconds since the start
-function arrives(R, P, level, seed, no, from, far) {
-  let a = 0,
-    b = (2 * far) / Math.max(4, (R.len / P.lap) * level) + 30;
-  const o = {};
-  for (let q = 0; q < 40; q++) {
-    const m = (a + b) / 2;
-    if (robot(R, P, level, seed, no, from, m, o).s < far) a = m;
-    else b = m;
-  }
-  return b;
-}
 
 // what the sticks of a drone pilot (sticks() of radio.js) mean in a car: right and left with both hands, gas with the pitch or with the throttle, brake with the pitch or
 // with a throttle that springs back. A radio that lies on the table gives no gas
@@ -719,9 +460,6 @@ function sticks(h) {
 export {
   Ribbon,
   pace,
-  push,
-  drive,
-  car,
   speed,
   spot,
   share,
@@ -731,6 +469,7 @@ export {
   passed,
   round,
   STEP,
+  KICK,
   stand,
   back,
   step,
@@ -739,9 +478,6 @@ export {
   sticks,
   pack,
   unpack,
-  CAR,
-  robot,
-  arrives,
   hash,
   TUNNEL,
   GAP,

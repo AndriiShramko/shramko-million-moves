@@ -2,6 +2,7 @@
 import { look, press } from './eye.js';
 import { out } from './inner.js';
 import { get, order, own } from './net.js';
+import { into, pick } from './race-guest.js';
 import { $, esc, here, target } from './state.js';
 import { alone } from './windows.js';
 import { WORDS as S } from './words.js';
@@ -141,7 +142,7 @@ const lists = async (find) => {
                 ? ' ' + S.say('raNextAt', { time: day(e.in) })
                 : ''),
         '',
-        S['raSit_' + e.ride] || S.raSit,
+        into(pick(e)),
         () => {
           $('worlds').hidden = true;
           here.RC.go(e);

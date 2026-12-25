@@ -25,9 +25,9 @@ function mend(a, now) {
   race.sim = W.unpack(K, race.slot, a);
   for (const e of race.log) {
     if (!e.u[0]) {
-      if (e.u[1]) race.sim.c.boost = 0.8;
+      if (e.u[1]) race.sim.c.boost = W.KICK;
       else W.back(K, race.sim);
-    } else for (let i = 0, k = W.keys(e.u.slice(1)); i < e.u[0]; i++) W.step(K, race.sim, k, pl.V, pl.deep);
+    } else for (let i = 0, k = W.keys(e.u.slice(1)); i < e.u[0]; i++) W.step(K, race.sim, k, pl.deep);
     e.at = W.spot(race.sim.c);
   }
   race.c = race.sim.c;
@@ -78,7 +78,7 @@ function drive(now, dt) {
     big(S.raGo, 900);
     app.tune('c6:3', 260, 'square', 0.07);
     if (race.gasAt && now - race.gasAt < 420) {
-      race.c.boost = 0.8;
+      race.c.boost = W.KICK;
       note([0, 1], now);
       tip(S.raGood, 1600);
     }
@@ -100,7 +100,7 @@ function drive(now, dt) {
     fell = false;
   for (; race.acc >= STEP; race.acc -= STEP) {
     n1++;
-    if (W.step(K, race.sim, k, pl.V, pl.deep)) {
+    if (W.step(K, race.sim, k, pl.deep)) {
       fell = true;
       race.c = race.sim.c;
       continue;
@@ -125,7 +125,7 @@ function drive(now, dt) {
     race.run.p.push([
       Math.round(now - race.run.t0),
       Math.round(race.c.x * 20),
-      Math.round((race.c.y + race.c.up) * 20),
+      Math.round(race.c.y * 20),
       Math.round(race.c.z * 20),
       Math.round(race.c.yaw * 100),
     ]);

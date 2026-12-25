@@ -119,6 +119,11 @@ class Ride {
     S.press = [0, 0];
     return { ok: true, most: S.most };
   }
+  // how a thing that is not at home moves
+  like(id) {
+    const S = this.seats.get(Number(id));
+    return S ? S.u.T.ride.like : 'drone';
+  }
   // out of its place: it moves now, and it has no strength until it is back
   lift(u, W) {
     const S = {

@@ -13,6 +13,8 @@ const wanted = () => seat.like || { like: set.drone },
   // which line of MAKERS one sits in, and another one: a drone is always the one of the settings
   kind = () => (seat.like && MAKERS[seat.like.like] ? seat.like.like : 'drone'),
   way = () => (RIDES[kind()] ? RIDES[kind()].way : 'air'), // what it will answer as its kind, before it is made
+  flat = () => way() === 'ground' || way() === 'water', // it goes nowhere up and down by itself
+  who = () => kind() + ((seat.like && seat.like.thing) || ''), // a lap ends when one changes into something else
   choose = (like) => {
     seat.like = like === 'drone' ? null : { like };
   };
@@ -55,4 +57,4 @@ const make = (place) => {
     return JSON.stringify([o, place.id, place.stamp, maker(o).mark(place, o)]);
   };
 
-export { choose, kind, make, MAKERS, mark, out, sit, way };
+export { choose, flat, kind, make, MAKERS, mark, out, sit, way, who };

@@ -4,6 +4,7 @@ import { on, paused, renewed, st, thrown } from './cockpit.js';
 import { coins, pick } from './coins.js';
 import { lead } from './hangar.js';
 import { big, cfg, counts } from './instruments.js';
+import * as LAPS from './laps-rank.js';
 import { post } from './net.js';
 import { crowd } from './pilots.js';
 import { app, nameOf, pos, seat, time } from './seat.js';
@@ -20,6 +21,7 @@ let ptAt = 0,
 
 function net(now) {
   if (!seat.me) return;
+  LAPS.paint(now);
   /* in a pause the drone stands still; in the middle of a lap it goes on saying so, else the server takes the silence for the end of the lap */ if (
     st === 'fly' &&
     (!paused || (seat.lap && now - ptAt >= 400)) &&
@@ -109,6 +111,7 @@ function hear(r) {
   if (r.every) every = r.every;
   if (r.anew) renewed(r.anew);
   seat.hold = !!r.hold;
+  if (r.board) LAPS.hear(r.board);
   if (app.race) app.race.live(r.race);
   if (r.o)
     crowd(

@@ -3,9 +3,11 @@ import { reset } from './race-drive.js';
 import { pedal, wheel } from './race-hands.js';
 import { clock } from './race-net.js';
 import { cars } from './race-others.js';
-import { best, crater, K, L, pl, R } from './race-places.js';
+import { best, K, L, pl, R } from './race-places.js';
+import { rank } from './race-rank.js';
 import { land, pause, take, toDrone } from './race-seat.js';
 import { $, app, btn, clamp, el, kept, race, TAU, time, txt, ui } from './race-state.js';
+import { table } from './race-windows.js';
 import * as W from './ribbon.js';
 import { WORDS as S } from './words.js';
 
@@ -41,16 +43,6 @@ function counts() {
 }
 let hudAt = 0,
   count3 = 9;
-const placeNow = () => {
-  let n = 1,
-    all = 1;
-  for (const e of cars.values())
-    if (e.mate) {
-      all++;
-      if (e.far > race.g.far) n++;
-    }
-  return [n, all];
-};
 
 function hud(now) {
   if (race.st === 'grid') {
@@ -102,11 +94,8 @@ function hud(now) {
         (best.ms ? ' · ' + S.say('raBestIs', { time: time(best.ms) }) : ''),
     );
   }
-  if (race.st === 'race' || race.st === 'grid') {
-    const [n, all] = placeNow();
-    txt($('rc-place').firstChild, String(n));
-    txt($('rc-place').lastChild, '/' + all);
-  }
+  if (race.st === 'race' || race.st === 'grid') rank(now, $('rc-board'));
+  else if (race.st === 'end') table();
   txt($('rc-speed').firstChild, String(Math.round(W.speed(race.c) * 5)));
   txt($('rc-speed').lastChild, S.raKmh);
   ui.classList.toggle('boost', race.c.boost > 0);
@@ -133,7 +122,7 @@ function map() {
     race.plan.width = race.plan.height = N;
     const p = race.plan.getContext('2d');
     p.lineCap = 'round';
-    const low = pl === crater ? 0 : (pl.level * 12) / pl.frame.s,
+    const low = (pl.level * 12) / pl.frame.s,
       step = clamp(Math.round(R.n / 260), 1, 6),
       l = [...Array(Math.floor(R.n / step)).keys()].map((i) => i * step).sort((a, b) => R.y[a] - R.y[b]);
     for (const w of [9, 5])
@@ -231,7 +220,7 @@ let ride;
 function readyHud() {
   ui.insertAdjacentHTML(
     'afterbegin',
-    '<div id="rc-coins"><b class="k1">0</b><b class="k0">0</b></div><div id="rc-lap"><b></b><span></span></div><div id="rc-place"><b></b><span></span></div><div id="rc-big" role="status"></div><p id="rc-tip" role="status"></p><div id="rc-speed"><b></b><span></span></div><canvas id="rc-map" width="264" height="264" aria-hidden="true"></canvas><section id="rc-panel" hidden></section>',
+    '<div id="rc-side"><div id="rc-board"></div><div id="rc-coins"><b class="k1">0</b><b class="k0">0</b></div><canvas id="rc-map" width="264" height="264" aria-hidden="true"></canvas></div><div id="rc-lap"><b></b><span></span></div><div id="rc-big" role="status"></div><p id="rc-tip" role="status"></p><div id="rc-speed"><b></b><span></span></div><section id="rc-panel" hidden></section>',
   );
   ui.append(wheel.b, pedal('rc-brake', 'brake', S.raBrake), pedal('rc-slide', 'slide', S.raDrift));
   tools = el('div');

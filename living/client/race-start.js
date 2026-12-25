@@ -1,5 +1,6 @@
 // A start as the others in the world see it: the button over the cars that wait there, and a tap on one of them.
 import * as KART from './karting.js';
+import { chips, choose, into, kinds, pick } from './race-guest.js';
 import { clock } from './race-net.js';
 import { V } from './race-others.js';
 import { crater, places } from './race-places.js';
@@ -9,8 +10,10 @@ import * as stage from './stage.js';
 import * as STARTS from './starts.js';
 import { WORDS as S } from './words.js';
 
-let sitB;
+let over, sitB, withB;
 let door = null;
+// what the buttons over the start show now
+let row = '';
 // the next start for everybody together, when the maker has set one: in how many ms
 const soon = (z, t) => {
   const n = STARTS.next(z.d, t);
@@ -39,7 +42,7 @@ function sit(now) {
       door.sy = ((1 - V.y) / 2) * innerHeight;
     }
   }
-  sitB.hidden = !door;
+  over.hidden = !door;
   if (!door) return;
   if (now - footAt > 300) {
     footAt = now;
@@ -48,19 +51,21 @@ function sit(now) {
   }
   door.sy = Math.min(door.sy, foot);
   const n = door === crater ? 0 : soon(door, race.off === null ? Date.now() : clock()),
-    k = Math.ceil(n / 1000);
+    k = Math.ceil(n / 1000),
+    kind = pick(door.d);
   txt(
     sitB,
-    door === crater
-      ? S.raSit
-      : door.name +
-          ': ' +
-          S['raSit_' + door.d.ride] +
-          (n && n < 36e5
-            ? ' · ' + S.say('raIn', { time: Math.floor(k / 60) + ':' + String(k % 60).padStart(2, '0') })
-            : ''),
+    (door === crater ? '' : door.name + ': ') +
+      into(kind) +
+      (n && n < 36e5
+        ? ' · ' + S.say('raIn', { time: Math.floor(k / 60) + ':' + String(k % 60).padStart(2, '0') })
+        : ''),
   );
-  sitB.style.transform = `translate(-50%,-100%) translate(${door.sx.toFixed(1)}px,${door.sy.toFixed(1)}px)`;
+  if (row !== door.id + door.ver + kind) {
+    row = door.id + door.ver + kind;
+    chips(withB, kinds(door.d), kind, choose);
+  }
+  over.style.transform = `translate(-50%,-100%) translate(${door.sx.toFixed(1)}px,${door.sy.toFixed(1)}px)`;
 }
 
 // a tap on one of the waiting cars: true, somebody sits down
@@ -98,6 +103,8 @@ function near(x, z) {
 }
 
 function readyStart() {
+  over = $('rc-door');
+  withB = $('rc-with');
   sitB = $('rc-sit');
   sitB.textContent = S.raSit;
   sitB.onclick = () => {

@@ -4,7 +4,9 @@
 'use strict';
 const crypto = require('crypto'),
   Rides = require('../client/rides.js'),
+  { others } = require('./vehicle.js'),
   Course = require('../client/course.js'),
+  Grounds = require('../client/grounds.js'),
   W = require('../client/ribbon.js'),
   Starts = require('../client/starts.js');
 const { GAP, LEFT, RIGHT } = W,
@@ -13,7 +15,8 @@ const { GAP, LEFT, RIGHT } = W,
   LONG = 2600,
   SHORT = 7,
   COINS = 40,
-  EDGE = 15.4;
+  EDGE = 15.4,
+  WAVES = 0.5;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
   num = (v, d) => {
     v = typeof v === 'string' && v.trim() ? Number(v) : v;
@@ -24,6 +27,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
 const KNOWN = [
   'name',
   'ride',
+  'also',
   'road',
   'laps',
   'line',
@@ -39,9 +43,11 @@ const KNOWN = [
   'robots',
   'size',
   'level',
+  'ground',
+  'waves',
 ];
 const HOW =
-  'race: { name, ride: "car" | "offroad" | "boat" | "ship" | "submarine" | "drone", road: [[x, height, z, width], ...], laps }, 3 to 60 points in the order in which one drives';
+  'race: { name, ride: "car" | "offroad" | "boat" | "ship" | "submarine" | "drone", road: [[x, height, z, width], ...], laps }, 3 to 60 points in the order in which one drives; other vehicles may come too, each with best times of its own, also: false keeps it for this one';
 
 // One point of the road: [x, height, z, width] or { x, height, z, width, jump, open }
 function point(p, wide) {
@@ -60,63 +66,9 @@ function point(p, wide) {
     : null;
 }
 
-// r: what the move says under race. home: the middle of the world where it stands, soil: its ground when it is more than one plot. looks: cuts the boxes of a vehicle to size, things: the kinds
-// of the same move, one of which may be the look of the vehicle. Gives { race } and what the chat has to be told (notes), for drones { track } instead
-function read(r, home, soil, { text, local, looks, color, who, things }) {
-  if (!obj(r)) return null;
-  const notes = [],
-    odd = Object.keys(r)
-      .filter((k) => !KNOWN.includes(k))
-      .map((k) => k.replace(/[^\w-]/g, '').slice(0, 20) || '?')
-      .slice(0, 8),
-    name = text(r.name, 40) || 'Race',
-    note = (s) => notes.push(s),
-    draft = (why) => ({
-      race: { name, draft: why },
-      notes: [
-        ...notes,
-        `the race ${JSON.stringify(name)} is not open yet, it waits as a draft in this move: ${why}. Mend it with make?replace=... ${HOW}`,
-      ],
-    });
-  if (odd.length)
-    note(`the game does not know ${odd.map((k) => '"' + k + '"').join(', ')} in a race, nothing came of it. ${HOW}`);
-  const like = Rides.kind(
-      typeof r.ride === 'string' || r.ride === undefined ? r.ride : obj(r.ride) ? r.ride.like || r.ride.kind : '',
-    ),
-    raw = Array.isArray(r.road) ? r.road : [];
-  if (like === 'drone')
-    return {
-      track: {
-        name,
-        line: !!r.line,
-        gates: raw
-          .map((p) => point(p, 3))
-          .filter(Boolean)
-          .map((p) => [p.x, p.y, p.z, undefined, p.w]),
-      },
-      notes: ['a race for drones is a line of gates in the air: that is a track, and it was made as one'],
-    };
-  const T = like && Rides.tune(obj(r.ride) ? r.ride : like);
-  if (!T)
-    return draft(
-      `the game has no vehicle ${JSON.stringify(text(typeof r.ride === 'string' ? r.ride : obj(r.ride) ? r.ride.like : '', 24))}. There are car, offroad, boat, ship (in space), submarine and drone; a vehicle of your own is one of them with other numbers and another look: ride: { like: "boat", speed: 1.2, look: [boxes] }`,
-    );
-  if (T.odd.length)
-    note(
-      `the vehicle does not know ${T.odd.map((k) => '"' + k + '"').join(', ')}: it can be changed with ${Object.keys(
-        Rides.DIALS,
-      )
-        .filter((k) => k !== 'top')
-        .join(', ')} (1 is the usual one), look, color`,
-    );
-  if (T.cut.length) note(`the vehicle was made to fit: ${T.cut.join(', ')}`);
-  // ---------- the road ----------
-  const size = clamp(num(r.size, 0.4), 0.3, 1),
-    line = !!r.line,
-    V = T.V,
-    wide = V.way === 'space' ? 3.4 : 2.6,
-    lv = clamp(Math.round(num(r.level, 0)), -8, 8),
-    up = lv * FLOOR,
+// the points of the road in steps, made to fit: inside the land, not too narrow, none twice
+function trail(r, raw, { V, size, home, soil, local, line }, note) {
+  const wide = V.way === 'space' ? 3.4 : 2.6,
     jumps = Array.isArray(r.jumps) ? r.jumps.map((n) => num(n, 0)) : [],
     moved = [],
     l = [];
@@ -154,9 +106,11 @@ function read(r, home, soil, { text, local, looks, color, who, things }) {
     note(
       `point ${moved.slice(0, 8).join(', ')} of the road was moved or made to fit: the road stays inside your world (a point at most ${soil ? 'at the edge of your fields' : '14 steps from the middle'}), it is ${r2(Math.max(1.5, size * 3))} to 8 steps wide and up to 96 high`,
     );
-  if (l.length < (line ? 2 : 3)) return draft(`a road needs at least ${line ? 2 : 3} points that lie apart`);
-  // nobody climbs a wall: where two points are too steep, the higher one comes down
-  const steep = V.way === 'space' ? 1 : V.way === 'water' ? 0.35 : 0.5;
+  return l;
+}
+// nobody climbs a wall: where two points are too steep, the higher one comes down
+function ease(l, way, line, note) {
+  const steep = way === 'space' ? 1 : way === 'water' ? 0.35 : 0.5;
   let soft = 0;
   for (let q = 0; q < l.length * 2; q++) {
     let any = false;
@@ -179,52 +133,40 @@ function read(r, home, soil, { text, local, looks, color, who, things }) {
     note(
       `the road was too steep for this vehicle, so its high points came down: it may climb ${steep === 1 ? 'one step' : steep === 0.5 ? 'half a step' : 'a third of a step'} for every step it goes. More height needs a longer way, for example a spiral`,
     );
-  const race = {
-    name,
-    ride: T.ride,
-    V,
-    look: [],
-    color: color(obj(r.ride) ? r.ride.color : '', ''),
-    size: r2(size),
-    road: l.map((p) => [r2(home[0] + p[0]), r2(up + p[1]), r2(home[1] + p[2]), r2(p[3]), p[4]]),
-    line,
-    laps: line ? 1 : clamp(Math.round(num(r.laps, 3)), 1, 10),
-    coins: clamp(Math.round(num(r.coins, 12)), 0, COINS),
-  };
-  // counted by hand first: a road of a hundred floors is not built only to be told that it is too long
+}
+// the course of the race when it can be driven, or in one sentence why not. Counted by hand first: a road of a hundred floors is not built only to be told that it is too long
+function lay(race, home, soil) {
+  const { line, size } = race,
+    l = race.road;
   let way = 0;
   for (let i = line ? 1 : 0; i < l.length; i++) {
     const a = l[i ? i - 1 : l.length - 1];
     way += Math.hypot(a[0] - l[i][0], a[1] - l[i][1], a[2] - l[i][2]);
   }
   if (way > LONG * size)
-    return draft(
-      `the road is about ${Math.round(way)} steps long, for vehicles of this size it may be ${Math.round(LONG * size)}. Make it shorter, or the vehicles bigger (size: up to 1)`,
-    );
+    return `the road is about ${Math.round(way)} steps long, for vehicles of this size it may be ${Math.round(LONG * size)}. Make it shorter, or the vehicles bigger (size: up to 1)`;
   let K = Course.build(race);
   if (!soil)
     for (let q = 0; q < 6; q++) {
       const m = wide1(K, race, home);
       if (m <= EDGE) break;
-      for (const p of race.road) {
+      for (const p of l) {
         p[0] = r2(home[0] + ((p[0] - home[0]) * EDGE) / m);
         p[2] = r2(home[1] + ((p[2] - home[1]) * EDGE) / m);
       }
       K = Course.build(race);
     } // a bend swings out over its points: the whole road is drawn a little smaller then
   if (K.goal < 30 || !K.pace)
-    return draft(
-      `the road is only ${Math.round(K.main.len * size)} steps long, that is too short to race on. Make it longer, or the vehicles smaller (size: ${size > 0.3 ? 0.3 : 'is already the smallest'})`,
-    );
+    return `the road is only ${Math.round(K.main.len * size)} steps long, that is too short to race on. Make it longer, or the vehicles smaller (size: ${size > 0.3 ? 0.3 : 'is already the smallest'})`;
   if (K.lap < SHORT)
-    return draft(
-      `one round takes only ${K.lap.toFixed(1)} seconds. Make the road longer, or the vehicles smaller or slower`,
-    );
+    return `one round takes only ${K.lap.toFixed(1)} seconds. Make the road longer, or the vehicles smaller or slower`;
   const off = away(K, race, home, soil);
   if (off)
-    return draft(
-      `between point ${off} and the next one the road leaves your land. Lead it around; a bend swings out a little over its points, so leave two steps to the edge`,
-    );
+    return `between point ${off} and the next one the road leaves your land. Lead it around; a bend swings out a little over its points, so leave two steps to the edge`;
+  return K;
+}
+// what its maker should know about a road that can be driven
+function advise(K, V, size, note) {
   if (K.shut.length)
     note(
       V.way === 'ground'
@@ -232,6 +174,10 @@ function read(r, home, soil, { text, local, looks, color, who, things }) {
         : 'only cars jump: the jumps were left out',
     );
   if (K.tight) note(`the bend at point ${K.tight} is very tight: a wider bow drives better`);
+  else if (K.swing)
+    note(
+      `the bend at point ${K.swing[0]} is narrower than this vehicle steers at speed: whoever comes there has to brake and swing round. A bow of ${r2(K.swing[1] * size + 0.5)} steps or more is a pleasure for it`,
+    );
   for (const [a, b] of K.cross)
     if (Math.abs(a - b) < 2)
       note(`the bend at point ${a} is so tight that the road runs into itself: a wider bow there, or a narrower road`);
@@ -239,7 +185,9 @@ function read(r, home, soil, { text, local, looks, color, who, things }) {
       note(
         `near the points ${a} and ${b} the road passes itself with too little room between: one part has to lie ${r2(Course.HIGH * size)} steps or more over the other one, or both on the same height, then it is a crossing`,
       );
-  // ---------- the rules ----------
+}
+// the numbers of a race and who may come
+function rules(race, r, { looks, who, things }, note) {
   if (obj(r.ride) && r.ride.look !== undefined) {
     const k = typeof r.ride.look === 'string' ? things[r.ride.look.slice(0, 24)] : null;
     race.look = k ? k.look.slice(0, 60) : looks(r.ride.look, 60);
@@ -248,28 +196,123 @@ function read(r, home, soil, { text, local, looks, color, who, things }) {
         'the look of the vehicle was not understood: it is a list of boxes [x, y, z, width, height, depth, color], its nose to the north, or the name of a kind of this move. It looks like the usual one now',
       );
   }
+  race.also = others(race.ride, r.also, note);
   race.win = r.win === 'coins' && race.coins ? 'coins' : 'time';
   race.time =
     r.time === undefined || r.time === null || r.time === false ? 0 : clamp(Math.round(num(r.time, 60)), 20, 600);
-  if (race.time && !line) race.laps = 99;
+  if (race.time && !race.line) race.laps = 99;
   race.robots =
     r.robots === false
       ? 0
       : r.robots === true || r.robots === undefined
-        ? race.win === 'coins'
-          ? 0
-          : 5
+        ? 5
         : clamp(Math.round(num(r.robots, 5)), 0, 7);
   race.who = who(r.who, 'all');
   Object.assign(race, Starts.read(r, note));
+}
+// r: what the move says under race. home: the middle of the world where it stands, soil: its ground when it is more than one plot. looks: cuts the boxes of a vehicle to size, things: the kinds
+// of the same move, one of which may be the look of the vehicle. nature: { gravity, air } of the world where it stands, when that is not as usual.
+// Gives { race } and what the chat has to be told (notes), for drones { track } instead
+function read(r, home, soil, { text, local, looks, color, who, things, nature }) {
+  if (!obj(r)) return null;
+  const notes = [],
+    odd = Object.keys(r)
+      .filter((k) => !KNOWN.includes(k))
+      .map((k) => k.replace(/[^\w-]/g, '').slice(0, 20) || '?')
+      .slice(0, 8),
+    name = text(r.name, 40) || 'Race',
+    note = (s) => notes.push(s),
+    draft = (why) => ({
+      race: { name, draft: why },
+      notes: [
+        ...notes,
+        `the race ${JSON.stringify(name)} is not open yet, it waits as a draft in this move: ${why}. Mend it with make?replace=... ${HOW}`,
+      ],
+    });
+  if (odd.length)
+    note(`the game does not know ${odd.map((k) => '"' + k + '"').join(', ')} in a race, nothing came of it. ${HOW}`);
+  const own = obj(r.ride) ? r.ride : null,
+    said = own ? own.like || own.kind || '' : r.ride,
+    like = Rides.kind(typeof said === 'string' || said === undefined ? said : ''),
+    raw = Array.isArray(r.road) ? r.road : [];
+  if (like === 'drone')
+    return {
+      track: {
+        name,
+        line: !!r.line,
+        also: r.also,
+        gates: raw
+          .map((p) => point(p, 3))
+          .filter(Boolean)
+          .map((p) => [p.x, p.y, p.z, undefined, p.w]),
+      },
+      notes: ['a race for drones is a line of gates in the air: that is a track, and it was made as one'],
+    };
+  const T = like && Rides.tune(own || like);
+  if (!T)
+    return draft(
+      `the game has no vehicle ${JSON.stringify(text(typeof said === 'string' ? said : '', 24))}. There are car, offroad, boat, ship (in space), submarine and drone; a vehicle of your own is one of them with other numbers and another look: ride: { like: "boat", speed: 1.2, look: [boxes] }`,
+    );
+  if (T.odd.length)
+    note(
+      `the vehicle does not know ${T.odd.map((k) => '"' + k + '"').join(', ')}: it can be changed with ${Rides.words(T.ride)} (1 is the usual one)${T.V.law === 'wheels' ? ', drive: front, rear or all' : ''}, look, color`,
+    );
+  if (T.cut.length) note(`the vehicle was made to fit: ${T.cut.join(', ')}`);
+  const size = clamp(num(r.size, 0.4), 0.3, 1),
+    line = !!r.line,
+    V = T.V,
+    up = clamp(Math.round(num(r.level, 0)), -8, 8) * FLOOR,
+    l = trail(r, raw, { V, size, home, soil, local, line }, note);
+  if (l.length < (line ? 2 : 3)) return draft(`a road needs at least ${line ? 2 : 3} points that lie apart`);
+  ease(l, V.way, line, note);
+  const race = {
+      name,
+      ride: T.ride,
+      V,
+      look: [],
+      color: color(own ? own.color : '', ''),
+      size: r2(size),
+      road: l.map((p) => [r2(home[0] + p[0]), r2(up + p[1]), r2(home[1] + p[2]), r2(p[3]), p[4]]),
+      line,
+      laps: line ? 1 : clamp(Math.round(num(r.laps, 3)), 1, 10),
+      coins: clamp(Math.round(num(r.coins, 12)), 0, COINS),
+      ...around(r, V, nature, note),
+    },
+    K = lay(race, home, soil);
+  if (typeof K === 'string') return draft(K);
+  advise(K, V, size, note);
+  rules(race, r, { looks, who, things }, note);
   race.len = Math.round(K.goal * size);
   race.lap = +K.lap.toFixed(1);
   race.sig = crypto
     .createHash('sha256')
-    .update(JSON.stringify([race.road, race.V, race.size, race.line]))
+    .update(JSON.stringify([race.road, race.V, race.size, race.line, race.ground, race.waves, race.pull, race.air]))
     .digest('hex')
     .slice(0, 20);
-  return { race, air: air(K, race), notes };
+  return { race, air: Rides.riders(race).includes('drone') ? air(K, race) : null, notes };
+}
+// what the road is made of, how high the waves of a channel go, and what pulls the vehicles down there. Only what is not as usual is written down
+function around(r, V, nature, note) {
+  const o = {},
+    g = Grounds.word(r.ground),
+    { gravity, air } = nature || {};
+  if (r.ground !== undefined) {
+    if (V.way !== 'ground') note('ground is for vehicles with wheels, it was left out');
+    else if (!g)
+      note(`ground in a race is one of ${Object.keys(Grounds.GROUNDS).join(', ')}. The road is of asphalt now`);
+    else if (g !== 'asphalt') o.ground = g;
+  }
+  if (r.waves !== undefined) {
+    const v = clamp(num(r.waves, 0), 0, WAVES);
+    if (V.way !== 'water') note('waves are for boats, they were left out');
+    else {
+      o.waves = r2(v);
+      if (v !== r.waves) note(`waves go from 0 to ${WAVES} (metres for a boat of the usual size), they are ${v} now`);
+    }
+  }
+  if (gravity !== undefined && gravity !== 9.81) o.pull = gravity;
+  if (air !== undefined && air !== 1) o.air = air;
+  return o;
 }
 // how far from the middle the road reaches with its walls
 function wide1(K, d, home) {
@@ -360,7 +403,7 @@ function air(K, d) {
 const ver = (d) =>
     crypto
       .createHash('sha256')
-      .update(JSON.stringify([d.sig, d.laps, d.coins, d.win, d.time, d.robots]))
+      .update(JSON.stringify([d.sig, d.laps, d.coins, d.win, d.time, d.robots, d.also]))
       .digest('hex')
       .slice(0, 12),
   show = (d) =>
@@ -370,6 +413,7 @@ const ver = (d) =>
           id: d.id,
           name: d.name,
           ride: d.ride,
+          also: d.also,
           V: d.V,
           look: d.look.length ? d.look : undefined,
           color: d.color || undefined,
@@ -378,6 +422,10 @@ const ver = (d) =>
           line: d.line ? 1 : undefined,
           laps: d.laps,
           coins: d.coins,
+          ground: d.ground,
+          waves: d.waves,
+          pull: d.pull,
+          air: d.air,
           win: d.win,
           time: d.time || undefined,
           at: d.at || undefined,
@@ -399,7 +447,7 @@ function told(d, link, t = Date.now()) {
         : d.who === 'friends'
           ? 'Its maker and their friends may ride'
           : `Only ${d.who.map((n) => JSON.stringify(n)).join(', ')} and its maker may ride`;
-  return `${JSON.stringify(d.name)} stands: ${d.look.length ? 'their own vehicle, it drives like the ' + d.ride : KINDS[d.ride]}, ${d.line ? `${d.len} steps from the start to the finish` : `${d.len} steps for a lap, a good driver needs about ${Math.round(d.lap)} s`}${d.time ? `, ${d.time} s to ${d.win === 'coins' ? 'collect the most coins' : 'come as far as one can'}` : d.line ? '' : `, ${d.laps} ${d.laps === 1 ? 'lap' : 'laps'}${d.win === 'coins' ? ', the most coins win' : ''}`}${d.robots ? `, ${d.robots} robots fill the free places` : ''}${d.every || d.at ? ', ' + Starts.told(d, t) : ''}. ${who}: the yellow button over the start, or this link${d.who === 'all' ? ', no account needed' : ''}: ${link}${d.who === 'all' ? '' : d.who === 'nobody' ? '. The link opens the race for its maker alone until who is changed' : ` . For everybody else the link stays closed. Whoever is invited connects an AI of their own once (the page offers it) and says their name to your player; then ${d.who === 'friends' ? 'you do {"friend":"that name"}' : 'the name goes into who'}. Say this when they ask for the link, or offer who: "all"`}`;
+  return `${JSON.stringify(d.name)} stands: ${d.look.length ? 'their own vehicle, it drives like the ' + d.ride : KINDS[d.ride]}, ${d.ground ? `on ${d.ground}, ` : ''}${d.line ? `${d.len} steps from the start to the finish` : `${d.len} steps for a lap, a good driver needs about ${Math.round(d.lap)} s`}${d.time ? `, ${d.time} s to ${d.win === 'coins' ? 'collect the most coins' : 'come as far as one can'}` : d.line ? '' : `, ${d.laps} ${d.laps === 1 ? 'lap' : 'laps'}${d.win === 'coins' ? ', the most coins win' : ''}`}${d.robots ? `, ${d.robots} robots fill the free places` : ''}${d.every || d.at ? ', ' + Starts.told(d, t) : ''}. ${who}: the yellow button over the start, or this link${d.who === 'all' ? ', no account needed' : ''}: ${link}${d.who === 'all' ? '' : d.who === 'nobody' ? '. The link opens the race for its maker alone until who is changed' : ` . For everybody else the link stays closed. Whoever is invited connects an AI of their own once (the page offers it) and says their name to your player; then ${d.who === 'friends' ? 'you do {"friend":"that name"}' : 'the name goes into who'}. Say this when they ask for the link, or offer who: "all"`}`;
 }
 // the standing things on the road of a race: a vehicle drives through them, and that looks wrong. An arch over the road is none of them. list: the things of the world around
 function blocks(d, list) {

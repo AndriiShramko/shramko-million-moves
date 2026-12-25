@@ -8,7 +8,8 @@ import { readyHands, u, wish } from './race-hands.js';
 import { hud, ready, readyHud } from './race-hud.js';
 import { again, clock, send, sending, sentAt } from './race-net.js';
 import { cars, live, others, shown } from './race-others.js';
-import { arena, best, crater, pl, pose, readyPlaces, world } from './race-places.js';
+import { readyGuest } from './race-guest.js';
+import { arena, best, crater, pl, readyPlaces, ride, world } from './race-places.js';
 import { go, invited, land, led, pause, readySeat, resume, take } from './race-seat.js';
 import { hum } from './race-sound.js';
 import { near, readyStart, sit, tap } from './race-start.js';
@@ -25,23 +26,7 @@ function frame(now, dt, seen) {
       drive(now, dt);
       const w = world([race.c.x, 0, race.c.z]);
       target.set(clamp(w[0], 4, app.EDGE - 4), 0, clamp(w[2], 4, app.EDGE - 4));
-      pose(
-        pl,
-        race.mine,
-        race.c.x,
-        race.c.y + race.c.up,
-        race.c.z,
-        race.c.yaw,
-        race.c.air
-          ? clamp(race.c.vy * 0.03, -0.3, 0.3)
-          : race.c.sl * Math.sign(Math.sin(race.c.yaw) * race.c.tx - Math.cos(race.c.yaw) * race.c.tz || 1) +
-              race.c.vu / Math.max(8, W.speed(race.c)),
-        race.c.vx * Math.sin(race.c.yaw) - race.c.vz * Math.cos(race.c.yaw),
-        u.steer,
-        race.c.slide,
-        dt,
-      );
-      if (race.mine.userData.sh) race.mine.userData.sh.visible = !race.c.air;
+      ride(u.steer, dt);
     }
     camera(now, dt);
     pace(now);
@@ -52,7 +37,7 @@ function frame(now, dt, seen) {
     hum(race.paused || race.st === 'wait' ? 0 : 1);
   }
   const e = race.on ? eye.position : app.fly.on ? app.fly.eye.position : app.cam.position,
-    own1 = race.on && pl !== crater ? pl : null;
+    own1 = race.on && pl.base !== crater ? pl.base : null;
   crater.near = arena.frame(now, race.on || seen, e, app.fly.on, app.fly.goal);
   stage.frame(now, (lv) => (race.on || app.fly.on ? lv >= 0 : app.vis(lv)), e, app.fly.on, app.fly.goal, own1);
   others(now, dt);
@@ -65,6 +50,7 @@ function frame(now, dt, seen) {
 export function MMRace(pages) {
   lend(pages);
   readyPlaces();
+  readyGuest();
   readyHands();
   readyView();
   readyHud();

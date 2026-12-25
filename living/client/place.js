@@ -91,7 +91,15 @@ const tracks = () =>
   [...CH.values()]
     .flatMap((c) => (c.d ? c.d.moves : []))
     .filter((m) => m.track)
-    .map((m) => ({ m: m.id, name: m.track.name, line: m.track.line, gates: m.track.gates, sig: m.track.sig }));
+    .map((m) => ({
+      m: m.id,
+      name: m.track.name,
+      line: m.track.line,
+      gates: m.track.gates,
+      sig: m.track.sig,
+      race: m.track.race,
+      also: m.track.also,
+    }));
 const timeOf = (land) => (land && land.feel && land.feel.time) || '';
 
 const LAND = place(true, {

@@ -3,17 +3,18 @@
 const assert = require('assert'),
   { Fly, CEILING } = require('../fly.js'),
   { Race, LEAD } = require('../race.js'),
-  { World } = require('../world.js'),
+  { World, base } = require('../world.js'),
   W = require('../../client/ribbon.js'),
+  Vehicle = require('../vehicle.js'),
   Rides = require('../../client/rides.js'),
   Course = require('../../client/course.js'),
   Event = require('../event.js'),
   Starts = require('../../client/starts.js'),
   L = require('../laws.js').L,
-  { Library } = require('../library.js');
+  { Library } = require('../library.js'),
+  { driver } = require('./driver.js');
 const DT = 1 / 120,
-  code = (o) => '(' + JSON.stringify(o) + ')',
-  clamp = (v) => Math.max(-1, Math.min(1, v));
+  code = (o) => '(' + JSON.stringify(o) + ')';
 // a road that everything can take: a round of about 80 steps
 const LOOP = [
     [-10, 0.3, 10, 3.4],
@@ -51,37 +52,18 @@ const again = (x, s, o, more = {}) => {
   assert(!r.error, r.error);
   return { p: s.p, m: r.move, d: r.move.race, id: r.move.race && r.move.race.id, notes: r.notes.join(' | ') };
 };
-// somebody who drives any vehicle along any course: looks ahead, brakes before bends, rises and dives with the way
-function hand(K, V) {
-  const A = {},
-    B = {};
-  let steer = 0;
-  return (c) => {
-    const R = c.on || K.main,
-      v = W.speed(c);
-    R.at(c.s + 5 + v * 0.42, 0, A);
-    const w = Math.atan2(A.x - c.x, -(A.z - c.z)),
-      d = Math.atan2(Math.sin(w - c.yaw), Math.cos(w - c.yaw));
-    let k = 0;
-    for (const q of [0, 5, 10, 16, 22]) {
-      R.at(c.s + q + v * 0.3, 0, B);
-      k = Math.max(k, Math.abs(B.k));
-    }
-    const max = Math.sqrt((V.grip * 0.75) / Math.max(k, 1e-4));
-    steer += Math.max(-0.1, Math.min(0.1, clamp(d * 3) - steer));
-    return { gas: v < max ? 1 : 0, brake: v > max + 2 ? 0.8 : 0, steer, slide: 0, lift: clamp(-c.up * 2) };
-  };
-}
 // the page of a driver: says every 100 ms what was pressed
 function page(x, me, id, o = {}) {
   const go = x.race.go(me, { c: id }, o.ip);
   assert(go.k, JSON.stringify(go));
   const C = x.race.course(id),
     K = C.K,
-    V = o.V || C.C,
+    V = o.V || K.V,
     p = { go, r: null, got: [], done: [], falls: 0, fixes: 0, fin: 0 },
-    drive = o.drive || hand(K, V);
-  let sim = W.stand(K, go.slot),
+    drive =
+      o.drive ||
+      driver(K, V, { ...(V.law === 'hull' ? { gain: 0.4, far: 0.35, look: 2 } : { gain: 0.7, far: 0.5 }), ...o });
+  let sim = W.stand(K, go.slot, V),
     log = [],
     base = 0,
     n = 0;
@@ -92,8 +74,8 @@ function page(x, me, id, o = {}) {
     x.c.t += DT * 1000;
     const h = p.heat();
     if (x.c.t >= h[1]) {
-      const q = W.press(drive(sim.c));
-      if (W.step(K, sim, W.keys(q), V, C.deep)) p.falls++;
+      const q = W.press(drive(sim.c), V);
+      if (W.step(K, sim, W.keys(q), C.deep)) p.falls++;
       const e = log[log.length - 1];
       if (e && !e.shut && q.every((v, i) => v === e.u[i + 1])) e.u[0]++;
       else log.push({ u: [1, ...q] });
@@ -121,7 +103,7 @@ function page(x, me, id, o = {}) {
     }
     if (r.fix) {
       p.fixes++;
-      sim = W.unpack(K, r.slot, r.fix);
+      sim = W.unpack(K, r.slot, r.fix, V);
       log = [];
     }
     p.r = r;
@@ -228,10 +210,50 @@ async function pure(test) {
       const best = p.done[1][2];
       assert(best > s.d.lap * 700 && best < s.d.lap * 2500, ride + ': a lap of ' + best + ', told ' + s.d.lap);
       assert.deepEqual(
-        x.race.best(s.d.sig).map((e) => [e[1], e[2]]),
+        x.race.best(s.id)[0][1].map((e) => [e[1], e[2]]),
         [['Anna', best]],
       );
     }
+  });
+  await test('events: whatever an AI writes instead of a word, the answer is a sentence and not a fault of the server', () => {
+    const x = place(),
+      p = x.w.join({ name: 'Odd' }),
+      box = [[0, 0.2, 0, 1, 1, 1, '#ff0000']];
+    for (const o of [
+      '{ toString: 1, valueOf: 1 }',
+      'JSON.parse(\'{"toString":1,"__proto__":{"like":1}}\')',
+      '[[[]]]',
+      '1e308',
+      "'constructor'",
+    ])
+      for (const race of [false, true])
+        for (const k of ['ride', 'like', 'who', 'acts', 'also', 'ground', 'name', 'waves']) {
+          const ride =
+              k === 'ride'
+                ? o
+                : `{ like: ${k === 'like' ? o : "'car'"}, who: ${k === 'who' ? o : "'friends'"}, acts: ${k === 'acts' ? `[${o}]` : "['horn']"} }`,
+            rest = `also: ${k === 'also' ? `[${o}]` : 'false'}, ground: ${k === 'ground' ? o : "'snow'"}, waves: ${k === 'waves' ? o : 0}, name: ${k === 'name' ? o : "'A'"}`,
+            r = x.w.make(
+              p,
+              race
+                ? `({ name: 'Event', race: { ride: ${ride}, road: ${JSON.stringify(LOOP)}, ${rest} } })`
+                : `({ name: 'Event', things: { car: { look: ${JSON.stringify(box)}, ride: ${ride} } }, track: { gates: [[-10, 3, 8, 0], [-10, 3, -8, 0], [10, 3, -8, 180]], ${rest} } })`,
+            );
+          assert(r.error ? typeof r.error === 'string' : r.move, `${k}: ${o}`);
+          if (r.move) x.w.remove(r.move.id, true);
+        }
+  });
+  await test('events: a road of snow is white on the photo of the chat too', () => {
+    const light = (ground) => {
+      const x = place(),
+        s = set(x, 'Olga', { ride: 'car', ground }),
+        b = require('../photo.js').shot(x.w, base, { x: x.w.home(s.p)[0], z: x.w.home(s.p)[1], view: 'top' }).png,
+        raw = require('zlib').inflateSync(b.subarray(b.indexOf('IDAT') + 4, b.indexOf('IEND') - 8));
+      let n = 0;
+      for (const v of raw) n += v;
+      return n / raw.length;
+    };
+    assert(light('snow') > light('asphalt') + 5, 'the road has the colour of tarmac');
   });
   await test('events: a way from the first point to the last one ends at the last one', () => {
     const x = place(),
@@ -273,7 +295,7 @@ async function pure(test) {
       V = Rides.RIDES.boat;
     assert(!d.draft, d.draft);
     assert.equal(d.V.top, V.top * 1.5);
-    assert(Math.abs(d.V.grip - V.grip * 0.4) < 1e-6);
+    assert(Math.abs(d.V.keel - V.keel * 0.4) < 1e-6);
     assert(d.look.length <= 60, 'boxes: ' + d.look.length);
     assert.equal(d.coins, 40);
     assert.equal(d.robots, 7);
@@ -503,7 +525,7 @@ async function pure(test) {
       ],
       [
         {
-          ride: { like: 'car', speed: 1.5, acc: 1.8, grip: 1.6 },
+          ride: { like: 'ship', speed: 1.5, power: 2, grip: 1.8 },
           size: 0.3,
           road: [
             [-4, 0.3, 4],
@@ -733,6 +755,25 @@ async function pure(test) {
     assert.equal(x.race.go(null, { c: s.id }).heat[1], Date.parse('2026-12-24T17:00Z'));
     assert.equal(JSON.parse(JSON.stringify(Event.show(s.d))).zone, 'Europe/Warsaw');
   });
+  await test('events: the maker hears of a bend that this vehicle does not steer round at speed, and who else may come', () => {
+    const x = place(),
+      road = [
+        [-10, 0.3, 8],
+        [-10, 0.3, -8],
+        [-8.4, 0.3, -9.6],
+        [-6.8, 0.3, -8],
+        [-6.8, 0.3, 8],
+        [-8.4, 0.3, 9.6],
+      ],
+      s = set(x, 'Ola', { ride: 'boat', road }),
+      wide = again(x, s, { road: LOOP }),
+      say = Vehicle.besides;
+    assert(/narrower than this vehicle steers|is very tight/.test(s.notes), s.notes);
+    assert(!/narrower than this vehicle steers|is very tight/.test(wide.notes), wide.notes);
+    assert(/car, offroad, drone \(also: false/.test(say('boat')), say('boat'));
+    assert(/: car \(also/.test(say('boat', ['car'])) && /under the gates/.test(say('drone')), say('drone'));
+    assert(/^Nobody else/.test(say('boat', [])), say('boat', []));
+  });
   await test('events: the link in the answer promises only what it keeps', () => {
     const x = place(),
       s = set(x, 'Ola');
@@ -866,7 +907,7 @@ async function pure(test) {
       s = set(x, 'Ola', { win: 'coins', time: 55, coins: 30, laps: 1 }),
       a = page(x, x.w.join({ name: 'Anna' }), s.id),
       b = x.race.go(x.w.join({ name: 'Boris' }), { c: s.id });
-    assert.equal(s.d.robots, 0, 'robots in a race for coins take nothing and only stand in the way');
+    assert.equal(s.d.robots, 5, 'a race for coins has nobody to run against');
     assert(
       a.run(95, () => {
         x.race.tick({ k: b.k });
@@ -929,11 +970,11 @@ async function pure(test) {
   await test('events: a page with a faster vehicle than the race has wins nothing', () => {
     const x = place(),
       s = set(x, 'Ola'),
-      V = { ...x.race.course(s.id).C, top: 60, acc: 60, grip: 90 },
+      V = { ...x.race.course(s.id).K.V, top: 60, power: 200000, keel: 9 },
       p = page(x, x.w.join({ name: 'Anna' }), s.id, { V });
     p.run(LEAD / 1000 + s.d.lap * 2.2);
     assert(p.fixes > 3, 'nobody notices');
-    const T = x.race.best(s.d.sig);
+    const T = x.race.best(s.id)[0][1];
     assert(!T.length || T[0][2] > s.d.lap * 700, 'a lap of ' + JSON.stringify(T[0]));
   });
   await test('events: a drone race is a track, and a move with a track of its own keeps that one', () => {
@@ -1001,7 +1042,7 @@ async function pure(test) {
   });
   await test('events: the patterns of the game can be ridden as they are, and nobody stands behind them as an author', () => {
     const l = new Library('', '').own;
-    for (const e of ['boat-race', 'star-race', 'tower-climb'].map((id) => l.get(id))) {
+    for (const e of ['boat-race', 'star-race', 'tower-climb', 'snow-rally'].map((id) => l.get(id))) {
       const x = place(),
         r = x.w.make(x.w.join({ name: 'Ola' }), e.body);
       assert(!r.error, e.id + ': ' + r.error);
