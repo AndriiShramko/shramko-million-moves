@@ -131,6 +131,7 @@
       "works/news.js",
       "works/page.js",
       "works/terms.js",
+      "works/time.js",
       "workshop.js"
     ],
     "save": [
@@ -206,13 +207,13 @@
     "server/test/jobs.js": 1740,
     "server/test/prizes.js": 2328,
     "server/test/problems.js": 2782,
-    "server/test/run.js": 3831
+    "server/test/run.js": 3829
   },
   "functions": {
     "client/cards.js:cards": 448,
     "client/goggles.js:MMGoggles": 214,
     "client/jobs.js:cards": 161,
-    "client/jobs.js:page": 206,
+    "client/jobs.js:page": 194,
     "client/life.js:MMLife": 894,
     "client/problems.js:cards": 310,
     "client/problems.js:page": 227,

@@ -22,7 +22,7 @@ import { $, A, CH, EDGE, esc, here, LH, M, numOf, P, plotOf, seen, target, vis }
 import { THREE as T } from './three.js';
 import { alone, copy, toast } from './windows.js';
 import { WORDS as S } from './words.js';
-import { visit, worlds } from './worlds.js';
+import { helpers, visit, worlds } from './worlds.js';
 
 for (const [id, k] of [
   ['dig', 'dig'],
@@ -90,6 +90,8 @@ here.Q = QUIET({
   ready: (e) => !!here.RC.on && here.RC.ready(e),
   order: (o) => order(o),
   visit: (c) => visit(c),
+  worlds: () => worlds(''),
+  helpers: (time) => helpers(time),
   inside: (where) => go(where),
   connect: (want) => here.E.open(want),
   came: (want) => here.E.came(want),

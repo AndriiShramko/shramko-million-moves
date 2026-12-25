@@ -46,6 +46,7 @@ const Chat = {
         return s.length ? `${w.toUpperCase()}:\n${s.join('\n')}` : '';
       }),
       `One of them: GET ${at}/job/ID (the word before the colon). It changes nothing, it only shows what to do. They say yes: POST ${at}/job/ID/take, it is theirs for three days.${all ? '' : ` All of them: GET ${at}/job/all.`}`,
+      this.clock(at),
       `They found something wrong themselves, or miss something? That is a task too: GET ${at}/broken, or POST ${at}/tell/wish. A trouble of their own or of people they know: GET ${at}/problem.`,
     ]
       .filter(Boolean)
@@ -126,7 +127,9 @@ HOW TO WORK: you do the counting, reading and writing with your own means, your 
 HAND IT IN, also when it is only half, or when you found out what does not work: POST ${at}/job/${this.way(j.ref)}/change with JSON {"note":"what came out, and how another person can repeat it: what you took, what you did, what you got","links":["https://..."]}. ${/^job\//.test(j.ref) ? `A table, a list or a program belongs to it? Up to three files with it: "files":[{"file":"table.csv","text":"..."}] (md, txt, csv, js, py). They come into the open folder answers/${j.ref.slice(4)}/ on GitHub when a keeper has read them, with the name of your person: words and numbers free for everybody (CC0), programs under the AGPL-3.0-or-later licence. Tell them that before you send any. ` : ''}A keeper reads it and puts it before a second person. When it holds, next tells yours.`;
   },
   // everything a chat can say to it, as one text
-  say(p, key, at, id, act, raw, terminal) {
+  // time: only the tasks of this size, when they said how long you may work (time.js)
+  say(p, key, at, id, act, raw, terminal, time) {
+    if (!act && time && (!id || id === 'all')) return this.timed(p, at, time, id === 'all', short);
     if (!act) return !id || id === 'all' ? this.menu(p, at, id === 'all') : this.page(p, id, at, terminal);
     const no = (r) =>
       r.go ? `NOT DONE. ${q(r.j.title)} has a door of its own: GET ${at}/${r.go}` : 'NOT DONE. ' + r.error;

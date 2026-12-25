@@ -238,12 +238,12 @@ function problem(p, key, id, act, n, b, by, ip) {
   mark(p);
   return t;
 }
-// a task of the one list (works.js), for the chat. raw: the change it hands in
-function listed(p, key, id, act, raw, terminal) {
+// a task of the one list (works.js), for the chat. raw: the change it hands in; time: how long the person lets it work
+function listed(p, key, id, act, raw, terminal, time) {
   W.touch(p);
   way.touch(p);
   picks.works(p);
-  const t = works.say(p, key, `${PUBLIC}/w/${key}`, id, act, raw, terminal);
+  const t = works.say(p, key, `${PUBLIC}/w/${key}`, id, act, raw, terminal, time);
   if (!t.startsWith('NOT')) fame.first(p, 'trouble');
   mark(p);
   return t;

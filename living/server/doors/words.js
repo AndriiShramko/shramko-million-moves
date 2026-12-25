@@ -289,7 +289,15 @@ function problems(G) {
     const j = act === 'change' ? json(x.raw) || {} : {},
       shell = x.get('terminal');
     if (lost(j.note, j.tested)) return [400, LOST];
-    const t = listed(c.p, c.key, id, act, x.raw, shell === null ? undefined : !/^(0|false|no)$/i.test(shell));
+    const t = listed(
+      c.p,
+      c.key,
+      id,
+      act,
+      x.raw,
+      shell === null ? undefined : !/^(0|false|no)$/i.test(shell),
+      x.get('time'),
+    );
     return [t.startsWith('NOT') ? (/no such task/.test(t) ? 404 : 400) : 200, t, PAGE];
   }
   return {
@@ -299,7 +307,7 @@ function problems(G) {
         const change = { note: a.note, tested: a.tested, files: a.files, links: a.links };
         return lost(a.note, a.tested)
           ? LOST
-          : listed(c.p, c.key, a.job, a.act, a.act === 'change' ? change : undefined, a.terminal);
+          : listed(c.p, c.key, a.job, a.act, a.act === 'change' ? change : undefined, a.terminal, a.time);
       },
       ask: (c, x) => listAt(c, x, false),
       send: (c, x) => listAt(c, x, true),

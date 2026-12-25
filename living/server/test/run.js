@@ -64,7 +64,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await require('./found-prize.js').pure(test);
   await require('./cheat.js').pure(test);
   await require('./house.js').pure(test);
-  for (const f of ['small', 'spaces', 'inside', 'door', 'shape']) await require(`./${f}.js`).pure(test);
+  for (const f of ['time', 'small', 'spaces', 'inside', 'door', 'shape']) await require(`./${f}.js`).pure(test);
 
   await test('page: no word of the page stands twice in a language, the second one would silently take the place of the first', () => {
     // the button of a radio read "Race" for an hour (24.12.2026): two lines of work had chosen the same name
@@ -3813,10 +3813,8 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     await require('./mechanics.js').server(t, req, { dir });
     await require('./mechanics.js').tried(t);
   });
-  const own = 'far entry story after fields finds names problems jobs found house stake prizes stats news inside'.split(
-      ' ',
-    ),
-    logs = await Promise.all(own.map((n) => require(`./${n}.js`)).map((m) => group(m.server || m)));
+  const own = 'far entry story after fields finds names problems jobs time found house stake prizes stats news inside',
+    logs = await Promise.all(own.split(' ').map((n) => group(require(`./${n}.js`).server || require(`./${n}.js`))));
   await report.twice();
   log += logs.join('\n');
   srv.kill();

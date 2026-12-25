@@ -13,7 +13,8 @@ const fs = require('fs'),
   { Hand } = require('./works/hand.js'),
   { News } = require('./works/news.js'),
   { Page } = require('./works/page.js'),
-  { Chat } = require('./works/chat.js');
+  { Chat } = require('./works/chat.js'),
+  { Time } = require('./works/time.js');
 
 class Works {
   // o: W() the world, jobs the list, dir the data folder, base the address, mark(p), limit, isKey(word), read(file) the text of a file of the game as it runs or null,
@@ -237,6 +238,6 @@ class Works {
     };
   }
 }
-join(Works, Hand, News, Page, Chat);
+join(Works, Hand, News, Page, Chat, Time);
 
 module.exports = { Works, units, HOLD, gate, twin };

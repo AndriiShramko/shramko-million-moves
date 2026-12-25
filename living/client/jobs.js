@@ -3,6 +3,8 @@
 // screen with the card and the line at the top that quiet.js has. Whoever reads it need not know where the game is kept or how a change comes in:
 // that part belongs to their AI (living/server/works.js). Everything goes to the page as text, never as markup.
 
+import { likes, others, sizes, timed } from './jobs-time.js';
+
 const SHOW = 3,
   REF = /^(?:known|job|task)\/[a-z0-9][a-z0-9-]{0,39}$/,
   JUDGE = {
@@ -187,10 +189,10 @@ function cards(S) {
     const a = AREAS.filter((k) => l.some((o) => o.field === k));
     return a.length > 2 && l.length > 2 * SHOW ? a : [];
   };
-  return { card, row, taken, chip, fits, fields, local, idea };
+  return { card, row, taken, chip, fits, fields, local, idea, time };
 }
 
-// o: { S, app, open(card, ctx), close(), wish(text, task), here(): is an AI connected }
+// o: { S, app, open(card, ctx), close(), wish(text, task), here(): is an AI connected, times(t): the list of one size (jobs-time.js), tasks(), task(t), facts(t): as in problems.js }
 function page(o) {
   const { S, app } = o,
     C = cards(S),
@@ -215,7 +217,7 @@ function page(o) {
     } catch (e) {
       return null;
     }
-    if (n === turnN) o.open(C.card(j, life()), { job: j });
+    if (n === turnN) o.open(others(S, C.card(j, life()), j), { job: j });
     return j;
   }
   // the buttons of the card (quiet-touch.js, act)
@@ -223,6 +225,7 @@ function page(o) {
     const j = x.job;
     if (id === 'tellConnect') o.wish(S.say('c_j_new'));
     else if (id === 'link') app.copy(`${location.origin}/world/?job=${j.ref}`, e, S.jShare);
+    else if (id === 'others') o.times(j.time);
     else if (id === 'takeConnect') o.wish(S.say('c_j_came', { what: C.local(j).title, id: j.ref }), j.ref);
     else if (id === 'take' || id === 'leave') await choose(id, j, e);
   }
@@ -281,19 +284,19 @@ function page(o) {
       }
       return kept;
     };
-  function put(box, j) {
-    const r = C.row(j),
-      d = el('div', 'w'),
+  function put(box, r, press) {
+    const d = el('div', 'w'),
       t = el('div');
     t.append(el('h3', '', r.title), el('p', '', r.who));
     if (r.text) t.append(el('p', 'now', r.text));
     if (r.dim) t.append(el('p', 'dim', r.dim));
     const b = el('button', '', r.b);
     b.type = 'button';
-    b.onclick = () => open(j.ref);
+    b.onclick = press;
     d.append(t, b);
     box.append(d);
   }
+  const row = (box, j) => put(box, C.row(j), () => open(j.ref));
   // the workshop itself, where the first of them stand as boards
   function place(box, at) {
     const d = el('div', 'w'),
@@ -307,20 +310,6 @@ function page(o) {
     };
     /* on an upright phone the boards stand left and right of the picture */ d.append(t, b);
     box.append(d);
-  }
-  // many at once are no choice: a row of fields, one tap leaves only what somebody likes, the same tap again brings back the others
-  function pick(areas, one, then) {
-    const d = el('div', 'w-areas');
-    d.setAttribute('role', 'group');
-    d.setAttribute('aria-label', S.jLike);
-    for (const a of areas) {
-      const b = el('button', '', S['a_' + a]);
-      b.type = 'button';
-      b.setAttribute('aria-pressed', String(a === one));
-      b.onclick = () => then(a === one ? '' : a);
-      d.append(b);
-    }
-    return d;
   }
   function draw(box, find) {
     box.textContent = '';
@@ -337,6 +326,7 @@ function page(o) {
       world = one ? wide.filter((j) => j.field === one) : wide,
       head = (t) => box.append(el('h3', 'w-head', t));
     if (!l.length && !(find && done.length)) return;
+    if (!find) box.append(el('p', 'know', S.jTimeAsk), sizes(S, '', o.times));
     let rest = 0;
     for (const [k, part] of [
       ['jWorldHead', world],
@@ -347,17 +337,17 @@ function page(o) {
       if (few.length) head(S[k]);
       if (part === world && areas.length)
         box.append(
-          pick(areas, one, (a) => {
+          likes(S, areas, one, (a) => {
             field = a;
             draw(box, find);
           }),
         );
       if (part === game && few.length && L.shop && !find) place(box, L.shop);
-      for (const j of few) put(box, j);
+      for (const j of few) row(box, j);
     }
     if (whole && done.length) {
       head(S.jDoneHead);
-      for (const j of done) put(box, j);
+      for (const j of done) row(box, j);
     }
     if (rest > 0) {
       const m = el('button', 'link', S.say('pAll', { n: rest + (whole ? 0 : done.length) }));
@@ -395,6 +385,6 @@ function page(o) {
     const j = await open(ref);
     return j;
   }
-  return { open, act, turn, list, came, board, C };
+  return { open, act, turn, list, came, board, C, byTime: timed({ ...o, C, put, open }) };
 }
 export { cards, page, near, REF };

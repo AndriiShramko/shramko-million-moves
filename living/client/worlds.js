@@ -182,13 +182,26 @@ $('w-find').oninput = () => {
   clearTimeout(typed);
   typed = setTimeout(() => lists($('w-find').value.trim()), 250);
 };
-const worlds = (find) => {
+// only: the window shows one list, not the worlds, and has the name of that list
+const show = (title, only) => {
   alone('worlds');
   $('worlds').hidden = false;
-  $('w-find').value = find;
+  $('w-h').textContent = title;
+  $('pop').hidden = $('w-find').hidden = only;
   $('w-in').textContent = '';
+  $('worlds').scrollTop = 0;
+};
+const worlds = (find) => {
+  show(S.worlds, false);
+  $('w-find').value = find;
   lists(find);
+};
+// the tasks by the time that an AI has left (jobs-time.js)
+const helpers = (time) => {
+  asked++;
+  show(S.jTimeHead, true);
+  here.Q.jobs($('w-in'), time);
 };
 $('wb').onclick = () => worlds('');
 
-export { visit, worlds };
+export { helpers, visit, worlds };

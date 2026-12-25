@@ -177,6 +177,10 @@ const readyCards = () => {
     close,
     wish,
     here: () => mine(),
+    times: (t) => app.helpers(t),
+    tasks: () => tasks,
+    task: (t) => taskCard(t),
+    facts: (t) => C.task(t, Object.assign(life(), { other: null })),
   });
 };
 const taskCard = (t) => {

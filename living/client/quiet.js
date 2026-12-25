@@ -30,6 +30,7 @@ export function QUIET(o) {
       box.replaceChildren(a, b);
       return Promise.all([PB.list(a, find), JB.list(b, find)]);
     },
+    jobs: (box, time) => JB.byTime(box, time),
     problem: PB.open,
     open,
     at,

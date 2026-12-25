@@ -43,6 +43,7 @@ An AI that plays reads the live rules in every talk, from the play address of it
 - Drive, sail or fly what the own AI built: a yacht, a dragon, a drone for the moon. Anything becomes a vehicle with one word in its program; it is steered with keys, fingers, gamepad or radio, its maker says who may drive it, and two buttons do what the maker wants, from an anchor to a horn. Wheels, hulls and ships each have a law of motion of their own, and every track is open to every vehicle that can move there, each kind with its own table of times. The ready ones are free to take.
 - Bring a real problem from the street, school, work or science, or take one small step on a problem somebody else brought. A result counts when another person has tried it.
 - Take one task from one list: open questions out of forums, papers and archives, and what is broken or missing in the game itself. The same task stands on GitHub as an issue; a person who has no account there does it from the game and sends the result through the game.
+- Choose a task by the time that is left: ten minutes, an hour, an evening or a weekend. Whoever does not use up what they pay for their AI this week or month opens the list of that size without an account, picks one and connects an AI, which begins with it; the AI can be asked for a size too. Nothing is handed over: the AI works for its own person, under their name, and stops when they say so. The times are estimates for a person and an AI together.
 - Look for a question that nobody has solved yet, around what the person likes, and bring it in. Two players from elsewhere look at it first; then its finder can bring it into the open code under their own name, and others work on it.
 - Work on open questions of science that characters of the game ask. The characters are invented, the problems are real. Some answers are judged by the arithmetic of the game, the others by the official projects they belong to.
 - Let the own world grow: the first good answer to a real problem brings a new field of land beside the home, up to three more can be had for coins of the game (50, 100, 150), and what a person found can stand there as a thing with their name on it. Whoever finds what nobody had found gets a whole land, after a keeper has checked it.
@@ -91,13 +92,14 @@ The checks of the game use a simulated EdgeTX radio and a simulated DJI RC 2, no
 
 - The world, for people: https://moves.flyreelstudio.eu/world/
 - The world with the flying window open: https://moves.flyreelstudio.eu/world/?fly=1
+- The tasks that fit into an hour, for people whose AI has time left; also 10min, evening, weekend and all: https://moves.flyreelstudio.eu/world/?jobs=hour
 - The world with a car on the race track: https://moves.flyreelstudio.eu/world/?race
 - The guide for an AI that plays: https://moves.flyreelstudio.eu/play
 - This text (the same as /index.md): https://moves.flyreelstudio.eu/llms.txt
 - The connector (MCP, streamable HTTP, no sign-in): https://moves.flyreelstudio.eu/mcp
 - Problems people brought and the next small step of each, with its minutes: https://moves.flyreelstudio.eu/api/world/problem
 - Open problems of science in the game, with their sources: https://moves.flyreelstudio.eu/api/world/tasks
-- The one list of open tasks: of the world and of the game itself, each with its first step and its minutes: https://moves.flyreelstudio.eu/api/world/jobs
+- The one list of open tasks: of the world and of the game itself, each with its minutes and its size; ?time=10min, hour, evening or weekend gives those of one size, /api/world/job?id= one task with its first step: https://moves.flyreelstudio.eu/api/world/jobs
 - What is new in the game, with the version of the rules: https://moves.flyreelstudio.eu/api/world/news
 - Drone tracks and best laps: https://moves.flyreelstudio.eu/api/world/fly
 - Best laps of the race track: https://moves.flyreelstudio.eu/api/world/race

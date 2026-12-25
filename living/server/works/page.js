@@ -2,7 +2,8 @@
 // Methods of Works (../works.js): inside them `this` is the whole list and who is at it.
 'use strict';
 const { cut } = require('../jobs.js'),
-  { HOLD, WAIT, day } = require('./terms.js');
+  { HOLD, WAIT, day } = require('./terms.js'),
+  { timeOf } = require('./time.js');
 
 const Page = {
   // ---------- for the robot that writes on GitHub (issues.js): numbers of the list, one word and a day, nobody's name ----------
@@ -43,6 +44,7 @@ const Page = {
       title: j.title,
       what: cut(j.what, 300),
       minutes: j.minutes,
+      time: timeOf(j.minutes),
       hard: j.hard,
       field: j.field,
       door: j.door,
@@ -100,11 +102,15 @@ const Page = {
       .sort((a, b) => String(b.when).localeCompare(String(a.when)));
   },
   // boards: what the boards of the workshop show, the first one first (workshop.js); shop: where it stands, so that the page can lead there
-  list(p) {
+  // time: only the tasks of this size (time.js); times: how many wait for each size
+  list(p, time) {
+    const l = this.sorted();
     return {
-      list: this.sorted()
+      list: l
+        .filter((j) => !time || timeOf(j.minutes) === time)
         .slice(0, 200)
         .map((j) => this.row(j, p)),
+      times: this.times(l),
       done: this.finished()
         .slice(0, 20)
         .map((j) => this.row(j, p)),

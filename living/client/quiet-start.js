@@ -1,4 +1,5 @@
 // Where the camera goes by itself: the first look, home, and what my chat has just built.
+import { asked, line } from './jobs-time.js';
 import { bar, hint } from './quiet-bar.js';
 import { close } from './quiet-card.js';
 import { JB, PB } from './quiet-cards.js';
@@ -30,7 +31,7 @@ function show(e) {
 // the first "!" a visitor meets is one that the machine does alone: in a world whose character asks for that
 const PRETTY = ['The Meadow of Small Things', 'The Map Room', 'The Tower of Music'];
 async function start() {
-  load();
+  const loaded = load();
   const from = await PB.came();
   if (from) {
     if (!mine()) {
@@ -49,6 +50,16 @@ async function start() {
     }
     return;
   }
+  const time = asked(location.search);
+  if (time) {
+    if (!mine()) {
+      startAt = [96, 98];
+      if (time !== 'all') app.came({ say: line(S, time) });
+    }
+    await loaded;
+    app.helpers(time);
+    return;
+  } // a link to the tasks of one size: a post for people whose AI has time left
   const led = await app.race.led;
   if (led) {
     startAt = [led.at[0], led.at[2]];

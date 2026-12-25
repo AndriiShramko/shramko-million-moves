@@ -16,6 +16,7 @@ const { L, num, text } = require('../laws.js'),
   { FAR, SOIL } = require('../open.js'),
   { asker } = require('../solving.js'),
   { give } = require('../giving.js'),
+  { TIMES, meant } = require('../works/time.js'),
   { mark } = require('../save.js'),
   { body, json } = require('./letters.js'),
   { FULL, waits, newcomer, settle, seen } = require('./hello.js'),
@@ -420,7 +421,11 @@ const PAGES = {
     return f ? send(res, 200, f) : send(res, 404, { error: 'there is no such find' });
   },
   // tasks of the one list: for the page, and for the robot that writes them on GitHub, which may know that somebody is at one and never who
-  '/api/world/jobs': ({ req, res }) => send(res, 200, works.list(seen(entry.viewer(req)))),
+  '/api/world/jobs': ({ req, res, par }) => {
+    const time = par.get('time') ? meant(par.get('time')) : '';
+    if (par.get('time') && !time) return send(res, 400, { error: `time is ${TIMES.join(', ')}` });
+    send(res, 200, works.list(seen(entry.viewer(req)), time));
+  },
   '/api/world/jobs/state': ({ res }) => send(res, 200, works.state()),
   '/api/world/job': ({ req, res, par }) => {
     const c = works.card(par.get('id'), seen(entry.viewer(req)));
