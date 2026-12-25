@@ -67,7 +67,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | the numbers about the game and the page of its owner | what is counted `stats.js`, the page `report.js`, who gets in `owner.js` | sums of days only, no name of a player; `test/stats.js`, `test/owner.js` |
 | an address that the page asks | its row in `PAGES`, `doors/pages.js` | `living/tools/same-page.mjs` asks it too |
 | how often somebody may ask | calls of `limit.js:limit`; the outer wall is `deploy/nginx.conf` | |
-| something new about a player | Put it on the player and call `mark(p)` (`save.js`; inside the world `this.marked.add(p.id)`). It is then saved and comes back by itself; `save.js:playerRow` lists only what is left out. **Who hears it:** nobody, until you add it: other people's pages get what `view.js:face` and `view.js:card` list, the own page `server.js:mine`, the own AI `server.js:look` | an old save must still load; `acts.js` when a stranger's change must be taken back |
+| something new about a player | Put it on the player and call `mark(p)` (`save.js`; inside the world `this.marked.add(p.id)`). It is then saved and comes back by itself; `save.js:playerRows` lists only what is left out. **Who hears it:** nobody, until you add it: other people's pages get what `view.js:face` and `view.js:card` list, the own page `server.js:mine`, the own AI `server.js:look` | an old save must still load; `acts.js` when a stranger's change must be taken back |
 | something that keeps its own rows | its own prefix in the store, see "Where things are kept" | |
 | what happens at the start | `server.js:load` with `save.js:back`, then `server.js:begin` | |
 | what the game can do, as told outside of it (site, `llms.txt`, cards for AIs) | the list `site/content/facts.json`, once; the texts are made from it by `node site/build.mjs` | the place in the code that proves it; `node site/tools/check-facts.mjs` |
@@ -155,7 +155,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `stats.js` | sums of days: how many people came, played, came back; no name, no address | |
 | `report.js`, `owner.js`, `qr.js` | the page of the owner of the game under `/admin/`: the numbers, who gets in, the link as a picture for the phone | stats inbox tell |
 | `shelf.js` | files that strangers fill, never larger than a limit | |
-| `save.js` | what is a row of the save and when it is written, how the world comes back at the start, the open list of all moves | store |
+| `save.js` | what is a row of the save and when it is written, how the world comes back at the start | store |
 | `store.js` | the file of the save on the disk | |
 
 **Run by hand or by CI:** `check-library.js`, `check-problems.js`, `check-life.js` (pull requests with files of strangers), `inbox.js` (what players told us), `node news.js --seal`, `node owner.js link` (through `deploy/owner.sh`).
@@ -239,8 +239,10 @@ All in `DATA_DIR` (on the server `data/world`). `save.js:save` runs every 5 seco
 
 | Key | What | Written by |
 |---|---|---|
-| `h` | time, counters | `save.js:gather` |
-| `p:<id>` | a player with everything about them, also their accesses | `save.js:playerRow` |
+| `h` | the form of the save, time, counters | `save.js:gather` |
+| `p:<id>` | a player: who they are and what they have, also their accesses | `save.js:playerRows` |
+| `o:<id>` | the numbers of a player (coins, counters, times) and when each access was here last: what changes with every word | `save.js:playerRows` |
+| `e:<id>:<n>` | one letter in the box of a player | `save.js:letters` |
 | `m:<id>` | a move: its code and the data read from it | `save.js:moveRow` |
 | `q:<id>` | what the things of a player remember | `save.js:memos` |
 | `l:<n>` | the last 400 lines of the news | `save.js:gather` |
@@ -252,11 +254,15 @@ All in `DATA_DIR` (on the server `data/world`). `save.js:save` runs every 5 seco
 | `i:` | invitations that wait for a chat | `access.js` through `server.js` |
 | `tasks` `words` `news` `problems` | answers to tasks, translations, news of the game, the counter of problems | `server.js`, `problems.js` |
 
-Files beside it: `moves.jsonl` (every move ever made, open at `/api/world/export`), `admin.json` (the keepers write, `server.js:admin` reads it every 3 seconds), `wishes.jsonl`, `notes.jsonl`, `faults.json` (what players and pages told), `picks.json`, `finds.json` (which answers stand where), `prizes.json` (the keepers write it: which new answer is right), `problems.json`, `problems.jsonl`, and lists for the keepers: `prizes-waiting.json`, `claims.jsonl`, `candidates.jsonl`, `records.jsonl`, `asks.jsonl`. The numbers: `stats.json` (one row for a day), `stats-day.json` (today), `stats-before.json` (the copy of before), and the folder `owner/` with fingerprints of who may open `/admin/`.
+A row that would be the same is not written again (`store.js:same`). The server reads one form of the save (`save.js:FORM`) and stops at every other one before it touches anything. Whoever changes the form of a row raises the number and turns the save over once, on a copy, with a script that proves that everybody and everything came along.
+
+The open list `/api/world/export` is no file: `doors/pages.js:open` makes it from the moves that stand now, without the words of the person. What was removed or replaced is not in it.
+
+Files beside it: `admin.json` (the keepers write, `server.js:admin` reads it every 3 seconds), `wishes.jsonl`, `notes.jsonl`, `faults.json` (what players and pages told), `picks.json`, `finds.json` (which answers stand where), `prizes.json` (the keepers write it: which new answer is right), `problems.json`, `problems.jsonl`, and lists for the keepers: `prizes-waiting.json`, `claims.jsonl`, `candidates.jsonl`, `records.jsonl`, `asks.jsonl`. The numbers: `stats.json` (one row for a day), `stats-day.json` (today), `stats-before.json` (the copy of before), and the folder `owner/` with fingerprints of who may open `/admin/`.
 
 Never kept: places and life of things, who is awake, guests, limits. After a start everything is built again from the moves and begins where the move says.
 
-**A new field of a player** is saved by itself when it is on the player and not in the list of exceptions in `playerRow`. Without `mark(p)` (`save.js`) after a change it is written only with the next change of that player.
+**A new field of a player** is saved by itself when it is on the player and not in the list of exceptions in `playerRows`: a number goes into the small row, everything else into the large one, so what changes often should be a number. Without `mark(p)` (`save.js`) after a change it is written only with the next change of that player.
 
 ## Start and stop
 

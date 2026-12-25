@@ -9,7 +9,7 @@ const { ready } = require('./cage.js'),
   { World, base } = require('./world.js'),
   { plotXY } = require('./cells.js'),
   disk = require('./save.js'),
-  { mark, gather, memos, save, rows, note } = disk,
+  { mark, gather, memos, save } = disk,
   { Tasks, TASKS } = require('./tasks.js'),
   { L, bare, text, pt, clamp, num, lev } = require('./laws.js'),
   Event = require('./event.js');
@@ -240,7 +240,6 @@ function begin() {
       r.move.by = by;
       if (was) entry.after(p, by, 'replaced', was, { to: r.move.name });
       else entry.made(p, by, r.move);
-      note(r.move, p, o.replace);
       mark(p);
       return r;
     },
@@ -311,7 +310,6 @@ function begin() {
     made: (p, by, m) => {
       m.by = by;
       entry.made(p, by, m);
-      note(m, p);
     },
   });
   desk.P = new Problems({
@@ -1970,7 +1968,6 @@ function make(p, key, code, o, by) {
     picks.rests(p);
     const id = from ? (from.game ? '' : from.id) : old && old.use;
     if (id) r.move.use = id;
-    note(r.move, p, o.replace);
     if (o.replace) p.fixes = (p.fixes || 0) + 1;
     way.like(p, r.move.rules ? 'dream' : 'build');
     if (from) {
@@ -2122,7 +2119,7 @@ async function main() {
       pilots,
       board,
     },
-    ...{ mark, rows, loose, nobody, upNext, topped, look, around, photo, mine, realm, places, asker },
+    ...{ mark, loose, nobody, upNext, topped, look, around, photo, mine, realm, places, asker },
     ...{ make, doit, hidden, gone, rename, job, solve, problem, answerUp, told, wish, wishes },
     ...{ shelf, giving, give, answered, openCode, spoken, pulse: () => ({ errors, savedAt: disk.savedAt() }) },
   };

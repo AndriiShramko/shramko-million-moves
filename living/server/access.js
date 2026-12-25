@@ -241,13 +241,8 @@ function create({
     }
     for (const o of d.d) ix.set('d' + o.h, { d, o });
     for (const t of d.t) ix.set(space(t.kind) + t.h, { d, t });
-    // keys from before, and those that an older server made after a way back to it: both sides, as strong as the world is old
-    for (const h of q.ks || [])
-      if (!ix.has('k' + h))
-        add(d, { kind: 'old', h, rank: d.born, stand: d.born, made: d.born, seen: q.seen || d.born });
     return d;
   }
-  // ks is for an older server only: after a way back to it the chats still work
   function save(id) {
     const d = people.get(id);
     return d
@@ -261,7 +256,6 @@ function create({
             d: d.d.length ? d.d : undefined,
             t: d.t.length ? d.t : undefined,
           },
-          ks: d.l.filter(isChat).map((a) => a.h),
         }
       : {};
   }

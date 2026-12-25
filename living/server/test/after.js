@@ -1690,32 +1690,32 @@ module.exports = async (test) => {
     at += 60 * MIN;
     find(17);
     say(rows().length === 4 && !(rows()[3].times > 1), 'after an hour a new line begins: ' + rows().length);
-    // a save from before, with a line for every find: it opens as one line, and stays one after the next start
+    // the line is one line after the next start too, and after the one behind it
     const d2 = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-finder-')),
       db = new Store(path.join(d2, 'world.jsonl')).load(),
       t0 = Date.now() - 50 * MIN,
-      l = [{ type: 'make', p: 'pb', who: 'Builder', what: 'Old bridge', at: t0 - MIN }];
-    for (let i = 0; i < 20; i++)
-      for (const type of ['found', 'won'])
-        l.push({
-          type,
+      l = [
+        { type: 'make', p: 'pb', who: 'Builder', what: 'Old bridge', at: t0 - MIN },
+        {
+          type: 'found',
           p: 'pf',
           who: 'Marek',
           by: 'Syshchik',
           hero: false,
           owner: 'Somebody',
-          what: 'Cup ' + i,
-          x: 1,
-          z: 1,
+          what: 'Cup 19',
+          times: 20,
+          from: t0,
           coins: 3,
-          at: t0 + i * 2 * MIN,
-        });
+          at: t0 + 38 * MIN,
+        },
+      ];
     l.push({ type: 'make', p: 'pb', who: 'Builder', what: 'New bridge', at: t0 + 45 * MIN });
     l.forEach((e, i) => {
       e.n = i + 1;
       db.put('l:' + (i + 1), i + 1, () => JSON.stringify(e));
     });
-    db.put('h', 0, () => JSON.stringify({ v: 2, t: 0, nid: 1, ord: 1, seq: l.length, logN: l.length }));
+    db.put('h', 0, () => JSON.stringify({ v: 3, t: 0, nid: 1, ord: 1, seq: l.length, logN: l.length }));
     await db.flush();
     db.close();
     const port2 = port + 1500,
@@ -1748,7 +1748,7 @@ module.exports = async (test) => {
       let k = await news();
       say(
         finds(k).length === 1 && finds(k)[0].times === 20,
-        'a save from before: ' + finds(k).length + ' lines, ' + JSON.stringify(finds(k)[0]),
+        'after a start: ' + finds(k).length + ' lines, ' + JSON.stringify(finds(k)[0]),
       );
       say(k.some((e) => e.what === 'Old bridge') && k.some((e) => e.what === 'New bridge'), 'what was built is there');
       const i = (await b2.ask('/api/world/invite', {})).j,

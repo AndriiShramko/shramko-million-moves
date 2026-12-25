@@ -75,8 +75,7 @@ class World {
     this.names = new Names();
     this.twins = new Map();
     this.tones = new Map();
-    this.acres = new Map();
-    this.tilled = new Set(); // the fields of all players by their name, and those whose line on the disk has changed (fields.js)
+    this.acres = new Map(); // the fields of all players by their name (fields.js)
     // the plots with something on them, the net of cells, and the short lists of what needs a look by the clock, asleep or not (near.js)
     this.regs = new Map();
     this.net = new Map();

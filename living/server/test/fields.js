@@ -1,5 +1,5 @@
 // A world that grows: the fields of a player besides the home (fields.js). node test/run.js "land:" runs the checks that need no server,
-// node test/fields.js runs the others: over HTTP, with a restart, and with the server that came before fields (OLD_SERVER=its folder).
+// node test/fields.js runs the others: over HTTP, with a restart.
 'use strict';
 const assert = require('assert'),
   fs = require('fs'),
@@ -392,27 +392,26 @@ module.exports.server = async (test) => {
     sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   let srv = null,
     log = '';
-  const old = process.env.OLD_SERVER,
-    start = async (folder = HERE) => {
-      srv = spawn(process.execPath, [path.join(folder, 'server.js')], {
-        env: Object.assign({}, process.env, { PORT: String(port), DATA_DIR: dir, PUBLIC_URL: base }),
-        stdio: ['ignore', 'pipe', 'pipe'],
-      });
-      const add = (d) => {
-        log += d;
-      };
-      srv.stdout.on('data', add);
-      srv.stderr.on('data', add);
-      for (let i = 0; ; i++) {
-        await sleep(100);
-        try {
-          if ((await fetch(base + '/api/world/health')).ok) break;
-        } catch (e) {
-          void e;
-        }
-        if (i > 150) throw new Error('the server did not start: ' + log.slice(-900));
-      }
+  const start = async () => {
+    srv = spawn(process.execPath, [path.join(HERE, 'server.js')], {
+      env: Object.assign({}, process.env, { PORT: String(port), DATA_DIR: dir, PUBLIC_URL: base }),
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    const add = (d) => {
+      log += d;
     };
+    srv.stdout.on('data', add);
+    srv.stderr.on('data', add);
+    for (let i = 0; ; i++) {
+      await sleep(100);
+      try {
+        if ((await fetch(base + '/api/world/health')).ok) break;
+      } catch (e) {
+        void e;
+      }
+      if (i > 150) throw new Error('the server did not start: ' + log.slice(-900));
+    }
+  };
   const stop = () => {
       const it = srv;
       if (it.exitCode !== null || it.signalCode) throw new Error('the server ended by itself: ' + log.slice(-1500));
@@ -448,28 +447,6 @@ module.exports.server = async (test) => {
     },
     coins = async (p) => (await W(p, 'me')).j.coins;
   try {
-    if (old)
-      await test('land: whoever took a real step before there were fields gets the field at the first next, once, with one sentence why', async () => {
-        await start(old);
-        const P = await join('Pavel'),
-          N = await join('Nina');
-        assert(/^COUNTED/.test((await W(P, 'solve/' + ANSWERS[1].id, ANSWERS[1].body)).t));
-        await save();
-        await stop();
-        await start();
-        const t = (await W(P, 'next')).t;
-        assert(
-          /^THE WORLD OF YOUR PERSON HAS GROWN: field 2/.test(t) &&
-            /they took it some time ago/.test(t) &&
-            /side by side/.test(t),
-          t.slice(0, 700),
-        );
-        assert(!/HAS GROWN/.test((await W(P, 'next')).t));
-        assert(!/HAS GROWN/.test((await W(N, 'next')).t), 'a gift without a step');
-        await save();
-        await stop();
-      });
-    if (srv && srv.exitCode === null && !srv.signalCode) await stop();
     await start();
     const A = await join('Anna'),
       B = await join('Boris');
@@ -520,7 +497,7 @@ module.exports.server = async (test) => {
       const no = await W(A, 'field/2/back', '');
       assert(no.s === 400 && /Something stands on field 2: "Bench"/.test(no.t), no.t);
     });
-    await test('land: it is all there after a restart, and the server before fields opens the save too, with everything where it stood', async () => {
+    await test('land: it is all there after a restart, and everything stands where it stood', async () => {
       await save();
       const mid = /field 2, middle (\d+),(\d+)/.exec((await W(A, 'look')).t)[0],
         place = async () => /"Bench"[^\n]*/.exec((await W(A, 'look?all=1')).t)[0].replace(/#\d+ /, ''),
@@ -531,26 +508,7 @@ module.exports.server = async (test) => {
       assert.equal(await place(), seen);
       await save();
       await stop();
-      if (old) {
-        await start(old);
-        const h = (await req('/api/world/health')).j;
-        assert(h && !h.error);
-        const g = (await W(A, 'look?all=1')).t;
-        assert(/"Bench"/.test(g), 'the older server lost the bench: ' + g.slice(0, 1200));
-        const [, x, z] = /middle (\d+),(\d+)/.exec(mid),
-          near = (await W(A, `around?x=${x}&z=${z}&r=14`)).t;
-        assert(/Bench|box/.test(near), 'it stands somewhere else: ' + near.slice(0, 900));
-        await ok(A, 'make', box('New lamp'));
-        await save();
-        await stop();
-        await start();
-        const l = (await W(A, 'look?all=1')).t;
-        assert(l.includes(mid) && /"Bench"[^\n]*on field 2/.test(l) && /"New lamp"/.test(l), l.slice(0, 1800));
-        console.log('      (with the older server)');
-      } else {
-        console.log('      (without the older server: OLD_SERVER is not set)');
-        await start();
-      }
+      await start();
       assert.equal(await place(), seen);
     });
     await test('land: the answer of another day gives no second field, and the land is bought with coins', async () => {

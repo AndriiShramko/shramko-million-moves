@@ -1,12 +1,24 @@
 // The memory of the world on the disk: one file that only grows at its end. Every player, every move and every little list is a line of its
-// own; only what changed is written again. A save ends with a line "c": what stands after the last such line was cut off by a crash and is
-// thrown away at the next start, so the state before is never lost. When more than half of the file is old lines, the live ones are
-// copied into a new file, which takes the place of the old one in a single step.
+// own; only what changed is written again, and a line that would be the same is left out. A save ends with a line "c": what stands
+// after the last such line was cut off by a crash and is thrown away at the next start, so the state before is never lost. When more
+// than half of the file is old lines, the live ones are copied into a new file, which takes the place of the old one in a single step.
 'use strict';
 const fs = require('fs'),
   CHUNK = 1 << 20,
   SLICE = 6; // milliseconds that a save may hold the world at a time
 const rest = () => new Promise(setImmediate);
+// a number of 53 bits that stands for a row (cyrb53): two rows with the same one are the same row
+const sign = (b, n) => {
+  let x = 0xdeadbeef,
+    y = 0x41c6ce57;
+  for (let i = 0; i < n; i++) {
+    x = Math.imul(x ^ b[i], 2654435761);
+    y = Math.imul(y ^ b[i], 1597334677);
+  }
+  x = Math.imul(x ^ (x >>> 16), 2246822507) ^ Math.imul(y ^ (y >>> 13), 3266489909);
+  y = Math.imul(y ^ (y >>> 16), 2246822507) ^ Math.imul(x ^ (x >>> 13), 3266489909);
+  return 4294967296 * (2097151 & y) + (x >>> 0);
+};
 
 class Store {
   constructor(file) {
@@ -104,6 +116,18 @@ class Store {
     if (this.at.has(k) || (this.batch && this.batch.has(k))) this.todo.set(k, [0, null]);
     else this.todo.delete(k);
   }
+  // Does this row stand there already, sign for sign? Then nothing has to be written. Read is only what has the same length, and only once
+  same(k, b) {
+    const v = this.at.get(k);
+    if (!v) return b.length < 200 && b.toString('utf8').endsWith('"v":null}\n');
+    if (v.l !== b.length - 1) return false;
+    if (v.s === undefined) {
+      const old = Buffer.allocUnsafe(v.l);
+      fs.readSync(this.fd, old, 0, v.l, v.o);
+      v.s = sign(old, v.l);
+    }
+    return v.s === sign(b, v.l);
+  }
   row(k, n, text) {
     const v = text ? text() : null;
     return Buffer.from(`{"k":"${k}","o":${n},"v":${v || 'null'}}\n`);
@@ -157,24 +181,28 @@ class Store {
     };
     for (const [k, [n, text]] of jobs) {
       const b = this.row(k, n, text);
-      notes.push(this.take(k, n, b, at));
-      at += b.length;
-      list.push(b);
-      len += b.length;
+      if (!this.same(k, b)) {
+        notes.push(this.take(k, n, b, at));
+        at += b.length;
+        list.push(b);
+        len += b.length;
+      }
       if (len > CHUNK || performance.now() - t > SLICE) await out();
       if (this.shut) return;
     }
-    const c = Buffer.from(`{"c":${jobs.size}}\n`);
-    at += c.length;
-    list.push(c);
-    await out();
-    await new Promise((ok, no) => fs.fsync(this.fd, (e) => (e ? no(e) : ok())));
+    if (notes.length) {
+      const c = Buffer.from(`{"c":${notes.length}}\n`);
+      at += c.length;
+      list.push(c);
+      await out();
+      await new Promise((ok, no) => fs.fsync(this.fd, (e) => (e ? no(e) : ok())));
+    }
     if (this.shut) return;
     for (const [k, v] of notes) this.note(k, v);
     const bytes = at - this.end;
     this.end = at;
     this.batch = null;
-    this.last = { ms: Math.round(performance.now() - t0), bytes, n: jobs.size, hold: +hold.toFixed(1) };
+    this.last = { ms: Math.round(performance.now() - t0), bytes, n: notes.length, hold: +hold.toFixed(1) };
     if (this.end > 2 * this.live + 8 * CHUNK) await this.compact();
     return true;
   }

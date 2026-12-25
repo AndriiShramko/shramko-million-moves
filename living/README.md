@@ -47,7 +47,7 @@ The world itself is open code too. Ideas that a move cannot do (a new law, anoth
 | `client/` | what you see: one page, three.js. `app.js` draws the world, `texts.js` decides which words may stand over it and where, `cards.js` says what one can do with a thing, `quiet.js` puts it on the screen, `entry.js` leads into the own world and back into it, `tell.js` notices faults of the page itself, `problems.js` shows the problems of people and lets a visitor take a step, `lang/` holds the words |
 | `seed/` | the villagers who lived here first; they are ordinary moves, good examples |
 | `moves/` | moves of players, one file each |
-| `tools/` | `try-mechanics.mjs` lets made-up players play in a copy of the game and shows who got what, to compare two versions; `moves_to_git.py`, the old script that wrote moves into git; moves do not reach the repository this way now |
+| `tools/` | `try-mechanics.mjs` lets made-up players play in a copy of the game and shows who got what, to compare two versions; `link_github.py` reads the public issues and links a player to the GitHub name that proved it, only on the computer of the keepers |
 
 ### How one land holds any number of worlds
 
@@ -56,7 +56,7 @@ The world itself is open code too. Ideas that a move cannot do (a new law, anoth
 - **Travellers.** A thing that left an awake world keeps the place where it stands awake, and so does whoever carries a treasure, for ten minutes at most: nobody is robbed in sleep. It ends there, a place that is awake only through a thing wakes nothing more. When its own world falls asleep, the traveller sleeps too.
 - **Fair turns.** The time for thinking is shared between the players whose things are awake. A heavy world gets slower itself and does not slow down the others.
 - **The page** gets only the places around the spot it looks at, and loads the next ones on the way.
-- **The save file** is `world.jsonl` in the data folder: every player and every move is a line, only what changed is written again, at the end of the file. A save that was cut off is thrown away at the next start and the one before it counts.
+- **The save file** is `world.jsonl` in the data folder: every move and every letter is a line, a player is two, only what changed is written again, at the end of the file. A save that was cut off is thrown away at the next start and the one before it counts.
 
 `node test/load.js` in `server/` builds 5000 worlds and measures the step, the memory, the first load of the page and the save.
 

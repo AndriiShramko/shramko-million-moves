@@ -44,7 +44,6 @@ class World {
     this.checkout = checkout;
     this.dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-same-'));
     fs.cpSync(from, this.dir, { recursive: true });
-    const newest = Math.max(...fs.readdirSync(from).map((f) => fs.statSync(path.join(from, f)).mtimeMs));
     this.said = '';
     this.n = 0;
     this.child = fork(path.join(checkout, 'living', 'server', 'server.js'), [], {
@@ -56,7 +55,7 @@ class World {
         PORT: String(port),
         DATA_DIR: this.dir,
         PUBLIC_URL: 'http://localhost:8870',
-        FROZEN_AT: String(now || Math.ceil(newest) + 60000),
+        FROZEN_AT: String(now),
       },
       silent: true,
     });
@@ -352,7 +351,9 @@ function questions(ids, W, mine) {
   return l;
 }
 
-let W = [new World(before, data, PORTS[0]), new World(after, data2, PORTS[1])];
+// both begin a minute after the first save was written, also when the second one was turned over later
+const start = Math.ceil(Math.max(...fs.readdirSync(data).map((f) => fs.statSync(path.join(data, f)).mtimeMs))) + 60000;
+let W = [new World(before, data, PORTS[0], start), new World(after, data2, PORTS[1], start)];
 let asked = 0,
   bad = 0,
   signs = 0;

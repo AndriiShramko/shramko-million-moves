@@ -14,6 +14,12 @@ const MIN = 6e4,
   URL_ = 'https://moves.example.org',
   S = site(URL_);
 
+// the accesses of a world whose only key is one from before there were two sides
+const oldKey = (key, t) => ({
+  born: t,
+  n: 1,
+  l: [{ id: 'a1', kind: 'old', h: sha(key), label: '', from: '', rank: t, stand: t, made: t, seen: t }],
+});
 function setup(q) {
   const c = { t: 1e12 },
     saved = new Set(),
@@ -191,7 +197,7 @@ module.exports = async (test) => {
     for (const way of ['door', 'old key', 'passkey', 'code', 'known page']) {
       const x = world('p1', setup()),
         { A } = x;
-      A.open('p9', { since: 5, ks: [sha('oldkey0000000000')] });
+      A.open('p9', { since: 5, acc: oldKey('oldkey0000000000', 5) });
       const dev = keep(x, x.page.id),
         code = A.codeMake('p1', x.page.id).code,
         i = A.invite();
@@ -236,7 +242,7 @@ module.exports = async (test) => {
   });
   await test('access: an old save loads, its key does both, and the page moves over', () => {
     const old = 'abcDEF1234567890',
-      x = setup({ since: 9e11, ks: [sha(old)] }),
+      x = setup({ since: 9e11, acc: oldKey(old, 9e11) }),
       { A } = x;
     assert.equal(A.who(old, 'chat').a.kind, 'old');
     assert.equal(A.who(old, 'query').id, 'p1');
@@ -262,13 +268,11 @@ module.exports = async (test) => {
     assert(y.A.who(r.key, 'page').a);
     assert(y.A.who(old, 'chat').dead, 'a dead key lives again after a restart');
     assert.deepEqual(JSON.parse(JSON.stringify(y.A.save('p1'))), saved);
-    const z = setup({ since: 1, acc: saved.acc, ks: [sha('madebyoldserver1')] });
-    assert.equal(z.A.who('madebyoldserver1', 'chat').a.kind, 'old', 'a key from the time of a way back is lost');
     const w = setup();
     w.A.openInvite(sha('oldinvite0000000'), { at: w.c.t, read: 1 });
     w.A.open('p3', {});
     assert.equal(w.A.born('p3', 'oldinvite0000000').chat.kind, 'old', 'a page open during the deploy loses its player');
-    const v = setup({ since: 1, ks: [sha(old)] }),
+    const v = setup({ since: 1, acc: oldKey(old, 1) }),
       lost = v.A.move(old),
       again = v.A.move(old);
     assert.equal(again.a.rank, 1, 'a lost answer costs the owner the rank of the first page');

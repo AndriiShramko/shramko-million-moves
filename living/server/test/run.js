@@ -3820,12 +3820,6 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
       assert(/^DONE/.test(r.t), f + ': ' + r.t.slice(0, 300));
     }
   });
-  await test('moves are exported without keys', async () => {
-    const e = await req('/api/world/export?from=0');
-    assert(e.j.rows.length >= 1);
-    assert(!e.t.includes(K));
-    assert(e.j.rows[0].code.includes('Sniffer'));
-  });
   await require('./window.js')(test, req, base);
   await require('./access.js')(test);
   // an address may bring 15 new players an hour, and all checks come from one address: a fresh server counts from zero

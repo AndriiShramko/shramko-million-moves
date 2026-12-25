@@ -1,15 +1,14 @@
 // The memory of the world on the disk: every few seconds what has changed goes to the end of one file (store.js), and at the start it comes back
-// from there. Beside it the open list of all moves
+// from there
 'use strict';
-const fs = require('fs'),
-  path = require('path');
+const path = require('path');
 const { Store } = require('./store.js'),
   { DATA } = require('./where.js');
 let W = null,
   A = null,
   db = null; // the world, the accesses, the file: from open() on
 const FILE = path.join(DATA, 'world.jsonl'),
-  LOG = path.join(DATA, 'moves.jsonl'),
+  FORM = 3, // the form of the rows. The server reads this one and no other: a save of another form stops it, before anything in it is lost
   LATELY = 400;
 const mark = (p) => {
     if (p) W.marked.add(p.id);
@@ -19,10 +18,13 @@ let headAt = 0,
   logged = 0,
   logN = 0,
   savedAt = 0;
-// a player as they are kept: a treasure that is on its way lies at home after a restart, a hidden one stays in the thing that keeps it
-function playerRow(p) {
-  const q = Object.assign({}, p, { treasure: Object.assign({}, p.treasure) }, A.save(p.id));
-  for (const k of ['mid', 'rk', 'hero', 'rest']) delete q[k];
+// A player is kept in three kinds of rows. All their numbers (coins, counters, times) stand in a small one, `o:`, because some of them change with every
+// word, and with them when each of their accesses was here last. What they are and have stands in `p:`. Every letter in their box has a row of its own, `e:`.
+// A treasure that is on its way lies at home after a restart, a hidden one stays in the thing that keeps it
+function playerRows(p) {
+  const q = Object.assign({}, p, { treasure: Object.assign({}, p.treasure) }, A.save(p.id)),
+    often = { n: {}, here: {} };
+  for (const k of ['mid', 'rk', 'hero', 'rest', 'inbox']) delete q[k];
   if (q.treasure.state === 'hand' || q.treasure.state === 'ground') {
     q.treasure.state = 'safe';
     q.treasure.hand = 0;
@@ -36,7 +38,41 @@ function playerRow(p) {
     q.inside = u ? { m: u.m, kind: u.T.kind } : null;
     q.treasure.in = 0;
   }
-  return JSON.stringify(q);
+  for (const k of Object.keys(q))
+    if (typeof q[k] === 'number') {
+      often.n[k] = q[k];
+      delete q[k];
+    }
+  if (q.acc)
+    q.acc.l = q.acc.l.map((a) => {
+      const { seen, ...rest } = a;
+      often.here[a.id] = seen;
+      return rest;
+    });
+  return { q, often };
+}
+// the same player again from their rows
+function whole(id, box) {
+  const q = db.get('p:' + id);
+  if (!q) return null;
+  const often = db.get('o:' + id);
+  for (const a of q.acc ? q.acc.l : []) a.seen = often.here[a.id];
+  return Object.assign(q, often.n, { inbox: box ? box.l.slice() : [] });
+}
+// the letters of every player as they lie on the disk, and the number of the next one
+const boxes = new Map(),
+  letterNo = new WeakMap();
+function letters(p) {
+  const box = boxes.get(p.id) || { l: [], next: 1 },
+    now = new Set(p.inbox);
+  for (const e of box.l) if (!now.has(e)) db.del(`e:${p.id}:${letterNo.get(e)}`);
+  for (const e of now) {
+    if (!letterNo.has(e)) letterNo.set(e, box.next++);
+    const n = letterNo.get(e);
+    db.put(`e:${p.id}:${n}`, n, () => JSON.stringify(e));
+  }
+  box.l = [...now];
+  boxes.set(p.id, box);
 }
 // a move is kept with the plain data that its code gave: at the next start nothing has to run. The data lies in the memory only until it is on the disk
 function moveRow(m) {
@@ -74,16 +110,13 @@ const lineOf = new WeakMap(),
 function gather() {
   for (const id of W.marked) {
     const p = W.players.get(id);
-    if (p && !p.guest && !p.npc) db.put('p:' + id, p.plot, () => (W.players.get(id) === p ? playerRow(p) : null));
+    if (!p || p.guest || p.npc) continue;
+    const row = (k) => () => (W.players.get(id) === p ? JSON.stringify(playerRows(p)[k]) : null);
+    db.put('p:' + id, p.plot, row('q'));
+    db.put('o:' + id, p.plot, row('often'));
+    letters(p);
   }
   W.marked.clear();
-  // the line of a field is there for an older server (fields.js); the truth stands in the line of its owner
-  for (const id of W.tilled) {
-    const f = W.acres.get(id);
-    if (f) db.put('p:' + id, f.plot, () => JSON.stringify(W.shade(id)));
-    else db.del('p:' + id);
-  }
-  W.tilled.clear();
   const l = W.log,
     fresh = [];
   for (let i = l.length - 1; i >= 0 && l[i].n > logged && fresh.length < LATELY; i--) fresh.push(l[i]);
@@ -91,7 +124,7 @@ function gather() {
   for (const e of fresh.reverse()) putLine(e, ++logN);
   if (db.todo.size || Date.now() - headAt > 60000) {
     headAt = Date.now();
-    db.put('h', 0, () => JSON.stringify({ v: 2, t: W.t, nid: W.nid, ord: W.ord, seq: W.seq, logN }));
+    db.put('h', 0, () => JSON.stringify({ v: FORM, t: W.t, nid: W.nid, ord: W.ord, seq: W.seq, logN }));
   }
 }
 // what the things of the players remember (a score, a count of visitors) lives on over a new version of the server: a player whose things were at work is written every two minutes, as many at a time as fit into 25 ms, and all of them at the end
@@ -137,75 +170,14 @@ async function save() {
     savedAt = at;
   }
 }
-// the open list of all moves: where every line begins, so that a part of it is read without the rest
-const rowsAt = [];
-let logEnd = 0;
-function scan() {
-  if (!fs.existsSync(LOG)) return;
-  const fd = fs.openSync(LOG, 'r'),
-    b = Buffer.alloc(1 << 22);
-  let n,
-    at = 0;
-  while ((n = fs.readSync(fd, b, 0, b.length, logEnd))) {
-    for (let i = b.indexOf(10); i >= 0 && i < n; i = b.indexOf(10, i + 1)) {
-      if (logEnd + i > at) rowsAt.push(at);
-      at = logEnd + i + 1;
-    }
-    logEnd += n;
-  }
-  fs.closeSync(fd);
-  if (logEnd > at) {
-    fs.appendFileSync(LOG, '\n');
-    logEnd++;
-  }
-}
-function rows(from, n) {
-  const a = rowsAt[from],
-    b = from + n < rowsAt.length ? rowsAt[from + n] : logEnd;
-  if (a === undefined) return [];
-  const fd = fs.openSync(LOG, 'r'),
-    buf = Buffer.alloc(b - a);
-  try {
-    fs.readSync(fd, buf, 0, buf.length, a);
-  } finally {
-    fs.closeSync(fd);
-  }
-  return buf
-    .toString('utf8')
-    .split('\n')
-    .filter(Boolean)
-    .map((s) => JSON.parse(s));
-}
-function note(m, p, replaced) {
-  const r = {
-      n: rowsAt.length + 1,
-      id: m.id,
-      p: p.id,
-      by: p.name,
-      github: p.github || '',
-      in: m.in || undefined,
-      field: m.fd && W.acres.has(m.fd) ? W.acres.get(m.fd).no : undefined,
-      name: m.name,
-      say: m.say,
-      words: m.words,
-      cost: Math.round(m.cost),
-      use: m.use,
-      at: new Date(m.at).toISOString(),
-      replaces: replaced || '',
-      code: m.code,
-    },
-    s = JSON.stringify(r) + '\n';
-  fs.appendFileSync(LOG, s);
-  rowsAt.push(logEnd);
-  logEnd += Buffer.byteLength(s);
-}
 let broken = []; // moves that did not start this time are kept and tried again at the next start
 // the world is empty yet: the file is read, and from here on what changes in the world is written
 function open(world, access) {
   W = world;
   A = access;
-  scan();
   db = new Store(FILE).load();
+  const h = db.get('h');
+  if (h && h.v !== FORM) throw new Error(`the save has the form ${h.v}, this server reads the form ${FORM}`);
   W.keep = (m) => {
     if (!(W.players.get(m.p) || {}).npc)
       db.put('m:' + m.id, m.ord, () => (W.moves.get(m.id) === m ? moveRow(m) : null));
@@ -223,10 +195,10 @@ function open(world, access) {
 function back() {
   const h = db.get('h'),
     inside = [];
-  const player = (q, ks) => {
-    const p = W.restore(Object.assign({}, q, { ks: undefined, acc: undefined }));
+  const player = (q) => {
+    const p = W.restore(Object.assign({}, q, { acc: undefined }));
     if (!p) return;
-    A.open(p.id, { acc: q.acc, ks, since: q.since, seen: q.seen });
+    A.open(p.id, { acc: q.acc, since: q.since });
     if (q.inside) inside.push([p, q.inside]);
   };
   const again = (m) => {
@@ -277,14 +249,22 @@ function back() {
       const v = db.get(k);
       if (v) A.openInvite(k.slice(2), v);
     }
-    const shades = [];
+    for (const k of db.keys('e:')) {
+      const e = db.get(k),
+        [, id, n] = k.split(':'),
+        box = boxes.get(id) || { l: [], next: 1 };
+      if (!e) continue;
+      letterNo.set(e, +n);
+      box.l.push(e);
+      box.next = +n + 1;
+      boxes.set(id, box);
+    }
     for (const k of db.keys('p:')) {
-      const q = db.get(k);
-      if (q && q.field && q.field.of) shades.push(k.slice(2));
-      else if (q) player(q, q.ks || []);
+      const id = k.slice(2),
+        q = whole(id, boxes.get(id));
+      if (q) player(q);
     }
     W.settleFields();
-    for (const id of shades) if (!W.acres.has(id)) W.tilled.add(id);
     for (const k of db.keys('m:')) {
       const m = db.get(k);
       if (m) again(m);
@@ -311,12 +291,13 @@ function back() {
 }
 // a player who has left the world for good
 function forget(id) {
-  db.del('p:' + id);
-  db.del('q:' + id);
+  for (const k of ['p:', 'o:', 'q:']) db.del(k + id);
+  for (const e of (boxes.get(id) || { l: [] }).l) db.del(`e:${id}:${letterNo.get(e)}`);
+  boxes.delete(id);
   memoAt.delete(id);
   memoOf.delete(id);
   for (const m of broken) if (m.p === id) db.del('m:' + m.id);
   broken = broken.filter((m) => m.p !== id);
 }
 const waits = (id) => broken.some((m) => m.p === id); // a move of theirs did not start this time
-module.exports = { open, back, forget, waits, mark, gather, memos, save, savedAt: () => savedAt, rows, note };
+module.exports = { open, back, forget, waits, mark, gather, memos, save, savedAt: () => savedAt };

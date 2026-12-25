@@ -15,11 +15,38 @@ const { L, num, text } = require('../laws.js'),
   { send } = require('./answer.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
 let W, A, NEWS, db, entry, way, stats, picks, desk, fame, tell, tasks, words, fly, race, pilots;
-let mark, rows, asker, give, mine, make, doit, pulse;
+let mark, asker, give, mine, make, doit, pulse;
 const meet = (G) => {
   ({ W, A, NEWS, db, entry, way, stats, picks, desk, fame, tell, tasks, words, fly, race, pilots } = G);
-  ({ mark, rows, asker, give, mine, make, doit, pulse } = G);
+  ({ mark, asker, give, mine, make, doit, pulse } = G);
 };
+// The open list: the moves of players that stand in the world now, by their place in the order. What a player takes away is gone from here at once, and what
+// they said to their AI is not in it (inner-worlds.md, section 4)
+function open(from, max) {
+  const l = [];
+  for (const m of W.moves.values()) {
+    const p = W.players.get(m.p);
+    if (m.ord >= from && p && !p.npc && !p.guest) l.push([m, p]);
+  }
+  return l
+    .sort((a, b) => a[0].ord - b[0].ord)
+    .slice(0, max)
+    .map(([m, p]) => ({
+      n: m.ord,
+      id: m.id,
+      p: p.id,
+      by: p.name,
+      github: p.github || '',
+      in: m.in || undefined,
+      field: m.fd && W.acres.has(m.fd) ? W.acres.get(m.fd).no : undefined,
+      name: m.name,
+      say: m.say,
+      cost: Math.round(m.cost),
+      use: m.use,
+      at: new Date(m.at).toISOString(),
+      code: m.code,
+    }));
+}
 // the slowest step since this was asked the last time
 const late = () => {
   const m = Math.round(W.cost.late || 0);
@@ -291,13 +318,8 @@ const PAGES = {
   },
   '/api/world/export': ({ res, par }) => {
     const from = Math.max(0, Math.floor(num(par.get('from'), 0))),
-      l = rows(from, 100);
-    for (const r of l) {
-      const p = W.players.get(r.p);
-      r.github = (p && p.github) || r.github;
-      r.live = W.moves.has(r.id);
-    }
-    return send(res, 200, { next: from + l.length, rows: l });
+      l = open(from, 100);
+    return send(res, 200, { next: l.length ? l[l.length - 1].n + 1 : from, rows: l });
   },
   '/api/world/join': { post: joinOrGuest },
   '/api/world/guest': { post: joinOrGuest },

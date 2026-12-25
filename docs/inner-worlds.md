@@ -81,7 +81,7 @@ What players have today: 25 moves, 157 KB together, the largest player 51 KB, th
 
 **What we have to say honestly.** GitHub keeps old commits reachable for whoever knows their number, and copies of other people are not ours ([docs](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository)). So "it disappears" is true for the game and for the newest state, and not for a copy somebody took. Better than the decision as it was written: the monthly state goes into a **new repository name for each year**, and the old one is deleted, which removes also what is reachable by number. The sentence for the page: "What you build is open: others can see it, copy it and keep it. Delete it, and it goes from the game now and from our public copy within a day. What somebody already copied we can not take back."
 
-**The open list has the same fault today.** `/api/world/export` gives out every move ever made, also 35 of 55 that their players removed or replaced, with the words the person said. Row 16 of [crutches.md](crutches.md).
+**The open list keeps to this since 25.12.2026.** `/api/world/export` is made from the moves that stand at that moment, without the words the person said. Before, it gave out every move ever made, also 35 of 55 that their players had removed or replaced.
 
 ## 5. The private part: the backup
 
