@@ -12,6 +12,7 @@
 //                       pitch and throttle +1 is away from the body; centred: this throttle springs back to the middle (0 is rest), else its rest is -1; live: false when nothing was heard for .4 s
 //   R.on(name, f)       -> a function that ends it.  A named action, from a switch or a button of the radio or from the key the pilot chose: ACTIONS below
 //   R.key(name)         -> the code of the key the pilot chose for it, as KeyboardEvent.code. Names: KEYS in pilot.js (fwd back left right up down tl tr home view pause sound)
+//   R.held(0 or 1)      -> is the switch on that the pilot chose for this button of a thing (acts): the settings call them act.a and act.b
 //   R.act(name)         says that an action has happened (whoever reads the keys calls it) -> true when somebody listened
 import { P } from './engine.js';
 import { again, cable, dji, drop, gamepad, isDji, title } from './radio-find.js';
@@ -28,6 +29,7 @@ import {
   gate,
   mode,
   on,
+  pressed,
   rc,
   reset,
   setProfile,
@@ -54,6 +56,7 @@ const R = {
   step,
   reset,
   toggle,
+  held: pressed,
   armKey,
   again,
   cable,

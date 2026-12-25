@@ -172,6 +172,7 @@ function sit(place, vehicle) {
       T,
       toast: (s) => x.toasts.push(s),
       S: {
+        say: (k, o) => k + ' ' + o.name,
         flWait: 'wait',
         flCrash: 'crash',
         flMayfriends: 'only friends',
@@ -262,8 +263,19 @@ async function pure(test) {
     x.run(0.05, { ...REST, a: 1 });
     x.run(0.3);
     assert.deepEqual(x.seat.press, [1, 0]);
+    // its owner makes it anew while one sits in it: one stays where one is, in the new one
+    x.run(1, FORWARD);
+    const here = [...x.pos],
+      made = x.made;
+    x.renewed({ n: 9, name: 'Swan', ride: yacht.ride });
+    x.run(0.1);
+    assert(Math.hypot(here[0] - 12, here[2] + 9) > 2, 'it has driven');
+    assert.deepEqual([x.pos[0], x.pos[2]], [here[0], here[2]]);
+    assert(x.made > made && x.seat.like.thing === 9 && x.seat.me);
     x.thrown('gone');
-    assert(!x.seat.me && !x.seat.like && x.toasts[2] === 'gone');
+    assert(!x.seat.me && !x.seat.like);
+    // left far from its place it says that it waits, and why he is out is said last
+    assert.deepEqual(x.toasts.slice(2), ['flLeft Swan', 'gone']);
     // at the rim of the place too: a drone starts four metres inside, a thing is where it is
     x.answer = () => ({ k: 'k', g: 'g', sum: [0, 0, 0], air: [], at: { ...at, x: 98.5 } });
     await x.getIn(7, yacht);
@@ -651,7 +663,8 @@ async function pure(test) {
       seat = { place, ride: { kind: 'ground', eye: {} }, saidAt: -1e9, risen: 1, sum: [0, 0, 0] },
       pos = [0, 0, 0],
       set = { by: 'keys' };
-    let high = 1;
+    let high = 1,
+      radio = '';
     const { tip } = inside('tips.js', box, {
       MMBrake: Brake,
       crashAt: 0,
@@ -665,6 +678,7 @@ async function pure(test) {
       locked: true,
       refused: false,
       missed: () => '',
+      offered: () => radio,
       cfg: { tips: true },
       fresh: nothing,
       hinted: new Map(),
@@ -710,6 +724,18 @@ async function pure(test) {
     place.light = 'night';
     place.id = 'p7';
     assert.equal(tip(120000), '', 'another place has a light of its own');
+    // a radio on the cable of somebody who steers with keys, and an anchor against which he gives gas
+    radio = 'Radio';
+    assert.equal(tip(121000), 'flPadHere');
+    radio = '';
+    Object.assign(S, { flHold: 'anchor' });
+    seat.hold = true;
+    seat.hand = { forward: 0 };
+    assert.equal(tip(122000), '', 'who wants nothing hears nothing');
+    seat.hand = { forward: -1 };
+    assert.equal(tip(122100), 'anchor');
+    seat.hold = false;
+    assert.equal(tip(122200), '');
 
     const list = {
         tracks: [
@@ -808,12 +834,16 @@ async function pure(test) {
     const answers = [
         { c: [[1, []]], got: [[1, 5]], sum: [0, 0, 1] },
         { c: [[1, [[6, 2, 0, 5, -2]]]], got: [[1, 6]], sum: [0, 0, 2] },
+        { c: [], sum: [0, 0, 2], anew: { n: 9 }, hold: 1 },
+        { c: [], sum: [0, 0, 2] },
       ],
+      anew = [],
       { net } = inside('air.js', Object.assign(box, { performance: { now: () => 8000 } }), {
         on: true,
         paused: false,
         st: 'fly',
         thrown: nothing,
+        renewed: (d) => anew.push(d.n),
         coins: C.coins,
         pick: C.pick,
         lead: nothing,
@@ -841,6 +871,10 @@ async function pure(test) {
     C.take1(8100);
     await said(8200);
     assert.equal(plenty(), had + 3, 'said twice');
+    await said(8400);
+    assert.deepEqual([anew, seat.hold], [[9], true], 'the thing one sits in was made anew, and it lies at its anchor');
+    await said(8600);
+    assert.deepEqual([anew, seat.hold], [[9], false]);
     C.clear();
     assert.equal(C.coins.size, 0);
   });
@@ -892,12 +926,14 @@ async function pure(test) {
   });
   await test('cockpit: hands are the same numbers from keys and from a radio, and only a drone gets the raw channels', () => {
     const set = { by: 'keys' },
+      seat = {},
       down = new Set(),
       sticks = { live: true, centred: false, roll: 0, pitch: 0, yaw: 0, throttle: -1 },
       raw = [1, 2, 3],
       box = vm.createContext({ console, addEventListener() {}, document: { addEventListener() {} } }),
       nothing = () => {};
-    const { hands, acts } = inside('hands.js', box, {
+    const lever = [false, false];
+    const { hands, acts, taps } = inside('hands.js', box, {
       back: nothing,
       on: true,
       pause: nothing,
@@ -906,7 +942,9 @@ async function pure(test) {
       resume: nothing,
       st: 'fly',
       P: { key: (a) => ({ fwd: 'KeyW', up: 'Space', down: 'ShiftLeft' })[a] || a },
-      R: { step: nothing, sticks: () => sticks, forDrone: () => raw },
+      R: { step: nothing, sticks: () => sticks, forDrone: () => raw, held: (i) => lever[i] },
+      offered: nothing,
+      steer: nothing,
       keep: nothing,
       cfg: {},
       dress: nothing,
@@ -918,7 +956,7 @@ async function pure(test) {
       callNear: nothing,
       down,
       el: nothing,
-      seat: {},
+      seat,
       set,
       ui: { addEventListener() {} },
       $: nothing,
@@ -927,11 +965,34 @@ async function pure(test) {
       ship = { kind: 'space' },
       drone = { kind: 'air', sim: {} };
     down.add('KeyW').add('Space').add('Digit1');
-    assert.deepEqual({ ...hands(0, car) }, { forward: 1, strafe: 0, turn: 0, lift: 1, slide: 1, a: 1, b: 0 });
+    assert.deepEqual(
+      { ...hands(0, car) },
+      {
+        forward: 1,
+        strafe: 0,
+        turn: 0,
+        lift: 1,
+        hold: 0,
+        slide: 1,
+        a: 1,
+        b: 0,
+      },
+    );
     assert.equal(hands(0, ship).slide, 0, 'up is up for a ship');
     acts.add(1);
     assert.equal(hands(0, car).b, 1);
+    acts.clear();
+    assert.equal(hands(0, car).b, 0);
+    // a click that was over before the next picture is a press all the same, and one press only
+    taps.add(1);
+    assert.deepEqual([hands(0, car).b, hands(0, car).b], [1, 0]);
+    lever[1] = true;
+    assert.equal(hands(0, car).b, 0, 'the radio lies on the table');
+    seat.hold = true;
+    assert.equal(hands(0, car).hold, 1, 'the anchor of the thing');
+    seat.hold = false;
     set.by = 'radio';
+    assert.deepEqual([hands(0, car).b, hands(0, car).a], [1, 1], 'a switch of the radio, and a key beside it');
     assert.equal(hands(0, drone).raw, raw);
     assert(!('raw' in hands(0, car)));
     assert.equal(hands(0, car).forward, 0, 'a throttle at the bottom gives no gas');
@@ -956,6 +1017,57 @@ async function pure(test) {
     sticks.live = false;
     sticks.throttle = 1;
     assert.equal(hands(0, ship).lift, 0, 'a radio that is gone wants nothing');
+  });
+  await test('cockpit: a switch of the radio presses a button of a thing, and one that is on when one gets in waits until it was off', () => {
+    const nothing = () => {},
+      w = vm.createContext({ console, performance, navigator: {} });
+    w.window = w.self = w;
+    vm.runInContext(fs.readFileSync(path.join(CLIENT, 'gsfpv.js'), 'utf8'), w);
+    const G = w.GSFPV,
+      box = vm.createContext({ console, setInterval: nothing, clearInterval: nothing, addEventListener: nothing }),
+      set = { drone: 'five', speed: 'normal', mode: 'angle', sticks: 2, by: 'radio' };
+    Object.assign(box, { performance: { now: () => 5000 }, document: { visibilityState: 'visible' } });
+    const Sticks = inside('sticks.js', box, {
+        flying: true,
+        paused: false,
+        st: 'fly',
+        G,
+        P: MMPilot({ G, S: { fkSpace: 'Space' }, set, keep() {} }),
+        keep: nothing,
+        X: null,
+        how: nothing,
+        big: nothing,
+        cfg: { lag: { video: 0, control: 0 } },
+        seat: { ride: null },
+        set,
+        $: () => ({ hidden: true }),
+        S: {},
+      }),
+      frame = (v) => ({ t: 5000, axes: [0, 0, 0, 0, v, 0, 0, 0], buttons: 0 }),
+      own = G.assignRange({ v: 1, ranges: [] }, 'act.a', { kind: 'axis', index: 4 }, 1700, 2100),
+      hear = (v) => {
+        Sticks.heard(frame(v));
+        return [Sticks.pressed(0), Sticks.pressed(1)];
+      };
+    const stick = (index) => ({ index, center: 0, min: -1, max: 1, invert: false });
+    Sticks.rc.dev = {
+      kind: 'gamepad',
+      key: 'k',
+      prof: {
+        deviceKey: 'k',
+        mode: 2,
+        deadband: 0,
+        axes: { roll: stick(0), pitch: stick(1), throttle: stick(2), yaw: stick(3) },
+        arm: { kind: 'key' },
+        switches: own,
+      },
+    };
+    Sticks.reset();
+    assert.deepEqual(hear(1), [false, false], 'it was on already');
+    assert.deepEqual(hear(-1), [false, false]);
+    assert.deepEqual(hear(1), [true, false]);
+    assert.deepEqual(hear(1), [true, false], 'held as long as it is on');
+    assert.deepEqual(hear(-1), [false, false]);
   });
   await test('cockpit: no word about the common land, the race track or one vehicle stands in it', () => {
     const land = /\b(EDGE|KART|CH|LAND|landOf|target|app\.(hold|near|settled))\b|'\.\/(place|karting|drone)\.js'/,

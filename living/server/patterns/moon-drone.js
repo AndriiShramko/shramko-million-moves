@@ -8,10 +8,10 @@
       drone: {
         name: 'Moon drone', at: [0, 8], look: body, poses: { lit: [...body, [0, .45, .75, .3, .3, .2, '#fffbe0', 'glow']] },
         ride: { like: 'drone', who: 'everybody', acts: ['lamp', 'signal'] },
-        think(me, w) {
-          const d = w.driver, m = me.mem || { lamp: false };
-          if (d && d.a % 2) m.lamp = !m.lamp;
-          const answer = { mem: m, pose: d && m.lamp ? 'lit' : '' };
+        think(me, w, mem) {
+          const d = w.driver;
+          if (d && d.a % 2) mem.lamp = !mem.lamp;
+          const answer = { pose: d && mem.lamp ? 'lit' : '' };
           if (d && d.b) { answer.sound = 'g5 c6'; answer.fx = 'light'; }
           return answer;
         },

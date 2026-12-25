@@ -77,6 +77,20 @@ exports.pure = async (test) => {
       assert(V.at.yaw > a + 0.2, like + ' does not turn to the right');
     }
   });
+  await test('roam: what its own program holds stands still in a moment whatever the hands do, and goes on when it is let go', () => {
+    for (const like of ALL) {
+      const V = R.make(like, land());
+      V.put(300, 0, 300, 90);
+      go(V, { forward: 1, lift: 1 }, 5);
+      go(V, { forward: 1, strafe: 1, lift: 1, hold: 1 }, 2);
+      const a = { ...V.at };
+      go(V, { forward: 1, strafe: 1, lift: 1, hold: 1 }, 5);
+      const far = hyp(V.at.x - a.x, V.at.y - a.y, V.at.z - a.z);
+      assert(far < 0.6, `${like} drifts ${far.toFixed(2)} m at its anchor`);
+      go(V, { forward: 1, hold: 0 }, 4);
+      assert(fast(V) > V.V.top * 0.5, like + ' does not get going again');
+    }
+  });
   await test('roam: it drives alike on a slow and on a fast computer', () => {
     const P = land(town(3)),
       hands = (t) => ({

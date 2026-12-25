@@ -342,6 +342,14 @@
   ],
   "words": [
     {
+      "at": "2026-12-25T09:33Z",
+      "why": "rules and patterns: buttons of a thing that is driven, hold, a move made anew keeps its driver",
+      "parts": [
+        "rules",
+        "mechanics"
+      ]
+    },
+    {
       "at": "2026-12-25T06:42Z",
       "why": "a remark in the first example went away, the rules say the same",
       "parts": [
@@ -490,15 +498,15 @@
   ],
   "seal": {
     "id": "2026-12-25-things-to-drive",
-    "n": 43,
+    "n": 44,
     "prints": {
       "play": "f28a2b53c7b5",
-      "rules": "fd875373bc8c",
+      "rules": "5a8d88a74485",
       "tools": "8feef2d203ed",
       "addresses": "d3ffb8e7f6eb",
       "hello": "cbb12ce3a7df",
       "library": "3f529564428a",
-      "mechanics": "1dc83a1d5be8"
+      "mechanics": "df0a8dea640b"
     }
   }
 }

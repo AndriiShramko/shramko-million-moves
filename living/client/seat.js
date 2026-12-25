@@ -71,6 +71,7 @@ export const seat = {
   jump: true,
   hand: null, // what the hands did last, and which of the two free buttons was pressed since the last word to the server
   press: [0, 0],
+  hold: false, // the program of the thing one sits in holds it where it is
   beside: null, // the thing of a player next to it, that one could get over into
   behind: false,
   lapOff: false, // the lap ended while the window of the pause lay over the sky: it is said afterwards

@@ -304,20 +304,22 @@ function make(o, place = {}) {
     },
     // hands: { forward, strafe, turn, lift, slide, a, b }, each -1..1. It goes in steps of its own, so it drives alike on a slow and on a fast computer
     step(hands, dt) {
-      const f = one(hands.forward),
-        s = one(hands.strafe),
+      const free = hands.hold > 0.5 ? 0 : 1, // held by its own program it can only turn on the spot
+        f = one(hands.forward) * free,
+        s = one(hands.strafe) * free,
         t = one(hands.turn),
         rise = V.way === 'space';
       u.gas = Math.max(0, f);
       u.brake = Math.max(0, -f);
       u.steer = rise ? t : more(t, s);
       u.side = rise ? s : 0;
-      u.lift = one(hands.lift);
+      u.lift = one(hands.lift) * free;
       u.slide = hands.slide > 0.5 ? 1 : 0;
       X.hit = X.land = 0;
       for (rest += clamp(dt || 0, 0, 0.25); rest >= TICK; rest -= TICK) {
         old = [c.x, c.y + c.drawn, c.z, c.yaw, c.lean];
         step(c, u, TICK, V, place.solid, B, sea(), pull);
+        if (!free) stay(c);
         if (place.size) edge(place.size);
         X.hit = Math.max(X.hit, c.hit);
         X.land = Math.max(X.land, c.land);
@@ -334,6 +336,12 @@ function make(o, place = {}) {
       return X.at;
     },
   };
+  // an anchor in the ground: what is left of the way is gone in a moment
+  function stay(c) {
+    const k = Math.exp(-TICK * 4);
+    c.vx *= k;
+    c.vz *= k;
+  }
   // the end of a place: one goes along it, nobody is thrown back
   function edge(z) {
     const x = clamp(c.x, z.x0 + B.r, z.x1 - B.r),

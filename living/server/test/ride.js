@@ -264,6 +264,22 @@ exports.pure = async (test) => {
     assert(!x.r.seats.size && !a.u.live);
   });
 
+  await test('ride: what somebody drives keeps its size over the world of somebody else up to eight steps, and a castle does not cover it', () => {
+    const x = place(),
+      b = x.add('Bo', 'car');
+    for (const [n, fit] of [
+      [7.5, 0],
+      [16, 0.5],
+    ]) {
+      const a = x.add('Ola', 'boat', { look: [[0, 0, 0, 2, 1, n, '#ffffff']] });
+      assert(!a.u.fit, 'at home it is as big as it likes');
+      assert.equal(x.r.seat(x.guest(7), a.u.id).ok, true);
+      x.r.moved(a.u.id, { x: b.u.x, y: 0, z: b.u.z });
+      x.w.fits([a.u]);
+      assert.equal(a.u.fit || 0, fit, n + ' steps');
+      x.r.left(a.u.id);
+    }
+  });
   await test('ride: with somebody who shut out the driver or the owner of the thing it is not left standing', () => {
     const x = place(),
       a = x.add('Ola', 'boat'),
@@ -589,6 +605,73 @@ exports.pure = async (test) => {
     x.fly.bye(d.k);
   });
 
+  const HARBOUR = (more = '', ride = "{like:'boat',acts:['anchor']}") =>
+    `({name:'Harbour',things:{yacht:{look:[[0,0,0,1,1,2,'#fff']],at:[5,5],ride:${ride},think(me,w,mem){if(w.driver&&w.driver.a)mem.down=!mem.down;return{hold:mem.down}}${more}}}})`;
+
+  await test('ride: an anchor holds: the page of the driver hears it from the program of the thing, and hears when it lets go', () => {
+    const x = sky(),
+      p = x.w.join({ name: 'Ola' }),
+      { move: m, error } = x.w.make(p, HARBOUR());
+    assert(!error && !m.err, error || m.err);
+    x.w.rides = x.r;
+    const d = x.sit(p, [...m.us][0].id),
+      wait = (press) => {
+        for (let i = 0; i < 30; i++) {
+          d.say([[x.c.t, ...d.at]], { h: [0, 0, 0, 0, 0, press && !i ? 1 : 0, 0] });
+          x.w.step();
+        }
+        return d.r.hold;
+      };
+    assert.equal(wait(0), undefined);
+    assert.equal(wait(1), 1, 'the anchor is down');
+    assert.equal(wait(0), 1, 'and stays down');
+    assert.equal(wait(1), undefined, 'the same button lets go');
+    x.fly.bye(d.k);
+  });
+
+  await test('ride: whoever sits in a thing stays in it, where it is, when its owner makes the move anew', () => {
+    const x = sky(),
+      p = x.w.join({ name: 'Ola' }),
+      guest = x.w.join({ name: 'Bo' }),
+      { move: m } = x.w.make(p, HARBOUR()),
+      old = [...m.us][0];
+    x.w.rides = x.r;
+    const d = x.sit(guest, old.id),
+      home = [old.x, old.z];
+    d.say([[x.c.t, ...d.at, 1]]);
+    d.to([home[0] + 30, 0, home[1]], 15);
+    const again = (body, id) => {
+        const r = x.w.make(p, body, { replace: id });
+        assert(!r.error, r.error);
+        return [...r.move.us][0];
+      },
+      u = again(HARBOUR(",name:'Swan'", "{like:'boat',top:1.4}"), m.id);
+    assert(u.id !== old.id && Math.abs(u.x - home[0] - 30) < 0.2, 'it stands where he drove it: ' + (u.x - home[0]));
+    assert(u.drv && u.drv.name === 'Bo' && !x.r.seats.has(old.id), 'he sits in it');
+    // his page still knows the old number: it hears the new one with everything that it needs, and is not thrown out
+    d.say([[x.c.t, u.x + 1, 0, u.z]]);
+    assert.equal(d.r.why, undefined);
+    assert.deepEqual([d.r.anew.n, d.r.anew.name, d.r.anew.ride.top], [u.id, 'Swan', 1.4]);
+    assert(Math.abs(u.x - home[0] - 31) < 0.2, 'and drives on: ' + (u.x - home[0]));
+    d.say([[x.c.t, u.x + 1, 0, u.z]], { n: u.id });
+    assert(!d.r.anew && !d.r.why, 'said once');
+    // home is the place of the new move, not the way he came
+    x.fly.bye(d.k);
+    x.pass(HOME + 3);
+    assert(!u.drv && Math.abs(u.x - home[0]) < 0.1 && Math.abs(u.z - home[1]) < 0.1);
+    // what drives no more, or not for him any more, lets him go
+    for (const ride of ['0', "{like:'boat',who:'nobody'}"]) {
+      const v = [...x.w.units.values()].find((e) => e.p === p.id && e.T.kind === 'yacht'),
+        e = x.sit(guest, v.id);
+      assert(e.k, JSON.stringify(e.why));
+      const n = again(HARBOUR('', ride), v.m);
+      e.say([[x.c.t, ...e.at]], { n: v.id });
+      assert(e.r.why && !n.drv, ride + ': ' + e.r.why);
+      x.fly.bye(e.k);
+      again(HARBOUR(), n.m);
+    }
+  });
+
   await test("ride: the ready vehicles stand in anybody's world as they are, cost nothing, and their two buttons do something", () => {
     const l = new Library('', '').own;
     for (const [id, like, kind] of [
@@ -632,7 +715,12 @@ exports.pure = async (test) => {
         return told(Object.values(m.move.types));
       };
     assert(/DRIVE: "Swan" drives like a boat, everybody may.*Get in/.test(T({ name: 'Swan', ride: 'boat' })));
-    assert(/"anchor".*w\.driver\.a/.test(T({ ride: { like: 'boat', acts: ['anchor'] } })));
+    const one = T({ ride: { like: 'boat', acts: ['anchor'] } });
+    assert(/"anchor".*key 1.*w\.driver\.a/.test(one) && !/driver\.b|key 2/.test(one), one);
+    assert(/"horn".*key 2.*w\.driver\.b/.test(T({ ride: { like: 'boat', acts: ['anchor', 'horn'] } })));
+    assert(!/<script/.test(T({ name: '<script>Boat', ride: 'boat' })));
+    const long = (n) => T({ look: [[0, 0, 0, 2, 1, n, '#fff']], ride: 'boat' });
+    assert(/9 steps long.*drawn smaller/.test(long(9)) && !/drawn smaller/.test(long(8)));
     assert(/NOTE: .*top \(0\.5 to 1\.5\)/.test(T({ ride: { like: 'boat', top: 9 } })));
     assert(/OFFER.*"White yacht".*ride: 'boat'/.test(T({ name: 'White yacht' })));
     assert.equal(T({ name: 'Bench' }), '', 'a bench does not drive');

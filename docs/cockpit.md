@@ -52,7 +52,7 @@ A plain object of the page. Every answer is there at once, without waiting for t
 | `pays` | `false`: free driving, in which one wins no coins and no laps. Missing: one does; the server decides it by itself from the name of the vehicle |
 | `acts` | the names of its two free actions (`a` and `b` below), or none |
 
-**Hands** are numbers from -1 to 1 and nothing else: `{ forward, strafe, turn, lift, slide, a, b }`, the same from keys, thumbs, gamepad and radio. `slide` is the hand brake, 0 to 1; `a` and `b` belong to the vehicle, or to the program of a thing that a player made. No name or number of a device, only for the person who sits in it.
+**Hands** are numbers from -1 to 1 and nothing else: `{ forward, strafe, turn, lift, slide, hold, a, b }`, the same from keys, thumbs, gamepad and radio. `slide` is the hand brake, 0 to 1; `hold` says that the program of the thing holds it where it is, so it only turns; `a` and `b` belong to the vehicle, or to the program of a thing that a player made. No name or number of a device, only for the person who sits in it.
 Only a drone flown with a radio gets something else, the raw channels (`{ raw }`: roll, pitch, throttle, yaw, arm, mode), because rates and modes are its work. What is a drone the cockpit sees by `sim`, the simulator inside it; `par`, `easy`, `arm`, `low`, `wallAt`, `roofAt`, `hill` and `waits` are for the checks from outside and for the advice to a drone (`client/tips.js`), no other vehicle has them.
 
 How a radio drives what is no drone. A car answers in the open as on the race track, so both read the sticks with one function (`sticks` in `client/ribbon.js`):
@@ -80,7 +80,7 @@ One function reads nature (limits of `inner-worlds.md`), on the server and once 
 **A thing of a player as a vehicle** (`ride` in a move, `server/vehicle.js` reads it, `server/ride.js` keeps the seat):
 - The page asks before it sits down (`/api/world/fly/go` with the number of the thing); the answer is the exact place where it stands, or one word why not: `gone`, `taken`, `broken`, `nobody`, `friends`, `shut`, `busy`, `many`, `often`. The page says it as a sentence, `flSeat…` in `lang/`.
 - The thing stays one thing. While it is driven the server takes it off the ground (`Ride.lift`): it has no strength and is no wall. Its number travels with the driver, so every page moves the picture that it has already (`client/frame.js`, `led` in `client/hulls.js`) and draws no second one.
-- The body that hits walls is the box of its look, at most 4 by 5 by 8 metres, else a castle would fit into no street.
+- The body that hits walls is the box of its look, at most 4 by 5 by 8 metres, else a castle would fit into no street. The server asks nothing about walls while somebody drives: a page that lies can drive through a house, and it wins nothing by it, because a driven thing pays no coins, has no strength and may not stop on closed land.
 - Its program hears the hands as numbers from -1 to 1 and how often a button was pressed (`w.driver`), never the name or the kind of the device. What it answers about height and turn waits until it is home.
 - No line on the disk says that it was driven. After a restart everything stands in its own place.
 
@@ -103,6 +103,7 @@ One function reads nature (limits of `inner-worlds.md`), on the server and once 
 | `client/nature.js` | reads the nature of a place, with its limits (section 3) |
 | `client/garage.js` | which vehicle one has chosen, `MAKERS`. A new one: a line there, a line in `HULLS`, its name in `RIDES` or among the drones of `server/fly.js`, and its two sentences `fl_name`, `fl_nameP` |
 | `client/boarding.js` | which thing of a player is beside one, and in |
+| `client/padoffer.js` | a radio or gamepad that is connected and not used yet: offered once in each trip |
 | `client/hulls.js`, `client/motor.js` | how a vehicle looks from outside, `HULLS`; how it sounds |
 | `client/place.js` | the common land as a place, `LAND` |
 | `client/drone.js` | the vehicle drone |
@@ -110,7 +111,7 @@ One function reads nature (limits of `inner-worlds.md`), on the server and once 
 | `client/rides.js` | only their numbers, read by the page and the server |
 | `client/brake.js`, `sticks.js`, `radio.js`, `radio-find.js`, `radio-wizard.js`, `radio-dji.js`, `pilot.js`, `settings.js` and their parts, `kept.js` | the hands and what a pilot sets for himself; none of them knows a place or a vehicle |
 | `server/fly.js` | the list of pilots of each place, gates, laps, coins |
-| `server/ride.js` | what holds for a thing of a player that somebody drives: `seat(player, thing)` yes or why not, `moved(thing, at)`, `hands(thing, numbers)`, `left(thing)` |
+| `server/ride.js` | what holds for a thing of a player that somebody drives: `seat(player, thing)` yes or why not, `moved(thing, at)`, `hands(thing, numbers)`, `left(thing)`, `holds(thing)` its program holds it like an anchor, `handOver(...)` its move was made anew and its driver stays in it |
 | the space of an inner world | its answers of section 1, nature with its limits |
 
 The check that this paper holds is `test/cockpit.js`: a place of ten lines and a sledge of ten lines, both made up there; one drives, breaks, comes back and gets out, flies by the gravity of that place, and no word about the common land is found in the files of the cockpit.

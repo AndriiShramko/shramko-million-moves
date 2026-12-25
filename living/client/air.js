@@ -1,6 +1,6 @@
 // The flight and the server: this page says where the drone is, the server answers who else flies, which coins hang there and how fast a lap
 // was (server/fly.js). When it says otherwise than the page, it is right.
-import { on, paused, st, thrown } from './cockpit.js';
+import { on, paused, renewed, st, thrown } from './cockpit.js';
 import { coins, pick } from './coins.js';
 import { lead } from './hangar.js';
 import { big, cfg, counts } from './instruments.js';
@@ -104,6 +104,8 @@ async function send(now) {
 
 function hear(r) {
   const now = performance.now();
+  if (r.anew) renewed(r.anew);
+  seat.hold = !!r.hold;
   if (app.race) app.race.live(r.race);
   if (r.o)
     crowd(

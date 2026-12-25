@@ -1,7 +1,7 @@
 // The window into the living world: draws what the server says, sends where the player clicked. Decides nothing by itself. Here its parts
 // are put together and started.
 import { MMEntry } from './entry.js';
-import { level, look, press } from './eye.js';
+import { hold, level, look, press } from './eye.js';
 import { MMFly } from './fly.js';
 import { frame } from './frame.js';
 import { givePage } from './give.js';
@@ -179,21 +179,7 @@ const pages = {
   },
   worlds,
   settled: () => !asking && !todo.size,
-  hold: (x, z, lv = 0) => {
-    const was = [here.dist, here.VL, here.manual];
-    level(lv);
-    here.following = false;
-    here.focus = null;
-    here.aim = 0;
-    here.dist = 120;
-    target.set(x, 0, z);
-    return (X, Z) => {
-      [here.dist, here.VL, here.manual] = was;
-      target.set(X, 0, Z);
-      here.fitAt = 0;
-      press();
-    };
-  },
+  hold,
   covered: () => ['card', 'panel', 'worlds', 'news', 'give', 'langs', 'hangar'].some((id) => !$(id).hidden),
   problem: (id) => here.Q.problem(id),
   show: (e) => here.Q.show(e),

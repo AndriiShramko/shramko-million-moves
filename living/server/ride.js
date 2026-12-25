@@ -54,6 +54,7 @@ class Ride {
     this.world = world;
     this.limit = limit || (() => true);
     this.seats = new Map(); // the number of a thing -> what is kept of it while it is not at home
+    this.heirs = new Map(); // the old number of a thing that was made anew under its driver -> [the new one, the pilot, when]
     this.sent = new Map(); // the number of a pilot who was put out -> [why, when], until their page asks
   }
   // why somebody may not sit down there, or ''. P: a pilot as fly.js has them, id for the seat and pid for the player, '' for a guest
@@ -130,6 +131,7 @@ class Ride {
         thought: 0,
         hand: {},
         press: [0, 0],
+        hold: false, // its program holds it where it is
         most: most(u.T.ride),
         live: u.live,
         home: { x: u.x, z: u.z, lv: u.lv, a: u.a, hi: u.hi, roll: u.roll, lean: u.lean, face: u.face },
@@ -177,6 +179,47 @@ class Ride {
     if (Array.isArray(at.q) && at.q.length === 4 && at.q.every(fin)) Object.assign(u, turned(at.q));
     W.settle(u);
     return true;
+  }
+  // does the program of the thing hold it where it is
+  holds(id) {
+    const S = this.seats.get(Number(id));
+    return !!S && S.hold;
+  }
+  // The move of a thing was made anew (make.js): whoever drives it stays in it, where it is, if the new one drives and lets them. were: the seats that
+  // the old things had, us: the new things. Their pages hear the new number with the next answer (heir, below)
+  handOver(were, us) {
+    for (const [S, kind, kn] of were) {
+      const u = us.find((e) => e.T.kind === kind && e.kn === kn);
+      if (!u || !u.T.ride || u.T.item || u.out || this.barred(S.pid, u)) continue;
+      const o = S.u,
+        N = this.lift(u);
+      for (const k of ['by', 'pid', 'name', 'since', 'at', 'hand', 'press', 'hold', 'over']) N[k] = S[k];
+      Object.assign(u, { x: o.x, z: o.z, lv: o.lv, hi: o.hi, a: o.a, roll: o.roll, lean: o.lean });
+      this.world().settle(u);
+      this.seats.delete(o.id);
+      this.heirs.set(o.id, [u.id, S.by, this.world().t]);
+    }
+  }
+  // the seats of these things in which somebody sits, for handOver
+  taken(us) {
+    return [...us]
+      .map((u) => [this.seats.get(u.id), u.T.kind, u.kn])
+      .filter(([S, , kn]) => S && S.by && kn !== undefined);
+  }
+  // the number that thing n has now, in which this pilot sits; 0: it is still the same, or no longer theirs
+  heir(P, n) {
+    let id = n;
+    for (let i = 0; i < 9; i++) {
+      const h = this.heirs.get(id);
+      if (!h || h[1] !== P.id) break;
+      id = h[0];
+    }
+    return id !== n && this.drives(P, id) ? id : 0;
+  }
+  // what the page of the driver has to know of it, and how fast it can be at most
+  face(id) {
+    const { u, T, most } = this.seats.get(Number(id));
+    return { most, page: { n: u.id, name: T.name, ride: T.ride } };
   }
   // what the hands of the driver do. A press of a button is kept until the program has heard it, however short it was
   hands(id, n) {
@@ -259,6 +302,7 @@ class Ride {
   step() {
     const W = this.world();
     for (const [id, l] of this.sent) if (W.t - l[1] > 60) this.sent.delete(id);
+    for (const [id, l] of this.heirs) if (W.t - l[2] > 60) this.heirs.delete(id);
     for (const S of [...this.seats.values()]) {
       if (W.units.get(S.u.id) !== S.u) this.seats.delete(S.u.id);
       else if (S.by) this.watch(S);

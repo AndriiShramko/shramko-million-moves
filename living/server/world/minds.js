@@ -349,6 +349,8 @@ const Minds = {
           : a.face !== null && a.face !== '' && Number.isFinite(+a.face)
             ? +(((((+a.face % 360) + 360) % 360) * Math.PI) / 180).toFixed(3)
             : undefined;
+    // an anchor, a brake: it stays where it is, whatever its driver does, until its program lets go
+    if (a.hold !== undefined && u.drv) u.drv.hold = !!a.hold;
     // how high it is and how it leans says whoever drives it, until it is home again
     if (!u.drv) {
       if (a.up !== undefined) u.hi = T.soft ? +clamp(num(a.up, 0), -40, 120).toFixed(1) : 0;

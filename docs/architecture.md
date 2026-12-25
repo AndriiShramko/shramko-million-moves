@@ -289,6 +289,7 @@ Modules of the browser, sent as they are, without a build. A file says with `imp
 | `client/place.js`, `client/spot.js`, `client/nature.js` | `LAND`; `free`, `gateFront`, `view`; `read`, `over`, `thin` | the common land as a place; where there is room to start; gravity, air and wind of a place |
 | `client/garage.js`, `client/drone.js` | `MAKERS`, `choose`; `make`, `mark` | what one may sit in and what is chosen; the drone: how it is made, flies, breaks and gets stuck |
 | `client/boarding.js` | `drives`, `near`, `board` | getting into the things of players: which one is near, by the card, the key F and the button in the flight |
+| `client/padoffer.js` | `offered`, `steer` | a radio or gamepad on the cable of somebody who steers with keys or fingers: offered in one line, the key Enter or the button takes it |
 | `client/hulls.js`, `client/motor.js` | `HULLS`, `led`, `spin`; `hum` | how a vehicle looks from outside, and which thing of a player somebody drives; how the own one sounds |
 | `client/hands.js` | `hands`, `acts`, `lock`, `thumb` | keys, mouse, fingers and sticks become the same numbers |
 | `client/hangar.js`, `client/instruments.js`, `client/tips.js` | `open`, `draw`, `invited`; `cfg`, `dress`, `hud`, `drive` and others; `tip` | the window before a flight; what stands over the picture; the one line of advice |
@@ -318,7 +319,7 @@ Modules of the browser, sent as they are, without a build. A file says with `imp
 | `client/plots.js`, `client/live.js` | `fit`, `build`, `poll` and others | places come and go with the look; the server is asked again and again |
 | `client/me.js` | `mine`, `hud`, `told` | the person of this page: letters, treasure |
 | `client/show.js`, `client/sound.js` | `happen`, `burst`, `notes` and others | what happens is seen and heard |
-| `client/eye.js`, `client/input.js`, `client/under.js` | `look`, `level`, `flag`, `under` and others | where one looks; click, finger, wheel, keys; the thing that the finger is on |
+| `client/eye.js`, `client/input.js`, `client/under.js` | `look`, `hold`, `level`, `flag`, `under` and others | where one looks, and while one drives or flies; click, finger, wheel, keys; the thing that the finger is on |
 | `client/windows.js`, `client/worlds.js`, `client/give.js` | `alone`, `toast`, `worlds`, `givePage` and others | one window at a time; the worlds of others; the page of a gift |
 | `client/frame.js` | `frame` | every picture: light, things on their way, camera |
 | `client/app.js` | | puts the parts together and starts them |

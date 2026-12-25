@@ -3,8 +3,9 @@
 import { beside, board } from './boarding.js';
 import { back, height, home, on, pause, paused, st } from './cockpit.js';
 import { P, R } from './engine.js';
-import { acts, thumb } from './hands.js';
+import { acts, taps, thumb } from './hands.js';
 import { away, next, wrong } from './laps.js';
+import { offered, steer } from './padoffer.js';
 import { accept, dist, mark } from './pilots.js';
 import { app, btn, el, names, points, pos, seat, set, time, txt, ui } from './seat.js';
 import { $, A } from './state.js';
@@ -67,9 +68,15 @@ function drive() {
   if (id) app.race.take(id);
 }
 
+// a radio is on the cable, and one steers with something else
+const padB = btn('🎮', () => steer());
+padB.hidden = true;
+padB.title = S.flRadio;
+padB.setAttribute('aria-label', S.flRadio);
+
 const tools = el('div');
 tools.id = 'fl-tools';
-tools.append(pauseB, viewB, backB, carB);
+tools.append(pauseB, viewB, backB, padB, carB);
 ui.append(tools, yesB);
 
 const stickL = thumb('fl-l'),
@@ -86,6 +93,7 @@ function fit(ride) {
   $('fl-coins').hidden = ride.pays === false;
   $('fl-dot').style.visibility = e.high === undefined ? 'hidden' : ''; // seen only from outside there is nothing to aim at
   acts.clear();
+  taps.clear();
   free.replaceChildren(
     ...ride.acts.map((name, i) => {
       const b = btn(name),
@@ -93,8 +101,12 @@ function fit(ride) {
       b.onpointerdown = (e) => {
         b.setPointerCapture(e.pointerId);
         acts.add(i);
+        taps.add(i);
       };
       b.onpointerup = b.onpointercancel = off;
+      const key = el('kbd', '', String(i + 1)); // its key, for whoever has keys
+      key.setAttribute('aria-hidden', 'true');
+      b.append(' ', key);
       b.title = `${i + 1}: ${name}`;
       return b;
     }),
@@ -264,6 +276,7 @@ function hud(now) {
     txt(carB, thing ? '⇲' : S.raCar);
     carB.title = thing ? S.flGetIn + ': ' + thing.d.name : S.raSit;
   }
+  padB.hidden = !offered(now);
   yesB.hidden = !(seat.called && now < seat.called.till && set.by === 'touch');
   if (!yesB.hidden) txt(yesB, S.flYes);
 }

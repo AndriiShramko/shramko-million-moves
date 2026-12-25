@@ -5,6 +5,8 @@ const Rides = require('../client/rides.js'),
   Roam = require('../client/roam.js');
 // the body that drives. A castle twenty steps wide looks like one, but goes through a street like a lorry
 const BODY = [4, 5, 8],
+  LONG = 8, // steps: as long and wide a driven thing may be in the world of somebody else (lands.js), what is bigger is drawn smaller there
+  TALL = 12,
   WHO = ['everybody', 'friends', 'nobody'],
   SHARES = ['top', 'acc', 'brake', 'grip', 'turn'],
   HOW =
@@ -19,7 +21,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
       .slice(0, n);
 
 // how wide, high and long the boxes of a look are, brought to a size that can drive
-function body(look) {
+function body(look, most = BODY) {
   let x = 0,
     y = 0,
     z = 0;
@@ -28,7 +30,7 @@ function body(look) {
     y = Math.max(y, b[1] + b[4]);
     z = Math.max(z, Math.abs(b[2]) + b[5] / 2);
   }
-  return [x * 2, y, z * 2].map((v, i) => +clamp(v || 1, 0.6, BODY[i]).toFixed(2));
+  return [x * 2, y, z * 2].map((v, i) => +clamp(v || 1, 0.6, most[i]).toFixed(2));
 }
 
 // the word `ride` of a thing. t: the thing as laws.js brought it into its limits (name, look, flies). Gives { ride, notes }, or null when it has none.
@@ -79,6 +81,11 @@ function read(o, t = {}) {
     notes.push(`${name}: a vehicle has two buttons, "${acts[2]}" and what comes after it was left out`);
   if (acts.length) ride.acts = acts.slice(0, 2);
   ride.size = body(t.look);
+  const [w, h, l] = body(t.look, [1e3, 1e3, 1e3]);
+  if (Math.max(w, l) > LONG || h > TALL)
+    notes.push(
+      `${name} is ${Math.max(w, l)} steps long and ${h} high: in the worlds of others it is drawn smaller while somebody drives it there, up to ${LONG} by ${LONG} steps and ${TALL} high it keeps its size`,
+    );
   return { ride, notes };
 }
 // the fastest such a thing can ever be, in metres in a second. null: the server believes what it believes a drone
@@ -92,9 +99,9 @@ function told(types) {
     one = l.find((t) => t.ride.who !== 'nobody') || l[0];
   if (l.length)
     return (
-      `\nDRIVE: ${l.map((t) => `"${t.name}" drives like a ${t.ride.like}, ${WHOM[t.ride.who]}`).join('; ')}. Tell your player: ${WAY}. It comes home by itself some minutes after the last one got out.` +
+      `\nDRIVE: ${l.map((t) => `"${clean(t.name, 40)}" drives like a ${t.ride.like}, ${WHOM[t.ride.who]}`).join('; ')}. Tell your player: ${WAY}. It comes home by itself some minutes after the last one got out.` +
       (one.ride.acts
-        ? ` Its buttons ${one.ride.acts.map((a) => `"${a}"`).join(' and ')} reach think as w.driver.a and w.driver.b.`
+        ? ` ${one.ride.acts.map((a, i) => `Its button "${a}" (on the screen, key ${i + 1}, or a switch of a radio) reaches think as w.driver.${'ab'[i]}.`).join(' ')}`
         : '') +
       (notes.length ? `\nNOTE: ${notes.join('. ')}` : '')
     );
@@ -115,4 +122,4 @@ function guess(t) {
   return '';
 }
 
-module.exports = { read, told, guess, most, body, HOW };
+module.exports = { read, told, guess, most, body, LONG, HOW };

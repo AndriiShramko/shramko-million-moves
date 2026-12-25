@@ -6,6 +6,7 @@ import { P, R } from './engine.js';
 import { locked, refused } from './hands.js';
 import { cfg } from './instruments.js';
 import { missed } from './laps.js';
+import { offered } from './padoffer.js';
 import { fresh, hinted, nearest } from './pilots.js';
 import { pos, seat, set } from './seat.js';
 import { WORDS as S } from './words.js';
@@ -79,7 +80,8 @@ function rise(now) {
   return '';
 }
 
-// what cannot wait, also for those who want no tips: a call, a crash, an empty battery, a radio that is gone, motors that do not run
+// what cannot wait, also for those who want no tips: a call, a crash, an empty battery, a radio that is gone or not in use yet, an anchor, motors
+// that do not run
 function must(now, ride) {
   if (seat.called && now < seat.called.till)
     return S.say(set.by === 'touch' ? 'flAskT' : 'flAsk', { name: seat.called.who });
@@ -90,6 +92,9 @@ function must(now, ride) {
     if (!R.dev) return S.flNone;
     if (R.silent) return R.isDji() ? S.rcLost : S.flStale;
   }
+  const pad = offered(now);
+  if (pad) return S.say(set.by === 'touch' ? 'flPadHereT' : 'flPadHere', { name: pad });
+  if (seat.hold && seat.hand && Math.abs(seat.hand.forward) > 0.4) return S.flHold;
   if (ride.on === false && !crashAt) {
     if (set.by === 'radio') return waits();
     if (now - startAt > 1500) return takeOff();

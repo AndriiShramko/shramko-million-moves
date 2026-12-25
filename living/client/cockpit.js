@@ -122,6 +122,13 @@ function getIn(thing, d) {
   return take({ thing });
 }
 
+// the thing in which one sits was made anew by its owner: one stays in it, where it is, and it drives as it does now
+function renewed(d) {
+  Garage.sit(d.n, d);
+  if (st === 'fly') put({ x: pos[0], y: pos[1], z: pos[2], turn: seat.ride.at.yaw / RAD });
+  else board();
+}
+
 async function take(p) {
   const inIt = seat.like && seat.like.thing; // a thing of a player: chosen on the page, and still wanted after a look into the settings
   if (!p && inIt) p = { thing: inIt };
@@ -176,6 +183,7 @@ async function take(p) {
     return;
   }
   if (r.at) p = { ...r.at, thing: p.thing };
+  seat.hold = false;
   seat.me = r;
   seat.group = r.g;
   seat.sum = r.sum.slice();
@@ -244,6 +252,10 @@ function land() {
   const k = seat.me && seat.me.k;
   on = false;
   if (own.userData.thing) led.delete(own.userData.thing);
+  own.visible = false; // with the water under a boat
+  // what a player built stays here only for a while: whoever parks it knows that
+  if (seat.like && seat.like.thing && home && Math.hypot(pos[0] - home.x, pos[2] - home.z) > 3)
+    toast(S.say('flLeft', { name: seat.like.name }), 6000);
   st = '';
   paused = false;
   $('hangar').hidden = true;
@@ -459,6 +471,7 @@ export {
   paused,
   Q1,
   renew,
+  renewed,
   restart,
   resume,
   st,

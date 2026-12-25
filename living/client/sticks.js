@@ -50,6 +50,10 @@ export const rc = {
   shown: '',
 };
 
+// the two buttons of a thing that one drives, from two switches of the radio: names of ours beside those of the simulator
+const FREE = ['act.a', 'act.b'],
+  free = [0, 0]; // 0: not seen open yet, a switch that is on when one gets in does nothing; 1: open; 2: on
+
 const ACTIONS = { 'respawn.rewind': 'back', 'respawn.start': 'start', 'pause.toggle': 'pause', 'hud.toggle': 'hud' };
 
 // a radio that said nothing for so long while the page kept running was gone, not late: when it is back the motors do not start by themselves
@@ -193,6 +197,12 @@ function heard(f) {
   if (!rc.flown) rest.update(ch[2], f.t, rc.dev.kind === 'gamepad');
   ch[4] = G.profileArmLevel(p, f, latch) ? 1 : -1;
   push(f.t, 0);
+  // what a thing does on a button, held for as long as its switch is on
+  FREE.forEach((n, i) => {
+    const on = !!p.switches && !flips && G.fnOn(p.switches, n, f);
+    if (!on) free[i] = 1;
+    else if (free[i]) free[i] = 2;
+  });
   if (flips) watch.reset();
   else for (const a of watch.update(p.switches, f)) if (ACTIONS[a]) act(ACTIONS[a]);
 }
@@ -281,8 +291,11 @@ function back0() {
   held = true;
 }
 
+const pressed = (i) => free[i] === 2 && performance.now() - rc.at < GONE;
+
 function reset() {
   held = false;
+  free.fill(0);
   latch.reset();
   past.length = 0;
   ch[4] = -1;
@@ -317,6 +330,7 @@ export {
   heard,
   mode,
   on,
+  pressed,
   reset,
   rest,
   setProfile,

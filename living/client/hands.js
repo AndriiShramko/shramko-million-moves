@@ -2,6 +2,7 @@
 import { back, on, pause, paused, restart, resume, st } from './cockpit.js';
 import { P, R, keep } from './engine.js';
 import { cfg, dress, drive, stickL, stickR } from './instruments.js';
+import { offered, steer } from './padoffer.js';
 import { accept, callNear } from './pilots.js';
 import { sticks as wheel } from './ribbon.js';
 import { down, el, seat, set, ui } from './seat.js';
@@ -10,7 +11,8 @@ import { $ } from './state.js';
 const has = (...l) => l.some((c) => down.has(c)),
   ax = (a, b) => (a ? 1 : 0) - (b ? 1 : 0);
 
-const acts = new Set(); // the free actions of the vehicle that a finger holds down
+const acts = new Set(), // the free actions of the vehicle that a finger holds down
+  taps = new Set(); // and those pressed since the last picture: a click may be over before the next one
 
 let locked = false,
   refused = false, // some pages may not catch the mouse: one inside another page, a small browser of an app
@@ -163,9 +165,12 @@ function hands(now, ride) {
     k = bySticks(R.sticks(), ride.sim ? 'space' : ride.kind);
     if (ride.sim) k.raw = R.forDrone(ride);
   } else k = wish();
+  k.hold = seat.hold ? 1 : 0; // its own program holds it where it is: an anchor
   k.slide = (ride.kind === 'ground' || ride.kind === 'water') && (k.slide || k.lift > 0) ? 1 : 0;
-  k.a = has('Digit1') || acts.has(0) ? 1 : 0;
-  k.b = has('Digit2') || acts.has(1) ? 1 : 0;
+  const by = set.by === 'radio';
+  k.a = has('Digit1') || acts.has(0) || taps.has(0) || (by && R.held(0)) ? 1 : 0;
+  k.b = has('Digit2') || acts.has(1) || taps.has(1) || (by && R.held(1)) ? 1 : 0;
+  taps.clear();
   return k;
 }
 
@@ -223,12 +228,14 @@ addEventListener(
     if (act || /^(Key|Arrow|Space|Shift|Escape|Tab)/.test(e.code)) e.preventDefault();
     if (e.repeat) return;
     down.add(e.code);
+    if (e.code === 'Digit1' || e.code === 'Digit2') taps.add(+e.code.slice(5) - 1);
     if (e.code === 'Escape') pause();
     else if (act === 'home') R.act('back');
     else if (act === 'pause' || act === 'view' || act === 'sound') R.act(act);
     else if (e.code === 'KeyF') {
       if (!accept()) drive();
-    } else if (e.code === 'KeyG') callNear();
+    } else if (e.code === 'Enter' && offered(performance.now())) steer();
+    else if (e.code === 'KeyG') callNear();
     else if (!act && e.code === 'KeyC') drive();
     else if (e.code === 'Space' && set.by === 'radio') R.toggle();
   },
@@ -248,4 +255,4 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause();
 });
 
-export { acts, hands, lock, locked, refused, thumb, unlock, wire };
+export { acts, hands, lock, locked, refused, taps, thumb, unlock, wire };

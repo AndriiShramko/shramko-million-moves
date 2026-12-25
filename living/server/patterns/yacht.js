@@ -9,12 +9,14 @@
       yacht: {
         name: 'White yacht', at: [8, 0], look: hull, poses: { anchored: [...hull, ...anchor] },
         ride: { like: 'boat', top: 1.1, acts: ['anchor', 'horn'] },
-        // w.driver is there while somebody sits in it: a and b say how often its buttons were pressed since the last thought
-        think(me, w) {
-          const d = w.driver, m = me.mem || { down: false };
-          if (d && d.a % 2) m.down = !m.down;
-          const answer = { mem: m, pose: d && m.down ? 'anchored' : '' };
-          if (d && d.a) answer.say = m.down ? 'Anchor down!' : 'Anchor up, off we go!';
+        // w.driver is there while somebody sits in it: a and b say how often its buttons were pressed since the last thought. mem is its own memory,
+        // hold keeps it where it is
+        think(me, w, mem) {
+          const d = w.driver;
+          if (d && d.a % 2) mem.down = !mem.down;
+          if (!d) mem.down = false;
+          const answer = { hold: mem.down, pose: mem.down ? 'anchored' : '' };
+          if (d && d.a) answer.say = mem.down ? 'Anchor down!' : 'Anchor up, off we go!';
           if (d && d.b) { answer.sound = 'c3:3'; answer.say = 'Tooot!'; }
           return answer;
         },

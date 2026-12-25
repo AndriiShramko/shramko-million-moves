@@ -86,7 +86,10 @@ async function cable(note) {
     note(String(e.message || e));
     return;
   }
-  if (!d) return;
+  if (!d) {
+    note(S.flHidNone);
+    return;
+  }
   note(w('say.connect'));
   try {
     await src.open(d);

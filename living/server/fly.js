@@ -389,12 +389,21 @@ class Fly {
       if (T && T !== P && !this.apart(P, T) && this.limit('flyask', P.id, 12, 60) && T.asks.length < 4)
         T.asks.push([P.id, P.name, P.no, P.group]);
     }
+    // the thing was made anew while one sat in it: it has another number now, and the page hears it until it says so itself
+    const heir = this.rides && b.n ? this.rides.heir(P, b.n) : 0,
+      anew = heir && this.rides.face(heir);
+    if (heir) {
+      P.thing = b.n = heir;
+      P.most = anew.most || FAST;
+    }
     const got = [],
       why = this.sit(P, b.n) || this.drive(P, b, q && P.q);
     P.done = null;
     if (!P.thing) for (const e of Array.isArray(b.p) ? b.p.slice(0, 40) : []) this.point(P, e, t, got);
     const r = { t, o: this.others(P), sum: P.sum, got, c: this.around(P) };
     if (why) r.why = why;
+    else if (heir) r.anew = anew.page;
+    if (P.thing && this.rides.holds(P.thing)) r.hold = 1;
     if (P.asks.length) {
       r.ask = P.asks;
       P.asks = [];

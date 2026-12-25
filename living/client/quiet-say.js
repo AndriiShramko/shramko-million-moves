@@ -3,6 +3,7 @@ import { bar } from './quiet-bar.js';
 import { band } from './quiet-over.js';
 import { C, LH, P, app, hero, lordAt, near, now, quiet, store, target } from './quiet-state.js';
 import { life, taskOf } from './quiet-tasks.js';
+import { seat } from './seat.js';
 import * as X from './texts.js';
 import { WORDS as S } from './words.js';
 
@@ -27,6 +28,11 @@ function talk(a, text) {
   }
   if (a.d.kind === 'person') {
     speak(a, text, 'talk');
+    return;
+  }
+  // what one sits in is always heard, how often it says it and wherever the map looks
+  if (seat.like && seat.like.thing === a.id) {
+    speak(a, text, 'answer');
     return;
   }
   const by = !!h && near(a, h, 12) && a.lv === h.lv;

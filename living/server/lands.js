@@ -3,7 +3,8 @@
 // These are methods of World (world.js); the program itself runs in the owner's cage like every other text of a player.
 'use strict';
 const { L, clamp, f1, num, color, lev, text, local, tune, who } = require('./laws.js');
-const { SIDE, ci } = require('./cells.js'),
+const { LONG } = require('./vehicle.js'),
+  { SIDE, ci } = require('./cells.js'),
   HALF = L.YARD + 0.5,
   FX = ['spark', 'smoke', 'rain', 'hearts', 'light', 'snow', 'confetti', 'ring'],
   SKY = ['rain', 'snow', 'hearts', 'confetti', 'light', 'storm'],
@@ -165,11 +166,12 @@ const Lands = {
     {
       if (u.out || u.by || !u.reg) return;
       const d = this.dims(u.T),
-        s = u.size || 1;
+        s = u.size || 1,
+        most = u.drv ? LONG / 2 : GUEST; // what somebody drives only passes by
       let f = 1,
         by = '';
-      if (d[0] * s > GUEST || d[1] * s > GUEST || d[2] * s > 12) {
-        const guest = Math.min(s, GUEST / d[0], GUEST / d[1], 12 / d[2]),
+      if (d[0] * s > most || d[1] * s > most || d[2] * s > 12) {
+        const guest = Math.min(s, most / d[0], most / d[1], 12 / d[2]),
           m = u.m && this.moves.get(u.m),
           home = (m && m.in) || u.p;
         let room = s;
