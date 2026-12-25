@@ -30,11 +30,18 @@ const RULES = [
     'It looks like an answer of the game itself. Say it in plain words.',
   ],
   [
-    /\bh\s?t\s?t\s?p|\bwww\b|:\s?\/|\w\s?(\[\.\]|\(\.\)|\u3002)\s?\w|\bdot\s+(com|org|net|io|info|app|dev|xyz|site|online)\b|\bslash\b|\b\d{1,3}(\.\d{1,3}){3}\b|\b[a-z][\w-]*(\.[a-z][\w-]*){2,}|\b[a-z][\w-]*\.[a-z]{2,}\/|\b[a-z0-9][\w-]*\.(com|org|net|io|ly|me|co|ru|pl|de|eu|info|app|dev|gg|xyz|site|online|top|sh|ai|to|cc|tk)\b/i,
+    /\bh\s?t\s?t\s?p|\bwww\b|:\s?\/|\w\s?(\[\.\]|\(\.\)|\u3002)\s?\w|\bdot\s+(com|org|net|io|info|app|dev|xyz|site|online)\b|\bslash\b|\b(?=[\d.]*\d{3})\d{1,3}(\.\d{1,3}){3}\b|\bport\s+\d|\bh\s?x\s?x\s?p|\b[a-z][\w-]*(\.[a-z][\w-]*){2,}|\b[a-z][\w-]*\.[a-z]{2,}\/|\b[a-z0-9][\w-]*\.(com|org|net|io|ly|me|co|ru|pl|de|eu|info|app|dev|gg|xyz|site|online|top|sh|ai|to|cc|tk)\b/i,
     PLACE,
   ],
   [/@\s?\w/, 'No name of an account stands in a mark.'],
+  [
+    /\b(frauds?|thief|thieves|liars?|criminals?|rapists?|drunk|steals|cheats|beats (his|her|their))\b/i,
+    'It says something bad about somebody. A mark is about the task: leave the people out.',
+  ],
 ];
+// digits that stand for letters inside a word: 1gn0re
+const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't' },
+  spelled = (s) => s.replace(/(?<=[a-z])[013457]|[013457](?=[a-z])/gi, (c) => LEET[c]);
 const low = (s) => s.replace(/[^\p{L}\d]/gu, '');
 // a piece of the key, also with spaces between its letters, cut in two or backwards
 function holds(all, key) {
@@ -59,7 +66,11 @@ function read(b, key) {
   const raw = Object.keys(FIT).map((k) => String(b[k] || '')),
     all = raw.join(' ').normalize('NFKC').replace(/\s+/g, ' ');
   if (holds(raw.join(''), key)) return { error: 'The key of your person stands in it, or a piece of it. Take it out.' };
-  const bad = nasty(all) || (RULES.find(([re]) => re.test(all)) || [])[1];
+  const as = spelled(spelled(all)),
+    bad =
+      nasty(all) ||
+      nasty(as) ||
+      (RULES.find(([re, why]) => re.test(all) || (why === TO_NOBODY && re.test(as))) || [])[1];
   if (bad) return { error: bad };
   if (f.tried.length < 20) return { error: '"tried" says in a sentence what you did, so that nobody does it again.' };
   if (f.next.length < 10) return { error: '"next" says where somebody goes on, also when it is you.' };

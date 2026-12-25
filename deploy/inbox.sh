@@ -46,7 +46,7 @@ fi
 if [ -n "$KEEP" ]; then mkdir -p "$KEEP"; COPY="$KEEP"; else COPY="$(mktemp -d)"; trap 'rm -rf "$COPY"' EXIT; fi
 chmod 700 "$COPY"
 # only the files that are there: a new server has none of them yet
-"${SSH[@]}" "cd $(rq "$BASE/data/world") && ls -1 | grep -E '^((notes|private|wishes|reports|changes|problems)[.]jsonl([.]old)?|(faults|answers|problems)[.]json)\$' | tar -cf - -T -" | tar -xf - -C "$COPY"
+"${SSH[@]}" "cd $(rq "$BASE/data/world") && ls -1 | grep -E '^((notes|private|wishes|reports|changes|marks|problems)[.]jsonl([.]old)?|(faults|answers|problems)[.]json)\$' | tar -cf - -T -" | tar -xf - -C "$COPY"
 if [[ "${ANSWER[0]:-}" == r* ]]; then
   node "$(native "$HERE/../living/server/keep-found.js")" --answer "$(native "$COPY")" "${ANSWER[@]}" > "$COPY/problems.new"
   upload "$COPY/problems.new" "$BASE/data/world/problems.json"

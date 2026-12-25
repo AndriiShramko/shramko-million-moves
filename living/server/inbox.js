@@ -381,7 +381,7 @@ if (require.main === module) {
     dir = a.find((s) => !/^(\d+|all)$/.test(s));
   if (!dir || !fs.existsSync(dir)) {
     console.log(
-      'node living/server/inbox.js FOLDER [days] [all]\nFOLDER holds notes.jsonl, private.jsonl, wishes.jsonl, faults.json, reports.jsonl, problems.jsonl: a copy from the server.',
+      'node living/server/inbox.js FOLDER [days] [all]\nFOLDER holds notes.jsonl, private.jsonl, wishes.jsonl, faults.json, reports.jsonl, marks.jsonl, problems.jsonl: a copy from the server.',
     );
     process.exit(1);
   }
