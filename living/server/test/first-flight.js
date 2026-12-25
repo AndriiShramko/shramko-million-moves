@@ -65,5 +65,27 @@ async function pure(test, { plateau, sledge, sit }) {
     assert.equal(widest(L, [track('a', 0, 20, 90), track('b', 0, 30, 90)]).m, 'a', 'of equal ones the nearest');
     assert.equal(widest(L, [track('out', 0, -90)]), null, 'behind this one the place ends');
   });
+  await test('cockpit: without a gate a drone starts where 25 metres are open before it, not on the first free spot, and else on the best one', () => {
+    const { free } = inside('spot.js', { Math }),
+      // how far one gets with the nose as it is set
+      way = (L, p) =>
+        L.solid.ray(p.x, p.y, p.z, Math.sin((p.turn * Math.PI) / 180), 0, -Math.cos((p.turn * Math.PI) / 180), 0.5, 40),
+      // a yard with walls nine metres away on all sides, and open land around it
+      yard = flat(
+        M.box(0, 4, -9, 19, 8, 1),
+        M.box(0, 4, 9, 19, 8, 1),
+        M.box(-9, 4, 0, 1, 8, 19),
+        M.box(9, 4, 0, 1, 8, 19),
+      ),
+      p = free(yard, 0, 0);
+    assert(way(yard, p) >= 25, 'flies against a wall: ' + JSON.stringify(p));
+    assert(Math.hypot(p.x, p.z) < 19, 'and stays near');
+    const open = free(flat(), 5, 5);
+    assert.deepEqual([open.x, open.z], [5, 5], 'where it is open at once nothing is moved');
+    const small = { ...flat(), size: { x0: -12, z0: -12, x1: 12, z1: 12 } },
+      q = free(small, 0, 0);
+    assert(Math.abs(q.x) <= 12 && Math.abs(q.z) <= 12, 'outside: ' + JSON.stringify(q));
+    assert(Math.hypot(q.x, q.z) > 5, 'from the side one gets farther than from the middle: ' + JSON.stringify(q));
+  });
 }
 module.exports = { pure };

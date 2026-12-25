@@ -4,6 +4,7 @@ const RAD = Math.PI / 180,
   AIR = 1.3, // metres over the ground: here a flight begins
   SEE = 40, // metres: farther nobody looks for a way
   WAY = 12, // so much of it is enough to drive off
+  FLY = 25, // and so much to fly off: a drone is there in four seconds
   SOFT = 4; // metres before the end of a place: from here on a drone is led back, and whoever comes here hears that it ends
 
 const floor = (place, x, z) => (place.ground ? place.ground(x, z) : 0);
@@ -43,8 +44,9 @@ function best(place, x, z, go, like) {
 }
 
 // through the air
-const view = (place, x, y, z, like) =>
-  best(place, x, z, (a) => place.solid.ray(x, y, z, Math.sin(a * RAD), 0, -Math.cos(a * RAD), 0.5, SEE), like).turn;
+const air = (place, x, y, z, like) =>
+    best(place, x, z, (a) => place.solid.ray(x, y, z, Math.sin(a * RAD), 0, -Math.cos(a * RAD), 0.5, SEE), like),
+  view = (...at) => air(...at).turn;
 
 // over the ground or the water, as wide as the vehicle: until something is in the way that is higher than its step, or the ground breaks off
 function road(place, B, x, z, a) {
@@ -74,10 +76,9 @@ function free(place, x, z, like, body) {
         Z = z + Math.sin(a * 0.628) * r,
         Y = floor(place, X, Z) + AIR;
       if (brink(place, X, Z) < 0 || !S.clear(X, Y, Z, 1.1) || !S.open(X, Y, Z)) continue;
-      if (!body) return { x: X, y: Y, z: Z, turn: view(place, X, Y, Z, like) };
-      const b = best(place, X, Z, (t) => road(place, body, X, Z, t), like),
+      const b = body ? best(place, X, Z, (t) => road(place, body, X, Z, t), like) : air(place, X, Y, Z, like),
         p = { x: X, y: Y, z: Z, turn: b.turn };
-      if (b.far >= WAY) return p;
+      if (b.far >= (body ? WAY : FLY)) return p;
       if (!some || b.far > some.far) some = { p, far: b.far };
     }
   if (some) return some.p;

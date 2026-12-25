@@ -15,6 +15,7 @@ What the picture says while one flies (`living/client/tips.js`, `coins.js`, `lap
 - in a browser that does not let a page catch the mouse: that one holds a button to look around;
 - that the evening or the morning comes, for eight seconds;
 - where the place ends: "The land ends here. Turn around", in big letters, as soon as one comes into the last 4 metres, and again every 6 seconds while the nose still looks out. A car hears it too;
+- where a drone starts there are 25 metres open before it, when such a spot is found within 18 metres, else the best one there is;
 - the first flight of a page begins before the first gate of a track within 45 metres, when nobody has said where to start and the way behind that gate is open for 12 metres; of several it is the track with the longest open way. A later flight begins where one looks, with the nose to the nearest of these gates as long as the way there is open: the page speaks of that gate at once;
 - from high up, where the next track is and how far, as long as no gate is near. A track further away than 900 metres is not shown.
 
