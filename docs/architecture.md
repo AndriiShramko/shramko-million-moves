@@ -48,7 +48,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | an answer that stands in the world as a thing | `finds.js` | `test/finds.js` |
 | from a thing somebody built to a real problem | `lead.js` | `test/lead.js` |
 | coins laid on a problem | `stake.js` | `test/stake.js` |
-| problems that people bring | the laws `problems.js`, the sentences `desk.js`, the board in the world `board.js`, the folder on GitHub `folder.js`, the window `client/problems.js` | `test/problems.js` |
+| problems that people bring | the laws `problems.js`: a deed in `problems/deeds.js`, what follows from it in `problems/state.js`, a number in `problems/terms.js`; the sentences `desk.js`, the board in the world `board.js`, the folder on GitHub `folder.js`, the window `client/problems.js` | `test/problems.js` |
 | keys, browsers, who may come in | `access.js`, `entry.js`, `client/entry.js` | `test/access.js`, `test/entry.js` |
 | the bin, "What changed", back to a moment | `bin.js` keeps, `story.js:plan` decides, `entry.js:restore` makes the old moves again, and with them the laws of the world. `acts.js` takes back the rest: friends, letters, coins, what strangers built under a law that is gone | `test/story.js`, `test/after.js` |
 | the picture an AI looks at | `photo.js:shot` | |
@@ -90,7 +90,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 |---|---|---|
 | `world.js` | the class `World`: players, moves, things, one step, fights, treasures, building | laws track bin cage, and the five below |
 | `cells.js` | the ground: places, floors, walls, water, kept only where something is built | laws |
-| `beings.js` | animals, cars and things in the sky: what somebody does to one of them. Where they are follows from the clock (`client/ways.js`), nothing is kept | laws cells problems check-life |
+| `beings.js` | animals, cars and things in the sky: what somebody does to one of them. Where they are follows from the clock (`client/ways.js`), nothing is kept | laws cells problems/clean check-life |
 | `near.js` | who is where, who is awake, search, memory of things | laws cells client/karting.js |
 | `lands.js` | the laws of a place: who may build, hit, take; the program `rules.on` | laws cells |
 | `view.js` | what one page gets: only what is around it | laws cells event |
@@ -129,7 +129,13 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `finds.js` | a checked answer stands in the world as a thing | board cells checks laws |
 | `prizes.js` | how much land which work brings; waits for a keeper before the large part | laws problems |
 | `stake.js` | coins that people lay on a problem | |
-| `problems.js` | problems that people bring: every deed is one row that never changes, the state is read out of the rows | shelf laws manners |
+| `problems.js` | problems that people bring: the class, its rows in the save, who holds what. Every deed is one row that never changes. The rest are methods of it in files of their own | the six below |
+| `problems/terms.js` | its numbers: how long, how many, how large | |
+| `problems/clean.js` | what a text of a player may be (`nasty`) and how it is cleaned; other files use it too | laws manners asks terms |
+| `problems/card.js` | reads a card, a step, the words of a card in other languages | laws gate shape clean terms |
+| `problems/state.js` | what a problem is now, read out of its rows | votes card clean terms |
+| `problems/deeds.js` | what a player can do with it, one method for each deed | laws shelf shape gate card clean terms page |
+| `problems/page.js` | how it looks: data for the page, a text for an AI, what is offered to whom | laws tongues gate card clean terms |
 | `desk.js`, `board.js`, `folder.js` | the sentences, the board, the folder on GitHub for these problems | problems stake laws library check-problems |
 | `manners.js` | words that hurt, asking for passwords, tricks with money | |
 | `library.js` | things that every player can use | laws |

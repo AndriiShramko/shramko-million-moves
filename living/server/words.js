@@ -5,7 +5,7 @@
 const fs = require('fs'),
   path = require('path');
 const { text } = require('./laws.js'),
-  { nasty } = require('./problems.js');
+  { nasty } = require('./problems/clean.js');
 const CODE = /^[a-z]{2,3}(-[a-z0-9]{1,8}){0,3}$/,
   FORMS = ['zero', 'one', 'two', 'few', 'many', 'other'],
   has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);

@@ -2,7 +2,7 @@
 // Nothing is left out in silence. What somebody else wrote stands in quotes, so that it is never taken for a line of this tool, and an address
 // is shown as its host. words(f) are the same words for the scanner, which reads them first.
 'use strict';
-const { JUDGE } = require('./problems.js');
+const { JUDGE } = require('./problems/terms.js');
 const { text, visible } = require('./laws.js');
 
 const LONG = 900; // more than any part of a card can have (problems.js, SIZE)

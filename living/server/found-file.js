@@ -3,7 +3,8 @@
 // All of them use this one place, so what is a good file for the one is a good file for the others.
 'use strict';
 const crypto = require('crypto');
-const { readCard, nasty } = require('./problems.js');
+const { readCard } = require('./problems/card.js'),
+  { nasty } = require('./problems/clean.js');
 const { unseen } = require('./laws.js');
 const { odd } = require('./shape.js');
 

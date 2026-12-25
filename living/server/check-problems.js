@@ -168,7 +168,7 @@ function check(root) {
 module.exports = { check, DIR, FILE, KINDS, ANSWER, headOf, cardOf, answerOf };
 // node check-problems.js cards.json : cards before somebody brings them, with their words in other languages, through the same door as in the game (problems.js has to lie beside it)
 if (require.main === module && /\.json$/.test(process.argv[2] || '')) {
-  const { readCard } = require('./problems.js'),
+  const { readCard } = require('./problems/card.js'),
     l = [].concat(JSON.parse(fs.readFileSync(process.argv[2], 'utf8')));
   let bad = 0;
   for (const c of l) {

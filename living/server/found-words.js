@@ -3,7 +3,7 @@
 'use strict';
 const { TO } = require('./gate.js');
 const FIND = require('./laws.js').L.PRIZE.find;
-const { JUDGE } = require('./problems.js');
+const { JUDGE } = require('./problems/terms.js');
 const { WAITS } = require('./prizes.js');
 
 const lines = (l) => l.filter(Boolean).join('\n');

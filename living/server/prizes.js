@@ -24,7 +24,7 @@
 const fs = require('fs'),
   path = require('path'),
   { L, text } = require('./laws.js'),
-  { spoken } = require('./problems.js'),
+  { spoken } = require('./problems/card.js'),
   { isFind } = require('./found-file.js'),
   R = L.PRIZE,
   LAND = [0, R.better, R.years, R.science],

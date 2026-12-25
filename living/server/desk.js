@@ -1,7 +1,10 @@
 // The desk of the problems (problems.js): what a chat hears after each of its words, which letters go to whom, what the page of the game asks
 // for, and the board in the world of the one who brought a problem (board.js). The laws are in problems.js, here are only the sentences.
 'use strict';
-const { Problems, cut, HOLD, STILL, KIND, JUDGE, day } = require('./problems.js'),
+const { Problems } = require('./problems.js'),
+  { cut } = require('./problems/clean.js'),
+  { HOLD, STILL, KIND, JUDGE } = require('./problems/terms.js'),
+  { day } = require('./problems/page.js'),
   { board, spot } = require('./board.js'),
   { text } = require('./laws.js'),
   { Folder } = require('./folder.js'),

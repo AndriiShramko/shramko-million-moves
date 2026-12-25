@@ -15,7 +15,7 @@ const { execFileSync, spawnSync } = require('child_process');
 const C = require('./check-found.js');
 const F = require('./found-file.js');
 const { sheet, words } = require('./keep-sheet.js');
-const { nasty } = require('./problems.js');
+const { nasty } = require('./problems/clean.js');
 const { text, unseen, visible } = require('./laws.js');
 
 const REPO = 'AndriiShramko/shramko-million-moves';
