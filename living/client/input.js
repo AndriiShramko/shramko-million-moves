@@ -25,10 +25,13 @@ const spot = (x, y) => {
     ? [Math.min(EDGE - 2, Math.max(2, V.x)), Math.min(EDGE - 2, Math.max(2, V.z))]
     : null;
 };
+// an animal, a car, the board of a race: nothing that a chat could name by a number. "This" is not the thing they touched before it any more
+const other = () => here.Q.point({});
 function click(x, y) {
   here.Q.touched();
   const beast = here.Y.at(x, y);
-  if (here.Q.tap(x, y, beast) || here.RC.tap(x, y)) return;
+  if (here.Q.tap(x, y, beast)) return;
+  if (here.RC.tap(x, y)) return other();
   let hit = null,
     best = 30;
   const probe = (a) => {
@@ -47,7 +50,7 @@ function click(x, y) {
   for (const a of here.ST) probe(a);
   if (beast && (!hit || beast.d < best * 0.6)) {
     here.Y.tap(beast.v);
-    return;
+    return other();
   }
   // a board of a problem is wide: a finger anywhere on it means the board, not the ground behind it
   if (!hit) {
@@ -67,7 +70,7 @@ function click(x, y) {
   const by = hit ? null : here.Y.at(x, y, true);
   if (by) {
     here.Y.tap(by.v);
-    return;
+    return other();
   }
   const s = spot(x, y);
   if (!s) return;
@@ -77,10 +80,11 @@ function click(x, y) {
   if (loot) {
     order({ take: [loot.x, loot.z, here.VL] });
     mark(loot.x, loot.z);
-    return;
+    return other();
   }
   if (hit && hit.d.item) {
     order({ take: hit.id });
+    here.Q.point({ id: hit.id });
     return;
   }
   // a thing with strength is looked at; through a thing without strength one may walk, so the click also sends the person there

@@ -464,6 +464,7 @@ export function QUIET(app) {
         )
       : null;
   };
+  // what "this" is now, for the chat: a thing, a world, a spot; {} when they touched something that has no name for a chat
   const point = async (b) => {
     if (!mine()) return null;
     try {
@@ -637,7 +638,7 @@ export function QUIET(app) {
     }
     if (a.d.kind === 'person' && o) {
       open(C.person(o, worldOf(o.id), app.me), { a });
-      if (o.id !== (app.me || {}).id) point({ id: a.id });
+      point(o.id === (app.me || {}).id ? {} : { id: a.id });
       return;
     }
     const l = app.M.moves.filter((m) => m.p === a.p),
@@ -710,6 +711,7 @@ export function QUIET(app) {
     bar();
     tapped = null;
     open(C.treasure(c, worldOf(lordAt(c.x, c.z)), s.l.length - 1), { s, i, c });
+    point({});
   }
   // problems that people have brought (problems.js): the same card, the same line at the top
   const PB = PROBLEMS.page({
@@ -1236,6 +1238,7 @@ export function QUIET(app) {
     inbox,
     bar,
     info,
+    point,
     asks,
     tap,
     ground,

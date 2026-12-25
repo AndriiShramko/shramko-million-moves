@@ -6,7 +6,9 @@ const fs = require('fs'),
   vm = require('vm'),
   { pathToFileURL } = require('url');
 const { inside, CLIENT } = require('./module.js'),
-  CARDS = require(path.join(CLIENT, 'cards.js'));
+  CARDS = require(path.join(CLIENT, 'cards.js')),
+  { World } = require('../world.js'),
+  { Pick } = require('../pick.js');
 
 // me.js in a page that looks at somebody else's meadow. answers: what the server says to "who am I", one after the other
 const page = (answers) => {
@@ -116,5 +118,72 @@ exports.pure = async (test) => {
     assert.deepEqual(back, ['Newcomer 8', 'Newcomer 8', '', '', '', '']);
     // the sentence for the AI has the name that the server finds
     assert(ru.say('c_see', { world: 'Новичок 8' }).includes('«Newcomer 8»'), ru.say('c_see', { world: 'Новичок 8' }));
+  });
+
+  // they touched their tower, then a cat, said "make it blue" to their AI, and it went for the tower
+  await test('page: a touch of something that a chat can not name ends what "this" was before', () => {
+    const three = { exports: {}, module: {} },
+      on = {},
+      said = [];
+    vm.runInNewContext(fs.readFileSync(path.join(CLIENT, 'three.min.js'), 'utf8'), three);
+    const T = three.exports,
+      cat = { v: 'cat', d: 0 };
+    let beast = null,
+      wide = null,
+      race = false;
+    inside(
+      'input.js',
+      { innerWidth: 800, innerHeight: 600, addEventListener() {}, performance, console },
+      {
+        T,
+        cam: new T.PerspectiveCamera(),
+        canvas: { addEventListener: (k, f) => (on[k] = f), setPointerCapture() {} },
+        scene: new T.Scene(),
+        $: () => ({}),
+        A: new Map(),
+        EDGE: 100,
+        LH: 6,
+        M: { moves: [], loot: [], circles: [] },
+        target: new T.Vector3(),
+        vis: () => true,
+        level() {},
+        press() {},
+        order() {},
+        alone() {},
+        windowKey() {},
+        here: {
+          ST: [],
+          VL: 0,
+          dist: 40,
+          me: null,
+          Q: { touched() {}, tap: () => false, ground: () => said.push('ground'), point: (b) => said.push(b) },
+          Y: { at: (x, y, w) => (w ? wide : beast), tap: (v) => said.push(v) },
+          RC: { tap: () => race },
+        },
+      },
+    );
+    const tap = () => {
+      said.length = 0;
+      on.pointerdown({ pointerId: 1, clientX: 400, clientY: 300 });
+      on.pointerup({ pointerId: 1, clientX: 400, clientY: 300, type: 'pointerup' });
+      return JSON.stringify(said);
+    };
+    beast = cat;
+    assert.equal(tap(), '["cat",{}]', 'an animal');
+    beast = null;
+    wide = cat;
+    assert.equal(tap(), '["cat",{}]', 'an animal close beside the finger');
+    race = true;
+    assert.equal(tap(), '[{}]', 'the board of a race');
+  });
+
+  await test('page: ... and then the chat hears of no "this" any more', () => {
+    const w = new World({}),
+      p = w.join({ name: 'Rita' }),
+      P = new Pick({ W: () => w, TASKS: {}, limit: () => true, text: String, now: () => 1e12 });
+    P.point(p, { x: 3, z: 5 });
+    assert(P.pointed(p));
+    assert.deepEqual(P.point(p, {}), { ok: true });
+    assert.equal(P.pointed(p), '');
   });
 };
