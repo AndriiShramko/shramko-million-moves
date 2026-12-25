@@ -61,6 +61,7 @@
       "words.js"
     ],
     "save": [
+      "save.js",
       "store.js"
     ],
     "doors": [
@@ -110,7 +111,7 @@
     "server/desk.js": 857,
     "server/path.js": 1177,
     "server/problems.js": 2046,
-    "server/server.js": 2501,
+    "server/server.js": 2205,
     "server/tasks.js": 1205,
     "server/tell.js": 953,
     "server/test/after.js": 1843,
@@ -158,7 +159,6 @@
     "server/problems.js:state": 229,
     "server/server.js:begin": 302,
     "server/server.js:doit": 300,
-    "server/server.js:load": 160,
     "server/server.js:look": 235,
     "server/tasks.js:solve": 159,
     "server/world.js:make": 353

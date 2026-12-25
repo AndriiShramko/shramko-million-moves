@@ -67,9 +67,9 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | the numbers about the game and the page of its owner | what is counted `stats.js`, the page `report.js`, who gets in `owner.js` | sums of days only, no name of a player; `test/stats.js`, `test/owner.js` |
 | an address that the page asks | its row in `PAGES`, `doors/pages.js` | `living/tools/same-page.mjs` asks it too |
 | how often somebody may ask | calls of `limit.js:limit`; the outer wall is `deploy/nginx.conf` | |
-| something new about a player | Put it on the player and call `mark(p)` (`server.js`; inside the world `this.marked.add(p.id)`). It is then saved and comes back by itself; `server.js:playerRow` lists only what is left out. **Who hears it:** nobody, until you add it: other people's pages get what `view.js:face` and `view.js:card` list, the own page `server.js:mine`, the own AI `server.js:look` | an old save must still load; `acts.js` when a stranger's change must be taken back |
+| something new about a player | Put it on the player and call `mark(p)` (`save.js`; inside the world `this.marked.add(p.id)`). It is then saved and comes back by itself; `save.js:playerRow` lists only what is left out. **Who hears it:** nobody, until you add it: other people's pages get what `view.js:face` and `view.js:card` list, the own page `server.js:mine`, the own AI `server.js:look` | an old save must still load; `acts.js` when a stranger's change must be taken back |
 | something that keeps its own rows | its own prefix in the store, see "Where things are kept" | |
-| what happens at the start | `server.js:load`, then `server.js:begin` | |
+| what happens at the start | `server.js:load` with `save.js:back`, then `server.js:begin` | |
 | what the game can do, as told outside of it (site, `llms.txt`, cards for AIs) | the list `site/content/facts.json`, once; the texts are made from it by `node site/build.mjs` | the place in the code that proves it; `node site/tools/check-facts.mjs` |
 
 ## The server, file by file
@@ -80,7 +80,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 
 | File | What it does | needs |
 |---|---|---|
-| `server.js` | the wiring of all parts, start, save, the clock; also most sentences an AI hears, orders, giving, names, villagers | almost all |
+| `server.js` | the wiring of all parts, start, the clock; also most sentences an AI hears, orders, giving, names, villagers | almost all |
 | `doors/http.js` | the door over HTTP: who asks, how often, for what; the words of an AI as addresses, the files of the page | laws limit where, answer hello letters mcp pages tools |
 | `doors/pages.js` | every address of the page, `/api/world/<what>`: one row for each | laws limit say where access bin tasks, answer hello letters |
 | `doors/mcp.js` | the door for a chat with connectors | laws limit where access entry, hello tools |
@@ -155,7 +155,8 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `stats.js` | sums of days: how many people came, played, came back; no name, no address | |
 | `report.js`, `owner.js`, `qr.js` | the page of the owner of the game under `/admin/`: the numbers, who gets in, the link as a picture for the phone | stats inbox tell |
 | `shelf.js` | files that strangers fill, never larger than a limit | |
-| `store.js` | the save on the disk | |
+| `save.js` | what is a row of the save and when it is written, how the world comes back at the start, the open list of all moves | store |
+| `store.js` | the file of the save on the disk | |
 
 **Run by hand or by CI:** `check-library.js`, `check-problems.js`, `check-life.js` (pull requests with files of strangers), `inbox.js` (what players told us), `node news.js --seal`, `node owner.js link` (through `deploy/owner.sh`).
 **Data:** `play.md`, `rules.md`, `known.json`, `font.json`, `facts/`, and ready races for every AI to change: `patterns/boat-race.js`, `patterns/star-race.js`, `patterns/tower-climb.js`.
@@ -232,17 +233,17 @@ A thing thinks about once in 1.2 seconds. A heavy world slows down itself, not t
 
 ## Where things are kept
 
-All in `DATA_DIR` (on the server `data/world`). `server.js:save` runs every 5 seconds: `server.js:memos` (memory of things), `server.js:gather` (what was marked), then `store.js:flush`.
+All in `DATA_DIR` (on the server `data/world`). `save.js:save` runs every 5 seconds: `save.js:memos` (memory of things), `save.js:gather` (what was marked), then `store.js:flush`.
 
 **`world.jsonl`** is a list of lines that only grows. The newest line with a key counts. A line `{"c":n}` closes a save: what stands after the last one is thrown away at the start, so half a save never counts. When old lines take too much room, `store.js:compact` writes the file anew.
 
 | Key | What | Written by |
 |---|---|---|
-| `h` | time, counters | `server.js:gather` |
-| `p:<id>` | a player with everything about them, also their accesses | `server.js:playerRow` |
-| `m:<id>` | a move: its code and the data read from it | `server.js:moveRow` |
-| `q:<id>` | what the things of a player remember | `server.js:memos` |
-| `l:<n>` | the last 400 lines of the news | `server.js:gather` |
+| `h` | time, counters | `save.js:gather` |
+| `p:<id>` | a player with everything about them, also their accesses | `save.js:playerRow` |
+| `m:<id>` | a move: its code and the data read from it | `save.js:moveRow` |
+| `q:<id>` | what the things of a player remember | `save.js:memos` |
+| `l:<n>` | the last 400 lines of the news | `save.js:gather` |
 | `b:` `d:` `n:` | the bin, the diary, former names of a world | `bin.js` |
 | `r:<problem>:<n>` | one deed around a problem of somebody | `problems.js` |
 | `t:` `f:` `w:` | times of laps, points of pilots, how many flights another program opened | `fly.js` |
@@ -255,17 +256,17 @@ Files beside it: `moves.jsonl` (every move ever made, open at `/api/world/export
 
 Never kept: places and life of things, who is awake, guests, limits. After a start everything is built again from the moves and begins where the move says.
 
-**A new field of a player** is saved by itself when it is on the player and not in the list of exceptions in `playerRow`. Without `mark(p)` (`server.js`) after a change it is written only with the next change of that player.
+**A new field of a player** is saved by itself when it is on the player and not in the list of exceptions in `playerRow`. Without `mark(p)` (`save.js`) after a change it is written only with the next change of that player.
 
 ## Start and stop
 
-`server.js:main` → the cage → `server.js:load` (reads the store, players, then moves, then memory, then the villagers of `living/seed/`) → `server.js:begin` (fame, library, path, tell, desk, problems, flights, races, animals, numbers) → clocks: step 0.2 s, villagers and leaving guests 3 s, save 5 s, fame and numbers 10 s, fame anew 60 s. On SIGTERM it writes everything and closes. A move that does not start is kept and tried again next time.
+`server.js:main` → the cage → `server.js:load` (`save.js:open` reads the store, `save.js:back` brings back the players, then moves, then memory; then the villagers of `living/seed/`) → `server.js:begin` (fame, library, path, tell, desk, problems, flights, races, animals, numbers) → clocks: step 0.2 s, villagers and leaving guests 3 s, save 5 s, fame and numbers 10 s, fame anew 60 s. On SIGTERM it writes everything and closes. A move that does not start is kept and tried again next time.
 
 ## Wires you do not see
 
 These are the places where a change in one file breaks another without a word:
 
-- `World` calls out through fields that somebody sets later: `keep`, `lose`, `newer`, `reline`, `luck`, `slept`, `slip`, `kind`, `owner`. Set in `server.js:load`, `server.js:begin`, `kind.js`, `acts.js`. `W.news` is replaced in `begin` so that fame and kindness hear it.
+- `World` calls out through fields that somebody sets later: `keep`, `lose`, `newer`, `reline`, `luck`, `slept`, `slip`, `kind`, `owner`. Set in `server.js:load`, `save.js:open`, `server.js:begin`, `kind.js`, `acts.js`. `W.news` is replaced in `begin` so that fame and kindness hear it.
 - `news.js:texts` takes a fingerprint of what the AIs work from: `play.md`, `rules.md`, the data in `doors/tools.js`, the words of the library, `docs/mechanics.md`.
 - `docs/mechanics.md` and `site/content/facts.json` quote pieces of the code with the name of the file. Move or rewrite such a line and `test/mechanics.js` or `site/tools/check-facts.mjs` turns red. **One part stays silent:** the list `cannot` in the facts holds until certain words appear in a certain file. Move that code to another file and nobody notices when the sentence stops being true.
 - Tests read the text of files too: `test/run.js`, `test/life.js`, `test/news.js`, `test/tell.js`, `test/fly.js` look for words and patterns in `client/*.js`, `server.js` and `doors/`.
