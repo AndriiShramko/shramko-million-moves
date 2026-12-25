@@ -3,74 +3,324 @@
 // in Russian, for a phone. No name of a player and no word of a player stands on it.
 'use strict';
 const { middle, dayOf } = require('./stats.js');
-const SPANS = [1, 7, 30], WAY = ['came', 'look', 'born', 'first_build', 'first_answer', 'pull_request'], GOAL = 100000, no = (d) => Math.round(Date.parse(d + 'T00:00:00Z') / 864e5), dayAt = (n) => new Date(n * 864e5).toISOString().slice(0, 10);
+const SPANS = [1, 7, 30],
+  WAY = ['came', 'look', 'born', 'first_build', 'first_answer', 'pull_request'],
+  GOAL = 100000,
+  no = (d) => Math.round(Date.parse(d + 'T00:00:00Z') / 864e5),
+  dayAt = (n) => new Date(n * 864e5).toISOString().slice(0, 10);
 
 // ---------- the numbers ----------
 // days: the closed days, today: the day as it stands, from: since when guests and minutes are counted (ms). Days before that know only the players.
 // 7 and 30 days are whole days and end with yesterday, so that a morning is never compared with a day; today is a view of its own
 function numbers({ days, today, from }) {
-  const rows = new Map([...days, today].map((r) => [no(r.d), r])), N = no(today.d), first = no(dayOf(from)), sum = (l, f) => l.reduce((a, r) => a + (f(r) || 0), 0), add = (l, f) => { const o = {}; for (const r of l) for (const [k, v] of Object.entries(f(r) || {})) o[k] = (o[k] || 0) + v; return o; };
+  const rows = new Map([...days, today].map((r) => [no(r.d), r])),
+    N = no(today.d),
+    first = no(dayOf(from)),
+    sum = (l, f) => l.reduce((a, r) => a + (f(r) || 0), 0),
+    add = (l, f) => {
+      const o = {};
+      for (const r of l) for (const [k, v] of Object.entries(f(r) || {})) o[k] = (o[k] || 0) + v;
+      return o;
+    };
   const span = (n, back) => {
-    const end = N - (n > 1 ? 1 : 0) - n * back, l = []; for (let i = end - n + 1; i <= end; i++) if (rows.has(i)) l.push(rows.get(i)); const last = rows.get(end), hours = []; for (const r of l) for (const h of [r.hp, r.hg]) (h || []).forEach((v, i) => { hours[i] = (hours[i] || 0) + v; });
-    const born = sum(l, (r) => r.born), whole = end - n + 1 > first || (n === 1 && end === first); // are guests and minutes known for all of it
-    return { n, whole, since: end >= first && !whole ? dayAt(Math.max(first, end - n + 1)) : null, none: end < first, born, homes: sum(l, (r) => r.bh), blind: sum(l, (r) => r.bq), full: l.some((r) => r.full), fresh: born + sum(l, (r) => r.guests), from: sum(l, (r) => (r.bh || 0) + (r.gh || 0)), played: (n === 1 ? sum(l, (r) => r.act) : last ? last['a' + n] || 0 : 0) + sum(l, (r) => r.stay), back: n === 1 ? sum(l, (r) => r.ret) : last ? last['r' + n] || 0 : 0, middle: middle(Array.from(hours, (v) => v || 0)), page: sum(l, (r) => (r.page || 0) + (r.gsec || 0)), chat: sum(l, (r) => r.chat), l };
+    const end = N - (n > 1 ? 1 : 0) - n * back,
+      l = [];
+    for (let i = end - n + 1; i <= end; i++) if (rows.has(i)) l.push(rows.get(i));
+    const last = rows.get(end),
+      hours = [];
+    for (const r of l)
+      for (const h of [r.hp, r.hg])
+        (h || []).forEach((v, i) => {
+          hours[i] = (hours[i] || 0) + v;
+        });
+    const born = sum(l, (r) => r.born),
+      whole = end - n + 1 > first || (n === 1 && end === first); // are guests and minutes known for all of it
+    return {
+      n,
+      whole,
+      since: end >= first && !whole ? dayAt(Math.max(first, end - n + 1)) : null,
+      none: end < first,
+      born,
+      homes: sum(l, (r) => r.bh),
+      blind: sum(l, (r) => r.bq),
+      full: l.some((r) => r.full),
+      fresh: born + sum(l, (r) => r.guests),
+      from: sum(l, (r) => (r.bh || 0) + (r.gh || 0)),
+      played: (n === 1 ? sum(l, (r) => r.act) : last ? last['a' + n] || 0 : 0) + sum(l, (r) => r.stay),
+      back: n === 1 ? sum(l, (r) => r.ret) : last ? last['r' + n] || 0 : 0,
+      middle: middle(Array.from(hours, (v) => v || 0)),
+      page: sum(l, (r) => (r.page || 0) + (r.gsec || 0)),
+      chat: sum(l, (r) => r.chat),
+      l,
+    };
   };
   const out = { day: today.d, from: dayOf(from), spans: {} };
   for (const n of SPANS) {
-    const a = span(n, 0), b = span(n, 1), know = a.l.filter((r) => !r.est), steps = (k) => (['came', 'look', 'born'].includes(k) ? sum(know, (r) => r[k]) : sum(know, (r) => (r.steps || {})[k])), way = WAY.map((k) => ({ k, n: steps(k) })); let worst = null;
+    const a = span(n, 0),
+      b = span(n, 1),
+      know = a.l.filter((r) => !r.est),
+      steps = (k) =>
+        ['came', 'look', 'born'].includes(k) ? sum(know, (r) => r[k]) : sum(know, (r) => (r.steps || {})[k]),
+      way = WAY.map((k) => ({ k, n: steps(k) }));
+    let worst = null;
     // where most people stay behind, and only where five or more had come so far
-    way.forEach((s, i) => { const was = i ? way[i - 1].n : 0, lost = was - s.n; if (was >= 5 && lost > 0 && (!worst || lost > worst.lost)) worst = { i, lost }; });
-    const flat = (s) => { const { l, ...r } = s; return r; }; out.spans[n] = { now: flat(a), was: flat(b), way, worst: worst ? worst.i : null, waySince: know.length ? know[0].d : null, came: add(know, (r) => r.from), doors: add(a.l, (r) => r.doors), ai: add(a.l, (r) => r.ai) };
+    way.forEach((s, i) => {
+      const was = i ? way[i - 1].n : 0,
+        lost = was - s.n;
+      if (was >= 5 && lost > 0 && (!worst || lost > worst.lost)) worst = { i, lost };
+    });
+    const flat = (s) => {
+      const { l, ...r } = s;
+      return r;
+    };
+    out.spans[n] = {
+      now: flat(a),
+      was: flat(b),
+      way,
+      worst: worst ? worst.i : null,
+      waySince: know.length ? know[0].d : null,
+      came: add(know, (r) => r.from),
+      doors: add(a.l, (r) => r.doors),
+      ai: add(a.l, (r) => r.ai),
+    };
   }
   // the one sentence: people who connected an AI in seven days against the seven before. Too few of them say nothing, and a difference that may be chance is none.
   // An AI can be connected by a program as well, as often as it likes: when nobody ever opened the page of most of the new ones, and the others are not more
   // than before, that is no growth of people
-  const a = out.spans[7].now.born, b = out.spans[7].was.born, z = (a - b) / Math.sqrt(a + b || 1); out.word = a + b < 20 ? 'few' : a >= b * 1.2 && z >= 1 ? 'up' : a <= b * .8 && z <= -1 ? 'down' : 'flat'; const q = out.spans[7].now.blind; if (out.word === 'up' && q > a / 2 && a - q < b * 1.2) out.word = 'blind'; out.a = a; out.b = b; out.first = N === first;
-  out.sent = 0; for (let i = N - 7; i <= N; i++) out.sent += ((rows.get(i) || {}).steps || {}).pull_request || 0; // new senders of code: seven days and today
-  out.chart = []; for (let i = N - 29; i <= N; i++) { const r = rows.get(i) || {}; out.chart.push({ d: dayAt(i), born: r.born || 0, ret: r.ret || 0 }); } return out;
+  const a = out.spans[7].now.born,
+    b = out.spans[7].was.born,
+    z = (a - b) / Math.sqrt(a + b || 1);
+  out.word = a + b < 20 ? 'few' : a >= b * 1.2 && z >= 1 ? 'up' : a <= b * 0.8 && z <= -1 ? 'down' : 'flat';
+  const q = out.spans[7].now.blind;
+  if (out.word === 'up' && q > a / 2 && a - q < b * 1.2) out.word = 'blind';
+  out.a = a;
+  out.b = b;
+  out.first = N === first;
+  out.sent = 0;
+  for (let i = N - 7; i <= N; i++) out.sent += ((rows.get(i) || {}).steps || {}).pull_request || 0; // new senders of code: seven days and today
+  out.chart = [];
+  for (let i = N - 29; i <= N; i++) {
+    const r = rows.get(i) || {};
+    out.chart.push({ d: dayAt(i), born: r.born || 0, ret: r.ret || 0 });
+  }
+  return out;
 }
 
 // ---------- words ----------
-const MONTH = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'], date = (d) => `${Number(d.slice(8))} ${MONTH[Number(d.slice(5, 7)) - 1]}`;
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`), big = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
-const many = (n, one, few, lot) => { const a = Math.abs(Math.round(n)) % 100, b = a % 10; return `${big(n)}\u00a0${a > 10 && a < 20 ? lot : b === 1 ? one : b > 1 && b < 5 ? few : lot}`; };
-const people = (n) => many(n, 'человек', 'человека', 'человек'), homes = (n) => `примерно из ${many(n, 'места', 'разных мест', 'разных мест')}`, long = (min) => (min === null ? '\u2013' : min < 1 ? 'меньше минуты' : min < 90 ? `${Math.round(min)}\u00a0мин` : `${(min / 60).toFixed(min < 600 ? 1 : 0).replace('.', ',').replace(',0', '')}\u00a0ч`);
-const WORD = { up: ['\u25b2', 'Проект растёт'], flat: ['\u25a0', 'Проект стоит на месте'], down: ['\u25bc', 'Проект падает'], few: ['\u25cf', 'Пока мало людей, чтобы судить'], blind: ['\u25cf', 'Подключений больше, но людей за ними не видно'] };
-const STEP = { came: 'Пришли на сайт или прямо в игру', look: 'Открыли игру', born: 'Подключили свой ИИ', first_build: 'Построили первую вещь', first_answer: 'Верно решили задачу в игре', pull_request: 'Прислали код на GitHub' };
-const PLACE = { chatgpt: 'ChatGPT', claude: 'Claude', gemini: 'Gemini', perplexity: 'Perplexity', copilot: 'Copilot', search: 'Поиск (Google и другие)', youtube: 'YouTube', facebook: 'Facebook', instagram: 'Instagram', reddit: 'Reddit', github: 'GitHub', discord: 'Discord', linkedin: 'LinkedIn', x: 'X (Twitter)', telegram: 'Telegram', tiktok: 'TikTok', habr: 'Хабр', devto: 'dev.to', hackernews: 'Hacker News', catalog: 'Каталоги для ИИ', mail: 'Почта', ours: 'Другие наши сайты', other: 'Другие сайты', direct: 'Открыли из сообщения или сами набрали адрес' };
-const DOOR = { link: 'Вставили фразу с нашей страницы в свой ИИ', mcp: 'Добавили игру в настройках своего ИИ', open: 'ИИ сам нашёл нашу игру', api: 'Своей программой' };
+const MONTH = [
+    'января',
+    'февраля',
+    'марта',
+    'апреля',
+    'мая',
+    'июня',
+    'июля',
+    'августа',
+    'сентября',
+    'октября',
+    'ноября',
+    'декабря',
+  ],
+  date = (d) => `${Number(d.slice(8))} ${MONTH[Number(d.slice(5, 7)) - 1]}`;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`),
+  big = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
+const many = (n, one, few, lot) => {
+  const a = Math.abs(Math.round(n)) % 100,
+    b = a % 10;
+  return `${big(n)}\u00a0${a > 10 && a < 20 ? lot : b === 1 ? one : b > 1 && b < 5 ? few : lot}`;
+};
+const people = (n) => many(n, 'человек', 'человека', 'человек'),
+  homes = (n) => `примерно из ${many(n, 'места', 'разных мест', 'разных мест')}`,
+  long = (min) =>
+    min === null
+      ? '\u2013'
+      : min < 1
+        ? 'меньше минуты'
+        : min < 90
+          ? `${Math.round(min)}\u00a0мин`
+          : `${(min / 60)
+              .toFixed(min < 600 ? 1 : 0)
+              .replace('.', ',')
+              .replace(',0', '')}\u00a0ч`;
+const WORD = {
+  up: ['\u25b2', 'Проект растёт'],
+  flat: ['\u25a0', 'Проект стоит на месте'],
+  down: ['\u25bc', 'Проект падает'],
+  few: ['\u25cf', 'Пока мало людей, чтобы судить'],
+  blind: ['\u25cf', 'Подключений больше, но людей за ними не видно'],
+};
+const STEP = {
+  came: 'Пришли на сайт или прямо в игру',
+  look: 'Открыли игру',
+  born: 'Подключили свой ИИ',
+  first_build: 'Построили первую вещь',
+  first_answer: 'Верно решили задачу в игре',
+  pull_request: 'Прислали код на GitHub',
+};
+const PLACE = {
+  chatgpt: 'ChatGPT',
+  claude: 'Claude',
+  gemini: 'Gemini',
+  perplexity: 'Perplexity',
+  copilot: 'Copilot',
+  search: 'Поиск (Google и другие)',
+  youtube: 'YouTube',
+  facebook: 'Facebook',
+  instagram: 'Instagram',
+  reddit: 'Reddit',
+  github: 'GitHub',
+  discord: 'Discord',
+  linkedin: 'LinkedIn',
+  x: 'X (Twitter)',
+  telegram: 'Telegram',
+  tiktok: 'TikTok',
+  habr: 'Хабр',
+  devto: 'dev.to',
+  hackernews: 'Hacker News',
+  catalog: 'Каталоги для ИИ',
+  mail: 'Почта',
+  ours: 'Другие наши сайты',
+  other: 'Другие сайты',
+  direct: 'Открыли из сообщения или сами набрали адрес',
+};
+const DOOR = {
+  link: 'Вставили фразу с нашей страницы в свой ИИ',
+  mcp: 'Добавили игру в настройках своего ИИ',
+  open: 'ИИ сам нашёл нашу игру',
+  api: 'Своей программой',
+};
 const dark = (s) => (s.blind ? `у ${big(s.blind)} место неизвестно` : '');
 const TILES = [
-  ['fresh', 'Новые люди', (s) => big(s.fresh), (s) => s.fresh, (s) => [`открыли игру${s.from ? ` ${homes(s.from)}` : ''}`, dark(s), s.full ? 'с одного места пришло больше 50 разных браузеров за день, лишние не посчитаны' : ''], 'считаем'],
-  ['played', 'Играли', (s) => big(s.played), (s) => s.played, () => ['были в игре дольше минуты или играли через свой ИИ'], 'считаем'],
-  ['back', 'Вернулись в другой день', (s) => big(s.back), (s) => s.back, () => ['разные игроки, каждый посчитан один раз']],
-  ['time', 'Сколько времени провели', (s) => long(s.middle), (s) => s.middle, (s) => ['обычный человек за день', s.page ? `все вместе: ${long(s.page / 60)}` : '', s.chat >= 60 ? `и ИИ играли за них: ${long(s.chat / 60)}` : '']],
-  ['born', 'Подключили свой ИИ', (s) => big(s.born), (s) => s.born, (s) => [`и стали игроками${s.homes ? ` ${homes(s.homes)}` : ''}`, dark(s)]],
-], KNOWN = new Set(['back', 'born']); // these two are known for the days before the count began as well
+    [
+      'fresh',
+      'Новые люди',
+      (s) => big(s.fresh),
+      (s) => s.fresh,
+      (s) => [
+        `открыли игру${s.from ? ` ${homes(s.from)}` : ''}`,
+        dark(s),
+        s.full ? 'с одного места пришло больше 50 разных браузеров за день, лишние не посчитаны' : '',
+      ],
+      'считаем',
+    ],
+    [
+      'played',
+      'Играли',
+      (s) => big(s.played),
+      (s) => s.played,
+      () => ['были в игре дольше минуты или играли через свой ИИ'],
+      'считаем',
+    ],
+    [
+      'back',
+      'Вернулись в другой день',
+      (s) => big(s.back),
+      (s) => s.back,
+      () => ['разные игроки, каждый посчитан один раз'],
+    ],
+    [
+      'time',
+      'Сколько времени провели',
+      (s) => long(s.middle),
+      (s) => s.middle,
+      (s) => [
+        'обычный человек за день',
+        s.page ? `все вместе: ${long(s.page / 60)}` : '',
+        s.chat >= 60 ? `и ИИ играли за них: ${long(s.chat / 60)}` : '',
+      ],
+    ],
+    [
+      'born',
+      'Подключили свой ИИ',
+      (s) => big(s.born),
+      (s) => s.born,
+      (s) => [`и стали игроками${s.homes ? ` ${homes(s.homes)}` : ''}`, dark(s)],
+    ],
+  ],
+  KNOWN = new Set(['back', 'born']); // these two are known for the days before the count began as well
 
 // ---------- the page ----------
 function tile(S, n, [k, name, show, val, sub, since = 'счёт']) {
-  const a = S.now, b = S.was, lone = !KNOWN.has(k); let more = '';
-  if (lone && !b.whole) more = 'сравнить пока не с чем'; else { const d = val(a) - val(b), dir = d > 0 ? 'up' : d < 0 ? 'down' : 'same'; more = `<i class="${dir}">${d > 0 ? '\u25b2' : d < 0 ? '\u25bc' : '='}</i> ${n === 1 ? 'вчера' : 'было'} ${k === 'time' ? long(val(b)) : big(val(b))}`; }
+  const a = S.now,
+    b = S.was,
+    lone = !KNOWN.has(k);
+  let more = '';
+  if (lone && !b.whole) more = 'сравнить пока не с чем';
+  else {
+    const d = val(a) - val(b),
+      dir = d > 0 ? 'up' : d < 0 ? 'down' : 'same';
+    more = `<i class="${dir}">${d > 0 ? '\u25b2' : d < 0 ? '\u25bc' : '='}</i> ${n === 1 ? 'вчера' : 'было'} ${k === 'time' ? long(val(b)) : big(val(b))}`;
+  }
   return `<div class="tile"><h3>${name}</h3><b>${show(a)}</b><p>${more}</p><p class="dim">${[...sub(a), lone && a.since ? `${since} с ${date(a.since)}` : ''].filter(Boolean).join('<br>')}</p></div>`;
 }
 function way(S) {
-  const top = Math.max(1, ...S.way.map((s) => s.n)), w = S.worst, l = S.way; return `<ol class="way">${l.map((s, i) => `<li${i === w ? ' class="worst"' : ''}><span>${STEP[s.k]}</span><b>${big(s.n)}</b><em style="width:${Math.max(s.n ? 1.5 : 0, (s.n / top) * 100).toFixed(1)}%"></em></li>`).join('')}</ol>
+  const top = Math.max(1, ...S.way.map((s) => s.n)),
+    w = S.worst,
+    l = S.way;
+  return `<ol class="way">${l.map((s, i) => `<li${i === w ? ' class="worst"' : ''}><span>${STEP[s.k]}</span><b>${big(s.n)}</b><em style="width:${Math.max(s.n ? 1.5 : 0, (s.n / top) * 100).toFixed(1)}%"></em></li>`).join('')}</ol>
 <p class="say">${w === null ? 'Людей пока мало, чтобы сказать, где они теряются.' : `<strong>Больше всего людей теряем на шаге «${STEP[l[w].k]}».</strong> До него дошли ${people(l[w - 1].n)}, прошли ${l[w].n ? `только ${big(l[w].n)}` : 'ноль'}.`}</p>`;
 }
-const bars = (o, names) => { const l = Object.entries(o).filter((e) => e[1] > 0).sort((a, b) => b[1] - a[1]), all = l.reduce((a, e) => a + e[1], 0), top = l.length ? l[0][1] : 1; return l.length ? `<ul class="bars">${l.slice(0, 8).map(([k, v]) => `<li><span>${esc(names[k] || (k === 'other' ? 'Другой' : k))}</span><b>${big(v)}</b><em style="width:${Math.max(1.5, (v / top) * 100).toFixed(1)}%"></em></li>`).join('')}</ul>${l.length > 8 ? `<p class="dim">и ещё ${big(l.slice(8).reduce((a, e) => a + e[1], 0))} из ${big(all)}</p>` : ''}` : '<p class="dim">Пока никого.</p>'; };
+const bars = (o, names) => {
+  const l = Object.entries(o)
+      .filter((e) => e[1] > 0)
+      .sort((a, b) => b[1] - a[1]),
+    all = l.reduce((a, e) => a + e[1], 0),
+    top = l.length ? l[0][1] : 1;
+  return l.length
+    ? `<ul class="bars">${l
+        .slice(0, 8)
+        .map(
+          ([k, v]) =>
+            `<li><span>${esc(names[k] || (k === 'other' ? 'Другой' : k))}</span><b>${big(v)}</b><em style="width:${Math.max(1.5, (v / top) * 100).toFixed(1)}%"></em></li>`,
+        )
+        .join(
+          '',
+        )}</ul>${l.length > 8 ? `<p class="dim">и ещё ${big(l.slice(8).reduce((a, e) => a + e[1], 0))} из ${big(all)}</p>` : ''}`
+    : '<p class="dim">Пока никого.</p>';
+};
 // the server in one line. A step of the world has 200 ms (laws.js, DT)
-const server = (H) => { const full = Math.round(H.tick / 2), late = H.saved !== null && H.saved > 300; return `Сервер: ${!H.errors && !late && full < 50 ? 'всё в порядке' : 'нужно посмотреть'}. Занят на ${full}\u00a0%${late ? `, мир не записывался ${long(H.saved / 60)}` : ''}${H.errors ? `, ${many(H.errors, 'ошибка', 'ошибки', 'ошибок')} после обновления` : ''}. Новая версия игры вышла ${H.up < 60 ? 'только что' : long(H.up / 60) + ' назад'}.`; };
+const server = (H) => {
+  const full = Math.round(H.tick / 2),
+    late = H.saved !== null && H.saved > 300;
+  return `Сервер: ${!H.errors && !late && full < 50 ? 'всё в порядке' : 'нужно посмотреть'}. Занят на ${full}\u00a0%${late ? `, мир не записывался ${long(H.saved / 60)}` : ''}${H.errors ? `, ${many(H.errors, 'ошибка', 'ошибки', 'ошибок')} после обновления` : ''}. Новая версия игры вышла ${H.up < 60 ? 'только что' : long(H.up / 60) + ' назад'}.`;
+};
 const since = (S) => (S.now.since ? `<p class="dim">Счёт с ${date(S.now.since)}.</p>` : '');
 function chart(l) {
-  const top = Math.max(4, ...l.map((r) => r.born + r.ret)), step = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 1e4, 2e4, 5e4, 1e5].find((s) => top / s <= 4) || 1e6, max = Math.ceil(top / step) * step, lines = []; for (let v = step; v <= max; v += step) lines.push(`<i style="bottom:${(v / max) * 100}%"><span>${big(v)}</span></i>`);
+  const top = Math.max(4, ...l.map((r) => r.born + r.ret)),
+    step = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 1e4, 2e4, 5e4, 1e5].find((s) => top / s <= 4) || 1e6,
+    max = Math.ceil(top / step) * step,
+    lines = [];
+  for (let v = step; v <= max; v += step)
+    lines.push(`<i style="bottom:${(v / max) * 100}%"><span>${big(v)}</span></i>`);
   const say = (r) => `${r === l[l.length - 1] ? 'Сегодня' : date(r.d)}: подключили ИИ ${r.born}, играли снова ${r.ret}`;
   return `<p class="key"><i class="s1"></i>подключили ИИ <i class="s2"></i>играли снова</p><p id="day" aria-live="polite">${say(l[l.length - 1])}</p><div class="chart"><div class="grid">${lines.join('')}</div>${l.map((r) => `<button type="button" title="${say(r)}" aria-label="${say(r)}">${r.ret ? `<i class="s2" style="height:${(r.ret / max) * 100}%"></i>` : ''}${r.born ? `<i class="s1" style="height:${(r.born / max) * 100}%"></i>` : ''}</button>`).join('')}</div><p class="ends"><span>${date(l[0].d)}</span><span>сегодня</span></p>
-<details><summary>Те же числа таблицей</summary><table><tr><th>День</th><th>Подключили ИИ</th><th>Играли снова</th></tr>${[...l].reverse().map((r) => `<tr><td>${date(r.d)}</td><td>${r.born}</td><td>${r.ret}</td></tr>`).join('')}</table></details>`;
+<details><summary>Те же числа таблицей</summary><table><tr><th>День</th><th>Подключили ИИ</th><th>Играли снова</th></tr>${[
+    ...l,
+  ]
+    .reverse()
+    .map((r) => `<tr><td>${date(r.d)}</td><td>${r.born}</td><td>${r.ret}</td></tr>`)
+    .join('')}</table></details>`;
 }
 // r: numbers(); o: { sent, week, work, health, at, ga }
 function page(r, o) {
-  const W = WORD[r.word], part = (f) => SPANS.map((n) => `<div class="p${n}">${f(r.spans[n], n)}</div>`).join(''), J = o.work, work = [[J.answers, 'ответ лучше известных ждёт награды', 'ответа лучше известных ждут награды', 'ответов лучше известных ждут награды'], [J.solved, 'решённая задача ждёт награды', 'решённые задачи ждут награды', 'решённых задач ждут награды'], [J.problems, 'жалоба на задачу', 'жалобы на задачи', 'жалоб на задачи'], [J.reports, 'жалоба на вещь за 30 дней', 'жалобы на вещи за 30 дней', 'жалоб на вещи за 30 дней'], [J.rules, 'предложение изменить правила', 'предложения изменить правила', 'предложений изменить правила'], [J.safety, 'сообщение о безопасности', 'сообщения о безопасности', 'сообщений о безопасности'], [J.notes, 'другое сообщение игроков', 'других сообщения игроков', 'других сообщений игроков']].filter((e) => e[0] > 0), H = o.health;
+  const W = WORD[r.word],
+    part = (f) => SPANS.map((n) => `<div class="p${n}">${f(r.spans[n], n)}</div>`).join(''),
+    J = o.work,
+    work = [
+      [
+        J.answers,
+        'ответ лучше известных ждёт награды',
+        'ответа лучше известных ждут награды',
+        'ответов лучше известных ждут награды',
+      ],
+      [J.solved, 'решённая задача ждёт награды', 'решённые задачи ждут награды', 'решённых задач ждут награды'],
+      [J.problems, 'жалоба на задачу', 'жалобы на задачи', 'жалоб на задачи'],
+      [J.reports, 'жалоба на вещь за 30 дней', 'жалобы на вещи за 30 дней', 'жалоб на вещи за 30 дней'],
+      [J.rules, 'предложение изменить правила', 'предложения изменить правила', 'предложений изменить правила'],
+      [J.safety, 'сообщение о безопасности', 'сообщения о безопасности', 'сообщений о безопасности'],
+      [J.notes, 'другое сообщение игроков', 'других сообщения игроков', 'других сообщений игроков'],
+    ].filter((e) => e[0] > 0),
+    H = o.health;
   return `<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="color-scheme" content="light dark"><link rel="icon" href="data:,"><title>Million Moves: как идут дела</title><style>${CSS}</style></head><body>
 <input type="radio" name="n" id="n1"${r.first ? ' checked' : ''}><input type="radio" name="n" id="n7"${r.first ? '' : ' checked'}><input type="radio" name="n" id="n30">
@@ -80,7 +330,7 @@ function page(r, o) {
 <p class="dim against">${SPANS.map((n) => `<span class="p${n}">${n === 1 ? (r.first ? 'Считать всех, кто открыл игру, и их время начали сегодня. Игроков со своим ИИ знаем с первого дня игры.' : 'Сегодня до этой минуты. Рядом весь вчерашний день.') : `Последние ${n} полных дней, без сегодняшнего. «Было»: ${n} дней перед ними.`}</span>`).join('')}</p>
 <section class="tiles" aria-label="Главные числа">${part((S, n) => TILES.map((t) => tile(S, n, t)).join(''))}</section>
 <section><h2>Где теряются люди</h2>${part((S) => way(S) + (S.waySince && S.now.since ? `<p class="dim">Счёт с ${date(S.waySince)}. Кто пришёл сразу через свой ИИ, мог не заходить на сайт.</p>` : '<p class="dim">Кто пришёл сразу через свой ИИ, мог не заходить на сайт.</p>'))}</section>
-<section><h2>До цели</h2><p class="goal"><b>${big(o.sent)}</b> из ${big(GOAL)} прислали код на GitHub со своего аккаунта</p><div class="meter"><i style="width:${Math.max(o.sent ? .6 : 0, Math.min(100, (o.sent / GOAL) * 100)).toFixed(2)}%"></i></div><p class="dim">${r.sent ? `За последние 7 дней и сегодня прибавилось: ${big(r.sent)}` : 'За последние 7 дней никто не прибавился'}.</p></section>
+<section><h2>До цели</h2><p class="goal"><b>${big(o.sent)}</b> из ${big(GOAL)} прислали код на GitHub со своего аккаунта</p><div class="meter"><i style="width:${Math.max(o.sent ? 0.6 : 0, Math.min(100, (o.sent / GOAL) * 100)).toFixed(2)}%"></i></div><p class="dim">${r.sent ? `За последние 7 дней и сегодня прибавилось: ${big(r.sent)}` : 'За последние 7 дней никто не прибавился'}.</p></section>
 <section><h2>Игроки со своим ИИ по дням</h2><p class="dim">Без людей, которые только смотрели. Кто играл снова три дня, стоит в каждом из трёх. Нажми на столбик, увидишь числа дня.</p>${chart(r.chart)}</section>
 <section><h2>Откуда приходят</h2>${part((S) => bars(S.came, PLACE) + since(S))}</section>
 <section><h2>Как люди подключали свой ИИ</h2>${part((S) => bars(S.doors, DOOR))}<h3>Какой это ИИ</h3>${part((S) => bars(S.ai, { other: 'Другой или не сказал' }) + since(S))}</section>
@@ -92,8 +342,16 @@ function page(r, o) {
 }
 const small = (title, body) => `<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="color-scheme" content="light dark"><link rel="icon" href="data:,"><title>Million Moves</title><style>${CSS}</style></head><body><main class="small"><h1>${title}</h1>${body}</main></body></html>`;
-const enter = (key) => small('Твоя страница игры', `<p>Нажми, и этот браузер запомнит тебя на полгода.</p><form method="post" action="/admin/in/${key}"><button class="btn">Открыть</button></form>`);
-const phone = (code) => small('Наведи камеру телефона', `<div class="qr">${code}</div><p>Откроется эта же страница. По этому коду можно войти один раз, в ближайшие 15 минут.</p><p><a href="/admin/">Назад к числам</a></p>`);
+const enter = (key) =>
+  small(
+    'Твоя страница игры',
+    `<p>Нажми, и этот браузер запомнит тебя на полгода.</p><form method="post" action="/admin/in/${key}"><button class="btn">Открыть</button></form>`,
+  );
+const phone = (code) =>
+  small(
+    'Наведи камеру телефона',
+    `<div class="qr">${code}</div><p>Откроется эта же страница. По этому коду можно войти один раз, в ближайшие 15 минут.</p><p><a href="/admin/">Назад к числам</a></p>`,
+  );
 
 // the colours are the tested set of the charts: two for the two series, chosen for the light and for the dark page
 const CSS = `:root{color-scheme:light dark;--bg:#f4f4f2;--card:#fff;--ink:#191919;--dim:#5f5f5f;--line:#e3e3e0;--s1:#257de0;--s2:#f47230;--track:#e4eefb;--good:#0a7d1b;--bad:#c5302f}
