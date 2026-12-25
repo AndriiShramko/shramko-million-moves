@@ -206,6 +206,7 @@ function report(dir, o = {}) {
           : ''
       }`,
     );
+  out.push(...require('./works/long.js').kept(shelf.rows(path.join(dir, 'marks.jsonl')), since, show, q));
   // problems that players brought: a reported or hidden one waits for the word of a keeper, a new one for two pairs of eyes
   const P = new Map();
   for (const r of shelf.rows(path.join(dir, 'problems.jsonl'))) {

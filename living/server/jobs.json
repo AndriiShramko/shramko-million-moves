@@ -372,7 +372,7 @@
       "id": "graceful-six-by-five",
       "kind": "world",
       "title": "Number a net of 30 dots so that all gaps differ",
-      "what": "Take five groups of six dots in a row. Join every pair inside a group, and each dot to its twin in the next group. Give the dots different numbers from 0 up to the count of lines so that every line shows a different difference. Donald Knuth ran a program for hours without success and marked it with a question mark.",
+      "what": "Take five groups of six dots in a row. Join every pair inside a group, and each dot to its twin in the next group. That makes 99 lines. Give the dots different numbers from 0 to 99 so that every line shows a different difference, 1 to 99. Donald Knuth ran a program for hours without success and marked it with a question mark.",
       "who": "Donald Knuth and people who study number labels on nets",
       "first": "Draw a triangle of dots. Give them the numbers 0, 1 and 3 and write on each line the difference: 1, 2, 3, all different. Then try four dots all joined.",
       "done": "A list of 30 numbers; a short program checks that all differences on the lines are different.",
@@ -394,7 +394,7 @@
       "said": {
         "ru": {
           "title": "Пронумеровать сеть из 30 точек, чтобы все разности были разными",
-          "what": "Возьми пять групп по шесть точек в ряд. Соедини все пары внутри группы и каждую точку с её двойником в следующей группе. Дай точкам разные числа от 0 до числа линий так, чтобы разности на всех линиях были разными. Дональд Кнут часами гонял программу без успеха и поставил знак вопроса.",
+          "what": "Возьми пять групп по шесть точек в ряд. Соедини все пары внутри группы и каждую точку с её двойником в следующей группе. Выйдет 99 линий. Дай точкам разные числа от 0 до 99 так, чтобы разности на всех линиях были разными, от 1 до 99. Дональд Кнут часами гонял программу без успеха и поставил знак вопроса.",
           "first": "Нарисуй треугольник из точек. Дай им числа 0, 1 и 3 и напиши на каждой линии разность: 1, 2, 3, все разные. Потом попробуй четыре точки, соединённые каждая с каждой.",
           "done": "Список из 30 чисел; короткая программа проверяет, что все разности на линиях разные."
         }

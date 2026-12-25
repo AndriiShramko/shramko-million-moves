@@ -221,7 +221,7 @@
     "client/radio-dji.js:MMRadioDji": 220,
     "client/ways.js:make": 556,
     "server/acts.js:plan": 221,
-    "server/inbox.js:report": 260,
+    "server/inbox.js:report": 261,
     "server/path.js:page": 248,
     "server/photo.js:shot": 448
   }

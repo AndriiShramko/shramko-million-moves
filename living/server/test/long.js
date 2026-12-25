@@ -7,7 +7,8 @@ const assert = require('assert'),
 const { Works } = require('../works.js'),
   { Jobs, FILES } = require('../jobs.js'),
   { TASKS } = require('../tasks.js'),
-  { MARK } = require('../works/long.js');
+  { MARK } = require('../works/long.js'),
+  inbox = require('../inbox.js');
 const LANG = path.join(__dirname, '..', '..', 'client', 'lang'),
   H = 36e5,
   BIG = 'job/no-three-in-line-77',
@@ -79,7 +80,7 @@ async function pure(test) {
 
   await test('long: the game holds the time that the person gave, and says at a mark when it is over', () => {
     const o = table();
-    for (const h of [null, 0, -1, 73, 'soon', NaN])
+    for (const h of [null, 0, -1, 0.05, 73, 'soon', NaN])
       assert(/^NOT DONE\. "hours"/.test(o.say(o.a, BIG, 'long', undefined, h)), String(h));
     assert(!o.a.jobs && !o.a.long, 'a refused one takes the task');
     assert(/^DONE\. The time runs: 3 hours, until 2026-12-26 13:00 UTC/.test(o.say(o.a, BIG, 'long', undefined, 3)));
@@ -137,6 +138,8 @@ async function pure(test) {
     fs.appendFileSync(path.join(o.dir, 'marks.jsonl'), '{"n":"m8","out":1}\nbroken\n');
     o.open();
     assert.equal(o.w.card(BIG, o.b).marks.n, 7);
+    const seen = inbox.report(o.dir, { known: [] });
+    assert(/MARKS OF LONG WORK: 7 by 1 players/.test(seen) && !/- m8 /.test(seen) && /- m7 at "job/.test(seen), seen);
     // a task with a page of its own has them too, a problem of a person has its own steps
     assert(/^DONE/.test(o.say(o.b, 'task/erdos', 'mark', M(1, 'a paper of 1987'))));
     assert(/^WHERE IT STANDS: 1 mark by 1 player/.test(o.w.before(o.a, 'erdos', AT)));
