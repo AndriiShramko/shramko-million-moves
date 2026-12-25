@@ -77,9 +77,9 @@ if (live) {
     jobs.push((async () => { const r = await get(`https://api.github.com/repos/${new URL(repo).pathname.slice(1)}`); let g = {}; try { g = JSON.parse(r.b); } catch (e) { }
         ok('the description on GitHub is the one of the list', g.description === F.github.description, `${r.s} ${g.description}`); ok('so are the topics', [...(g.topics || [])].sort().join() === [...F.github.topics].sort().join(), (g.topics || []).join(' ')); ok('and the address', String(g.homepage || '').replace(/\/$/, '') === site, g.homepage); })());
     jobs.push((async () => { const r = await get(`https://registry.modelcontextprotocol.io/v0/servers/${encodeURIComponent(F.registry.name)}/versions/latest`); let v = {}; try { const o = JSON.parse(r.b); v = o.server || o; } catch (e) { } ok('the MCP registry has this version', v.version === F.registry.version, `${r.s} ${v.version}`); })());
-    // outside links of the texts, each once. A site that turns a program away (403, 429, 503) is alive
+    // outside links of the texts, each once. A site that turns a program away (403, 429, 503, and 999 of LinkedIn) is alive
     const out = new Set(); for (const [, t] of texts) for (const m of t.matchAll(/https?:\/\/[^\s)"'`<>\]]+/g)) out.add(m[0].replace(/[.,;:]+$/, '')); for (const x of F.ais) out.add(x.source); for (const v of Object.values(L)) if (/^https:/.test(v)) out.add(v);
-    jobs.push(...[...out].filter((u) => !u.startsWith(site) && !/localhost|127\.0\.0\.1|your-/.test(u)).map(async (u) => { const r = await get(u); ok(`the link ${u} is alive`, r.s > 0 && r.s !== 404 && r.s !== 410 && (r.s < 500 || r.s === 503), `${r.s} ${r.s ? '' : r.t}`); }));
+    jobs.push(...[...out].filter((u) => !u.startsWith(site) && !/localhost|127\.0\.0\.1|your-/.test(u)).map(async (u) => { const r = await get(u); ok(`the link ${u} is alive`, r.s > 0 && r.s !== 404 && r.s !== 410 && (r.s < 500 || r.s === 503 || r.s === 999), `${r.s} ${r.s ? '' : r.t}`); }));
     await Promise.all(jobs);
 }
 

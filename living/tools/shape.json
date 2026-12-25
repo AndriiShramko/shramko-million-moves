@@ -157,6 +157,7 @@
       "doors/answer.js",
       "doors/card.js",
       "doors/hello.js",
+      "doors/files.js",
       "doors/http.js",
       "doors/letters.js",
       "doors/mcp.js",

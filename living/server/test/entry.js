@@ -278,6 +278,26 @@ module.exports = async (test) => {
       );
     }
   });
+  await test('page: a file is sent packed and once; who has it hears that nothing is new, and nothing outside the page is given', async () => {
+    const u = base + '/world/app.js',
+      a = await fetch(u),
+      t = await a.text(),
+      tag = a.headers.get('etag');
+    assert.equal(t, fs.readFileSync(path.join(__dirname, '../../client/app.js'), 'utf8'));
+    assert.equal(a.headers.get('content-encoding'), 'gzip');
+    assert.equal(a.headers.get('cache-control'), 'no-cache');
+    const b = await fetch(u, { headers: { 'if-none-match': tag } });
+    assert.deepEqual([b.status, (await b.text()).length], [304, 0]);
+    assert.equal((await fetch(u, { headers: { 'if-none-match': '"old"' } })).status, 200);
+    assert.equal(await (await fetch(u, { headers: { 'accept-encoding': 'identity' } })).text(), t);
+    for (const no of [
+      '/world/%2e%2e/server/server.js',
+      '/world/..%2fserver%2fserver.js',
+      '/world/nothing.js',
+      '/world/lang',
+    ])
+      assert.equal((await fetch(base + no)).status, 404, no);
+  });
   await test('entry: the link of a chat opens the world once, in one browser', async () => {
     const link = await door(O.k),
       b = page(PHONE),
