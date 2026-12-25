@@ -8,6 +8,8 @@ const L = {
   DT: 0.2, FORCE: 100, FORCE_MAX: 600, DAY: 600, NIGHT_FROM: 0.62,
   HERO: { hp: 60, speed: 4.2, sight: 18 }, WELL: [96, 96], PEACE: 11,
   TRACE: { start: 26, end: 3, minutes: 240 }, VALUE: { start: 5, perMin: 0.2, max: 200, day: 40 }, LOOSE: 75, MEND: 60, HEAL_WALL: 180,
+  HIT: .3, // force for each point of harm in a second, by hand or by a shot
+  STEPS: [[.9, 5], [.97, 10], [.995, 15], [.9999, 25]], // an answer that a program judges: share of the best in the world -> coins, once for each size and player
   DIG: { time: 1.2, every: 3, found: 1.7, hot: 4, warm: 8, cool: 15 },
   LEVELS: 8, RISE: .8, // level 0 is the ground, above it the sky, below it the underground; a level on the stairs takes RISE seconds
   // not rules of the game, only what one server carries: all things (a guard of the memory, far off), the things of one player, the moving ones among them
@@ -58,7 +60,7 @@ function norm(kind, o) {
 // the one law instead of prohibitions: strength costs, and nothing else does
 function price(t) {
   if (t.item || !teeth(t)) return 0; let c = t.speed ? 1.2 + t.hp / 40 + t.speed * .6 * (t.flies ? 1.8 : 1) : .6 + t.hp / 100;
-  if (t.hit) c += t.hit.power / t.hit.every * .3 * (1 + Math.max(0, t.hit.reach - 1.5) * .18); if (t.shot) c += t.shot.power / t.shot.every * .3 * (1 + t.shot.range / 18) * (1 + t.shot.splash * .3) * (t.shot.over ? 1.25 : 1);
+  if (t.hit) c += t.hit.power / t.hit.every * L.HIT * (1 + Math.max(0, t.hit.reach - 1.5) * .18); if (t.shot) c += t.shot.power / t.shot.every * L.HIT * (1 + t.shot.range / 18) * (1 + t.shot.splash * .3) * (t.shot.over ? 1.25 : 1);
   if (t.field) { const q = t.field; c += q.r * (q.slow * 1.1 + q.hurt * .2 + q.heal * .14 + Math.abs(q.push) * .35 + q.fear * 1.4 + q.calm * .8 + q.hide * .6 + q.show * .2 + q.muddle * .7 + q.fake * .5 + q.lift * .5); }
   c += t.work * 1.2 + Math.max(0, t.sight - 16) * .1 + t.hide * 5 + (t.digs ? 4 : 0) + t.nose * 1.5 + (t.carries ? 1 : 0); c += (t.crowd - 1) * .1; return +c.toFixed(2);
 }

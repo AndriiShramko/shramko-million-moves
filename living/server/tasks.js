@@ -3,7 +3,7 @@
 // never code: the judge is our own arithmetic in checks.js. A task judged outside the game is a door: the game shows the official place
 // and sends nothing there itself. A new task is a new entry in TASKS with its source.
 'use strict';
-const crypto = require('crypto'), { text, num } = require('./laws.js'), C = require('./checks.js');
+const crypto = require('crypto'), { L, text, num } = require('./laws.js'), C = require('./checks.js');
 
 // n equal circles in the smallest square. The answer is n points (middles of the barrels); their spread and their smallest
 // distance give the size of the barrels in a cellar with the side 1, whatever scale the player used.
@@ -250,7 +250,7 @@ const TASKS = {
     how: 'Read their CONTRIBUTING.md: the person has to sign the Google contributor agreement. Good first issues are marked there.' },
 };
 const { prizeOf, lands } = require('./prizes.js'), { twice } = require('./twice.js');
-const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), STEPS = [[.9, 5], [.97, 10], [.995, 15], [.9999, 25]]; // share of the world's best -> coins, once for each size and player
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), STEPS = L.STEPS;
 const KIND = { number: 'checked here by arithmetic', claim: 'checks a claim of an AI, here by arithmetic', filter: 'checked here, then read by a person', door: 'judged outside the game' };
 const fmt = (v) => (Number.isInteger(v) ? String(v) : Math.abs(v) < 1e-3 ? v.toExponential(6) : String(+v.toPrecision(12)));
 

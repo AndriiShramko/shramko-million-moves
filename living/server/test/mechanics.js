@@ -1,7 +1,7 @@
 // What for what: the map docs/mechanics.md says what the code does, the game gives it to every AI, and offers a change once.
 // node test/run.js mechanics runs these checks alone (those that need no server); they say which row of the map is wrong.
 'use strict';
-const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path'), { spawnSync } = require('child_process');
+const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path'), { spawnSync } = require('child_process'), { times } = require('../../tools/plain.cjs');
 const SERVER = path.join(__dirname, '..'), ROOT = path.join(SERVER, '..', '..'), at = (...f) => path.join(ROOT, ...f), read = (...f) => fs.readFileSync(at(...f), 'utf8').replace(/\r\n/g, '\n');
 
 // ---------- the map against the code ----------
@@ -9,12 +9,12 @@ const source = (file) => fs.readFileSync(path.join(SERVER, file), 'utf8'), UNIT 
 const numbers = (s) => [...s.matchAll(/(?<![A-Za-z_\d])(\d*\.\d+|\d+)(e\d+)?/g)].map((m) => Number(m[1] + (m[2] || '')));
 // what stands under a name like L.VALUE.max in a file of the server
 const looked = (file, name) => { const m = require(path.join(SERVER, file)); return name.split('.').reduce((o, k) => (o === undefined || o === null ? undefined : o[k]), m); };
-// one place of a row: "file: NAME.of.it = value" is looked up, everything else must stand in the file, word for word
+// one place of a row: "file: NAME.of.it = value" is looked up, everything else must stand in the file (plain.cjs)
 function place(ref, from) {
   const m = /^([\w./-]+\.(?:js|md)): (.+)$/.exec(ref); if (!m) return `"${ref}" is not written as file: words`; const [, file, words] = m, v = /^([A-Z]+(?:\.\w+)+) = (.+)$/.exec(words);
   if (v && !from) { let now; try { now = looked(file, v[1]); } catch (e) { return `${file} can not be read`; } return JSON.stringify(now) === v[2] ? '' : `${v[1]} in ${file} is ${JSON.stringify(now)} now, the map says ${v[2]}`; }
   if (v) { const now = from(file, v[1]); return JSON.stringify(now) === v[2] ? '' : `${v[1]} in ${file} is ${JSON.stringify(now)} now, the map says ${v[2]}`; }
-  if (words.length < 5) return `"${words}" is too short to find a place in ${file}`; let s; try { s = source(file); } catch (e) { return `there is no file ${file}`; } const n = s.split(words).length - 1; return !n ? `"${words}" does not stand in ${file} any more` : n > 1 && numbers(words).length ? `"${words}" stands ${n} times in ${file}, one of them could change unseen: copy more of the line` : '';
+  if (words.length < 5) return `"${words}" is too short to find a place in ${file}`; let s; try { s = source(file); } catch (e) { return `there is no file ${file}`; } const n = times(file, s, words); return !n ? `"${words}" does not stand in ${file} any more` : n > 1 && numbers(words).length ? `"${words}" stands ${n} times in ${file}, one of them could change unseen: copy more of the line` : '';
 }
 // every number of a row, in every cell but "In the code", has its place there
 function loose(row) {
@@ -26,6 +26,10 @@ const check = (parts, from) => parts.flatMap((p) => p.rows.flatMap((r) => { cons
 module.exports = { check };
 module.exports.pure = async (test) => {
   const M = require('../mechanics.js'), map = M.parse(read('docs', 'mechanics.md'));
+  await test('mechanics: a quoted piece of code is found however its lines are broken, and a changed number is not', () => {
+    const code = 'const n = Math.min(\n    0.3 * a[1],\n    1.5,\n);\nconst n2 = b.c3 + 10.25;'; for (const [q, n] of [['Math.min(.3 * a[1], 1.5', 1], ['Math.min(0.3*a[1],1.5', 1], ['Math.min(.4 * a[1]', 0], ['a[1], .5', 0], ['b.c3 + 10.25', 1], ['const n', 2]]) assert.equal(times('x.js', code, q), n, q);
+    assert.equal(times('x.md', 'a  b', 'a b'), 0, 'a text for people is taken as it is');
+  });
   await test('mechanics: every number of the map stands in the code, and the other way round', () => { const bad = check(map.parts); assert(!bad.length, 'docs/mechanics.md and the code do not say the same:\n' + bad.join('\n')); assert(map.parts.length >= 13 && map.parts.every((p) => p.rows.length >= 3 && p.rows.every((r) => r.do && r.get && r.why && /^(Yes|No)\b/.test(r.own))), map.parts.filter((p) => p.rows.length < 3 || !p.rows.every((r) => /^(Yes|No)\b/.test(r.own))).map((p) => p.name).join()); });
   await test('mechanics: a changed number is found, and the row is named', () => {
     const text = read('docs', 'mechanics.md'), one = (a, b) => { assert(text.includes(a), a); return check(M.parse(text.replace(a, b)).parts); };
