@@ -56,7 +56,7 @@ python -m unittest discover -s api/tests
 
 npm ci --ignore-scripts --prefix living/tools   # once
 node living/tools/format.mjs                    # one look for all code; it proves that the code still does the same
-npm run check --prefix living/tools             # look, map of the code, sizes of files and functions
+npm run check --prefix living/tools             # look, map of the code, sizes of files and functions, names that nobody knows
 ```
 
 - Run the world locally: `cd living/server && node server.js`, then http://localhost:8091/world/
