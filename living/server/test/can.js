@@ -2,6 +2,7 @@
 // sky of an inner world, and the page `can` with its examples. pure(test) needs no server. Alone: node test/run.js "can:"
 'use strict';
 const assert = require('assert'),
+  { EventEmitter } = require('events'),
   fs = require('fs'),
   http = require('http'),
   os = require('os'),
@@ -19,7 +20,8 @@ const { L } = require('../laws.js'),
   { shot } = require('../photo.js'),
   { Pass } = require('../pass.js'),
   { check } = require('../../../starters/players/pass.js'),
-  { world } = require('../../../starters/players/server.js');
+  { world } = require('../../../starters/players/server.js'),
+  { open } = require('../../../starters/players/socket.js');
 
 const BOX = "[0,0,0, 1,1,1, '#ffffff']",
   boxes = (n) => `Array.from({ length: ${n} }, () => ${BOX})`,
@@ -343,10 +345,10 @@ function visitor(port, pass, origin = PAGE) {
     left = Buffer.alloc(0),
     gone;
   const over = new Promise((r) => (gone = r));
-  const say = (o) => {
+  const say = (o, kind = 0x81) => {
     const b = Buffer.from(JSON.stringify(o)),
       mask = Buffer.from([1, 2, 3, 4]),
-      head = b.length < 126 ? [0x81, 0x80 | b.length] : [0x81, 0xfe, b.length >> 8, b.length & 255];
+      head = b.length < 126 ? [kind, 0x80 | b.length] : [kind, 0xfe, b.length >> 8, b.length & 255];
     line.write(Buffer.concat([Buffer.from(head), mask, b.map((v, i) => v ^ mask[i % 4])]));
   };
   const hear = (d) => {
@@ -396,7 +398,7 @@ async function starters(test) {
     give = (o) => signer.make({ origin: PAGE, sub: 'anna', world: 'world1', name: 'Anna', ...o });
   try {
     await test('can: the server to copy lets in a pass of the game, and none that is spoiled, for another address or old', () => {
-      const want = { iss: GAME, aud: PAGE },
+      const want = { iss: GAME, aud: PAGE, world: 'world1' },
         good = give({});
       assert.deepEqual([check(good, signer.open, want).sub, check(good, signer.open, want).name], ['anna', 'Anna']);
       const [h, b, s] = good.split('.'),
@@ -408,6 +410,9 @@ async function starters(test) {
       const none = Buffer.from(JSON.stringify({ alg: 'none', kid: signer.open.kid })).toString('base64url');
       assert.throws(() => check(`${none}.${b}.${s}`, signer.open, want), /another way/);
       assert.throws(() => check(good, signer.open, { ...want, aud: 'https://evil.example' }), /another address/);
+      // somebody else has given this address for a world of their own, and their visitors come with a good pass for it
+      assert.throws(() => check(give({ world: 'world2' }), signer.open, want), /another world/);
+      assert.throws(() => check(good, signer.open, { iss: GAME, aud: PAGE }), /another world/);
       assert.throws(() => check(good, signer.open, { ...want, iss: 'https://evil.example' }), /another game/);
       assert.throws(() => check(good, signer.open, { ...want, now: Date.now() / 1000 + 400 }), /too old/);
       for (const bad of [undefined, '', 'a.b', 'a.b.c', {}])
@@ -415,7 +420,7 @@ async function starters(test) {
     });
 
     await test('can: on the server to copy two people see each other, a stranger does not get in, and a full one says so', async () => {
-      const w = world({ page: PAGE, game: GAME, seats: 2, key: signer.open });
+      const w = world({ page: PAGE, world: 'world1', game: GAME, seats: 2, key: signer.open });
       await new Promise((r) => w.server.listen(0, '127.0.0.1', r));
       const port = w.server.address().port,
         all = [];
@@ -433,6 +438,7 @@ async function starters(test) {
         for (const m of [seen, a.got.at(-1)]) assert.deepEqual(m.l, [['boris', 'Boris', 1, 2, 3, 0.5]]);
         await come(give({ sub: 'carl' })).until((m) => m.t === 'full');
         await come(give({ origin: 'https://evil.example' })).until((m) => m.t === 'no');
+        await come(give({ sub: 'dora', world: 'world2' })).until((m) => m.t === 'no');
         const evil = come(give({}), 'https://evil.example');
         await evil.over;
         assert.equal(evil.got.length, 0, 'a page of somebody else was heard');
@@ -441,6 +447,71 @@ async function starters(test) {
         await a.over;
         assert.equal(w.people.size, 2);
       } finally {
+        for (const v of all) v.end();
+        w.server.close();
+      }
+    });
+
+    await test('can: on the server to copy a flood of pings ends the line, and nothing piles up for whoever does not read', async () => {
+      const sent = [],
+        socket = Object.assign(new EventEmitter(), {
+          writable: true,
+          writableLength: 0,
+          setNoDelay() {},
+          write(b) {
+            this.writableLength += b.length; // nobody takes it away
+            sent.push(b.length);
+          },
+          end() {},
+          destroy() {},
+        }),
+        ping = Buffer.concat([Buffer.from([0x89, 0xfe, 16, 0, 0, 0, 0, 0]), Buffer.alloc(4096)]);
+      let words = 0;
+      const l = open(
+        { headers: { upgrade: 'websocket', 'sec-websocket-key': Buffer.alloc(16, 7).toString('base64') } },
+        socket,
+        Buffer.alloc(0),
+        { word: () => words++, text() {}, end() {} },
+      );
+      for (let i = 0; i < 500; i++) socket.emit('data', ping);
+      assert(socket.writableLength < 210000, `${socket.writableLength} bytes wait for somebody who does not read`);
+      assert.equal(words, 500);
+      l.end();
+      // and on the whole server: more than 40 in a second, still without a pass
+      const w = world({ page: PAGE, world: 'world1', game: GAME, key: signer.open });
+      await new Promise((r) => w.server.listen(0, '127.0.0.1', r));
+      const v = visitor(w.server.address().port, give({}));
+      try {
+        await v.until((m) => m.t === 'in');
+        for (let i = 0; i < 60; i++) v.say({}, 0x89);
+        await Promise.race([v.over, new Promise((_, no) => setTimeout(no, 3000, new Error('the flood goes on')))]);
+      } finally {
+        v.end();
+        w.server.close();
+      }
+    });
+
+    await test('can: a game that is busy for a moment does not cost the server to copy its key', async () => {
+      const was = global.fetch;
+      let answer = { error: 'often' };
+      global.fetch = async () => ({ json: async () => answer });
+      let t = Date.now();
+      const w = world({ page: PAGE, world: 'world1', game: GAME, key: signer.open, now: () => t }),
+        all = [],
+        come = (pass) => (all.push(visitor(w.server.address().port, pass)), all.at(-1).until((m) => m.t !== 'around'));
+      try {
+        await new Promise((r) => w.server.listen(0, '127.0.0.1', r));
+        // a pass with the name of another key makes it ask for the new one
+        const [, b, s] = give({}).split('.'),
+          odd = Buffer.from(JSON.stringify({ alg: 'EdDSA', kid: 'other' })).toString('base64url');
+        assert.equal((await come(`${odd}.${b}.${s}`)).t, 'no');
+        assert.equal((await come(give({}))).t, 'in', 'after one bad answer of the game nobody gets in any more');
+        answer = signer.open;
+        t += 61000;
+        assert.equal((await come(`${odd}.${b}.${s}`)).t, 'no');
+        assert.equal((await come(give({ sub: 'boris' }))).t, 'in');
+      } finally {
+        global.fetch = was;
         for (const v of all) v.end();
         w.server.close();
       }

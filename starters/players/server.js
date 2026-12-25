@@ -10,9 +10,9 @@ const NEAR = 60, // so many others a person sees at most, the nearest ones
   WORDS = 40, // messages of one visitor in a second
   round = (v) => Math.round(v * 100) / 100;
 
-// o: { page: the origin of your page, game: the address of the game, seats: how many at once, key: the public key when it is known already }
-function world({ page, game, seats = 200, key = null, now = Date.now }) {
-  const people = new Map(); // sub -> { line, sub, name, at, n, heard }
+// o: { page: the origin of your page, world: the number of your world in the game, like 'world12', game: the address of the game, seats: how many at once, key: the public key when it is known already }
+function world({ page, world: number, game, seats = 200, key = null, now = Date.now }) {
+  const people = new Map(); // sub -> { line, sub, name, at, heard }
   let asked = 0,
     asking = null;
   // the key of the game, asked for once, and again when it has changed, at most once a minute
@@ -21,14 +21,18 @@ function world({ page, game, seats = 200, key = null, now = Date.now }) {
     asked = now();
     return (asking = fetch(`${game}/api/world/pass/key`, { signal: AbortSignal.timeout(8000) })
       .then((r) => r.json())
-      .then((k) => (key = k))
+      // a game that is busy answers with something else, and the key that is known stays
+      .then((k) => {
+        if (!k || k.crv !== 'Ed25519' || !k.kid || !k.x) throw new Error('that was no key');
+        key = k;
+      })
       .catch((e) => console.log('the key of the game did not come:', e.message))
       .finally(() => (asking = null)));
   };
   async function who(pass) {
     if (!key) await learn();
     if (!key) throw new Error('the game does not answer now');
-    const want = { iss: game, aud: page, now: now() / 1000 };
+    const want = { iss: game, aud: page, world: number, now: now() / 1000 };
     try {
       return check(pass, key, want);
     } catch (e) {
@@ -48,13 +52,23 @@ function world({ page, game, seats = 200, key = null, now = Date.now }) {
     socket.on('error', () => socket.destroy());
     if (req.headers.origin !== page) return socket.destroy(); // only your own page may talk to it
     let me = null,
-      busy = false;
+      busy = false,
+      since = now(),
+      words = 0;
     const late = setTimeout(() => !me && line && line.end(), 10000),
       say = (o) => line.send(JSON.stringify(o));
     const line = open(req, socket, rest, {
       end: () => {
         clearTimeout(late);
         if (me) leave(me);
+      },
+      // whatever comes counts, also a ping and what comes before the pass
+      word: () => {
+        if (now() - since > 1000) {
+          since = now();
+          words = 0;
+        }
+        if (++words > WORDS) line.end();
       },
       text: async (s) => {
         let m;
@@ -76,7 +90,7 @@ function world({ page, game, seats = 200, key = null, now = Date.now }) {
               say({ t: 'full' });
               return line.end();
             }
-            me = { line, sub: p.sub, name: p.name.slice(0, 24), at: null, n: 0, heard: now() };
+            me = { line, sub: p.sub, name: p.name.slice(0, 24), at: null, heard: now() };
             people.set(p.sub, me);
             if (old) old.line.end(); // the same person in a second window: the newer one counts
             say({ t: 'in', id: p.sub });
@@ -87,7 +101,6 @@ function world({ page, game, seats = 200, key = null, now = Date.now }) {
           return;
         }
         me.heard = now();
-        if (++me.n > WORDS) return line.end();
         // x, y, z, the way they look. Whatever is no number is no place
         if (Array.isArray(m.at) && m.at.length === 4 && m.at.every((v) => Number.isFinite(v) && Math.abs(v) < 1e5))
           me.at = m.at.map(round);
@@ -108,10 +121,7 @@ function world({ page, game, seats = 200, key = null, now = Date.now }) {
   const clocks = [
     setInterval(tell, 100),
     setInterval(() => {
-      for (const p of people.values()) {
-        p.n = 0;
-        if (now() - p.heard > QUIET) p.line.end();
-      }
+      for (const p of people.values()) if (now() - p.heard > QUIET) p.line.end();
     }, 1000),
     setInterval(() => {
       for (const p of people.values()) p.line.ping();
@@ -123,12 +133,16 @@ function world({ page, game, seats = 200, key = null, now = Date.now }) {
 module.exports = { world };
 
 if (require.main === module) {
-  const { PAGE, GAME = 'https://moves.flyreelstudio.eu', SEATS, PORT = 8080 } = process.env;
+  const { PAGE, WORLD, GAME = 'https://moves.flyreelstudio.eu', SEATS, PORT = 8080 } = process.env;
   if (!/^https?:\/\/[^/]+$/.test(PAGE || '')) {
     console.log('Say where your page is: PAGE=https://name.github.io node server.js (without anything behind the name)');
     process.exit(1);
   }
-  world({ page: PAGE, game: GAME.replace(/\/$/, ''), seats: Number(SEATS) || 200 }).server.listen(PORT, () =>
+  if (!/^world\d+$/.test(WORLD || '')) {
+    console.log('Say which world of the game it is: WORLD=world12 (your AI reads the number with the word inside)');
+    process.exit(1);
+  }
+  world({ page: PAGE, world: WORLD, game: GAME.replace(/\/$/, ''), seats: Number(SEATS) || 200 }).server.listen(PORT, () =>
     console.log(`people of ${PAGE} meet on port ${PORT}`),
   );
 }
