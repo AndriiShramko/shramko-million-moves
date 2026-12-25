@@ -27,6 +27,8 @@ async function test(name, f) {
   }
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// every file of the server, wherever it stands (check-shape.mjs sees to it that the list is whole): a check that reads the code finds what was moved
+const serverFiles = () => Object.values(require('../../tools/shape.json').parts).flat();
 const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,speed:5,hp:50,nose:9,digs:true,carries:true,hit:{power:30},look:[[0,0,0,.5,.6,1,'#aa7744']],think(me,w,mem){if(me.treasure)return{go:me.home,say:'Got it'};if(w.scent.length){const s=w.scent[0];return{go:s,dig:s,hit:me.blocked}}const c=w.circles[0];if(!c)return{};if(w.t%9<1||!mem.a)mem.a=Math.random()*6;return{go:[c.x+Math.cos(mem.a)*c.r*.7,c.z+Math.sin(mem.a)*c.r*.7],hit:me.blocked}}}}})`;
 
 (async () => {
@@ -1479,9 +1481,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
       '.github/ISSUE_TEMPLATE/bug.yml',
       'living/client/index.html',
       'living/client/tell.js',
-      ...['server.js', 'entry.js', 'path.js', 'tell.js', 'ideas.js', 'tasks.js', 'pick.js', 'play.md', 'rules.md'].map(
-        (f) => 'living/server/' + f,
-      ),
+      ...[...serverFiles(), 'play.md', 'rules.md'].map((f) => 'living/server/' + f),
     ])
       for (const l of fs.readFileSync(path.join(root, f), 'utf8').split('\n'))
         for (const m of (f.endsWith('.js') ? l.replace(/(^|\s)\/\/ .*$/, '') : l).matchAll(
@@ -1945,8 +1945,8 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
       calls = new Set([...app.matchAll(/\bS\.([a-zA-Z]+)\(/g)].map((m) => m[1]));
     const types = [
       ...new Set(
-        ['world.js', 'server.js', 'lands.js', 'laws.js'].flatMap((f) =>
-          [...fs.readFileSync(path.join(__dirname, '..', f), 'utf8').matchAll(/\btype: '([a-z]+)'/g)].map((m) => m[1]),
+        serverFiles().flatMap((f) =>
+          [...fs.readFileSync(path.join(__dirname, '..', f), 'utf8').matchAll(/\bnews\('([a-z]+)'/g)].map((m) => m[1]),
         ),
       ),
     ];
@@ -1984,7 +1984,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
       for (let i = 0; i < 50 && !win.WORDS; i++) await sleep(5);
       const S = win.WORDS;
       assert(S, 'no words came: ' + code);
-      const none = asked.filter((k) => {
+      const none = [...asked, ...types.map((t) => 'f.' + t)].filter((k) => {
         const v = k.split('.').reduce((o, x) => (o === undefined ? o : o[x]), S);
         return v === undefined || v === '' || (calls.has(k) && typeof v !== 'function');
       });
