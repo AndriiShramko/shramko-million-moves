@@ -1584,6 +1584,8 @@
  "flWall": "Something is in the way. {key}: fly over it.",
  "flWallT": "Something is in the way. Left thumb up: fly over it.",
  "flWallTR": "Something is in the way. Right thumb up: fly over it.",
+ "flEvening": "It is getting dark: night comes here.",
+ "flMorning": "It is getting light: day comes here.",
  "flRoof": "There is a roof above you. {key}: go back first, then higher.",
  "flRoofT": "There is a roof above you. Right thumb down: go back first, then higher.",
  "flRoofTR": "There is a roof above you. Left thumb down: go back first, then higher.",

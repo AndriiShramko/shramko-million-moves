@@ -7,7 +7,8 @@ import * as Nature from './nature.js';
 import { RAD, set } from './seat.js';
 
 const MOST = 66, // m/s: whatever somebody sets, nobody gets faster here than the server believes a drone to be
-  SOFT = 4; // metres before the end of a place: from here on it is led back
+  SOFT = 4, // metres before the end of a place: from here on it is led back
+  BEFORE = 2.5; // metres: whoever stands that near to the wall that held him back sees nothing but the wall
 
 const TONE = {
   whoop: 420,
@@ -41,7 +42,8 @@ function keys(sim, space, par, at) {
     low = () => gc.ask(performance.now(), () => G.groundClearance(space, s, par));
   let was = false,
     speed = '',
-    top = 8;
+    top = 8,
+    wall = null; // what the brake has held it back from last, and where that was
 
   // how many metres a second a whole wish means: the simulator is asked, its numbers stay there
   function pace() {
@@ -52,11 +54,19 @@ function keys(sim, space, par, at) {
     return (top = g.goal.forward);
   }
 
-  // who flies with keys or fingers does not run into a wall (brake.js); after a moment before it the picture says how one gets over it
+  // does it stand before the wall that the brake has held it back from? Also when the key is up again: who lets go at once sees the same wall
+  function stands(now) {
+    if (!wall || now - wall.now > 1500 || Math.hypot(s[3], s[4], s[5]) > 1.2 || Math.abs(at.y - wall.at[1]) > 1)
+      return false;
+    return wall.d + (at.x - wall.at[0]) * wall.x + (at.z - wall.at[2]) * wall.z < BEFORE;
+  }
+
+  // who flies with keys or fingers does not run into a wall (brake.js); as soon as it stands before one the picture says how one gets over it
   function careful(k, now) {
     const aim = easy.aimYawDeg === null ? heading(s) : easy.aimYawDeg,
       r = MMBrake.careful(space, [at.x, at.y, at.z], [s[3], s[4], s[5]], k, aim, pace(), par.boundRadius);
-    K.wallAt = r.near && (k.forward || k.strafe) && Math.hypot(s[3], s[4], s[5]) < 1.2 ? K.wallAt || now : 0;
+    if (r.near) wall = { ...r.near, now, at: [at.x, at.y, at.z] };
+    K.wallAt = stands(now) ? K.wallAt || now : 0;
     K.roofAt = r.roof ? K.roofAt || now : 0;
     return r;
   }
@@ -73,6 +83,7 @@ function keys(sim, space, par, at) {
       gc.reset();
       was = false;
       K.wallAt = K.roofAt = 0;
+      wall = null;
     },
     step(k, dt, now) {
       if (k.lift > 0 || k.forward || k.strafe) arm.request();

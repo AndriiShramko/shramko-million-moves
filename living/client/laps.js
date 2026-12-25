@@ -1,5 +1,6 @@
 // Tracks around the pilot, and the lap: the same rule as on the server.
 import { st } from './cockpit.js';
+import { list } from './hangar.js';
 import { big } from './instruments.js';
 import { app, pos, seat, time } from './seat.js';
 import * as M from './solid.js';
@@ -33,6 +34,23 @@ function next() {
         .sort((a, b) => a[0] - b[0])
         .map((e) => e[1])[0];
   return t ? t.gates[0] : null;
+}
+
+// the first window speaks of tracks: from high up the way to the nearest one is shown, as long as no gate is near. The list comes from that window
+const FAR = 900;
+
+function away() {
+  if (st !== 'fly' || !seat.risen || !list) return null;
+  let best = null,
+    d = FAR;
+  for (const t of list.tracks) {
+    const f = Math.hypot(t.x - pos[0], t.z - pos[2]);
+    if (f < d) {
+      d = f;
+      best = t;
+    }
+  }
+  return best;
 }
 
 // the same rule as on the server: the start gate begins a lap at any time, the others count only in their order
@@ -78,4 +96,4 @@ function gates(a, b, ms, dt) {
   }
 }
 
-export { gates, next, tracks };
+export { away, gates, next, tracks };

@@ -1,7 +1,7 @@
 // The flight and the drive from the seat of the pilot: getting in, moving to another place, the way back after a crash, pause, getting out, and what
 // happens for every picture. It has one place and one vehicle (seat.place, seat.ride) and asks both what docs/cockpit.md says; it knows neither.
 import { net, pts } from './air.js';
-import { coins, glowGate, heap, paint, take1 } from './coins.js';
+import { clear as noCoins, paint, take1 } from './coins.js';
 import { G, P, R, load, loading } from './engine.js';
 import * as Garage from './garage.js';
 import { hands, lock, unlock } from './hands.js';
@@ -223,9 +223,7 @@ function land() {
   dear();
   horizon.step(eye, 0);
   seat.place.leave({ x: pos[0] || from.x, y: pos[1], z: pos[2] || from.z });
-  coins.clear();
-  for (const m of heap) m.count = 0;
-  glowGate.visible = false;
+  noCoins();
   for (const o of others.values()) o.keep = 0;
   if (k) post('fly', { k, bye: 1 }).catch(() => {});
   seat.me = null;

@@ -96,7 +96,7 @@ const LAND = {
   get light() {
     const land = landOf(target.x, target.z),
       own = land && land.feel && land.feel.time;
-    return own === 'night' || (own !== 'day' && here.day > 0.65 && here.day < 0.97) ? 'night' : 'day';
+    return own === 'night' || (own !== 'day' && here.day > 0.63 && here.day < 0.97) ? 'night' : 'day';
   },
   may: () => true,
   stamp: 0,

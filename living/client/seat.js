@@ -88,4 +88,24 @@ export const seat = {
 // what the page lends to the flight (app.js); fly.js puts it here
 export const app = {};
 
-export { btn, clamp, down, DRONES, el, eye, nameOf, names, points, pos, prev, RAD, set, time, touchy, trail, txt, ui };
+export {
+  btn,
+  clamp,
+  down,
+  DRONES,
+  el,
+  eye,
+  nameOf,
+  names,
+  points,
+  pos,
+  prev,
+  RAD,
+  set,
+  time,
+  touchy,
+  trail,
+  txt,
+  ui,
+  VALUE,
+};

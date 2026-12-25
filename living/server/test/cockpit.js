@@ -20,7 +20,7 @@ function plateau(more) {
   const solid = new M.Space(),
     said = [];
   solid.ground = (x, z) => 40 + Math.max(0, -z) * 0.2;
-  solid.put('wall', [[-20, 40, -61, 20, 60, -60]]);
+  solid.put('wall', [M.box(0, 55, -60, 40, 30, 1)]);
   return Object.assign(
     {
       id: 'p7',
@@ -98,9 +98,7 @@ function sit(place, vehicle) {
     inside('cockpit.js', box, {
       net: nothing,
       pts: [],
-      coins: new Map(),
-      glowGate: {},
-      heap: [],
+      noCoins: nothing,
       paint: nothing,
       take1: nothing,
       G: {},
@@ -174,6 +172,31 @@ function sit(place, vehicle) {
 }
 const whole = (l) => l.every(Number.isFinite);
 
+// the real vehicles with the real simulator. drive: some seconds with the same wish, sixty pictures a second
+function garage() {
+  const w = vm.createContext({ console, performance, navigator: {} });
+  w.window = w.self = w;
+  vm.runInContext(fs.readFileSync(path.join(CLIENT, 'gsfpv.js'), 'utf8'), w);
+  const G = w.GSFPV,
+    box = vm.createContext({ console }),
+    set = { drone: 'five', speed: 'normal', mode: 'angle', sticks: 2, by: 'keys' },
+    P = MMPilot({ G, S: { fkSpace: 'Space' }, set, keep() {} }),
+    Nature = inside('nature.js', box),
+    seat = { like: null },
+    cfg = { brake: true, lag: { video: 0, control: 0 }, drain: false, tilt: null, mouse: 1, flip: false };
+  let now = 5000;
+  box.performance = { now: () => now };
+  const Drone = inside('drone.js', box, { MMBrake: Brake, G, P, R: null, cfg, Nature, RAD, set }),
+    drive = (ride, s, wish, see) => {
+      for (let i = 0; i < s * 60; i++) {
+        now += 1000 / 60;
+        ride.step({ ...wish }, 1 / 60, now);
+        if (see) see(ride.at);
+      }
+    };
+  return { seat, P, drive, ...inside('garage.js', box, { Drone, seat, set }) };
+}
+
 async function pure(test) {
   await test('cockpit: a place of ten lines and a sledge of ten lines are enough: one gets in, drives, breaks, comes back and gets out', async () => {
     const L = plateau({ here: false }),
@@ -238,35 +261,7 @@ async function pure(test) {
     assert(x.pos[0] <= 100 && x.pos[2] >= -100, 'a link never leads out of a place: ' + x.pos);
   });
   await test('cockpit: what one sits in keeps every promise of docs/cockpit.md, and the drone flies by the nature of the place', () => {
-    const w = vm.createContext({ console, performance, navigator: {} });
-    w.window = w.self = w;
-    vm.runInContext(fs.readFileSync(path.join(CLIENT, 'gsfpv.js'), 'utf8'), w);
-    const G = w.GSFPV,
-      box = vm.createContext({ console }),
-      set = { drone: 'five', speed: 'normal', mode: 'angle', sticks: 2, by: 'keys' },
-      P = MMPilot({ G, S: { fkSpace: 'Space' }, set, keep() {} }),
-      Nature = inside('nature.js', box),
-      seat = { like: null };
-    let now = 5000;
-    box.performance = { now: () => now };
-    const Drone = inside('drone.js', box, {
-        MMBrake: Brake,
-        G,
-        P,
-        R: null,
-        cfg: { brake: true, lag: { video: 0, control: 0 }, drain: false, tilt: null, mouse: 1, flip: false },
-        Nature,
-        RAD,
-        set,
-      }),
-      { make, mark, MAKERS } = inside('garage.js', box, { Drone, seat, set }),
-      drive = (ride, s, wish, see) => {
-        for (let i = 0; i < s * 60; i++) {
-          now += 1000 / 60;
-          ride.step({ ...wish }, 1 / 60, now);
-          if (see) see(ride.at);
-        }
-      };
+    const { seat, P, make, mark, MAKERS, drive } = garage();
     for (const like of Object.keys(MAKERS)) {
       const L = plateau({}),
         o = like === 'drone' ? null : { like };
@@ -320,6 +315,146 @@ async function pure(test) {
     X.sim.s[1] = 41;
     drive(X, 0.1, REST);
     assert.equal(X.state, 'broken', 'who falls into water is broken');
+  });
+  await test('cockpit: whoever stands before a wall reads at once how one gets over it, also when the key is up again', () => {
+    const { make, drive } = garage(),
+      X = make(plateau({}));
+    // from here the wall is some fourteen metres away
+    const start = () => {
+      X.put(0, 58, -45, 0);
+      drive(X, 1, REST);
+    };
+    let first = 0;
+    start();
+    for (let i = 0; i < 360 && !X.wallAt; i++) {
+      drive(X, 1 / 60, FORWARD);
+      if (X.wallAt) first = X.at.z;
+    }
+    assert(first < -57 && first > -60, 'the words come right before the wall and not at the take-off: ' + first);
+    let told = 0;
+    for (const s of [1.6, 1.9, 2.2, 2.6, 3]) {
+      start();
+      let words = false;
+      drive(X, s, FORWARD, () => (words = words || !!X.wallAt));
+      drive(X, 3, REST, () => (words = words || !!X.wallAt));
+      const far = X.at.z + 60;
+      if (words) told++;
+      if (far < 2) assert(words, `it stands ${far.toFixed(1)} m before the wall and nobody says why`);
+      if (far > 4) assert(!words, `the wall is ${far.toFixed(1)} m away`);
+    }
+    assert(told >= 2);
+    // no wall, no words: a stop in the open, and a flight up along the wall
+    X.put(0, 43, 40, 180);
+    drive(X, 1.5, { ...FORWARD, forward: 0.4 }, () => assert(!X.wallAt));
+    drive(X, 3, REST, () => assert(!X.wallAt));
+  });
+  await test('cockpit: the pilot hears that it gets dark, how much lower a coin hangs, and where the next track is', () => {
+    const box = vm.createContext({ console, performance: { now: () => 0 } }),
+      nothing = () => {},
+      S = { say: (k) => k, flKeysHelp: '', flEvening: 'evening', flMorning: 'morning' },
+      place = { id: '', light: 'day' },
+      seat = { place, ride: { kind: 'ground', eye: {} }, saidAt: -1e9, risen: 1, sum: [0, 0, 0] },
+      pos = [0, 0, 0];
+    const { tip } = inside('tips.js', box, {
+      MMBrake: Brake,
+      crashAt: 0,
+      hitAt: -1e9,
+      paused: false,
+      st: 'fly',
+      startAt: 0,
+      P: { keyName: (k) => k, key: (k) => k },
+      R: null,
+      locked: true,
+      cfg: { tips: true },
+      fresh: nothing,
+      hinted: new Map(),
+      nearest: () => null,
+      pos,
+      seat,
+      set: { by: 'keys' },
+      S,
+    });
+    assert.equal(tip(20000), '');
+    seat.ride = { kind: 'air', eye: {}, sim: {}, wallAt: 0 };
+    seat.risen = 0;
+    assert.equal(tip(21000), 'flRise', 'a drone on the ground has to go up first');
+    place.light = 'night';
+    assert.equal(tip(22000), 'evening', 'but what happens now is said now');
+    place.light = 'day';
+    assert.equal(tip(23000), 'morning');
+    seat.ride = { kind: 'ground', eye: {} };
+    seat.risen = 1;
+    assert.equal(tip(32000), '');
+    place.light = 'night';
+    assert.equal(tip(40000), 'evening');
+    assert.equal(tip(47000), 'evening');
+    assert.equal(tip(49000), '', 'said once');
+    place.light = 'day';
+    assert.equal(tip(90000), 'morning');
+    place.light = 'night';
+    place.id = 'p7';
+    assert.equal(tip(120000), '', 'another place has a light of its own');
+
+    const list = {
+        tracks: [
+          { name: 'far', x: 500, y: 2, z: 0 },
+          { name: 'near', x: 0, y: 2, z: -120 },
+        ],
+      },
+      { away } = inside('laps.js', box, { st: 'fly', list, big: nothing, app: {}, pos, seat, time: nothing, M, S });
+    assert.equal(away().name, 'near');
+    seat.risen = 0;
+    assert.equal(away(), null, 'on the ground nobody needs it');
+
+    three = three || new vm.Script(fs.readFileSync(path.join(CLIENT, 'three.min.js'), 'utf8'));
+    box.window = box.self = box;
+    three.runInContext(box);
+    const T = box.THREE,
+      made = [],
+      el = (tag, cls, text) => {
+        const e = { cls, text, kids: [], gone: false };
+        Object.defineProperty(e, 'firstChild', { get: () => e.kids[0] });
+        return Object.assign(e, { append: (k) => e.kids.push(k), remove: () => (e.gone = true) }, made.push(e) && {});
+      },
+      C = inside('coins.js', box, {
+        Q1: new T.Quaternion(),
+        counts: nothing,
+        next: () => null,
+        scene: new T.Scene(),
+        dist: (m) => m.toFixed(0) + ' m',
+        mark: nothing,
+        RAD,
+        VALUE: [1, 3, 10],
+        app: { tune: nothing },
+        el,
+        pos,
+        prev: [0, 0, 0],
+        seat: Object.assign(seat, { place: { play: () => ({ coins: null }) } }),
+        txt: (e, s) => (e.text = s),
+        ui: { append: nothing },
+        burst: nothing,
+        M,
+        T,
+      }),
+      over = made.find((e) => !e.cls && e.kids.length),
+      coin = { x: 0, y: 5, z: -2, kind: 2, off: 0 };
+    C.coins.set(1, [{ ...coin, y: 25 }, coin]);
+    pos[1] = 9;
+    C.paint(1000);
+    assert(!over.hidden && over.firstChild.text === '▼ 4 m', 'one flies over it: ' + over.firstChild.text);
+    pos[1] = 5.5;
+    C.paint(1100);
+    assert(over.hidden, 'nothing is said about a coin at the height of the drone');
+    pos[2] = -2;
+    C.take1(1200);
+    const plus = made.find((e) => e.cls === 'fl-plus k2');
+    assert.equal(plus.kids[0].text, '+10');
+    C.paint(1300);
+    assert(!plus.gone);
+    C.paint(2600);
+    assert(plus.gone);
+    C.clear();
+    assert.equal(C.coins.size, 0);
   });
   await test('cockpit: hands are the same numbers from keys and from a radio, and only a drone gets the raw channels', () => {
     const set = { by: 'keys' },

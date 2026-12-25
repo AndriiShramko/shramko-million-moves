@@ -3,7 +3,8 @@ import { Q1 } from './cockpit.js';
 import { counts } from './instruments.js';
 import { next } from './laps.js';
 import { scene } from './scene.js';
-import { RAD, app, pos, prev, seat } from './seat.js';
+import { dist, mark } from './pilots.js';
+import { RAD, VALUE, app, el, pos, prev, seat, txt, ui } from './seat.js';
 import { burst } from './show.js';
 import * as M from './solid.js';
 import { THREE as T } from './three.js';
@@ -20,6 +21,9 @@ const coins = new Map(),
   up = new T.Vector3(0, 1, 0),
   P3 = new T.Vector3();
 
+const REACH = 1.35, // metres: that near one has to come to a coin
+  MISSED = 8; // metres above or below: whoever is further away does not try to take it
+
 const heap = [
   [0.42, '#c4763a'],
   [0.5, '#e3e9f0'],
@@ -35,6 +39,40 @@ const heap = [
   scene.add(m);
   return m;
 });
+
+// what one got stands for a moment where the coin was
+const paid = [];
+
+function pay(c, now) {
+  const e = el('div', 'fl-plus k' + c.kind);
+  e.append(el('b', '', '+' + VALUE[c.kind]));
+  ui.append(e);
+  paid.push({ e, c, till: now + 1200 });
+}
+
+// one flies over a coin and gets nothing: how much lower or higher the nearest one hangs, as long as one is about to pass it
+const over = el('div');
+over.id = 'fl-coin';
+over.append(el('b'));
+over.hidden = true;
+ui.append(over);
+
+function aside(now) {
+  let best = null,
+    d = 10;
+  for (const l of coins.values())
+    for (const c of l) {
+      const f = Math.hypot(c.x - pos[0], c.z - pos[2]);
+      if (c.off > now || f >= d || Math.abs(c.y - pos[1]) > MISSED) continue;
+      d = f;
+      best = c;
+    }
+  const h = best ? best.y - pos[1] : 0;
+  over.hidden = Math.abs(h) < REACH;
+  if (over.hidden) return;
+  txt(over.firstChild, (h > 0 ? '▲ ' : '▼ ') + dist(Math.abs(h)));
+  mark(over, best.x, best.y + 0.9, best.z, false);
+}
 
 function pick(c) {
   burst(
@@ -57,14 +95,14 @@ function pick(c) {
 
 // a coin near the way is gone at once; when the server does not agree it comes back after some seconds
 function take1(now) {
-  const r = 1.35;
   for (const l of coins.values())
     for (const c of l) {
       if (c.off > now || Math.abs(c.x - pos[0]) > 6 || Math.abs(c.z - pos[2]) > 6) continue;
-      if (M.passed(prev, pos, [c.x, c.y, c.z]) <= r) {
+      if (M.passed(prev, pos, [c.x, c.y, c.z]) <= REACH) {
         c.off = now + 3000;
         seat.sum[c.kind]++;
         pick(c);
+        pay(c, now);
         counts();
       }
     }
@@ -90,6 +128,14 @@ function paint(now) {
     m.count = n[i];
     m.instanceMatrix.needsUpdate = true;
   });
+  for (let i = paid.length - 1; i >= 0; i--) {
+    const { e, c, till } = paid[i];
+    if (now > till) {
+      e.remove();
+      paid.splice(i, 1);
+    } else mark(e, c.x, c.y + 0.6 + (1200 - till + now) / 900, c.z, false);
+  }
+  aside(now);
   const g = next();
   glowGate.visible = !!g;
   if (g) {
@@ -114,4 +160,13 @@ const glowGate = new T.Mesh(
 glowGate.visible = false;
 scene.add(glowGate);
 
-export { coins, glowGate, heap, paint, pick, take1 };
+// the flight is over
+function clear() {
+  coins.clear();
+  for (const m of heap) m.count = 0;
+  glowGate.visible = false;
+  over.hidden = true;
+  for (const { e } of paid.splice(0)) e.remove();
+}
+
+export { clear, coins, paint, pick, take1 };

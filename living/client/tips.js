@@ -9,7 +9,8 @@ import { fresh, hinted, nearest } from './pilots.js';
 import { pos, seat, set } from './seat.js';
 import { WORDS as S } from './words.js';
 
-let said = '';
+let said = '',
+  sky = null; // what the light of the place was, and when it changed in this flight
 
 const kn = (a) => (P ? P.keyName(P.key(a)) : ''),
   keysHelp = () =>
@@ -37,10 +38,10 @@ function takeOff() {
   return P.keysChanged() ? S.say('flUpK', { key: kn('up') }) : S.flUp;
 }
 
-// a drone with keys or fingers: how one gets over what is in the way, and up at the start
-function rise(now, ride) {
+// a drone with keys or fingers: how one gets over what is in the way
+function barred(now, ride) {
   const by = finger(),
-    held = ride.wallAt && now - ride.wallAt > 500;
+    held = ride.wallAt;
   let word = '';
   if (
     (ride.roofAt && now - ride.roofAt > 500) ||
@@ -52,7 +53,12 @@ function rise(now, ride) {
     said = word;
     seat.saidAt = now;
   }
-  if (now - seat.saidAt < 4000) return said; // it stays a little: one lets go of the key to read it
+  return now - seat.saidAt < 4000 ? said : ''; // it stays a little: one lets go of the key to read it
+}
+
+// and that the way over the houses begins with going up
+function rise(now) {
+  const by = finger();
   if (crashAt || now - hitAt < 7000) return S.say('flHit' + by, { key: kn('up') });
   if (!seat.risen && now - startAt < 25000) return S.say('flRise' + by, { key: kn('up') });
   return '';
@@ -85,6 +91,17 @@ function company(now) {
   return now - t < 7000 ? S.say('flCallNear', { name: n.who }) : '';
 }
 
+// the sky gets dark in the middle of a flight: who does not hear why takes it for a fault
+function dusk(now) {
+  const L = seat.place;
+  if (!sky || sky.id !== L.id || sky.start !== startAt) sky = { id: L.id, start: startAt, light: L.light, at: -1e9 };
+  if (L.light !== sky.light) {
+    sky.light = L.light;
+    sky.at = now;
+  }
+  return now - sky.at < 8000 ? (sky.light === 'night' ? S.flEvening : S.flMorning) : '';
+}
+
 // what is no drone, at the start: how it is steered. What goes up and down by itself has the hands of a drone
 function wheels(ride) {
   const ship = ride.kind === 'space';
@@ -97,12 +114,12 @@ function wheels(ride) {
 function tip(now) {
   if (paused || st !== 'fly') return '';
   const ride = seat.ride,
-    first = must(now, ride);
+    first = must(now, ride),
+    dark = dusk(now);
   if (first || !cfg.tips) return first;
-  if (ride.sim && set.by !== 'radio') {
-    const word = rise(now, ride);
-    if (word) return word;
-  }
+  const keyed = ride.sim && set.by !== 'radio',
+    word = (keyed && barred(now, ride)) || dark || (keyed && rise(now));
+  if (word) return word;
   const since = now - ((ride.sim && seat.risen) || startAt);
   if (ride.aim && set.by === 'keys' && !locked && since < 15000) return S.flMouse;
   const near = company(now);

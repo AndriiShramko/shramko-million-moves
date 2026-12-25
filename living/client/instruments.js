@@ -3,7 +3,7 @@
 import { back, height, home, on, pause, paused, st } from './cockpit.js';
 import { P, R } from './engine.js';
 import { acts, thumb } from './hands.js';
-import { next } from './laps.js';
+import { away, next } from './laps.js';
 import { accept, dist, mark } from './pilots.js';
 import { app, btn, el, names, points, pos, seat, set, time, txt, ui } from './seat.js';
 import { $ } from './state.js';
@@ -212,16 +212,20 @@ let hudAt = 0;
 
 function hud(now) {
   const g = next(),
+    far = g ? null : away(),
     goal = $('fl-goal');
+  goal.classList.toggle('far', !g);
   if (g && !paused) {
     mark(goal, g.x, g.y + (Math.hypot(g.x - pos[0], g.z - pos[2]) > 14 ? g.size * 0.5 + 1 : 0), g.z, true);
     if (!goal.classList.contains('out') && Math.hypot(g.x - pos[0], g.y - pos[1], g.z - pos[2]) < 14)
       goal.hidden = true;
-  } else goal.hidden = true;
+  } else if (far && !paused) mark(goal, far.x, far.y + 3, far.z, true);
+  else goal.hidden = true;
   snow(now);
   if (now < hudAt) return;
   hudAt = now + 60;
   if (g) txt(goal.lastChild, dist(Math.hypot(g.x - pos[0], g.y - pos[1], g.z - pos[2])));
+  if (far) txt(goal.lastChild, far.name + ' · ' + dist(Math.hypot(far.x - pos[0], far.y - pos[1], far.z - pos[2])));
   const L = $('fl-lap');
   L.hidden = !seat.lap && !seat.last && !g;
   txt(L.firstChild, seat.lap ? time(now - seat.lap.t0) : seat.last ? time(seat.last.ms) : '');

@@ -41,7 +41,7 @@ function careful(space, pos, vel, wish, aim, top, size) {
     r = (wish.strafe / n) * top;
   let x = f * s + r * c,
     z = -f * c + r * s,
-    hit = false;
+    hit = null;
   // the first wall on the way (vx, vz): how far it is and which way is out of it. What one flies along, and a floor or a ceiling close by, is in nobody's way and is left out
   const look = (vx, vz, v, far) => {
     const dx = vx / v,
@@ -79,7 +79,7 @@ function careful(space, pos, vel, wish, aim, top, size) {
     if (over > 0) {
       x += w.x * over;
       z += w.z * over;
-      hit = true;
+      hit = { d: (w.d * into) / v, x: w.x, z: w.z };
     }
     return [vx + w.x * into, vz + w.z * into];
   };
@@ -100,7 +100,7 @@ function careful(space, pos, vel, wish, aim, top, size) {
         strafe: (x * c + z * s) / top,
         turn: wish.turn,
         lift,
-        near: hit,
+        near: hit, // the wall that it was held back from: how many metres to it, and the way out of it
         roof: wish.lift > 0.2 && lift < 0.1,
       }
     : wish;
