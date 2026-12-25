@@ -1,6 +1,6 @@
 // A drone that is steered with keys or fingers does not run into a wall: it gets slower before it, slides along it and stops.
 // Whoever flies with the sticks of a radio decides everything alone, this file never touches that.
-// It asks only one thing about the place: what is solid near a point (solid.js), so it holds in every world.
+// It asks two things about the place: what is solid near a point, and where the earth rises like a wall (dist and hill of solid.js), so it holds in every world.
 // how early: the drone answers LATE seconds after the wish, a big one later, and loses SLOW m/s in a second; between it and the wall stays ROOM
 const LATE = 0.4,
   SLOW = 5,
@@ -41,7 +41,7 @@ function careful(space, pos, vel, wish, aim, top, size) {
     r = (wish.strafe / n) * top;
   let x = f * s + r * c,
     z = -f * c + r * s,
-    hit = false;
+    hit = null;
   // the first wall on the way (vx, vz): how far it is and which way is out of it. What one flies along, and a floor or a ceiling close by, is in nobody's way and is left out
   const look = (vx, vz, v, far) => {
     const dx = vx / v,
@@ -50,9 +50,14 @@ function careful(space, pos, vel, wish, aim, top, size) {
     for (let t = 0, i = 0; t < far && i < 90; i++) {
       const X = pos[0] + dx * t,
         Z = pos[2] + dz * t,
-        d = space.dist(X, pos[1], Z, off);
+        d = space.dist(X, pos[1], Z, off),
+        g = space.hill(X, pos[1], Z);
+      if (g && g.d < ball) {
+        const l = Math.hypot(g.x, g.z);
+        if (l > 0.4 && dx * g.x + dz * g.z < -0.02) return { d: t, x: g.x / l, z: g.z / l };
+      }
       if (d >= ball) {
-        t += Math.max(0.1, d - ball * 0.8);
+        t += Math.max(0.1, Math.min(d, g ? Math.max(g.d, 0.3 + ball * 0.8) : d) - ball * 0.8);
         continue;
       }
       const box = space.hit.b,
@@ -74,7 +79,7 @@ function careful(space, pos, vel, wish, aim, top, size) {
     if (over > 0) {
       x += w.x * over;
       z += w.z * over;
-      hit = true;
+      hit = { d: (w.d * into) / v, x: w.x, z: w.z };
     }
     return [vx + w.x * into, vz + w.z * into];
   };
@@ -95,7 +100,7 @@ function careful(space, pos, vel, wish, aim, top, size) {
         strafe: (x * c + z * s) / top,
         turn: wish.turn,
         lift,
-        near: hit,
+        near: hit, // the wall that it was held back from: how many metres to it, and the way out of it
         roof: wish.lift > 0.2 && lift < 0.1,
       }
     : wish;

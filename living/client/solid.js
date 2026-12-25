@@ -8,7 +8,8 @@ const LH = 12,
   REACH = 4,
   TINY = 0.12,
   MANY = 60000,
-  WIDE = 4096;
+  WIDE = 4096,
+  STEEP = 0.7; // the cosine of the steepest earth there is, 45 degrees
 const hash = (x, z) => {
   let h = (x * 374761393 + z * 668265263) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
@@ -139,6 +140,38 @@ class Space {
     this.n = 0;
     this.free = [0, -1e9, 0, -1];
     this.hit = { b: null, x: 0, y: 1, z: 0 };
+    this.lean = { d: 0, x: 0, y: 1, z: 0 };
+    this.ground = null;
+  }
+  // ---- the earth. A place with hills gives its heights: ground(x, z). Without them it is the common land, flat but for the crater of the race track ----
+  // how far it is to the earth, below zero: inside it. On a slope that is the height times its cosine
+  earth(x, y, z) {
+    if (!this.ground) return KART.inside(x, z) ? KART.earth(x, y, z) : y;
+    const h = y - this.ground(x, z);
+    return h * STEEP >= REACH ? h * STEEP : h * this.slope(x, y, z, this.lean).y;
+  }
+  // the way out of the earth
+  slope(x, y, z, n) {
+    n.x = 0;
+    n.y = 1;
+    n.z = 0;
+    if (!this.ground) return KART.inside(x, z) ? KART.slope(x, y, z, n) : n;
+    const e = 0.05,
+      gx = (this.ground(x + e, z) - this.ground(x - e, z)) / (2 * e),
+      gz = (this.ground(x, z + e) - this.ground(x, z - e)) / (2 * e);
+    if (!gx && !gz) return n;
+    n.y = 1 / Math.sqrt(1 + gx * gx + gz * gz);
+    n.x = -gx * n.y;
+    n.z = -gz * n.y;
+    return n;
+  }
+  // the earth as a wall, for the brake: how far it is and which way is out of it. null: here it is flat, one flies along it
+  hill(x, y, z) {
+    const o = this.lean;
+    if (!this.ground) return KART.cliff(x, y, z, o);
+    this.slope(x, y, z, o);
+    o.d = (y - this.ground(x, z)) * o.y;
+    return o;
   }
   span(b) {
     const c = Math.abs(b.c),
@@ -207,7 +240,7 @@ class Space {
   }
   // the nearest of all, but no more than REACH; what it is stays in this.hit.b (null: the ground). What is in off does not count
   dist(x, y, z, off) {
-    let m = off && off.has(null) ? REACH : Math.min(REACH, KART.inside(x, z) ? KART.earth(x, y, z) : y),
+    let m = off && off.has(null) ? REACH : Math.min(REACH, this.earth(x, y, z)),
       at = null;
     const f = (l) => {
       for (const b of l) {
@@ -333,13 +366,7 @@ class Space {
   normal(x, y, z) {
     const b = this.hit.b,
       n = this.hit;
-    if (!b) {
-      if (KART.inside(x, z)) return KART.slope(x, y, z, n);
-      n.x = 0;
-      n.y = 1;
-      n.z = 0;
-      return n;
-    }
+    if (!b) return this.slope(x, y, z, n);
     const X = x - b.x,
       Z = z - b.z,
       px = X * b.c - Z * b.s,

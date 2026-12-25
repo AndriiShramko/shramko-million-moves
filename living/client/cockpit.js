@@ -1,0 +1,416 @@
+// The flight and the drive from the seat of the pilot: getting in, moving to another place, the way back after a crash, pause, getting out, and what
+// happens for every picture. It has one place and one vehicle (seat.place, seat.ride) and asks both what docs/cockpit.md says; it knows neither.
+import { net, pts } from './air.js';
+import { clear as noCoins, paint, take1 } from './coins.js';
+import { G, P, R, load, loading } from './engine.js';
+import * as Garage from './garage.js';
+import { hands, lock, unlock } from './hands.js';
+import { how, lead, mateAt, open, status } from './hangar.js';
+import { MMHorizon } from './horizon.js';
+import { hull, spin } from './hulls.js';
+import { big, cfg, counts, dress, fit, hud, stickL, stickR } from './instruments.js';
+import { gates } from './laps.js';
+import { LOOKS, dear, looks, quality, quick } from './looks.js';
+import { hum } from './motor.js';
+import { post } from './net.js';
+import { fleet, others } from './pilots.js';
+import { gl, scene } from './scene.js';
+import { RAD, app, clamp, down, eye, pos, prev, seat, set, trail, ui } from './seat.js';
+import { burst } from './show.js';
+import { floor, free, gateFront, view } from './spot.js';
+import { $ } from './state.js';
+import { THREE as T } from './three.js';
+import { toast } from './windows.js';
+import { WORDS as S } from './words.js';
+
+let on = false,
+  st = '',
+  paused = false,
+  from = null,
+  waitTill = 0,
+  startAt = 0,
+  home = null,
+  crashAt = 0,
+  hitAt = -1e9,
+  trailAt = 0;
+
+const horizon = MMHorizon(T, scene); // the line between the ground and the sky (horizon.js)
+
+// how high one is over the ground of the place, wherever that lies
+const height = () => pos[1] - floor(seat.place, pos[0], pos[2]);
+
+// is there room for the vehicle? What drives stands on something and finds a place beside it by itself
+const room = (p, r) =>
+  seat.ride.kind === 'ground' || seat.ride.kind === 'water' || seat.place.solid.clear(p.x, p.y, p.z, r);
+
+// ---------- the vehicle ----------
+let own = null,
+  drawn = '';
+
+// a new vehicle from what the pilot has set and what the place wants, and its picture
+function board() {
+  seat.ride = Garage.make(seat.place);
+  cfg.own = P.own();
+  fit(seat.ride);
+  const look = JSON.stringify(seat.ride.look);
+  if (look === drawn) return;
+  drawn = look;
+  if (own) scene.remove(own);
+  own = hull(seat.ride.look);
+  own.visible = false;
+  own.scale.setScalar(seat.ride.scale || 1);
+  scene.add(own);
+}
+
+// stands there, whole. What the pilot or the place has changed since the last start holds from here on
+function put(p) {
+  if (seat.ride.mark !== Garage.mark(seat.place)) board();
+  const a = seat.ride.put(p.x, p.y, p.z, p.turn);
+  seat.saidAt = -1e9;
+  crashAt = 0;
+  seat.jump = true;
+  pos[0] = prev[0] = a.x;
+  pos[1] = prev[1] = a.y;
+  pos[2] = prev[2] = a.z;
+  trail.length = 0;
+  trail.push(p);
+}
+
+// back after a crash: to the last gate of the lap, or some seconds back to a place with room around, or to the start when the pilot wants that
+function restart() {
+  if (st !== 'fly' || !home) return;
+  if (seat.lap) {
+    seat.lap = null;
+    lead();
+  }
+  put(home);
+}
+
+function back() {
+  if (cfg.start) return restart();
+  const g = seat.lap && seat.lap.t.gates[(seat.lap.i || seat.lap.t.gates.length) - 1];
+  if (g && room(g, 0.5)) return put({ x: g.x, y: g.y, z: g.z, turn: g.turn });
+  const old = trail[Math.max(0, trail.length - Math.round(cfg.back * 2))];
+  if (old && room(old, 0.8)) return put(old);
+  put(free(seat.place, pos[0], pos[2]));
+}
+
+// ---------- getting in ----------
+// who may fly or drive in this place: nothing when this person may, else the sentence that says who
+function refused() {
+  const may = seat.place.may(seat.ride.kind);
+  return may === true ? '' : S['flMay' + may];
+}
+
+// where the pilot came from: one word of a list that the server knows, only counted
+const cameFrom = new URLSearchParams(location.search).get('from') || undefined;
+
+async function take(p) {
+  if (loading === null || !G) {
+    status(S.flWait);
+  }
+  try {
+    await load();
+  } catch (e) {
+    status(S.lost);
+    return;
+  }
+  if (set.by === 'radio' && !(R.dev && R.dev.prof) && !(await R.again())) {
+    how();
+    status(S.flNone);
+    const h = $('fl-how');
+    if (h) h.scrollIntoView({ block: 'center' });
+    return;
+  }
+  if (on) {
+    goTo(p);
+    resume();
+    return;
+  }
+  board();
+  if (refused()) {
+    status(refused());
+    return;
+  }
+  let r;
+  try {
+    r = await post('fly', {
+      go: 1,
+      d: set.drone,
+      u: P.own() ? 1 : 0,
+      g: seat.group || undefined,
+      from: cameFrom,
+      w: seat.place.id || undefined,
+    });
+  } catch (e) {
+    status(S.lost);
+    return;
+  }
+  if (!r.k) {
+    status(S.lost);
+    return;
+  }
+  seat.me = r;
+  seat.group = r.g;
+  seat.sum = r.sum.slice();
+  if (!p) {
+    const m = r.air.find((e) => e.mate);
+    p = m ? { x: m.x, z: m.z } : (seat.mateLink && mateAt) || seat.place.start(seat.ride.kind);
+  }
+  status('');
+  on = true;
+  seat.usual = gl.getPixelRatio();
+  seat.best = 0;
+  quality(looks);
+  document.body.classList.add('flying');
+  $('fly-ui').hidden = false;
+  $('hangar').hidden = true;
+  seat.mateLink = false;
+  dress();
+  pts.length = 0;
+  startAt = performance.now();
+  seat.behind = false;
+  goTo(p);
+  resume();
+  counts();
+  seat.chosen = p.gate ? p.m : '';
+}
+
+function goTo(p) {
+  // what a link says may lie outside the place
+  const z = seat.place.size;
+  p = from = { ...p, x: clamp(p.x, z.x0 + 4, z.x1 - 4), z: clamp(p.z, z.z0 + 4, z.z1 - 4) };
+  st = 'wait';
+  waitTill = performance.now() + 9000;
+  seat.lap = null;
+  seat.chosen = p.gate ? p.m : '';
+  big(S.flWait);
+  const low = floor(seat.place, p.x, p.z);
+  eye.position.set(p.x, low + 60, p.z + 60);
+  eye.lookAt(p.x, low, p.z);
+  seat.place.near(p.x, p.z, performance.now(), true);
+}
+
+function begin() {
+  big('');
+  home = null;
+  const g = from.gate,
+    L = seat.place;
+  if (g) put(gateFront(L, g));
+  else if (from.y - floor(L, from.x, from.z) > 6 && L.solid.clear(from.x + 2, from.y, from.z, 1))
+    put({ x: from.x + 2, y: from.y, z: from.z, turn: view(L.solid, from.x + 2, from.y, from.z) });
+  else put(free(L, from.x, from.z, from.turn));
+  home = trail[0];
+  if (L.name) big(L.name, 3000);
+  st = 'fly';
+  startAt = performance.now();
+  seat.risen = g ? startAt : 0;
+}
+
+// ---------- getting out ----------
+function land() {
+  if (!on) return;
+  const k = seat.me && seat.me.k;
+  on = false;
+  st = '';
+  paused = false;
+  $('hangar').hidden = true;
+  unlock();
+  document.body.classList.remove('flying');
+  $('fly-ui').hidden = true;
+  if (R && !R.busy) R.reset();
+  hum(false);
+  dear();
+  horizon.step(eye, 0);
+  seat.place.leave({ x: pos[0] || from.x, y: pos[1], z: pos[2] || from.z });
+  noCoins();
+  for (const o of others.values()) o.keep = 0;
+  if (k) post('fly', { k, bye: 1 }).catch(() => {});
+  seat.me = null;
+}
+addEventListener('pagehide', () => {
+  if (seat.me)
+    try {
+      navigator.sendBeacon(
+        app.API + 'fly',
+        new Blob([JSON.stringify({ k: seat.me.k, bye: 1 })], { type: 'application/json' }),
+      );
+    } catch (e) {
+      /* it leaves by itself after some seconds */
+    }
+});
+
+// the person goes to another place (the page says so): whoever is in the air there gets out here first
+function enter(place) {
+  if (seat.place === place) return;
+  land();
+  seat.place = place;
+}
+
+function pause() {
+  if (!on || paused) return;
+  paused = true;
+  hum(false);
+  unlock();
+  open();
+}
+
+function resume() {
+  if (paused && st === 'fly' && seat.ride.mark !== Garage.mark(seat.place)) put(trail[trail.length - 1] || home);
+  dress();
+  paused = false;
+  if (seat.lapOff) {
+    seat.lapOff = false;
+    big(S.flLapOff, 2600);
+  }
+  ui.classList.toggle('touch', set.by === 'touch');
+  $('hangar').hidden = true;
+  down.clear();
+  for (const s of [stickL, stickR]) s.free();
+  if (set.by === 'keys') lock();
+  if (R) {
+    R.show(null);
+    if (R.busy) R.finish(false);
+    if (set.by === 'radio') R.reset();
+  }
+}
+
+// another vehicle was chosen in the pause: it stands where the old one stood
+function renew() {
+  if (on && st === 'fly') put(trail[trail.length - 1] || home);
+}
+
+// ---------- one picture ----------
+function fly(now, dt) {
+  const ride = seat.ride;
+  prev[0] = pos[0];
+  prev[1] = pos[1];
+  prev[2] = pos[2];
+  if (!seat.risen && height() > 6) seat.risen = now;
+  const a = ride.step(hands(now, ride), dt, now);
+  pos[0] = a.x;
+  pos[1] = a.y;
+  pos[2] = a.z;
+  if (ride.state === 'broken' && !crashAt) {
+    crashAt = hitAt = now;
+    burst(pos[0], pos[1], pos[2], ['#ffd23f', '#e4572e', '#5b6673'], 26, 3, 3, 12, 0);
+    app.tune('c2:2', 300, 'sawtooth', 0.12);
+    big(S.flCrash, 1500);
+  }
+  // lying on its back, or pressed against something: it goes back by itself
+  if (cfg.unstuck && ride.state === 'stuck') back();
+  if (now > trailAt && ride.state !== 'broken' && room(a, 0.9)) {
+    trailAt = now + 500;
+    trail.push({ x: a.x, y: a.y, z: a.z, turn: a.yaw / RAD });
+    if (trail.length > 64) trail.shift();
+  }
+  if (crashAt && cfg.auto && now - crashAt > cfg.wait) back();
+  if (ride.state !== 'broken') take1(now);
+  gates(prev, pos, now - dt * 1000, dt * 1000);
+}
+
+const Q0 = new T.Quaternion(),
+  Q1 = new T.Quaternion(),
+  V0 = new T.Vector3(),
+  E0 = new T.Euler(0, 0, 0, 'YXZ'),
+  X1 = new T.Vector3(1, 0, 0);
+
+const LOW = 0.3; // metres over the vehicle: from here the view from outside begins
+
+// from outside: behind the vehicle as far as it says, nearer when something is in the way
+function behind(e, p) {
+  const S0 = seat.place.solid,
+    rise = (e.up - LOW) / e.back;
+  if (e.q || e.turn) V0.set(0, 0, 1).applyQuaternion(eye.quaternion);
+  else V0.set(0, 0, 1).applyQuaternion(Q0);
+  V0.y = 0;
+  V0.normalize();
+  const d = Math.max(0.5, S0.ray(p[0], p[1] + LOW, p[2], V0.x, rise, V0.z, 0.15, e.back) - 0.1);
+  eye.position.set(p[0] + V0.x * d, p[1] + LOW + d * rise, p[2] + V0.z * d);
+  eye.lookAt(p[0] - V0.x * 3, p[1] + e.look, p[2] - V0.z * 3);
+}
+
+function camera() {
+  eye.aspect = innerWidth / innerHeight;
+  const ride = seat.ride,
+    e = ride.eye,
+    wide = cfg.fov || e.fov;
+  eye.fov = clamp(
+    (2 * Math.atan(Math.tan((wide * RAD) / 2) / eye.aspect)) / RAD,
+    cfg.fov ? 30 : 50,
+    cfg.fov ? 125 : 98,
+  );
+  if (st !== 'fly') {
+    eye.updateProjectionMatrix();
+    return;
+  }
+  const p = e.p || pos,
+    q = e.o || ride.at.q,
+    inside = e.q || e.turn;
+  Q0.set(q[1], q[2], q[3], q[0]);
+  if (e.q) eye.quaternion.set(e.q[1], e.q[2], e.q[3], e.q[0]).multiply(Q1.setFromAxisAngle(X1, e.tilt * RAD));
+  else if (e.turn) eye.quaternion.setFromEuler(E0.set(e.turn[0] * RAD, -e.turn[1] * RAD, -e.turn[2] * RAD));
+  own.visible = seat.behind || !inside;
+  if (own.visible) {
+    behind(e, p);
+    own.position.set(p[0], p[1], p[2]);
+    own.quaternion.copy(Q0);
+    spin(own, ride.on !== false);
+  } else eye.position.set(p[0], p[1] + e.high, p[2]);
+  if (crashAt) {
+    eye.position.x += (Math.random() - 0.5) * 0.04;
+    eye.position.y = Math.max(floor(seat.place, eye.position.x, eye.position.z) + 0.1, eye.position.y);
+  }
+  eye.updateProjectionMatrix();
+  eye.updateMatrixWorld();
+}
+
+// called by the page for every picture, before it is drawn. The page looks from F.eye while F.on
+function frame(now, dt) {
+  if (on && refused()) {
+    toast(refused(), 6000);
+    land();
+  }
+  if (on) {
+    const L = seat.place;
+    if (st === 'wait') {
+      L.near(from.x, from.z, now, true);
+      if (now - waitTill > -8300 && (L.ready(from.x, from.z) || now > waitTill)) begin();
+    }
+    if (st === 'fly') {
+      if (!paused) fly(now, dt);
+      L.near(pos[0], pos[2], now, false);
+    }
+    camera();
+    quick(now);
+    const h = Math.max(0, height()),
+      far = Math.hypot(LOOKS[looks][3], h) + 6;
+    horizon.step(eye, far, h, L);
+    net(now);
+    paint(now);
+    hud(now);
+    hum(!paused && st === 'fly' && seat.ride.on !== false);
+  }
+  fleet(now, dt);
+}
+
+export {
+  back,
+  crashAt,
+  enter,
+  frame,
+  height,
+  hitAt,
+  home,
+  land,
+  on,
+  pause,
+  paused,
+  Q1,
+  renew,
+  restart,
+  resume,
+  st,
+  startAt,
+  take,
+};
