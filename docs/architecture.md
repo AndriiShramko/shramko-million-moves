@@ -70,6 +70,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | animals, cars, things in the sky | one small file for each kind in `life/`, checked by `check-life.js`; where each one is `client/ways.js`, how it looks `client/life.js`, what somebody does to it `beings.js:act` | [add-an-animal.md](add-an-animal.md), `test/creatures.js` |
 | the numbers about the game and the page of its owner | what is counted `stats.js`, the page `report.js`, who gets in `owner.js` | sums of days only, no name of a player; `test/stats.js`, `test/owner.js` |
 | something that asks where a person is | `spaces.at(p)` gives the place, a `World`; never the common land by name. The page of somebody gets only that place: `doors/pages.js:eye` | `test/inside.js` |
+| how much can be built, and why not more | the numbers in `laws.js` (`INNER` for inner worlds), `town.js`, `open.js`, `models.js`; what an AI reads of them `can.js` | [limits.md](limits.md) with every number and its measurement; `test/can.js` |
 | a world on the server of its owner (`elsewhere` in a move) | which address may be opened `beyond.js:host`, the word itself `beyond.js:read`, who sees it `beyond.js:sight`; the list of hosts `hosts.json`; seats `seats.js`, the signed pass `pass.js`; the card, the frame and the bar `client/beyond.js`, what the two pages say `client/beyond-talk.js` | [beyond.md](beyond.md), `deploy/nginx.conf` (`frame-src`), `test/beyond.js` |
 | an address that the page asks | its row in `PAGES`, `doors/pages.js` | `living/tools/same-page.mjs` asks it too |
 | how often somebody may ask | calls of `limit.js:limit`; the outer wall is `deploy/nginx.conf` | |
@@ -125,6 +126,9 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `view.js` | what one page gets: only what is around it | laws cells event |
 | `fields.js` | a world of more than one place: whose land it is, where the next field lies; also what the AI hears about it (`Ground`) | laws cells prizes |
 | `laws.js` | limits, prices, reading of what a player wrote into plain safe data | track event |
+| `sky.js` | the word `sky` of the laws of an inner world: colours, sun, fog as numbers within limits | laws |
+| `stock.js` | how much text the moves of a player and of everybody are, and how full the disk is: why something new can not stand | laws where |
+| `can.js` | the page `can`: every way to build, with the limits read from the files that keep to them, one example each, and what is true outside from `outside.json` | laws open sky beyond models |
 | `town.js` | the plan of a town in an inner world: numbers that are looked over and packed once | laws |
 | `beyond.js` | an address of a player on another server: may a browser open it (`host`, with `hosts.json`); the word `elsewhere` of a move, who sees it, what an AI reads of it | laws where |
 | `seats.js` | who is in a world on another server: one seat for a person, free again after silence; only in memory | |
@@ -356,6 +360,7 @@ Modules of the browser, sent as they are, without a build. A file says with `imp
 | `client/net.js` | `get`, `post`, `order` | what goes to the server and comes back |
 | `client/scene.js`, `client/shapes.js` | `scene`, `cam`, `shape` and others | canvas, camera, sun; a look from the server becomes boxes |
 | `client/forms.js` | `formed` | what a box can be besides a box: tubes, balls, slopes, wings; what it is made of |
+| `client/heaven.js` | `over` | the sky an owner has named in numbers, laid over the light of any style, anew for every picture |
 | `client/style.js`, `client/sky.js`, `client/lens.js` | `real`, `dressed`, `picture` | the real style of an inner world: materials; sky and sun; shade, bloom, film and the lens of a drone |
 | `client/skins.js` | `wall`, `shops`, `soil`, `leaves`, `puff`, `evening` | pictures of walls, ground, leaves and smoke, drawn on the page |
 | `client/town.js`, `client/town-build.js`, `client/town-street.js` | `tend`, `walls`, `raise`, `street` | a town from its plan: fetching it, what one can hit; houses and roads; trees, lamps, cars |
@@ -507,6 +512,7 @@ These are the places where a change in one file breaks another without a word:
 | `test/driver.js` | no checks: somebody who drives any vehicle on any road, for the others |
 | `test/roam.js` | driving in the open: walls, steps, hills, water, gravity |
 | `test/robots.js` | robots that learn: calm at first, better with every lap, never past the measured limit; the board and the order of a race |
+| `test/can.js` | the limits, the ceiling of text, the sky, the page `can` with its examples, and the pass and the server of `starters/` |
 | `test/town.js` | the plan of a town within its limits, and every form of a look inside its box |
 | `test/beyond.js` | worlds on servers of their owners: every trick with an address, seats, the pass, messages of the frame, our headers, the whole way over HTTP |
 | `test/own-server.js` | no checks: a server of a check's own, with an old save, that can be killed and started anew |

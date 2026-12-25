@@ -1,0 +1,80 @@
+# Limits: how much can be built, and why not more
+
+Every limit that a builder can meet, looked at on 25.12.2026. The numbers live in the code; this table says where, why they are there, and whether somebody has measured them. An AI of a player reads the page `can` (`living/server/can.js`), which takes the numbers from the code.
+
+**Measured** means: with the real classes of the server on a laptop (Windows, Node 22), one inner world, memory after a collection. The live server has half a processor, so its times are longer; how much longer was not measured. **Guessed** means that no number was ever taken.
+
+What a limit protects: **machine** (900 MB for the container, 512 MB of heap for the program, half a processor), **neighbours** (other people on the common land), **cards** (weak graphics cards of visitors), **safety** (of visitors and of us).
+
+## One move and one kind
+
+| Limit | Common land | Inner world | Where | Why | Measured |
+|---|---|---|---|---|---|
+| boxes of one kind (`look`) | 300 | **1,200** (was 300) | `laws.js` `BOXES`, `INNER.boxes` | cards; on a plot neighbours have to draw it too | 1,200 boxes: 30 KB of text, 0.5 MB, 11 ms more to read than 300 |
+| boxes of all poses of a kind | 900, at most 300 a pose | the same | `laws.js:norm` | cards | guessed |
+| poses | 12 | the same | `laws.js:norm` | nobody remembers | guessed |
+| pieces of one kind (`count`, `at`) | 200 | **1,000** (was 200) | `COUNT`, `INNER.count` | neighbours | 6,000 things made in 0.3 s |
+| `spread` | 14 steps | **300** (was 14) | `INNER.spread` | a plot is 14 steps to a side; an inner world is not | no cost |
+| kinds in a move | **200** (was 40) | **200** | `KINDS` | the text of the move holds it anyway | 200 kinds of 12 boxes: 29 ms more than 40 |
+| pieces of `build` | 120 | **1,000** (was 120) | `BUILDS`, `INNER.builds` | on a plot 120 pieces can already lay it full 120 times; inside, the cells are the limit | cells, below |
+| signs of code | 60,000 | **120,000** (was 60,000) | `CODE`, `INNER.code` | machine: while it is read, everybody waits | 46,000 signs 173 ms, 92,000 signs 196 ms, 120,000 signs 216 ms, about 125 ms of each are the start of the cage |
+| what the code gives, as plain text | 200,000 | **600,000** (was 200,000) | `JSON`, `INNER.json` | machine; it refused towns with more than about 4,000 corners of houses | 4,000 houses read in 169 ms |
+| size of a box | 29 wide and deep, 120 high, middle at most 13 from the middle of the thing | the same | `laws.js:looks` | neighbours. Inside it has no good reason, but near, blocking, seats, photo and the page all count on 13 | not widened, see "next" |
+| words on a box | 40 letters | the same | `laws.js:looks` | readable | guessed |
+| marked places (`zones`) | 24, radius 6, on the plot | **100, radius 60, anywhere** (was 24, 6, 14 steps from the middle) | `lands.js:rules` | a plot; inside it was a leftover | no cost worth a number |
+| how far `put` and `to` send somebody | 14 steps | **4,000** (was 14) | `fields.js:side` | the same leftover: a lift or a plane could not leave the middle of an inner world | no cost |
+
+Before 25.12.2026 a kind too much, a box too much and a place too much were left out **in silence**. The answer of make says it now, and where there is more room.
+
+## One player and the whole server
+
+| Limit | Common land | Inner world | Where | Why | Measured |
+|---|---|---|---|---|---|
+| things of one player in one place | 2,000, 300 more with a field, 6,000 at most | **6,000** (was 2,000) | `MAX_PER_PLAYER`, `FIELD`, `INNER.things` | machine; neighbours | 2,000: 2.3 MB. 6,000: 5.5 MB, with 300 boxes each 10 MB. Standing still they take no time of a step |
+| moving ones among them | 150, 50 more with a field, 400 at most | **400** (was 150) | `MAX_ALIVE`, `INNER.moving` | machine | without a program: 150 cost 0.2 ms a step, 400 0.3 ms, 1,000 0.7 ms |
+| thinking ones | inside the 150 | **150** (stays, has a line of its own now) | `INNER.thinking` | machine: a step may take 200 ms, and there is half a processor | 60: 8 ms a step, 150: 10 ms, 400: 22 ms (up to 54) |
+| things of all players in all places | **300,000** (was 600,000 for each place) | together | `MAX_THINGS` | machine: 600,000 would be about 550 MB, more than the program has. This one became tighter, because it could not have held | from 6,000 things, 0.9 KB each |
+| ground: floors, walls, water | the plot | 65,536 cells a move, 270,000 a world, 2,000,000 all | `open.js`, `GROUND` | machine | measured before ([inner-worlds.md](inner-worlds.md), section 8). One full move takes about 80 ms while everybody waits, so a move does not get more; the next move goes on |
+| **text of one player**: code and plan of all moves | **4 MB** (new, was without end) | together | `TEXT.player`, `stock.js` | machine: the code is in memory and on the disk | 400 moves of 58 KB: 22 MB of text and 23 MB of memory in 0.9 s |
+| **text of all players** | **120 MB** (new) | together | `TEXT.all` | machine | from the line above |
+| **free disk** | nothing new under **1 GB** (new) | together | `TEXT.free` | the save needs room to be written anew | only with a made-up disk |
+| races of a player | 40 | none | `RACES` | guessed | |
+| thinking time | 36 ms a step for all; whoever takes more thinks more rarely | the same, and 40 ms a step for all inner worlds together | `world/minds.js:BUDGET`, `spaces.js:ROOM` | fairness | yes ([inner-worlds.md](inner-worlds.md)) |
+| moves an hour | 300 | the same | `deeds.js:make` | machine | guessed |
+| memory of things (`mem`) | 20,000 signs a thing, 100,000 a player | the same | `world.js`, `cage-thread.js` | disk | guessed |
+
+## The disk
+
+Could one player fill it without end? **Yes, until today**: a move with one box and 58 KB of comment is allowed, 300 of them an hour, so about 400 MB a day, and no ceiling anywhere. `stock.js` ends that. What was looked at beside it:
+
+- the bin: 9 MB for a player at most, on four shelves, thirty days (`bin.js`);
+- letters: 80 in a box (`folk.js`); news: 400 lines, 100 for an inner world;
+- notes, finds, jobs: files that never grow over 2 x 6 MB (`shelf.js`). `asks.jsonl` and `claims.jsonl` had no end; they are such files now;
+- the save itself is written anew when more than half of it is old, so for a moment there are two of it;
+- **not closed**: `drafts` do not exist yet. New players are held only by "60,000 an hour" and 200 from one address; each is about 1 KB. Answers to problems (`solving.js:keep`) are written without a ceiling, but only checked ones.
+
+A version that is not longer than the one before always comes in, also at a ceiling: whoever is full can repair and shorten.
+
+## A town, a look, the light
+
+| Limit | Number | Where | Why | Measured |
+|---|---|---|---|---|
+| town, one move | 1,500 houses, 500 roads, 3,000 trees, 1,200 cars, 200 walks, 120 famous things | `town.js:MOST` | cards. The next move goes on, so it is no end | on one strong card only |
+| town, one world | 1.5 million signs | `town.js:ROOM` | cards, and what a visitor downloads | guessed |
+| animation words | `spin roll bob flap step glow blink words` | `laws.js:MOTION` | each needs its code on the page | |
+| sounds | a melody of 96 notes, four waves | `lands.js`, `laws.js:tune` | text only | |
+| effects | 10 | `world/minds.js:FX` | each needs its code on the page | |
+| **sky** (new) | colours above, at the edge, of the haze and of the sun; height 1 to 90 degrees, side, strength 0 to 2, fog 15 to 4,000 steps, stars | `sky.js`, `client/heaven.js` | under 15 steps of fog nobody finds the way back | the server keeps a few numbers; looked at in three styles |
+| text only | no picture, sound or model on our server | `gate.js`, decision of 2026-12-24 | safety, disk | |
+
+## Out of the page
+
+Models: `models.js:MOST`. Worlds on other servers: `beyond.js`. Both with their reasons in [beyond.md](beyond.md). What hosts and engines allow stands with its day in `living/server/outside.json`, nowhere else; those numbers were collected and not measured.
+
+## Next, more than one small file
+
+1. **Joints**: a box that hangs on another one and turns around a point (`on: 'arm', turn: [axis, from, to, seconds]`). A crane, a walking robot, a windmill. The page, the picture (`photo.js`) and what a drone hits (`solid.js`) all have to know it.
+2. **Larger boxes and things inside**: 13 steps are in `near`, `block1`, `seat`, `photo` and the page. First one name for the number, then another value for a place.
+3. **Hills**: heights for each step (section 7 of [inner-worlds.md](inner-worlds.md)). The page, the wheels and the server must mean the same ground.
+4. **Steady smoke, fire, a fountain** as a word of a box. The particles are there (`client/fumes.js`), a place in the list of effects of a style for 50 of them at once is not.
+5. **A way of the camera**: a list of points that a visitor is taken along once.
