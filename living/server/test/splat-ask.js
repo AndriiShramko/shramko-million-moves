@@ -61,7 +61,7 @@ function page(keep, o = {}) {
     Ask = inside('ask.js', box);
   class One {
     constructor(a) {
-      Object.assign(this, a, { state: 'open', shown: 0, splats: { root: {} }, mb: 0, a });
+      Object.assign(this, a, { state: 'open', shown: 0, whole: true, splats: { root: {} }, mb: 0, a });
       opened.push(this);
     }
     draw() {
@@ -213,6 +213,10 @@ async function pure(test) {
           Uint8Array,
           Response,
           Error,
+          AbortController,
+          AbortSignal,
+          setTimeout,
+          clearTimeout,
           fetch: async (url, o) => {
             let n = 0;
             if (o.method === 'GET') begun++;
@@ -249,6 +253,37 @@ async function pure(test) {
       if (honest) assert.deepEqual([r.filter((e) => e === 'ok').length, begun], [5, 12]);
       assert.equal(await folder.get('later.webp').catch((e) => e.why), 'full');
     }
+  });
+
+  await test('splat ask: a file whose line has gone quiet is begun anew, and given up after the second time', async () => {
+    let tries = 0,
+      good = 2;
+    const S = inside('scan-store.js', {
+        ...{ URL, TextDecoder, Uint8Array, Response, Error, AbortController, AbortSignal, clearTimeout },
+        setTimeout: (f) => setTimeout(f, 20),
+        fetch: async (url, o) => ({
+          ok: true,
+          status: 200,
+          headers: { get: () => null },
+          body: new ReadableStream({
+            start(c) {
+              if (o.method === 'GET' && ++tries < good)
+                o.signal.addEventListener('abort', () => c.error(new Error('quiet')));
+              else {
+                c.enqueue(new Uint8Array(5));
+                c.close();
+              }
+            },
+          }),
+        }),
+      }),
+      { folder } = await S.find('70b50d42');
+    const got = await Promise.race([folder.get('a.webp'), new Promise((r) => setTimeout(r, 2000))]);
+    assert(got && got.length === 5, 'it waits for ever');
+    assert.equal(tries, 2);
+    good = 99;
+    assert.equal(await folder.get('b.webp').catch((e) => e.why), 'net');
+    assert.equal(tries, 4);
   });
 
   await test('splat ask: a pilot never looks out of the own head, and still sees the person from farther away', () => {

@@ -11,6 +11,7 @@ const STORE = 'https://d28zzqy0iyovbz.cloudfront.net',
     [13, 32],
   ],
   CLEAR = 3, // so many empty folders above the newest one that was found
+  QUIET = 12000, // milliseconds without a byte
   KEEP = 'mm-scan:';
 
 // why a scene does not open; scan.js has a sentence for each
@@ -20,18 +21,24 @@ class Shut extends Error {
     this.why = why; // gone, net, old, moves, broken, big, full: as much has come as the visitor was told
   }
 }
-const ask = (url, method) =>
-  fetch(url, { method, credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error' });
+const ask = (url, method, signal) =>
+  fetch(url, {
+    method,
+    signal: signal || AbortSignal.timeout(QUIET),
+    credentials: 'omit',
+    referrerPolicy: 'no-referrer',
+    redirect: 'error',
+  });
 // 'yes', 'no' (the store says 403 for what is not there, private or deleted alike), or it throws net. One lost question is asked again
-async function there(url, method = 'HEAD') {
+async function there(url, method = 'HEAD', signal) {
   for (let i = 0; ; i++) {
     try {
-      const r = await ask(url, method);
+      const r = await ask(url, method, signal);
       if (r.ok) return r;
       if (r.status === 403 || r.status === 404) return null;
       throw new Error('http ' + r.status);
     } catch (e) {
-      if (i) throw new Shut('net', e.message);
+      if (i || (signal && signal.aborted)) throw new Shut('net', e.message);
     }
   }
 }
@@ -76,32 +83,44 @@ class Folder {
     const url = this.at + name,
       had = this.keep && (await this.keep.match(url).catch(() => undefined));
     if (had) return new Uint8Array(await had.arrayBuffer());
-    const r = await there(url, 'GET');
-    if (!r) throw new Shut('broken', name + ' is missing');
-    // what is too much is not begun: its size stands in the answer
-    const size = Number(r.headers.get('content-length')) || 0,
-      full = this.sum + this.due + size > this.most;
-    if (full || size > most) {
-      if (r.body) r.body.cancel().catch(() => {});
-      throw new Shut(full ? 'full' : 'big');
-    }
-    this.due += size;
-    let b,
-      rest = size;
+    let b;
+    for (let i = 0; !b; i++)
+      try {
+        b = await this.fetch(url, most);
+      } catch (e) {
+        if (i || (e instanceof Shut && e.why !== 'net')) throw e instanceof Shut ? e : new Shut('net', e.message);
+      }
+    if (this.keep) this.keep.put(url, new Response(b)).catch(() => {});
+    return b;
+  }
+  async fetch(url, most) {
+    // a line that has gone quiet: one such file would hold up the whole place, so it is begun anew
+    const c = new AbortController();
+    let quiet = setTimeout(() => c.abort(), QUIET),
+      rest = 0;
     try {
-      b = await bytes(r, most, (n) => {
+      const r = await there(url, 'GET', c.signal);
+      if (!r) throw new Shut('broken', url + ' is missing');
+      // what is too much is not begun: its size stands in the answer
+      const size = Number(r.headers.get('content-length')) || 0,
+        full = this.sum + this.due + size > this.most;
+      if (full || size > most) {
+        if (r.body) r.body.cancel().catch(() => {});
+        throw new Shut(full ? 'full' : 'big');
+      }
+      this.due += rest = size;
+      return await bytes(r, most, (n) => {
+        clearTimeout(quiet);
+        quiet = setTimeout(() => c.abort(), QUIET);
         this.due -= Math.min(rest, n);
         rest = Math.max(0, rest - n);
         this.sum += n;
         if (this.sum > this.most) throw new Shut('full');
       });
-    } catch (e) {
-      throw e instanceof Shut ? e : new Shut('net', e.message);
     } finally {
+      clearTimeout(quiet);
       this.due -= rest;
     }
-    if (this.keep) this.keep.put(url, new Response(b)).catch(() => {});
-    return b;
   }
   async json(name, most) {
     const b = await this.get(name, most);

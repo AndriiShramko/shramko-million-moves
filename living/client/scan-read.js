@@ -127,6 +127,7 @@ self.onmessage = async ({ data: m }) => {
         : Levels.cut((await part(f.folder, 'meta.json')).data, grow);
     S = { ...f, L, ready };
     const seen = new Promise((r) => (S.seen = r));
+    seen.then(() => self.postMessage({ t: 'whole' }));
     for (const p of L.pieces) rough.add(p.of.filter(Boolean).pop()[0]);
     port.postMessage({ L });
     self.postMessage({ t: 'open', camera: eye });

@@ -19,6 +19,7 @@ class One {
     this.walls = this.grid = this.low = null;
     this.mb = this.lost = this.shown = 0;
     this.state = 'wait'; // open, shut
+    this.whole = false; // is all of it there, if only in rough
     this.todo = [];
     this.gap = 0;
     this.last = this.since = this.firm = 0;
@@ -45,11 +46,13 @@ class One {
   hears(m) {
     if (m.t === 'came') this.mb = m.mb;
     else if (m.t === 'lost') this.lost++;
+    else if (m.t === 'whole') this.whole = true;
     else if (m.t === 'shut') this.ends(m.why, m.more);
     else if (m.t === 'open') {
       this.state = 'open';
       this.told('open');
     } else if (m.t === 'walls') {
+      this.whole = true;
       this.walls = new Voxels(m.V, this.at);
       if (m.grid) {
         this.grid = spread(m.grid, this.at, m.begin);

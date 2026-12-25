@@ -31,7 +31,7 @@ const wish = () => {
   }
 };
 // is a real place drawn: then our own meadow and the ground far away are not
-const up = () => !!one && one.state === 'open' && one.shown > 0;
+const up = () => !!one && one.state === 'open' && one.whole && one.shown > 0;
 const need = () => size(slow === undefined ? (slow = weak(gl)) : slow, wish() === 'many');
 
 // ---------- the line under the picture ----------
@@ -151,7 +151,6 @@ function open() {
           shut = why;
           console.warn('scan', p.id, why, more || '');
         }
-        if (what === 'open') scene.add(me.splats.root);
         if (what === 'walls') tell();
         named();
       },
@@ -183,6 +182,7 @@ function tend(eye) {
   Plain.plain(seen ? null : land());
   if (!one || one.state !== 'open') return;
   eye.updateMatrixWorld();
+  if (seen && !one.splats.root.parent) scene.add(one.splats.root);
   one.draw(eye, performance.now(), !styled() ? 0 : modelled() ? 2 : 1, document.hidden);
   if (up() !== seen) named();
 }

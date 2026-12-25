@@ -450,6 +450,10 @@ function shelf(files, broken = () => false) {
       Uint8Array,
       Response,
       Error,
+      AbortController,
+      AbortSignal,
+      setTimeout,
+      clearTimeout,
       fetch: async (url, o) => {
         asked.push([url, o]);
         if (broken(url)) throw new Error('no line');
