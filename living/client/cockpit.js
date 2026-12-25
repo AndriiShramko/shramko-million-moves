@@ -9,7 +9,7 @@ import { how, lead, mateAt, open, status } from './hangar.js';
 import { MMHorizon } from './horizon.js';
 import { hull, led, spin } from './hulls.js';
 import { big, cfg, counts, dress, fit, hud, stickL, stickR } from './instruments.js';
-import { gates, toGate } from './laps.js';
+import { around, gates, toGate } from './laps.js';
 import { LOOKS, dear, looks, quality, quick } from './looks.js';
 import { hum } from './motor.js';
 import { post } from './net.js';
@@ -17,7 +17,7 @@ import { fleet, others } from './pilots.js';
 import { gl, scene } from './scene.js';
 import { RAD, app, clamp, down, eye, pos, prev, seat, set, trail, ui } from './seat.js';
 import { burst } from './show.js';
-import { brink, floor, free, gateFront, SOFT, view } from './spot.js';
+import { brink, floor, free, gateFront, SOFT, view, widest } from './spot.js';
 import { $ } from './state.js';
 import { THREE as T } from './three.js';
 import { toast } from './windows.js';
@@ -26,6 +26,7 @@ import { WORDS as S } from './words.js';
 let on = false,
   st = '',
   paused = false,
+  flown = false, // was there a flight on this page already
   from = null,
   waitTill = 0,
   startAt = 0,
@@ -193,10 +194,12 @@ async function take(p) {
   seat.sum = r.sum.slice();
   if (!p) {
     const m = r.air.find((e) => e.mate);
-    p = m ? { x: m.x, z: m.z } : (seat.mateLink && mateAt) || seat.front || seat.place.start(seat.ride.kind);
+    p = m ? { x: m.x, z: m.z } : (seat.mateLink && mateAt) || seat.front;
+    // nobody has said where: then the first flight may begin at a track nearby, later ones where one looks
+    if (!p) p = { any: !flown, ...seat.place.start(seat.ride.kind) };
   }
   status('');
-  on = true;
+  on = flown = true;
   seat.usual = gl.getPixelRatio();
   seat.best = 0;
   quality(looks);
@@ -234,11 +237,20 @@ function goTo(p) {
   seat.place.near(p.x, p.z, performance.now(), true);
 }
 
+// is the ground there on which one may start? Around the gates too, when it may be one of them
+const solid = (L) =>
+  L.ready(from.x, from.z) && (!from.any || around(from.x, from.z).every((t) => L.ready(t.gates[0].x, t.gates[0].z)));
+
 function begin() {
   big('');
   home = null;
-  const g = from.gate,
-    L = seat.place;
+  const L = seat.place,
+    t = from.any && from.turn === undefined && widest(L, around(from.x, from.z));
+  if (t) {
+    from = { ...from, gate: t.gates[0] };
+    seat.chosen = t.m;
+  }
+  const g = from.gate;
   if (from.thing) put(from);
   else if (g) {
     const p = gateFront(L, g);
@@ -458,7 +470,7 @@ function frame(now, dt) {
     if (st === 'wait') {
       L.near(from.x, from.z, now, true);
       const there = from.thing && L.stands && L.stands(from.thing); // it is a part of the ground still
-      if (now - waitTill > -8300 && ((L.ready(from.x, from.z) && !there) || now > waitTill)) begin();
+      if (now - waitTill > -8300 && ((solid(L) && !there) || now > waitTill)) begin();
     }
     if (st === 'fly') {
       if (!paused) fly(now, dt);

@@ -87,6 +87,23 @@ function free(place, x, z, like, body) {
   return { x, y: low + 150, z, turn: 0 };
 }
 
+// of these tracks the one with the longest way behind its first gate, of equal ones the first: who flies through and straight on has to get somewhere
+function widest(place, tracks) {
+  let t = null,
+    most = WAY;
+  for (const e of tracks) {
+    const g = e.gates[0],
+      dx = Math.sin(g.turn * RAD),
+      dz = -Math.cos(g.turn * RAD),
+      far = Math.min(place.solid.ray(g.x, g.y, g.z, dx, 0, dz, 0.3, SEE), rim(place, g.x, g.z, dx, dz));
+    if (far > most) {
+      most = far;
+      t = e;
+    }
+  }
+  return t;
+}
+
 function gateFront(place, g) {
   const S = place.solid,
     t = g.turn * RAD,
@@ -101,4 +118,4 @@ function gateFront(place, g) {
   return { x: g.x, y: g.y, z: g.z, turn: g.turn };
 }
 
-export { brink, floor, free, gateFront, SOFT, view };
+export { brink, floor, free, gateFront, SOFT, view, widest };

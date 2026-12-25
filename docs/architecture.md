@@ -300,7 +300,7 @@ Modules of the browser, sent as they are, without a build. A file says with `imp
 | `client/seat.js` | `seat`, `app`, small tools | who sits in the cockpit, where he is; it knows none of the files below |
 | `client/engine.js` | `load`, `G`, `P`, `R` | loads `client/gsfpv.js` (the simulator, built by `living/tools/gsfpv/build.mjs`, never edited by hand), the settings and the radio, only when somebody flies |
 | `client/cockpit.js` | `enter`, `take`, `frame`, `pause`, `land` and others | the flight and the drive from the seat: getting in, crash and way back, pause, getting out, every picture. It knows no place and no vehicle ([cockpit.md](cockpit.md)) |
-| `client/place.js`, `client/spot.js`, `client/nature.js` | `LAND`, `inside`; `free`, `gateFront`, `view`; `read`, `over`, `thin` | the common land and an inner world as places; where there is room to start; gravity, air and wind of a place |
+| `client/place.js`, `client/spot.js`, `client/nature.js` | `LAND`, `inside`; `free`, `gateFront`, `view`, `widest`; `read`, `over`, `thin` | the common land and an inner world as places; where there is room to start; gravity, air and wind of a place |
 | `client/garage.js`, `client/drone.js` | `MAKERS`, `choose`; `make`, `mark` | what one may sit in and what is chosen; the drone: how it is made, flies, breaks and gets stuck |
 | `client/boarding.js` | `drives`, `near`, `board` | getting into the things of players: which one is near, by the card, the key F and the button in the flight |
 | `client/padoffer.js` | `offered`, `steer` | a radio or gamepad on the cable of somebody who steers with keys or fingers: offered in one line, the key Enter or the button takes it |
@@ -473,7 +473,7 @@ These are the places where a change in one file breaks another without a word:
 | `test/first.js` | the first minutes: what the page shows and says while somebody new comes in |
 | `test/module.js` | no test: a file of the page in a made-up browser, with a clock and a memory of its own |
 | `test/tell.js` `test/news.js` `test/mechanics.js` | faults, news, the map of the mechanics |
-| `test/fly.js` `test/cockpit.js` `test/land-end.js` `test/pilots.js` | flying; the cockpit in a made-up place with a made-up vehicle, and how one starts and what one hears where the place ends; the settings of a pilot |
+| `test/fly.js` `test/cockpit.js` `test/land-end.js` `test/first-flight.js` `test/pilots.js` | flying; the cockpit in a made-up place with a made-up vehicle, and how one starts and what one hears where the place ends; where the first flight begins; the settings of a pilot |
 | `test/race.js` `test/event.js` | the race track and its judge, races that players make |
 | `test/bodies.js` | the laws of the vehicles against measured cars and boats, and that no step makes speed out of nothing |
 | `test/guests.js` | every vehicle on every road: it gets round, its own start, its own table, the last word of the maker |

@@ -104,6 +104,7 @@ function sit(place, vehicle) {
       mark: (p) => p.id + p.stamp + (seat.like ? seat.like.thing : ''),
       sit: (thing, d) => (seat.like = { ...d.ride, thing, name: d.name }),
       out: () => (seat.like = null),
+      flat: () => seat.ride.kind === 'ground',
     };
   Object.assign(
     x,
@@ -141,6 +142,7 @@ function sit(place, vehicle) {
       stickR: { free: nothing },
       gates: () => x.count.gates++,
       toGate: () => x.gate,
+      around: () => x.near || [],
       LOOKS: [[1, 1, 1, 100, 0.01]],
       dear: nothing,
       looks: 0,
@@ -1159,5 +1161,6 @@ async function pure(test) {
     assert.deepEqual(bad, []);
   });
   await require('./land-end.js').pure(test, { plateau, sledge, sit });
+  await require('./first-flight.js').pure(test, { plateau, sledge, sit });
 }
 module.exports = { pure };

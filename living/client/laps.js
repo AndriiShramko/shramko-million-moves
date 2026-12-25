@@ -26,13 +26,13 @@ const tracks = () => {
   return near;
 };
 
-// the nearest first gate around a point, not farther than one looks for it
-const first = (x, z) =>
+// the tracks whose first gate stands around a point, not farther than one looks for it, the nearest first
+const around = (x, z) =>
   tracks()
-    .map((e) => [Math.hypot(e.gates[0].x - x, e.gates[0].z - z), e.gates[0]])
+    .map((e) => [Math.hypot(e.gates[0].x - x, e.gates[0].z - z), e])
     .filter((e) => e[0] < 45)
     .sort((a, b) => a[0] - b[0])
-    .map((e) => e[1])[0] || null;
+    .map((e) => e[1]);
 
 // what comes next, as the pilot sees it: for a car or a boat the gate stands on the ground before it
 const low = {},
@@ -44,14 +44,14 @@ const low = {},
 function coming() {
   if (st !== 'fly') return null;
   if (seat.lap) return seat.lap.t.gates[seat.lap.i % seat.lap.t.gates.length];
-  const t = tracks().find((e) => e.m === seat.chosen);
-  return t ? t.gates[0] : first(pos[0], pos[2]);
+  const t = tracks().find((e) => e.m === seat.chosen) || around(pos[0], pos[2])[0];
+  return t ? t.gates[0] : null;
 }
 
-// the way from a point to that gate, in degrees: it is what a pilot is told to look for first. Nothing where none is near
+// the way from a point to the nearest of them, in degrees: it is what a pilot is told to look for first. Nothing where none is near
 function toGate(x, z) {
-  const g = first(x, z);
-  return g ? (Math.atan2(g.x - x, z - g.z) * 180) / Math.PI : undefined;
+  const t = around(x, z)[0];
+  return t ? (Math.atan2(t.gates[0].x - x, z - t.gates[0].z) * 180) / Math.PI : undefined;
 }
 
 // the first window speaks of tracks: from high up the way to the nearest one is shown, as long as no gate is near. The list comes from that window
@@ -150,4 +150,4 @@ function gates(a, b, ms, dt) {
   }
 }
 
-export { away, gates, lets, missed, next, toGate, tracks, wrong };
+export { around, away, gates, lets, missed, next, toGate, tracks, wrong };
