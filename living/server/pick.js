@@ -7,6 +7,7 @@
 'use strict';
 const fs = require('fs'),
   path = require('path'),
+  Beyond = require('./beyond.js'),
   shelf = require('./shelf.js');
 const MIN = 60000,
   POINT = 10 * MIN,
@@ -422,7 +423,10 @@ class Pick {
     if (!this.limit('report', who, 6, 3600) || !this.limit('reports', 'all', 300, 3600))
       return { error: 'Thank you, that is enough for now.', code: 429 };
     const W = this.place(p),
-      u = W.units.get(Number(b.id)),
+      far = b.id === 'elsewhere' && Beyond.of(W);
+    // the address stays in the file: whoever may not see that page does not get it back here
+    if (far) return { ok: this.reported(farRow(this, p, W, far, b.why)).ok };
+    const u = W.units.get(Number(b.id)),
       m = u && u.m ? W.moves.get(u.m) : null,
       o = u && W.players.get(u.p);
     if (!u || !o) return { error: 'there is no such thing', code: 404 };
@@ -439,8 +443,23 @@ class Pick {
       level: u.lv,
       place: W.id || undefined,
     };
+    return this.reported(row);
+  }
+  reported(row) {
     if (this.dir) shelf.add(path.join(this.dir, 'reports.jsonl'), row);
     return { ok: true, row };
   }
 }
+// a report about a world on another server: the keeper reads which page it was, because it may be another one tomorrow
+const farRow = (P, p, W, m, why) => ({
+  at: new Date(P.now()).toISOString(),
+  why: ['rude', 'private', 'broken'].includes(why) ? why : undefined,
+  by: p ? p.id : 'a visitor',
+  thing: P.text(m.elsewhere.name, 60),
+  elsewhere: m.elsewhere.url,
+  move: m.id,
+  owner: W.id,
+  name: (W.players.get(W.id) || {}).name,
+  place: W.id,
+});
 module.exports = { Pick, POINT, BUSY, HANDS };

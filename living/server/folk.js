@@ -3,7 +3,8 @@
 // person wherever they are, and no number of a thing, a move or an event is ever given twice in the whole game.
 'use strict';
 const { L, color, text } = require('./laws.js'),
-  { Names } = require('./bin.js');
+  { Names } = require('./bin.js'),
+  { Stock } = require('./stock.js');
 const INSIDE = 100; // so many lines of what happened in an inner world are kept
 const COLORS = ['#e4572e', '#3f88c5', '#f3a712', '#7a5cc9', '#2a9d6f', '#d7408a', '#1fa8a8', '#b5651d'];
 
@@ -18,6 +19,7 @@ class Folk {
     this.marked = new Set(); // who is to be written to the disk again (save.js)
     this.people = [0, 0]; // how many players and how many guests there are now
     this.stands = new Map(); // where a move stands: its number and the number of the place ('' is the common land)
+    this.stock = new Stock(); // how much text the moves of everybody are
     this.books = new Map(); // in which places somebody has anything: their number and the numbers of the places
     this.log = []; // what happened on the common land: the news that everybody may read
     this.wrote = new Map(); // who writes letters now: since when, and how many (tired)

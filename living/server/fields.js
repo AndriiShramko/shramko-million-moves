@@ -6,7 +6,7 @@
 'use strict';
 const { L, bare } = require('./laws.js'),
   { SAY, plain } = require('./prizes.js'),
-  { Open } = require('./open.js'),
+  { Open, FAR } = require('./open.js'),
   { plotXY, plotNo, SIDE, OLD } = require('./cells.js');
 // north is where z gets smaller, the way the pictures show it
 const WAYS = bare({ north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] }),
@@ -125,8 +125,13 @@ const Fields = {
     const n = this.bought(p);
     return n < F.bought && this.spare(p) ? F.price * (n + 1) : 0;
   },
-  // what the server carries of one player: more with every field
+  // how far from the middle of their land the owner's laws and things may send somebody
+  side() {
+    return this.id ? FAR : L.YARD;
+  },
+  // what the server carries of one player in one place: on the common land more with every field, in an inner world the same for everybody
   bounds(p) {
+    if (this.id) return { things: L.INNER.things, alive: L.INNER.moving, thinking: L.INNER.thinking };
     const n = (p.fields || []).length;
     return {
       things: Math.min(F.total, L.MAX_PER_PLAYER + n * F.things),

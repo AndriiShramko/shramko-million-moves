@@ -446,6 +446,7 @@ function numbers() {
     dir: DATA,
     ways: (id) => A.ways(id),
     hands: (id) => A.hands(id),
+    chats: () => A.people,
     pilots: () => fly.pilots.values(),
   });
   board = game.board = new Owner({

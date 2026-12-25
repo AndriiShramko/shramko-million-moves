@@ -16,6 +16,15 @@ const TYPES = {
 };
 // "no-cache" means: keep it, and ask every time whether it is still the same. So nobody plays with files of two versions
 const KEEP = Object.assign({}, HEAD, { 'Cache-Control': 'no-cache', Vary: 'Accept-Encoding' });
+// The courier (client/courier.js) fetches models from the servers of players for our page. It may talk to every server, so it must be nobody: `sandbox`
+// takes its origin away, and it can read nothing of ours, no cookie, no storage, no answer of the game. Only a page of ours may hold it in a frame. nginx
+// has a place of its own for this one address and adds no second rule (deploy/nginx.conf)
+const COURIER = Object.assign({}, KEEP, {
+  'X-Frame-Options': 'SAMEORIGIN',
+  'Referrer-Policy': 'no-referrer',
+  'Content-Security-Policy':
+    "sandbox allow-scripts; default-src 'none'; script-src 'self'; connect-src https:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'",
+});
 const held = new Map(); // path -> the file as it was when it was read; there are only as many as the page has files
 function file(P) {
   const f = path.join(CLIENT, path.normalize(P.slice('/world'.length) || '/index.html'));
@@ -27,6 +36,7 @@ function file(P) {
     const raw = fs.readFileSync(f),
       tag = '"' + crypto.createHash('sha256').update(raw).digest('hex').slice(0, 20) + '"';
     h = { at: s.mtimeMs, size: s.size, raw, zip: zlib.gzipSync(raw, { level: 9 }), tag, type: TYPES[path.extname(f)] };
+    h.courier = path.basename(f) === 'courier.html';
     held.set(f, h);
   }
   return h;
@@ -35,7 +45,7 @@ function file(P) {
 function files(P, req, res) {
   const h = file(P);
   if (!h) return false;
-  const head = Object.assign({ ETag: h.tag }, KEEP);
+  const head = Object.assign({ ETag: h.tag }, h.courier ? COURIER : KEEP);
   if (String(req.headers['if-none-match'] || '').includes(h.tag)) {
     res.writeHead(304, head);
     res.end();

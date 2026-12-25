@@ -229,7 +229,7 @@ function moveLines(p, mine, out, w = W) {
       by = Object.create(null);
     for (const u of us) (by[u.T.kind] = by[u.T.kind] || []).push(u);
     out.push(
-      `- ${m.id} ${q(m.name)}${m.in ? ' in the world of ' + q((W.players.get(m.in) || {}).name) : ''}${m.fd && W.acres.has(m.fd) ? ', on field ' + W.acres.get(m.fd).no : ''}${m.cost >= 0.5 ? ', force ' + Math.round(m.cost) : ', free'}${alien(m) ? ', made by somebody else in the name of your person' : ''}${m.rules ? ', RULES OF YOUR WORLD' : ''}${m.err ? ', MISTAKE: ' + q(m.err) : ''}: ` +
+      `- ${m.id} ${q(m.name)}${m.in ? ' in the world of ' + q((W.players.get(m.in) || {}).name) : ''}${m.fd && W.acres.has(m.fd) ? ', on field ' + W.acres.get(m.fd).no : ''}${m.cost >= 0.5 ? ', force ' + Math.round(m.cost) : ', free'}${alien(m) ? ', made by somebody else in the name of your person' : ''}${m.rules ? ', RULES OF YOUR WORLD' : ''}${m.elsewhere ? `, ELSEWHERE on ${m.elsewhere.host}` : ''}${m.err ? ', MISTAKE: ' + q(m.err) : ''}: ` +
         Object.entries(by)
           .map(
             ([k, l]) =>

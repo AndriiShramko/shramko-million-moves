@@ -68,8 +68,10 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | how a car, a boat or a ship moves | one file for each law: `client/wheels.js`, `client/afloat.js`, `client/glide.js`; a new law is one more file and a word in `client/bodies.js:LAWS` | [vehicles.md](vehicles.md); `test/bodies.js` holds it against measured vehicles |
 | which vehicle may come on whose road | `client/rides.js:guests`, the word `also` of a race; `client/course.js:guest` makes the same road for it | `rules.md`, `test/guests.js` |
 | animals, cars, things in the sky | one small file for each kind in `life/`, checked by `check-life.js`; where each one is `client/ways.js`, how it looks `client/life.js`, what somebody does to it `beings.js:act` | [add-an-animal.md](add-an-animal.md), `test/creatures.js` |
-| the numbers about the game and the page of its owner | what is counted `stats.js`, the page `report.js`, who gets in `owner.js` | sums of days only, no name of a player; `test/stats.js`, `test/owner.js` |
+| the numbers about the game and the page of its owner | what is counted `stats.js` with `stats/site.js` and `stats/ais.js`, who asks `access/label.js:asks`, the page `report.js` with `report/top.js`, who gets in `owner.js` | sums of days only, no name of a player; `test/stats.js`, `test/owner.js` |
 | something that asks where a person is | `spaces.at(p)` gives the place, a `World`; never the common land by name. The page of somebody gets only that place: `doors/pages.js:eye` | `test/inside.js` |
+| how much can be built, and why not more | the numbers in `laws.js` (`INNER` for inner worlds), `town.js`, `open.js`, `models.js`; what an AI reads of them `can.js` | [limits.md](limits.md) with every number and its measurement; `test/can.js` |
+| a world on the server of its owner (`elsewhere` in a move) | which address may be opened `beyond.js:host`, the word itself `beyond.js:read`, who sees it `beyond.js:sight`; the list of hosts `hosts.json`; seats `seats.js`, the signed pass `pass.js`; the card, the frame and the bar `client/beyond.js`, what the two pages say `client/beyond-talk.js` | [beyond.md](beyond.md), `deploy/nginx.conf` (`frame-src`), `test/beyond.js` |
 | an address that the page asks | its row in `PAGES`, `doors/pages.js` | `living/tools/same-page.mjs` asks it too |
 | how often somebody may ask | calls of `limit.js:limit`; the outer wall is `deploy/nginx.conf` | |
 | something new about a player | Put it on the player and call `mark(p)` (`save.js`; inside the world `this.marked.add(p.id)`). It is then saved and comes back by itself; `save.js:playerRows` lists only what is left out. **Who hears it:** nobody, until you add it: other people's pages get what `view.js:face` and `view.js:card` list, the own page `look.js:mine`, the own AI `look.js:look` | an old save must still load; `acts.js` when a stranger's change must be taken back |
@@ -90,6 +92,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `doors/http.js` | the door over HTTP: who asks, how often, for what; the words of an AI as addresses | laws limit where address, answer files hello letters mcp pages tools |
 | `doors/files.js` | the files of the page: read and packed once, "nothing new" for whoever has them | where answer |
 | `doors/pages.js` | every address of the page, `/api/world/<what>`: one row for each | laws limit say where access bin tasks, answer hello letters |
+| `doors/beyond.js` | what the page asks about a world on another server: a seat, a pass, the open key | laws beyond seats pass, answer hello letters |
 | `doors/mcp.js` | the door for a chat with connectors | laws limit where access entry, hello tools |
 | `doors/card.js` | the card of the connector at `/mcp/server-card`, with the version that runs; the site takes its line about the game from here | where, answer tools |
 | `doors/answer.js` | how an answer goes out, with the news of the game in it | hello |
@@ -123,7 +126,16 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `view.js` | what one page gets: only what is around it | laws cells event |
 | `fields.js` | a world of more than one place: whose land it is, where the next field lies; also what the AI hears about it (`Ground`) | laws cells prizes |
 | `laws.js` | limits, prices, reading of what a player wrote into plain safe data | track event |
+| `sky.js` | the word `sky` of the laws of an inner world: colours, sun, fog as numbers within limits | laws |
+| `stock.js` | how much text the moves of a player and of everybody are, and how full the disk is: why something new can not stand | laws where |
+| `plan.js` | a town in the picture an AI asks for: houses as blocks, roads and lawns as strips | |
+| `can.js` | the page `can`: every way to build, with the limits read from the files that keep to them, one example each, and what is true outside from `outside.json` | laws open sky beyond models |
 | `town.js` | the plan of a town in an inner world: numbers that are looked over and packed once | laws |
+| `splat.js` | a real place in an inner world: the number of its scene, its heights, where people can walk and where things stand | laws |
+| `beyond.js` | an address of a player on another server: may a browser open it (`host`, with `hosts.json`); the word `elsewhere` of a move, who sees it, what an AI reads of it | laws where |
+| `seats.js` | who is in a world on another server: one seat for a person, free again after silence; only in memory | |
+| `pass.js` | the signed line with which the owner of such a world knows who comes; its key in `pass-key.pem` in the folder of the world | |
+| `models.js` | the words `models` and `model`: address, sum and size of real models in an inner world, who sees which | laws beyond |
 | `track.js` | gates in the air: from a short line in a move to boxes | laws |
 | `say.js` | small words for an AI: names in quotes, how long ago, how many | laws |
 | `limit.js` | how often somebody may ask: counters that forget | |
@@ -253,7 +265,12 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `tell/note.js` | a note comes in, is answered, is taken back | ideas laws shelf clean terms version |
 | `tell/page.js` | what a chat reads about its notes, and the ways to mend the game itself | ideas library known terms |
 | `words.js` | languages of the page, translated by players | laws problems |
+| `stats/sums.js` | which day it is in Warsaw, and how long the days of many people were | |
+| `stats/site.js`, `stats/ais.js` | methods of `stats.js`: the time on the site and people as a whole; the AIs at work | sums |
+| `stats.js` | sums of days: how many people came, played, came back; no name, no address | the three above |
+| `report/words.js`, `report/top.js` | the page of the owner: its Russian words, and the two groups at its top, people and AIs | sums |
 | `stats.js` | sums of days: how many people came, played, came back; no name, no address | |
+| `owner/password.js` | the password of that page: its hash, what a new one must be like, how often somebody may guess | |
 | `report.js`, `owner.js`, `qr.js` | the page of the owner of the game under `/admin/`: the numbers, who gets in, the link as a picture for the phone | stats inbox tell |
 | `shelf.js` | files that strangers fill, never larger than a limit | |
 | `save.js` | what is a row of the save and when it is written, how the world comes back at the start | store |
@@ -350,15 +367,24 @@ Modules of the browser, sent as they are, without a build. A file says with `imp
 | `client/net.js` | `get`, `post`, `order` | what goes to the server and comes back |
 | `client/scene.js`, `client/shapes.js` | `scene`, `cam`, `shape` and others | canvas, camera, sun; a look from the server becomes boxes |
 | `client/forms.js` | `formed` | what a box can be besides a box: tubes, balls, slopes, wings; what it is made of |
+| `client/heaven.js` | `over` | the sky an owner has named in numbers, laid over the light of any style, anew for every picture |
 | `client/style.js`, `client/sky.js`, `client/lens.js` | `real`, `dressed`, `picture` | the real style of an inner world: materials; sky and sun; shade, bloom, film and the lens of a drone |
 | `client/skins.js` | `wall`, `shops`, `soil`, `leaves`, `puff`, `evening` | pictures of walls, ground, leaves and smoke, drawn on the page |
 | `client/town.js`, `client/town-build.js`, `client/town-street.js` | `tend`, `walls`, `raise`, `street` | a town from its plan: fetching it, what one can hit; houses and roads; trees, lamps, cars |
+| `client/scan.js`, `client/scan-one.js`, `client/scan-lift.js` | `tend`, `One`, `lift` | a real place in a world: opening and closing it, whose it is, sending its heights; one scene from its number to the picture; how high the ground is for all that is drawn |
+| `client/scan-draw.js`, `client/scan-pages.js`, `client/scan-sort.js`, `client/scan-levels.js` | `Splats`, `Pages`, `choose` | drawing splats on the graphics card; what lies there and in which order (beside the page); which pieces are fine and which coarse |
+| `client/scan-read.js`, `client/scan-store.js`, `client/sog.js`, `client/webp.js` | `find`, `sog`, `webp` | fetching a scene (beside the page): the one store; the files of splats; the pictures in which their numbers lie |
+| `client/voxels.js`, `client/scan-ground.js`, `client/heights.js` | `Voxels`, `survey`, `rise` | the walls of a real place; measuring its ground; the grid of heights, read by the page and the server |
+| `client/models.js` | `tend`, `figure`, `laid` | real models of an inner world: which ones the things around need, the question to the visitor, one after the other, giving memory back; `client/plots.js:redress` draws their things anew |
+| `client/model-bytes.js`, `client/courier.html`, `client/courier.js` | `bytesOf` | the bytes of a model by its sum: from the store of the browser, or by a page without an origin that alone may talk to other servers (its rules: `doors/files.js:COURIER`) |
+| `client/glb.js`, `client/glb-mesh.js` | `read`, `LIMITS`; `made` | a strict reader of .glb files that strangers made: numbers in, a sentence when something is odd; geometry and materials of what it read |
 | `client/clay.js`, `client/clay-kit.js`, `client/clay-sky.js` | `clay`, `kit`, `shine` | the clay style of an inner world: its stuff with marks of fingers; modelling small forms; sky, clouds, moon and light |
 | `client/clay-town.js`, `client/clay-near.js`, `client/clay-marks.js`, `client/clay-folk.js` | `raise`, `crowd`, `marks`, `walkers` | a town of clay from its plan; what is modelled only around the eye; famous things; its people |
 | `client/fumes.js`, `client/guns.js` | `blast`, `blaze`, `fumes`, `shown`, `nose` | fire and smoke; what a button of a driven thing shows at once, and the nose that its pilot sees |
 | `client/ground.js` | `paint`, `raise`, `plant` and others | grass, roads, floors, walls, water, stairs, trees |
 | `client/turf.js`, `client/soil.js` | `sheet`, `floors`, `circles`; `soil`, `colour` | what the picture of a plot is made of; the ground of an inner world |
 | `client/inner.js` | `go`, `settle`, `learn`, `out` | the way into an inner world and out of it: the button, and the page that goes where its person is |
+| `client/beyond.js`, `client/beyond-talk.js` | `learn`, `away`; `talk` | an inner world on the server of its owner: the card before it, the sealed frame, our bar above it; what is taken from its messages and what is not |
 | `client/things.js`, `client/rings.js` | `actor`, `stills`, `rings` and others | moving and still things; circles, chests, the flowers for a thank-you |
 | `client/plots.js`, `client/live.js` | `fit`, `build`, `poll` and others | places come and go with the look; the server is asked again and again |
 | `client/me.js` | `mine`, `hud`, `told` | the person of this page: letters, treasure |
@@ -368,7 +394,7 @@ Modules of the browser, sent as they are, without a build. A file says with `imp
 | `client/frame.js` | `frame` | every picture: light, things on their way, camera |
 | `client/app.js` | | puts the parts together and starts them |
 
-Styles: `client/app.css`, `client/entry.css`, `client/fly.css`, `client/race.css`, `client/goggles.css`. The page decides nothing. It draws what the server says and sends where somebody clicked.
+Styles: `client/app.css`, `client/entry.css`, `client/fly.css`, `client/race.css`, `client/goggles.css`, `client/beyond.css`. The page decides nothing. It draws what the server says and sends where somebody clicked.
 
 ## Around the game
 
@@ -497,7 +523,14 @@ These are the places where a change in one file breaks another without a word:
 | `test/driver.js` | no checks: somebody who drives any vehicle on any road, for the others |
 | `test/roam.js` | driving in the open: walls, steps, hills, water, gravity |
 | `test/robots.js` | robots that learn: calm at first, better with every lap, never past the measured limit; the board and the order of a race |
+| `test/can.js` | the limits, the ceiling of text, the sky, the page `can` with its examples, and the pass and the server of `starters/` |
 | `test/town.js` | the plan of a town within its limits, and every form of a look inside its box |
+| `test/splat.js`, `test/splat-files.js` | real places: links, heights, who may send them; reading a scene, broken files, walls, ground, levels |
+| `test/splat-page.js`, `test/client/splat-page.js` (with `test/splat-page.html`) | no check: one real place in a browser, to look at |
+| `test/beyond.js` | worlds on servers of their owners: every trick with an address, seats, the pass, messages of the frame, our headers, the whole way over HTTP |
+| `test/own-server.js` | no checks: a server of a check's own, with an old save, that can be killed and started anew |
+| `test/models.js` | real models: the words of a move, who sees them, the courier, the question, and the reader with good, broken and spoiled files |
+| `test/make-glb.js` | no checks: makes small .glb files. `node living/server/test/make-glb.js car.glb` writes one and says its sum |
 | `test/ride.js` | things of players that somebody drives: the word `ride`, seats, no strength on the way, the way home |
 | `test/creatures.js` | animals, cars, things in the sky |
 | `test/roads.js` `test/streets.js` | nothing solid stands on a road: the Crater Ring, the streets of the cars and the paths of the animals. `node living/tools/roads.mjs <address>` asks the same of a running world |

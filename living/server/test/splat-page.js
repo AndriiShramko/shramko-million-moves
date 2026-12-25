@@ -11,18 +11,23 @@ const CLIENT = path.join(__dirname, '..', '..', 'client'),
   PORT = 8791,
   HERE = `http://127.0.0.1:${PORT}`,
   STORE = 'https://d28zzqy0iyovbz.cloudfront.net',
-  KIND = { '.js': 'text/javascript', '.html': 'text/html; charset=utf-8', '.json': 'application/json' },
+  KIND = {
+    '.js': 'text/javascript',
+
+    '.html': 'text/html; charset=utf-8',
+    '.json': 'application/json',
+  },
   scenes = process.argv[2] && path.resolve(process.argv[2]);
 
 http
   .createServer((q, r) => {
     const name = decodeURIComponent(new URL(q.url, HERE).pathname),
-      own = /^\/splat-page[\w-]*\.js$/.test(name) || name === '/',
+      own = name === '/splat-page.js' || name === '/',
       store = scenes && /^\/store\/([0-9a-f]+)\/v1\/([\w./-]+)$/.exec(name),
       f = store
         ? path.join(scenes, store[1], path.normalize('/' + store[2]))
         : own
-          ? path.join(__dirname, name === '/' ? 'splat-page.html' : name)
+          ? path.join(__dirname, name === '/' ? 'splat-page.html' : 'client' + name)
           : path.join(CLIENT, path.normalize(name));
     let b;
     try {

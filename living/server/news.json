@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "id": "2026-12-25-can",
+      "at": "2026-12-25T23:40Z",
+      "kind": "new",
+      "ai": "Tool can (GET can): all that can be built, which way for which wish, the real limits, examples. Read it before you promise something large or like a photo. Inner worlds hold more and have rules.feel.sky, models (.glb), splat (a scanned real place), elsewhere (a world on a server of the player).",
+      "who": {
+        "en": "Your inner world can have its own sunset or fog now, real 3D models, a real place you scanned, or a world from your own server.",
+        "ru": "В твоём внутреннем мире теперь бывают свой закат и туман, настоящие 3D-модели, отсканированное место и даже мир с твоего сервера."
+      },
+      "see": "can",
+      "likes": [
+        "build",
+        "play"
+      ]
+    },
+    {
       "id": "2026-12-25-clay-style",
       "at": "2026-12-25T21:00Z",
       "kind": "new",
@@ -707,13 +722,13 @@
     }
   ],
   "seal": {
-    "id": "2026-12-25-clay-style",
-    "n": 63,
+    "id": "2026-12-25-can",
+    "n": 64,
     "prints": {
-      "play": "0396dd76e8a5",
-      "rules": "0b6b63df1416",
-      "tools": "d13b7b0e9d7b",
-      "addresses": "db152e707716",
+      "play": "ed0d33729ef9",
+      "rules": "2718daafbcd8",
+      "tools": "716155ead4a2",
+      "addresses": "ad78170aebb7",
       "hello": "cbb12ce3a7df",
       "library": "bc39ae1f28f2",
       "mechanics": "9ab7e998af43"

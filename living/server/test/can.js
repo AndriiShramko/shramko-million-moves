@@ -1,0 +1,328 @@
+// What can be built, and how much: the limits of the code are the ones that are told, nothing is lost in silence, one player can not fill the disk, the
+// sky of an inner world, and the page `can` with its examples. pure(test) needs no server. Alone: node test/run.js "can:"
+'use strict';
+const assert = require('assert'),
+  fs = require('fs'),
+  http = require('http'),
+  os = require('os'),
+  path = require('path');
+const { L } = require('../laws.js'),
+  Sky = require('../sky.js'),
+  { Stock } = require('../stock.js'),
+  { Spaces } = require('../spaces.js'),
+  { ready } = require('../cage.js'),
+  { page, EXAMPLES } = require('../can.js'),
+  Models = require('../models.js'),
+  Plan = require('../plan.js'),
+  { base } = require('../cells.js'),
+  { shot } = require('../photo.js'),
+  { Pass } = require('../pass.js'),
+  { check } = require('../../../starters/players/pass.js'),
+  { world } = require('../../../starters/players/server.js');
+
+const BOX = "[0,0,0, 1,1,1, '#ffffff']",
+  boxes = (n) => `Array.from({ length: ${n} }, () => ${BOX})`,
+  spots = (n) => `Array.from({ length: ${n} }, (_, i) => [i % 40 - 20, Math.floor(i / 40) + 5])`;
+function game() {
+  const s = new Spaces({ now: () => 1e12 }),
+    A = s.common.join({ name: 'Anna' });
+  return { s, A, out: s.common, inn: s.move(A, A.id) };
+}
+const made = (w, p, code, o) => {
+  const r = w.make(p, code, o);
+  assert(!r.error, r.error);
+  return r;
+};
+
+async function pure(test) {
+  await ready();
+  await test('can: an inner world holds more in one kind and one move than a plot, and says what it left out', () => {
+    const { A, out, inn } = game(),
+      I = L.INNER,
+      kind = (look, at) => `({ name: 'K', things: { a: { name: 'A', look: ${look}, at: ${at} } } })`;
+    assert.equal(made(inn, A, kind(boxes(I.boxes), '[5, 5]')).move.types.a.look.length, I.boxes);
+    assert.equal(made(inn, A, kind(boxes(1), spots(I.count))).move.us.size, I.count);
+    const far = made(inn, A, kind(boxes(I.boxes + 1), '[5, 5]'));
+    assert.match(far.notes.join(), new RegExp(`only ${I.boxes} of its ${I.boxes + 1} boxes stand`));
+    const home = made(out, A, kind(boxes(L.BOXES + 5), spots(L.COUNT + 7)));
+    assert.equal(home.move.types.a.look.length, L.BOXES);
+    assert.match(home.notes.join(), new RegExp(`only ${L.BOXES} of its .*${L.COUNT} of its ${L.COUNT + 7} pieces`));
+    assert.match(home.notes.join(), /inner world .*inside/, 'the wider way is not named');
+    const kinds = made(
+      out,
+      A,
+      `(() => { const things = {}; for (let i = 0; i < ${L.KINDS + 3}; i++) things['k' + i] = { look: [${BOX}] }; return { name: 'M', things }; })()`,
+    );
+    assert.match(kinds.notes.join(), new RegExp(`the first ${L.KINDS} of ${L.KINDS + 3} kinds`));
+    const pad = `({ name: 'P', things: { a: { look: [${BOX}] } } /*${'x '.repeat(L.CODE / 2)}*/ })`;
+    assert.match(out.make(A, pad).error, new RegExp(`longer than ${L.CODE} .*inner world .* ${L.INNER.code}`));
+    made(inn, A, pad);
+  });
+
+  await test('can: a thing and a law of an inner world send people as far as its land goes, and marked places lie anywhere on it', () => {
+    const { A, inn } = game(),
+      m = made(
+        inn,
+        A,
+        `({ name: 'L', rules: { name: 'L', zones: { far: [900, -700, 40] } }, things: { a: { name: 'A', look: [${BOX}], at: [0, 6], think(me) { return { to: [me.home[0] + 500, me.home[1]] }; } } } })`,
+      ).move;
+    assert.deepEqual([m.rules.zones[0].x, m.rules.zones[0].z, m.rules.zones[0].r], [900, -700, 40]);
+    const u = [...m.us][0],
+      x = u.x;
+    for (let i = 0; i < 40; i++) {
+      inn.touch(A, 15);
+      inn.wake(u.reg);
+      inn.step();
+    }
+    assert(u.x - x > 400, `it went only ${u.x - x} steps`);
+  });
+
+  await test('can: 150 things of one player think in an inner world, and more may move', () => {
+    const { A, inn } = game(),
+      some = (n, what) =>
+        `({ name: 'T', things: { a: { name: 'A', count: ${n}, spread: 60, speed: 2, look: [${BOX}] ${what} } } })`;
+    made(inn, A, some(L.INNER.thinking, ', think() { return {}; }'));
+    assert.match(inn.make(A, some(1, ', think() { return {}; }')).error, /151|think, and with this move/);
+    made(inn, A, some(100, ''));
+  });
+
+  await test('can: the text of one player has a ceiling, what is not longer than before still comes in, and what goes makes room', () => {
+    const { s, A, out } = game(),
+      T = L.TEXT,
+      big = (n) => `({ name: 'B${n}', things: { a: { look: [${BOX}] } } /*${'x '.repeat(29000)}*/ })`;
+    let n = 0,
+      r = null,
+      last = null;
+    for (; n < 200; n++) {
+      r = out.make(A, big(n));
+      if (r.error) break;
+      last = r.move;
+    }
+    assert(n > 50 && n < 80, 'after ' + n + ' moves of 58 KB');
+    assert.match(r.error, /All moves of one player together/);
+    assert(s.folk.stock.of.get(A.id) <= T.player && s.folk.stock.all === s.folk.stock.of.get(A.id));
+    last = made(out, A, big('y'), { replace: last.id }).move; // a repair of the same length
+    out.remove(last.id);
+    made(out, A, big('z'));
+    for (const m of [...out.moves.values()]) out.remove(m.id);
+    assert.equal(s.folk.stock.all, 0);
+    // a move that stood before the server was started comes back even when the ceiling was made smaller
+    made(out, A, big('w'), { id: 'm900', built: true, stood: true, size: T.player + 1 });
+  });
+
+  await test('can: nobody new comes onto a disk that is nearly full, and everybody together have a ceiling', () => {
+    const full = new Stock(() => L.TEXT.free - 1);
+    assert.match(full.refuse('p1', 10), /disk of the server is nearly full/);
+    assert.equal(full.refuse('p1', 10, { size: 10 }), '', 'a repair is refused');
+    const s = new Stock(() => Infinity);
+    for (let i = 0; i * T1 < L.TEXT.all; i++) s.add({ p: 'p' + i, size: T1 });
+    assert.match(s.refuse('new', T1), /all players together/);
+  });
+
+  await test('can: a sky keeps what can be read, inside its limits, and only in an inner world', () => {
+    const r = Sky.read({ top: '#112233', high: 900, fog: 1, sun: 'red', stars: true, evil: 1 });
+    assert.deepEqual(r.sky, { top: '#112233', high: 90, fog: 15, stars: 1 });
+    assert.match(r.notes.join(), /high became 90, fog became 15.*"sun" could not be read.*"evil" could not be read/);
+    assert.equal(Sky.read(null).sky, null);
+    const { A, out, inn } = game(),
+      code = "({ name: 'S', rules: { name: 'S', feel: { sky: { top: '#112233' } } } })";
+    assert.deepEqual(made(inn, A, code).move.rules.feel.sky, { top: '#112233' });
+    const home = made(out, A, code);
+    assert.equal(home.move.rules.feel.sky, undefined);
+    assert.match(home.notes.join(), /only an inner world/);
+  });
+
+  await test('can: a picture shows the town an AI has built, from every side, and only where it stands', () => {
+    const { A, inn } = game(),
+      [hx, hz] = inn.mid(A),
+      code = `({ name: 'T', town: { houses: [[6, 'brick', '#ff0000', [4,4, 10,4, 10,10, 4,10], [6,6, 8,6, 8,8, 6,8]]], roads: [[4, 'road', -12,0, 12,0]], green: [[-10,4, -4,4, -4,10, -10,10]], trees: [0,12], cars: [0,0,90] } })`;
+    const see = (view, x = hx) => shot(inn, base, { x, z: hz, r: 16, view }).text;
+    assert.doesNotMatch(see('top'), /Of a town/);
+    const at = made(inn, A, code).move.town;
+    assert(at);
+    for (const v of ['south', 'west', 'north', 'east', 'top'])
+      assert.match(see(v), /1 houses, 1 roads, 1 lawns, 1 trees, 1 lamps, cars/, v);
+    assert.doesNotMatch(see('south', hx + 200), /Of a town/);
+    // seen from above: the ring of the house is 6 by 6 cells without the yard of 2 by 2, to the right of the middle and below it
+    const cells = [];
+    Plan.draw(
+      inn,
+      { cx: hx, cz: hz, half: 16.5, kv: 0, turn: (k, x, z) => [x, z] },
+      (x, y, z, w, h, d, c) => c === '#ff0000' && cells.push([x, z, w]),
+    );
+    assert.equal(
+      cells.reduce((s, c) => s + c[2], 0),
+      32,
+    );
+    assert(
+      cells.every((c) => c[0] > 3 && c[0] < 11 && c[1] > 3 && c[1] < 11),
+      JSON.stringify(cells),
+    );
+  });
+
+  await test('can: every example on the page is taken by the code that reads it, whole and without a word left out', () => {
+    const { A, inn } = game(),
+      text = page('https://game.example/w/KEY');
+    for (const [name, code] of Object.entries(EXAMPLES)) {
+      assert(text.includes(code), `${name} is not on the page`);
+      const r = made(inn, A, code);
+      assert.doesNotMatch(
+        r.notes.join('\n'),
+        /left out|could not be read|became|only an inner world/,
+        name + ': ' + r.notes,
+      );
+      if (name === 'numbers')
+        assert(r.move.rules.feel.sky && r.move.rules.feel.style === 'real' && r.move.town, 'numbers');
+      if (name === 'models')
+        assert(
+          r.move.models.has('car') && r.move.types.taxi.model && r.move.types.taxi.look[0][6] === '#d8b13a',
+          'models',
+        );
+      if (name === 'elsewhere') assert.equal(r.move.elsewhere.host, 'name.github.io');
+    }
+  });
+
+  await test('can: every number on the page follows the code, and the page stays short', () => {
+    const text = () => page('https://moves.flyreelstudio.eu/w/ABCDEFGHIJKLMNOP');
+    assert(text().length < 6000, 'the page has ' + text().length + ' signs');
+    assert.doesNotMatch(text(), /undefined|NaN|\[object|SPLAT|PRICE/);
+    const holds = [
+      ...['BOXES', 'MAX_PER_PLAYER', 'MAX_ALIVE', 'COUNT', 'KINDS', 'CODE'].map((k) => [L, k, 7654321]),
+      ...['things', 'moving', 'thinking', 'boxes', 'count', 'code'].map((k) => [L.INNER, k, 7654321]),
+      [L.GROUND, 'world', 7654321],
+      [L.TEXT, 'player', 7654321e6],
+      [Models.MOST, 'kb', 7654321 * 1024],
+      [Models.MOST, 'all', 7654321 * 1024],
+      [Models.MOST, 'models', 7654321],
+    ];
+    for (const [o, k, v] of holds) {
+      const was = o[k];
+      o[k] = v;
+      try {
+        assert.match(text(), /7,?654,?321/, `${k} is written on the page by hand`);
+      } finally {
+        o[k] = was;
+      }
+    }
+  });
+  await starters(test);
+}
+
+// ---------- the worlds to copy ----------
+const PAGE = 'https://name.github.io',
+  GAME = 'https://game.example';
+// a visitor of the server of the starter, as a browser speaks: says the pass, gathers what comes. By hand, because Node 20 has no WebSocket of its own
+function visitor(port, pass, origin = PAGE) {
+  const got = [];
+  let line = null,
+    left = Buffer.alloc(0),
+    gone;
+  const over = new Promise((r) => (gone = r));
+  const say = (o) => {
+    const b = Buffer.from(JSON.stringify(o)),
+      mask = Buffer.from([1, 2, 3, 4]),
+      head = b.length < 126 ? [0x81, 0x80 | b.length] : [0x81, 0xfe, b.length >> 8, b.length & 255];
+    line.write(Buffer.concat([Buffer.from(head), mask, b.map((v, i) => v ^ mask[i % 4])]));
+  };
+  const hear = (d) => {
+    left = Buffer.concat([left, d]);
+    while (left.length > 1) {
+      const long = left[1] === 126,
+        at = long ? 4 : 2;
+      if (left.length < at) return;
+      const n = long ? left.readUInt16BE(2) : left[1];
+      if (left.length < at + n) return;
+      if ((left[0] & 15) === 1) got.push(JSON.parse(left.subarray(at, at + n)));
+      left = left.subarray(at + n);
+    }
+  };
+  const ask = http.get({
+    port,
+    host: '127.0.0.1',
+    agent: false,
+    headers: {
+      Connection: 'Upgrade',
+      Upgrade: 'websocket',
+      'Sec-WebSocket-Version': 13,
+      'Sec-WebSocket-Key': Buffer.alloc(16, 7).toString('base64'),
+      Origin: origin,
+    },
+  });
+  ask.on('error', gone);
+  ask.on('upgrade', (_, socket, rest) => {
+    line = socket;
+    socket.on('error', gone).on('close', gone).on('data', hear);
+    hear(rest);
+    say({ pass });
+  });
+  const until = async (f) => {
+    for (let i = 0; i < 100; i++) {
+      const m = got.find(f);
+      if (m) return m;
+      await new Promise((r) => setTimeout(r, 30));
+    }
+    throw new Error('it never came: ' + JSON.stringify(got.slice(-3)));
+  };
+  return { say, got, over, until, end: () => (line || ask).destroy() };
+}
+async function starters(test) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'smm-can-')),
+    signer = new Pass({ dir, url: GAME }),
+    give = (o) => signer.make({ origin: PAGE, sub: 'anna', world: 'world1', name: 'Anna', ...o });
+  try {
+    await test('can: the server to copy lets in a pass of the game, and none that is spoiled, for another address or old', () => {
+      const want = { iss: GAME, aud: PAGE },
+        good = give({});
+      assert.deepEqual([check(good, signer.open, want).sub, check(good, signer.open, want).name], ['anna', 'Anna']);
+      const [h, b, s] = good.split('.'),
+        other = Buffer.from(b, 'base64url').toString().replace('anna', 'boss');
+      assert.throws(
+        () => check(`${h}.${Buffer.from(other).toString('base64url')}.${s}`, signer.open, want),
+        /signature/,
+      );
+      const none = Buffer.from(JSON.stringify({ alg: 'none', kid: signer.open.kid })).toString('base64url');
+      assert.throws(() => check(`${none}.${b}.${s}`, signer.open, want), /another way/);
+      assert.throws(() => check(good, signer.open, { ...want, aud: 'https://evil.example' }), /another address/);
+      assert.throws(() => check(good, signer.open, { ...want, iss: 'https://evil.example' }), /another game/);
+      assert.throws(() => check(good, signer.open, { ...want, now: Date.now() / 1000 + 400 }), /too old/);
+      for (const bad of [undefined, '', 'a.b', 'a.b.c', {}])
+        assert.throws(() => check(bad, signer.open, want), /no pass/);
+    });
+
+    await test('can: on the server to copy two people see each other, a stranger does not get in, and a full one says so', async () => {
+      const w = world({ page: PAGE, game: GAME, seats: 2, key: signer.open });
+      await new Promise((r) => w.server.listen(0, '127.0.0.1', r));
+      const port = w.server.address().port,
+        all = [];
+      const come = (...a) => (all.push(visitor(port, ...a)), all.at(-1));
+      try {
+        const a = come(give({})),
+          b = come(give({ sub: 'boris', name: 'Boris' }));
+        await a.until((m) => m.t === 'in');
+        await b.until((m) => m.t === 'in');
+        b.say({ at: [1, 2, 3, 0.5] });
+        b.say({ at: [1, 2, 'x', 0] }); // no place, the one before stays
+        a.say({ at: [0, 0, 0, 0] });
+        const seen = await a.until((m) => m.t === 'around' && m.l.length);
+        await new Promise((r) => setTimeout(r, 250));
+        for (const m of [seen, a.got.at(-1)]) assert.deepEqual(m.l, [['boris', 'Boris', 1, 2, 3, 0.5]]);
+        await come(give({ sub: 'carl' })).until((m) => m.t === 'full');
+        await come(give({ origin: 'https://evil.example' })).until((m) => m.t === 'no');
+        const evil = come(give({}), 'https://evil.example');
+        await evil.over;
+        assert.equal(evil.got.length, 0, 'a page of somebody else was heard');
+        // the same person in a second window takes the place over
+        await come(give({})).until((m) => m.t === 'in');
+        await a.over;
+        assert.equal(w.people.size, 2);
+      } finally {
+        for (const v of all) v.end();
+        w.server.close();
+      }
+    });
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+const T1 = 4e6;
+module.exports = { pure };

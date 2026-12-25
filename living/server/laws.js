@@ -55,13 +55,31 @@ const L = {
     find: { ready: 3, coins: 10, look: 3, looks: 5, trust: 5, alive: 3, field: 2, big: 4 },
     plain: 7,
   }, // so many fields at most without anything new: bought ones, gifts, easy ones and small problems together
-  MAX_THINGS: 600000,
+  MAX_THINGS: 300000, // in all places together: 6,000 things are 5.5 MB, and the program has 512 MB (docs/limits.md)
   // the ground of inner worlds, in cells of floors, walls and water: what one of them carries and what all of them carry together. Memory goes by pieces of
   // land and not by cells (8 KB at most for 32 by 32 steps of one level), so a piece that is begun counts as `piece` cells at least (docs/inner-worlds.md)
   GROUND: { world: 270000, all: 2000000, piece: 128 },
+  // an inner world has no neighbours, so it is held only by what the machine carries, measured in docs/limits.md. things, moving, thinking: of one player
+  // in one place; code: signs of one move; json: signs of what its code gives; reach: how wide a marked place may be
+  INNER: {
+    things: 6000,
+    moving: 400,
+    thinking: 150,
+    boxes: 1200,
+    count: 1000,
+    builds: 1000,
+    code: 120000,
+    json: 600000,
+    zones: 100,
+    reach: 60,
+    spread: 300,
+  },
+  JSON: 200000,
+  // the text of all moves, their code and their plan, in bytes: it lies on the disk, and the code in memory too (stock.js). free: so much of the disk stays empty
+  TEXT: { player: 4e6, all: 1.2e8, free: 1e9 },
   MAX_PER_PLAYER: 2000,
   MAX_ALIVE: 150,
-  KINDS: 40,
+  KINDS: 200,
   COUNT: 200,
   BUILDS: 120,
   RACES: 40,
@@ -233,8 +251,22 @@ const weigh = (t) => {
   t.each = price(t);
   return t;
 };
+// how far a thing reaches from its middle, to the sides (ex), to front and back (ez), and the larger of the two (ext)
+function spans(t) {
+  let ex = 0.4,
+    ez = 0.4;
+  for (const b of t.look) {
+    ex = Math.max(ex, Math.abs(b[0]) + b[3] / 2);
+    ez = Math.max(ez, Math.abs(b[2]) + b[5] / 2);
+  }
+  t.ext = +Math.min(Math.max(ex, ez), 13).toFixed(2);
+  t.ex = +Math.min(ex, 13).toFixed(2);
+  t.ez = +Math.min(ez, 13).toFixed(2);
+}
 // a thing as the laws see it: whatever was asked, it gets finite strength and a price
-function norm(kind, o) {
+// most: how much one kind may hold where it stands (Open, open.js), else the numbers of the common land
+function norm(kind, o, most) {
+  const { boxes, count, spread } = most || { boxes: L.BOXES, count: L.COUNT, spread: L.YARD };
   o = o && typeof o === 'object' ? Object.assign({}, o) : {};
   for (const k of ['hit', 'shot']) if (o[k] === true) o[k] = {};
   for (const k of Object.keys(YES)) if (o[k] === true) o[k] = YES[k];
@@ -282,7 +314,7 @@ function norm(kind, o) {
         color: color(f.color, ''),
       }
     : null;
-  let look = looks(o.look);
+  let look = looks(o.look, boxes);
   if (!look.length) look = [[0, 0, 0, 1, 1.2, 1, '#b98a5a']];
   const poses = Object.create(null);
   if (o.poses && typeof o.poses === 'object') {
@@ -293,7 +325,8 @@ function norm(kind, o) {
       if (q.length) poses[text(k, 16)] = q;
     }
   }
-  const m = o.makes && typeof o.makes === 'object' ? o.makes : null;
+  const m = o.makes && typeof o.makes === 'object' ? o.makes : null,
+    many = Math.round(num(o.count, Array.isArray(o.at) && Array.isArray(o.at[0]) ? o.at.length : 1));
   const t = {
     kind,
     name: text(o.name || kind, 40) || kind,
@@ -332,13 +365,13 @@ function norm(kind, o) {
             max: clamp(Math.round(num(m.max, 3)), 1, 40),
           }
         : null,
-    count: clamp(Math.round(num(o.count, Array.isArray(o.at) && Array.isArray(o.at[0]) ? o.at.length : 1)), 0, L.COUNT),
+    count: clamp(many, 0, count),
     crowd:
       o.item || speed === 0
         ? 1
         : clamp(Math.round(num(o.crowd, 1)), 1, Math.max(1, Math.min(12, Math.floor(260 / look.length)))),
     at: o.at,
-    spread: clamp(num(o.spread, 4), 0, 14),
+    spread: clamp(num(o.spread, 4), 0, spread),
     seat: Array.isArray(o.seat)
       ? [clamp(num(o.seat[0], 0), -13, 13), clamp(num(o.seat[1], 0), -40, 120), clamp(num(o.seat[2], 0), -13, 13)]
       : null,
@@ -359,16 +392,13 @@ function norm(kind, o) {
       .filter(Boolean);
     if (l.length) t.brings = l;
   }
-  let ex = 0.4,
-    ez = 0.4;
-  for (const b of t.look) {
-    ex = Math.max(ex, Math.abs(b[0]) + b[3] / 2);
-    ez = Math.max(ez, Math.abs(b[2]) + b[5] / 2);
-  }
-  t.ext = +Math.min(Math.max(ex, ez), 13).toFixed(2);
-  t.ex = +Math.min(ex, 13).toFixed(2);
-  t.ez = +Math.min(ez, 13).toFixed(2);
+  spans(t);
   if (look.cut) t.cut = look.cut;
+  const over = [
+    Array.isArray(o.look) && o.look.length > boxes ? `${boxes} of its ${o.look.length} boxes` : '',
+    many > count ? `${count} of its ${many} pieces` : '',
+  ].filter(Boolean);
+  if (over.length) t.over = over;
   if (o.poses && typeof o.poses === 'object' && Object.keys(o.poses).length > 12)
     t.lost = Object.keys(o.poses).length - 12;
   const R = t.item ? null : Vehicle.read(o.ride, t);
@@ -580,12 +610,27 @@ function cells(b, home, soil) {
   }
   return laid();
 }
+// what did not fit into one move is never lost in silence: the answer says how much of it stands, and where there is more room
+function spilt(types, kinds, builds, BUILDS, most) {
+  const l = [];
+  for (const t of Object.values(types)) if (t.over) l.push(`"${t.name}": only ${t.over.join(' and ')} stand`);
+  if (kinds > L.KINDS) l.push(`only the first ${L.KINDS} of ${kinds} kinds stand`);
+  if (builds > BUILDS) l.push(`only the first ${BUILDS} of ${builds} pieces of build are laid`);
+  if (!l.length) return l;
+  const I = L.INNER;
+  return [
+    `${l.join('; ')}. The rest goes into another kind or another move${most ? '' : `, or into the inner world of your person (inside): there one kind has ${I.boxes} boxes and ${I.count} pieces, and one move ${I.builds} pieces of build`}`,
+  ];
+}
 // what has no strength is made whole, whatever its size and number; strength is fitted into the force the player has left: fewer, then weaker, never "no"
 function plan(move, force, home, soil) {
   const notes = [],
-    types = Object.create(null);
-  for (const k of Object.keys(move.things && typeof move.things === 'object' ? move.things : {}).slice(0, L.KINDS))
-    types[k.slice(0, 24)] = norm(k.slice(0, 24), move.things[k]);
+    types = Object.create(null),
+    most = soil && soil.most,
+    BUILDS = most ? most.builds : L.BUILDS,
+    kinds = Object.keys(move.things && typeof move.things === 'object' ? move.things : {});
+  for (const k of kinds.slice(0, L.KINDS)) types[k.slice(0, 24)] = norm(k.slice(0, 24), move.things[k], most);
+  notes.push(...spilt(types, kinds.length, Array.isArray(move.build) ? move.build.length : 0, BUILDS, most));
   const bent = (t) =>
       `gate ${t.edge.join(', ')} was moved or made to fit: a gate stands at most 14 steps from the middle of the world and is 1.5 to 8 steps wide`,
     track = move.track ? Track.read(move.track, home, text, local, soil) : null;
@@ -616,7 +661,7 @@ function plan(move, force, home, soil) {
     }
   } else if (move.race) notes.push('the race was left out. ' + Event.HOW);
   const builds = (Array.isArray(move.build) ? move.build : [])
-    .slice(0, L.BUILDS)
+    .slice(0, BUILDS)
     .filter((b) => b && typeof b === 'object')
     .map((b) => {
       const kind = b.moat ? 'moat' : b.bridge ? 'bridge' : b.floor ? 'floor' : 'wall';

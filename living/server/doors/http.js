@@ -5,6 +5,7 @@ const { L } = require('../laws.js'),
   { PUBLIC } = require('../where.js'),
   { limit } = require('../limit.js'),
   { lane } = require('../address.js'),
+  { asks, talk } = require('../access.js'),
   { WORDS } = require('./tools.js'),
   { query, body, json } = require('./letters.js'),
   { RULES, rules, guide, waits, opened, start, seen } = require('./hello.js'),
@@ -24,7 +25,8 @@ const DOOR = new RegExp(`^/w/([A-Za-z0-9]{8,40})/(${WORDS.join('|')})(?:/([^/]{1
 // addresses that answer for everything below them
 const BELOW = Object.keys(PAGES).filter((a) => a.endsWith('/'));
 // one word of an AI that comes as an address, /w/<key>/<name>/<at>: start and rules are for everybody, the others are rows of doors/words.js
-async function word(req, res, [key, name, at], { post, par, ip, ua }) {
+async function word(req, res, [key, name, at], { post, par, ip }) {
+  const as = asks(req.headers);
   if (at)
     try {
       at = decodeURIComponent(at);
@@ -35,21 +37,21 @@ async function word(req, res, [key, name, at], { post, par, ip, ua }) {
     if (!post) return send(res, 405, 'Send start with POST. No body is needed.');
     const b = await body(req, 4000),
       j = json(b),
-      t = start(key, j && typeof j === 'object' ? j.name : b.trim().replace(/^name=/, ''), ua, 'link');
+      t = start(key, j && typeof j === 'object' ? j.name : b.trim().replace(/^name=/, ''), as, 'link');
     return send(res, t.startsWith('NOT') ? 400 : 200, t);
   }
   if (name === 'rules' && !post) {
     const k = Math.max(1, Math.min(RULES.length, Math.floor(Number(at) || 1)));
-    return seen(A.who(key, 'chat')) || waits(key)
+    return seen(A.who(key, 'chat'), as) || waits(key)
       ? send(res, 200, rules(key, k), 'text/markdown')
       : send(res, 404, 'This key is not known. Read ' + PUBLIC + '/play');
   }
   const w = A.who(key, 'chat'),
-    p = seen(w),
+    p = seen(w, as),
     by = p && w.a.id;
   if (w && w.dead) return send(res, 410, entry.dead(w.dead));
   if (!p && waits(key)) {
-    opened(key);
+    opened(key, as.label);
     return send(
       res,
       409,
@@ -68,7 +70,7 @@ async function word(req, res, [key, name, at], { post, par, ip, ua }) {
   if (!row.quiet) picks.works(p);
   let r;
   if (post && row.send) {
-    x.raw = await body(req, row.most || L.CODE + 4000);
+    x.raw = await body(req, row.most || L.INNER.code + 4000);
     r = await row.send(c, x);
   } else if (row.ask) r = await row.ask(c, x);
   else if (row.does) {
@@ -109,11 +111,12 @@ async function route(req, res) {
   if (P === '/play' || P.startsWith('/play/')) {
     const key = P.slice(6),
       w = key ? A.who(key, 'chat') : null,
-      p = seen(w),
+      as = asks(req.headers),
+      p = seen(w, as),
       v = waits(key);
     if (w && w.dead) return send(res, 410, entry.dead(w.dead));
     if (v) {
-      opened(key);
+      opened(key, as.label);
       return send(res, 200, guide(key, true), 'text/markdown');
     }
     if (key && (!p || p.guest))
@@ -121,7 +124,7 @@ async function route(req, res) {
     return send(res, 200, guide(key), 'text/markdown');
   }
   const a = DOOR.exec(P);
-  if (a) return word(req, res, a.slice(1), { post, par, ip, ua });
+  if (a) return word(req, res, a.slice(1), { post, par, ip });
   if (P === '/mcp' || P.startsWith('/mcp/')) {
     const k = P.slice(5),
       w = k ? A.who(k, 'chat') : null,
@@ -131,15 +134,17 @@ async function route(req, res) {
     const m = json(await body(req, 1100000));
     if (!m) return send(res, 400, { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'bad JSON' } });
     const r = Array.isArray(m)
-      ? (await Promise.all(m.slice(0, 8).map((e) => mcp(k, e || {}, ip, ua)))).filter(Boolean)
-      : await mcp(k, m, ip, ua);
+      ? (await Promise.all(m.slice(0, 8).map((e) => mcp(k, e || {}, ip, req.headers)))).filter(Boolean)
+      : await mcp(k, m, ip, req.headers);
     if (!r) {
       res.writeHead(202, HEAD);
       return res.end();
     }
+    const { label } = asks(req.headers, m);
+    if (m.method === 'initialize' && label !== 'chat') res.setHeader('Mcp-Session-Id', talk(label));
     return send(res, 200, r);
   }
-  if (await board.page(P, req, res, { ip, ours: A.site.ours(req.headers) })) return;
+  if (await board.page(P, req, res, { ip, ours: A.site.ours(req.headers), read: () => body(req, 2500) })) return;
   if (P === '/world' || P.startsWith('/world/')) {
     if (P === '/world' && !u.pathname.endsWith('/')) {
       res.writeHead(301, { Location: '/world/' });

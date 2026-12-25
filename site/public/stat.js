@@ -57,9 +57,19 @@
     var ref = '', utm = ''; try { var r = new URL(document.referrer); if (r.origin !== location.origin) ref = r.hostname; } catch (e) { /* came by itself */ } try { utm = new URL(o.href).searchParams.get('utm_source') || ''; } catch (e) { /* no word */ }
     fetch('/api/world/came', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: ref.slice(0, 60), utm: utm.slice(0, 40) }), keepalive: true }).catch(function () {});
   }
+  // how long a page of the site is in front of somebody, for everybody, without Google and with nothing kept in the browser: every 15 seconds, and once
+  // when it is hidden or left. A page that nobody has touched for five minutes lies open and is not read. The world counts its own time (living/server/stats.js)
+  function stay() {
+    var EVERY = 15000, REST = 300000, now = function () { return performance.now(); }, last = 0, sum = 0, sign = now();
+    var tell = function (least) { if (last) { var t = now(); if (t - sign < REST) sum += Math.min(t - last, EVERY + 5000); last = t; } if (sum >= least) { navigator.sendBeacon('/api/world/here', JSON.stringify({ s: Math.round(sum / 100) / 10 })); sum = 0; } };
+    var look = safe(function () { if (document.visibilityState === 'visible') { if (!last) last = sign = now(); } else { tell(1000); last = 0; } });
+    ['scroll', 'pointermove', 'pointerdown', 'keydown', 'touchstart'].forEach(function (n) { addEventListener(n, function () { sign = now(); }, { passive: true, capture: true }); });
+    document.addEventListener('visibilitychange', look); addEventListener('pageshow', look); addEventListener('pagehide', safe(function () { tell(1000); last = 0; }));
+    setInterval(safe(function () { tell(1000); }), EVERY); look();
+  }
   // p: page (site or world), lang, more (the address that says it all), put(box): where the question stands, href: the address at the start
   function begin(p) {
-    if (o) return; o = p; o.href = p.href || location.href; w = W[p.lang] || W.en; came(); marks(); var a = answer();
+    if (o) return; o = p; o.href = p.href || location.href; w = W[p.lang] || W.en; came(); if (o.page === 'site') safe(stay)(); marks(); var a = answer();
     // a browser that says "do not follow me" everywhere (Global Privacy Control) has said no already; whoever wants it can still switch it on
     if (a === 'yes') yes(); else if (!a && navigator.globalPrivacyControl !== true) ask();
     addEventListener('focus', safe(function () { if (tool) tool.focus(true); })); addEventListener('blur', safe(function () { if (tool) tool.focus(false); }));

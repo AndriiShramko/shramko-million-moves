@@ -199,6 +199,10 @@ two or three seconds. To take a move or a player out of the world, write `$BASE/
 **The cookie of the world.** `nginx.conf` lets one cookie through to the world, `__Host-mm`. The web server must have this rule before a world server
 that knows it is started: without it no page is recognised.
 
+**The password of `/admin/`.** The owner sets it himself: he copies it and runs `node deploy/owner-password.mjs` in PowerShell. It takes the clipboard, makes the
+hash on his computer and sends only that (`owner.sh password`). `nginx.conf` has the address of the form, `/admin/enter`, so the web server must have this rule before
+the password is of any use. `bash deploy/owner.sh no-password` takes it away; then only the one-time link opens the page.
+
 **A door for a player who has lost everything.** Only for somebody who proves the GitHub account whose Library file carries the mark of this
 player (`player p12, code ...` in its second line); a story is no proof. Make a code and its fingerprint on your own computer: `code=$(openssl rand -hex 16); printf %s "$code" | sha256sum`.
 Write only the fingerprint into `admin.json`: `"doors": [{"p": "p12", "h": "<sha256>", "at": "2026-12-23T12:00:00Z"}]`. Send the person the link

@@ -6,8 +6,11 @@ const { L, f1, plan, text } = require('../laws.js'),
   { official, notOurs, A_PLAYER } = require('../bin.js'),
   { Cage, plain } = require('../cage.js'),
   { rules } = require('../lands.js'),
+  Sky = require('../sky.js'),
   Town = require('../town.js'),
   Splat = require('../splat.js'),
+  Beyond = require('../beyond.js'),
+  Models = require('../models.js'),
   { W, base, blockOf, xOf, zOf, FAR } = require('../cells.js');
 // The stages of make(). J is the job: the player p, the text, what was asked (o) and what the stages before have found out. What a stage returns
 // is why the move can not be made, in words for the player; nothing in the world has changed then.
@@ -48,6 +51,24 @@ function where(world, J) {
   Object.assign(J, { old, host, into, fd, home, r, left });
   return '';
 }
+// a world on another server belongs to the whole inner world, so only its owner says it: whoever may build there could otherwise put a page of their own
+// before every visitor
+function beyond(world, p, o) {
+  if (o === undefined || o === null) return { elsewhere: null, notes: [] };
+  if (!world.id)
+    return {
+      elsewhere: null,
+      notes: [
+        'elsewhere works only in the inner world of a player, so it was left out here. The way in: the tool inside',
+      ],
+    };
+  return p.id === world.id
+    ? Beyond.read(o)
+    : {
+        elsewhere: null,
+        notes: ['only the owner of an inner world says that it runs elsewhere, so it was left out here'],
+      };
+}
 // weighed: the plan of the move (made), its kinds (T), the ground it may use (soil) and the laws it brings (R)
 function weighed(world, J) {
   const { p, o, data, old, host, into, home, r, left } = J;
@@ -69,7 +90,14 @@ function weighed(world, J) {
   }
   if (made.asked > 0 && left < 2 && !o.dry)
     return `All your force is in use (${p.force}), and this move asks for strength. Everything without strength is free and has no limit of force: take hit, shot, digs, carries, keeps, work, gate, blocks, hide, the fields and the strong walls out of the move, or replace or remove one of your moves.`;
-  const R = into ? null : rules(data.rules, data.__on, home);
+  const R = into ? null : rules(data.rules, data.__on, home, world.id ? soil : null);
+  const sky = ((data.rules || {}).feel || {}).sky;
+  if (sky)
+    made.notes.push(
+      ...(world.id
+        ? Sky.read(sky).notes
+        : ['a sky of its own has only an inner world (inside), here feel.light tints it']),
+    );
   if (data.town && !world.id)
     made.notes.push(
       'a town stands only in the inner world of a player, so it was left out here. The way in: the tool inside',
@@ -83,12 +111,17 @@ function weighed(world, J) {
       'a real place (splat) stands only in the inner world of a player, so it was left out here. The way in: the tool inside',
     );
   const scan = world.id ? Splat.read(data.splat, home) : { splat: null, notes: [] };
-  made.notes.push(...scan.notes);
-  if (!T.length && !made.builds.length && !R && !made.race && !made.track && !laid.town && !scan.splat)
+  const skins = dressed(world, J, made);
+  if (typeof skins === 'string') return skins;
+  const far = beyond(world, p, data.elsewhere);
+  made.notes.push(...scan.notes, ...far.notes);
+  const some = T.length || made.builds.length || R || made.race || made.track;
+  if (!some && !laid.town && !scan.splat && !far.elsewhere)
     return data.track
       ? 'The track needs at least two gates. ' + HOW
-      : laid.notes[0] ||
+      : far.notes[0] ||
           scan.notes[0] ||
+          laid.notes[0] ||
           'The move has nothing in it. Add things: { kind: { name, look, ... } }, build: [ ... ], track: { ... }, race: { ... } or rules: { ... }.';
   const sign =
     R && !p.npc && !(world.folk.owner && world.folk.owner(p)) && official(R.name || data.name)
@@ -98,8 +131,21 @@ function weighed(world, J) {
     if (!o.built) return `The name of the world: ${notOurs(sign)}`;
     R.name = sign + A_PLAYER;
   }
-  Object.assign(J, { soil, made, T, R, town: laid.town, splat: scan.splat });
+  Object.assign(J, { soil, made, T, R, town: laid.town, splat: scan.splat, elsewhere: far.elsewhere, models: skins });
   return '';
+}
+// the real models of a move (models.js): a Map, null when it has none, or a sentence that says why the move can not be made
+function dressed(world, { data, old }, made) {
+  if (!world.id) {
+    if (data.models)
+      made.notes.push(
+        'models stand only in the inner world of a player, so things are their boxes here. The way in: the tool inside',
+      );
+    return null;
+  }
+  const { models, notes } = Models.read(data.models);
+  made.notes.push(...notes, ...Models.wear(data.things, made.types, models));
+  return (models && Models.room(world, models, old)) || models;
 }
 // what the ground of a move weighs in an inner world, laid or still to be laid by its workers
 function weight(builds) {
@@ -128,9 +174,10 @@ function grounded(world, { o, old, ground }) {
     return `${size}, and all inner worlds together have room for ${Math.max(0, rest)} more now. ${why} All that stands stays. Lay it smaller, or build without big floors for now and try again another day; a wish (wish) tells the makers of the game that more is needed.`;
   return '';
 }
+const thinkers = (bk, old) => [...bk.units].filter((u) => u.T.thinks && u.m !== (old && old.id)).length;
 // carried: is there room for it in the memory of the server
 function carried(world, J) {
-  const { p, made, old, T } = J;
+  const { p, o, made, old, T } = J;
   const count = T.reduce((n, t) => n + t.count, 0),
     alive = T.reduce((n, t) => n + (t.dyn ? t.count : 0), 0);
   const bk = world.book(p.id);
@@ -141,15 +188,25 @@ function carried(world, J) {
       mine--;
       if (u.live) live--;
     }
-  if (world.units.size + count > L.MAX_THINGS)
-    return `The memory of the server is full: it holds ${world.units.size} things of all players now. It is the size of the machine, not a rule of the game. Try again later, or draw many small parts as boxes of one thing (a thing holds ${L.BOXES} boxes).`;
+  const all = world.crowd(),
+    boxes = world.id ? L.INNER.boxes : L.BOXES;
+  if (all + count > L.MAX_THINGS && !o.stood)
+    return `The memory of the server is full: it holds ${all} things of all players now. It is the size of the machine, not a rule of the game. Try again later, or draw many small parts as boxes of one thing (a thing holds ${boxes} boxes).`;
   const room = world.bounds(p);
   if (mine + count > room.things)
-    return `The server carries ${room.things} things of one player (you have ${mine}, this move adds ${count}). It is the size of the machine, not a rule of the game; ${room.things < L.FIELD.total ? `every new field brings room for ${L.FIELD.things} more, up to ${L.FIELD.total}` : 'more than that it does not carry for one person, however many fields there are'}. Draw many small parts as boxes of one thing (a thing holds ${L.BOXES} boxes), or remove an old move.`;
+    return `The server carries ${room.things} things of one player (you have ${mine}, this move adds ${count}). It is the size of the machine, not a rule of the game; ${room.things < L.FIELD.total ? `every new field brings room for ${L.FIELD.things} more, up to ${L.FIELD.total}, and in the inner world of your person (inside) ${L.INNER.things} have room at once` : 'more than that it does not carry for one person in one place'}. Draw many small parts as boxes of one thing (a thing holds ${boxes} boxes), or remove an old move. ${world.id ? 'Houses, roads and trees of a town cost no things at all: the word town.' : ''}`.trim();
   if (alive && live + alive > room.alive)
-    return `The server moves ${room.alive} things of one player at once: those that walk, fly, think or can be carried (you have ${live}, this move adds ${alive}). Things that stand still and do not think can be ${room.things}. For a big herd write crowd: 12 in a kind: one thing is drawn as twelve.`;
+    return `The server moves ${room.alive} things of one player at once: those that walk, fly, think or can be carried (you have ${live}, this move adds ${alive}). Things that stand still and do not think can be ${room.things}. For a big herd write crowd: 12 in a kind: one thing is drawn as twelve.${world.id ? '' : ` In the inner world of your person (inside) ${L.INNER.moving} move.`}`;
+  const minds = room.thinking && thinkers(bk, old) + T.reduce((n, t) => n + (t.thinks ? t.count : 0), 0);
+  if (minds > room.thinking && T.some((t) => t.thinks))
+    return `In an inner world ${room.thinking} things of one player think, and with this move it would be ${minds}. It is the time of the machine, not a rule of the game. One of them can lead the others: lead in the answer of its think changes how up to 40 look, and crowd: 12 draws one as twelve. People who only walk about in a town are free: walks in the word town.`;
   if (made.race && !(old && old.race) && [...bk.moves].filter((q) => q.race).length >= L.RACES)
     return `The server carries ${L.RACES} races of one player, and that many stand already. Change one of them with make?replace=…, or remove one that nobody rides any more.`;
+  J.size = o.stood
+    ? o.size || 0
+    : Buffer.byteLength(J.code) + Buffer.byteLength(o.data ? JSON.stringify(o.data) : world.read1);
+  const heavy = o.stood ? '' : world.folk.stock.refuse(p.id, J.size, old);
+  if (heavy) return heavy;
   J.count = count;
   J.ground = world.id ? weight(made.builds) : 0;
   return grounded(world, J);
@@ -272,12 +329,15 @@ function moveOf(world, J) {
     splat: J.splat || undefined,
     // the heights that were measured stay with a scene that lies as before (settle, splat.js)
     earth: J.splat ? o.earth || (old && old.earth) || undefined : undefined,
+    elsewhere: J.elsewhere || undefined,
+    models: J.models || undefined,
     types: made.types,
     builds: made.builds,
     todo,
     notes: made.notes,
     units: count,
     ground: J.ground,
+    size: J.size, // of its text, for the stock
     err: '',
     rev: old ? (old.rev || 1) + 1 : 1,
     cut: Array.isArray(o.cut) && o.cut.length ? o.cut.slice(0, 200) : undefined,
@@ -291,6 +351,7 @@ function stand(world, J, m) {
   world.moves.set(id, m);
   if (world.id) Splat.settle(world);
   world.folk.stands.set(id, world.id);
+  world.folk.stock.add(m);
   if (m.race) {
     m.race.id = 'g' + m.ord;
     world.races.set(m.race.id, m);
@@ -446,15 +507,20 @@ const Make = {
     const c = this.cage(pid);
     c.run(wrap(id, code), slow || 300);
     const j = c.call('__json', id, 100);
-    if (typeof j !== 'string' || j.length > 200000) throw new Error('the move is too big');
+    const most = this.id ? L.INNER.json : L.JSON;
+    if (typeof j !== 'string' || j.length > most)
+      throw new Error(
+        `what this code gives is too big: ${String(j).length} signs of plain data, and one move carries ${most}. Make two moves of it${this.id ? '' : ', or build in the inner world of your person (inside), where one carries ' + L.INNER.json}`,
+      );
     this.read1 = j;
     return plain(j);
   },
   make(p, code, o = {}) {
     code = String(code || '').trim();
-    if (code.length > L.CODE)
+    const longest = this.id ? L.INNER.code : L.CODE;
+    if (code.length > longest)
       return {
-        error: `The move is longer than ${L.CODE} characters. Split it into two moves, or draw with small helper functions.`,
+        error: `The move is longer than ${longest} characters. Split it into two moves, or draw with small helper functions.${this.id ? '' : ` In the inner world of your person (inside) one move has ${L.INNER.code}.`}`,
       };
     const id = o.id || 'm' + this.folk.nid++;
     let data;
@@ -473,7 +539,9 @@ const Make = {
           '. ' +
           (/is not defined|not a function/.test(e.message)
             ? 'Only plain JavaScript and the helpers of the rules exist here: no Function, eval, require, timers or network.'
-            : 'The whole body must be ONE JavaScript object in round brackets: ({ name, say, things: {...}, build: [...] })'),
+            : /too big/.test(e.message)
+              ? ''
+              : 'The whole body must be ONE JavaScript object in round brackets: ({ name, say, things: {...}, build: [...] })'),
       };
     }
     const J = { p, code, o, id, data },

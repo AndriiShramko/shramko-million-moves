@@ -1,6 +1,7 @@
 // The picture of a style of its own, as a small camera takes it: more light than a screen can show, shade in corners, bright things that bloom, the tone of a
 // film, and from inside a drone its wide lens. Everything runs on the graphics card of whoever looks; a slow one leaves out the dear parts (looks.js).
 import { step } from './fumes.js';
+import { over } from './heaven.js';
 import { looks } from './looks.js';
 import { gl, scene } from './scene.js';
 import * as Scan from './scan.js';
@@ -108,7 +109,8 @@ const BRIGHT = pass(
   );
 const NOTHING = new T.MeshBasicMaterial({ colorWrite: false });
 
-let sky = null; // the one that is up
+let sky = null, // the one that is up
+  skied = false; // the owner of the place has a sky of their own over it
 const SEES = [1, 0.85, 0.6, 0.42]; // how far small things are drawn, for each step of looks.js
 let R = null; // the sheets the picture goes through, as large as the canvas
 const size = new T.Vector2();
@@ -201,7 +203,11 @@ function picture(eye, dt, night, under) {
     sky = want ? { real: Real, clay: Clay }[want] : null;
     if (sky) sky.raise();
   }
-  if (!styled()) return false;
+  const own = here.place && !under && w && w.feel.sky;
+  if (!styled()) {
+    if (!here.RC.on) over(eye, own, '');
+    return false;
+  }
   const far = eye.far,
     near = eye.near,
     inside = here.F.on && !seat.behind;
@@ -210,6 +216,11 @@ function picture(eye, dt, night, under) {
   eye.updateProjectionMatrix();
   eye.updateMatrixWorld();
   sky.shine(eye, night);
+  if (over(eye, own, want)) skied = true;
+  else if (skied) {
+    skied = false;
+    if (sky.fresh) sky.fresh(night);
+  }
   if (!modelled()) evening(night);
   step(dt, eye);
   sheets();

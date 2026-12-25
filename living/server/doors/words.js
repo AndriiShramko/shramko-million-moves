@@ -26,6 +26,7 @@ const { num, clamp, lev, pt } = require('../laws.js'),
   { Tell } = require('../tell.js'),
   { look, around, photo, mine, realm, places, nobody } = require('../look.js'),
   { make, doit, hidden, gone } = require('../deeds.js'),
+  { page: can } = require('../can.js'),
   { inside, within, onward, line } = require('../inside.js'),
   { job, listed, solve, answerUp, problem, topped, upNext } = require('../solving.js'),
   { rename } = require('../names.js'),
@@ -193,6 +194,7 @@ function building(G) {
         return m.code;
       },
     },
+    can: { news: 'before', quiet: true, does: (c) => can(c.base), type: PAGE },
     // the inner worlds: POST inside goes into the own one, inside/world12 into that of somebody else, inside/out comes back, inside/let/friends lets them in
     inside: {
       news: 'after',

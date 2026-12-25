@@ -19,6 +19,7 @@ const Build = {
       name: T.name,
       tr: T.tr,
       look: T.look,
+      model: T.model,
       poses: T.poses,
       flies: T.flies,
       walks: T.speed > 0 ? 1 : 0,
@@ -210,6 +211,7 @@ const Build = {
     this.moves.delete(id);
     if (this.id) settle(this);
     this.folk.stands.delete(id);
+    this.folk.stock.drop(m);
     if (m.race && this.races.get(m.race.id) === m) this.races.delete(m.race.id);
     this.book(m.p).moves.delete(m);
     {

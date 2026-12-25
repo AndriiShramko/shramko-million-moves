@@ -1,11 +1,14 @@
 // Every picture: the light, the things on their way, the camera.
+import { away } from './beyond.js';
 import { levels } from './eye.js';
 import { far, rock, well, woods } from './ground.js';
 import { led } from './hulls.js';
 import { flag, plane } from './input.js';
 import * as KART from './karting.js';
 import { picture } from './lens.js';
-import { build, fit, todo } from './plots.js';
+import { looks } from './looks.js';
+import * as Models from './models.js';
+import { build, fit, redress, todo } from './plots.js';
 import { chestG, ringG } from './rings.js';
 import { up } from './scan.js';
 import { lift } from './scan-lift.js';
@@ -341,6 +344,7 @@ function eye(now, dt, h0) {
 }
 function frame(now) {
   requestAnimationFrame(frame);
+  if (away()) return; // a world on another server is before ours, and the graphics card belongs to it
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   const t = now / 1000,
@@ -368,6 +372,8 @@ function frame(now) {
   eye(now, dt, h0);
   here.F.frame(now, dt);
   here.RC.frame(now, dt, here.VL >= 0 && !here.place);
+  const come = Models.tend(looks);
+  if (come) redress(come);
   const E = here.RC.on ? here.RC.eye : here.F.on ? here.F.eye : cam;
   if (!picture(E, dt, n, under)) gl.render(scene, E);
   if (!here.F.on && !here.RC.on) here.Q.frame(now);

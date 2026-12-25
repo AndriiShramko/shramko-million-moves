@@ -8,7 +8,7 @@ const { L, num, text } = require('../laws.js'),
   { limit, WAVE, GUESTS } = require('../limit.js'),
   { lost, LOST, named } = require('../say.js'),
   { TASKS } = require('../tasks.js'),
-  { chatLabel, pageLabel, sha } = require('../access.js'),
+  { asks, pageLabel, sha } = require('../access.js'),
   { official, notOurs } = require('../bin.js'),
   { mine } = require('../look.js'),
   { make, doit } = require('../deeds.js'),
@@ -23,6 +23,9 @@ const { L, num, text } = require('../laws.js'),
   { HEAD, send } = require('./answer.js'),
   Town = require('../town.js'),
   Splat = require('../splat.js'),
+  Beyond = require('../beyond.js'),
+  frames = require('./beyond.js'),
+  Models = require('../models.js'),
   { show } = require('./card.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
 let W, spaces, A, NEWS, db, entry, way, stats, picks, desk, fame, tell, tasks, words, fly, race, pilots;
@@ -79,7 +82,16 @@ const cameOrStep = async ({ req, res, P, ip, ua }) => {
   stats.came(ip, ua, req.headers, !!(w && w.a && w.a.kind === 'page'), b);
   return send(res, 200, { ok: true });
 };
-const joinOrGuest = async ({ req, res, P, ip, ua }) => {
+// a page of the site is in front of somebody: how many seconds since it said so the last time (stats/site.js)
+const here = async ({ req, res, ip, ua }) => {
+  if (!A.site.ours(req.headers)) return send(res, 403, { error: 'origin' });
+  if (!limit('here', ip, 20000, 3600)) return send(res, 429, { error: 'slow down' });
+  const w = entry.viewer(req),
+    b = json(await body(req, 200)) || {};
+  stats.here(w && w.a && w.a.kind === 'page' ? W.players.get(w.id) : null, ip, ua, req.headers, b);
+  return send(res, 200, { ok: true });
+};
+const joinOrGuest = async ({ req, res, P, ip }) => {
   const guest = P.endsWith('guest'),
     b = json(await body(req, 4000));
   if (!b) return send(res, 400, 'The body must be JSON: {"name":"..."}');
@@ -96,11 +108,12 @@ const joinOrGuest = async ({ req, res, P, ip, ua }) => {
     ? W.join({ name: b.name || 'Guest', color: b.color, guest })
     : newcomer(text(b.name, 24).trim(), b.color);
   if (!p) return send(res, 503, FULL);
-  const key = guest ? A.guest(p.id) : A.newKey(),
-    link = guest ? undefined : entry.link(p, settle(p, key, chatLabel('', ua)).chat.id, { first: true });
+  const as = asks(req.headers),
+    key = guest ? A.guest(p.id) : A.newKey(),
+    link = guest ? undefined : entry.link(p, settle(p, key, as.label).chat.id, { first: true });
   if (!guest) {
     way.touch(p);
-    stats.born(p, 'api', chatLabel('', ua));
+    stats.born(p, 'api', as.kind, as.test);
   }
   return send(res, 200, {
     key,
@@ -160,6 +173,7 @@ const pointOrPickOrReport = async ({ req, res, P, ip }) => {
   return out(b.leave ? (put ? { ok: true, pick: null } : picks.leave(who)) : picks.take(who, b.task));
 };
 const PAGES = {
+  ...frames.ROWS,
   '/api/world/health': ({ res }) =>
     send(res, 200, {
       ok: true,
@@ -253,7 +267,7 @@ const PAGES = {
   '/api/world/map': ({ req, res, ip, par }) => {
     if (!limit('map', ip, 4000, 60)) return send(res, 429, 'Too many requests. Wait a minute.');
     const l = par.get('l'),
-      [w] = eye(req, par.get('k')),
+      [w, me] = eye(req, par.get('k')),
       host = w.id && W.players.get(w.id);
     return send(
       res,
@@ -283,6 +297,8 @@ const PAGES = {
                 world: w.laws.has(w.id) ? w.worldOf(w.laws.get(w.id)) : undefined,
                 towns: Town.towns(w),
                 splat: Splat.shown(w),
+                elsewhere: Beyond.shown(w, me),
+                models: Models.shown(w, !!me && (me.id === w.id || W.folk.friendly(me.id, w.id))),
               },
             }
           : {
@@ -385,6 +401,7 @@ const PAGES = {
     ),
   '/api/world/came': { post: cameOrStep },
   '/api/world/step': { post: cameOrStep },
+  '/api/world/here': { post: here },
   // what is new in the game, for an AI without a key too; a file about the game can be compared with its version
   '/api/world/news': ({ res, ip, par }) =>
     limit('news', ip, 600, 60)

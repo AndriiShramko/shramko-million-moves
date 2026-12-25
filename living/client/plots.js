@@ -6,7 +6,7 @@ import { scene } from './scene.js';
 import { empty } from './shapes.js';
 import { A, CH, here, M, numOf, P, target } from './state.js';
 import { styled } from './style.js';
-import { gone, stills } from './things.js';
+import { dress, gone, stills } from './things.js';
 import { THREE as T } from './three.js';
 import { tile, TURF } from './turf.js';
 
@@ -115,6 +115,12 @@ function numbers(v, x, z, r) {
   }
   if (less) merge();
 }
+// models have come or gone (models.js): whatever wears one of them is drawn anew
+function redress(sums) {
+  const wears = (d) => d && d.model && sums.has(d.model[0]);
+  for (const ch of CH.values()) if (ch.d && ch.d.still.some((u) => wears(here.D[u[5]]))) todo.add(ch);
+  for (const a of A.values()) if (wears(a.d)) dress(a);
+}
 // the lists that the rest of the page reads, put together from the plots that are here
 function merge() {
   const l = [...CH.values()].filter((c) => c.d);
@@ -139,4 +145,4 @@ function merge() {
   chests();
 }
 
-export { build, drop, fit, merge, numbers, reach, todo };
+export { build, drop, fit, merge, numbers, reach, redress, todo };

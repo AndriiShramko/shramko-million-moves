@@ -15,7 +15,7 @@ const SHOW = 30,
   TITLE = 100,
   BODY = 260,
   KIND = { broken: 'BROKEN', private: 'PRIVATE', opinion: 'OPINION', wish: 'WISH', mechanic: 'WHAT FOR WHAT' },
-  WHY = { rude: 'rude', broken: 'broken', way: 'in the way' };
+  WHY = { rude: 'rude', broken: 'broken', way: 'in the way', private: 'asks for private things or money' };
 const day = (t) => new Date(t).toISOString().slice(0, 10),
   q = (s, n) =>
     JSON.stringify(
@@ -197,7 +197,7 @@ function report(dir, o = {}) {
   if (T.length) out.push('', `THINGS THAT PLAYERS REPORTED: ${T.length}`);
   for (const t of T.slice(0, show))
     out.push(
-      `- ${t.who.size} ${t.who.size > 1 ? 'people' : 'person'}: ${q(t.r.thing, 60)} of ${safe(t.r.owner, /^p\d{1,9}$/)} at ${Math.round(num(t.r.x))},${Math.round(num(t.r.z))}, ${day(t.last)}${
+      `- ${t.who.size} ${t.who.size > 1 ? 'people' : 'person'}: ${q(t.r.thing, 60)} of ${safe(t.r.owner, /^p\d{1,9}$/)} ${t.r.elsewhere ? `runs on another server: ${q(t.r.elsewhere, 300)}` : `at ${Math.round(num(t.r.x))},${Math.round(num(t.r.z))}`}, ${day(t.last)}${
         Object.keys(t.why).length
           ? ': ' +
             Object.entries(t.why)

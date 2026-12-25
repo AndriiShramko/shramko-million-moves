@@ -318,18 +318,14 @@ export function join(o) {
   if (why === 'picture' && !lost) calm('');
 }
 
-// "Report" on the card of a thing: one tap more says what is wrong with it
+// "Report" on the card of a thing, or in the bar above a world on another server (id: elsewhere): one tap more says what is wrong with it
 export function report(e, id) {
   const S = q.S,
     box = el('span', 'why', S.repWhat);
   e.replaceWith(box);
   const prob = /^r\d+$/.test(String(id));
-  for (const [k, t] of prob
-    ? [
-        ['rude', S.repRude],
-        ['private', S.repPrivate],
-        ['untrue', S.repUntrue],
-      ]
+  for (const [k, t] of prob || id === 'elsewhere'
+    ? [['rude', S.repRude], ['private', S.repPrivate], prob ? ['untrue', S.repUntrue] : ['broken', S.repBroken]]
     : [
         ['rude', S.repRude],
         ['broken', S.repBroken],

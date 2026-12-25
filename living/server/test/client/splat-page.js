@@ -19,7 +19,13 @@ let turn = 0,
   why = '',
   last = 0,
   drag = null;
-const at = { x: num('x', 100), y: num('y', 0), z: num('z', 50), turn: (num('turn', 40) * Math.PI) / 180, scale: num('size', 1) };
+const at = {
+  x: num('x', 100),
+  y: num('y', 0),
+  z: num('z', 50),
+  turn: (num('turn', 40) * Math.PI) / 180,
+  scale: num('size', 1),
+};
 
 // red posts on the ground, 3 to 24 steps ahead: a wall of the scan must hide what is behind it, and the ground must meet their feet
 function posts() {
@@ -43,10 +49,16 @@ function posts() {
 function cages() {
   const l = [];
   one.walls.each(eye.position.x, eye.position.y, eye.position.z, 14, (b) => l.push(b));
-  const g = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial({ color: 0x00ff66, wireframe: true }), l.length),
+  const g = new T.InstancedMesh(
+      new T.BoxGeometry(1, 1, 1),
+      new T.MeshBasicMaterial({ color: 0x00ff66, wireframe: true }),
+      l.length,
+    ),
     m = new T.Matrix4();
   l.forEach((b, i) => {
-    m.makeRotationY(Math.atan2(b.s, b.c)).scale(new T.Vector3(b.w * 2, b.h * 2, b.d * 2)).setPosition(b.x, b.y, b.z);
+    m.makeRotationY(Math.atan2(b.s, b.c))
+      .scale(new T.Vector3(b.w * 2, b.h * 2, b.d * 2))
+      .setPosition(b.x, b.y, b.z);
     g.setMatrixAt(i, m);
   });
   marks.add(g);
@@ -86,7 +98,10 @@ function fly(dt) {
   v.multiplyScalar((dt * (keys.has('ShiftLeft') ? 25 : 6)) / Math.max(1, v.length()));
   for (let i = 0; i < 4; i++) {
     const p = eye.position.clone().addScaledVector(v, 0.25);
-    if (space.dist(p.x, p.y, p.z) > 0.25 || space.dist(p.x, p.y, p.z) > space.dist(eye.position.x, eye.position.y, eye.position.z))
+    if (
+      space.dist(p.x, p.y, p.z) > 0.25 ||
+      space.dist(p.x, p.y, p.z) > space.dist(eye.position.x, eye.position.y, eye.position.z)
+    )
       eye.position.copy(p);
   }
 }
@@ -107,7 +122,18 @@ function picture(now) {
   one.draw(eye, now, num('film', 0), Q.has('still'));
   gl.render(scene, eye);
   const near = one.walls ? space.dist(eye.position.x, eye.position.y, eye.position.z).toFixed(2) : '-';
-  window.facts = { state: one.state, why, shown: one.shown || 0, budget: one.budget, mb: +one.mb.toFixed(1), lost: one.lost, walls: !!one.walls, near };
-  document.getElementById('say').textContent = `${Object.entries(window.facts).map((e) => e.join(' ')).join('  ')}  ${one.gap.toFixed(0)} ms\nW A S D Q E and the mouse fly, Shift is quick`;
+  window.facts = {
+    state: one.state,
+    why,
+    shown: one.shown || 0,
+    budget: one.budget,
+    mb: +one.mb.toFixed(1),
+    lost: one.lost,
+    walls: !!one.walls,
+    near,
+  };
+  document.getElementById('say').textContent = `${Object.entries(window.facts)
+    .map((e) => e.join(' '))
+    .join('  ')}  ${one.gap.toFixed(0)} ms\nW A S D Q E and the mouse fly, Shift is quick`;
 }
 requestAnimationFrame(picture);

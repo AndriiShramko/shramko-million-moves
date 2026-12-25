@@ -127,4 +127,9 @@ function shine(eye, n) {
   sun.position.copy(V).addScaledVector(SUN, 320);
 }
 
-export { lower, raise, shine };
+// another sky was over this one, and its light went with it
+const fresh = () => {
+  if (env) scene.environment = env.texture;
+};
+
+export { fresh, lower, raise, shine };

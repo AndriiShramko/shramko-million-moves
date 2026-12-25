@@ -1,5 +1,6 @@
 // The way into an inner world and out of it. The page never decides where its person is: every answer of the server says it (live.js), whoever opened
 // the way, this button or the chat of the person, and settle() takes the page there.
+import { learn as beyond } from './beyond.js';
 import { far, paint } from './ground.js';
 import { arrived, mine } from './me.js';
 import { get, own, post } from './net.js';
@@ -24,8 +25,10 @@ function learn(p) {
     empty: !!p.empty,
     towns: p.towns,
     splat: p.splat,
+    elsewhere: p.elsewhere,
     world: p.world ? own(p.world) : null,
   });
+  beyond(p.elsewhere);
   if (look() === was) return;
   tint();
   for (const ch of CH.values()) paint(ch);
@@ -39,6 +42,7 @@ async function settle(id) {
   if (p) p.world = p.world ? own(p.world) : null;
   here.F.enter(p ? inside(p) : undefined);
   here.place = p;
+  beyond(p ? p.elsewhere : null);
   here.F.live([]);
   here.RC.live(undefined);
   tint();

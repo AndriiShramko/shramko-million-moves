@@ -256,6 +256,7 @@ function back() {
       tints: m.tints,
       data: m.data || undefined,
       earth: m.earth && Splat.back(m.earth),
+      size: db.at.get(moveKey(m)).l,
       ord: m.ord,
     });
     if (r.error) {

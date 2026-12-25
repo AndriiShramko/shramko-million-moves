@@ -417,8 +417,8 @@ const Minds = {
     }
     if (this.t - (e.putAt || -99) < 6) return;
     const h = this.ground(m),
-      x = clamp(at[0], h[0] - L.YARD, h[0] + L.YARD + 0.99),
-      z = clamp(at[1], h[1] - L.YARD, h[1] + L.YARD + 0.99),
+      x = clamp(at[0], h[0] - this.side(), h[0] + this.side() + 0.99),
+      z = clamp(at[1], h[1] - this.side(), h[1] + this.side() + 0.99),
       lv = at[2] === undefined ? u.lv : at[2];
     if (!this.free(x, z, lv)) {
       u.last = 'put: no place to stand there';
@@ -434,8 +434,8 @@ const Minds = {
     const m = this.moves.get(u.m);
     if (!m) return;
     const h = this.ground(m),
-      X = (v) => clamp(v, h[0] - L.YARD, h[0] + L.YARD + 0.99),
-      Z = (v) => clamp(v, h[1] - L.YARD, h[1] + L.YARD + 0.99);
+      X = (v) => clamp(v, h[0] - this.side(), h[0] + this.side() + 0.99),
+      Z = (v) => clamp(v, h[1] - this.side(), h[1] + this.side() + 0.99);
     if (a.to !== undefined || a.level !== undefined) {
       const q = a.to !== undefined && a.to !== null ? pt(a.to) : null,
         lv = lev(q && q[2] !== undefined ? q[2] : a.level, u.lv);

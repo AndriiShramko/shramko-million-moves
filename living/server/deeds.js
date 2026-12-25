@@ -6,6 +6,7 @@ const { L, bare, text, pt, num, lev } = require('./laws.js'),
   { plotXY } = require('./cells.js'),
   { PUBLIC } = require('./where.js'),
   Track = require('./track.js'),
+  Beyond = require('./beyond.js'),
   { limit } = require('./limit.js'),
   { q, some, lvl, LOST, lost, lostCode, named } = require('./say.js'),
   { FULL } = require('./bin.js'),
@@ -100,6 +101,7 @@ function made(p, r, key, w) {
     (r.move.track && !r.move.track.race
       ? `\nTRACK: ${q(r.move.track.name)} stands, ${r.move.track.gates.length} gates, ${r.move.track.way} steps ${r.move.track.line ? 'from the start to the finish' : 'for a lap'}. ${w.id ? 'It stands in the inner world, so no link leads to it: in there the button Fly shows it in the list, also to whoever may come in.' : `This link puts a drone in front of the first gate, for them and for whoever they send it to: ${Track.link(PUBLIC, r.move)}`} ${Vehicle.besides('drone', r.move.track.also)}${w.id ? '' : Track.seats(r.move)} The straight way from each gate to the next must be free: a drone breaks on everything that is drawn there, also on walls that people walk through. Nobody has tried it: ${w.id ? 'ask the player' : 'give the player the link and ask them'} to fly one lap.`
       : '') +
+    Beyond.told(r.move) +
     `\nThings: ${
       us
         .slice(0, 20)

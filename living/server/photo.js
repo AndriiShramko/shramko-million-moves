@@ -8,6 +8,7 @@ const zlib = require('zlib'),
 const { L, bare, clamp, num, lev, text: clean } = require('./laws.js'),
   { SOIL } = require('./open.js'),
   Splat = require('./splat.js'),
+  Plan = require('./plan.js'),
   Course = require('../client/course.js'),
   W1 = require('../client/ribbon.js'),
   Grounds = require('../client/grounds.js');
@@ -92,6 +93,12 @@ const VIEW = bare({ south: 0, west: 1, north: 2, east: 3, top: 0 }),
     bridge: '#b08a57',
   });
 
+// the ground under a square: where it begins, how thick, its colour. Of a real place only its heights are known here: grey is what nobody can walk on
+function land(W, tint, x, z) {
+  const up = Splat.rise(W, x, z),
+    shut = Splat.shut(W, x, z);
+  return up || shut ? [up - 1, 1, shut ? '#8d8a86' : tint] : [-0.3, 0.3, tint];
+}
 // W: the world, base: the first cell of a level, o: { x, z, r, level: 'sky' | 'under' | number, view }
 function shot(W, base, o) {
   const view = VIEW[o.view] === undefined ? 'south' : o.view,
@@ -129,12 +136,10 @@ function shot(W, base, o) {
         const own = W.ownerAt(x + 0.5, z + 0.5),
           r = own && W.rule(own),
           [px, pz] = turn(kv, dx, dz);
-        const up = Splat.rise(W, x + 0.5, z + 0.5);
-        // of a real place only its heights are known here: grey is what nobody can walk on
-        if (up || Splat.shut(W, x + 0.5, z + 0.5))
-          add(px, up - 1, pz, 1, 1, 1, Splat.shut(W, x + 0.5, z + 0.5) ? '#8d8a86' : grass(W, r, x, z));
-        else add(px, -0.3, pz, 1, 0.3, 1, own ? grass(W, r, x, z) : '#d9c59a');
+        const [y, h, tint] = land(W, own ? grass(W, r, x, z) : '#d9c59a', x + 0.5, z + 0.5);
+        add(px, y, pz, 1, h, 1, tint);
       }
+  const town = lo <= 0 && hi >= 0 ? Plan.draw(W, { cx, cz, half, turn, kv }, add) : '';
   let used = new Set([0]);
   // only the plots that the picture touches are looked at
   const plots = W.seen({ x: cx, z: cz, r: half });
@@ -292,8 +297,7 @@ function shot(W, base, o) {
         add(
           qx,
           u.lv * LH +
-            Splat.rise(W, u.x, u.z, u.lv) +
-            top * size +
+            (Splat.rise(W, u.x, u.z, u.lv) + top * size) +
             (T.up || 0) +
             (u.hi || 0) +
             (T.flies && u.lv >= 0 ? 2.6 : 0) +
@@ -526,7 +530,7 @@ function shot(W, base, o) {
   const edge = turn((4 - kv) & 3, -half, -half),
     side = top ? 'straight from above' : 'from the ' + view;
   const text = () =>
-    `Picture ${Ww}x${Hh}: ${2 * R + 1} by ${2 * R + 1} cells around ${Math.floor(cx)},${Math.floor(cz)}, ${one ? 'only level ' + lo : o.level === 'under' ? 'the underground' : 'the ground and the sky'}, seen ${side}; one step is ${+s.toFixed(1)} pixels${kv ? '' : `, the left edge is x=${Math.round(cx + edge[0])}, the far edge is z=${Math.round(cz + edge[1])}`}. ${W.id ? (used.size > 1 ? 'The cream squares are the stairs between the levels, every 32 steps. ' : '') : 'The cream square in the middle of a level is the stairs; the chest beside it is the treasure of the owner of that world (every player has one, at home nobody can take it). '}${said.length ? 'Words on boxes (written in the picture too where they are big enough to read): ' + said.join('; ') + '.' : 'No box in this picture carries words.'}${ways}${tags.length ? ' Labels over things (drawn as small white plates): ' + tags.join('; ') + '.' : ''}${talk.length ? ' Said here in the last half a minute (a picture has no sound): ' + talk.join('; ') + '.' : ''}${
+    `Picture ${Ww}x${Hh}: ${2 * R + 1} by ${2 * R + 1} cells around ${Math.floor(cx)},${Math.floor(cz)}, ${one ? 'only level ' + lo : o.level === 'under' ? 'the underground' : 'the ground and the sky'}, seen ${side}; one step is ${+s.toFixed(1)} pixels${kv ? '' : `, the left edge is x=${Math.round(cx + edge[0])}, the far edge is z=${Math.round(cz + edge[1])}`}. ${W.id ? (used.size > 1 ? 'The cream squares are the stairs between the levels, every 32 steps. ' : '') : 'The cream square in the middle of a level is the stairs; the chest beside it is the treasure of the owner of that world (every player has one, at home nobody can take it). '}${said.length ? 'Words on boxes (written in the picture too where they are big enough to read): ' + said.join('; ') + '.' : 'No box in this picture carries words.'}${town}${ways}${tags.length ? ' Labels over things (drawn as small white plates): ' + tags.join('; ') + '.' : ''}${talk.length ? ' Said here in the last half a minute (a picture has no sound): ' + talk.join('; ') + '.' : ''}${
       others.size
         ? ' In this world there are things of other players too (free things and people cross every border): ' +
           [...others]

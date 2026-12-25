@@ -3,7 +3,7 @@
 const { text } = require('../laws.js'),
   { PUBLIC } = require('../where.js'),
   { limit } = require('../limit.js'),
-  { chatLabel, sha } = require('../access.js'),
+  { asks, sha } = require('../access.js'),
   { Entry } = require('../entry.js'),
   { NAME, HELLO, TOOLS } = require('./tools.js'),
   { chapter, guide, aware, waits, start, seen } = require('./hello.js');
@@ -23,7 +23,7 @@ async function tool(c, name, a) {
 }
 // key is the one in the address; a connector without a key carries it in the arguments of every call.
 // the chats of thousands of people come through the few addresses of the company that runs the chat, so this door lets more of them in
-async function call(key, name, a, ip, ua) {
+async function call(key, name, a, ip, as) {
   a = a && typeof a === 'object' ? a : {};
   const open = !key;
   if (open) key = String(a.key || '').slice(0, 40);
@@ -33,14 +33,14 @@ async function call(key, name, a, ip, ua) {
       key = A.newKey();
       A.openInvite(sha(key), { at: Date.now(), state: 'read', bare: 1 });
     }
-    const t = start(key, a.name, ua, open ? 'open' : 'mcp');
+    const t = start(key, a.name, as, open ? 'open' : 'mcp');
     return open && !t.startsWith('NOT')
       ? `KEY of this player: ${key} . Pass it as "key" in every next call, keep it for other talks with the same player and show it to nobody else.\nHas your person played before, did they say continue, back, my world? Then this is a second player, by mistake: send nothing of what follows. ${Entry.again(PUBLIC).replace(/^This would make[^.]*\. Do not do it\. /, '')}\n\n` +
           t
       : t;
   }
   const w = A.who(key, 'chat'),
-    p = seen(w);
+    p = seen(w, as);
   if (w && w.dead) return entry.dead(w.dead);
   if (p) {
     const t = await tool({ p, key, base: `${PUBLIC}/w/${key}`, by: w.a.id, ip, w }, name, a);
@@ -56,12 +56,13 @@ async function call(key, name, a, ip, ua) {
       : 'This key is not known.')
   );
 }
-async function mcp(key, m, ip, ua) {
+async function mcp(key, m, ip, head) {
+  const as = asks(head, m);
   // a connector says hello long before anybody talks: the page shows the difference
   if (key) {
-    const label = m.method === 'initialize' ? chatLabel(((m.params || {}).clientInfo || {}).name, ua) : '',
+    const label = m.method === 'initialize' ? as.label : '',
       w = label && A.who(key, 'chat');
-    A.step(key, m.method === 'tools/call' ? 'read' : 'linked', label);
+    A.step(key, m.method === 'tools/call' ? 'read' : 'linked', as.label);
     if (w && w.a) A.label(w.id, w.a.id, label);
   }
   const ok = (result) => ({ jsonrpc: '2.0', id: m.id, result });
@@ -91,7 +92,7 @@ async function mcp(key, m, ip, ua) {
   if (m.method === 'tools/call') {
     let t;
     try {
-      t = await call(key, String((m.params || {}).name), (m.params || {}).arguments, ip, ua);
+      t = await call(key, String((m.params || {}).name), (m.params || {}).arguments, ip, as);
     } catch (e) {
       t = 'NOT DONE. ' + text(e.message, 160);
     }

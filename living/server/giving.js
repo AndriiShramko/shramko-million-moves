@@ -1,10 +1,10 @@
 // How a thing of a player gets into the open code of the game, from their own account on GitHub, and the library they come from (library.js)
 'use strict';
-const fs = require('fs'),
-  path = require('path'),
+const path = require('path'),
   crypto = require('crypto');
 const { DATA, PUBLIC, REPO } = require('./where.js'),
   { q } = require('./say.js'),
+  { add } = require('./shelf.js'),
   { Library, slug } = require('./library.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
 let W, entry, way, lib, mark;
@@ -73,10 +73,7 @@ function answered(p, s) {
     return 'NOT DONE. The body is one word: yes, later or never. "Ok" or "you decide" is not a yes to publishing: ask your person once more and say what becomes public (their GitHub name, their sentence, the code).';
   way.asked(p, a);
   mark(p);
-  fs.appendFileSync(
-    path.join(DATA, 'asks.jsonl'),
-    JSON.stringify({ at: new Date().toISOString(), p: p.id, answer: a, n: (p.ask || {}).n || 0 }) + '\n',
-  );
+  add(path.join(DATA, 'asks.jsonl'), { at: new Date().toISOString(), p: p.id, answer: a, n: (p.ask || {}).n || 0 });
   return a === 'yes'
     ? 'Noted: they said yes. Now GET give/ID and go through its steps with them, one at a time.'
     : a === 'never'

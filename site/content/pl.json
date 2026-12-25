@@ -334,7 +334,7 @@
       },
       {
         "t": "Co liczy nasz serwer",
-        "p": "Bez Google i bez osobnego ciasteczka nasz własny serwer przechowuje sumy z każdego dnia: wyświetlenia stron według języka, ile osób przyszło, grało i wróciło, ile czasu tu były, jakie pierwsze kroki zrobiły, jakiego rodzaju AI używają, z jakiego rodzaju miejsca przyszły (wyszukiwarka, sieć społecznościowa), kliknięcia w linki do GitHub. Żeby policzyć jedną osobę raz, łączy adres IP i rodzaj przeglądarki z losowym słowem tego dnia w znacznik. Znacznik jest tylko w pamięci serwera, nigdy nie jest zapisywany i znika z końcem dnia. O graczach serwer notuje do północy, jak długo dziś grali, a przy graczu ostatni dzień, w którym tu był, i jakie pierwsze kroki ma za sobą. Sumy nie zawierają nazw ani imion i są usuwane najpóźniej po 25 miesiącach. Podstawą jest nasz uzasadniony interes: chcemy wiedzieć, czy gra działa."
+        "p": "Bez Google i bez osobnego ciasteczka nasz własny serwer przechowuje sumy z każdego dnia: wyświetlenia stron według języka, ile osób przyszło, grało i wróciło, ile czasu były na stronie i w grze, jakie pierwsze kroki zrobiły, ile AI pracowało, jak długo, ile zapytań wysłały i jakiego są rodzaju, z jakiego rodzaju miejsca przyszły (wyszukiwarka, sieć społecznościowa), kliknięcia w linki do GitHub. Dopóki masz przed sobą stronę serwisu, co 15 sekund informuje ona o tym nasz serwer; w twojej przeglądarce nic się w tym celu nie zapisuje. Żeby policzyć jedną osobę raz, serwer łączy adres IP i rodzaj przeglądarki z losowym słowem tego dnia w znacznik. Znacznik jest tylko w pamięci serwera, nigdy nie jest zapisywany i znika z końcem dnia. Jeśli ta przeglądarka ma klucz twojego świata (ciasteczko __Host-mm), czas liczy się twojemu graczowi, a nie znacznikowi. O graczach serwer notuje do północy, jak długo dziś byli na stronie i grali oraz jak długo, ile razy i jakiego rodzaju AI dla nich pracowało, a przy graczu ostatni dzień, w którym tu był, i jakie pierwsze kroki ma za sobą. Sumy nie zawierają nazw ani imion i są usuwane najpóźniej po 25 miesiącach. Podstawą jest nasz uzasadniony interes: chcemy wiedzieć, czy gra działa."
       },
       {
         "t": "Co wysyłasz celowo",
@@ -349,7 +349,7 @@
         "p": "W każdej chwili możesz poprosić o kopię swoich danych albo ich usunięcie: napisz na zmei116@gmail.com. Możesz też złożyć skargę do urzędu ochrony danych w swoim kraju; w Polsce jest to UODO."
       }
     ],
-    "updated": "Ostatnia aktualizacja: 24 grudnia 2026."
+    "updated": "Ostatnia aktualizacja: 25 grudnia 2026."
   },
   "feedback": {
     "button": "Opinia",

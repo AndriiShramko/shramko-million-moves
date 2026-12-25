@@ -28,7 +28,7 @@ export function check(map, read, files) {
   const named = new Set();
   for (const [, body] of map.matchAll(/`([^`\n]+)`/g)) {
     for (const [, file, name] of body.matchAll(
-      /((?:[a-z]+\/)?[\w.-]+\.(?:js|json|md|css|html))(?::([A-Za-z_$][\w$]*))?/g,
+      /((?:[a-z]+\/)*[\w.-]+\.(?:js|json|md|css|html))(?::([A-Za-z_$][\w$]*))?/g,
     )) {
       if (/^(?:docs|living|library|deploy)\//.test(body) || body.startsWith('.')) continue;
       named.add(file);

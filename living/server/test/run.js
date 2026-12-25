@@ -39,32 +39,16 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await require('./fly.js').pure(test);
   await require('./cockpit.js').pure(test);
   await require('./race.js').pure(test);
-  for (const f of ['radio', 'bodies', 'robots', 'event', 'guests', 'roads', 'roam', 'ride', 'pilots', 'town', 'splat'])
+  for (const f of 'radio bodies robots event guests roads roam ride pilots town beyond models splat'.split(' '))
     await require(`./${f}.js`).pure(test);
   await require('./problems.js').pure(test);
-  await require('./stake.js').pure(test);
-  await require('./lead.js').pure(test);
-  await require('./prizes.js').pure(test);
-  await require('./greedy.js').pure(test);
-  await require('./creatures.js').pure(test);
-  await require('./doors.js').pure(test);
-  await require('./news.js').pure(test);
-  await require('./stats.js').pure(test);
-  await require('./owner.js').pure(test);
-  await require('./rows.js').pure(test);
-  await require('./jobs.js').pure(test);
-  await require('./issues.js').pure(test);
-  await require('./workshop.js').pure(test);
-  await require('./found.js').pure(test);
-  await require('./found-file.js').pure(test);
-  await require('./check-found.js').pure(test);
-  await require('./keep-found.js').pure(test);
-  await require('./standing.js').pure(test);
-  await require('./found-jobs.js').pure(test);
-  await require('./found-prize.js').pure(test);
-  await require('./cheat.js').pure(test);
-  await require('./house.js').pure(test);
-  for (const f of ['time', 'small', 'spaces', 'inside', 'door', 'shape']) await require(`./${f}.js`).pure(test);
+  for (const f of ['stake', 'lead', 'prizes']) await require(`./${f}.js`).pure(test);
+  // the order is the one in which they came
+  const more =
+    'greedy creatures doors news stats owner rows jobs issues workshop found ' +
+    'found-file check-found keep-found standing found-jobs found-prize cheat house';
+  for (const f of more.split(' ')) await require(`./${f}.js`).pure(test);
+  for (const f of ['time', 'small', 'spaces', 'inside', 'door', 'shape', 'can']) await require(`./${f}.js`).pure(test);
 
   await test('page: no word of the page stands twice in a language, the second one would silently take the place of the first', () => {
     // the button of a radio read "Race" for an hour (24.12.2026): two lines of work had chosen the same name
@@ -3815,8 +3799,8 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     await require('./mechanics.js').tried(t);
   });
   const own =
-      'far entry story after fields finds names problems jobs time found house stake prizes stats news inside splat',
-    logs = await Promise.all(own.split(' ').map((n) => group(require(`./${n}.js`).server || require(`./${n}.js`))));
+    'far entry story after fields finds names problems jobs time found house stake prizes stats news inside models splat';
+  const logs = await Promise.all(own.split(' ').map((n) => group(require(`./${n}.js`).server || require(`./${n}.js`))));
   await report.twice();
   log += logs.join('\n');
   srv.kill();
