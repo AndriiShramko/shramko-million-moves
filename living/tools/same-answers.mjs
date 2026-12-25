@@ -1,7 +1,8 @@
 // Does the game still say the same after the code was moved? Starts the server of two checkouts on two copies of one saved world, lets the
 // time stand still, asks both the same questions as the AIs of the players and as the page would, and compares the answers sign for sign.
 //   node living/tools/same-answers.mjs <checkout before> <checkout after> <folder with the saved world> [folder for the second one]
-// The second folder is for a save that has changed its form. Both checkouts need npm ci in living/server. The folders are copied first,
+// At the end it compares what both have saved, row by row, starts both again from that, and asks once more.
+// The second folder is for a save that has changed its form; the rows are not compared then. Both checkouts need npm ci in living/server. The folders are copied first,
 // nothing is written into them. A world of real people stays on your computer: only how many answers differ is said, --show prints where.
 import { fork } from 'node:child_process';
 import fs from 'node:fs';
@@ -38,8 +39,9 @@ const hidden = (at) => at.replace(/frozen(p\d+)x*/, '<$1>').split('?')[0];
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 class World {
-  constructor(checkout, from, port) {
+  constructor(checkout, from, port, now) {
     this.port = port;
+    this.checkout = checkout;
     this.dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-same-'));
     fs.cpSync(from, this.dir, { recursive: true });
     const newest = Math.max(...fs.readdirSync(from).map((f) => fs.statSync(path.join(from, f)).mtimeMs));
@@ -54,7 +56,7 @@ class World {
         PORT: String(port),
         DATA_DIR: this.dir,
         PUBLIC_URL: 'http://localhost:8870',
-        FROZEN_AT: String(Math.ceil(newest) + 60000),
+        FROZEN_AT: String(now || Math.ceil(newest) + 60000),
       },
       silent: true,
     });
@@ -74,7 +76,7 @@ class World {
       const hear = (r) => {
         if (r.done !== n) return;
         this.child.off('message', hear);
-        ok();
+        ok(r.now);
       };
       this.child.on('message', hear);
       this.child.send({ ...m, n });
@@ -97,6 +99,27 @@ class World {
       r.end(body);
     });
     return run ? Promise.all([answer, wait(150).then(() => this.tell({ run }))]).then((l) => l[0]) : answer;
+  }
+  // what lies on the disk: every row of the save as it counts after the last closing line, and every file beside it
+  saved() {
+    const all = new Map();
+    for (const f of fs.readdirSync(this.dir, { recursive: true }).sort()) {
+      if (!fs.statSync(path.join(this.dir, f)).isFile()) continue;
+      const t = fs.readFileSync(path.join(this.dir, f), 'utf8');
+      if (f !== 'world.jsonl') {
+        all.set(f, plain(t));
+        continue;
+      }
+      let last = [];
+      for (const row of t.split('\n')) {
+        const k = /^\{"k":"([^"]+)"/.exec(row);
+        if (k) last.push([k[1], plain(row)]);
+        if (!row.startsWith('{"c":')) continue;
+        for (const [name, r] of last) all.set(name, r);
+        last = [];
+      }
+    }
+    return all;
   }
   // the copy of the world goes away with the server
   async end() {
@@ -329,7 +352,7 @@ function questions(ids, W, mine) {
   return l;
 }
 
-const W = [new World(before, data, PORTS[0]), new World(after, data2, PORTS[1])];
+let W = [new World(before, data, PORTS[0]), new World(after, data2, PORTS[1])];
 let asked = 0,
   bad = 0,
   signs = 0;
@@ -372,8 +395,39 @@ try {
       await both((w) => w.tell({ run: 61000 }));
     }
   await page((q) => same('a page', q));
-  await both((w) => w.tell({ run: 1000 }));
-  console.log(`${who.length} players, ${asked} questions, ${Math.round(signs / 1024)} KB of answers, ${bad} different`);
+  // the time goes on until everything is written, the memory of the things too (every two minutes)
+  const [now] = await both((w) => w.tell({ run: 190000 }));
+  await wait(500);
+  let rows = 0;
+  if (data === data2) {
+    const [a, b] = W.map((w) => w.saved());
+    for (const k of new Set([...a.keys(), ...b.keys()])) {
+      rows++;
+      if (a.get(k) === b.get(k)) continue;
+      bad++;
+      const [x, y] = [a.get(k) || '', b.get(k) || ''];
+      let i = 0;
+      while (i < x.length && x[i] === y[i]) i++;
+      console.log(`DIFFERENT on the disk: ${k}, from sign ${i} of ${x.length} and ${y.length}`);
+      if (show)
+        console.log(
+          `   before: ${x.slice(Math.max(0, i - 60), i + 120)}\n   after:  ${y.slice(Math.max(0, i - 60), i + 120)}`,
+        );
+    }
+  }
+  const old = W;
+  W = old.map((w, i) => new World(w.checkout, w.dir, PORTS[i] + 2, now + 60000));
+  await Promise.all(old.map((w) => w.end()));
+  await both((w) => w.up);
+  for (const id of who) await both((w) => w.tell({ key: [id, KEY(id)] }));
+  for (const id of who)
+    for (const w of ['look?all=1', 'next', 'me', 'problem', 'fame', 'photo?r=14'])
+      await same('after a new start', { at: `/w/${KEY(id)}/${w}`, run: w.startsWith('photo') ? 6000 : 0 });
+  for (const p of ['live', 'map', 'list', 'log', 'export', 'fame', 'tasks', 'words'])
+    await same('after a new start', { at: `/api/world/${p}` });
+  console.log(
+    `${who.length} players, ${asked} questions, ${Math.round(signs / 1024)} KB of answers, ${rows} rows on the disk, ${bad} different`,
+  );
 } finally {
   await both((w) => w.end());
 }
