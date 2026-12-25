@@ -1,10 +1,8 @@
 // Tracks around the pilot, and the lap: the same rule as on the server.
 import { st } from './cockpit.js';
 import { big } from './instruments.js';
-import * as KART from './karting.js';
 import { app, pos, seat, time } from './seat.js';
 import * as M from './solid.js';
-import { CH, target } from './state.js';
 import { WORDS as S } from './words.js';
 
 let near = [],
@@ -14,12 +12,7 @@ const tracks = () => {
   const now = performance.now();
   if (now > nearAt) {
     nearAt = now + 400;
-    near = [...CH.values()]
-      .flatMap((c) => (c.d ? c.d.moves : []))
-      .filter((m) => m.track)
-      .map((m) => ({ m: m.id, name: m.track.name, line: m.track.line, gates: m.track.gates, sig: m.track.sig }));
-    if (Math.abs(target.x - KART.CX) < 90 && Math.abs(target.z - KART.CZ) < 90)
-      near.push({ m: 'karting', ...KART.track() });
+    near = seat.place.play().tracks;
     if (seat.lap) {
       const t = near.find((e) => e.m === seat.lap.t.m);
       if (!t || t.sig !== seat.lap.t.sig) seat.lap = null;

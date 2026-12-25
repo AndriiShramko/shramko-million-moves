@@ -1,19 +1,14 @@
 // What stands over the picture of a flight: buttons, speed, coins, lap, tips, the mark in the middle, the noise of an analogue picture; and
 // what of it the pilot wants to see.
-import * as MMBrake from './brake.js';
-import { back, home, on, pause, paused, st, startAt } from './cockpit.js';
-import { crashAt, hitAt, pace, par, roofAt, sim, wallAt } from './drone.js';
-import { G, P, R } from './engine.js';
-import { locked, thumb } from './hands.js';
+import { back, height, home, on, pause, paused, st } from './cockpit.js';
+import { P, R } from './engine.js';
+import { acts, thumb } from './hands.js';
 import { next } from './laps.js';
-import { accept, dist, fresh, hinted, mark, nearest } from './pilots.js';
-import { space } from './place.js';
+import { accept, dist, mark } from './pilots.js';
 import { app, btn, el, names, points, pos, seat, set, time, txt, ui } from './seat.js';
 import { $ } from './state.js';
+import { tip } from './tips.js';
 import { WORDS as S } from './words.js';
-
-let said = '',
-  top = 8;
 
 // what the settings of the pilot say, made ready for every picture; dress() reads them anew after a change
 let cfg = {
@@ -77,6 +72,30 @@ ui.append(tools, yesB);
 const stickL = thumb('fl-l'),
   stickR = thumb('fl-r');
 
+// a new vehicle: is there a seat in it to look out from, and its two free actions, each a button with the name that it brings, and the keys 1 and 2
+const free = el('div');
+free.id = 'fl-acts';
+ui.append(free);
+
+function fit(ride) {
+  const e = ride.eye;
+  viewB.hidden = !(e.q || e.turn);
+  acts.clear();
+  free.replaceChildren(
+    ...ride.acts.map((name, i) => {
+      const b = btn(name),
+        off = () => acts.delete(i);
+      b.onpointerdown = (e) => {
+        b.setPointerCapture(e.pointerId);
+        acts.add(i);
+      };
+      b.onpointerup = b.onpointercancel = off;
+      b.title = `${i + 1}: ${name}`;
+      return b;
+    }),
+  );
+}
+
 let bigT = 0;
 
 function big(t, ms) {
@@ -113,7 +132,6 @@ function dress() {
     shape = g('crosshair.shape'),
     dot = $('fl-dot'),
     c = P.changed;
-  if (sim) top = pace();
   cfg = {
     brake: g('crash.brake'),
     lag: P.delay(),
@@ -176,74 +194,18 @@ function snow(now) {
   b.style.transform = `translateY(${(((now / 14) % 130) - 20).toFixed(1)}vh)`;
 }
 
-const kn = (a) => (P ? P.keyName(P.key(a)) : ''),
-  keysHelp = () =>
-    P && P.keysChanged()
-      ? ['fwd', 'back', 'left', 'right', 'up', 'down', 'tl', 'tr', 'home', 'view', 'pause']
-          .map((a) => `${kn(a)}: ${S['fk_' + a]}`)
-          .join('. ') + '.'
-      : S.flKeysHelp;
-
-function tip(now) {
-  if (paused || st !== 'fly') return '';
-  if (seat.called && now < seat.called.till)
-    return S.say(set.by === 'touch' ? 'flAskT' : 'flAsk', { name: seat.called.who });
-  if (crashAt && !cfg.auto && now - crashAt > 1200)
-    return set.by === 'touch' ? S.flDownT : S.say('flDown', { key: kn('home') });
-  if (cfg.drain && sim.s[G.S.soc] < 0.12) return S.say('flLow', { key: set.by === 'touch' ? '↺' : kn('home') });
-  if (set.by === 'radio') {
-    if (!R.dev) return S.flNone;
-    if (R.silent) return R.isDji() ? S.rcLost : S.flStale;
-    if (!sim.armed && !crashAt) {
-      if (R.centred()) return S.flPush;
-      const b = R.block;
-      return b === 'center'
-        ? S.flCen
-        : b === 'throttle'
-          ? S.flThr
-          : b === 'switch' && R.ch[4] > 0
-            ? S.flSw
-            : R.ch[2] > -0.9
-              ? S.flThr
-              : R.armKey()
-                ? S.flArmKey
-                : S.flArm;
-    }
-  } else if (!sim.armed && !crashAt && now - startAt > 1500)
-    return set.by === 'touch'
-      ? cfg.swap
-        ? S.flUpTR
-        : S.flUpT
-      : P.keysChanged()
-        ? S.say('flUpK', { key: kn('up') })
-        : S.flUp;
-  if (!cfg.tips) return '';
-  if (set.by !== 'radio') {
-    const by = set.by === 'touch' ? (cfg.swap ? 'TR' : 'T') : '';
-    const held = wallAt && now - wallAt > 500;
-    let word = '';
-    if ((roofAt && now - roofAt > 500) || (held && MMBrake.above(space, pos, par.boundRadius) < 14))
-      word = S.say('flRoof' + by, { key: kn('back') });
-    else if (held) word = S.say('flWall' + by, { key: kn('up') });
-    if (word) {
-      said = word;
-      seat.saidAt = now;
-    }
-    if (now - seat.saidAt < 4000) return said;
-    /* it stays a little: one lets go of the key to read it */ if (crashAt || now - hitAt < 7000)
-      return S.say('flHit' + by, { key: kn('up') });
-    if (!seat.risen && now - startAt < 25000) return S.say('flRise' + by, { key: kn('up') });
-  }
-  if (set.by === 'keys' && !locked && now - (seat.risen || startAt) < 15000) return S.flMouse;
-  const n = nearest();
-  if (n && fresh(n.id) && set.by !== 'touch') {
-    let t = hinted.get(n.id);
-    if (!t || now - t > 90000) hinted.set(n.id, (t = now));
-    if (now - t < 7000) return S.say('flCallNear', { name: n.who });
-  }
-  if (now - (seat.risen || startAt) < 14000)
-    return set.by === 'touch' ? (cfg.swap ? S.flTouchTipR : S.flTouchTip) : set.by === 'keys' ? keysHelp() : '';
-  return '';
+// how fast, how high over the ground, how full the battery, and what is heavier or lighter here than at home
+function numbers(ride) {
+  const n = seat.place.nature,
+    l = [
+      S.say(cfg.feet ? 'flAirFeet' : 'flAirNow', {
+        v: Math.round(Math.hypot(...ride.at.v) * (cfg.feet ? 2.23694 : 3.6)),
+        h: Math.max(0, Math.round(height() * (cfg.feet ? 3.28084 : 1))),
+      }),
+    ];
+  if (ride.charge !== undefined) l.push(S.say('flBat', { n: Math.ceil(ride.charge * 100) }));
+  if (n && n.gravity !== undefined) l.push(S.say('flGrav', { n: n.gravity }));
+  return l.join(' · ');
 }
 
 let hudAt = 0;
@@ -264,16 +226,7 @@ function hud(now) {
   L.hidden = !seat.lap && !seat.last && !g;
   txt(L.firstChild, seat.lap ? time(now - seat.lap.t0) : seat.last ? time(seat.last.ms) : '');
   txt(L.lastChild, seat.lap ? S.say('flGate', { i: seat.lap.i, n: seat.lap.t.gates.length }) : g ? S.flToStart : '');
-  if (st === 'fly') {
-    const s = sim.s;
-    txt(
-      $('fl-air'),
-      S.say(cfg.feet ? 'flAirFeet' : 'flAirNow', {
-        v: Math.round(Math.hypot(s[3], s[4], s[5]) * (cfg.feet ? 2.23694 : 3.6)),
-        h: Math.max(0, Math.round(pos[1] * (cfg.feet ? 3.28084 : 1))),
-      }) + (cfg.drain ? ' · ' + S.say('flBat', { n: Math.ceil(s[G.S.soc] * 100) }) : ''),
-    );
-  }
+  if (st === 'fly') txt($('fl-air'), numbers(seat.ride));
   txt($('fl-tip'), tip(now));
   carB.hidden = !(app.race && app.race.near(pos[0], pos[2]));
   yesB.hidden = !(seat.called && now < seat.called.till && set.by === 'touch');
@@ -284,4 +237,4 @@ addEventListener('resize', () => {
   if (on) dress();
 });
 
-export { big, cfg, counts, dress, drive, hud, keysHelp, stickL, stickR, top };
+export { big, cfg, counts, dress, drive, fit, hud, stickL, stickR };

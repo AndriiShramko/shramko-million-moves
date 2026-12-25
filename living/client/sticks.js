@@ -1,21 +1,31 @@
 // The sticks of a radio or a gamepad in flight: its frames become channels, its switches actions, and the gate of the simulator says whether
 // the motors may run.
 import { on as flying, paused, st } from './cockpit.js';
-import { low, sim } from './drone.js';
 import { G, P, keep } from './engine.js';
 import { X, how } from './hangar.js';
 import { big, cfg } from './instruments.js';
-import { set } from './seat.js';
+import { seat, set } from './seat.js';
 import { $ } from './state.js';
 import { WORDS as S } from './words.js';
 
-// what the sticks ask the flight
+// what the sticks said last to the drone, eight channels, and which drone that was: a new one has heard nothing yet
+const REST = new Float32Array([0, 0, -1, 0, -1, 0, 0, 0]),
+  last = new Float32Array(8);
+
+let hears = null;
+
+const forDrone = (ride) => (hears === ride ? last : REST);
+
+// what the sticks ask the flight. Only a drone has a model that takes raw channels
 const env = {
-  sim: () => (st === 'fly' ? sim : null),
+  sim: () => (st === 'fly' && seat.ride && seat.ride.sim) || null,
   paused: () => paused,
-  ground: () => low(),
+  ground: () => seat.ride.low(),
   lag: () => cfg.lag.control,
-  send: (c) => sim.setChannels(c),
+  send: (c) => {
+    last.set(c);
+    hears = seat.ride;
+  },
   lost: (back) => {
     if (flying && set.by === 'radio') big(back ? S.rcBackOn : S.rcLost, 5000);
   },
@@ -302,6 +312,7 @@ export {
   ch,
   env,
   flip,
+  forDrone,
   gate,
   heard,
   mode,

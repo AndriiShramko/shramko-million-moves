@@ -1,298 +1,283 @@
-// The drone: how it is made from the settings, how it flies with keys, fingers or a radio, how it breaks and gets stuck, how it looks and
-// sounds. How a drone moves comes from the simulator ShramkoGSFPV.
+// The drone as a vehicle of the cockpit (docs/cockpit.md, section 2): how it is made from the settings and the nature of the place, how it flies with
+// keys, fingers or the raw channels of a radio, how it breaks and gets stuck. How a drone moves comes from the simulator ShramkoGSFPV.
 import * as MMBrake from './brake.js';
-import { back } from './cockpit.js';
-import { take1 } from './coins.js';
 import { G, P, R } from './engine.js';
-import { wish } from './hands.js';
-import { big, cfg, top } from './instruments.js';
-import { gates } from './laps.js';
-import { space } from './place.js';
-import { scene } from './scene.js';
-import { app, pos, prev, seat, set, trail } from './seat.js';
-import { body } from './shapes.js';
-import { burst } from './show.js';
-import { EDGE } from './state.js';
-import { WORDS as S } from './words.js';
+import { cfg } from './instruments.js';
+import * as Nature from './nature.js';
+import { RAD, set } from './seat.js';
 
-let sim = null,
-  par = null,
-  easy = null,
-  arm = null,
-  gc = null,
-  was = false,
-  acc = 0,
-  crashAt = 0,
-  stuckAt = 0,
-  wedgeAt = 0,
-  stamp = '',
-  view1 = null,
-  wallAt = 0,
-  roofAt = 0,
-  hitAt = -1e9;
+const MOST = 66, // m/s: whatever somebody sets, nobody gets faster here than the server believes a drone to be
+  SOFT = 4; // metres before the end of a place: from here on it is led back
 
-const ch8 = new Float32Array(8);
+const TONE = {
+  whoop: 420,
+  cine: 300,
+  five: 190,
+  race: 220,
+  air65: 430,
+  air65champ: 440,
+  air65iichamp: 440,
+  pavopico: 370,
+  pavo20pro2: 320,
+  pavo20pro24s: 330,
+  taurusx8: 95,
+};
 
-let trailAt = 0;
-
-const low = () => (sim && gc ? gc.ask(performance.now(), () => G.groundClearance(space, sim.s, par)) : null);
-
-function place(p) {
-  sim.respawn(p.x, p.y, p.z, p.turn, { soc: 1, platform: true, platformR: 0.8, keepArmed: true });
-  sim.events.length = 0;
-  easy.reset();
-  arm.reset();
-  gc.reset();
-  was = false;
-  wallAt = roofAt = 0;
-  seat.saidAt = -1e9;
-  if (set.by === 'radio') R.flight();
-  else arm.request();
-  crashAt = 0;
-  seat.jump = true;
-  acc = 0;
-  stuckAt = wedgeAt = 0;
-  if (view1) view1.reset();
-  pos[0] = prev[0] = p.x;
-  pos[1] = prev[1] = p.y;
-  pos[2] = prev[2] = p.z;
-  trail.length = 0;
-  trail.push(p);
-  smooth = null;
-}
-
-const physics = () => {
+// changes when the drone of now is no longer the one that the pilot has set, or that this place wants
+function mark(place) {
   const o = P.overrides();
   delete o.fovDeg;
   delete o.uptiltDeg;
-  return set.drone + JSON.stringify(o);
-};
-
-const compile = () => {
-  par = G.compileParams(G.drones[set.drone] || G.drones.five, P.overrides());
-  stamp = physics();
-  cfg.own = P.own();
-  view1 = new G.PoseDelay();
-  sim = new G.Sim(par, space);
-  easy = new G.GameAssist();
-  arm = new G.AutoArm();
-  gc = new G.GroundCache();
-};
-
-// how many metres a second a whole wish means: the simulator is asked, its numbers stay there
-const pace = () => {
-  const g = new G.GameAssist();
-  g.speed = set.speed;
-  g.update({ forward: 1, strafe: 0, turn: 0, lift: 0 }, { p: par, s: sim.s, groundM: null }, 0);
-  return g.goal.forward;
-};
-
-// who flies with keys or fingers does not run into a wall (brake.js); after a moment before it the picture says how one gets over it
-function careful(k, s, v, now) {
-  const aim = easy.aimYawDeg === null ? heading() : easy.aimYawDeg,
-    r = MMBrake.careful(space, pos, [s[3], s[4], s[5]], k, aim, top, par.boundRadius);
-  wallAt = r.near && (k.forward || k.strafe) && v < 1.2 ? wallAt || now : 0;
-  roofAt = r.roof ? roofAt || now : 0;
-  return r;
+  return set.drone + JSON.stringify(Nature.over(o, place.nature)) + ((place.nature && place.nature.air) ?? '');
 }
 
-let smooth = null;
+// Keys and fingers: wishes become the sticks of the simulator, with the brake before a wall in between
+function keys(sim, space, par, at) {
+  const s = sim.s,
+    easy = new G.GameAssist(),
+    arm = new G.AutoArm(),
+    gc = new G.GroundCache(),
+    ch8 = new Float32Array(8),
+    low = () => gc.ask(performance.now(), () => G.groundClearance(space, s, par));
+  let was = false,
+    speed = '',
+    top = 8;
 
-function fly(now, dt) {
-  const s = sim.s;
-  prev[0] = pos[0];
-  prev[1] = pos[1];
-  prev[2] = pos[2];
-  easy.speed = set.speed;
-  if (!cfg.drain) s[G.S.soc] = 1; // the battery gets empty only for those who want that
-  if (set.by === 'radio') R.step(now);
-  else {
-    let k = wish();
-    if (k.lift > 0 || k.forward || k.strafe) arm.request();
-    if (cfg.brake && was) k = careful(k, s, Math.hypot(s[3], s[4], s[5]), now);
-    if (!seat.risen && s[1] > 6) seat.risen = now;
-    const a = arm.step({ simArmed: sim.armed, crashed: sim.crashed, paused: false, now }),
-      go = !a.holdLow && !sim.crashed,
-      sense = { p: par, s, groundM: low() };
-    if (go && !was) easy.liftoff(sense);
-    was = go;
-    const o = easy.update(k, sense, dt, go);
-    if (easy.landed) arm.stop();
-    ch8[0] = o.roll;
-    ch8[1] = o.pitch;
-    ch8[2] = (go ? o.throttle : 0) * 2 - 1;
-    ch8[3] = o.yaw;
-    ch8[4] = a.arm;
-    ch8[5] = 1;
-    sim.setChannels(ch8);
+  // how many metres a second a whole wish means: the simulator is asked, its numbers stay there
+  function pace() {
+    if (speed === set.speed) return top;
+    const g = new G.GameAssist();
+    g.speed = speed = set.speed;
+    g.update({ forward: 1, strafe: 0, turn: 0, lift: 0 }, { p: par, s, groundM: null }, 0);
+    return (top = g.goal.forward);
   }
-  // the sky has a soft lid and the land a soft edge
-  if (s[1] > 160) s[4] -= (s[1] - 160) * dt * 3;
-  for (const [i, v] of [
-    [0, 3],
-    [2, 5],
+
+  // who flies with keys or fingers does not run into a wall (brake.js); after a moment before it the picture says how one gets over it
+  function careful(k, now) {
+    const aim = easy.aimYawDeg === null ? heading(s) : easy.aimYawDeg,
+      r = MMBrake.careful(space, [at.x, at.y, at.z], [s[3], s[4], s[5]], k, aim, pace(), par.boundRadius);
+    K.wallAt = r.near && (k.forward || k.strafe) && Math.hypot(s[3], s[4], s[5]) < 1.2 ? K.wallAt || now : 0;
+    K.roofAt = r.roof ? K.roofAt || now : 0;
+    return r;
+  }
+
+  const K = {
+    easy,
+    arm,
+    low,
+    wallAt: 0,
+    roofAt: 0,
+    reset() {
+      easy.reset();
+      arm.reset();
+      gc.reset();
+      was = false;
+      K.wallAt = K.roofAt = 0;
+    },
+    step(k, dt, now) {
+      if (k.lift > 0 || k.forward || k.strafe) arm.request();
+      if (cfg.brake && was) k = careful(k, now);
+      const a = arm.step({ simArmed: sim.armed, crashed: sim.crashed, paused: false, now }),
+        go = !a.holdLow && !sim.crashed,
+        sense = { p: par, s, groundM: low() };
+      if (go && !was) easy.liftoff(sense);
+      was = go;
+      const o = easy.update(k, sense, dt, go);
+      if (easy.landed) arm.stop();
+      ch8[0] = o.roll;
+      ch8[1] = o.pitch;
+      ch8[2] = (go ? o.throttle : 0) * 2 - 1;
+      ch8[3] = o.yaw;
+      ch8[4] = a.arm;
+      ch8[5] = 1;
+      sim.setChannels(ch8);
+    },
+  };
+  return K;
+}
+
+const heading = (s) => G.attitude(s).yaw;
+
+// the sky has a soft lid and the land a soft edge
+function edge(s, z, dt) {
+  if (s[1] > z.high) s[4] -= (s[1] - z.high) * dt * 3;
+  for (const [i, v, a, b] of [
+    [0, 3, z.x0, z.x1],
+    [2, 5, z.z0, z.z1],
   ]) {
-    if (s[i] < 4) s[v] += (4 - s[i]) * dt * 12;
-    if (s[i] > EDGE - 4) s[v] -= (s[i] - EDGE + 4) * dt * 12;
+    if (s[i] < a + SOFT) s[v] += (a + SOFT - s[i]) * dt * 12;
+    if (s[i] > b - SOFT) s[v] -= (s[i] - b + SOFT) * dt * 12;
   }
-  // whatever somebody sets, nobody gets faster here than the server believes a drone to be
-  const v = Math.hypot(s[3], s[4], s[5]);
-  if (v > 66) {
-    const k = 1 - (1 - 66 / v) * Math.min(1, dt * 8);
-    s[3] *= k;
-    s[4] *= k;
-    s[5] *= k;
-  }
-  const late = cfg.lag.video > 0 && set.by === 'radio';
-  acc += Math.min(dt, 0.06) * 1000;
-  for (; acc >= 1; acc--) {
-    sim.step();
-    if (late) view1.record(sim);
-  }
-  pos[0] = s[0];
-  pos[1] = s[1];
-  pos[2] = s[2];
-  for (const e of sim.events)
-    if (e.type === 'crash' && !crashAt) {
-      crashAt = hitAt = now;
-      burst(pos[0], pos[1], pos[2], ['#ffd23f', '#e4572e', '#5b6673'], 26, 3, 3, 12, 0);
-      app.tune('c2:2', 300, 'sawtooth', 0.12);
-      big(S.flCrash, 1500);
-    }
-  sim.events.length = 0;
-  if (cfg.unstuck && !crashAt) stuck(now, v);
-  if (now > trailAt && !sim.crashed && space.clear(pos[0], pos[1], pos[2], 0.9)) {
-    trailAt = now + 500;
-    trail.push({ x: pos[0], y: pos[1], z: pos[2], turn: heading() });
-    if (trail.length > 64) trail.shift();
-  }
-  if (crashAt && cfg.auto && now - crashAt > cfg.wait) back();
-  take1(now);
-  gates(prev, pos, now - dt * 1000, dt * 1000);
 }
 
-// lying on its back without moving, or pressed against something with the motors on: it goes back by itself
-function stuck(now, v) {
+function slower(s, v, dt) {
+  if (v <= MOST) return;
+  const k = 1 - (1 - MOST / v) * Math.min(1, dt * 8);
+  s[3] *= k;
+  s[4] *= k;
+  s[5] *= k;
+}
+
+// lying on its back without moving, or pressed against something with the motors on
+function trap(sim, par) {
+  const s = sim.s;
+  let onBack = 0,
+    wedged = 0;
+  return {
+    reset() {
+      onBack = wedged = 0;
+    },
+    holds(now, v) {
+      const up = 1 - 2 * (s[7] * s[7] + s[9] * s[9]),
+        still = v < 0.2 && Math.hypot(s[10], s[11], s[12]) < 1;
+      onBack = up < 0.3 && still ? onBack || now : 0;
+      wedged =
+        sim.armed && v < 0.1 && sim.ch[2] * 0.5 + 0.5 > Math.sqrt(par.gravity / 9.81 / par.twr) + 0.15
+          ? wedged || now
+          : 0;
+      return (onBack && now - onBack > 1500) || (wedged && now - wedged > 3000);
+    },
+  };
+}
+
+// whoever falls into water is broken
+function drowned(s, place) {
+  const h = place.water ? place.water(s[0], s[2]) : null;
+  if (h === null || s[1] >= h) return false;
+  s[G.S.crashed] = 1;
+  s[G.S.armed] = 0;
+  return true;
+}
+
+// the camera of a drone looks where the drone looks when one flies with a radio, else where the pilot looks: it hangs in a gimbal
+function camera(sim, par, easy) {
   const s = sim.s,
-    up = 1 - 2 * (s[7] * s[7] + s[9] * s[9]),
-    still = v < 0.2 && Math.hypot(s[10], s[11], s[12]) < 1;
-  stuckAt = up < 0.3 && still ? stuckAt || now : 0;
-  wedgeAt =
-    sim.armed && v < 0.1 && sim.ch[2] * 0.5 + 0.5 > Math.sqrt(par.gravity / 9.81 / par.twr) + 0.15 ? wedgeAt || now : 0;
-  if ((stuckAt && now - stuckAt > 1500) || (wedgeAt && now - wedgeAt > 3000)) back();
+    late = new G.PoseDelay(),
+    eye = { fov: 104, p: null, o: null, high: 0.05, q: null, tilt: 0, turn: null, back: 2.6, up: 1.08, look: 0.2 };
+  return {
+    late,
+    look() {
+      const raw = set.by === 'radio',
+        old = cfg.lag.video && raw ? late.poseAt((sim.tick - cfg.lag.video) * 1000) : null;
+      eye.fov = raw ? par.cameraFovDeg : 104;
+      eye.p = old ? old.pos : [s[0], s[1], s[2]];
+      eye.o = old ? old.quat : [s[6], s[7], s[8], s[9]];
+      if (raw) {
+        eye.q = eye.o;
+        eye.tilt = cfg.tilt !== null ? cfg.tilt : par.cameraUptiltDeg * (R.centred() || R.mode() !== 'acro' ? 0.4 : 1);
+      } else {
+        const roll = G.attitude(s).roll * (sim.crashed ? 1 : 0.3);
+        eye.q = null;
+        eye.turn = [easy.gimbalDeg, easy.aimYawDeg === null ? heading(s) : easy.aimYawDeg, roll];
+      }
+      eye.look = 0.2 + easy.gimbalDeg * 0.05;
+      return eye;
+    },
+  };
 }
 
-const heading = () => G.attitude(sim.s).yaw;
+// o.like: which drone; place: where it flies
+function make(o, place) {
+  const par = Nature.thin(
+      G.compileParams(G.drones[o.like] || G.drones.five, Nature.over(P.overrides(), place.nature)),
+      place.nature,
+    ),
+    sim = new G.Sim(par, place.solid),
+    s = sim.s,
+    at = { x: 0, y: 0, z: 0, q: [1, 0, 0, 0], v: [0, 0, 0], yaw: 0 },
+    wish = keys(sim, place.solid, par, at),
+    { easy, arm, low } = wish,
+    { late, look } = camera(sim, par, easy),
+    stuck = trap(sim, par);
+  let acc = 0,
+    broken = false;
 
-const RED = '#ff5a4d',
-  drone = (color) =>
-    body([
-      [0, 0, 0, 0.16, 0.07, 0.32, '#23262e'],
-      [0, 0.07, 0, 0.12, 0.05, 0.2, color],
-      [-0.19, 0.015, 0, 0.045, 0.03, 0.46, '#3a3f4a'],
-      [0.19, 0.015, 0, 0.045, 0.03, 0.46, '#3a3f4a'],
-      [0, 0.015, 0, 0.4, 0.03, 0.05, '#3a3f4a'],
-      [0, 0.02, -0.17, 0.07, 0.05, 0.03, '#dff2ff', 'glow'],
-      [0, 0.02, 0.17, 0.09, 0.04, 0.02, RED, 'glow'],
-      ...[
-        [-0.19, -0.2],
-        [0.19, -0.2],
-        [-0.19, 0.2],
-        [0.19, 0.2],
-      ].flatMap(([x, z]) => [
-        [x, 0.04, z, 0.05, 0.05, 0.05, color],
-        [x, 0.095, z, 0.3, 0.012, 0.035, '#d5dbe4', 'spin'],
-      ]),
-    ]),
-  mine = drone('#ffd23f');
-mine.visible = false;
-mine.scale.setScalar(1.3);
-scene.add(mine);
-
-const spin = (g, run) => {
-  if (run) for (const m of g.userData.mv) m.rotation.y += 0.9;
-};
-
-// the motors: two voices that go up with the turns
-let voice = null;
-
-function hum(run) {
-  const A = app.AC;
-  if (!A || !run || !cfg.hum) {
-    if (voice) {
-      voice.g.gain.setTargetAtTime(0, voice.A.currentTime, 0.05);
-      const v = voice;
-      voice = null;
-      setTimeout(() => {
-        try {
-          v.o.stop();
-          v.o2.stop();
-        } catch (e) {
-          /* already silent */
-        }
-      }, 400);
-    }
-    return;
+  function tell() {
+    at.x = s[0];
+    at.y = s[1];
+    at.z = s[2];
+    at.q = [s[6], s[7], s[8], s[9]];
+    at.v = [s[3], s[4], s[5]];
+    at.yaw = heading(s) * RAD;
+    return at;
   }
-  if (!voice) {
-    const g = A.createGain(),
-      f = A.createBiquadFilter(),
-      o = A.createOscillator(),
-      o2 = A.createOscillator();
-    o.type = 'sawtooth';
-    o2.type = 'triangle';
-    f.type = 'lowpass';
-    f.frequency.value = 1500;
-    g.gain.value = 0;
-    o.connect(f);
-    o2.connect(f);
-    f.connect(g);
-    g.connect(A.destination);
-    o.start();
-    o2.start();
-    voice = { A, g, o, o2 };
-  }
-  const s = sim.s,
-    r = (s[13] + s[14] + s[15] + s[16]) / 4,
-    base =
-      {
-        whoop: 420,
-        cine: 300,
-        five: 190,
-        race: 220,
-        air65: 430,
-        air65champ: 440,
-        air65iichamp: 440,
-        pavopico: 370,
-        pavo20pro2: 320,
-        pavo20pro24s: 330,
-        taurusx8: 95,
-      }[set.drone] || 200;
-  voice.o.frequency.setTargetAtTime(base * (0.35 + r * 1.9), A.currentTime, 0.03);
-  voice.o2.frequency.setTargetAtTime(base * 2.02 * (0.35 + r * 1.9), A.currentTime, 0.03);
-  voice.g.gain.setTargetAtTime((0.012 + r * 0.035) * cfg.hum, A.currentTime, 0.05);
+
+  const X = {
+    kind: 'air',
+    like: o.like,
+    most: MOST,
+    fits: null, // every group of the settings was made for it
+    look: { ride: 'drone', color: '#ffd23f' },
+    scale: 1.3,
+    sound: TONE[o.like] || 200,
+    acts: [],
+    at,
+    state: 'ok',
+    sim,
+    par,
+    easy,
+    arm,
+    low,
+    get wallAt() {
+      return wish.wallAt;
+    },
+    get roofAt() {
+      return wish.roofAt;
+    },
+    get eye() {
+      return look();
+    },
+    get on() {
+      return sim.armed;
+    },
+    get turns() {
+      return (s[13] + s[14] + s[15] + s[16]) / 4;
+    },
+    // the battery gets empty only for those who want that
+    get charge() {
+      return cfg.drain ? s[G.S.soc] : undefined;
+    },
+    // the mouse or a finger looks around
+    aim(dx, dy) {
+      const a = G.mouseToAim(dx, dy, cfg.mouse, cfg.flip);
+      easy.look(a.yaw, a.pitch);
+    },
+    put(x, y, z, turn) {
+      sim.respawn(x, y, z, turn, { soc: 1, platform: true, platformR: 0.8, keepArmed: true });
+      sim.events.length = 0;
+      wish.reset();
+      late.reset();
+      stuck.reset();
+      broken = false;
+      X.state = 'ok';
+      if (set.by === 'radio') R.flight();
+      else arm.request();
+      acc = 0;
+      return tell();
+    },
+    // hands: the wishes of keys and fingers, or raw, the channels of a radio
+    step(hands, dt, now) {
+      easy.speed = set.speed;
+      if (!cfg.drain) s[G.S.soc] = 1;
+      if (hands.raw) sim.setChannels(hands.raw);
+      else wish.step(hands, dt, now);
+      edge(s, place.size, dt);
+      const v = Math.hypot(s[3], s[4], s[5]);
+      slower(s, v, dt);
+      const record = cfg.lag.video > 0 && !!hands.raw;
+      acc += Math.min(dt, 0.06) * 1000;
+      for (; acc >= 1; acc--) {
+        sim.step();
+        if (record) late.record(sim);
+      }
+      if (sim.events.some((e) => e.type === 'crash')) broken = true;
+      if (!broken && drowned(s, place)) broken = true;
+      sim.events.length = 0;
+      X.state = broken ? 'broken' : stuck.holds(now, v) ? 'stuck' : sim.armed ? 'ok' : 'off';
+      return tell();
+    },
+  };
+  return X;
 }
 
-export {
-  arm,
-  compile,
-  crashAt,
-  drone,
-  easy,
-  fly,
-  heading,
-  hitAt,
-  hum,
-  low,
-  mine,
-  pace,
-  par,
-  physics,
-  place,
-  roofAt,
-  sim,
-  spin,
-  stamp,
-  view1,
-  wallAt,
-};
+export { make, mark };

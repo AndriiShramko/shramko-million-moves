@@ -1,16 +1,16 @@
 // The window before a flight, which is the pause of a flight too: drone, hands, power, tracks, who is in the air, the link for a friend, and
 // the way to all settings.
-import { back, home, land, on, pause, paused, restart, resume, st, take } from './cockpit.js';
-import { compile, place, sim } from './drone.js';
+import { back, land, on, pause, paused, renew, restart, resume, st, take } from './cockpit.js';
 import { G, P, R, keep, kept, load } from './engine.js';
 import { api } from './fly.js';
 import { MMGoggles } from './goggles.js';
-import { big, drive, keysHelp } from './instruments.js';
+import { big, drive } from './instruments.js';
 import { get } from './net.js';
 import { call, others } from './pilots.js';
-import { DRONES, app, btn, clamp, el, nameOf, pos, seat, set, time, touchy, trail } from './seat.js';
-import { $, EDGE } from './state.js';
+import { DRONES, app, btn, el, nameOf, pos, seat, set, time, touchy } from './seat.js';
+import { $ } from './state.js';
 import { MMSticksMenu } from './sticks-menu.js';
+import { keysHelp } from './tips.js';
 import { WORDS as S } from './words.js';
 
 let X = null;
@@ -25,8 +25,6 @@ const status = (t) => {
     const p = on ? { x: pos[0], z: pos[2] } : app.place();
     return `${location.origin}${location.pathname}?fly=${seat.group}&at=${Math.round(p.x)}-${Math.round(p.z)}`;
   };
-
-let fromTrack = null;
 
 const chips = (name, all, cur, f, note) => {
   const d = el('div', 'fl-pick');
@@ -192,14 +190,7 @@ function strong() {
 }
 
 // everything a pilot can set (settings.js)
-const other = () => {
-    if (on && st === 'fly') {
-      const p = trail[trail.length - 1] || home;
-      compile();
-      place(p);
-    }
-  },
-  model = (d) => S['fl_' + d] || (G ? G.drones[d].name.replace(/ class,.*/, '') : d);
+const model = (d) => S['fl_' + d] || (G ? G.drones[d].name.replace(/ class,.*/, '') : d);
 
 async function all() {
   status(S.flWait);
@@ -263,7 +254,7 @@ function draw() {
       set.drone,
       (v) => {
         set.drone = v;
-        other();
+        renew();
         draw();
       },
       S['fl_' + set.drone + 'P'],
@@ -443,7 +434,7 @@ function invited() {
     seat.group = c;
     seat.mateLink = true;
     const a = /^(\d{1,5})-(\d{1,5})$/.exec(new URLSearchParams(location.search).get('at') || '');
-    if (a) mateAt = { x: clamp(+a[1], 4, EDGE - 4), z: clamp(+a[2], 4, EDGE - 4) };
+    if (a) mateAt = { x: +a[1], z: +a[2] };
   }
   open();
   return true;
@@ -461,10 +452,10 @@ const stickMenu = MMSticksMenu({
     else if (on) resume();
     else $('hangar').hidden = true;
   },
-  idle: () => on && !paused && st === 'fly' && set.by === 'radio' && !sim.armed,
+  idle: () => on && !paused && st === 'fly' && set.by === 'radio' && seat.ride.on === false,
   open: () => pause(),
 });
 setInterval(stickMenu.step, 45);
 start();
 
-export { all, draw, how, invited, lead, list, mateAt, open, other, status, X };
+export { all, draw, how, invited, lead, list, mateAt, open, status, X };

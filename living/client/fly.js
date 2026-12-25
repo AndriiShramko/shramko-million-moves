@@ -1,9 +1,8 @@
 // People fly drones over the whole world: here the parts of the flight are put together, and the rest of the page gets its handles.
-// cockpit.js is the flight itself, drone.js what flies, place.js where; hands.js, instruments.js and hangar.js are what the pilot touches and
+// cockpit.js is the flight itself, garage.js what flies or drives, place.js where; hands.js, instruments.js and hangar.js are what the pilot touches and
 // sees; coins.js, laps.js and pilots.js what is out there; air.js talks with the server, which judges coins and laps (server/fly.js).
-import { back, frame, home, land, on, pause, paused, resume, st, take } from './cockpit.js';
+import { back, enter, frame, home, land, on, pause, paused, resume, st, take } from './cockpit.js';
 import { coins } from './coins.js';
-import { arm, easy, par, sim } from './drone.js';
 import { G, P, R, kept, load } from './engine.js';
 import { locked } from './hands.js';
 import { all, invited, list, open } from './hangar.js';
@@ -11,7 +10,7 @@ import { cfg } from './instruments.js';
 import { next, tracks } from './laps.js';
 import { looks } from './looks.js';
 import { live, others } from './pilots.js';
-import { space } from './place.js';
+import { LAND } from './place.js';
 import { gl } from './scene.js';
 import { app, down, eye, pos, seat, set, trail } from './seat.js';
 
@@ -33,7 +32,11 @@ const api = {
   open,
   invited,
   get state() {
+    const { place, ride } = seat,
+      { sim, par, easy, arm } = ride || {}; // the insides of a drone, no other vehicle has them
     return {
+      place,
+      ride,
       gl,
       st,
       P,
@@ -49,7 +52,7 @@ const api = {
       coins,
       others,
       sim,
-      space,
+      space: place.solid,
       group: seat.group,
       R,
       G,
@@ -63,6 +66,8 @@ const api = {
   },
   take,
   land,
+  // the page says in which place the person is now; nothing: the common land
+  enter: (place) => enter(place || LAND),
   pause,
   resume,
   back: () => back(),

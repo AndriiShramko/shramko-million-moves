@@ -2,7 +2,6 @@
 // was (server/fly.js). When it says otherwise than the page, it is right.
 import { on, paused, st } from './cockpit.js';
 import { coins, pick } from './coins.js';
-import { sim } from './drone.js';
 import { lead } from './hangar.js';
 import { big, cfg, counts } from './instruments.js';
 import { post } from './net.js';
@@ -40,12 +39,19 @@ function net(now) {
 async function send(now) {
   sending = true;
   sentAt = now;
-  const s = sim.s,
-    b = { k: seat.me.k, d: set.drone, u: cfg.own ? 1 : 0, g: seat.group, a: sim.armed ? 1 : 0, p: pts.splice(0, 40) },
+  const ride = seat.ride,
+    b = {
+      k: seat.me.k,
+      d: set.drone,
+      u: cfg.own ? 1 : 0,
+      g: seat.group,
+      a: ride.on === false ? 0 : 1,
+      p: pts.splice(0, 40),
+    },
     mine0 = seat.me;
   if (st === 'fly') {
-    b.q = [s[6], s[7], s[8], s[9]].map((n) => +n.toFixed(3));
-    b.v = [s[3], s[4], s[5]].map((n) => +n.toFixed(2));
+    b.q = ride.at.q.map((n) => +n.toFixed(3));
+    b.v = ride.at.v.map((n) => +n.toFixed(2));
   }
   if (seat.ask) {
     b.ask = seat.ask;
@@ -57,7 +63,13 @@ async function send(now) {
     if (seat.me !== mine0) return;
     if (r.error === 'gone') {
       seat.me = null;
-      const n = await post('fly', { go: 1, d: set.drone, u: cfg.own ? 1 : 0, g: seat.group });
+      const n = await post('fly', {
+        go: 1,
+        d: set.drone,
+        u: cfg.own ? 1 : 0,
+        g: seat.group,
+        w: seat.place.id || undefined,
+      });
       if (on && n.k) {
         seat.me = n;
         seat.group = n.g;

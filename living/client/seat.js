@@ -62,6 +62,9 @@ const txt = (e, t) => {
 
 // What more than one part of the cockpit writes
 export const seat = {
+  place: null, // where one flies or drives, and in what: the two answers of docs/cockpit.md
+  ride: null,
+  like: null, // what one has chosen besides the drone of the settings (garage.js)
   risen: 0,
   me: null,
   group: '',

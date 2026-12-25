@@ -1,10 +1,10 @@
 // The others in the air, also for those who only look at the world; the mark on the screen over a place; calling somebody to fly together.
 import { Q1, on } from './cockpit.js';
-import { drone, spin } from './drone.js';
+import { hull, spin } from './hulls.js';
 import { cfg } from './instruments.js';
-import * as KART from './karting.js';
 import { scene } from './scene.js';
 import { app, clamp, el, eye, nameOf, names, pos, seat } from './seat.js';
+import { floor } from './spot.js';
 import { THREE as T } from './three.js';
 import { toast } from './windows.js';
 import { WORDS as S } from './words.js';
@@ -17,7 +17,8 @@ function crowd(l, now) {
     here.add(o.id);
     let e = others.get(o.id);
     if (!e) {
-      e = { g: drone(/^#[0-9a-f]{6}$/i.test(o.color) ? o.color : '#ffd23f'), tag: el('div', 'fl-tag'), at: null };
+      const color = /^#[0-9a-f]{6}$/i.test(o.color) ? o.color : '#ffd23f';
+      e = { g: hull({ ride: 'drone', color }), tag: el('div', 'fl-tag'), at: null };
       e.g.scale.setScalar(2.2);
       e.g.userData.air = 1;
       e.tag.append(el('b'), el('span'));
@@ -75,8 +76,8 @@ function fleet(now, dt) {
     }
     const t = Math.min(0.8, (now - e.seen) / 1000),
       x = e.p[0] + e.v[0] * t,
-      y = Math.max(KART.inside(e.p[0], e.p[2]) ? -32 : 0.05, e.p[1] + e.v[1] * t),
-      z = e.p[2] + e.v[2] * t;
+      z = e.p[2] + e.v[2] * t,
+      y = Math.max(floor(seat.place, x, z) + 0.05, e.p[1] + e.v[1] * t);
     if (!e.at || Math.hypot(x - e.at[0], y - e.at[1], z - e.at[2]) > 14) e.at = [x, y, z];
     else {
       const k = 1 - Math.exp(-dt * 9),

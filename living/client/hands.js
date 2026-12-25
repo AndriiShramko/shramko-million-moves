@@ -1,7 +1,6 @@
 // The hands of the pilot: keys, mouse and fingers become wishes (forward, strafe, turn, lift); keys and switches of the radio become actions.
 import { back, on, pause, paused, restart, resume, st } from './cockpit.js';
-import { easy } from './drone.js';
-import { G, P, R, keep } from './engine.js';
+import { P, R, keep } from './engine.js';
 import { cfg, dress, drive, stickL, stickR } from './instruments.js';
 import { accept, callNear } from './pilots.js';
 import { down, el, seat, set, ui } from './seat.js';
@@ -9,6 +8,8 @@ import { $ } from './state.js';
 
 const has = (...l) => l.some((c) => down.has(c)),
   ax = (a, b) => (a ? 1 : 0) - (b ? 1 : 0);
+
+const acts = new Set(); // the free actions of the vehicle that a finger holds down
 
 let locked = false,
   held = null;
@@ -31,10 +32,8 @@ document.addEventListener('pointerlockchange', () => {
 });
 
 const look = (dx, dy) => {
-  if (easy && !paused && st === 'fly') {
-    const a = G.mouseToAim(dx, dy, cfg.mouse, cfg.flip);
-    easy.look(a.yaw, a.pitch);
-  }
+  const r = seat.ride;
+  if (r && r.aim && !paused && st === 'fly') r.aim(dx, dy);
 };
 ui.addEventListener('mousemove', (e) => {
   if (locked) look(e.movementX, e.movementY);
@@ -136,6 +135,38 @@ const wish = () =>
         lift: ax(has(P.key('up')), has(P.key('down'), P.key('down') === 'ShiftLeft' ? 'ShiftRight' : '')),
       };
 
+const dead = (v, d) => (Math.abs(v) < d ? 0 : (Math.sign(v) * (Math.abs(v) - d)) / (1 - d));
+
+// a radio in what is no drone (the table in docs/cockpit.md, section 2). A throttle at the bottom gives no gas, so nothing starts by itself
+function bySticks(h, kind) {
+  if (!h.live) return { forward: 0, strafe: 0, turn: 0, lift: 0 };
+  if (kind === 'space')
+    return {
+      forward: dead(h.pitch, 0.08),
+      strafe: dead(h.roll, 0.08),
+      turn: dead(h.yaw, 0.08),
+      lift: dead(h.throttle, 0.15),
+    };
+  const gas = h.centred ? dead(h.throttle, 0.15) : Math.max(0, dead((h.throttle + 1) / 2, 0.06));
+  const pitch = dead(h.pitch, 0.08),
+    brake = Math.min(pitch, gas, 0);
+  return { forward: brake || Math.max(pitch, gas), strafe: dead(h.roll, 0.08), turn: dead(h.yaw, 0.08), lift: 0 };
+}
+
+// what the vehicle is told for this picture (docs/cockpit.md, section 2). On wheels and on water the key that climbs is the hand brake
+function hands(now, ride) {
+  let k;
+  if (set.by === 'radio') {
+    R.step(now);
+    if (ride.sim) return { raw: R.forDrone(ride) };
+    k = bySticks(R.sticks(), ride.kind);
+  } else k = wish();
+  k.slide = (ride.kind === 'ground' || ride.kind === 'water') && k.lift > 0 ? 1 : 0;
+  k.a = has('Digit1') || acts.has(0) ? 1 : 0;
+  k.b = has('Digit2') || acts.has(1) ? 1 : 0;
+  return k;
+}
+
 // the same actions from a switch of the radio (radio.js) and from a key
 function wire() {
   const fl = (f) => () => {
@@ -215,4 +246,4 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause();
 });
 
-export { lock, locked, thumb, unlock, wire, wish };
+export { acts, hands, lock, locked, thumb, unlock, wire };

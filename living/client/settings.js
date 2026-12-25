@@ -1,10 +1,11 @@
 // The screen "Set up everything" inside the window of the flight: every setting of pilot.js in folded groups, a search over all of them, the
 // curves of the sticks, the switches of a radio, the keys, and the pilot's own profiles. The first window of the flight stays short: which
 // drone, how strong it is and how it is steered. Words of the settings come from the simulator (G.texts) in the languages it has.
+import { on, renew } from './cockpit.js';
 import { G, P } from './engine.js';
-import { draw as back, other as drone } from './hangar.js';
+import { draw as back } from './hangar.js';
 import { dress as live } from './instruments.js';
-import { btn, el, set } from './seat.js';
+import { btn, el, seat, set } from './seat.js';
 import { betaflight, pid, rates, throttle } from './settings-feel.js';
 import { hands, keys, lights, radio } from './settings-hands.js';
 import { copy } from './windows.js';
@@ -47,6 +48,14 @@ const refresh = () => {
     refresh();
   };
 
+// what the nature of the place decides while one is in it (nature.js): the line says so and waits. The own value stays and holds again at home
+function decided(id) {
+  const n = (on && seat.place.nature) || {};
+  if (id === 'physics.gravity' && n.gravity !== undefined) return S.say('flGrav', { n: n.gravity });
+  if (id.startsWith('wind.') && n.wind !== undefined) return S.say('flWindIs', { n: n.wind });
+  return '';
+}
+
 // one line of the screen: its name, what sets it, the way back to the first value, and what it does
 function row(id, control, again, extra) {
   const d = el('div', 'fs-row'),
@@ -69,6 +78,11 @@ function row(id, control, again, extra) {
   d.append(top);
   if (extra) d.append(extra);
   if (h) d.append(el('p', 'dim', h));
+  const here = decided(id);
+  if (here) {
+    d.append(el('p', 'fact', S.say('fsHere', { what: here })));
+    for (const e of top.querySelectorAll('input, select, button')) e.disabled = true;
+  }
   const idle = P.with(id) ? el('span', 'fs-idle', S['fsOnly_' + P.with(id)]) : null;
   if (idle) name.append(' ', idle);
   rows.push(() => {
@@ -167,7 +181,7 @@ function anew() {
     out = el('p', 'fact'),
     b = btn(S.fsAnew, () => {
       P.fresh();
-      drone();
+      renew();
       touch('*');
       out.textContent = S.fsAnewDone;
     });
@@ -198,7 +212,7 @@ function drones() {
   s.onchange = () => {
     set.drone = s.value;
     P.reset();
-    drone();
+    renew();
     refresh();
   };
   rows.push(() => {
@@ -225,7 +239,7 @@ function profiles() {
   const use = (o, called) => {
     const was = set.drone;
     P.apply(o);
-    if (set.drone !== was) drone();
+    if (set.drone !== was) renew();
     touch('*');
     out.textContent =
       S.say('fsUsed', { name: called || o.name || S.fsNoName, drone: model(set.drone).split(' · ')[0] }) +
@@ -238,7 +252,7 @@ function profiles() {
   const undo = btn(S.fsUndo, () => {
       const was = set.drone;
       if (P.undo()) {
-        if (set.drone !== was) drone();
+        if (set.drone !== was) renew();
         touch('*');
         out.textContent = S.fsUndone;
       }
@@ -327,7 +341,9 @@ function show(into) {
   heads.push(() => {
     build.hidden = !P.own();
   });
+  const suits = on && seat.ride.fits; // a boat has no rates: what means nothing to the vehicle is not shown, and not changed either
   for (const [g, ids] of P.GROUPS) {
+    if (suits && !suits.includes(g)) continue;
     const d = el('details', 'fs-group'),
       sum = el('summary'),
       n = el('span', 'fs-n'),

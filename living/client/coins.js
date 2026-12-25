@@ -1,6 +1,5 @@
 // Coins in the air, and the gate that shines because it is the next one.
 import { Q1 } from './cockpit.js';
-import { sim } from './drone.js';
 import { counts } from './instruments.js';
 import { next } from './laps.js';
 import { scene } from './scene.js';
@@ -58,7 +57,6 @@ function pick(c) {
 
 // a coin near the way is gone at once; when the server does not agree it comes back after some seconds
 function take1(now) {
-  if (sim.crashed) return;
   const r = 1.35;
   for (const l of coins.values())
     for (const c of l) {
@@ -74,12 +72,11 @@ function take1(now) {
 
 function paint(now) {
   const n = [0, 0, 0],
-    a = now / 620;
+    a = now / 620,
+    where = seat.place.play().coins || (() => null);
   for (const [k, l] of coins) {
-    if (
-      typeof k === 'number' &&
-      Math.hypot((k % 1024) * 32 + 16 - pos[0], Math.floor(k / 1024) * 32 + 16 - pos[2]) > 190
-    ) {
+    const at = where(k);
+    if (at && Math.hypot(at.x - pos[0], at.z - pos[2]) > 190) {
       coins.delete(k);
       continue;
     }
