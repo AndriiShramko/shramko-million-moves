@@ -6,6 +6,7 @@ import { api } from './fly.js';
 import * as Garage from './garage.js';
 import { MMGoggles } from './goggles.js';
 import { big, drive } from './instruments.js';
+import { choose, mode } from './mode.js';
 import { get } from './net.js';
 import { call, others } from './pilots.js';
 import { DRONES, app, btn, el, nameOf, pos, seat, set, time, touchy } from './seat.js';
@@ -145,9 +146,9 @@ function how() {
             ['horizon', S.flHorizon],
             ['acro', S.flAcro],
           ],
-          set.mode,
+          mode(),
           (v) => {
-            set.mode = v;
+            choose(v);
             redo();
           },
         ),

@@ -18,7 +18,7 @@ let said = '',
 const kn = (a) => (P ? P.keyName(P.key(a)) : ''),
   keysHelp = () =>
     P && P.keysChanged()
-      ? ['fwd', 'back', 'left', 'right', 'up', 'down', 'tl', 'tr', 'home', 'view', 'pause']
+      ? ['fwd', 'back', 'left', 'right', 'up', 'down', 'tl', 'tr', 'home', 'view', 'camUp', 'camDown', 'pause']
           .map((a) => `${kn(a)}: ${S['fk_' + a]}`)
           .join('. ') + '.'
       : S.flKeysHelp;
@@ -27,7 +27,7 @@ const finger = () => (set.by === 'touch' ? (cfg.swap ? 'TR' : 'T') : '');
 
 // a drone with a radio waits for its switch; the gate of the simulator says what is missing
 function waits() {
-  if (R.centred()) return S.flPush;
+  if (R.centred()) return seat.ride.mode === 'acro' ? S.flThr : S.flPush; // in acro half a throttle is half the power: it starts from below
   const b = R.block;
   if (b === 'center') return S.flCen;
   if (b === 'throttle') return S.flThr;
@@ -152,7 +152,8 @@ function tip(now) {
   if (seat.beside) return S.say(set.by === 'touch' ? 'flOverT' : 'flOver', { name: seat.beside.d.name });
   if (since > 14000) return '';
   if (!ride.sim) return wheels(ride.kind);
-  return set.by === 'touch' ? (cfg.swap ? S.flTouchTipR : S.flTouchTip) : set.by === 'keys' ? keysHelp() : '';
+  if (set.by === 'radio') return S.say('flRadioTip', { mode: kn('mode'), home: kn('home') });
+  return set.by === 'keys' ? keysHelp() : cfg.swap ? S.flTouchTipR : S.flTouchTip;
 }
 
 export { keysHelp, tip, wheels };

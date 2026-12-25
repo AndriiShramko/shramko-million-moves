@@ -2,7 +2,10 @@
 const GROUPS = [
   ['fly', 'flight.mode level.angleLimitDeg level.strength level.horizonStrength input.gameSpeed'],
   ['rates', 'tune.rates tune.throttle tune.pid'],
-  ['cam', 'camera.fovDeg camera.uptiltDeg camera.fpvLink camera.linkVideoMs camera.linkControlMs screen.noise'],
+  [
+    'cam',
+    'camera.uptiltDeg camera.levelDeg camera.handsDeg camera.fovDeg camera.fpvLink camera.linkVideoMs camera.linkControlMs screen.noise',
+  ],
   [
     'drone',
     'physics.twr physics.tauMs physics.dragScale physics.ductDrag physics.propInertia physics.propWash physics.idlePct drone.payload battery.drain physics.gravity physics.gravityMode',
@@ -18,7 +21,7 @@ const GROUPS = [
   ],
   [
     'screen',
-    'screen.big screen.speed screen.coins screen.lap screen.goal screen.names screen.tips screen.units crosshair.shape crosshair.size crosshair.color crosshair.opacity',
+    'screen.big screen.mode screen.speed screen.coins screen.lap screen.goal screen.names screen.tips screen.units crosshair.shape crosshair.size crosshair.color crosshair.opacity',
   ],
   ['sound', 'sound.motors sound.volume'],
 ].map(([n, l]) => [n, l.split(' ')]);
@@ -32,13 +35,19 @@ const num = (min, max, step, first, unit) => ({
     unit,
   }),
   yes = (first) => ({ type: 'bool', scope: 'global', default: first });
+// how far the camera looks up. In acro the drone leans far forward, so there it is the angle of the simulator; held level it leans less, and under
+// keys and fingers the camera hangs in a gimbal
+const angle = (min, max, first) => ({ type: 'number', scope: 'drone', min, max, step: 1, default: first, unit: 'deg' });
 const OURS = {
+  'camera.levelDeg': angle(0, 50, { preset: 'camera_uptilt_deg', scale: 0.4, fallback: 8 }),
+  'camera.handsDeg': angle(-60, 30, 0),
   'screen.noise': num(0, 100, 5, 0, 'pct'),
   'battery.drain': yes(false),
   'crash.brake': yes(true),
   'input.deadband': num(0, 25, 1, 0, 'pct'),
   'input.thumbs': yes(false),
   'screen.big': yes(false),
+  'screen.mode': yes(true),
   'screen.speed': yes(true),
   'screen.coins': yes(true),
   'screen.lap': yes(true),
@@ -66,16 +75,19 @@ const FIELD = { 'flight.mode': 'mode', 'input.gameSpeed': 'speed', 'input.stickM
 const HIS = (id) => /^(input\.(?!gameSpeed)|sound\.|screen\.(units|big)$)/.test(id);
 // what does its work only with one way of steering; all the rest works with every way
 const WITH = [
-  ['radio', /^(flight\.mode|level\.|tune\.|camera\.(uptilt|fpvLink|link)|input\.(stickMode|throttleStyle|deadband))/],
+  [
+    'radio',
+    /^(flight\.mode|level\.|tune\.|camera\.(uptilt|level|fpvLink|link)|input\.(stickMode|throttleStyle|deadband))/,
+  ],
   ['keys', /^input\.mouse/],
   ['touch', /^input\.thumbs/],
-  ['hands', /^crash\.brake/],
+  ['hands', /^(crash\.brake|camera\.hands)/],
 ];
 // the few that most people look for, by the way they steer: they stand first and open
 const OFTEN = {
   keys: ['input.gameSpeed', 'crash.brake', 'crash.enabled', 'input.mouseSensitivity', 'screen.big', 'sound.motors'],
   touch: ['input.gameSpeed', 'crash.brake', 'crash.enabled', 'input.thumbs', 'screen.big', 'sound.motors'],
-  radio: ['flight.mode', 'camera.uptiltDeg', 'camera.fovDeg', 'crash.enabled', 'screen.big'],
+  radio: ['flight.mode', 'camera.uptiltDeg', 'camera.levelDeg', 'camera.fovDeg', 'crash.enabled', 'screen.big'],
 };
 // whoever changes the drone itself or its air flies an own build: such laps stand in a table of their own
 const BUILD = [
@@ -106,8 +118,11 @@ const KEYS = {
     tr: 'KeyE',
     home: 'KeyR',
     view: 'KeyV',
+    mode: 'KeyM',
+    camUp: 'Equal',
+    camDown: 'Minus',
     pause: 'KeyP',
-    sound: 'KeyM',
+    sound: 'KeyN',
   },
   FIXED = [
     'KeyF',

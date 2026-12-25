@@ -94,7 +94,7 @@ function sit(place, vehicle) {
   x.seat = seat;
   x.pos = pos;
   x.eye = new T.PerspectiveCamera(75, 1, 0.05, 520);
-  x.cfg = { auto: true, wait: 1500, back: 2, start: false, unstuck: true, fov: 0, tilt: null };
+  x.cfg = { auto: true, wait: 1500, back: 2, start: false, unstuck: true, fov: 0 };
   const spot = inside('spot.js', box),
     Garage = {
       make: (p) => {
@@ -207,7 +207,14 @@ function garage() {
     P = MMPilot({ G, S: { fkSpace: 'Space' }, set, keep() {} }),
     Nature = inside('nature.js', box),
     seat = { like: null },
-    cfg = { brake: true, lag: { video: 0, control: 0 }, drain: false, tilt: null, mouse: 1, flip: false };
+    cfg = {
+      brake: true,
+      lag: { video: 0, control: 0 },
+      drain: false,
+      mouse: 1,
+      flip: false,
+      tilt: { 'camera.uptiltDeg': 30, 'camera.levelDeg': 12, 'camera.handsDeg': 0 },
+    };
   let now = 5000;
   box.performance = { now: () => now };
   const Drone = inside('drone.js', box, { MMBrake: Brake, G, P, R: null, cfg, Nature, RAD, set }),
@@ -932,7 +939,7 @@ async function pure(test) {
       raw = [1, 2, 3],
       box = vm.createContext({ console, addEventListener() {}, document: { addEventListener() {} } }),
       nothing = () => {};
-    const lever = [false, false];
+    const lever = {};
     const { hands, acts, taps } = inside('hands.js', box, {
       back: nothing,
       on: true,
@@ -942,7 +949,9 @@ async function pure(test) {
       resume: nothing,
       st: 'fly',
       P: { key: (a) => ({ fwd: 'KeyW', up: 'Space', down: 'ShiftLeft' })[a] || a },
-      R: { step: nothing, sticks: () => sticks, forDrone: () => raw, held: (i) => lever[i] },
+      R: { step: nothing, sticks: () => sticks, forDrone: () => raw, held: (name) => lever[name] },
+      nod: nothing,
+      turn: nothing,
       offered: nothing,
       steer: nothing,
       keep: nothing,
@@ -986,7 +995,7 @@ async function pure(test) {
     // a click that was over before the next picture is a press all the same, and one press only
     taps.add(1);
     assert.deepEqual([hands(0, car).b, hands(0, car).b], [1, 0]);
-    lever[1] = true;
+    lever['act.b'] = true;
     assert.equal(hands(0, car).b, 0, 'the radio lies on the table');
     seat.hold = true;
     assert.equal(hands(0, car).hold, 1, 'the anchor of the thing');
@@ -1037,6 +1046,8 @@ async function pure(test) {
         X: null,
         how: nothing,
         big: nothing,
+        mode: () => 'angle',
+        switched: nothing,
         cfg: { lag: { video: 0, control: 0 } },
         seat: { ride: null },
         set,
@@ -1047,7 +1058,7 @@ async function pure(test) {
       own = G.assignRange({ v: 1, ranges: [] }, 'act.a', { kind: 'axis', index: 4 }, 1700, 2100),
       hear = (v) => {
         Sticks.heard(frame(v));
-        return [Sticks.pressed(0), Sticks.pressed(1)];
+        return [Sticks.pressed('act.a'), Sticks.pressed('act.b')];
       };
     const stick = (index) => ({ index, center: 0, min: -1, max: 1, invert: false });
     Sticks.rc.dev = {

@@ -16,6 +16,16 @@ What the picture says while one flies (`living/client/tips.js`, `coins.js`, `lap
 - that the evening or the morning comes, for eight seconds;
 - from high up, where the next track is and how far, as long as no gate is near. A track further away than 900 metres is not shown.
 
+## Acro or level, and where the camera looks
+
+The mark at the top left stands on the picture through the whole flight: `ACRO`, `HORIZON` or `LEVEL`, and beside it the angle of the camera. It shows what the model of the drone is told and what the camera does, never what was only wished.
+
+- **The last one who spoke sets the mode**, and there is no other rule. A click or a tap on the mark, the key M, the window, the settings and the switch of the radio all say it, also in the air. A switch speaks when somebody flips it. When a radio is connected for the first time its switch speaks once; a choice on the screen after that holds, over a new visit too, until the switch is flipped. Before, a DJI remote whose switch rested in N flew level while the window said acro.
+- With keys, a mouse or thumbs one says where to go, and the drone holds itself level for it. A click on the mark says so.
+- **The camera** goes up and down with the arrow keys while a radio or a gamepad flies the drone: one press is one degree, a held key runs on. `=` and `-` do the same always, also when the arrows fly, a finger taps the angle and gets a minus and a plus, and a switch or a button of the radio can do it (Settings, Sticks). Every drone keeps its own angles: one for acro and horizon, one for level.
+
+One file owns the mode (`living/client/mode.js`), everybody else asks it.
+
 ## Radios
 
 Connected once, a radio is known in this browser: the next time it flies at once. For a player of the world the settings, the measured radios and the own profiles stay with the player, so another browser or a cleared one has them too (`living/server/pilots.js`, `living/client/kept.js`). "Tried how" is meant word for word. Where it says *simulated*, a program played the radio, and nobody has flown the game with the real one yet. If you do, tell us how it went.

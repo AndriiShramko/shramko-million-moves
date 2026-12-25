@@ -4,6 +4,7 @@ import { on as flying, paused, st } from './cockpit.js';
 import { G, P, keep } from './engine.js';
 import { X, how } from './hangar.js';
 import { big, cfg } from './instruments.js';
+import { mode, switched } from './mode.js';
 import { seat, set } from './seat.js';
 import { $ } from './state.js';
 import { WORDS as S } from './words.js';
@@ -14,7 +15,12 @@ const REST = new Float32Array([0, 0, -1, 0, -1, 0, 0, 0]),
 
 let hears = null;
 
-const forDrone = (ride) => (hears === ride ? last : REST);
+// the mode comes in here and nowhere else (mode.js)
+const forDrone = (ride) => {
+  const c = hears === ride ? last : REST;
+  c[5] = G.MODE_CHANNEL[mode()];
+  return c;
+};
 
 // what the sticks ask the flight. Only a drone has a model that takes raw channels
 const env = {
@@ -50,9 +56,10 @@ export const rc = {
   shown: '',
 };
 
-// the two buttons of a thing that one drives, from two switches of the radio: names of ours beside those of the simulator
-const FREE = ['act.a', 'act.b'],
-  free = [0, 0]; // 0: not seen open yet, a switch that is on when one gets in does nothing; 1: open; 2: on
+// what a switch or a button of the radio does here beside the actions of the simulator: the two buttons of a thing that one drives, another mode,
+// the camera up and down
+const OWN = ['act.a', 'act.b', 'mode.next', 'tilt.up', 'tilt.down'],
+  own = OWN.map(() => 0); // 0: not seen open yet, a switch that is on when one gets in does nothing; 1: open; 2: on
 
 const ACTIONS = { 'respawn.rewind': 'back', 'respawn.start': 'start', 'pause.toggle': 'pause', 'hud.toggle': 'hud' };
 
@@ -99,11 +106,6 @@ function axes() {
   return v;
 }
 
-const mode = () => {
-  const p = axes();
-  return p && G.radioSetsMode(p) ? G.modeFromChannel(ch[5]) : set.mode;
-};
-
 // a throttle that springs back to the middle (gamepads, the DJI remote) flies with the height held by itself
 const centre = new G.CentrePilot({
   sim: () => env.sim(),
@@ -127,7 +129,10 @@ function settle(p) {
     rc.flown = true;
     return;
   }
-  const s = G.profileStyle(p, rest.rest).style;
+  // a throttle that springs back, as the set-up measured it or the list of radios knows it, still does when somebody holds it down: many start a
+  // drone with both sticks at the bottom
+  const known = G.profileStyle(p, null).style,
+    s = known === 'centred' ? known : G.profileStyle(p, rest.rest).style;
   if (s === style) return;
   style = s;
   centre.reset();
@@ -157,7 +162,6 @@ function push(t, age) {
   if (!sim) return;
   const said = told();
   out.set(said);
-  if (!G.radioSetsMode(p)) out[5] = G.MODE_CHANNEL[set.mode];
   const c = centred();
   if (c) {
     if (held && [0, 1, 2, 3].every((i) => Math.abs(said[i]) < LETGO)) held = false;
@@ -176,6 +180,16 @@ function push(t, age) {
   }
   env.send(out);
 }
+
+// The mode switch is asked all the time, not only when a frame comes: some radios say something only when a stick moves, and one that was just set
+// up has spoken before anybody can choose another mode in the window
+const asks = new Float32Array(8);
+setInterval(() => {
+  const p = !rc.wiz && !flips && rc.raw && axes();
+  if (!p) return;
+  G.mapFrame(p, rc.raw, asks);
+  if (switched(rc.dev.key, p, rc.raw, G.modeFromChannel(asks[5]), performance.now())) env.changed();
+}, 40);
 
 function heard(f) {
   rc.at = performance.now();
@@ -197,11 +211,11 @@ function heard(f) {
   if (!rc.flown) rest.update(ch[2], f.t, rc.dev.kind === 'gamepad');
   ch[4] = G.profileArmLevel(p, f, latch) ? 1 : -1;
   push(f.t, 0);
-  // what a thing does on a button, held for as long as its switch is on
-  FREE.forEach((n, i) => {
-    const on = !!p.switches && !flips && G.fnOn(p.switches, n, f);
-    if (!on) free[i] = 1;
-    else if (free[i]) free[i] = 2;
+  OWN.forEach((n, i) => {
+    const on = !!p.switches && !flips && G.fnOn(p.switches, n, f),
+      was = own[i];
+    own[i] = on ? was && 2 : 1;
+    if (own[i] === 2 && was === 1) act(n);
   });
   if (flips) watch.reset();
   else for (const a of watch.update(p.switches, f)) if (ACTIONS[a]) act(ACTIONS[a]);
@@ -291,11 +305,11 @@ function back0() {
   held = true;
 }
 
-const pressed = (i) => free[i] === 2 && performance.now() - rc.at < GONE;
+const pressed = (name) => own[OWN.indexOf(name)] === 2 && performance.now() - rc.at < GONE;
 
 function reset() {
   held = false;
-  free.fill(0);
+  own.fill(0);
   latch.reset();
   past.length = 0;
   ch[4] = -1;
@@ -328,7 +342,6 @@ export {
   forDrone,
   gate,
   heard,
-  mode,
   on,
   pressed,
   reset,

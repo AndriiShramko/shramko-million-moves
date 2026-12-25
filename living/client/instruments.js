@@ -5,6 +5,7 @@ import { back, height, home, on, pause, paused, st } from './cockpit.js';
 import { P, R } from './engine.js';
 import { acts, taps, thumb } from './hands.js';
 import { away, next, wrong } from './laps.js';
+import { draw as marks } from './mark.js';
 import { offered, steer } from './padoffer.js';
 import { accept, dist, mark } from './pilots.js';
 import { app, btn, el, names, points, pos, seat, set, time, txt, ui } from './seat.js';
@@ -17,7 +18,7 @@ let cfg = {
   brake: true,
   lag: { video: 0, control: 0 },
   fov: 0,
-  tilt: null,
+  tilt: {},
   noise: 0,
   drain: false,
   own: false,
@@ -153,7 +154,7 @@ function dress() {
     brake: g('crash.brake'),
     lag: P.delay(),
     fov: c('camera.fovDeg') ? g('camera.fovDeg') : 0,
-    tilt: c('camera.uptiltDeg') ? g('camera.uptiltDeg') : null,
+    tilt: Object.fromEntries(['uptiltDeg', 'levelDeg', 'handsDeg'].map((k) => ['camera.' + k, g('camera.' + k)])),
     noise: g('screen.noise') / 100,
     drain: g('battery.drain'),
     own: cfg.own,
@@ -170,7 +171,8 @@ function dress() {
     hum: g('sound.motors') ? g('sound.volume') / 50 : 0,
   };
   ui.classList.toggle('large', g('screen.big'));
-  for (const k of ['speed', 'coins', 'lap', 'goal']) ui.classList.toggle('no-' + k, seat.bare || !g('screen.' + k));
+  for (const k of ['speed', 'mode', 'coins', 'lap', 'goal'])
+    ui.classList.toggle('no-' + k, seat.bare || !g('screen.' + k));
   names.classList.toggle('off', seat.bare || !g('screen.names'));
   const px = Math.max(5, (g('crosshair.size') / 100) * Math.min(innerWidth, innerHeight));
   dot.innerHTML = seat.bare || !AIM[shape] ? '' : AIM[shape];
@@ -255,6 +257,7 @@ function hud(now) {
   else goal.hidden = true;
   goal.classList.toggle('not', not && !back);
   snow(now);
+  marks(now);
   if (now < hudAt) return;
   hudAt = now + 60;
   if (g || far) {

@@ -4,7 +4,18 @@ import { btn, el, set } from './seat.js';
 import { W, box, fill, page, refresh, rows, t, touch } from './settings.js';
 import { WORDS as S } from './words.js';
 
-const SWITCHES = ['arm', 'act.a', 'act.b', 'respawn.rewind', 'respawn.start', 'pause.toggle', 'hud.toggle'];
+const SWITCHES = [
+  'arm',
+  'mode.next',
+  'tilt.up',
+  'tilt.down',
+  'act.a',
+  'act.b',
+  'respawn.rewind',
+  'respawn.start',
+  'pause.toggle',
+  'hud.toggle',
+];
 
 const source = (i, p) => {
   const n = G.inputName(i, radio().dev.kind, p.channels);
