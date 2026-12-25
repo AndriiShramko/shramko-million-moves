@@ -6,6 +6,7 @@ const { L, num, lev, pt, clamp } = require('./laws.js'),
   { limit } = require('./limit.js'),
   { q, ago, some, lvl, named } = require('./say.js'),
   { FAR } = require('./open.js'),
+  Beyond = require('./beyond.js'),
   { around, moveLines, letters, nobody } = require('./look.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
 let W, spaces, mark;
@@ -51,6 +52,12 @@ function allow(p, who) {
   for (const e of spaces.guests(p.id)) spaces.at(e);
   return true;
 }
+// the world runs on another server: whoever opens it to all hears whether strangers see that, too
+const elsewhere = (p) => {
+  const w = spaces.of(p.id),
+    m = w && Beyond.of(w);
+  return m ? ' It runs elsewhere. ' + Beyond.strangers(m.elsewhere) : '';
+};
 const stand = (n) => `${n === 1 ? 'stands' : 'stand'} ${some(n, 'move')}`,
   lets = (p) => p.lets || 'nobody',
   whose = (p, id) =>
@@ -70,6 +77,10 @@ Your person is ${w.id ? 'in ' + whose(p, w.id) : 'on the common land'} now. In t
 Go in: POST ${base}/inside (act "in"). Into the one of somebody who has opened it: POST ${base}/inside/world12 (act "in", world "world12"). Out: POST ${base}/inside/out (act "out").
 Who may come in, only when your person says so: POST ${base}/inside/let/friends, or all, or nobody (act "let", who). A player whom your person has shut out of their world never comes in.`;
 }
+const over = (w, p) => {
+  const t = Beyond.line(w, p, q);
+  return t && '\n' + t;
+};
 function came(p, w, base) {
   const mine = w.id === p.id,
     n = w.moves.size,
@@ -79,7 +90,7 @@ function came(p, w, base) {
       ? `Here ${stand(n)}: GET ${base}/look names what there is, GET ${base}/photo shows it.`
       : 'It is empty: flat ground and light, nothing else. ' +
         (mine ? 'Ask your person in one sentence what this should be, and build the first of it at once.' : '')
-  }
+  }${over(w, p)}
 ${
   mine
     ? `What you make now stands here. Positions in a move are steps from the middle (0,0), up to ${FAR} to every side; go, dig and around use world coordinates, there the middle is ${x},${z}. Making is free here too, and what stands here has its own force. ${WHO[lets(p)][0].toUpperCase() + WHO[lets(p)].slice(1)}.`
@@ -101,7 +112,7 @@ function inside(p, key, a = {}) {
       who === 'nobody'
         ? 'Whoever else was inside stands outside again'
         : `They come in with inside, world "world${p.plot + 1}"`
-    }.`;
+    }.${who === 'all' ? elsewhere(p) : ''}`;
   }
   if (act !== 'in' && act !== 'out') return 'NOT DONE. act is one of: in, out, let.';
   const e = act === 'out' ? null : a.world ? W.who(named(a.world)) : p;
@@ -167,6 +178,8 @@ function within(p, o = {}) {
     out.push(
       `Your person stands at ${Math.round(me.x)},${Math.round(me.z)}${lvl(me.lv)}${me.ride ? ', riding ' + q((w.units.get(me.ride) || { T: { name: '' } }).T.name) : ''}${me.out ? ', knocked out, back in a few seconds' : ''}${me.carry > 0 && w.units.get(me.carry) ? `, carrying ${q(w.units.get(me.carry).T.name)} ({"drop":true} puts it down)` : ''}${me.last ? '. Last: ' + me.last : ''}.`,
     );
+  const beyond = Beyond.line(w, p, q);
+  if (beyond) out.push('', beyond);
   const l = w.mine(p.id);
   if (!all.length)
     out.push(

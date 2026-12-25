@@ -1,4 +1,5 @@
 // The world as it goes on: what the server says again and again, and the plots, looks and things that this page asks for because of it.
+import { away } from './beyond.js';
 import { paint } from './ground.js';
 import { learn, settle } from './inner.js';
 import { get, own } from './net.js';
@@ -150,7 +151,7 @@ async function poll() {
       if (e.n > here.seq) {
         here.seq = e.n;
         if (RINGS.has(e.type)) here.ringAt = 0;
-        if (!first) happen(own(e));
+        if (!first && !away()) happen(own(e));
       }
     here.seq = Math.max(here.seq, r.seq);
     snaps++;
@@ -160,7 +161,7 @@ async function poll() {
       here.key = '';
     }
   }
-  setTimeout(poll, document.hidden ? 4000 : bad ? 2000 : 380);
+  setTimeout(poll, document.hidden || away() ? 4000 : bad ? 2000 : 380);
 }
 
 export { asking, poll, snaps };

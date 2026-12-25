@@ -6,7 +6,9 @@ let tell;
 const meet = (G) => {
   ({ tell } = G);
 };
-// nobody may put a page of ours into a frame and let a person press "Disconnect" there without seeing it; nginx says the same, this is the second wall
+// nobody may put a page of ours into a frame and let a person press "Disconnect" there without seeing it; nginx says the same, this is the second wall.
+// No Cross-Origin-Opener-Policy and no Cross-Origin-Embedder-Policy here, ever: with them the browser leaves the frame of a world on another server
+// empty when that server does not send the same (docs/beyond.md)
 const HEAD = {
   'X-Content-Type-Options': 'nosniff',
   'Cache-Control': 'no-store',

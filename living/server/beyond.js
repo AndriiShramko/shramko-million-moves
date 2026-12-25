@@ -1,7 +1,8 @@
 // The word `elsewhere` of a move, and every address on another server that a player gives (docs/beyond.md). Here an address is only read and checked: this
 // server never opens one, only the browser of a visitor does. What is read here is hostile until it has passed host().
 'use strict';
-const { PUBLIC } = require('./where.js'),
+const { PUBLIC, REPO } = require('./where.js'),
+  { text } = require('./laws.js'),
   HOSTS = require('./hosts.json');
 const LONG = 300, // signs of an address
   // names that never lead to a public server, and services whose names stand for any number one writes into them
@@ -62,4 +63,89 @@ function host(url, kind = 'models') {
   return { ok: true, why: '', host: name, known: listed(name, kind), url: u.href, origin: u.origin };
 }
 
-module.exports = { host };
+// ---------- the word of a move ----------
+const HOW =
+    "elsewhere: { url: 'https://name.github.io/my-city/', name: 'Night city', kind: 'web' or 'stream', mb: 180 (what a visitor downloads), seats: 0 (how many at once, 0 is no limit) }",
+  MOST = { mb: 20000, seats: 1000 };
+const whole = (v, most) => Math.min(most, Math.max(0, Math.round(Number(v)) || 0));
+// o: the word as the player wrote it. Gives { elsewhere, notes }; elsewhere is null when it can not stand, and the first note says why
+function read(o) {
+  const no = (why) => ({ elsewhere: null, notes: [`elsewhere was left out: ${why}`] });
+  if (o === undefined || o === null) return { elsewhere: null, notes: [] };
+  if (typeof o !== 'object' || Array.isArray(o)) return no(`it is written like this: ${HOW}`);
+  const h = host(o.url, 'worlds'),
+    kind = o.kind === undefined ? 'web' : o.kind,
+    mb = whole(o.mb, MOST.mb),
+    seats = whole(o.seats, MOST.seats),
+    notes = [];
+  if (!h.ok) return no(h.why);
+  if (kind !== 'web' && kind !== 'stream')
+    return no(
+      "kind is 'web' (it runs in the browser of the visitor) or 'stream' (a video from a graphics card of the owner).",
+    );
+  if (kind === 'stream' && !seats)
+    return no(
+      'a stream needs seats, how many may be in at once: every seat costs its owner money. Say for example seats: 2.',
+    );
+  if (kind === 'web' && !mb)
+    notes.push(
+      'elsewhere: say in mb how many megabytes a visitor downloads; until then they read that nobody has said it',
+    );
+  return {
+    elsewhere: {
+      url: h.url,
+      origin: h.origin,
+      host: h.host,
+      known: h.known,
+      name: text(o.name, 60).trim() || h.host,
+      kind,
+      mb,
+      seats,
+    },
+    notes,
+  };
+}
+// the move that says where this inner world runs: the newest one that has the word
+function of(world) {
+  let best = null;
+  for (const m of world.moves.values())
+    if (m.elsewhere && (!best || m.at > best.at || (m.at === best.at && m.ord > best.ord))) best = m;
+  return best;
+}
+// may this player be shown the frame: the owner and their friends always, a stranger only when a keeper has looked at the host. Whether they may be in
+// the world at all is asked before, in spaces.js
+const sight = (world, p, m) => !!p && (m.elsewhere.known || p.id === world.id || world.folk.friendly(p.id, world.id));
+// what changes when the page behind the frame is another one: a visitor who is in it has to be asked anew then
+const sign = (m) => `${m.id}.${m.rev || 1}`;
+// what the page of this player gets with the place. A stranger who may not see the frame reads the name and the host, and gets no address
+function shown(world, p) {
+  const m = of(world);
+  if (!m) return undefined;
+  const { url, origin, host: at, name, kind, mb, seats } = m.elsewhere,
+    all = { sig: sign(m), name, host: at };
+  return sight(world, p, m) ? { ...all, url, origin, kind, mb, seats: seats || undefined } : { ...all, shut: true };
+}
+
+// ---------- what an AI reads ----------
+const LIST = `${REPO}/blob/main/living/server/hosts.json`;
+const strangers = (e) =>
+  e.known
+    ? `The host ${e.host} is on the list of the game, so strangers see it too when the world is open to all.`
+    : `The host ${e.host} is not on the list of the game: your person and their friends see it, a stranger reads one sentence instead, also when the world is open to all. A keeper looks at a host and puts it on the list by pull request: ${LIST}`;
+// for whoever is in the world. q puts words of players into quotes
+function line(world, p, q) {
+  const m = of(world);
+  if (!m) return '';
+  const e = m.elsewhere,
+    mine = world.id === p.id;
+  if (!sight(world, p, m))
+    return `THIS WORLD RUNS ELSEWHERE: ${q(e.name)} on ${e.host}, a server that nobody of the game has looked at. Your person sees a sentence instead of it, because they are no friend of the owner. What is named here is all that they can see.`;
+  return `THIS WORLD RUNS ELSEWHERE: ${q(e.name)} on ${e.host}, ${e.kind === 'stream' ? 'a video from a graphics card there' : `a program in the browser${e.mb ? `, about ${e.mb} MB` : ''}`}${e.seats ? `, for ${e.seats} at once` : ''} (move ${m.id}). Your person walks in it on their page; you can not see into it, and look, photo and around show only what stands here with us. It is no page of the game: it never needs a key or a password.${mine ? ' ' + strangers(e) : ''}`;
+}
+// after the owner has made it
+const told = (m) =>
+  m.elsewhere
+    ? `\nELSEWHERE: this inner world opens ${m.elsewhere.url} in a frame now, with a bar of the game above it. Our server has not opened the address, so nobody has tried it: ask your person to go in and look. That page has to allow a frame (no X-Frame-Options, no frame-ancestors against it), and it may load only once. ${strangers(m.elsewhere)}`
+    : '';
+
+module.exports = { host, read, of, sight, sign, shown, line, told, strangers, HOW };
