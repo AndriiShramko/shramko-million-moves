@@ -38,6 +38,7 @@
       "finds.js",
       "fly.js",
       "folder.js",
+      "giving.js",
       "ideas.js",
       "inbox.js",
       "kind.js",
@@ -62,6 +63,7 @@
       "story.js",
       "tasks.js",
       "tell.js",
+      "villagers.js",
       "words.js"
     ],
     "save": [
@@ -115,7 +117,6 @@
     "server/desk.js": 857,
     "server/path.js": 1177,
     "server/problems.js": 2046,
-    "server/server.js": 817,
     "server/tasks.js": 1205,
     "server/tell.js": 953,
     "server/test/after.js": 1843,

@@ -28,6 +28,7 @@ const { num, clamp, lev, pt } = require('../laws.js'),
   { make, doit, hidden, gone } = require('../deeds.js'),
   { job, solve, answerUp, problem, topped, upNext } = require('../solving.js'),
   { rename } = require('../names.js'),
+  { openCode, give, giving, answered, shelf } = require('../giving.js'),
   { mark } = require('../save.js'),
   Mechanics = require('../mechanics.js');
 const PAGE = 'text/markdown',
@@ -119,7 +120,17 @@ function seeing(G) {
 
 // building and doing
 function building(G) {
-  const { W, way, entry, ground, loose } = G;
+  const { W, way, entry, ground } = G;
+  // .5, 'text' and {x: 1} are fine too: what is not strict JSON is read as data inside the player's own cage
+  const loose = (p, s) => {
+    const j = json(s);
+    if (j) return j;
+    try {
+      return JSON.parse(W.cage(p.id).run('JSON.stringify((' + s + '))', 30));
+    } catch (e) {
+      return null;
+    }
+  };
   return {
     make: {
       news: 'after',
@@ -306,7 +317,7 @@ function open(G) {
     library: {
       news: 'before',
       from: (x) => ({ id: x.at, find: x.get('find') }),
-      does: (c, a) => G.shelf(c.p, c.key, a.id, a.find),
+      does: (c, a) => shelf(c.p, c.key, a.id, a.find),
       none: () => 'There is no such thing in the library.',
       file: (a) => !!a.id,
     },
@@ -314,17 +325,17 @@ function open(G) {
       news: 'after',
       tool: (c, a) =>
         a.answer
-          ? G.answered(c.p, a.answer)
-          : G.giving(c.p, c.key, a.move, a.name, c.by) || 'NOT DONE. The player has no such move.',
+          ? answered(c.p, a.answer)
+          : giving(c.p, c.key, a.move, a.name, c.by) || 'NOT DONE. The player has no such move.',
       ask: (c, x) => {
         const file = x.get('file') || x.get('json'),
-          g = file ? G.give(c.p, c.key, x.at, x.get('name')) : G.giving(c.p, c.key, x.at, x.get('name'), c.by);
+          g = file ? give(c.p, c.key, x.at, x.get('name')) : giving(c.p, c.key, x.at, x.get('name'), c.by);
         if (!g) return [404, 'You have no such move.'];
         return file && !x.get('json') ? [200, g.file, 'text/javascript'] : [200, g];
       },
-      send: (c, x) => done(G.answered(c.p, x.at || x.raw)),
+      send: (c, x) => done(answered(c.p, x.at || x.raw)),
     },
-    github: { does: (c) => G.openCode(c.p, c.key, c.by) },
+    github: { does: (c) => openCode(c.p, c.key, c.by) },
     words: {
       news: 'after',
       tool: (c, a) =>

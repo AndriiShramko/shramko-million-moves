@@ -8,11 +8,12 @@ const { L, text } = require('./laws.js'),
   { limit } = require('./limit.js'),
   { q, some, LOST, lost } = require('./say.js'),
   { TASKS } = require('./tasks.js'),
-  { half } = require('./prizes.js');
+  { half } = require('./prizes.js'),
+  { folk, better } = require('./villagers.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
-let W, tasks, desk, picks, way, fame, ground, finds, prizes, folk, mark, keepTasks, better;
+let W, tasks, desk, picks, way, fame, ground, finds, prizes, mark, keepTasks;
 const meet = (G) => {
-  ({ W, tasks, desk, picks, way, fame, ground, finds, prizes, folk, mark, keepTasks, better } = G);
+  ({ W, tasks, desk, picks, way, fame, ground, finds, prizes, mark, keepTasks } = G);
 };
 // who asks for this one: the id of a character. One that was put aside is not offered again, and nobody asks how it went
 const asker = (id) =>
@@ -112,7 +113,7 @@ function solve(p, id, b, key, by) {
         task: r.id,
         stood: finds.outdone(p, r) ? 1 : undefined,
       });
-    better(r.id);
+    better();
   }
   const keep = (f) =>
     fs.appendFileSync(

@@ -51,7 +51,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | keys, browsers, who may come in | `access.js`, `entry.js`, `client/entry.js` | `test/access.js`, `test/entry.js` |
 | the bin, "What changed", back to a moment | `bin.js` keeps, `story.js:plan` decides, `entry.js:restore` makes the old moves again, and with them the laws of the world. `acts.js` takes back the rest: friends, letters, coins, what strangers built under a law that is gone | `test/story.js`, `test/after.js` |
 | the picture an AI looks at | `photo.js:shot` | |
-| the library | `library.js`, `server.js:giving`, the check `check-library.js` | `library/README.md` |
+| the library | `library.js`, `giving.js:giving`, the check `check-library.js` | `library/README.md` |
 | faults and wishes that players tell | `tell.js`, `ideas.js`, `known.json`; from the page: `client/tell.js`; the keepers read them with `inbox.js` | |
 | a word on the page | `client/lang/en.json`, `client/lang/ru.json`; other languages come from players: `words.js` | no text inside the code |
 | which words may stand over the world | `client/texts.js:layout`, `client/quiet.js:gather` | `test/page.js` |
@@ -80,7 +80,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 
 | File | What it does | needs |
 |---|---|---|
-| `server.js` | the wiring of all parts, start, the clock; also giving and the villagers | almost all |
+| `server.js` | the wiring of all parts, start, the clock | almost all |
 | `doors/http.js` | the door over HTTP: who asks, how often, for what; the words of an AI as addresses, the files of the page | laws limit where, answer hello letters mcp pages tools |
 | `doors/pages.js` | every address of the page, `/api/world/<what>`: one row for each | laws limit say where access bin tasks, answer hello letters |
 | `doors/mcp.js` | the door for a chat with connectors | laws limit where access entry, hello tools |
@@ -138,7 +138,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `kind.js` | thanks, sorry, who could use a hand | laws |
 | `tasks.js`, `checks.js` | real unsolved tasks and their judges | laws prizes twice |
 | `twice.js` | the same sum with 31 digits, before an answer counts as the best | |
-| `solving.js` | the way through a real problem: take it, put it aside, send an answer, put the answer up in the own world, and what that world gets | laws tasks prizes |
+| `solving.js` | the way through a real problem: take it, put it aside, send an answer, put the answer up in the own world, and what that world gets | laws tasks prizes villagers |
 | `finds.js` | a checked answer stands in the world as a thing | board cells checks laws |
 | `prizes.js` | how much land which work brings; waits for a keeper before the large part | laws problems |
 | `stake.js` | coins that people lay on a problem | |
@@ -146,6 +146,8 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `desk.js`, `board.js`, `folder.js` | the sentences, the board, the folder on GitHub for these problems | problems stake laws library check-problems |
 | `manners.js` | words that hurt, asking for passwords, tricks with money | |
 | `library.js` | things that every player can use | laws |
+| `giving.js` | how a thing of a player gets into the library, from their own account on GitHub, step by step | library |
+| `villagers.js` | the characters of `living/seed/`: they move in at the start, hide treasures, show the best answer to a problem, build a stone for whoever found something new | laws finds |
 | `pick.js` | what a person points at on the page, the task they took, "Report" | shelf |
 
 **What the game says and hears about itself**
@@ -270,7 +272,7 @@ Never kept: places and life of things, who is awake, guests, limits. After a sta
 
 ## Start and stop
 
-`server.js:main` → the cage → `server.js:load` (`save.js:open` reads the store, `save.js:back` brings back the players, then moves, then memory; then the villagers of `living/seed/`) → `server.js:begin` (fame, library, path, tell, desk, problems, flights, races, animals, numbers) → clocks: step 0.2 s, villagers and leaving guests 3 s, save 5 s, fame and numbers 10 s, fame anew 60 s. On SIGTERM it writes everything and closes. A move that does not start is kept and tried again next time.
+`server.js:main` → the cage → `server.js:load` (`save.js:open` reads the store, `save.js:back` brings back the players, then moves, then memory; then `villagers.js:settle` the characters of `living/seed/`) → `server.js:begin` (fame, library, path, tell, desk, problems, flights, races, animals, numbers) → clocks: step 0.2 s, villagers and leaving guests 3 s, save 5 s, fame and numbers 10 s, fame anew 60 s. On SIGTERM it writes everything and closes. A move that does not start is kept and tried again next time.
 
 ## Wires you do not see
 

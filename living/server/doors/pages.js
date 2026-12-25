@@ -13,16 +13,17 @@ const { L, num, text } = require('../laws.js'),
   { mine } = require('../look.js'),
   { make, doit } = require('../deeds.js'),
   { asker } = require('../solving.js'),
+  { give } = require('../giving.js'),
   { mark } = require('../save.js'),
   { body, json } = require('./letters.js'),
   { FULL, waits, newcomer, settle, seen } = require('./hello.js'),
   { send } = require('./answer.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
 let W, A, NEWS, db, entry, way, stats, picks, desk, fame, tell, tasks, words, fly, race, pilots;
-let give, pulse;
+let pulse;
 const meet = (G) => {
   ({ W, A, NEWS, db, entry, way, stats, picks, desk, fame, tell, tasks, words, fly, race, pilots } = G);
-  ({ give, pulse } = G);
+  ({ pulse } = G);
 };
 // The open list: the moves of players that stand in the world now, by their place in the order. What a player takes away is gone from here at once, and what
 // they said to their AI is not in it (inner-worlds.md, section 4)
