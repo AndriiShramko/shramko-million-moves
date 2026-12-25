@@ -96,7 +96,7 @@ What players have today: 25 moves, 157 KB together, the largest player 51 KB, th
 
 ## 7. Flying and driving in a space
 
-Every space can be flown and driven in from its first second, the empty one too, with every radio, keys and thumbs (D9). **The first release of inner worlds is not finished without it.** The cockpit is one and the same everywhere. It does not know what an inner world is: it asks the place it is in, and the place answers. The questions are the subject of `docs/cockpit.md`, which the line of the flight writes; what follows is what a space answers. Its draft of 24.12.2026 has the names of this table. This line has agreed to it with the changes that are already written in here, and the line of the flight has taken them over on 25.12.2026. The line of the races has not answered yet.
+Every space can be flown and driven in from its first second, the empty one too, with every radio, keys and thumbs (D9). **The first release of inner worlds is not finished without it.** The cockpit is one and the same everywhere. It does not know what an inner world is: it asks the place it is in, and the place answers. The questions are the subject of `docs/cockpit.md`, which the line of the flight writes; what follows is what a space answers. Its draft of 24.12.2026 has the names of this table. This line has agreed to it with the changes that are already written in here, and the line of the flight has taken them over on 25.12.2026. So has the line of the races.
 
 ### The answers
 
@@ -108,7 +108,7 @@ Every space can be flown and driven in from its first second, the empty one too,
 | `solid` | the solid things near a point: the same object the flight model asks today (`MMSolid.Space`) | walls of the plots around | walls of that space | nothing but the ground |
 | `ground(x, z)` | height of the firm ground, under water the height of the bottom | 0, in the crater of the race track down to -27 | what its owner made | 0 |
 | `hill(x, y, z)` | how far the ground is and which way is out of it, `{ d, x, y, z }`. A place with flat ground does not have this answer | only in that crater | where the ground is not flat | none |
-| `water(x, z)` | height of the surface, or nothing | where there is water | `sea` of its nature, or water that was built | nothing, see "Lent water" |
+| `water(x, z)` | height of the surface, or nothing | where there is water | `sea` of its nature, or water that was built | nothing |
 | `nature` | gravity, air, wind. Nothing means: as the pilot has set it | nothing | what its owner set, inside the limits below | nothing |
 | `light` | day or night, for lamps and screens | as today | its own | day |
 | `may(kind)` | yes, or who may: `friends`, `nobody` | as today | the owner decides, everybody unless said otherwise | everybody |
@@ -152,7 +152,7 @@ It is part of the laws of that world and comes in a move, like every other law. 
 | `air` | 1 | 0 to 5 times ours | all four drones take off and hold their height from 0 to 10. The model divides by it, so 0 is given to it as one thousandth. Motors pull as on Earth, also in thin air: wrong in physics, right for a game where one wants to fly on the Moon |
 | `wind`, `from` | 0 | 0 to 8 m/s, less where gravity is weak or the air thick: `8 * sqrt(min(1, gravity / 9.81 / max(air, 1)))` | tried at 13 corners of the table with four drones: with the keys each can still fly against it, the smallest only just. At 10 the smallest is carried away, at 15 every one |
 | `gust` | half of the wind | 0 to half of the wind | tried only so |
-| `sea` | none | 0 to 100 m above the ground | chosen, not measured: no vehicle for water stands in the code yet |
+| `sea` | none | 0 to 100 m above the ground | the line of the races agrees: what rises out of the water goes up to 160 m. Where the ground is higher than the sea there is no water |
 
 - **What is outside is moved to the edge and said**: "gravity 1e9 became 25: above that no drone leaves the ground". What is no number becomes the usual one, and that is said too.
 - **This is not only politeness.** Given to the model as they are, a gravity of 1e9 stops the program of the page with an error for three drones of four, a gravity below 0 turns the position into "not a number" for all, and so does a gravity that is "not a number" itself. So the same function reads nature on the server and once more on the page, before the model sees it.
@@ -174,9 +174,9 @@ Tried on 24.12.2026 with the flight model, eight lands, two drones, flown with k
 
 **A cliff is not the nearest ground.** The crater of the race track is the first ground of the game that is not flat, and its cliffs are earth, not boxes. Tried there on 25.12.2026, 224 flights with keys: 18 crashed with the brake of today, 14 when `hill` gave the nearest earth, none when it looked first whether the point lies inside the earth and then named the way out to the side. Who slides low over the ground always has the ground below as the nearest. In an inner world there are no such cliffs, what is steeper than 45 degrees comes as boxes; a place that makes an exception has to name the cliff first.
 
-### Lent water
+### Water where there is none
 
-A boat in a world without water gets a lake, for as long as somebody there drives something that swims. The space works out beforehand where it can lie, near the start and where nothing stands inside its circle. `start('water')` is that place at once, or nothing: then the chat says that this world has no water yet and how to ask for it. The server keeps the lake in memory with the list of pilots and tells it to everybody in that space, so all see the same one. It is never written down. Its surface lies at the height of the ground and its bottom below; whoever stands inside the circle when it comes is set down beside it, and that is no crash. On the common land nothing is lent, there the plots belong to people.
+A space lends no lake and the server keeps none. What swims brings its own water along: a boat draws a disc of water under itself and floats at `max(ground, water)`, a submarine goes in a drop of water. So both start everywhere from the first second, also in an empty inner world and on the floor of a house, and `start('water')` is the same free spot as for wheels when a place has no water of its own.
 
 ### What a space promises
 
@@ -185,10 +185,9 @@ A boat in a world without water gets a lake, for as long as somebody there drive
 3. The owner decides who drives, and a decision against somebody holds at once: they are set down, not thrown out.
 4. Free flying and driving gives no coins, in no space.
 
-### Still open between the lines
+### Wheels
 
-1. The size and the depth of a lent lake, and the highest `sea` that makes sense: from the line of the races.
-2. Do wheels need more than `solid`, with `ground` inside its `floor`, and `water`? Read in their `roam.js` they do not; from the line of the races, after trying on a hill. Their gravity is a number of its own, 21 at home, and nature has to change it in the same measure.
+Asked of the line of the races and answered on 25.12.2026: wheels need `solid`, with `ground` inside its `floor`, and `water`, nothing more. Their gravity is 21 at home and becomes `21 * gravity / 9.81` where a world has its own. Slopes are tried in the checks of the vehicle (`test/roam.js`, comes with it).
 
 ## What this changes in the decisions
 
