@@ -71,4 +71,9 @@ function blocks(d, list) {
   for (const u of list) { if (u.out || u.by || u.hero || u.T.speed > 0) continue; const e = Math.min(u.T.ext || 1, 15) + 8; if (!way.some((w) => Math.abs(w[0] - u.x) < e && Math.abs(w[2] - u.z) < e)) continue; const k = (u.size || 1) * (u.fit || 1), y0 = u.lv * FLOOR + (u.T.up || 0), hit = (b) => { const x = u.x + b[0] * k, z = u.z + b[2] * k, y = y0 + b[1] * k, hx = b[3] * k / 2, hz = b[5] * k / 2; return way.some((w) => y < w[1] + 1.2 * s * 2 && y + b[4] * k > w[1] + .15 && Math.hypot(Math.max(0, Math.abs(w[0] - x) - hx), Math.max(0, Math.abs(w[2] - z) - hz)) < w[3] - .15); }; if (u.T.look.some(hit)) { out.push(u); if (out.length >= 8) break; } }
   return out;
 }
-module.exports = { blocks, read, told, next: Starts.next, show, ver, HOW, MOST };
+// Points of the ground that a road takes up, so that a field under it is not empty and cannot be given away with somebody's race on it. Gates of drones are things and hold their field by themselves
+function under(d) {
+  const out = []; if (!d || d.draft) return out; const K = Course.build(d), R = K.main, s = d.size, f = K.frame, o = {};
+  for (let q = 0; q < R.len; q += 1 / s) for (const e of [-1, 1]) { R.at(q, 0, o); R.at(q, o.hw * e, o); out.push([f.x + o.x * s, f.z + o.z * s]); } return out;
+}
+module.exports = { blocks, under, read, told, next: Starts.next, show, ver, HOW, MOST };
