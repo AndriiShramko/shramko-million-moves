@@ -1,5 +1,5 @@
 // One setting of a pilot: its first value, its range, where it is kept, whether it differs from the first one.
-import { FIELD, GROUPS, OTHER, OURS } from './pilot-list.js';
+import { FIELD, GROUPS, OTHER, OURS, RADIO } from './pilot-list.js';
 
 export const same = (a, b) => JSON.stringify(a) === JSON.stringify(b),
   has = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
@@ -28,7 +28,7 @@ export function values({ G, set, keep }) {
   // the first value; the rates, the throttle and the PID of a drone come from its own sheet
   const first = (id, drone = set.drone) => {
     const d = D[id],
-      v = d.default;
+      v = set.by === 'radio' && has(RADIO, id) ? RADIO[id] : d.default;
     if (d.type === 'json') {
       const b = base(drone);
       return id === 'tune.rates'
@@ -127,7 +127,9 @@ export function values({ G, set, keep }) {
   const shown = (id) =>
     id === 'drone.payload'
       ? set.drone === 'taurusx8'
-      : /^wind\.(?!mode)/.test(id)
+      : id === 'battery.refill'
+        ? get('battery.drain')
+        : /^wind\.(?!mode)/.test(id)
         ? get('wind.mode') === 'custom'
         : true;
   return { D, whole, base, first, clean, link, get, put, drop, reset, changed, shown };

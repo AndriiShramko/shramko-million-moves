@@ -954,11 +954,58 @@ async function pure(test) {
     assert(r.sim.tick - a <= 40, 'a minute of pause became ' + (r.sim.tick - a) + ' ms of flight');
   });
 
+  await test('radio: with a radio the battery runs down as in the simulator, with keys it stays full, and what a pilot has chosen himself holds', () => {
+    const x = flight({}, false),
+      { P, set, G } = x;
+    assert.deepEqual([P.get('battery.drain'), P.get('battery.refill')], [true, 'start']);
+    assert.equal(P.changed('battery.drain'), false, 'nobody has changed anything');
+    set.by = 'keys';
+    assert.deepEqual([P.get('battery.drain'), P.get('battery.refill')], [false, 'respawn']);
+    // chosen in the days of the old page: on, with the keys
+    P.put('battery.drain', true);
+    set.by = 'radio';
+    assert.equal(P.get('battery.drain'), true);
+    P.put('battery.drain', false);
+    assert.deepEqual([P.get('battery.drain'), P.shown('battery.refill')], [false, false], 'off with a radio');
+    P.reset('battery.drain');
+    // and the drone takes what it is given
+    const r = x.ride;
+    r.put(0, 300, 0, 0, 0.25);
+    assert(Math.abs(r.sim.s[G.S.soc] - 0.25) < 1e-6);
+    r.put(0, 300, 0, 0);
+    assert.equal(r.sim.s[G.S.soc], 1);
+  });
+
+  await test('radio: the page says which drone flies, how its camera stands, that there is no wind and what the battery does', () => {
+    const { P, G, set } = flight({ mode: 'acro' }, false),
+      seat = { place: { nature: null } },
+      no = Object.fromEntries(
+        'MMBrake crashAt height hitAt paused st startAt R locked refused cfg missed offered fresh hinted nearest pos'
+          .split(' ')
+          .map((k) => [k, null]),
+      );
+    for (const lang of ['en', 'ru']) {
+      const words = JSON.parse(fs.readFileSync(path.join(CLIENT, 'lang', lang + '.json'), 'utf8')),
+        S = { ...words, say: (k, o) => words[k].replace(/\{(\w+)\}/g, (m, n) => o[n]) },
+        { flies } = inside('tips.js', vm.createContext({ console }), { ...no, G, P, seat, set, S }),
+        has = (...l) => l.every((w) => flies().includes(w));
+      assert(has('iFlight Nazgul Evoque F5 V3, 6S', '30°', words.flWindOff, words.flBatOn), flies());
+      P.put('flight.mode', 'angle');
+      P.put('battery.drain', false);
+      seat.place.nature = { wind: 5 };
+      assert(has('12°', '5', words.flBatOff) && !has(words.flWindOff), flies());
+      P.put('flight.mode', 'acro');
+      P.reset('battery.drain');
+      seat.place.nature = null;
+    }
+  });
+
   await test('radio: who changes to acro with a stick that springs back hears that its middle is half the power', () => {
     const run = (mode, centred) => {
       const seat = { ride: { mode } };
       return inside('tips.js', vm.createContext({ console }), {
         MMBrake: null,
+        G: null,
         crashAt: 0,
         height: null,
         hitAt: 0,

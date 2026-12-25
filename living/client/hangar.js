@@ -14,7 +14,7 @@ import * as Rides from './rides.js';
 import { DRONES, app, btn, el, nameOf, pos, seat, set, time, touchy } from './seat.js';
 import { $ } from './state.js';
 import { MMSticksMenu } from './sticks-menu.js';
-import { keysHelp, pilotHelp, wheels } from './tips.js';
+import { flies, keysHelp, pilotHelp, wheels } from './tips.js';
 import { WORDS as S } from './words.js';
 
 let X = null;
@@ -156,6 +156,7 @@ function how() {
     box.append(box2);
     if (Garage.kind() === 'drone')
       box.append(
+        el('p', 'fact fl-flies', flies()),
         chips(
           S.flMode,
           [

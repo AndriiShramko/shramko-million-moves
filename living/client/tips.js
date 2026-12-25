@@ -2,7 +2,7 @@
 // (its motors wait for a switch, it stops before a wall and rises over it) stands in the functions for a drone.
 import * as MMBrake from './brake.js';
 import { crashAt, height, hitAt, paused, st, startAt } from './cockpit.js';
-import { P, R } from './engine.js';
+import { G, P, R } from './engine.js';
 import { locked, refused } from './hands.js';
 import { cfg } from './instruments.js';
 import { missed } from './laps.js';
@@ -102,6 +102,26 @@ function rise(now) {
   return '';
 }
 
+// an empty battery, and where a full one is. A finger has a button for the way back and none for the start
+function low() {
+  const back = cfg.refill === 'respawn';
+  if (cfg.refill === 'never' || (set.by === 'touch' && !back)) return S.flLowN;
+  return S.say(back ? 'flLow' : 'flLowS', { key: set.by === 'touch' ? '↺' : kn(back ? 'home' : 'start') });
+}
+
+// which drone it is, how its camera stands, whether there is wind and whether the battery runs down: a pilot with a radio has to know what flies
+function flies() {
+  const g = P.get,
+    n = (seat.place && seat.place.nature) || {},
+    wind = n.wind || (n.wind === undefined && g('wind.mode') === 'custom' && g('wind.speed'));
+  return S.say('flFlies', {
+    name: G.drones[set.drone].name.replace(/ class\b/, ''),
+    n: g(g('flight.mode') === 'acro' ? 'camera.uptiltDeg' : 'camera.levelDeg'),
+    wind: wind ? S.say('flWindIs', { n: wind }) : S.flWindOff,
+    bat: g('battery.drain') ? S.flBatOn : S.flBatOff,
+  });
+}
+
 // what cannot wait, also for those who want no tips: a call, a crash, an empty battery, a radio that is gone or not in use yet, an anchor, motors
 // that do not run
 function must(now, ride) {
@@ -109,7 +129,7 @@ function must(now, ride) {
     return S.say(set.by === 'touch' ? 'flAskT' : 'flAsk', { name: seat.called.who });
   if (crashAt && !cfg.auto && now - crashAt > 1200)
     return set.by === 'touch' ? S.flDownT : S.say('flDown', { key: kn('home') });
-  if (ride.charge < 0.12) return S.say('flLow', { key: set.by === 'touch' ? '↺' : kn('home') });
+  if (ride.charge < 0.12) return low();
   const pad = offered(now);
   if (pad) return S.say(set.by === 'touch' ? 'flPadHereT' : 'flPadHere', { name: pad });
   if (set.by === 'radio') {
@@ -178,8 +198,9 @@ function tip(now) {
   if (seat.beside) return S.say(set.by === 'touch' ? 'flOverT' : 'flOver', { name: seat.beside.d.name });
   if (since > 14000) return '';
   if (!ride.sim) return wheels(ride.kind);
+  if (set.by === 'radio' && since < 6000) return flies();
   if (set.by === 'radio') return R.plain ? padHelp() : S.say('flRadioTip', { mode: kn('mode'), home: kn('home') });
   return set.by === 'keys' ? keysHelp() : cfg.swap ? S.flTouchTipR : S.flTouchTip;
 }
 
-export { half, keysHelp, pilotHelp, tip, wheels };
+export { flies, half, keysHelp, pilotHelp, tip, wheels };

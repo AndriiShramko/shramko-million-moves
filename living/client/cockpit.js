@@ -73,10 +73,12 @@ function board() {
   scene.add(own);
 }
 
-// stands there, whole. What the pilot or the place has changed since the last start holds from here on
-function put(p) {
+// stands there, whole. What the pilot or the place has changed since the last start holds from here on. full: with a full battery, else with what is
+// left in it, unless the pilot wants a full one every time
+function put(p, full) {
+  const left = full || cfg.refill === 'respawn' ? 1 : seat.ride.charge;
   if (seat.ride.mark !== Garage.mark(seat.place)) board();
-  const a = seat.ride.put(p.x, p.y, p.z, p.turn);
+  const a = seat.ride.put(p.x, p.y, p.z, p.turn, left);
   seat.saidAt = -1e9;
   crashAt = 0;
   atEnd = brink(seat.place, a.x, a.z) < SOFT;
@@ -95,7 +97,7 @@ function restart() {
     seat.lap = null;
     lead();
   }
-  put(home);
+  put(home, cfg.refill !== 'never');
 }
 
 function back() {
@@ -253,14 +255,14 @@ function begin() {
     seat.chosen = t.m;
   }
   const g = from.gate;
-  if (from.thing) put(from);
+  if (from.thing) put(from, true);
   else if (g) {
     const p = gateFront(L, g);
     // a gate may hang high up: what drives or swims starts on the ground before it
-    put(Garage.flat() ? { ...p, y: Math.min(p.y, floor(L, p.x, p.z)) } : p);
+    put(Garage.flat() ? { ...p, y: Math.min(p.y, floor(L, p.x, p.z)) } : p, true);
   } else if (!stands() && from.y - floor(L, from.x, from.z) > 6 && L.solid.clear(from.x + 2, from.y, from.z, 1))
-    put({ x: from.x + 2, y: from.y, z: from.z, turn: view(L, from.x + 2, from.y, from.z) });
-  else put(free(L, from.x, from.z, from.turn ?? toGate(from.x, from.z), seat.ride.body));
+    put({ x: from.x + 2, y: from.y, z: from.z, turn: view(L, from.x + 2, from.y, from.z) }, true);
+  else put(free(L, from.x, from.z, from.turn ?? toGate(from.x, from.z), seat.ride.body), true);
   home = trail[0];
   if (from.thing || L.name) big(from.thing ? seat.like.name : L.name, 3000);
   st = 'fly';
@@ -350,7 +352,7 @@ function resume() {
 
 // another vehicle was chosen in the pause: it stands where the old one stood
 function renew() {
-  if (on && st === 'fly') put(trail[trail.length - 1] || home);
+  if (on && st === 'fly') put(trail[trail.length - 1] || home, true);
 }
 
 // ---------- one picture ----------

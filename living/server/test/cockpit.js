@@ -709,6 +709,7 @@ async function pure(test) {
       wheelless = false,
       radio = '';
     const { tip } = inside('tips.js', box, {
+      G: null,
       MMBrake: Brake,
       crashAt: 0,
       hitAt: -1e9,
@@ -1149,6 +1150,36 @@ async function pure(test) {
     assert.deepEqual(hear(1), [true, false]);
     assert.deepEqual(hear(1), [true, false], 'held as long as it is on');
     assert.deepEqual(hear(-1), [false, false]);
+  });
+  await test('cockpit: who comes back after a crash has the battery that is left, at the start it is full, unless the pilot wants it another way', async () => {
+    const L = plateau({ here: true }),
+      got = [];
+    let charge = 1;
+    const x = sit(Object.assign(L, { ready: () => true }), (place) => {
+      const ride = sledge(place),
+        put = ride.put;
+      Object.defineProperty(ride, 'charge', { get: () => charge });
+      ride.put = (px, y, z, turn, left) => {
+        got.push(left);
+        return put(px, y, z, turn);
+      };
+      return ride;
+    });
+    x.cfg.refill = 'start';
+    await x.take({ x: 0, z: 0 });
+    x.run(1);
+    assert.deepEqual(got.splice(0), [1], 'a flight begins with a full one');
+    charge = 0.4;
+    x.back();
+    assert.deepEqual(got.splice(0), [0.4], 'the way back is no charger');
+    x.restart();
+    assert.deepEqual(got.splice(0), [1], 'the start is');
+    x.cfg.refill = 'never';
+    x.restart();
+    assert.deepEqual(got.splice(0), [0.4]);
+    x.cfg.refill = 'respawn';
+    x.back();
+    assert.deepEqual(got.splice(0), [1]);
   });
   await test('cockpit: no word about the common land, the race track or one vehicle stands in it', () => {
     const land = /\b(EDGE|KART|CH|LAND|landOf|target|app\.(hold|near|settled))\b|'\.\/(place|karting|drone)\.js'/,

@@ -347,10 +347,11 @@ function make(o, place) {
       const a = G.mouseToAim(dx, dy, cfg.mouse, cfg.flip);
       easy.look(a.yaw, a.pitch);
     },
-    put(x, y, z, turn) {
+    // left: how full its battery is, 0 to 1; nothing: full
+    put(x, y, z, turn, left = 1) {
       // keys and fingers get a wider place to stand on in the air, a radio the one of the simulator
       const platformR = set.by === 'radio' ? undefined : 0.8;
-      sim.respawn(x, y, z, turn, { soc: 1, platform: true, platformR, keepArmed: true });
+      sim.respawn(x, y, z, turn, { soc: left, platform: true, platformR, keepArmed: true });
       sim.events.length = 0;
       wish.reset();
       lensOf.fresh();
