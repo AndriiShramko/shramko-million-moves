@@ -4,7 +4,7 @@ A drone flies over the worlds that people built, in the browser, without an acco
 
 ## Keys and fingers
 
-Whoever flies with keys, mouse or thumbs says where to go, and the pilot of the simulator holds the drone level. Before a wall the drone gets slower, slides along it and stops (`living/client/brake.js`, the setting "Slow down before walls"). It asks only what is solid near a point, so it works in every place. Without it, 179 of 231 test flights of all drones against walls, trees, corners and roofs ended broken, with it none. The sticks of a radio are never touched by it.
+Whoever flies with keys, mouse or thumbs says where to go, and the pilot of the simulator holds the drone level. Before a wall the drone gets slower, slides along it and stops (`living/client/brake.js`, the setting "Slow down before walls"). It asks only what is solid near a point, so it works in every place whose ground is flat. It does not see a slope yet: in the crater of the race track 18 of 224 test flights ended in a cliff ([cockpit.md](cockpit.md) says how that is to be mended). Without it, 179 of 231 test flights of all drones against walls, trees, corners and roofs ended broken, with it none. The sticks of a radio are never touched by it.
 
 ## Radios
 

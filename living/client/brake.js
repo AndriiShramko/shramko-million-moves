@@ -8,8 +8,13 @@
   // the speed from which it still stops within d metres
   const allowed = (d, late) => { d -= ROOM; return d <= 0 ? 0 : Math.sqrt(SLOW * SLOW * late * late + 2 * SLOW * d) - SLOW * late; };
   const reach = (v, late) => ROOM + v * late + v * v / (2 * SLOW);
-  // how much room is above, 14 m at most
-  const above = (space, pos, size) => space.ray(pos[0], pos[1], pos[2], 0, 1, 0, .18 + size * 1.3, 14);
+  // how much room is above, 14 m at most. What touches the drone from below or from the side is no roof: the ground it stands on, the wall it flies along
+  const above = (space, pos, size) => {
+    const ball = .18 + size * 1.3, off = new Set(); for (let t = 0, i = 0; t < 14 && i < 90; i++) {
+      const d = space.dist(pos[0], pos[1] + t, pos[2], off); if (d >= ball) { t += Math.max(.1, d - ball * .8); continue; }
+      const what = space.hit.b; if (space.normal(pos[0], pos[1] + t, pos[2]).y < -.3) return t; off.add(what);
+    } return 14;
+  };
   // wish: { forward, strafe, turn, lift } from -1 to 1; pos and vel in the world; aim: where forward is, in degrees; top: metres a second of a full wish; size: from the middle of the drone to its outermost point
   function careful(space, pos, vel, wish, aim, top, size) {
     const ball = .18 + size * 1.3, late = LATE + size * .6, a = aim * Math.PI / 180, s = Math.sin(a), c = Math.cos(a), n = Math.max(1, Math.hypot(wish.forward, wish.strafe)), f = wish.forward / n * top, r = wish.strafe / n * top; let x = f * s + r * c, z = -f * c + r * s, hit = false;
