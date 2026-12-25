@@ -60,6 +60,7 @@ A version that is not longer than the one before always comes in, also at a ceil
 | Limit | Number | Where | Why | Measured |
 |---|---|---|---|---|
 | town, one move | 1,500 houses, 500 roads, 3,000 trees, 1,200 cars, 200 walks, 120 famous things | `town.js:MOST` | cards. The next move goes on, so it is no end | on one strong card only |
+| a town in the picture of `photo` (new) | plain blocks and strips, no windows, no roofs | `plan.js` | before, an AI saw an empty field where its city stood | with a town of about 1,300 houses 27 ms a picture, without one 15 ms |
 | town, one world | 1.5 million signs | `town.js:ROOM` | cards, and what a visitor downloads | guessed |
 | animation words | `spin roll bob flap step glow blink words` | `laws.js:MOTION` | each needs its code on the page | |
 | sounds | a melody of 96 notes, four waves | `lands.js`, `laws.js:tune` | text only | |

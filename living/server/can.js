@@ -43,7 +43,7 @@ Take the first that is enough. All of 2 and 3, and the styles and \`town\` of 1,
 \`\`\`js
 ${EXAMPLES.numbers}
 \`\`\`
-\`style\`: 'real' (light as a camera sees it) or 'clay'. ${Sky.HOW}. The picture of \`photo\` shows neither style nor sky: ask your person how it looks.
+\`style\`: 'real' (light as a camera sees it) or 'clay'. ${Sky.HOW}. \`photo\` shows a town as plain blocks, and neither style nor sky: ask your person how it looks.
 | | plot | inner world |
 |---|---|---|
 | boxes of one kind | ${L.BOXES} | ${n(I.boxes)} |
@@ -58,14 +58,14 @@ Too little? Many boxes in one thing instead of many things, \`crowd\`, \`town\` 
 \`\`\`js
 ${EXAMPLES.models}
 \`\`\`
-The boxes stay: they are what one hits, and what stands there until the file has come. A file up to ${MB(Models.MOST.kb)} MB, a world ${MB(Models.MOST.all)} MB and ${Models.MOST.models} models. \`sha256\` pins the file: a new file needs a new sum (\`sha256sum car.glb\`). GitHub Pages lets our page read it; another host has to send Access-Control-Allow-Origin.
+The boxes stay: they are what one hits, and what stands there until the file has come. A file up to ${MB(Models.MOST.kb)} MB, a world ${MB(Models.MOST.all)} MB and ${Models.MOST.models} models. \`sha256\` pins the file: a new file needs a new sum (\`sha256sum car.glb\`). No Draco, meshopt or Basis inside; a model stands or moves as a whole, its own animations do not play. GitHub Pages lets our page read it; another host has to send Access-Control-Allow-Origin.
 
 ## 3. Elsewhere: a whole world on a server of your person
 \`\`\`js
 ${EXAMPLES.elsewhere}
 \`\`\`
-It opens in a sealed frame inside the game and runs in the browser of the visitor. Begin with a copy: ${starter('web')} (a harbour, walking and flying, a free static address is enough). People shall see each other: ${starter('server')} (a small Node server, it passes on only numbers).
-Engines: ${engine}. ${OUTSIDE.none.name} ${OUTSIDE.none.say}. ${OUTSIDE.big.name}: ${OUTSIDE.big.say}. Nothing can be saved in the browser of the visitor.
+It opens in a sealed frame inside the game and runs in the browser of the visitor. Begin with a copy: ${starter('web')} (a harbour, walking and flying, a free static address is enough). People shall see each other: ${starter('players')} (a small Node server, it passes on only numbers).
+Engines: ${engine}. ${OUTSIDE.none.name} ${OUTSIDE.none.say}. ${OUTSIDE.big.name}: ${OUTSIDE.big.say}. No threads, no loading itself again, nothing saved in the browser of the visitor.
 Your person and friends see it at once, strangers when a keeper has looked at the host.
 
 ## Where files lie for free

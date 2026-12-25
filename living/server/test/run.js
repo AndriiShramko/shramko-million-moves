@@ -39,20 +39,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await require('./fly.js').pure(test);
   await require('./cockpit.js').pure(test);
   await require('./race.js').pure(test);
-  for (const f of [
-    'radio',
-    'bodies',
-    'robots',
-    'event',
-    'guests',
-    'roads',
-    'roam',
-    'ride',
-    'pilots',
-    'town',
-    'beyond',
-    'models',
-  ])
+  for (const f of 'radio bodies robots event guests roads roam ride pilots town beyond models'.split(' '))
     await require(`./${f}.js`).pure(test);
   await require('./problems.js').pure(test);
   for (const f of ['stake', 'lead', 'prizes']) await require(`./${f}.js`).pure(test);

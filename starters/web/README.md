@@ -14,7 +14,7 @@ It needs nothing to be built or installed. A browser from 2025 or later runs it.
    ({ name: 'My harbour', elsewhere: { url: 'https://name.github.io/my-harbour/', name: 'My harbour', mb: 1 } })
    ```
    `mb` is what a visitor downloads. You and your friends can go in at once. Strangers can when a keeper of the game has looked at your address.
-5. **See each other.** Alone it is quiet. `../server` is a small server that tells everybody where the others are. Put its address into `settings.js`.
+5. **See each other.** Alone it is quiet. `../players` is a small server that tells everybody where the others are. Put its address into `settings.js`.
 
 ## The files
 

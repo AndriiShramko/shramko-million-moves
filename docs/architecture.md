@@ -128,6 +128,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `laws.js` | limits, prices, reading of what a player wrote into plain safe data | track event |
 | `sky.js` | the word `sky` of the laws of an inner world: colours, sun, fog as numbers within limits | laws |
 | `stock.js` | how much text the moves of a player and of everybody are, and how full the disk is: why something new can not stand | laws where |
+| `plan.js` | a town in the picture an AI asks for: houses as blocks, roads and lawns as strips | |
 | `can.js` | the page `can`: every way to build, with the limits read from the files that keep to them, one example each, and what is true outside from `outside.json` | laws open sky beyond models |
 | `town.js` | the plan of a town in an inner world: numbers that are looked over and packed once | laws |
 | `beyond.js` | an address of a player on another server: may a browser open it (`host`, with `hosts.json`); the word `elsewhere` of a move, who sees it, what an AI reads of it | laws where |

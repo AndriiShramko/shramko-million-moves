@@ -13,9 +13,12 @@ const { L } = require('../laws.js'),
   { ready } = require('../cage.js'),
   { page, EXAMPLES } = require('../can.js'),
   Models = require('../models.js'),
+  Plan = require('../plan.js'),
+  { base } = require('../cells.js'),
+  { shot } = require('../photo.js'),
   { Pass } = require('../pass.js'),
-  { check } = require('../../../starters/server/pass.js'),
-  { world } = require('../../../starters/server/server.js');
+  { check } = require('../../../starters/players/pass.js'),
+  { world } = require('../../../starters/players/server.js');
 
 const BOX = "[0,0,0, 1,1,1, '#ffffff']",
   boxes = (n) => `Array.from({ length: ${n} }, () => ${BOX})`,
@@ -127,6 +130,34 @@ async function pure(test) {
     const home = made(out, A, code);
     assert.equal(home.move.rules.feel.sky, undefined);
     assert.match(home.notes.join(), /only an inner world/);
+  });
+
+  await test('can: a picture shows the town an AI has built, from every side, and only where it stands', () => {
+    const { A, inn } = game(),
+      [hx, hz] = inn.mid(A),
+      code = `({ name: 'T', town: { houses: [[6, 'brick', '#ff0000', [4,4, 10,4, 10,10, 4,10], [6,6, 8,6, 8,8, 6,8]]], roads: [[4, 'road', -12,0, 12,0]], green: [[-10,4, -4,4, -4,10, -10,10]], trees: [0,12], cars: [0,0,90] } })`;
+    const see = (view, x = hx) => shot(inn, base, { x, z: hz, r: 16, view }).text;
+    assert.doesNotMatch(see('top'), /Of a town/);
+    const at = made(inn, A, code).move.town;
+    assert(at);
+    for (const v of ['south', 'west', 'north', 'east', 'top'])
+      assert.match(see(v), /1 houses, 1 roads, 1 lawns, 1 trees, 1 lamps, cars/, v);
+    assert.doesNotMatch(see('south', hx + 200), /Of a town/);
+    // seen from above: the ring of the house is 6 by 6 cells without the yard of 2 by 2, to the right of the middle and below it
+    const cells = [];
+    Plan.draw(
+      inn,
+      { cx: hx, cz: hz, half: 16.5, kv: 0, turn: (k, x, z) => [x, z] },
+      (x, y, z, w, h, d, c) => c === '#ff0000' && cells.push([x, z, w]),
+    );
+    assert.equal(
+      cells.reduce((s, c) => s + c[2], 0),
+      32,
+    );
+    assert(
+      cells.every((c) => c[0] > 3 && c[0] < 11 && c[1] > 3 && c[1] < 11),
+      JSON.stringify(cells),
+    );
   });
 
   await test('can: every example on the page is taken by the code that reads it, whole and without a word left out', () => {

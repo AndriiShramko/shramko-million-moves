@@ -7,6 +7,7 @@ const zlib = require('zlib'),
   path = require('path');
 const { L, bare, clamp, num, lev, text: clean } = require('./laws.js'),
   { SOIL } = require('./open.js'),
+  Plan = require('./plan.js'),
   Course = require('../client/course.js'),
   W1 = require('../client/ribbon.js'),
   Grounds = require('../client/grounds.js');
@@ -130,6 +131,7 @@ function shot(W, base, o) {
           [px, pz] = turn(kv, dx, dz);
         add(px, -0.3, pz, 1, 0.3, 1, own ? grass(W, r, x, z) : '#d9c59a');
       }
+  const town = lo <= 0 && hi >= 0 ? Plan.draw(W, { cx, cz, half, turn, kv }, add) : '';
   let used = new Set([0]);
   // only the plots that the picture touches are looked at
   const plots = W.seen({ x: cx, z: cz, r: half });
@@ -514,7 +516,7 @@ function shot(W, base, o) {
   const edge = turn((4 - kv) & 3, -half, -half),
     side = top ? 'straight from above' : 'from the ' + view;
   const text = () =>
-    `Picture ${Ww}x${Hh}: ${2 * R + 1} by ${2 * R + 1} cells around ${Math.floor(cx)},${Math.floor(cz)}, ${one ? 'only level ' + lo : o.level === 'under' ? 'the underground' : 'the ground and the sky'}, seen ${side}; one step is ${+s.toFixed(1)} pixels${kv ? '' : `, the left edge is x=${Math.round(cx + edge[0])}, the far edge is z=${Math.round(cz + edge[1])}`}. ${W.id ? (used.size > 1 ? 'The cream squares are the stairs between the levels, every 32 steps. ' : '') : 'The cream square in the middle of a level is the stairs; the chest beside it is the treasure of the owner of that world (every player has one, at home nobody can take it). '}${said.length ? 'Words on boxes (written in the picture too where they are big enough to read): ' + said.join('; ') + '.' : 'No box in this picture carries words.'}${ways}${tags.length ? ' Labels over things (drawn as small white plates): ' + tags.join('; ') + '.' : ''}${talk.length ? ' Said here in the last half a minute (a picture has no sound): ' + talk.join('; ') + '.' : ''}${
+    `Picture ${Ww}x${Hh}: ${2 * R + 1} by ${2 * R + 1} cells around ${Math.floor(cx)},${Math.floor(cz)}, ${one ? 'only level ' + lo : o.level === 'under' ? 'the underground' : 'the ground and the sky'}, seen ${side}; one step is ${+s.toFixed(1)} pixels${kv ? '' : `, the left edge is x=${Math.round(cx + edge[0])}, the far edge is z=${Math.round(cz + edge[1])}`}. ${W.id ? (used.size > 1 ? 'The cream squares are the stairs between the levels, every 32 steps. ' : '') : 'The cream square in the middle of a level is the stairs; the chest beside it is the treasure of the owner of that world (every player has one, at home nobody can take it). '}${said.length ? 'Words on boxes (written in the picture too where they are big enough to read): ' + said.join('; ') + '.' : 'No box in this picture carries words.'}${town}${ways}${tags.length ? ' Labels over things (drawn as small white plates): ' + tags.join('; ') + '.' : ''}${talk.length ? ' Said here in the last half a minute (a picture has no sound): ' + talk.join('; ') + '.' : ''}${
       others.size
         ? ' In this world there are things of other players too (free things and people cross every border): ' +
           [...others]

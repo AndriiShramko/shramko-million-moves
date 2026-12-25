@@ -105,10 +105,10 @@ function weighed(world, J) {
   made.notes.push(...laid.notes);
   if (laid.town && !Town.room(world, laid.town, old))
     return 'The towns of this inner world are too big together. It is the size of the machine, not a rule of the game: remove one, or draw this one with fewer corners.';
-  const far = beyond(world, p, data.elsewhere);
-  made.notes.push(...far.notes);
   const skins = dressed(world, J, made);
   if (typeof skins === 'string') return skins;
+  const far = beyond(world, p, data.elsewhere);
+  made.notes.push(...far.notes);
   if (!T.length && !made.builds.length && !R && !made.race && !made.track && !laid.town && !far.elsewhere)
     return data.track
       ? 'The track needs at least two gates. ' + HOW

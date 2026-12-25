@@ -31,7 +31,7 @@ One question: "What does somebody do there in the first minute?" Not the techniq
 
 ## 5. Let others in
 
-Only after a clear yes: `inside/let/friends`. For way 3 strangers get in when a keeper has looked at the host. People shall see each other: `starters/server`, with its address in `settings.js`.
+Only after a clear yes: `inside/let/friends`. For way 3 strangers get in when a keeper has looked at the host. People shall see each other: `starters/players`, with its address in `settings.js`.
 
 ## 6. Keep the person safe
 

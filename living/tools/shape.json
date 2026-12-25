@@ -11,8 +11,8 @@
       "laws.js",
       "limit.js",
       "manners.js",
-      "pass.js",
       "models.js",
+      "pass.js",
       "problems/clean.js",
       "problems/terms.js",
       "qr.js",
@@ -102,6 +102,7 @@
       "path-drive.js",
       "path.js",
       "photo.js",
+      "plan.js",
       "pick.js",
       "pilots.js",
       "plaque.js",
@@ -218,7 +219,7 @@
     "server/test/jobs.js": 1740,
     "server/test/prizes.js": 2328,
     "server/test/problems.js": 2782,
-    "server/test/run.js": 3829
+    "server/test/run.js": 3815
   },
   "functions": {
     "client/cards.js:cards": 448,
@@ -233,6 +234,6 @@
     "server/acts.js:plan": 221,
     "server/inbox.js:report": 261,
     "server/path.js:page": 248,
-    "server/photo.js:shot": 448
+    "server/photo.js:shot": 449
   }
 }
