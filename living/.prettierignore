@@ -1,0 +1,12 @@
+# the same list as in tools/format.mjs, for editors
+node_modules/
+seed/
+client/three.min.js
+client/gsfpv.js
+server/patterns/
+server/facts/
+server/data/
+*.json
+*.md
+*.css
+*.html

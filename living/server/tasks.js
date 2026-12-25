@@ -4,7 +4,7 @@
 // and sends nothing there itself. A new task is a new entry in TASKS with its source.
 'use strict';
 const crypto = require('crypto'),
-  { text, num } = require('./laws.js'),
+  { L, text, num } = require('./laws.js'),
   C = require('./checks.js');
 
 // n equal circles in the smallest square. The answer is n points (middles of the barrels); their spread and their smallest
@@ -699,12 +699,7 @@ const TASKS = {
 const { prizeOf, lands } = require('./prizes.js'),
   { twice } = require('./twice.js');
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k),
-  STEPS = [
-    [0.9, 5],
-    [0.97, 10],
-    [0.995, 15],
-    [0.9999, 25],
-  ]; // share of the world's best -> coins, once for each size and player
+  STEPS = L.STEPS;
 const KIND = {
   number: 'checked here by arithmetic',
   claim: 'checks a claim of an AI, here by arithmetic',

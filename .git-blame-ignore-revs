@@ -1,0 +1,5 @@
+# Commits that only change the look of the code. git config blame.ignoreRevsFile .git-blame-ignore-revs
+# living/tools/carry.mjs reads the newest one here to carry an open branch over it.
+
+# 2026-12-25 Format the code of the world, nothing else
+860aa9bb23d45acf1b486e29d1244480734ccf0b

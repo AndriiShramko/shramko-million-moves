@@ -1,0 +1,198 @@
+# Inner worlds: the numbers before anything is built
+
+**Nothing of this exists in the game yet.** The decisions are in [decisions.md](decisions.md) (24.12.2026, D1 to D9). Here is what was measured on copies on 24.12.2026, and what follows from it. The laptop used is about as fast per step as our server, but **our server gives the world half of one processor**: of the 200 ms between two steps only 100 ms are ours. All ceilings below count from 100.
+
+The live world that evening: 16 places awake, 293 things moving, 23 ms a step on average, 102 MB of memory of 900.
+
+## 1. A space
+
+A space is one more `World` with a size, laws, style, people and code of its own.
+
+| Measured | Result |
+|---|---|
+| an empty `World` as it is | 3,079 KB, of it 3,072 KB three tables for finding a way |
+| the same with one path finder for all | 7 KB, 0.6 ms |
+| 1,000 worlds of 20 things, asleep in memory | 41 KB each, the process 115 MB |
+| step of all awake worlds of 20 things | 1: 4.5 ms, 10: 20.6 ms, 50: 31.8 ms on average, 102 ms at most |
+| from the saved rows to standing, with the data that is saved today | 20 things 4 ms, 200 things 21 ms, 1,000 things 85 ms, 250 KB of code 7 ms |
+| after that the first 8 steps, where the cage loads the programs | 29, 197, 487 and 201 ms |
+| the same without saved data, all code read anew | 32, 180, 466, 167 ms |
+
+What follows:
+
+- **Waking in less than 2 seconds is no problem. Standing still meanwhile is.** The world waits for the cage. A world of 1,000 things that wakes at once would stop everybody for half a second. So a space wakes in slices of a few milliseconds, and the page shows the light and the ground of that world at once.
+- **The cage for inner worlds is a second thread**, with its own limit of time. A hanging program in an inner world then does not touch the common land.
+- **Asleep means not in memory.** The store keeps only the place of a row in the file, 115 bytes. So 100,000 worlds with four rows each cost 46 MB asleep; 41 KB each would be 4 GB.
+- **Ceilings to begin with:** 30 inner worlds awake at once; all of them together 40 ms of a step, the common land goes first. When it is not enough, inner worlds step every second or fourth time, the ones with fewest visitors first; they do not stop. One inner world: 1,000 things, 60 that move or think. A world with nobody in it sleeps after 15 seconds, whatever its programs want. The 31st visitor's world opens too, and the one that was empty longest goes to sleep.
+
+## 2. The empty inner world
+
+Everybody has one, and nothing is stored for it. It is computed on the page from the number of the player:
+
+- horizon, soft light, a ground of one colour, the way back, a sign: "Nothing is here yet. Say to your AI what this should be." in the language of the visitor;
+- the server answers `{ space: 'p12', empty: true }`, no `World` is made, no row written, nothing steps;
+- the first thing somebody makes there writes the first row, and only then the space exists.
+
+Cost for 100,000 players who never build: 0 bytes, 0 ms.
+
+A frame of a land with nobody but the visitor is 194 bytes today, so even an empty space with a visitor inside costs next to nothing.
+
+**The word "door" is taken.** `door` is the tool that opens the world of a player on another device. Decision D3 needs another word for the way into an inner world, in the code and for people. Proposal: *the way in* (`inside`), and `inside` as the word of the AI.
+
+## 3. How much code
+
+| One new cage, 6 MB of memory | to load |
+|---|---|
+| 64 KB | 91 ms |
+| 128 KB | 119 ms |
+| 256 KB | 198 ms |
+| 512 KB | 456 ms |
+| 1 MB | 1.0 s |
+| 2 MB | 2.2 s |
+| 4 MB | 4.4 s |
+
+What players have today: 25 moves, 157 KB together, the largest player 51 KB, the largest move 47 KB. No code twice.
+
+- **256 KB for one inner world is right to begin with**: five times what the busiest player has, 0.2 s to load. 1 MB is the most that makes sense with one cage (1 s), so what is earned goes in steps: 256, 512, 1,024 KB.
+- A file: 60 KB, as today.
+- **Hidden pictures.** Refused is a piece of text of more than 400 signs without a space that looks like base64 or hex, and a list of more than 500 numbers. Looked for in all 55 moves of the open list and our 15 seeds: the longest such text has 51 signs, the longest list 48 numbers, so nobody who draws with a program meets the limit. The check goes through the text once, sign by sign. No pattern with repeats inside repeats: the first try with one hung for two minutes on the same moves, and on the server that would stop the world.
+- **The same code once.** Rows keep the sha256 of the code, the code lies once under it. Today that saves nothing; with a template and copies of worlds it will.
+- Disk: 100,000 worlds with 20 KB on average are 2 GB. That is far away, but the file `world.jsonl` is then no longer one file. Not to be built now.
+
+## 4. The public copy in git
+
+**What is given out**: `GET /api/world/public?day=…`, one packed file, read-only, made at most once an hour. In it, for every world: its name, its moves (code, place, colours, what stands), solutions and notes that are open in the game, translations. **Not in it:** the words a person said to their AI, letters, friends, who visited whom, GitHub names that a player did not show, keys, passkeys, addresses. A test takes every field of every row and is red when a new field is neither on the list "open" nor on the list "private".
+
+| Measured | Result |
+|---|---|
+| all moves that stand today | 150 KB, packed 53 KB |
+| 1,000 made-up worlds, 4,000 moves of 6 KB | history 4.4 MB; on Windows 37 to 43 s for the first commit, only because of 5,000 small files |
+| 150 worlds, a tenth of them changed every day | a commit 1.3 s; 6 days make 854 KB into 799 KB after packing |
+| built anew without the old history | 2.5 s, 741 KB |
+
+**Who writes it.** A second public repository of ours, `shramko-million-moves-worlds`, with one job by the clock:
+
+- once a day at an odd minute; it fetches the package, checks size, names of files and that everything is text, writes the files, commits when something changed;
+- it has the right to write only into its own repository, by the token GitHub gives to each run. No token of ours exists anywhere, none lies on the server;
+- nothing in the package is ever run there: the job is one script of ours that reads JSON. Names of files are built from numbers only;
+- GitHub switches a clock job off after 60 days without activity in the repository ([docs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows)). A daily commit of "last seen" would keep it going but is noise; instead our own check of the live world looks once a day at the date of the last commit and tells us when it is older than three days.
+
+**When somebody deletes.** What is deleted is gone from the package at once and from the newest state within a day. Once a month the repository is built anew with one commit and no history.
+
+**What we have to say honestly.** GitHub keeps old commits reachable for whoever knows their number, and copies of other people are not ours ([docs](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository)). So "it disappears" is true for the game and for the newest state, and not for a copy somebody took. Better than the decision as it was written: the monthly state goes into a **new repository name for each year**, and the old one is deleted, which removes also what is reachable by number. The sentence for the page: "What you build is open: others can see it, copy it and keep it. Delete it, and it goes from the game now and from our public copy within a day. What somebody already copied we can not take back."
+
+**The open list has the same fault today.** `/api/world/export` gives out every move ever made, also 35 of 55 that their players removed or replaced, with the words the person said. Row 16 of [crutches.md](crutches.md).
+
+## 5. The private part: the backup
+
+- Every release of the world writes a copy of the save, the newest 14 are kept.
+- To be done with the public copy: a daily copy of `data/world` to a computer of ours, encrypted, fetched from there (the server gets no key), and a test that starts the game from the newest copy and counts players, moves and things.
+
+## 6. The sealed frame (step 5), what is known before
+
+- It needs an address of its own. A frame from our own address could read what the page keeps for the player.
+- `sandbox="allow-scripts"` without `allow-same-origin`, a policy of its own that allows no connection at all, and messages with a fixed list of words. The page draws the way out itself, outside the frame.
+- First a small test page with nothing but the frame, and an agent that tries to break out. Only then a word about it in the game.
+
+## 7. Flying and driving in a space
+
+Every space can be flown and driven in from its first second, the empty one too, with every radio, keys and thumbs (D9). **The first release of inner worlds is not finished without it.** The cockpit is one and the same everywhere. It does not know what an inner world is: it asks the place it is in, and the place answers. The questions are the subject of `docs/cockpit.md`, which the line of the flight writes; what follows is what a space answers. Its draft of 24.12.2026 has the names of this table. This line has agreed to it with the changes that are already written in here, and the line of the flight has taken them over on 25.12.2026. So has the line of the races.
+
+### The answers
+
+| Question | Answer | Common land | Inner world | Empty inner world |
+|---|---|---|---|---|
+| `id` | which place this is | `''` | `'p12'` | `'p12'`, from the number of the player |
+| `size` | how far one may go, `{ x0, z0, x1, z1, low, high }`, never nothing. Beyond it one is led back, never stopped in the air | the map, 200 m up | no edge (D6) unless its owner sets one; 4 km from the start one is led back, which a drone at 75 m/s reaches in under a minute | the same 4 km, 200 m up |
+| `start(kind)` | a free spot and the direction to look, for `air`, `ground`, `water` or `space`, or nothing: then this kind is not offered | as today | beside the way in | beside the way in |
+| `solid` | the solid things near a point: the same object the flight model asks today (`MMSolid.Space`) | walls of the plots around | walls of that space | nothing but the ground |
+| `ground(x, z)` | height of the firm ground, under water the height of the bottom | 0, in the crater of the race track down to -27 | what its owner made | 0 |
+| `hill(x, y, z)` | how far the ground is and which way is out of it, `{ d, x, y, z }`. A place with flat ground does not have this answer | only in that crater | where the ground is not flat | none |
+| `water(x, z)` | height of the surface, or nothing | where there is water | `sea` of its nature, or water that was built | nothing |
+| `nature` | gravity, air, wind. Nothing means: as the pilot has set it | nothing | what its owner set, inside the limits below | nothing |
+| `light` | day or night, for lamps and screens | as today | its own | day |
+| `may(kind)` | yes, or who may: `friends`, `nobody` | as today | the owner decides, everybody unless said otherwise | everybody |
+| `ready(x, z)` | is everything solid there already? Nobody starts in a wall that has not come yet | the plots around are loaded | the whole space has come, it comes in one piece | yes, with the answer that it is empty |
+| `near(x, z)` | load around this point | the plots around | nothing to do | nothing to do |
+| `play()` | the tracks and the coins of the place | as today | the tracks of its rows; coins never | nothing |
+| `leave(at)` | where one is after the last landing | on foot at that point | on foot at that point, or at the start when there is no room. When the world does not answer: on the common land where one came from | the same |
+| `stamp` | changes when any answer above has changed | | | the same for ever |
+
+The page asks and the page answers, without waiting for the network. The server answers `size`, `may`, `nature`, `water` and `play` for itself from the same row, because it judges speed and laps. It asks `may` with every message: whoever is no longer allowed is set down.
+
+**No coins hang in an inner world.** Its owner chooses the walls and the gravity and may be alone in it, so a corridor would be enough to stand at the top of the list of coins. Tracks and their tables are there. The same code of the flight judges them in every place.
+
+`fly` is already a law of a world: who may fly there as a person, without a drone, usually nobody. For the cockpit the law has another word, `ride`.
+
+### What has to change for it
+
+Flying knows only the common land today: positions are cut to its size, walls and coins hang on numbers of plots, the ground is `y = 0` for everybody but in the crater of the race track, and water is left out of the solid things without a trace (`living/server/fly.js`, `living/client/solid.js`).
+
+- **Each space has its own list of pilots.** Otherwise people in two worlds at the same numbers would see each other, take each other's coins and break each other's laps. A list exists while a pilot is there. An empty inner world needs only this list, no `World` and no row.
+- **It is also cheaper.** Every pilot writes ten times a second:
+
+| Pilots, 60 m around each other | One list for all worlds | A list for each world |
+|---|---|---|
+| 30 in 1 world | 102 ms of every second | the same |
+| 90 in 30 worlds | 409 ms | 194 ms |
+| 300 in 30 worlds | 3,448 ms, more than there is | 598 ms |
+
+  The laptop was busy with another suite meanwhile, so the lines may be compared with each other, not taken as times of the server. There 500 ms of every second are ours, for everything.
+- **The height of a pilot is no longer the height over the ground.** The instruments, the horizon and the help of the first seconds take `y` for it today, because the ground is 0 nearly everywhere.
+- **When it gets tight, pilots write less often, nobody is refused.** The server says in its answer how often: every 100 ms, from 40 pilots in all spaces together every 200 ms, from 80 on every 400 ms. The page fills the time between with the speed it knows.
+- **Walls are no problem.** 1,000 things of 12 boxes are ready in 13 ms on the page, the longest piece 0.9 ms; one question of the flight model costs 21 µs there and 5 µs with 200 things.
+
+### The nature of a world of one's own
+
+It is part of the laws of that world and comes in a move, like every other law. Only an inner world has one: on the common land gravity would change every 32 metres.
+
+| Word | Usual | Allowed | Why |
+|---|---|---|---|
+| `gravity` | 9.81 | 1.6 to 25 (Moon to Jupiter) | at 1.6 a drone still comes to rest after up to 9 s, at 3.7 after about 3 s, at 9.81 after half a second. At 0.5 it needs 15 s, at 0 it rises for ever and nothing brings it down again |
+| `air` | 1 | 0 to 5 times ours | all four drones take off and hold their height from 0 to 10. The model divides by it, so 0 is given to it as one thousandth. Motors pull as on Earth, also in thin air: wrong in physics, right for a game where one wants to fly on the Moon |
+| `wind`, `from` | 0 | 0 to 8 m/s, less where gravity is weak or the air thick: `8 * sqrt(min(1, gravity / 9.81 / max(air, 1)))` | tried at 13 corners of the table with four drones: with the keys each can still fly against it, the smallest only just. At 10 the smallest is carried away, at 15 every one |
+| `gust` | half of the wind | 0 to half of the wind | tried only so |
+| `sea` | none | 0 to 100 m above the ground | the line of the races agrees: what rises out of the water goes up to 160 m. Where the ground is higher than the sea there is no water |
+
+- **What is outside is moved to the edge and said**: "gravity 1e9 became 25: above that no drone leaves the ground". What is no number becomes the usual one, and that is said too.
+- **This is not only politeness.** Given to the model as they are, a gravity of 1e9 stops the program of the page with an error for three drones of four, a gravity below 0 turns the position into "not a number" for all, and so does a gravity that is "not a number" itself. So the same function reads nature on the server and once more on the page, before the model sees it.
+- **The settings of a pilot stay theirs.** Gravity and wind are also settings of the simulator. Where a world says something, that holds during the visit and the screen says so ("gravity here: 1.6"); where it says nothing, the pilot's own number holds. Nothing in the settings is written over, and at home everything is as before.
+- **A change while somebody is in the air** holds from their next start on, not in the middle of a turn.
+- **Laps are compared only under the same nature.** Nature goes into the mark of a track, so a track begins a new table when its owner changes gravity.
+- The limits of speed on the server stay. A fall from 200 m at 25 without air would reach 100 m/s, more than the 75 the server believes, so the page has to slow it down first, under every nature. To be tried when both meet.
+
+### Ground that is not flat
+
+Heights are enough, the flight model needs no slopes from us. So that the model, the wheels, the picture and the server mean the same ground:
+
+- one height for each corner of a square metre; each square is two triangles, always cut from the corner (0, 0) to the corner (1, 1), and the picture draws the same two;
+- two neighbouring corners differ by 0.7 m at most, that is 45 degrees across the square. What is steeper is squeezed when the world is made and said back. A real wall comes as boxes.
+
+Tried on 24.12.2026 with the flight model, eight lands, two drones, flown with keys. The distance to the ground is the height times the cosine of the slope right below. At the foot of a hill that is up to 0.34 m too much, and a drone was still never under the ground; the exact distance costs nine times as much and the flights are the same. **The brake before walls has to know the ground too**: today it leaves it out, and 6 of 32 flights at a slope of 30 or 45 degrees crashed at 4 to 8 m/s. When it asks `hill`, none of 32 does, and on flat ground every decision stays as it is today. Not tried: hills together with walls, a landing with a radio on a slope, wheels.
+
+**`hill` is not `floor`.** `solid.floor(x, y, z, up, out)` of the wheels is the highest floor under a point, and it starts from the bare earth: 0, or the earth of the race track. On a place with hills it has to start from `ground(x, z)` instead, also where the ground lies below 0; otherwise a car drives through the hill. The space gives its `solid` this height, the wheels ask as before.
+
+**A cliff is not the nearest ground.** The crater of the race track is the first ground of the game that is not flat, and its cliffs are earth, not boxes. Tried there on 25.12.2026, 224 flights with keys: 18 crashed with the brake of today, 14 when `hill` gave the nearest earth, none when it looked first whether the point lies inside the earth and then named the way out to the side. Who slides low over the ground always has the ground below as the nearest. In an inner world there are no such cliffs, what is steeper than 45 degrees comes as boxes; a place that makes an exception has to name the cliff first.
+
+### Water where there is none
+
+A space lends no lake and the server keeps none. What swims brings its own water along: a boat draws a disc of water under itself and floats at `max(ground, water)`, a submarine goes in a drop of water. So both start everywhere from the first second, also in an empty inner world and on the floor of a house, and `start('water')` is the same free spot as for wheels when a place has no water of its own.
+
+### What a space promises
+
+1. A person who opens their empty inner world flies in 30 seconds, without an account and without an AI.
+2. No answer of a world, and no program in it, can take away the way out, the motors' stop or the settings of the pilot.
+3. The owner decides who drives, and a decision against somebody holds at once: they are set down, not thrown out.
+4. Free flying and driving gives no coins, in no space.
+
+### Wheels
+
+Asked of the line of the races and answered on 25.12.2026: wheels need `solid`, with `ground` inside its `floor`, and `water`, nothing more. Their gravity is 21 at home and becomes `21 * gravity / 9.81` where a world has its own. Slopes are tried in the checks of the vehicle (`test/roam.js`, comes with it).
+
+## What this changes in the decisions
+
+- D1: "wakes in less than 2 seconds" stays, and a second rule comes: no waking world may hold up the common land for more than 10 ms at a time.
+- D3: another word than "door".
+- D6: 256 KB and 60 KB are right; the ceilings of section 1 are added.
+- D7: the words a person said to their AI are not public; a new name every year instead of only a new history.
+- D9: a nature of its own has only an inner world, with the limits of section 7; every space keeps its own list of pilots; from 40 pilots on they write less often.

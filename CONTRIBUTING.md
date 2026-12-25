@@ -85,6 +85,11 @@ node living/server/check-library.js .
 # the animals and cars in life/ (it only reads files too)
 node living/server/check-life.js .
 
+# the look of the code, the map of it, the sizes of files and functions
+npm ci --ignore-scripts --prefix living/tools
+node living/tools/format.mjs
+npm run check --prefix living/tools
+
 # the small API of the site (Python 3.10+, standard library only)
 python -m unittest discover -s api/tests
 ```

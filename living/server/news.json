@@ -325,6 +325,14 @@
   ],
   "words": [
     {
+      "at": "2026-12-25T01:19Z",
+      "why": "the fingerprint reads the words of an AI as data and not out of the text of the code; nothing in them has changed",
+      "parts": [
+        "tools",
+        "addresses"
+      ]
+    },
+    {
       "at": "2026-12-24T20:55Z",
       "why": "what visitors may carry off, how much room a land has",
       "parts": [
@@ -436,12 +444,12 @@
   ],
   "seal": {
     "id": "2026-12-24-own-races",
-    "n": 37,
+    "n": 38,
     "prints": {
       "play": "085efc3067b0",
       "rules": "a1632c374f64",
-      "tools": "dbf0b29be126",
-      "addresses": "7a29578fc67a",
+      "tools": "8feef2d203ed",
+      "addresses": "5f224338e65f",
       "hello": "cbb12ce3a7df",
       "library": "3f529564428a",
       "mechanics": "a2320f1c3611"

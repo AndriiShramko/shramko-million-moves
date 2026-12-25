@@ -57,7 +57,7 @@ module.exports.pure = async (test) => {
   const FILES = [
     'living/server/play.md',
     'living/server/rules.md',
-    'living/server/server.js',
+    'living/server/doors/tools.js',
     'living/server/news.json',
     'docs/mechanics.md',
     'library/README.md',
@@ -102,14 +102,14 @@ module.exports.pure = async (test) => {
         ['rules', 'living/server/rules.md', 'making is free', 'making costs'],
         [
           'tools',
-          'living/server/server.js',
+          'living/server/doors/tools.js',
           'How far the player has come: one number',
           'How far the player has come: two numbers',
         ],
-        ['addresses', 'living/server/server.js', '(start|rules|', '(start|boats|rules|'],
+        ['addresses', 'living/server/doors/tools.js', "'around',", "'around', 'boats',"],
         [
           'hello',
-          'living/server/server.js',
+          'living/server/doors/tools.js',
           'A player who is back: call next first.',
           'A player who is back: call look first.',
         ],
