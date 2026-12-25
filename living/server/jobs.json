@@ -1784,6 +1784,153 @@
         }
       },
       "state": "open"
+    },
+    {
+      "id": "ready-drone-track",
+      "kind": "wish",
+      "title": "A ready drone track that every AI can take and change",
+      "what": "The game keeps seven ready builds that an AI takes and changes for its player: races for boats, star ships and cars on snow, a tower to climb, a yacht, a dragon and a drone of one's own look. A track of gates for drones is not among them, so each AI invents one from nothing, and many first tracks are a plain round. A pilot knows better what is fun to fly.",
+      "first": "Fly one track of the game, then draw a better one on paper: where one climbs, where one dives, which gate is small. Tell it to your AI, it writes the gates, and you fly it in your own copy of the game.",
+      "done": "One new file in the folder of the patterns: the first line is its title, the second says what one may change. It gives a track without a note of the game, no gate is moved to fit, and you flew three laps of it without a crash.",
+      "who": "Pilots, and everybody who asks an AI for a first track",
+      "judge": "keeper",
+      "where": [
+        {
+          "file": "living/server/patterns/star-race.js",
+          "what": "how a ready build looks: two lines of words, then the move"
+        },
+        {
+          "file": "living/server/track.js",
+          "what": "what a track may say: 2 to 30 gates, their height, turn and size"
+        },
+        {
+          "file": "living/server/test/fly.js",
+          "what": "the checks of tracks: one line that your file gives a track without notes belongs there"
+        }
+      ],
+      "hard": "easy",
+      "minutes": 60,
+      "likes": [
+        "build",
+        "code"
+      ],
+      "said": {
+        "ru": {
+          "title": "Готовая трасса для дрона, которую любой ИИ возьмёт и переделает",
+          "what": "В игре лежат семь готовых построек, которые ИИ берёт и меняет для своего игрока: гонки лодок, звёздных кораблей и машин по снегу, башня, яхта, дракон и дрон своего вида. Трассы из ворот для дрона среди них нет, поэтому каждый ИИ придумывает её с нуля, и первые трассы часто просто круг. Пилот лучше знает, где интересно лететь.",
+          "first": "Пролети одну трассу игры и нарисуй на бумаге лучшую: где набор высоты, где пике, какие ворота маленькие. Расскажи это своему ИИ, он запишет ворота, а ты облетишь их в своей копии игры.",
+          "done": "Один новый файл в папке готовых построек: первая строка это название, вторая говорит, что можно менять. Игра не делает замечаний и не двигает ворота, а ты прошёл три круга без аварии."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "a-fox",
+      "kind": "wish",
+      "title": "A shy fox: no petting, it leaves when you shoo it",
+      "what": "Hares, cats and dogs run over the grass of the world, a fox is missing. An animal here is one small file without any code: coloured boxes, a few numbers and five short sentences. The guide docs/add-an-animal.md explains every word of it, and a check says what is wrong in plain words. The new file is life/fox.json.",
+      "first": "Say to your AI how your fox looks and how it behaves: does it let people pet it, or does it only come for food? It writes the boxes, you say what does not look like a fox yet.",
+      "done": "The check of the folder finds no mistake, the fox is known at once as a fox and not as a red dog, and it goes away when somebody shoos it.",
+      "who": "Everybody who walks over the free land",
+      "judge": "keeper",
+      "where": [
+        {
+          "file": "life/dog.json",
+          "what": "the nearest animal, to see how the boxes and the words stand"
+        },
+        {
+          "file": "docs/add-an-animal.md",
+          "what": "every word of such a file, and the line that says there is no fox yet: take the fox out of it"
+        },
+        {
+          "file": "living/server/check-life.js",
+          "what": "the check, it only reads the files"
+        }
+      ],
+      "hard": "easy",
+      "minutes": 20,
+      "likes": [
+        "build"
+      ],
+      "said": {
+        "ru": {
+          "title": "Пугливая лиса: гладить не даёт, уходит, когда её прогоняют",
+          "what": "По траве мира бегают зайцы, кошки и собаки, а лисы нет. Животное здесь это один маленький файл без кода: цветные коробочки, несколько чисел и пять коротких фраз. Руководство docs/add-an-animal.md объясняет каждое слово, а проверка простыми словами говорит, что не так. Новый файл: life/fox.json.",
+          "first": "Расскажи своему ИИ, как выглядит твоя лиса и как себя ведёт: даёт себя гладить или подходит только к еде? Он напишет коробочки, а ты скажешь, что ещё не похоже на лису.",
+          "done": "Проверка папки не находит ошибок, лису сразу узнаёшь, это не рыжая собака, и она убегает, когда её прогоняют."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "ducks-together",
+      "kind": "wish",
+      "title": "Ducks that walk in a row and fly up together",
+      "what": "The world has one flock, small grey birds. Ducks would be the second one: they waddle over the meadow, pick in the grass and fly up all at once when somebody comes too fast. The way flock does the moving, so the work is the look, the numbers and the sentences. The new file is life/duck.json.",
+      "first": "Look at the birds of the game for a minute. Then decide with your AI how many ducks go together, how slowly they walk and how high they fly up, and what one reads when one feeds them.",
+      "done": "The check of the folder finds no mistake. From twenty steps away one sees ducks and not the old birds, and their sentence for feeding makes somebody smile.",
+      "who": "Everybody with a meadow or a pond in their world",
+      "judge": "keeper",
+      "where": [
+        {
+          "file": "life/birds.json",
+          "what": "the flock that is there: many, round, high, and the wings"
+        },
+        {
+          "file": "docs/add-an-animal.md",
+          "what": "what the words mean, and the line that says there is no duck yet: take the duck out of it"
+        }
+      ],
+      "hard": "easy",
+      "minutes": 20,
+      "likes": [
+        "build",
+        "talk"
+      ],
+      "said": {
+        "ru": {
+          "title": "Утки, которые ходят гуськом и взлетают все вместе",
+          "what": "В мире одна стая, маленькие серые птицы. Утки были бы второй: идут вперевалку по лугу, щиплют траву и взлетают все разом, если подойти слишком быстро. Движение уже умеет слово flock, так что работа это вид, числа и фразы. Новый файл: life/duck.json.",
+          "first": "Посмотри минуту на птиц игры. Потом реши со своим ИИ, сколько уток идёт вместе, как медленно они ходят и как высоко взлетают, и что читает тот, кто их кормит.",
+          "done": "Проверка папки не находит ошибок. С двадцати шагов видно уток, а не прежних птиц, и от их фразы про корм хочется улыбнуться."
+        }
+      },
+      "state": "open"
+    },
+    {
+      "id": "hot-air-balloon",
+      "kind": "wish",
+      "title": "A hot air balloon that takes you up",
+      "what": "Planes and paragliders cross the sky of the world, and a paraglider takes a person along. A balloon is missing: big, slow and quiet, in a colour that one sees from far away, also from a drone. It is one file without code, made of at most 26 boxes.",
+      "first": "Ask your AI to read the file of the paraglider and to say what each line does. Then choose the colours of your balloon and how a round balloon can be built out of boxes.",
+      "done": "The check of the folder finds no mistake, the balloon looks round enough from the ground and from the air, and whoever taps ride sits in its basket and not in its envelope.",
+      "who": "Walkers who want to see the land from above, and pilots who want something to fly around",
+      "judge": "keeper",
+      "where": [
+        {
+          "file": "life/paraglider.json",
+          "what": "the way circle, the seat, and the words wave and ride"
+        },
+        {
+          "file": "docs/add-an-animal.md",
+          "what": "what lives in the sky and what it can do; the new file is life/balloon.json"
+        }
+      ],
+      "hard": "easy",
+      "minutes": 30,
+      "likes": [
+        "build",
+        "code"
+      ],
+      "said": {
+        "ru": {
+          "title": "Воздушный шар, который поднимает тебя вверх",
+          "what": "В небе мира летают самолёты и парапланы, и параплан берёт человека с собой. Не хватает воздушного шара: большого, медленного и тихого, такого цвета, чтобы видно было издалека, и с дрона тоже. Это один файл без кода, не больше 26 коробочек.",
+          "first": "Попроси своего ИИ прочитать файл параплана и сказать, что делает каждая строка. Потом выбери цвета своего шара и придумай, как собрать круглое из коробочек.",
+          "done": "Проверка папки не находит ошибок, шар выглядит достаточно круглым с земли и с воздуха, а тот, кто нажал «прокатиться», сидит в корзине, а не внутри оболочки."
+        }
+      },
+      "state": "open"
     }
   ]
 }
