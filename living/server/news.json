@@ -480,6 +480,13 @@
   ],
   "words": [
     {
+      "at": "2026-12-25T20:53Z",
+      "why": "one paragraph of the rules is shorter, it says the same",
+      "parts": [
+        "rules"
+      ]
+    },
+    {
       "at": "2026-12-25T20:47Z",
       "why": "two lines of the rules are shorter, they say the same",
       "parts": [
@@ -701,10 +708,10 @@
   ],
   "seal": {
     "id": "2026-12-25-clay-style",
-    "n": 62,
+    "n": 63,
     "prints": {
       "play": "0396dd76e8a5",
-      "rules": "c94ca82442d8",
+      "rules": "0b6b63df1416",
       "tools": "d13b7b0e9d7b",
       "addresses": "db152e707716",
       "hello": "cbb12ce3a7df",
