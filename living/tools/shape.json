@@ -1,0 +1,51 @@
+{
+  "_note": "Read by check-shape.mjs. parts: where each file of the server belongs; a part may know itself and the parts before it. shared: files of the page with nothing but arithmetic, which the server uses too. knows: who still knows too much, and what ends it. lines, functions: what was too big when the check came; these numbers may only fall.",
+  "parts": {
+    "laws": ["checks.js", "event.js", "laws.js", "manners.js", "qr.js", "shelf.js", "track.js", "twice.js"],
+    "world": ["beings.js", "bin.js", "cage-thread.js", "cage.js", "cells.js", "check-life.js", "fields.js", "lands.js", "near.js", "view.js", "world.js"],
+    "game": [
+      "acts.js",
+      "board.js",
+      "check-library.js",
+      "check-problems.js",
+      "desk.js",
+      "fame.js",
+      "finds.js",
+      "fly.js",
+      "folder.js",
+      "ideas.js",
+      "inbox.js",
+      "kind.js",
+      "lead.js",
+      "library.js",
+      "mechanics.js",
+      "news.js",
+      "owner.js",
+      "path.js",
+      "photo.js",
+      "pick.js",
+      "pilots.js",
+      "prizes.js",
+      "problems.js",
+      "race.js",
+      "report.js",
+      "stake.js",
+      "stats.js",
+      "story.js",
+      "tasks.js",
+      "tell.js",
+      "words.js"
+    ],
+    "save": ["store.js"],
+    "doors": ["access.js", "doors/tools.js", "entry.js"],
+    "server": ["server.js"]
+  },
+  "shared": ["brake.js", "course.js", "karting.js", "ribbon.js", "rides.js", "solid.js", "starts.js", "ways.js"],
+  "knows": {
+    "beings.js > problems.js": "nasty, the look for bad words, goes to the laws when problems.js is cut (cut 13)",
+    "check-life.js > problems.js": "the same",
+    "fields.js > prizes.js": "SAY, the sentences about a field, goes into a file of texts (cut 15)"
+  },
+  "lines": {},
+  "functions": {}
+}

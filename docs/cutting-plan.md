@@ -2,33 +2,33 @@
 
 The plan for step 2 of the rebuilding: first the same code in short lines, then big files in parts. Nothing a player sees changes in this step. Why: [crutches.md](crutches.md). What stands where today: [architecture.md](architecture.md).
 
-**It begins only when the open work is in `main`** (news, world1, issues, life, race, flight). Look with `git branch -r --merged origin/main`. Whoever still has a branch open then uses "How an open branch is carried over".
+Section 1 and 2 are done since 25.12.2026. Whoever has a branch from before that uses "How an open branch is carried over".
 
-## 1. Before anything is formatted
+## 1. Before anything is formatted (done)
 
-The whole suite ran on a formatted copy on 24.12.2026: 336 checks green, 7 red, and none of the 7 is about the game. All of them read the code as text. So first, each a small commit of its own with the whole suite green:
+On a formatted copy 7 checks of the suite turned red, and none of them was about the game: they read the code as text. So first, each a commit of its own with the whole suite green:
 
-1. The fingerprint of the news (`news.js:texts`, 4 red checks) takes the tools, the words of an address and the first instructions from data, not out of the text of `server.js`. The first seal with the new way is made in the same commit.
-2. `docs/mechanics.md` names 199 places in the code (2 red checks): 54 are values such as `L.FORCE = 100` and stay right, 145 are pieces of a line, and 14 of those are not found after formatting. When the comparison leaves out spaces and line ends, 7 remain; when it also reads `.3` as `0.3`, 2 remain (the force of a thing that hits, the steps of a task). `test/mechanics.js` learns both, and the 2 get a name in `laws.js`.
-3. `test/life.js` (1 red check) takes three functions of `app.js` by the look of their first line; they move into a file that a test can load. `test/run.js` and `test/tell.js` stay green, but search in named files, so they are looked at again with every cut.
-4. `site/content/facts.json` proves what we say about the game with 21 pieces of code (`site/tools/check-facts.mjs`, a check of its own in CI, not in the suite). One of them is not found after formatting, only because of spaces: the same comparison as in 2. The name of the connector comes from data, as in 1.
-5. The loop behind `//` in `server.js:begin` runs again and names broken files of the library.
+1. A release parses the files in folders of the server too, and they count for the version of the game.
+2. The fingerprint of the news reads the tools, the words of an address and the first instructions as data (`doors/tools.js`), not out of the text of `server.js`.
+3. `docs/mechanics.md` and `site/content/facts.json` quote pieces of the code. They are found however the lines are broken, and `.3` is the same as `0.3` (`living/tools/plain.cjs`). Two numbers in the middle of a line got a name in `laws.js`.
+4. Three functions of `client/app.js` that a test cut out by the look of their first line stand in `client/npc.js`, and the test loads the file.
 
-## 2. One commit that only formats
+`test/run.js` and `test/tell.js` still look for words in named files, so they are looked at again with every cut.
 
-- Tool: prettier 3.10.3, 120 signs, single quotes, commas at the end. It lives in `living/tools/` with a `package.json` of its own; the server keeps its one dependency.
-- What: `living/server`, `living/client`, their tests and tools. **Never:** `three.min.js`, `gsfpv.js` (built or foreign), `library/` (files of players), `living/seed/` (the server reads them as text and looks for words in them).
-- Proof: the tree of every file before and after is compared without places and comments. Tried on 84 files: 84 equal. Three files (`server.js`, `problems.js`, `news.js`) are stable only after the second run, so the tool runs until nothing changes.
-- Size: 11,592 lines become 58,738, 13 % more bytes unpacked.
-- The number of this commit goes into `.git-blame-ignore-revs`, so `git blame` still shows who wrote a line.
-- CI then says no to a file that is not formatted, and prints the one command that repairs it.
+## 2. One commit that only formats (done)
+
+- Tool: `node living/tools/format.mjs` (prettier 3.10.3, 120 signs, single quotes, commas at the end; `living/.prettierrc.json`). `living/tools/` has a `package.json` of its own, the server keeps its one dependency.
+- What: `living/server`, `living/client`, their tests and tools. **Never:** `three.min.js`, `gsfpv.js` (built or foreign), `library/` (files of players), `living/seed/` and `living/server/patterns/` (read as text, word for word).
+- Proof: the tool compares the tree of every file before and after, without places and remarks, and leaves a file alone that would change. It runs until nothing changes: three files are at rest only after the second time.
+- The number of the commit stands in `.git-blame-ignore-revs`. `git config blame.ignoreRevsFile .git-blame-ignore-revs`, once in your copy, and `git blame` still shows who wrote a line.
+- CI says no to a file that is not formatted, and prints the one command that repairs it.
 
 ## 3. The checks that keep it so
 
 `living/tools/check-shape.mjs`, run by CI:
 
-- **Size.** A file of the server or the page has at most 800 lines, a test 1,200, a function 150. What is larger today stands in a list with its size. The number in the list may only fall.
-- **Who may know whom.** Read from the `require` lines:
+- **Size.** A file of the server or the page has at most 800 lines, a test 1,200, a function 150 (a function that only wraps a whole file is not counted, nor are functions in tests). What is larger stands in `living/tools/shape.json` with its size. The number there may only fall; `--write` writes down the sizes of today, and one that rises needs its reason in the commit.
+- **Who may know whom.** Read from the `require` lines. Which file belongs to which part stands in `shape.json`, a new file is put there too. Who knows too much today stands there with what ends it:
 
 | Part | May know |
 |---|---|
@@ -39,7 +39,7 @@ The whole suite ran on a formatted copy on 24.12.2026: 336 checks green, 7 red, 
 | the doors (`doors/`) | all of the above |
 | `server.js` | everything; nobody knows it |
 
-- **The map.** `check-map.mjs` is red when a file is not in `docs/architecture.md`, or a name in the map does not exist.
+- **The map.** `check-map.mjs`, run by CI too, is red when a file is not in `docs/architecture.md`, or a name in the map does not exist.
 
 The release, the version of the game and CI walk through folders. Files that exist stay where they are; only new parts go into folders. So a pull request that is open meanwhile still finds its file.
 
@@ -78,20 +78,15 @@ Order: what most people touch comes first. Sizes are of today, in KB.
 
 Formatting both sides first takes away more than half of the trouble. Tried with the five branches that were open on 24.12.2026, each pair: 69 places of conflict fell to 30, 128 KB to read fell to 19 KB, `server.js` from 25 to 6. Only `mechanics.js` got worse, from 2 to 4.
 
-The order matters. Merging `main` first and formatting afterwards gives all the trouble of today. The place where the branch left `main` has to be formatted too, then git compares three texts of the same shape. `F` is the commit in `main` that formats, `format` the same tool in the same version, kept outside the folder because the old commits do not have it.
+From a folder with the newest `main` (once: `npm ci --ignore-scripts --prefix living/tools`):
 
 ```
-git switch -c carry-base $(git merge-base <branch> F)
-format && git commit -s -a -m "Format"         # where the branch began, formatted
-git switch -c carry-main F
-git merge -s ours carry-base                    # main as it is, only knows the new beginning
-git switch <branch>
-format && git commit -s -a -m "Format"
-git merge -s ours carry-base
-git merge carry-main                            # the real merge: solve what there is
+node living/tools/carry.mjs <folder of the open branch>
 ```
 
-Tried on copies on 24.12.2026 with two open branches, 3 to 4 minutes each. `issues`: no conflict in the code, and the result is the same in every file as merging first and formatting afterwards. `life`, the branch that clashes most: 9 places in the code became 5; the 8 in `news.json`, `rules.md` and `decisions.md` stay, they are texts and not formatted. The commit that formats brings these lines as a tool, `living/tools/carry.mjs`, so that nobody types them.
+It formats the place where the branch began, the branch itself, tells git that both belong together, and makes the real merge of `origin/main`. What two people changed is left to solve by hand, as always. It pushes nothing and prints how to go back. The order matters: merging `main` first and formatting afterwards gives all the trouble of today.
+
+Tried on copies with two open branches. `issues`: no conflict in the code, and the result is the same in every file as merging first and formatting afterwards. `life`, the branch that clashes most: 9 places in the code became 5; the 8 in `news.json`, `rules.md` and `decisions.md` stay, they are texts and not formatted.
 
 - A file is cut only when no open branch of ours changes it: `git diff --name-only origin/main...<branch>`. If one does, that branch goes first or the cut waits; the next cut in the table can go ahead.
 - If a function moved while somebody changed it, the commit of the cut says from where to where. The change is put in by hand at the new place, and the test that came with it proves it.

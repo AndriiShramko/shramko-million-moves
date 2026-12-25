@@ -4,6 +4,7 @@ For people and their AIs who want to change the game itself. It covers `living/s
 
 - `world.js:make` means: the function `make` in the file `world.js`. Search the file for that name. Line numbers are not given, they move every day.
 - Files stand without their folder. The page has files with the same names as the server; those are written `client/entry.js`.
+- The code has one look and small files: `living/tools/format.mjs` and `living/tools/check-shape.mjs`, see the end.
 - `node living/tools/check-map.mjs` checks every name here against the code. It is red when a file is missing in this map or a function it names is gone.
 - What a player gets for what, with every number: [mechanics.md](mechanics.md). Why things are as they are: [decisions.md](decisions.md). What is built badly today and what comes instead: [crutches.md](crutches.md), [cutting-plan.md](cutting-plan.md).
 
@@ -291,5 +292,5 @@ These are the places where a change in one file breaks another without a word:
 
 1. A test that is red without your change.
 2. An AI works from what you changed (`play.md`, `rules.md`, tools, addresses, mechanics)? One entry at the top of `news.json`, then `node living/server/news.js --seal`.
-3. A new thing goes into a file of its own, not into `server.js`, `world.js` or `client/app.js`. A new file gets a row in this map.
-4. `node living/tools/check-map.mjs`, then all tests.
+3. A new thing goes into a file of its own, not into `server.js`, `world.js` or `client/app.js`. A new file gets a row in this map, and a file of the server its part in `living/tools/shape.json`.
+4. Once `npm ci --ignore-scripts --prefix living/tools`; then `node living/tools/format.mjs`, `npm run check --prefix living/tools` (look, map, shape), and all tests.
