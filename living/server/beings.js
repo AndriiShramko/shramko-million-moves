@@ -9,7 +9,8 @@ const fs = require('fs'),
   { read, VERBS } = require('./check-life.js'),
   { nasty } = require('./problems/clean.js'),
   { L, text } = require('./laws.js'),
-  { SIDE, ci } = require('./cells.js');
+  { SIDE, ci } = require('./cells.js'),
+  { high, boxes, juts, inStreet } = require('./juts.js');
 const WAYS = require(
   [process.env.CLIENT_DIR, path.join(__dirname, '..', 'client')]
     .map((d) => d && path.join(d, 'ways.js'))
@@ -81,7 +82,7 @@ class Beings {
       key = r.cv + '|' + (law ? JSON.stringify([law.let.animals, law.let.cars]) : '');
     if (r.lifeKey === key) return r.life;
     r.lifeKey = key;
-    const o = { life: [], cuts: [], shut: 0 };
+    const o = { life: [], cuts: [], shut: 0, juts: juts(W, r) };
     r.life = o;
     const cars = this.drives(r.owner),
       any = !law || law.let.animals !== 'nobody',
@@ -111,35 +112,20 @@ class Beings {
           if (q && q.k !== 'bridge') busy[k] = 1;
         }
     for (const u of [...r.units].sort((a, b) => a.id - b.id)) {
-      if (u.out || u.lv || u.hero || u.T.item) continue;
-      if (u.T.brings && u.T.brings.length && !u.T.speed && lures.length < 6) lures.push(u);
-      if (u.live && u.T.speed) continue;
-      const a = u.face !== undefined ? u.face : u.T.solid ? 0 : u.a || 0,
-        co = Math.cos(a),
-        si = Math.sin(a),
-        s = (u.size || 1) * (u.fit || 1),
-        up = (u.T.up || 0) + (u.hi || 0);
-      for (const b of u.T.look) {
-        const y = up + b[1] * s;
-        if (y > 1.6 || y + b[4] * s < 0.3) continue;
-        const x = u.x - X + (b[0] * co + b[2] * si) * s,
-          z = u.z - Z + (-b[0] * si + b[2] * co) * s,
-          w = ((Math.abs(co) * b[3] + Math.abs(si) * b[5]) / 2) * s,
-          d = ((Math.abs(si) * b[3] + Math.abs(co) * b[5]) / 2) * s;
-        if (w > 13 && d > 13) continue;
-        put(x - w, z - d, x + w - 1e-6, z + d - 1e-6);
-      }
+      if (u.T.brings && u.T.brings.length && !u.T.speed && lures.length < 6 && !high(u) && !u.out) lures.push(u);
+      // a floor under everything is no wall for an animal
+      for (const [x0, z0, x1, z1] of boxes(u, r)) if (x1 - x0 <= 26 || z1 - z0 <= 26) put(x0, z0, x1 - 1e-6, z1 - 1e-6);
     }
     const grown = (m) => {
         const o2 = m.slice();
         for (let z = 0; z < 32; z++)
           for (let x = 0; x < 32; x++)
-            if (m[z * 32 + x]) {
-              if (x) o2[z * 32 + x - 1] = 1;
-              if (x < 31) o2[z * 32 + x + 1] = 1;
-              if (z) o2[(z - 1) * 32 + x] = 1;
-              if (z < 31) o2[(z + 1) * 32 + x] = 1;
-            }
+            if (m[z * 32 + x])
+              for (let k = 0; k < 9; k++) {
+                const a = x - 1 + (k % 3),
+                  b = z - 1 + Math.floor(k / 3);
+                if (a >= 0 && b >= 0 && a < 32 && b < 32) o2[b * 32 + a] = 1; // the corners too: a tail is long
+              }
         return o2;
       },
       at = (m, x, z) => x < 0 || z < 0 || x >= 32 || z >= 32 || m[Math.floor(z) * 32 + Math.floor(x)] === 1,
@@ -199,20 +185,6 @@ class Beings {
         if (way && way.length) row(kind, way);
       }
     }
-    if (cars && own) {
-      const stands = (f) => {
-        for (let k = 0; k < 32; k++) if (f(k)) return true;
-        return false;
-      };
-      [
-        [1, (k) => busy[k] || busy[32 + k]],
-        [2, (k) => busy[k * 32 + 31]],
-        [4, (k) => busy[31 * 32 + k]],
-        [8, (k) => busy[k * 32] || busy[k * 32 + 1]],
-      ].forEach(([side, f]) => {
-        if (own & side && stands(f)) o.shut |= side;
-      });
-    }
     if (cars) {
       const fat = grown(wide),
         ok = line(fat),
@@ -247,7 +219,7 @@ class Beings {
     return o;
   }
 
-  // the sides of a plot where the road belongs to its owner, because the plot beyond it is theirs too: cars need their yes there, and a road on which something stands is none
+  // the sides of a plot where the road belongs to its owner, because the plot beyond it is theirs too: cars need their yes there
   own(r) {
     return r.owner
       ? [
@@ -379,7 +351,7 @@ class Beings {
               : `${T.kind}: the rules of this world let no ${this.name(k)} in`,
           );
       }
-    return o.length ? '\nANIMALS AND CARS: ' + o.slice(0, 6).join('; ') + '.' : '';
+    return (o.length ? '\nANIMALS AND CARS: ' + o.slice(0, 6).join('; ') + '.' : '') + inStreet(this.W, m);
   }
   // the kind that somebody means: cat, cats, or its name in a language of its file
   named(s) {

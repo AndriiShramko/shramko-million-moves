@@ -106,6 +106,8 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `world/paths.js` | how a thing comes to a place: `seek` looks for a way, `walk` goes it, `route` changes the floor; one path finder for all worlds | laws cells |
 | `cells.js` | the ground: places, floors, walls, water, kept only where something is built | laws |
 | `beings.js` | animals, cars and things in the sky: what somebody does to one of them. Where they are follows from the clock (`client/ways.js`), nothing is kept | laws cells problems/clean check-life |
+| `juts.js` | what a plot has built out into a street or over it (`juts`), and the sentence about it for the AI (`inStreet`) | cells client/streets.js |
+| `inway.js` | what stands on the road of a race of players, things and walls of anybody (`inWay`): one sentence for the AI | event say cells |
 | `near.js` | who is where, who is awake, search, memory of things | laws cells client/karting.js |
 | `lands.js` | the laws of a place: who may build, hit, take; the program `rules.on` | laws cells |
 | `view.js` | what one page gets: only what is around it | laws cells event |
@@ -309,7 +311,9 @@ Modules of the browser, sent as they are, without a build. A file says with `imp
 | `client/race-hud.js`, `client/race-windows.js`, `client/race-start.js` | `hud`, `end`, `sit` | instruments and map; pause and end; the button over a start |
 | `client/roam.js` | `make` | driving in the open: car, off-road car, boat, ship, submarine as one vehicle of [cockpit.md](cockpit.md) |
 | `client/ways.js` | `make` | where the animals and cars are at a moment; the server uses the same file |
+| `client/streets.js` | `streets`, `cover` | the streets between the plots: which car drives round which loop, how it takes a bend, and that it takes another way where something built stands in the street; the server uses the same file |
 | `client/life.js` | `MMLife` | draws them, and what a tap on one does |
+| `client/detour.js` | `leave`, `detours` | a car whose street is built over while somebody looks: it stops, turns round and drives away |
 | `client/npc.js` | `MMNpc` | the sentences of the characters of the game in the language of the page |
 | `client/state.js` | `here` and others | what the parts below share: the world as the server told it, and where this page stands in it |
 | `client/net.js` | `get`, `post`, `order` | what goes to the server and comes back |
@@ -409,7 +413,7 @@ These are the places where a change in one file breaks another without a word:
 - `docs/mechanics.md` and `site/content/facts.json` quote pieces of the code with the name of the file. Move or rewrite such a line and `test/mechanics.js` or `site/tools/check-facts.mjs` turns red. **One part stays silent:** the list `cannot` in the facts holds until certain words appear in a certain file. Move that code to another file and nobody notices when the sentence stops being true.
 - Tests read the text of files too: `test/run.js`, `test/life.js`, `test/news.js`, `test/tell.js`, `test/fly.js` look for words and patterns in `client/*.js`, `server.js` and `doors/`.
 - `.github/workflows/ci.yml` takes the three checks of what strangers give from the main branch, with the whole folders `living/server` and `living/client`. If one of them needs a file outside of these two, the check of every pull request turns red.
-- Ten files of the page run on the server too: `client/solid.js`, `client/nature.js`, `client/karting.js`, `client/ribbon.js`, `client/rides.js`, `client/roam.js`, `client/course.js`, `client/starts.js`, `client/ways.js` and, in tests, `client/brake.js`. No `window` and no `THREE` in them. The server takes them with `require`, which reads modules since Node 20.19; `client/package.json` tells it that they are modules. Even `laws.js` needs four of them, through `event.js`.
+- Eleven files of the page run on the server too: `client/solid.js`, `client/nature.js`, `client/karting.js`, `client/ribbon.js`, `client/rides.js`, `client/roam.js`, `client/course.js`, `client/starts.js`, `client/ways.js`, `client/streets.js` and, in tests, `client/brake.js`. No `window` and no `THREE` in them. The server takes them with `require`, which reads modules since Node 20.19; `client/package.json` tells it that they are modules. Even `laws.js` needs four of them, through `event.js`.
 - **The earth of the Crater Ring** goes down to 27 m below zero. `client/solid.js` knows it (`earth`, `slope`, and `hill` for the brake), and `near.js`, `world/paths.js`, `world/build.js` and `client/ways.js` leave its sixteen places alone (`client/karting.js:kept`).
 - Lines are long here. A remark with `//` in the middle of one switches off all that stands behind it; `test/swallowed.js` looks for that.
 - `deploy/world.sh` lays out folders by name; before the live world is touched, the new server has to come up on a copy of it, in the Node of the hub.
@@ -445,7 +449,7 @@ These are the places where a change in one file breaks another without a word:
 | `test/roam.js` | driving in the open: walls, steps, hills, water, gravity |
 | `test/ride.js` | things of players that somebody drives: the word `ride`, seats, no strength on the way, the way home |
 | `test/creatures.js` | animals, cars, things in the sky |
-| `test/roads.js` | nothing solid stands on a road: the Crater Ring, the streets of the cars and the paths of the animals |
+| `test/roads.js` `test/streets.js` | nothing solid stands on a road: the Crater Ring, the streets of the cars and the paths of the animals. `node living/tools/roads.mjs <address>` asks the same of a running world |
 | `test/stats.js` `test/owner.js` | the numbers, the page of the owner |
 | `test/swallowed.js` | code that a remark in the middle of a line switches off |
 | `test/load.js` | a crowd: 5,000 worlds; run by hand |

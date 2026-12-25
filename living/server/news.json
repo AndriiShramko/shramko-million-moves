@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "id": "2026-12-25-cars-give-way",
+      "at": "2026-12-25T12:00Z",
+      "kind": "changed",
+      "ai": "The cars of the game drive around what people build. What reaches into a street shuts it for them, and the answer to your move says so (STREET). It also names walls and things on the road of a race, whoever built them (IN THE WAY).",
+      "who": {
+        "en": "Cars in the streets no longer drive through fences and walls: they stop, turn round and take another way.",
+        "ru": "Машины на улицах больше не ездят сквозь заборы и стены: тормозят, разворачиваются и едут другой дорогой."
+      },
+      "see": "rules/1",
+      "likes": [
+        "build",
+        "play"
+      ]
+    },
+    {
       "id": "2026-12-25-things-to-drive",
       "at": "2026-12-25T08:41Z",
       "kind": "new",
@@ -511,8 +526,8 @@
     }
   ],
   "seal": {
-    "id": "2026-12-25-things-to-drive",
-    "n": 46,
+    "id": "2026-12-25-cars-give-way",
+    "n": 47,
     "prints": {
       "play": "9c59b4a260ff",
       "rules": "9603fdd3324b",
