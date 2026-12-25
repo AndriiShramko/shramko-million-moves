@@ -60,7 +60,7 @@
       const cut = [...R.fl.keys()].filter((i) => R.fl[i] & CUT), side = (i, q) => { const e = {}; R.at(i * R.step, (R.hw[i] + .3) * q, e); return [e.x - CX, e.z - CZ]; }; cut.push(cut[cut.length - 1] + 1); hole([...cut.map((i) => side(i, -1)), ...cut.reverse().map((i) => side(i, 1))]);
       const g = new T.ShapeGeometry(shape); g.rotateX(-Math.PI / 2); g.translate(CX, 0, CZ); { const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) - CX + HALF) / (2 * HALF), 1 - (p.getZ(i) - CZ + HALF) / (2 * HALF)); } const field = new T.Mesh(g, new T.MeshLambertMaterial({ map: meadow() })); field.receiveShadow = true; field.position.y = -.06; group.add(field); // a little lower than the asphalt, so that they never flicker through each other
       water = new T.Mesh(new T.CircleGeometry(19, 40), new T.MeshBasicMaterial({ color: new T.Color('#25c4c9').convertSRGBToLinear() })); water.rotation.x = -Math.PI / 2; water.position.set(CX + BED.x, LAKE + .35, CZ + BED.z); group.add(water);
-      things(); hoops = frames(); aim = next1(); group.add(hoops, aim); coins = purse(); movers.push((t) => { water.position.y = LAKE + .35 + Math.sin(t * .8) * .06; });
+      things(); hoops = frames(KART.track().gates); aim = next1(); group.add(hoops, aim); coins = purse(); movers.push((t) => { water.position.y = LAKE + .35 + Math.sin(t * .8) * .06; });
     }
     // grass, the sand of the streets at the border, and the grey yard beside the start
     function meadow() {
@@ -85,7 +85,7 @@
     }
     let fg = null; const flagG = () => fg || (fg = (() => { const s = new T.BufferGeometry(); s.setAttribute('position', new T.BufferAttribute(new Float32Array([0, .7, 0, 2.2, .35, .1, 0, -.35, 0]), 3)); s.computeVertexNormals(); return s; })());
     // the gates for the drones: frames of light, seen only by those who fly
-    function frames() { const h = heap(); for (const q of KART.track().gates) { const t = q.turn * Math.PI / 180, s = q.size / 2, w = .28, c = col('#6fe3ff'); for (const [x, y, a, b] of [[-s, -s, w, q.size], [s, -s, w, q.size]]) block(h, q.x + Math.cos(t) * x, q.y + y, q.z + Math.sin(t) * x, a, b, w, t, c); for (const y of [-s, s]) block(h, q.x, q.y + y - .14, q.z, q.size, w, w, t, c); } const m = new T.Mesh(geo(h), bright); m.visible = false; return m; }
+    function frames(l) { const h = heap(); for (const q of l) { const t = q.turn * Math.PI / 180, s = q.size / 2, w = .28, c = col('#6fe3ff'); for (const [x, y, a, b] of [[-s, -s, w, q.size], [s, -s, w, q.size]]) block(h, q.x + Math.cos(t) * x, q.y + y, q.z + Math.sin(t) * x, a, b, w, t, c); for (const y of [-s, s]) block(h, q.x, q.y + y - .14, q.z, q.size, w, w, t, c); } const m = new T.Mesh(geo(h), bright); m.visible = false; return m; }
 
     // the gate that a drone has to pass next shines yellow over the blue ones
     function next1() { const h = heap(), c = col('#ffe14d'); for (const x of [-.5, .5]) block(h, x, -.5, 0, .1, 1, .5, 0, c); for (const y of [-.55, .45]) block(h, 0, y, 0, 1.1, .1, .5, 0, c); const m = new T.Mesh(geo(h), bright); m.visible = false; return m; }
@@ -107,7 +107,7 @@
     function kart(color, no) { // no: the number of a virtual driver, undefined for a person, null: nobody sits in it
       const c = no >= 0 && no !== null ? PAINT[no % 8] : safe(color), g = new T.Group(), b = body([...base(c, no >= 0 && no !== null ? '#3a4048' : '#fffdf7'), ...(no === null ? [] : no >= 0 ? robot : person(c))]); g.add(b); const ws = WHEELS.map(([x, z, w, r]) => { const m = new T.Mesh(tyre(), lit), t = new T.Group(); m.scale.set(w, r, r); t.position.set(x, r, z); t.add(m); g.add(t); return { t, m }; }); g.userData = { b, ws, roll: 0 }; g.scale.setScalar(1.12); if (no !== null) { g.traverse((o) => { o.castShadow = false; }); g.add(g.userData.sh = spot1().clone()); } return g; }
     // where it is, how it leans: steer turns the front wheels, slide turns the whole car a little more than it goes
-    function pose(g, x, y, z, yaw, sl, v, steer, slide, dt) { const u = g.userData; g.position.set(x, y, z); g.rotation.set(0, -yaw - (slide || 0) * .34, 0, 'YXZ'); g.rotation.order = 'YXZ'; g.rotation.x = Math.atan(sl || 0); u.b.rotation.z = -(steer || 0) * Math.min(1, v / 14) * .07; u.roll -= v * dt * 3.2; for (let i = 0; i < 4; i++) { u.ws[i].m.rotation.x = u.roll; if (i < 2) u.ws[i].t.rotation.y = -(steer || 0) * .42; } }
+    function pose(g, x, y, z, yaw, sl, v, steer, slide, dt) { const u = g.userData; g.position.set(x, y, z); g.rotation.set(0, -yaw - (slide || 0) * .34, 0, 'YXZ'); g.rotation.order = 'YXZ'; g.rotation.x = Math.atan(sl || 0); u.b.rotation.z = -(steer || 0) * Math.min(1, v / 14) * .07; u.roll -= v * dt * 3.2; u.ws.forEach((w, i) => { w.m.rotation.x = u.roll; if (i < 2) w.t.rotation.y = -(steer || 0) * .42; }); }
     function shadow() { const g = kart('#bfe6ff'); g.remove(g.userData.sh); const m = new T.MeshBasicMaterial({ color: new T.Color('#c9ecff').convertSRGBToLinear(), transparent: true, opacity: .34, depthWrite: false }); g.traverse((o) => { if (o.isMesh) { o.material = m; o.castShadow = o.receiveShadow = false; o.renderOrder = 2; } }); g.visible = false; return g; }
 
     // a car that one drives through is see-through for that moment
@@ -123,6 +123,7 @@
     function frame(now, seen, eye, flying, goal) {
       const near = seen && Math.abs(eye.x - CX) < 330 && Math.abs(eye.z - CZ) < 330; if (near && !built) { build(); park(); } group.visible = near; if (!near) return false; const t = now / 1000; for (const f of movers) f(t); shine1(now, eye); hoops.visible = !!flying; const lit1 = flying && goal && KART.inside(goal.x, goal.z); aim.visible = !!lit1; if (lit1) { const k = goal.size * (1.03 + .03 * Math.sin(now / 160)); aim.position.set(goal.x, goal.y, goal.z); aim.rotation.y = -goal.turn * Math.PI / 180; aim.scale.set(k, k, 1); } return true;
     }
-    return { K, group, yard, kart, pose, shadow, thin, frame, open, gone, get built() { return built; } };
+    // tools: what draws the courses of players as well (stage.js)
+    return { K, group, yard, kart, pose, shadow, thin, frame, open, gone, get built() { return built; }, tools: { heap, quad, tri, block, round, geo, col, lit, bright, kart, pose, tyre, spot: spot1, frames, next1, person, robot, PAINT, safe } };
   };
 })();

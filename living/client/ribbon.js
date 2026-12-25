@@ -3,8 +3,9 @@
 (function (root) {
   'use strict';
   const TAU = Math.PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, k) => a + (b - a) * k;
-  // what a piece of the road is. TUNNEL: a roof over it. GAP: no floor, one jumps. LEFT, RIGHT: no wall on that side. CUT: earth is dug away over it, no roof
-  const TUNNEL = 1, GAP = 2, LEFT = 4, RIGHT = 8, CUT = 16;
+  // what a piece of the road is. TUNNEL: a roof over it. GAP: no floor, one jumps. LEFT, RIGHT: no wall on that side. CUT: earth is dug away over it, no roof.
+  // CROSS: the road meets itself here, its walls are only not drawn
+  const TUNNEL = 1, GAP = 2, LEFT = 4, RIGHT = 8, CUT = 16, CROSS = 32;
 
   // ---------- the road ----------
   // pts: [x, y, z, half the width, flags], in the order in which one drives. A closed road is a lap, an open one is a branch or a way from here to there.
@@ -63,7 +64,7 @@
   // ---------- the car ----------
   // top: metres a second. acc, brake: how it gains and loses speed. grip: how hard it holds a bend, slide: the same with the hand brake. climb: how much a slope is felt
   const CAR = { top: 26, acc: 13, brake: 24, back: 7, grip: 17, slide: 25, climb: .55, turn: 2.7, wide: .75, push: 5.5 }, G = 21;
-  const car = (o) => Object.assign({ x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, vy: 0, w: 0, air: 0, on: null, i: -1, s: 0, lat: 0, fl: 0, hw: 4, sl: 0, k: 0, tx: 0, tz: -1, slide: 0, charge: 0, boost: 0, hit: 0, land: 0, out: false }, o), F0 = {}, F1 = {};
+  const car = (o) => Object.assign({ x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, vy: 0, w: 0, air: 0, on: null, i: -1, s: 0, lat: 0, fl: 0, hw: 4, sl: 0, k: 0, tx: 0, tz: -1, slide: 0, charge: 0, boost: 0, hit: 0, land: 0, out: false, up: 0, vu: 0 }, o), F0 = {}, F1 = {};
   // One step of dt seconds. u: gas 0..1, brake 0..1, steer -1..1, slide: the hand brake. ways: the main road first, then the branches. deep: how low the land is at a place.
   // One can never leave a road over its walls, so nobody ever gets stuck. Who falls comes to c.out and is put back by the page
   function drive(c, u, dt, ways, C, deep) {
@@ -82,13 +83,15 @@
     const R = c.on || ways[0]; let p = R.find(c.x, c.y, c.z, c.i, 9, F0), on = R; if (c.i < 0 || p.i < 0) p = R.find(c.x, c.y, c.z, -1, 0, F0);
     const inside = (e, m) => e.i >= 0 && !e.end && Math.abs(e.lat) <= e.hw + m; if (!inside(p, 0) || p.fl & (LEFT | RIGHT)) for (const Q of ways) { if (Q === R || c.x < Q.x0 || c.x > Q.x1 || c.z < Q.z0 || c.z > Q.z1) continue; const q = Q.find(c.x, c.y, c.z, -1, 0, F1); if (inside(q, 0) && Math.abs(c.y - q.y) < 1.6 && (!inside(p, 0) || Math.abs(q.lat) / q.hw < Math.abs(p.lat) / p.hw - .15)) { p = Object.assign(F0, q); on = Q; } }
     c.on = on; c.i = p.i; c.s = p.s; c.lat = p.lat; c.fl = p.fl; c.hw = p.hw; c.sl = p.sl; c.k = p.k; c.tx = p.tx; c.tz = p.tz;
+    // a way from here to there has a wall at both ends
+    if (p.end && on === ways[0]) { const e = p.i ? on.n - 1 : 0, over = (c.x - on.x[e]) * p.tx + (c.z - on.z[e]) * p.tz, v = c.vx * p.tx + c.vz * p.tz; c.x -= p.tx * over; c.z -= p.tz * over; p.end = false; if (v * over > 0) { c.hit = Math.abs(v); c.vx -= p.tx * v * 1.15; c.vz -= p.tz * v * 1.15; } }
     // the walls: one slides along them. Over a gap they go on, unseen, so that nobody misses the other side of the jump
     const edge = p.hw - C.wide, side = Math.sign(p.lat), wall = side > 0 ? !(p.fl & RIGHT) : !(p.fl & LEFT); if (wall && !p.end && Math.abs(p.lat) > edge && Math.abs(p.lat) < p.hw + 3 && c.y > p.y - 2 && c.y < p.y + 4) { const nx = -p.tz * side, nz = p.tx * side, out = c.vx * nx + c.vz * nz, over = Math.abs(p.lat) - edge; c.x -= nx * over; c.z -= nz * over; c.lat = edge * side; if (out > 0) { c.vx -= nx * out * 1.15; c.vz -= nz * out * 1.15; c.hit = out; const keep = 1 - Math.min(.35, out * .022); c.vx *= keep; c.vz *= keep; if (!c.slide || out > 7) { const way = Math.atan2(p.tx, -p.tz), d = Math.atan2(Math.sin(way - c.yaw), Math.cos(way - c.yaw)); if (Math.abs(d) < 1.7) c.yaw += clamp(d, -1, 1) * Math.min(1, dt * (4 + out)); } } }
     const floor = inside(p, .35) && !(p.fl & GAP) ? p.y : -1e9, flat = c.vx * p.tx + c.vz * p.tz;
     if (!c.air) { if (floor > -1e8 && c.y - floor < .6 + Math.abs(flat) * dt) { c.y = floor; c.vy = p.sl * flat; } else { c.air = dt; c.slide = 0; c.charge = 0; } } else if (floor > -1e8 && c.y <= floor && c.y > floor - 2.2 && c.vy < p.sl * flat + .5) { c.land = Math.max(.01, p.sl * flat - c.vy); c.y = floor; c.vy = p.sl * flat; c.air = 0; }
     if (c.air && c.y < (deep ? deep(c.x, c.y, c.z) : -60)) c.out = true; return c;
   }
-  const speed = (c) => Math.hypot(c.vx, c.vz);
+  const speed = (c) => Math.hypot(c.vx, c.vz), spot = (c) => [c.x, c.y + c.up, c.z];
 
   // ---------- how far somebody is ----------
   // g.far: metres since the line of the start, below zero before it, over all laps; g.top: the farthest so far. A place on a branch counts as its share of the main road.
@@ -98,21 +101,25 @@
   const share = (K, on, s) => { if (on === K.main) return s; const f = clamp(s / on.step, 0, on.n - 1.0001), i = Math.floor(f); return mix(on.map[i], on.map[i + 1], f - i); };
   // a branch learns where it lies along the main road: at both ends, where it still runs beside it, exactly there, and in between evenly
   function join(main, cut) { const o = {}, n = cut.n, m = (cut.map = new Float64Array(n)), see = (i) => { main.find(cut.x[i], cut.y[i], cut.z[i], -1, 0, o); return Math.abs(o.lat) < o.hw + 1 && Math.abs(o.y - cut.y[i]) < 2; }; let a = 0, b = n - 1; while (a < n - 1 && see(a)) m[a++] = o.s; while (b > a && see(b)) m[b--] = o.s; for (let i = a; i <= b; i++) m[i] = mix(m[a - 1], m[b + 1], (i - a + 1) / (b - a + 2)); cut.from = m[0]; cut.to = m[n - 1]; return cut; }
-  function follow(K, g, on, s) { const L = K.main.len, m = share(K, on, s); let d = (m - g.far) % L; if (d > L / 2) d -= L; if (d < -L / 2) d += L; if (d > (g.way || 0) * 3 + 5) return false; g.way = 0; g.far += d; if (g.far > g.top) g.top = g.far; return true; }
+  // A way from here to there (K.line) begins K.s0 metres before its start line, where the grid is, and ends after K.goal metres; everything else is a round of K.main.len
+  const round = (K) => K.goal || K.main.len;
+  function follow(K, g, on, s) { const L = K.main.len, m = share(K, on, s) - (K.s0 || 0); let d = m - g.far; if (!K.line) { d %= L; if (d > L / 2) d -= L; if (d < -L / 2) d += L; } if (d > (g.way || 0) * 3 + 5) return false; g.way = 0; g.far += d; if (g.far > g.top) g.top = g.far; return true; }
   // the last gate somebody has passed: its number counted over all laps, and its place in metres since the line
-  const passed = (K, top) => { const L = K.main.len, lap = Math.max(0, Math.floor(top / L)), r = Math.max(0, top) - lap * L; let i = 0; while (i + 1 < K.gates.length && K.gates[i + 1] <= r) i++; return { n: lap * K.gates.length + i, far: lap * L + K.gates[i] }; };
+  const passed = (K, top) => { const L = round(K), lap = Math.max(0, Math.floor(top / L)), r = Math.max(0, top) - lap * L; let i = 0; while (i + 1 < K.gates.length && K.gates[i + 1] <= r) i++; return { n: lap * K.gates.length + i, far: lap * L + K.gates[i] }; };
 
   // ---------- one race, driven twice: by the page, and once more by the server ----------
   // The page says what was pressed and for how many steps; the server drives the same car over the same road and so knows where it is. Nobody can claim to have been
   // somewhere: one has to drive there. r: { slot: the place on the grid, c: the car, g: how far it is }
-  const STEP = 1 / 120, PART = ['x', 'y', 'z', 'yaw', 'vx', 'vz', 'vy', 'w', 'air', 'i', 's', 'lat', 'fl', 'hw', 'sl', 'k', 'tx', 'tz', 'slide', 'charge', 'boost'];
-  const stand = (K, slot) => { const q = K.slots[slot], o = K.main.at(-q.back, q.lat, {}); return { slot, c: car({ x: o.x, y: o.y, z: o.z, yaw: o.yaw }), g: { far: -q.back, top: -q.back, way: 0 } }; };
+  const STEP = 1 / 120, PART = ['x', 'y', 'z', 'yaw', 'vx', 'vz', 'vy', 'w', 'air', 'i', 's', 'lat', 'fl', 'hw', 'sl', 'k', 'tx', 'tz', 'slide', 'charge', 'boost', 'up', 'vu'];
+  const stand = (K, slot) => { const q = K.slots[slot], o = K.main.at((K.s0 || 0) - q.back, q.lat, {}); return { slot, c: car({ x: o.x, y: o.y, z: o.z, yaw: o.yaw }), g: { far: -q.back, top: -q.back, way: 0 } }; };
   // back to the last gate that was passed, rolling; before the line to the own place on the grid
-  function back(K, r) { if (r.g.top < 0) { const n = stand(K, r.slot); r.c = n.c; Object.assign(r.g, n.g, { top: r.g.top }); return; } const q = passed(K, r.g.top), L = K.main.len, o = K.main.at(q.far - Math.floor(q.far / L) * L, 0, {}); r.g.far = q.far; r.g.way = 0; r.c = car({ x: o.x, y: o.y, z: o.z, yaw: o.yaw, vx: Math.sin(o.yaw) * 9, vz: -Math.cos(o.yaw) * 9 }); }
+  function back(K, r) { if (r.g.top < 0) { const n = stand(K, r.slot); r.c = n.c; Object.assign(r.g, n.g, { top: r.g.top }); return; } const q = passed(K, r.g.top), L = round(K), o = K.main.at(K.line ? q.far + K.s0 : q.far - Math.floor(q.far / L) * L, 0, {}); r.g.far = q.far; r.g.way = 0; r.c = car({ x: o.x, y: o.y, z: o.z, yaw: o.yaw, vx: Math.sin(o.yaw) * 9, vz: -Math.cos(o.yaw) * 9 }); }
+  // who flies through a tunnel of rings or dives also goes up and down in it, never through its wall
+  function rise(c, u, C) { const m = c.hw * .6; c.vu += ((u.lift || 0) * C.rise - c.vu) * Math.min(1, STEP * 5); c.up += c.vu * STEP; if (Math.abs(c.up) > m) { c.up = Math.sign(c.up) * m; c.vu = 0; } }
   // one step. True: the car has fallen and stands on the road again
-  function step(K, r, u, C, deep) { const c = r.c, x = c.x, y = c.y, z = c.z; drive(c, u, STEP, K.ways, C, deep); gone(r.g, Math.hypot(c.x - x, c.y - y, c.z - z)); if (!c.air && !follow(K, r.g, c.on, c.s)) c.out = true; if (!c.out) return false; back(K, r); return true; }
+  function step(K, r, u, C, deep) { const c = r.c, x = c.x, y = c.y, z = c.z; drive(c, u, STEP, K.ways, C, deep); if (C.rise) rise(c, u, C); gone(r.g, Math.hypot(c.x - x, c.y - y, c.z - z)); if (!c.air && !follow(K, r.g, c.on, c.s)) c.out = true; if (!c.out) return false; back(K, r); return true; }
   // what is pressed, in whole hundredths, so that both sides reckon with the same numbers
-  const press = (u) => [Math.round(clamp(u.gas, 0, 1) * 100), Math.round(clamp(u.brake, 0, 1) * 100), Math.round(clamp(u.steer, -1, 1) * 100), u.slide ? 1 : 0], keys = (a) => ({ gas: a[0] / 100, brake: a[1] / 100, steer: a[2] / 100, slide: a[3] });
+  const press = (u, C) => [Math.round(clamp(u.gas, 0, 1) * 100), Math.round(clamp(u.brake, 0, 1) * 100), Math.round(clamp(u.steer, -1, 1) * 100), u.slide ? 1 : 0, ...(C && C.rise ? [Math.round(clamp(u.lift || 0, -1, 1) * 100)] : [])], keys = (a) => ({ gas: a[0] / 100, brake: a[1] / 100, steer: a[2] / 100, slide: a[3], lift: (a[4] || 0) / 100 });
   // everything about such a car as a row of numbers, and back
   const pack = (K, r) => [...PART.map((k) => r.c[k]), K.ways.indexOf(r.c.on), r.g.far, r.g.top, r.g.way || 0], unpack = (K, slot, a) => { const c = car({}), n = PART.length; PART.forEach((k, i) => { c[k] = a[i]; }); c.on = K.ways[a[n]] || null; return { slot, c, g: { far: a[n + 1], top: a[n + 2], way: a[n + 3] } }; };
 
@@ -124,8 +131,8 @@
     // everyone has an own skill, the best one as good as the level says and the last one a seventh slower: there is always somebody to catch and somebody to run from
     level *= 1 - .14 * (((no * 5 + seed) % 8) / 7); const h = (q) => hash(seed + no * 101, q), lost = .35 + h(1) * .35, T0 = Math.max(0, t - .1 - h(2) * .25); let T = (T0 - lost * (1 - Math.exp(-T0 / 1.1))) * level; T += Math.sin(T0 * (.11 + h(3) * .07) + h(4) * TAU) * .55 - Math.sin(h(4) * TAU) * .55; if (T0 <= 0) T = 0; T = Math.max(0, T);
     // it starts behind the line and with no speed: the first metres are its own, then it follows the pace
-    const run = Math.min(from, .5 * 9 * T * T), Tr = Math.sqrt(2 * from / 9), t2 = Math.max(0, T - Tr), laps = Math.floor(t2 / P.lap), rest = t2 - laps * P.lap; let a = 0, b = R.n; while (b - a > 1) { const m = (a + b) >> 1; if (P.t[m] <= rest) a = m; else b = m; } const s = run < from ? run - from : laps * R.len + (a + (rest - P.t[a]) / Math.max(1e-6, P.t[a + 1] - P.t[a])) * R.step;
-    const i = Math.floor((((s / R.step) % R.n) + R.n) % R.n), hw = R.hw[i] - 1.3, own = (h(5) * 2 - 1) * .75, sway = Math.sin(s * .021 + h(6) * TAU) * .3, lean = clamp(R.k[i] * 14, -.8, .8); o.s = s; o.lat = clamp(own * .7 + sway + lean * .6, -1, 1) * hw; o.v = R.step / Math.max(1e-6, (P.t[a + 1] - P.t[a])) * level; return o;
+    const s0 = P.s0 || 0, run = Math.min(from, .5 * 9 * T * T), Tr = Math.sqrt(2 * from / 9), t2 = Math.max(0, T - Tr) + (P.t0 || 0), laps = R.closed ? Math.floor(t2 / P.lap) : 0, rest = Math.min(P.t[R.n], t2 - laps * P.lap); let a = 0, b = R.n; while (b - a > 1) { const m = (a + b) >> 1; if (P.t[m] <= rest) a = m; else b = m; } const s = run < from ? run - from : laps * R.len + (a + (rest - P.t[a]) / Math.max(1e-6, P.t[a + 1] - P.t[a])) * R.step - s0;
+    const i = Math.floor(((((s + s0) / R.step) % R.n) + R.n) % R.n), hw = R.hw[i] - 1.3, own = (h(5) * 2 - 1) * .75, sway = Math.sin(s * .021 + h(6) * TAU) * .3, lean = clamp(R.k[i] * 14, -.8, .8); o.s = s; o.lat = clamp(own * .7 + sway + lean * .6, -1, 1) * hw; o.v = !R.closed && rest >= P.t[R.n] ? 0 : R.step / Math.max(1e-6, (P.t[a + 1] - P.t[a])) * level; return o;
   }
   // when such a driver has come this far (metres since the line), in seconds since the start
   function arrives(R, P, level, seed, no, from, far) { let a = 0, b = 2 * far / Math.max(4, R.len / P.lap * level) + 30; const o = {}; for (let q = 0; q < 40; q++) { const m = (a + b) / 2; if (robot(R, P, level, seed, no, from, m, o).s < far) a = m; else b = m; } return b; }
@@ -137,6 +144,6 @@
     return { gas: brake ? 0 : clamp(Math.max(dead(h.pitch, .08), up > .06 ? up : 0), 0, 1), brake, steer: clamp(dead(h.roll, .08) + dead(h.yaw, .08), -1, 1), slide: Math.abs(h.yaw) > .8 && Math.abs(h.roll) > .5 ? 1 : 0 };
   }
 
-  const X = { Ribbon, pace, drive, car, speed, share, join, gone, follow, passed, STEP, stand, back, step, press, keys, sticks, pack, unpack, CAR, robot, arrives, hash, TUNNEL, GAP, LEFT, RIGHT, CUT };
+  const X = { Ribbon, pace, drive, car, speed, spot, share, join, gone, follow, passed, round, STEP, stand, back, step, press, keys, sticks, pack, unpack, CAR, robot, arrives, hash, TUNNEL, GAP, LEFT, RIGHT, CUT, CROSS };
   if (typeof module === 'object' && module.exports) module.exports = X; else root.MMRibbon = X;
 })(typeof window === 'undefined' ? globalThis : window);

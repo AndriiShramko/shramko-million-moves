@@ -14,7 +14,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await require('./fields.js').pure(test); await require('./finds.js').pure(test); await require('./names.js').pure(test);
   await require('./mechanics.js').pure(test); await require('./mechanics.js').treasure(test);
   await require('./fly.js').pure(test);
-  await require('./race.js').pure(test);
+  await require('./race.js').pure(test); await require('./event.js').pure(test);
   await require('./pilots.js').pure(test);
   await require('./problems.js').pure(test); await require('./stake.js').pure(test); await require('./lead.js').pure(test); await require('./prizes.js').pure(test); await require('./greedy.js').pure(test);
   await require('./creatures.js').pure(test);
@@ -30,9 +30,13 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     const twice = (t) => { const at = [], bad = []; for (let i = 0; i < t.length; i++) { const c = t[i]; if (c === '{' || c === '[') at.push(c === '{' ? new Set() : null); else if (c === '}' || c === ']') at.pop(); else if (c === '"') { let j = i + 1; while (t[j] !== '"') j += t[j] === '\\' ? 2 : 1; const k = t.slice(i + 1, j), o = at[at.length - 1]; i = j; if (o && /^\s*:/.test(t.slice(j + 1, j + 20))) { if (o.has(k)) bad.push(k); o.add(k); } } } return bad; };
     assert.deepStrictEqual(twice('{"a":"x: \\"a\\"","b":{"a":1,"c":[{"a":2}]},"a":3}'), ['a']); const dir = path.join(__dirname, '..', '..', 'client', 'lang'); for (const f of fs.readdirSync(dir)) if (f.endsWith('.json')) assert.deepStrictEqual(twice(fs.readFileSync(path.join(dir, f), 'utf8')), [], f);
   });
-  await test('the check of the library stands alone with the files that GitHub copies for it', () => { // the list in ci.yml once missed a file that laws.js had begun to read, and every pull request would have failed
-    const root = path.join(__dirname, '..', '..', '..'), yml = fs.readFileSync(path.join(root, '.github', 'workflows', 'ci.yml'), 'utf8'), lists = [/for f in ([^;]+); do/, /cp (living\/server\/check-library\.js [^"]+)"/].map((r) => { const m = r.exec(yml); assert(m, 'ci.yml has no list ' + r); return m[1].trim().split(/\s+/).map((f) => path.basename(f)); });
-    for (const l of lists) { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-lib-')); try { for (const f of l) fs.copyFileSync(path.join(__dirname, '..', f), path.join(dir, f)); const r = spawnSync(process.execPath, [path.join(dir, 'check-library.js'), root], { encoding: 'utf8' }); assert.strictEqual(r.status, 0, `with ${l.join(', ')}: ${(r.stderr || r.stdout).slice(0, 300)}`); } finally { fs.rmSync(dir, { recursive: true, force: true }); } }
+  await test('the checks of what people give (library, problems, animals) stand alone with the two folders that GitHub takes for them', () => { // a list of single files in ci.yml was wrong as soon as laws.js began to read another file, and every pull request would have failed
+    const root = path.join(__dirname, '..', '..', '..'), yml = fs.readFileSync(path.join(root, '.github', 'workflows', 'ci.yml'), 'utf8'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-ci-')), own = (f) => !/node_modules|[\\/]data([\\/]|$)|[\\/]test([\\/]|$)/.test(path.relative(root, f));
+    try {
+      for (const d of ['server', 'client']) fs.cpSync(path.join(root, 'living', d), path.join(dir, 'living', d), { recursive: true, filter: own });
+      for (const c of ['library', 'problems', 'life']) { const m = new RegExp(`git archive "\\$from" living/server living/client \\| tar -x -C "\\$check"\\n\\s+node "\\$check/living/server/check-${c}\\.js" \\.`).exec(yml.replace(/\r/g, '')); assert(m, 'ci.yml does not take the whole folders for check-' + c); const r = spawnSync(process.execPath, [path.join(dir, 'living', 'server', `check-${c}.js`), root], { encoding: 'utf8' }); assert.strictEqual(r.status, 0, c + ': ' + (r.stderr || r.stdout).slice(0, 300)); }
+      assert.strictEqual((yml.match(/then git fetch [^;]+"refs\/heads\/\$BASE_REF"; from=FETCH_HEAD; fi/g) || []).length, 3, 'a check would come from the pull request itself');
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   });
   await test('foreign code has no way out of the cage', () => {
     const secret = 'cage-secret'; process.env.MM_TEST = secret;

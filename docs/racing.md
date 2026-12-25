@@ -1,0 +1,39 @@
+# Racing: the common track, races of players, and how to add a vehicle
+
+Cars, boats, space ships and submarines are driven on the page of the world, with keys, fingers, a gamepad or the radio of a real drone. No account and no AI are needed to drive. The Crater Ring belongs to everybody; every player can have races of their own, made by their AI with the word `race` in a move (`living/server/rules.md`, "A race").
+
+## Who does what
+
+| File | What it does |
+|---|---|
+| `living/client/ribbon.js` | The road as a ribbon and one step of a vehicle on it. The page and the judge run the same code |
+| `living/client/karting.js` | The Crater Ring: its road, what is drawn there, where the coins hang |
+| `living/client/rides.js` | The kinds of vehicles, the numbers an AI may change and how far, their looks |
+| `living/client/course.js` | Builds the road of a race out of the points of a player: bends, floors, coins, time of a round |
+| `living/client/stage.js` | Draws the races of players |
+| `living/client/race.js` | The driver's side: keys, radio, camera, windows |
+| `living/server/event.js` | Reads the word `race`: limits, what waits as a draft and why, when it starts, who may come |
+| `living/server/race.js` | The judge of all races |
+| `living/client/starts.js` | When the common start is: every day or week at an hour of the clocks where its maker lives, every so many minutes, or once. The page and the judge read the same file |
+| `living/server/patterns/` | Ready races for every AI to take and change: `boat-race`, `star-race`, `tower-climb` |
+
+## The judge
+
+The page tells only what was pressed. The server drives the same vehicle over the same road once more, and places, times and coins come from there. So nobody can claim a time, a tool can only drive well. Robots follow from the clock and one number: every page sees the same ones, and the server has no work with them.
+
+## A race of a player
+
+- It is data: points of a road, a vehicle, laps, coins, robots, a start time, who may come. No code of a player runs in it.
+- What is too much is made to fit, and the answer to `make` says what changed. What cannot work stays in the move as a draft with its reason; nothing is lost.
+- The address `/world/?race=g12` stays the same while the race is changed.
+- The best times belong to exactly this road and vehicle. Another road begins a new table; the old road brings the old times back.
+- Its coins are bronze only and count under the same ceiling of a day as all others: an own race is for fun, not for getting rich.
+
+## Add a vehicle
+
+1. A new kind in `RIDES` of `living/client/rides.js`: how it moves (one of the ways that are there: on a road, on water, in the air), its numbers and its boxes.
+2. Its name in `living/client/lang/en.json` and the other languages (`raSit_<kind>`).
+3. `cd living/server && node test/run.js "events:"`: every kind is driven around a road there, on the page and by the judge, and both must agree to the last step.
+4. One line in the section "A race" of `living/server/rules.md`, so that every AI knows it.
+
+A pull request with one vehicle is a good first one.

@@ -33,56 +33,34 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.13'
+      # The three checks of what people give come from the base branch on pull requests, never from the pull request itself. Both folders are taken
+      # whole: a list of single files was wrong as soon as one of them began to read another file.
       - name: Library (things players give; the check comes from the base branch on pull requests and only reads files)
         env:
           EVENT: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
         run: |
-          check="$RUNNER_TEMP/check"; mkdir -p "$check"
-          if [ "$EVENT" = "pull_request" ]; then
-            git fetch --no-tags --depth=1 origin "refs/heads/$BASE_REF"
-            for f in check-library.js library.js laws.js track.js; do
-              if ! git show "FETCH_HEAD:living/server/$f" > "$check/$f"; then
-                echo "The base branch has no living/server/$f; a maintainer must add the check first."
-                exit 1
-              fi
-            done
-          else
-            cp living/server/check-library.js living/server/library.js living/server/laws.js living/server/track.js "$check/"
-          fi
-          node "$check/check-library.js" .
+          check="$RUNNER_TEMP/check"; mkdir -p "$check"; from=HEAD
+          if [ "$EVENT" = "pull_request" ]; then git fetch --no-tags --depth=1 origin "refs/heads/$BASE_REF"; from=FETCH_HEAD; fi
+          git archive "$from" living/server living/client | tar -x -C "$check"
+          node "$check/living/server/check-library.js" .
       - name: Problems of people (names, sizes and first lines; the check comes from the base branch on pull requests and only reads files)
         env:
           EVENT: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
         run: |
-          check="$RUNNER_TEMP/problems"; mkdir -p "$check"
-          if [ "$EVENT" = "pull_request" ]; then
-            git fetch --no-tags --depth=1 origin "refs/heads/$BASE_REF"
-            if ! git show "FETCH_HEAD:living/server/check-problems.js" > "$check/check-problems.js"; then
-              echo "The base branch has no living/server/check-problems.js yet; a keeper reads problems/ by eye."
-              exit 0
-            fi
-          else
-            cp living/server/check-problems.js "$check/"
-          fi
-          node "$check/check-problems.js" .
+          check="$RUNNER_TEMP/problems"; mkdir -p "$check"; from=HEAD
+          if [ "$EVENT" = "pull_request" ]; then git fetch --no-tags --depth=1 origin "refs/heads/$BASE_REF"; from=FETCH_HEAD; fi
+          git archive "$from" living/server living/client | tar -x -C "$check"
+          node "$check/living/server/check-problems.js" .
       - name: Animals and cars in life/ (one small file of data for each kind; the check comes from the base branch on pull requests and only reads files)
         env:
           EVENT: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
         run: |
-          if [ "$EVENT" != "pull_request" ]; then
-            node living/server/check-life.js .
-            exit
-          fi
-          check="$RUNNER_TEMP/life"; mkdir -p "$check"
-          git fetch --no-tags --depth=1 origin "refs/heads/$BASE_REF"
-          git archive FETCH_HEAD living/server | tar -x -C "$check"
-          if [ ! -f "$check/living/server/check-life.js" ]; then
-            echo "The base branch has no check for life/ yet; a keeper reads life/ by eye."
-            exit 0
-          fi
+          check="$RUNNER_TEMP/life"; mkdir -p "$check"; from=HEAD
+          if [ "$EVENT" = "pull_request" ]; then git fetch --no-tags --depth=1 origin "refs/heads/$BASE_REF"; from=FETCH_HEAD; fi
+          git archive "$from" living/server living/client | tar -x -C "$check"
           node "$check/living/server/check-life.js" .
       - name: A found problem (one new file in problems/found/, good and known to the game; the check comes from the base branch on pull requests and only reads)
         id: find
@@ -96,7 +74,7 @@ jobs:
           fi
           check="$RUNNER_TEMP/found"; mkdir -p "$check"
           git fetch --no-tags --depth=1 origin "refs/heads/$BASE_REF"
-          git archive FETCH_HEAD living/server | tar -x -C "$check"
+          git archive FETCH_HEAD living/server living/client | tar -x -C "$check"
           if [ ! -f "$check/living/server/check-found.js" ]; then
             echo "The base branch has no check for finds yet; a keeper reads problems/found/ by eye."
             exit 0

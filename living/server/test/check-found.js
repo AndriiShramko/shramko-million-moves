@@ -90,10 +90,15 @@ async function pure(test) {
   });
 
   await test('a pull request with a find: the check stands on its own, as CI takes it from the main line, without anything installed', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-alone-')), from = path.join(__dirname, '..'), t = repo();
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-alone-')), living = path.join(__dirname, '..', '..'), t = repo();
+    const yml = fs.readFileSync(path.join(living, '..', '.github', 'workflows', 'ci.yml'), 'utf8');
+    const step = yml.split('      - name: ').find((s) => s.startsWith('A found problem'));
+    assert(step.includes('git archive FETCH_HEAD living/server living/client | tar -x -C "$check"'), 'the check does not come from the base branch');
+    assert(step.includes('node "$check/living/server/check-found.js" pull .'));
+    const own = (f) => !/node_modules|[\\/](data|test)([\\/]|$)/.test(path.relative(living, f));
     try {
-      for (const f of fs.readdirSync(from)) if (/\.(js|json)$/.test(f)) fs.copyFileSync(path.join(from, f), path.join(dir, f));
-      const run = (...a) => { try { return { s: execFileSync('node', [path.join(dir, 'check-found.js'), ...a], { encoding: 'utf8' }) }; } catch (e) { return { s: e.stdout, bad: 1 }; } };
+      for (const d of ['server', 'client']) fs.cpSync(path.join(living, d), path.join(dir, d), { recursive: true, filter: own });
+      const run = (...a) => { try { return { s: execFileSync('node', [path.join(dir, 'server', 'check-found.js'), ...a], { encoding: 'utf8' }) }; } catch (e) { return { s: e.stdout, bad: 1 }; } };
       t.write({ [at('r12')]: file() });
       t.g('commit', '-q', '-m', 'r12');
       assert.deepEqual(run('folder', t.dir), { s: 'finds: 1 files, 0 mistakes\n' });

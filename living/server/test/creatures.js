@@ -35,20 +35,6 @@ async function pure(test) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-life-')); try { fs.mkdirSync(path.join(dir, 'life')); fs.writeFileSync(path.join(dir, 'life', 'hare.json'), JSON.stringify(KINDS.hare)); assert.equal(spawnSync(process.execPath, [path.join(__dirname, '..', 'check-life.js'), dir]).status, 0); fs.writeFileSync(path.join(dir, 'life', 'cat.json'), '{ "home": '); fs.writeFileSync(path.join(dir, 'life', 'x.js'), 'boom'); const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'check-life.js'), dir], { encoding: 'utf8' }); assert.equal(r.status, 1); assert(/cat/.test(r.stdout + r.stderr) && /x\.js/.test(r.stdout + r.stderr), r.stdout + r.stderr); assert.deepEqual(Object.keys(LIFE.read(path.join(dir, 'life')).kinds), ['hare']); } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   });
 
-  // GitHub takes the whole folder living/server of the base branch, without what npm brings: a list of single files was forgotten twice
-  await test('animals: the check of life/ stands alone with the folder that GitHub takes for it', () => {
-    const yml = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8');
-    const step = yml.split('      - name: ').find((s) => s.startsWith('Animals and cars in life/'));
-    assert(step.includes('git archive FETCH_HEAD living/server | tar -x -C "$check"'), 'the check does not come from the base branch');
-    assert(step.includes('node "$check/living/server/check-life.js" .'));
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-ci-')), from = path.join(__dirname, '..');
-    try {
-      for (const f of fs.readdirSync(from).filter((f) => /\.(?:js|json)$/.test(f))) fs.copyFileSync(path.join(from, f), path.join(dir, f));
-      const q = spawnSync(process.execPath, [path.join(dir, 'check-life.js'), ROOT], { encoding: 'utf8' });
-      assert.equal(q.status, 0, (q.stderr || q.stdout).slice(0, 300));
-    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
-  });
-
   await test('animals: the page and the server say the same place for each of them at every moment, also while somebody plays with them', () => {
     const x = land(), A = x.join('Anna'), C = x.join('Boris'); A.make("({name:'Yard',things:{bowl:{at:[6,6],brings:'cat',look:[[0,0,0,.8,.3,.8,'#c8553d']]},house:{at:[-6,-6],solid:true,look:[[0,0,0,5,4,5,'#eeddcc']]}},rules:{let:{cars:'all'}}})"); x.run(2);
     const P = page(x.W, x.B); let n = 0; const same = (t, why) => { for (const [cx, cz] of [A.home, C.home, [96, 96], [400, 400]]) { const l = x.B.ways.near(cx, cz, 70, t); assert.equal(P.ways.near(cx, cz, 70, t).length, l.length); for (const [c, s] of l) { const q = P.ways.base(P.ways.get(c.id), t); n++; assert(d2(q.x - s.x, q.y - s.y, q.z - s.z) < 1e-9 && Math.abs(q.a - s.a) < 1e-9 && q.act === s.act, `${why}: ${c.id} at ${t}: ${s.x},${s.z} and on the page ${q.x},${q.z}`); } } };
