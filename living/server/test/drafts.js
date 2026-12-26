@@ -73,5 +73,16 @@ async function pure(test) {
     d.sweep();
     assert.deepEqual([d.of.size, d.all, rows.size], [0, 0, 0]);
   });
+  await test('drafts: whoever fills the shelf of all loses their own drafts and never those of somebody else', () => {
+    const { d } = game(),
+      big = (i) => move('Big' + i, `'${'x'.repeat(120000)}'`);
+    const mine = d.keep('p1', { code: move('Castle', 1), why: 'no' });
+    for (let p = 0; p < 20; p++) for (let i = 0; i < MOST; i++) d.keep('x' + p, { code: big(p + '-' + i), why: 'no' });
+    assert(d.all > 1.9e7 && d.all <= 2e7, 'the shelf is not full: ' + d.all);
+    assert(d.get('p1', mine), 'the draft of somebody else went');
+    assert(d.keep('p1', { code: move('Tower', 2), why: 'no' }), 'there is no room for a small one');
+    assert(d.keep('p2', { code: big('p2'), why: 'no' }), 'there is no room for a big one');
+    assert.deepEqual([d.list('p1').length, d.list('p2').length, d.all <= 2e7], [2, 1, true]);
+  });
 }
 module.exports = { pure };

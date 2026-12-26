@@ -69,6 +69,20 @@ class Drafts {
     const mine = this.list(pid).reduce((n, e) => n + e.size, size);
     return this.all + size <= ALL && !this.stock.refuse(pid, mine, null, 0);
   }
+  // the shelf of all is full: whoever has the most on it loses their oldest, so nobody who fills it takes a draft away from somebody else
+  thin(pid, size) {
+    const mine = this.list(pid).reduce((n, e) => n + e.size, size);
+    while (this.all + size > ALL) {
+      let most = '',
+        n = mine;
+      for (const [q, l] of this.of) {
+        const sum = q === pid ? 0 : l.reduce((k, e) => k + e.size, 0);
+        if (sum > n) [most, n] = [q, sum];
+      }
+      if (!most) return;
+      this.drop(most, this.list(most)[0].n);
+    }
+  }
   // o: { code, why, w, by, words, replace, in, field, cut, tints }. The number of the draft, or 0 when there is no room for it
   keep(pid, o) {
     const code = bare(o.code);
@@ -81,6 +95,7 @@ class Drafts {
       s = JSON.stringify(row),
       size = Buffer.byteLength(s);
     if (twin) this.drop(pid, n);
+    this.thin(pid, size);
     while (this.list(pid).length >= MOST || (this.list(pid).length && !this.fits(pid, size)))
       this.drop(pid, this.list(pid)[0].n);
     if (!this.fits(pid, size)) return 0;

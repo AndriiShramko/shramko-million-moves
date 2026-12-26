@@ -31,6 +31,7 @@ class Spaces {
     this.waking = new Map(); // the inner worlds that stand up in slices right now: { w, bed, job, done }
     this.slices = new Slices(opt.fault && ((e) => opt.fault(e, 'slice')));
     this.turns = new Turns(this);
+    this.whole = 0; // so many woke in one piece, while everybody waited: a way in that did not ask for them first (awaken)
     this.ms = 0; // so long did the last step of all inner worlds together take
     this.common = new World({ folk: this.folk, spaces: this });
   }
@@ -114,6 +115,7 @@ class Spaces {
     if (w) return w;
     const h = this.waking.get(id) || (this.asleep.has(id) && this.begin(id));
     if (h) {
+      this.whole++;
       this.slices.finish(h.job);
       return h.w;
     }
@@ -167,11 +169,17 @@ class Spaces {
     this.slices.run();
     await h.done;
   }
-  // the same for what a player is about to change: 'all' the places where they have anything, their 'own', or that of one of their moves (with)
+  // the same for what a player is about to change: 'all' the places where they have anything, their 'own', that of one of their moves (with), or { at } a
+  // place that they may be in. Whatever goes on without this and opens a place that sleeps, stops the server for all until it stands
   async awaken(p, what) {
     if (!this.asleep.size || !what) return;
+    if (Array.isArray(what)) {
+      for (const one of what) await this.awaken(p, one);
+      return;
+    }
     if (what === 'own') await this.ready(p.id);
     else if (what === 'all') for (const at of [...(this.folk.books.get(p.id) || [])]) await this.ready(at);
+    else if (what.at !== undefined) this.may(p, what.at) && (await this.ready(what.at));
     else {
       const at = this.folk.stands.get(what),
         bed = this.asleep.get(at);
@@ -179,8 +187,10 @@ class Spaces {
     }
   }
   // the place where a player is about to be asked for, when there is room for it (at)
-  async rouse(p) {
+  // ip and page: from where they speak now (turns.js)
+  async rouse(p, ip, page) {
     const id = p && p.place;
+    if (p) this.turns.from(p, ip, page);
     if (id && this.asleep.has(id) && this.may(p, id) && this.turns.room(p, id)) await this.ready(id);
   }
   // somebody goes there, and the place is awake before they do. Whoever changed their mind meanwhile stays where they are
@@ -333,6 +343,7 @@ class Spaces {
       things: l.reduce((n, w) => n + w.units.size, 0),
       cells: this.laid(),
       text: this.folk.stock.all, // of the moves of all places, in bytes
+      whole: this.whole,
       line: this.turns.line.size, // so many wait until there is room
       ms: +this.ms.toFixed(2),
     };

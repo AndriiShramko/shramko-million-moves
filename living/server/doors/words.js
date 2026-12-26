@@ -164,7 +164,11 @@ function building(G) {
   return {
     make: {
       news: 'after',
-      wakes: (s) => s,
+      // a draft is built where it was meant to stand (drafts.js)
+      wakes: (s, c, a) => {
+        const d = a.draft && drafts.get(c.p.id, a.draft);
+        return d ? [s, d.replace, { at: d.w || '' }] : s;
+      },
       tool: (c, a) => make(c.p, c.key, a.code, a, c.by),
       send: (c, x) => {
         const o = Object.fromEntries(
@@ -175,7 +179,7 @@ function building(G) {
     },
     do: {
       news: 'after',
-      wakes: (s) => /paint/.test(s) && 'all', // it goes over everything they have built
+      wakes: (s) => /paint|\\u/i.test(s) && 'all', // it goes over everything they have built
       tool: (c, a) => doit(c.p, a.orders, 20, c.by),
       send: async (c, x) => {
         const b = loose(c.p, x.raw);
@@ -210,7 +214,7 @@ function building(G) {
     },
     back: {
       news: 'after',
-      wakes: () => 'all',
+      wakes: (s, c, a) => ['all', entry.came(c.p, s, a.state)],
       tool: (c, a) => entry.back(c.p, c.by, a.move, a.state),
       ask: (c, x) => done(entry.statesPage(c.p, c.key, String(x.at || ''))),
       send: (c, x) => done(entry.back(c.p, c.by, x.at || x.raw)),

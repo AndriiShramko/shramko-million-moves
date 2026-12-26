@@ -66,7 +66,7 @@ async function word(req, res, [key, name, at], { post, par, ip }) {
     x = { at, get: par.get, raw: '' };
   res.tells = [p, name];
   if (!par.get('file') && !par.get('json') && !(row.file && at)) res.key = key;
-  await spaces.rouse(p);
+  await spaces.rouse(p, ip);
   if (!W.players.has(p.id)) return send(res, 404, 'This key is not known. Read ' + PUBLIC + '/play');
   spaces.at(p).touch(p);
   way.touch(p);
@@ -74,7 +74,7 @@ async function word(req, res, [key, name, at], { post, par, ip }) {
   let r;
   if (post && row.send) x.raw = await body(req, row.most || L.INNER.code + 4000);
   // what sleeps and is asked for now stands before the word is done, and only the one who asked waits for it
-  if (row.wakes) await spaces.awaken(p, row.wakes(at || par.get('replace') || x.raw.trim()));
+  if (row.wakes) await spaces.awaken(p, row.wakes(at || par.get('replace') || x.raw.trim(), c, { draft: par.get('draft') }));
   if (post && row.send) {
     r = await row.send(c, x);
   } else if (row.ask) r = await row.ask(c, x);
@@ -105,9 +105,9 @@ async function route(req, res) {
     return send(res, 429, 'Too many requests. Wait a minute.');
   const row = PAGES[P] || PAGES[BELOW.find((a) => P.startsWith(a))],
     page = typeof row === 'object' ? row[post ? 'post' : 'get'] : row;
-  if (P.startsWith('/api/world/') && spaces.asleep.size) {
+  if (P.startsWith('/api/world/')) {
     const p = seen(entry.viewer(req, par.get('k')));
-    if (p) await spaces.rouse(p);
+    if (p) await spaces.rouse(p, ip, true);
     // what changed, and the way back: it goes over everything they have built
     if (p && post && /entry\/(plan|back|take)$/.test(P)) await spaces.awaken(p, 'all');
   }

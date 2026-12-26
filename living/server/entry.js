@@ -248,8 +248,13 @@ class Entry {
         '\n',
       )}\n\nPOST ${this.base}/w/${key}/back/${id} brings the first of them back, POST .../back/${id}/3 the third (the tool back with state). What stands now goes into the bin and can come back too.`;
   }
-  // what: a line of the bin, or a move. A move that stands goes back to an earlier state of itself: the one before, or the nth (state, or m12/3)
-  back(p, by, what, state) {
+  // the place where that would stand, before anything is done
+  came(p, what, state) {
+    const { got } = this.lost(p, what, state);
+    return { at: (got && got.row.w) || '' };
+  }
+  // Which entry of the bin is meant. what: a line of the bin, or a move. A move that stands goes back to an earlier state of itself: the one before, or the nth (state, or m12/3)
+  lost(p, what, state) {
     what = String(what || '')
       .trim()
       .replace(/^#/, '');
@@ -257,9 +262,12 @@ class Entry {
       here = /^m\d+$/.test(id) && this.spaces.notes(p).find((m) => m.id === id),
       n = Math.floor(Number(nth || state || 1)) || 1,
       was = here && this.bin.states(p.id, here.ord)[n - 1];
+    return { id, n, here, was, what, got: was ? this.bin.open(p.id, was) : here ? null : this.bin.get(p.id, id) };
+  }
+  back(p, by, from, state) {
+    const { id, n, here, was, what, got } = this.lost(p, from, state);
     if (here && !was)
       return `NOT DONE. Move ${id} has ${n > 1 ? `no ${n} earlier states` : 'no earlier state'} in the bin. GET back/${id} lists them.`;
-    const got = was ? this.bin.open(p.id, was) : this.bin.get(p.id, id);
     /* where they may not build any more it can not go: it stands at home then */ const host = got && got.row.in,
       home =
         host &&
@@ -444,8 +452,9 @@ class Entry {
     if (what === 'back') {
       if (!this.limit('take', p.id, 60, 3600)) return no('slow', {}, 429);
       const n = Math.floor(Number(b.e)) || 0,
-        got = this.story.loose(p, me)(n) && this.bin.get(p.id, n),
-        r = got ? this.restore(p, got, me) : { error: 'gone' };
+        got = this.story.loose(p, me)(n) && this.bin.get(p.id, n);
+      if (got && got.row.w) await this.spaces.awaken(p, { at: got.row.w });
+      const r = got ? this.restore(p, got, me) : { error: 'gone' };
       return r.error ? no('gone') : yes({ ok: true, name: r.move.name });
     }
     if (what === 'take') {
