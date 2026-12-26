@@ -35,6 +35,7 @@ let on = false,
   crashAt = 0,
   hitAt = -1e9,
   trailAt = 0,
+  lastAt = 0, // the picture before this one, also in a pause
   endAt = -1e9, // when it was said last that the place ends here
   atEnd = false; // is one there already
 
@@ -72,10 +73,12 @@ function board() {
   scene.add(own);
 }
 
-// stands there, whole. What the pilot or the place has changed since the last start holds from here on
-function put(p) {
+// stands there, whole. What the pilot or the place has changed since the last start holds from here on. full: with a full battery, else with what is
+// left in it, unless the pilot wants a full one every time
+function put(p, full) {
+  const left = full || cfg.refill === 'respawn' ? 1 : seat.ride.charge;
   if (seat.ride.mark !== Garage.mark(seat.place)) board();
-  const a = seat.ride.put(p.x, p.y, p.z, p.turn);
+  const a = seat.ride.put(p.x, p.y, p.z, p.turn, left);
   seat.saidAt = -1e9;
   crashAt = 0;
   atEnd = brink(seat.place, a.x, a.z) < SOFT;
@@ -94,7 +97,7 @@ function restart() {
     seat.lap = null;
     lead();
   }
-  put(home);
+  put(home, cfg.refill !== 'never');
 }
 
 function back() {
@@ -252,14 +255,14 @@ function begin() {
     seat.chosen = t.m;
   }
   const g = from.gate;
-  if (from.thing) put(from);
+  if (from.thing) put(from, true);
   else if (g) {
     const p = gateFront(L, g);
     // a gate may hang high up: what drives or swims starts on the ground before it
-    put(Garage.flat() ? { ...p, y: Math.min(p.y, floor(L, p.x, p.z)) } : p);
+    put(Garage.flat() ? { ...p, y: Math.min(p.y, floor(L, p.x, p.z)) } : p, true);
   } else if (!stands() && from.y - floor(L, from.x, from.z) > 6 && L.solid.clear(from.x + 2, from.y, from.z, 1))
-    put({ x: from.x + 2, y: from.y, z: from.z, turn: view(L, from.x + 2, from.y, from.z) });
-  else put(free(L, from.x, from.z, from.turn ?? toGate(from.x, from.z), seat.ride.body));
+    put({ x: from.x + 2, y: from.y, z: from.z, turn: view(L, from.x + 2, from.y, from.z) }, true);
+  else put(free(L, from.x, from.z, from.turn ?? toGate(from.x, from.z), seat.ride.body), true);
   home = trail[0];
   if (from.thing || L.name) big(from.thing ? seat.like.name : L.name, 3000);
   st = 'fly';
@@ -349,7 +352,7 @@ function resume() {
 
 // another vehicle was chosen in the pause: it stands where the old one stood
 function renew() {
-  if (on && st === 'fly') put(trail[trail.length - 1] || home);
+  if (on && st === 'fly') put(trail[trail.length - 1] || home, true);
 }
 
 // ---------- one picture ----------
@@ -377,7 +380,7 @@ function fly(now, dt) {
   if (h.a) seat.press[0] = 1;
   if (h.b) seat.press[1] = 1;
   if (ride.show && !crashAt && shown(ride.show, h, now)) crashAt = hitAt = seat.lost = now; // it was its last flight
-  const a = ride.step(h, dt, now);
+  const a = ride.step(h, dt, performance.now()); // the clock of the sticks, which goes on while the picture is made
   pos[0] = a.x;
   pos[1] = a.y;
   pos[2] = a.z;
@@ -406,6 +409,10 @@ const Q0 = new T.Quaternion(),
   E0 = new T.Euler(0, 0, 0, 'YXZ'),
   X1 = new T.Vector3(1, 0, 0);
 
+const CATCH = 0.25; // seconds: so much a slow picture catches up, as in the simulator
+
+const AIM = 90; // metres ahead: there the cross of a thing that shoots is as high as the thing
+
 const LOW = 0.3; // metres over the vehicle: from here the view from outside begins
 
 // from outside: behind the vehicle as far as it says, nearer when something is in the way
@@ -423,7 +430,9 @@ function behind(e, p) {
   }
   const d = Math.max(0.5, S0.ray(p[0], p[1] + LOW, p[2], V0.x, rise, V0.z, 0.15, e.back) - 0.1);
   eye.position.set(p[0] + V0.x * d, p[1] + LOW + d * rise, p[2] + V0.z * d);
-  eye.lookAt(p[0] - V0.x * 3, p[1] + e.look, p[2] - V0.z * 3);
+  // what shoots is aimed with the middle of the picture, so that lies far ahead and not on the road before it
+  const ahead = seat.ride.show && seat.ride.show.includes('shots') ? AIM : 3;
+  eye.lookAt(p[0] - V0.x * ahead, p[1] + e.look, p[2] - V0.z * ahead);
 }
 
 function camera(dt) {
@@ -465,6 +474,8 @@ function camera(dt) {
 
 // called by the page for every picture, before it is drawn. The page looks from F.eye while F.on
 function frame(now, dt) {
+  const gone = Math.min(CATCH, (now - lastAt) / 1000);
+  lastAt = now;
   if (on && refused()) {
     toast(refused(), 6000);
     land();
@@ -477,7 +488,8 @@ function frame(now, dt) {
       if (now - waitTill > -8300 && ((solid(L) && !there) || now > waitTill)) begin();
     }
     if (st === 'fly') {
-      if (!paused) fly(now, dt);
+      if (!paused) fly(now, gone);
+      else if (seat.ride.still) seat.ride.still(performance.now());
       L.near(pos[0], pos[2], now, false);
     }
     camera(paused ? 0 : dt);

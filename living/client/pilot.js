@@ -6,6 +6,7 @@
 // turn backwards (the simulator has none yet).
 // Everything stays in the browser of the pilot. A profile is one line of text that another pilot can paste: known names with values, read
 // here word by word and brought into their ranges. It is never run as code and never holds keys, sticks or sound.
+import { bringer } from './pilot-bring.js';
 import { lines, tidy } from './pilot-line.js';
 import { BUILD, FIXED, GROUPS, HIS, KEYS, OFTEN, WITH } from './pilot-list.js';
 import { values } from './pilot-values.js';
@@ -51,6 +52,7 @@ export function MMPilot({ G, S, set, keep }) {
       { G, set, keep },
       { D, clean, link, get, put, drop, changed, shown },
     );
+  const { bring, unbring } = bringer({ G, set, keep }, { D, clean, first });
   const group = (n) => GROUPS.find((g) => g[0] === n)[1];
   const only = (id) => {
       const w = WITH.find((e) => e[1].test(id));
@@ -170,6 +172,8 @@ export function MMPilot({ G, S, set, keep }) {
     save,
     forget,
     betaflight,
+    bring,
+    unbring,
     base,
     clean,
     tidy,

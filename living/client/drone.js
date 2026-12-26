@@ -167,6 +167,53 @@ function drowned(s, place) {
   return true;
 }
 
+// The time of the model. The clock and the runner of the simulator: every word of the sticks reaches the model at the moment it was said, not with the next
+// picture; after a slow picture up to a quarter of a second is flown again, and what is longer is left out
+function time(sim) {
+  const run = new G.Runner(sim, null),
+    clock = new G.SimClock(),
+    said = new Float32Array(8); // the last word that is on its way or there
+  let was = null, // the picture before, by the clock of the page; nothing: it was just put here
+    heard = false;
+  return {
+    run,
+    fresh() {
+      was = null;
+      heard = false;
+    },
+    // a word of the sticks with its own time
+    hear(ch, t) {
+      if (was === null || clock.paused) return;
+      said.set(ch);
+      heard = true;
+      clock.push(ch, t);
+    },
+    // the next picture begins: the time of a pause is none for the drone
+    open(now, dt) {
+      if (was === null) {
+        was = now - dt * 1000;
+        clock.restart(was - sim.tick);
+      }
+      clock.pause(false, now);
+    },
+    // how the sticks stand now. What came with a time of its own is not said twice; anything else holds since the picture before
+    stand(ch) {
+      if (heard && said.every((v, i) => v === ch[i])) return;
+      said.set(ch);
+      heard = true;
+      clock.push(ch, was);
+    },
+    advance(now, late) {
+      clock.delayMs = late;
+      clock.advance(run, now);
+      was = now;
+    },
+    still(now) {
+      if (was !== null) clock.pause(true, now);
+    },
+  };
+}
+
 // The camera of a drone is screwed on at an angle when one flies with a radio, else it hangs in a gimbal and looks where the pilot looks. Three
 // ways to fly, three angles, each a setting of its own for this drone: nothing changes them in silence
 const lens = (mode) =>
@@ -228,9 +275,12 @@ function make(o, place) {
     { easy, arm, low } = wish,
     lensOf = camera(sim, par, easy),
     { late, look } = lensOf,
-    stuck = trap(sim, par);
-  let acc = 0,
-    broken = false;
+    stuck = trap(sim, par),
+    flow = time(sim);
+  let broken = false;
+  flow.run.onStep = () => {
+    if (cfg.lag.video > 0 && set.by === 'radio') late.record(sim);
+  };
 
   function tell() {
     at.x = s[0];
@@ -297,8 +347,11 @@ function make(o, place) {
       const a = G.mouseToAim(dx, dy, cfg.mouse, cfg.flip);
       easy.look(a.yaw, a.pitch);
     },
-    put(x, y, z, turn) {
-      sim.respawn(x, y, z, turn, { soc: 1, platform: true, platformR: 0.8, keepArmed: true });
+    // left: how full its battery is, 0 to 1; nothing: full
+    put(x, y, z, turn, left = 1) {
+      // keys and fingers get a wider place to stand on in the air, a radio the one of the simulator
+      const platformR = set.by === 'radio' ? undefined : 0.8;
+      sim.respawn(x, y, z, turn, { soc: left, platform: true, platformR, keepArmed: true });
       sim.events.length = 0;
       wish.reset();
       lensOf.fresh();
@@ -308,27 +361,27 @@ function make(o, place) {
       X.state = 'ok';
       if (set.by === 'radio') R.flight();
       else arm.request();
-      acc = 0;
+      flow.fresh();
       return tell();
     },
+    // a word of the sticks at its own time, between two pictures (sticks.js)
+    hear: flow.hear,
+    // a picture of the pause: no time goes by
+    still: flow.still,
     // hands: the wishes of keys and fingers, or raw, the channels of a radio
     step(hands, dt, now) {
       easy.speed = set.speed;
       if (!cfg.drain) s[G.S.soc] = 1;
-      if (hands.raw) sim.setChannels(hands.raw);
+      flow.open(now, dt);
+      if (hands.raw) flow.stand(hands.raw);
       else wish.step(hands, dt, now);
       edge(s, place.size, dt);
       const v = Math.hypot(s[3], s[4], s[5]);
       slower(s, v, dt);
-      const record = cfg.lag.video > 0 && !!hands.raw;
-      acc += Math.min(dt, 0.06) * 1000;
-      for (; acc >= 1; acc--) {
-        sim.step();
-        if (record) late.record(sim);
-      }
+      flow.advance(now, hands.raw ? cfg.lag.control : 0);
       if (sim.events.some((e) => e.type === 'crash')) broken = true;
       if (!broken && drowned(s, place)) broken = true;
-      sim.events.length = 0;
+      sim.events.length = flow.run.events.length = 0;
       X.state = broken ? 'broken' : stuck.holds(now, v) ? 'stuck' : sim.armed ? 'ok' : 'off';
       return tell();
     },

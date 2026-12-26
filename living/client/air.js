@@ -51,11 +51,24 @@ function hand() {
   return l;
 }
 
-// where its driver looks, and how far it is free there: its program can not know the houses of a town
+// where its driver aims, and how far it is free there: its program can not know the houses of a town. The program reckons from the thing. Whoever looks out
+// of it stands there too; seen from behind the eye is metres above it, so there it is the way from the thing to what lies under the cross
 function sight() {
   const { x, y, z } = eye.getWorldDirection(EYE),
-    p = eye.position;
-  return [x, y, z, seat.place.solid.ray(p.x, p.y, p.z, x, y, z, 0.05, 400)].map((n) => +n.toFixed(3));
+    p = eye.position,
+    solid = seat.place.solid,
+    e = seat.ride.eye || {},
+    ray = (o, v) => solid.ray(...o, ...v, 0.05, 400),
+    far = ray([p.x, p.y, p.z], [x, y, z]);
+  let l = [x, y, z, far];
+  if (seat.behind || !(e.q || e.turn)) {
+    const from = [pos[0], pos[1] + (e.look || 0), pos[2]],
+      way = [p.x + x * far - from[0], p.y + y * far - from[1], p.z + z * far - from[2]],
+      n = Math.hypot(...way) || 1,
+      v = way.map((c) => c / n);
+    l = [...v, ray(from, v)];
+  }
+  return l.map((n) => +n.toFixed(3));
 }
 async function send(now) {
   sending = true;

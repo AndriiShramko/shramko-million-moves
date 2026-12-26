@@ -44,7 +44,9 @@ Most of these remotes were played by a program and not yet held in a hand (`docs
 | Thrust to weight, motors, drag, propellers, prop wash, idle, load | there | there. A changed drone has its own table of times on a track |
 | Gravity, and what the motors do under it | there | there. Inside a world of a player the world decides |
 | Wind and gusts | own, of the scan, live | own. Live wind is left out: a made-up place has no weather on Earth |
-| Battery that runs down | there | there, off at first |
+| Battery that runs down, and when it is full again | there: on, full at the start | there: the same with a radio; with keys and fingers it is off at first |
+| Which drone flies, its camera, wind and battery | the picker, the display | there: one sentence in the window and in the first seconds of a flight with a radio |
+| The clock: sticks at their own moment, a slow picture caught up to 250 ms | there | there, the same parts. A check flies all drones in both, zero apart (`living/tools/gsfpv/flights.cjs`) |
 | Motor sound | there | there |
 | The form to send a better sheet for a drone | there | left out: a drone belongs to the simulator, a better sheet there comes here with the next build |
 
@@ -69,6 +71,7 @@ Most of these remotes were played by a program and not yet held in a hand (`docs
 | Looking at the flight again | replays | missing (`job/see-it-again`) |
 | A video of the flight | F9, export as a film | missing (`job/flight-as-video`) |
 | Settings for a friend | a link | there as one line of text; as a link it is missing (`job/profile-link`) |
+| Your drone, rates, throttle curve, camera, limits and remotes from the one into the other | "Export settings" writes a file | there: the button "My settings from the simulator" takes that file, and one press brings the old ones back |
 | Your drone, rates and radios on another computer | a file | there: they stay with the player |
 
 ## Places and company

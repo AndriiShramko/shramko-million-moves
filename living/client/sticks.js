@@ -3,8 +3,9 @@
 import { on as flying, paused, st } from './cockpit.js';
 import { G, P, keep } from './engine.js';
 import { X, how } from './hangar.js';
-import { big, cfg } from './instruments.js';
+import { big } from './instruments.js';
 import { mode, switched } from './mode.js';
+import { switches } from './radio-pad.js';
 import { asSticks, inputs, seen } from './radio-wheel.js';
 import { seat, set } from './seat.js';
 import { $ } from './state.js';
@@ -28,10 +29,10 @@ const env = {
   sim: () => (st === 'fly' && seat.ride && seat.ride.sim) || null,
   paused: () => paused,
   ground: () => seat.ride.low(),
-  lag: () => cfg.lag.control,
-  send: (c) => {
+  send: (c, t) => {
     last.set(c);
     hears = seat.ride;
+    hears.hear(forDrone(hears), t);
   },
   lost: (back) => {
     if (flying && set.by === 'radio') big(back ? S.rcBackOn : S.rcLost, 5000);
@@ -66,18 +67,17 @@ const OWN = ['act.a', 'act.b', 'slide', 'mode.next', 'tilt.up', 'tilt.down'],
 const ACTIONS = { 'respawn.rewind': 'back', 'respawn.start': 'start', 'pause.toggle': 'pause', 'hud.toggle': 'hud' };
 
 // a radio that said nothing for so long while the page kept running was gone, not late: when it is back the motors do not start by themselves
-const GONE = 500,
-  LETGO = 0.15;
+const GONE = 500;
 
 const ch = new Float32Array([0, 0, -1, 0, -1, -1, 0, 0]),
   out = new Float32Array(8),
   latch = new G.ArmLatch(),
-  rest = new G.RestWatch();
+  rest = new G.RestWatch(),
+  calm = new G.RestFirst(); // after a silence: when a push may start the motors again. It knows a worn stick, which never comes back to its middle
 
 let gate = new G.ArmGate({ keepArmedAfterCrash: true }),
   tick0 = 0,
   gone = 0,
-  held = false,
   flips = null;
 
 const watch = new G.SwitchActionWatch(),
@@ -122,6 +122,7 @@ const centre = new G.CentrePilot({
   ground: () => env.ground(),
   mode,
   speed: () => set.speed,
+  rest: calm,
   toggleArm: () => {
     const a = rc.dev && rc.dev.prof && rc.dev.prof.arm;
     return !!a && (a.kind === 'key' || (a.kind === 'button' && !!a.toggle));
@@ -148,35 +149,17 @@ function settle(p) {
   gate = new G.ArmGate({ keepArmedAfterCrash: true });
 }
 
-// the delay of the pilot's own radio link (camera.linkControlMs, 0 at first): the drone hears what the sticks said that many milliseconds ago
-const past = [];
-
-function told() {
-  const lag = env.lag ? env.lag() : 0,
-    now = performance.now();
-  if (!lag) {
-    past.length = 0;
-    return ch;
-  }
-  past.push([now, ch.slice()]);
-  while (past.length > 1 && past[1][0] <= now - lag) past.shift();
-  return past[0][1];
-}
-
+// t: when the sticks said it. The delay of the pilot's own radio link (camera.linkControlMs) comes after this, on the way to the model (drone.js)
 function push(t, age) {
   const sim = env.sim(),
     p = axes();
   if (!p) return;
   settle(p);
   if (!sim) return;
-  const said = told();
-  out.set(said);
+  out.set(ch);
   const c = centred();
-  if (c) {
-    if (held && [0, 1, 2, 3].every((i) => Math.abs(said[i]) < LETGO)) held = false;
-    centre.apply(held ? rested(said) : said, out, t);
-  }
-  out[4] = gate.update(p, c ? out : said, age, document.visibilityState === 'visible', sim.crashed);
+  if (c) centre.apply(ch, out, t);
+  out[4] = gate.update(p, c ? out : ch, age, document.visibilityState === 'visible', sim.crashed);
   const a = p.arm;
   if (
     latch.on &&
@@ -187,7 +170,7 @@ function push(t, age) {
     latch.reset();
     ch[4] = -1;
   }
-  env.send(out);
+  env.send(out, t);
 }
 
 // The mode switch is asked all the time, not only when a frame comes: some radios say something only when a stick moves, and one that was just set
@@ -224,14 +207,15 @@ function heard(f) {
     ch[4] = G.profileArmLevel(p, f, latch) ? 1 : -1;
     push(f.t, 0);
   }
+  const work = switches(q);
   OWN.forEach((n, i) => {
-    const on = !!q.switches && !flips && G.fnOn(q.switches, n, f),
+    const on = !flips && G.fnOn(work, n, f),
       was = own[i];
     own[i] = on ? was && 2 : 1;
     if (own[i] === 2 && was === 1) act(n);
   });
   if (flips) watch.reset();
-  else for (const a of watch.update(q.switches, f)) if (ACTIONS[a]) act(ACTIONS[a]);
+  else for (const a of watch.update(work, f)) if (ACTIONS[a]) act(ACTIONS[a]);
 }
 
 // the next switch that somebody flips: f(input, from, to in microseconds). A stick is never a switch, and a flip that is asked for here does not act
@@ -311,29 +295,23 @@ function step(now) {
   tick0 = now;
   const age = late ? 0 : now - rc.at;
   if (age > 100) gone += dt;
-  if (age > 100 || past.length > 1) push(now, age);
+  if (age > 100) push(now, age);
 }
 
-// back after a silence: a stick that is still held over is not a wish to start. The motors wait until all sticks were let go once
-const quiet = new Float32Array(8),
-  rested = (a) => {
-    quiet.set(a);
-    quiet.fill(0, 0, 4);
-    return quiet;
-  };
-
+// back after a silence: a stick that is still held over is not a wish to start. The motors wait until all sticks have rested once
 function back0() {
   reset();
-  held = true;
+  const p = axes(),
+    r = p && p.throttleRest;
+  calm.start(!centred() || r === 'bottom' || r === 'parked');
 }
 
 const pressed = (name) => own[OWN.indexOf(name)] === 2 && performance.now() - rc.at < GONE;
 
 function reset() {
-  held = false;
+  calm.clear();
   own.fill(0);
   latch.reset();
-  past.length = 0;
   ch[4] = -1;
   gate = new G.ArmGate({ keepArmedAfterCrash: true });
   centre.reset();
