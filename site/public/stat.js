@@ -54,8 +54,8 @@
   // our own count, for everybody and without Google: the page was opened, and which site sent the person here (its name only). The server
   // keeps sums of days and no address (living/server/stats.js)
   function came() {
-    var ref = '', utm = ''; try { var r = new URL(document.referrer); if (r.origin !== location.origin) ref = r.hostname; } catch (e) { /* came by itself */ } try { utm = new URL(o.href).searchParams.get('utm_source') || ''; } catch (e) { /* no word */ }
-    fetch('/api/world/came', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: ref.slice(0, 60), utm: utm.slice(0, 40) }), keepalive: true }).catch(function () {});
+    var ref = '', utm = '', s = ''; try { var r = new URL(document.referrer); if (r.origin !== location.origin) ref = r.hostname; } catch (e) { /* came by itself */ } try { utm = new URL(o.href).searchParams.get('utm_source') || ''; s = new URL(o.href).searchParams.get('s') || ''; } catch (e) { /* no word */ }
+    fetch('/api/world/came', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: ref.slice(0, 60), utm: utm.slice(0, 40), s: s.slice(0, 10) }), keepalive: true }).catch(function () {});
   }
   // how long a page of the site is in front of somebody, for everybody, without Google and with nothing kept in the browser: every 15 seconds, and once
   // when it is hidden or left. A page that nobody has touched for five minutes lies open and is not read. The world counts its own time (living/server/stats.js)

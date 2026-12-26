@@ -39,7 +39,8 @@ const STEPS = [
   BIT = Object.fromEntries(STEPS.map((s, i) => [s, 1 << i]));
 const DOORS = ['link', 'mcp', 'open', 'api'],
   AIS = ['Claude', 'ChatGPT', 'Gemini', 'Copilot', 'Cursor', 'Grok', 'Mistral', 'DeepSeek', 'Qwen', 'Kimi'],
-  KINDS = ['terminal', 'program', 'connector'];
+  KINDS = ['terminal', 'program', 'connector'],
+  LINKS = ['world', 'inner', 'thing', 'lap', 'place', 'page', 'ai'];
 const ROBOT =
   /bot\b|bot\/|crawl|spider|slurp|headless|phantom|lighthouse|prerender|puppeteer|playwright|selenium|externalhit|monitor|uptime/i;
 // where a person came from: only these words are kept, whatever the page says
@@ -362,6 +363,8 @@ class Stats {
     if (g.from) return;
     g.from = 1;
     inc(this.T.D.from, come(b && b.ref, b && b.utm));
+    // which link of ours brought them (client/share.js): one of these words, and nothing of who sent it
+    if (b && LINKS.includes(b.s)) inc((this.T.D.links = this.T.D.links || {}), b.s);
   }
   // an AI has brought a new player, and through which door. test: it says itself that it only tries the game
   born(p, door, label, test) {

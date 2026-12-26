@@ -85,6 +85,7 @@ function numbers({ days, today, from }) {
       worst: worst ? worst.i : null,
       waySince: know.length ? know[0].d : null,
       came: add(know, (r) => r.from),
+      links: add(know, (r) => r.links),
       doors: add(a.l, (r) => r.doors),
       ai: add(a.l, (r) => r.ai),
     };
@@ -128,6 +129,15 @@ const STEP = {
   first_build: 'Построили первую вещь',
   first_answer: 'Верно решили задачу в игре',
   pull_request: 'Прислали код на GitHub',
+};
+const SENT = {
+  world: 'Мир',
+  inner: 'Внутренний мир',
+  thing: 'Вещь',
+  lap: 'Трасса или гонка',
+  place: 'Место',
+  page: 'Страница мира',
+  ai: 'Через ИИ',
 };
 const PLACE = {
   chatgpt: 'ChatGPT',
@@ -277,6 +287,7 @@ ${part((S, n) => top(S.top, n))}
 <section><h2>До цели</h2><p class="goal"><b>${big(o.sent)}</b> из ${big(GOAL)} прислали код на GitHub со своего аккаунта</p><div class="meter"><i style="width:${Math.max(o.sent ? 0.6 : 0, Math.min(100, (o.sent / GOAL) * 100)).toFixed(2)}%"></i></div><p class="dim">${r.sent ? `За последние 7 дней и сегодня прибавилось: ${big(r.sent)}` : 'За последние 7 дней никто не прибавился'}.</p></section>
 <section><h2>Игроки со своим ИИ по дням</h2><p class="dim">Без людей, которые только смотрели. Кто играл снова три дня, стоит в каждом из трёх. Нажми на столбик, увидишь числа дня.</p>${chart(r.chart)}</section>
 <section><h2>Откуда приходят</h2>${part((S) => bars(S.came, PLACE) + since(S))}</section>
+<section><h2>По каким нашим ссылкам</h2>${part((S) => bars(S.links, SENT) + since(S))}</section>
 <section><h2>Как люди подключали свой ИИ</h2>${part((S) => bars(S.doors, DOOR))}<h3>Какой это ИИ</h3>${part((S) => bars(S.ai, KIND) + since(S))}</section>
 <section><h2>Что нужно разобрать</h2>${work.length ? `<ul class="work">${work.map(([n, ...w]) => `<li>${many(n, ...w)}</li>`).join('')}</ul><p class="dim">Это разбирают твои агенты. Скажи в чате: «разбери, что прислали игроки».</p>` : '<p>Сейчас ничего.</p>'}${J.much ? '<p class="dim">Сообщений игроков так много, что здесь они не посчитаны.</p>' : ''}<p class="dim">${server(H)}</p></section>
 <section class="ga"><h2>Google Аналитика</h2><a class="btn" href="${esc(o.live || o.ga)}" rel="noreferrer">Кто на сайте прямо сейчас</a><a class="btn quiet" href="${esc(o.ga)}" rel="noreferrer">Все отчёты Google</a><a class="btn quiet" href="${esc(o.steps || o.ga)}" rel="noreferrer">Там же: отчёт «Путь игрока»</a><p class="dim">Google видит только тех, кто нажал «Да». Обычные отчёты приходят на день или два позже и заканчиваются вчерашним днём. Кто на сайте прямо сейчас, видно в разделе «В реальном времени» (Realtime). Поэтому числа Google всегда меньше и не совпадут с этими: здесь считает сам сервер, и здесь все.</p></section>
