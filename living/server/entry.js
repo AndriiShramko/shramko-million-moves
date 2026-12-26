@@ -458,9 +458,9 @@ class Entry {
           : this.did(p, me, r.out, b.not ? r.out.filter((x) => x === String(b.not) || news.includes(x)) : []),
       });
     }
-    // what changed, and back to a moment: first the plan, by names, then the deed. It goes over everything they have built, wherever it stands. This is asked
-    // after the body has come: whoever sends that slowly would find the places asleep again
-    if (['story', 'plan', 'back', 'take'].includes(what)) await this.awake([...(this.spaces.folk.books.get(p.id) || [])]);
+    // what changed, and back to a moment: first the plan, then the deed. Asked after the body has come: a slow one would find the places asleep again
+    if (['story', 'plan', 'back', 'take'].includes(what))
+      await this.awake([...(this.spaces.folk.books.get(p.id) || [])]);
     if (what === 'story') return yes(this.story.page(p, me, Math.max(0, Math.floor(Number(b.skip)) || 0)));
     if (what === 'plan') {
       const r = this.story.plan(p, me, b);

@@ -412,7 +412,11 @@ class Story {
     const E = this.E,
       { q, a } = this.plan(p, me, o),
       rows = q
-        ? [...q.back.map((e) => [p.id, e.n]), ...a.leave.map((x) => [(E.spaces.thing(x.id) || {}).p, x.older]), ...a.come.map((x) => [x.who, x.n])]
+        ? [
+            ...q.back.map((e) => [p.id, e.n]),
+            ...a.leave.map((x) => [(E.spaces.thing(x.id) || {}).p, x.older]),
+            ...a.come.map((x) => [x.who, x.n]),
+          ]
         : [];
     return [
       ...(E.spaces.folk.books.get(p.id) || []),

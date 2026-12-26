@@ -266,6 +266,31 @@ async function pure(test) {
       Object.assign(L.GROUND, was);
     }
   });
+  await test('door: the ground is full from many addresses, and somebody new has their fair part of it at once', async () => {
+    const s = new Spaces(),
+      was = { ...L.GROUND },
+      floor = (n) =>
+        `({ name: 'Floor', build: [{ floor: '#3a8fd0', from: [-${n}, -${n}], to: [${n - 1}, ${n - 1}], fill: true }] })`,
+      go = async (name, i) => {
+        const p = s.common.join({ name });
+        p.since -= 10 * 864e5;
+        await s.rouse(p, '203.0.113.' + i, true);
+        return p;
+      };
+    Object.assign(L.GROUND, { world: 14000, all: 100000 });
+    try {
+      for (let i = 0; i < 16; i++) {
+        const p = await go('Many' + i, i);
+        s.move(p, p.id).make(p, floor(40));
+      }
+      assert(s.laid() > 90000, String(s.laid()));
+      const N = await go('Nora', 99);
+      made(s.move(N, N.id), N, floor(35), {});
+      assert(N.place === N.id && s.laid() <= 100000, String(s.laid()));
+    } finally {
+      Object.assign(L.GROUND, was);
+    }
+  });
   await test('door: the number of a world on the common land is a name inside too', () => {
     const { s, A, B, w } = game();
     for (const q of [s.common, w])

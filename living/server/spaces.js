@@ -206,7 +206,6 @@ class Spaces {
     else this.asleep.delete(id);
     this.still.cells += n * bed.cells;
     this.still.things += n * bed.things;
-    for (const m of bed.moves.values()) this.folk.stock.kept -= n * m.held;
   }
   // a place out of the save that has not been awake since the server began
   lay(id, bed) {

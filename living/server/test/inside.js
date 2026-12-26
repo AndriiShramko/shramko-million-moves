@@ -471,7 +471,11 @@ async function killed(test) {
       }
       await done('inside/out', '');
       await O.again();
-      for (const [u, b] of [['story', {}], ['plan', o], ['take', o]]) {
+      for (const [u, b] of [
+        ['story', {}],
+        ['plan', o],
+        ['take', o],
+      ]) {
         assert.equal((await me.go(u, b)).s, 200);
         assert.equal((await health()).whole, 0, u + ' stops the server');
       }
