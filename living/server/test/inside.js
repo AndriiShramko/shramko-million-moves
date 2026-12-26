@@ -601,6 +601,25 @@ async function server(test) {
       /^DONE.*already/,
     );
     assert.equal((await W(ANNA, 'save/../x')).s, 404);
+    // the lines of the page, as they are printed, in the shell of this system
+    const dir1 = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-page-')),
+      page1 = (await W(ANNA, 'save')).t,
+      lines = /into the new folder[^\n]*\n```\n([^]*?)\n```/.exec(page1)[1].split('\n'),
+      sh = (l) =>
+        new Promise((ok) =>
+          require('child_process').exec(l, { cwd: dir1 }, (e, out, err) => ok([e ? e.code : 0, String(out) + err])),
+        ),
+      runs = [];
+    for (const l of [...lines, /`(node my-world\/bring\.mjs [^`]+)`/.exec(page1)[1]]) runs.push(await sh(l));
+    assert.deepEqual(
+      runs.map((r) => r[0]),
+      [0, 0, 0],
+      JSON.stringify(runs),
+    );
+    assert.match(runs[1][1], /all of them whole/);
+    assert.match(runs[2][1], /lamp-4\.js: DONE.*already[^]*all of it stands/);
+    assert.equal((await sh('node my-world/bring.mjs'))[0], 1);
+    fs.rmSync(dir1, { recursive: true, force: true });
     // the public package has nothing of an inner world, and comes only once to who has it
     const pub = await fetch(base + '/api/world/public'),
       l = require('zlib')
