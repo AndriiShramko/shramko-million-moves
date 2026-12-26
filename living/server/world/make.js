@@ -7,6 +7,7 @@ const { L, f1, plan, text } = require('../laws.js'),
   { Cage, plain } = require('../cage.js'),
   { held } = require('../stock.js'),
   { drain } = require('../slices.js'),
+  { open } = require('../sleep.js'),
   { rules } = require('../lands.js'),
   Sky = require('../sky.js'),
   Town = require('../town.js'),
@@ -253,7 +254,7 @@ function* layCells(J) {
         if (!b.by || b.done.has(i)) had.add(b.kind + e);
       });
   let todo = 0;
-  for (const b of made.builds) {
+  for (const [n, b] of made.builds.entries()) {
     const from = b.cells,
       l = (b.cells = new (soil ? Int32Array : Uint16Array)(from.length));
     for (let i = 0; i < l.length; i++) {
@@ -266,8 +267,9 @@ function* layCells(J) {
     if (!b.by) continue;
     b.done = new Set();
     b.taken = new Map();
+    const left = open(o.todo, b, n); // what the workers had not laid when the place fell asleep
     b.cells.forEach((e, i) => {
-      if (o.built || had.has(b.kind + e)) b.done.add(i);
+      if ((o.built && !left.has(i)) || had.has(b.kind + e)) b.done.add(i);
       else todo++;
     });
   }

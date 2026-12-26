@@ -269,7 +269,7 @@ const asleep = {
         yield;
         if (!m) continue;
         try {
-          yield* again(m, places(lie, m.id), e.size, w);
+          yield* again(m, places(lie, m.id), e.size, w, ((lie && lie.todo) || {})[m.id]);
         } catch (err) {
           broken.push(m);
           console.log('move', m.id, err && err.stack);
@@ -284,6 +284,11 @@ const asleep = {
     for (const [id, b] of w.books)
       if (!w.cages.has(id) && [...b.moves].some((m) => Object.values(m.types).some((T) => T.thinks)))
         yield* w.caging(id);
+    // what was left to lay is true for this moment only: a server that dies later may not take a finished wall apart
+    if (lie && lie.todo) {
+      const s = JSON.stringify(Object.assign({}, lie, { todo: undefined }));
+      db.put('u:' + w.id, 0, () => (W.players.has(w.id) ? s : null));
+    }
     rest(w, lie, (p) => p.place === w.id && spaces.may(p, w.id));
     happened(w.id);
   },
@@ -343,8 +348,8 @@ function open(places, access) {
   return db;
 }
 // a move out of the save stands again. bed: how its things stood when its place fell asleep (sleep.js), size: how it was counted until now
-// w: the place, when it is not there for anybody yet
-function* again(m, bed, size, w = spaces.open(m.w)) {
+// w: the place, when it is not there for anybody yet; todo: what its workers have still to lay
+function* again(m, bed, size, w = spaces.open(m.w), todo) {
   const p = W.players.get(m.p),
     f = W.acres.get(m.in),
     host = f ? (f.of === m.p ? undefined : f.of) : m.in;
@@ -367,6 +372,7 @@ function* again(m, bed, size, w = spaces.open(m.w)) {
     size: size || db.at.get(moveKey(m)).l,
     ord: m.ord,
     bed,
+    todo,
   });
   if (r.error) {
     broken.push(m);

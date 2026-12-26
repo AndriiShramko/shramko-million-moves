@@ -58,8 +58,35 @@ function* stood(w) {
       (m[u.T.kind] || (m[u.T.kind] = [])).push([u.kn, at[0], at[1], u.blv, ...now(u)]);
     }
   }
-  return { things, born, who };
+  return { things, born, who, todo: yield* undone(w) };
 }
+// What workers have still to lay: move -> [number of the piece of build, how many cells it has, first, last, first, last ...], so that they go on where they
+// were. A move that is not named here is laid whole
+function* undone(w) {
+  const o = {};
+  for (const m of w.moves.values()) {
+    if (!m.todo) continue;
+    for (const [n, b] of m.builds.entries()) {
+      if (!b.by || b.done.size >= b.cells.length) continue;
+      const l = [n, b.cells.length];
+      for (let i = 0; i < b.cells.length; i++)
+        if (!b.done.has(i)) {
+          if (l.length > 2 && l[l.length - 1] === i - 1) l[l.length - 1] = i;
+          else l.push(i, i);
+        }
+      (o[m.id] || (o[m.id] = [])).push(l);
+      yield;
+    }
+  }
+  return Object.keys(o).length ? o : undefined;
+}
+// is this cell one of them. b: the piece as the move gives it now, n its number; one that has another size now is taken as laid
+const open = (l, b, n) => {
+  const e = l && l.find((q) => q[0] === n && q[1] === b.cells.length),
+    s = new Set();
+  for (let k = 2; e && k < e.length; k += 2) for (let i = e[k]; i <= e[k + 1]; i++) s.add(i);
+  return s;
+};
 // the same for one move, as World.place asks for it: kind -> number in the kind -> its line
 const places = (lie, id) => {
   const m = lie && lie.things && lie.things[id];
@@ -95,4 +122,4 @@ function rest(w, lie, may) {
     w.ashore(u);
   }
 }
-module.exports = { Bed, bedOf, kept, stood, places, stands, rest };
+module.exports = { Bed, bedOf, kept, stood, places, stands, rest, open };

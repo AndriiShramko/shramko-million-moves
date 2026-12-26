@@ -203,6 +203,60 @@ const jobs = {
       'the row is not written anew',
     );
   },
+  // workers lay a wall cell by cell; the night comes in the middle of it
+  async workers() {
+    const { s, disk, make, night } = jobs.game(),
+      A = s.common.join({ name: 'Anna' }),
+      w = s.move(A, A.id),
+      at = () => s.of(A.id),
+      m = make(
+        w,
+        A,
+        `({ name: 'Site', build: [{ floor: '#aabbcc', from: [-3, -3], to: [-1, -1], fill: true }, { wall: 'stone', from: [4, 4], to: [4, 24], by: 'mason' }, { wall: 'wood', from: [-9, 9], to: [-5, 9], by: 'mason' }],
+          things: { mason: { name: 'Mason', count: 2, speed: 3, work: 2, at: [3, 3], ${look} } } })`,
+      ).id,
+      site = () => at().moves.get(m),
+      laid = () => site().builds.map((b) => (b.done ? [...b.done].sort((x, y) => x - y) : 0)),
+      walls = () => {
+        const u = site();
+        return u.builds.map(
+          (b) => b.cells.filter((e) => (at().cellOf.get(at().cellAt(u, e, b.lv)) || {}).m === m).length,
+        );
+      },
+      work = (n) => {
+        for (let i = 0; i < n; i++) {
+          at().touch(A, 99);
+          s.step();
+        }
+      };
+    assert.equal(site().todo, 26);
+    for (let i = 0; i < 200 && site().todo > 15; i++) work(5);
+    const was = [laid(), site().todo, walls()];
+    assert(was[1] <= 15 && was[1] > 5, 'the wall is there at once, or nobody works: ' + was[1]);
+    at().here.clear();
+    await night();
+    assert(!s.inner.size);
+    s.open(A.id);
+    assert.deepEqual([laid(), site().todo, walls()], was, 'the wall is not as far as it was');
+    const row = () => {
+      const l = fs.readFileSync(path.join(process.env.DATA_DIR, 'world.jsonl'), 'utf8').split('\n');
+      return l.filter((e) => e.startsWith('{"k":"u:')).pop();
+    };
+    assert(row().includes('"todo":{"'));
+    await disk.save();
+    assert(!row().includes('"todo":{"'), 'a server that dies now takes the wall apart again');
+    for (let i = 0; i < 400 && site().todo; i++) work(5);
+    assert.equal(site().todo, 0, 'they do not go on');
+    assert.deepEqual(walls().slice(1), [21, 5]);
+    assert.equal(A.inbox.filter((e) => e.type === 'built').length, 1);
+    // finished is finished, also after the next night
+    at().here.clear();
+    await night();
+    s.open(A.id);
+    assert.deepEqual([site().todo, walls().slice(1)], [0, [21, 5]]);
+    assert(!row().includes('"todo":{"'));
+    fs.writeFileSync(1, 'WELL');
+  },
   // a big world wakes and falls asleep in slices, and whoever can not wait for it gets all of it at once
   async big() {
     const { s, disk, make } = jobs.game(),
@@ -358,6 +412,12 @@ async function pure(test) {
     const n = JSON.parse((/NUMBERS (.*)/.exec(r.log) || [, 'null'])[1]);
     assert(n, r.log);
     assert(n.kbEach < 25 && n.wakeMost < 2000, JSON.stringify(n));
+  });
+  await test('sleep: workers who had not finished a wall go on where they were, and the wall is not whole before', async () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-sleep-')),
+      r = await run('workers', d);
+    fs.rmSync(d, { recursive: true, force: true });
+    assert(/WELL/.test(r.log) && r.code === 0, r.log);
   });
   await test('sleep: a big world wakes and falls asleep in slices while the common land goes on, and it is whole for whoever can not wait', async () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-sleep-')),
