@@ -364,6 +364,8 @@ function make(o, place) {
       flow.fresh();
       return tell();
     },
+    // stays where it is, on the same rest in the air as after a start, until the throttle lifts it
+    wait: () => X.put(s[0], s[1], s[2], heading(s), s[G.S.soc]),
     // a word of the sticks at its own time, between two pictures (sticks.js)
     hear: flow.hear,
     // a picture of the pause: no time goes by

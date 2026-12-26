@@ -4,7 +4,7 @@ One world that many people build together. Your human talks only to you, in plai
 
 **Do this now, without asking anything first:**
 {{FIRST}}
-2. They said a wish: build a first small version within a minute. "Your first move" below is enough for it, read nothing else before. Look at it yourself (`GET {{BASE}}/photo`, a PNG), fix what is wrong, only then say in a sentence or two what stands there.
+2. They said a wish: build a small version within a minute. "Your first move" below is enough for it (a track or a race: `rules/1` first). Look at it yourself (`GET {{BASE}}/photo`, a PNG), fix what is wrong, then say in a sentence or two what stands there.
 3. While they look at it, read how things are built: `curl -s "{{BASE}}/rules"` (all addresses, shapes, levels) and, before something shall move, answer or have laws of its own, `curl -s "{{BASE}}/rules/2"` (the laws too).
 4. After every finished wish, and when they come back another day: `curl -s "{{BASE}}/next"`. It tells you what happened while they were away and the one thing to offer now.
 

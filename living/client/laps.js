@@ -3,6 +3,7 @@ import { st } from './cockpit.js';
 import { flat, kind, who } from './garage.js';
 import { list } from './hangar.js';
 import { big } from './instruments.js';
+import { left } from './lap-gates.js';
 import { app, eye, pos, seat, time } from './seat.js';
 import * as M from './solid.js';
 import { WORDS as S } from './words.js';
@@ -18,10 +19,6 @@ const tracks = () => {
   if (now > nearAt) {
     nearAt = now + 400;
     near = seat.place.play().tracks.filter(lets);
-    if (seat.lap) {
-      const t = near.find((e) => e.m === seat.lap.t.m);
-      if (!t || t.sig !== seat.lap.t.sig) seat.lap = null;
-    }
   }
   return near;
 };
@@ -41,11 +38,33 @@ const low = {},
     return g && flat() ? Object.assign(low, g, { y: pos[1] + g.size / 2 }) : g;
   };
 
-function coming() {
+// the track whose gate that is, and its number; the start gate when no lap is on the way
+function goal() {
   if (st !== 'fly') return null;
-  if (seat.lap) return seat.lap.t.gates[seat.lap.i % seat.lap.t.gates.length];
+  if (seat.lap) return seat.lap;
   const t = tracks().find((e) => e.m === seat.chosen) || around(pos[0], pos[2])[0];
-  return t ? t.gates[0] : null;
+  return t ? { t, i: 0 } : null;
+}
+function coming() {
+  const l = goal();
+  return l && l.t.gates[l.i % l.t.gates.length];
+}
+
+// The lap ends without a finish: it is said, and no time stays where the clock was. say: why
+function off(say) {
+  seat.lap = null;
+  if (seat.last) seat.last.old = true;
+  if (say) big(say, 4000);
+}
+// a track that is far away is not loaded, and the lap goes on with the gates that it began with. It ends when the pilot has left them behind, or when
+// they stand no longer where he comes to them
+function holds(p) {
+  const { t, i } = seat.lap,
+    g = t.gates[i % t.gates.length];
+  if (left(t.gates, i, p)) return S.gtLeft;
+  if (Math.hypot(p[0] - g.x, p[2] - g.z) > 25) return '';
+  const now = tracks().find((e) => e.m === t.m);
+  return now && now.sig === t.sig ? '' : S.gtGone;
 }
 
 // the way from a point to the nearest of them, in degrees: it is what a pilot is told to look for first. Nothing where none is near
@@ -107,7 +126,9 @@ const wrong = (g) => {
 
 // the same rule as on the server: the start gate begins a lap at any time, the others count only in their order
 function gates(a, b, ms, dt) {
-  if (seat.lap && seat.lap.who !== who()) seat.lap = null;
+  if (seat.lap && seat.lap.who !== who()) off();
+  const why = seat.lap && holds(b);
+  if (why) off(why);
   look(a, b, performance.now());
   const l = tracks();
   for (let n = 0, past = -1; n < 5; n++) {
@@ -150,4 +171,4 @@ function gates(a, b, ms, dt) {
   }
 }
 
-export { around, away, gates, lets, missed, next, toGate, tracks, wrong };
+export { around, away, gates, goal, lets, missed, next, off, toGate, tracks, wrong };

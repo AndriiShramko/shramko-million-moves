@@ -1613,12 +1613,39 @@
         "server/turns"
       ]
     ],
+    "lap-gates.js": [
+      "The screen names the next gate as its sign does, tells of a bend, and a lap that was left ends with words on the page and on the server alike.",
+      [
+        "client/lap-gates",
+        "client/laps",
+        "server/fly",
+        "server/track"
+      ]
+    ],
+    "trackway.js": [
+      "An AI hears what stands in the straight way of its track, and the link of a track leads to it after it was made anew.",
+      [
+        "server/trackway",
+        "server/heirs",
+        "server/deeds",
+        "client/lap-gates"
+      ]
+    ],
+    "handed.js": [
+      "Nobody takes off, goes on or stays in the air without the radio that was chosen, and the speed the window names is the one flown.",
+      [
+        "client/handed",
+        "client/hangar",
+        "client/cockpit"
+      ]
+    ],
     "land-end.js": [
       "Where a place ends a pilot hears it in time, and one starts beside its edge and not over it.",
       [
         "client/cockpit",
         "client/spot",
-        "client/land"
+        "client/land",
+        "client/land-rim"
       ]
     ],
     "links-work.js": [

@@ -342,7 +342,7 @@ module.exports = async (test) => {
     assert(old.length > 1);
     y.b.was = (y.b.was[0] === 'x' ? 'y' : 'x') + y.b.was.slice(1);
     assert.equal((await y.b.go('leave')).j.back, undefined);
-    assert.equal((await y.b.ask('/api/world/me')).s, 404);
+    assert.equal((await y.b.ask('/api/world/me')).j, null);
     secrets.push(z.cookie);
     // the first line of a new chat has such a link too, and never the key
     const j = (await chat.ask('/api/world/join', { name: 'Rosa' })).j;
@@ -417,7 +417,8 @@ module.exports = async (test) => {
     assert.equal((await W(i.key, 'me')).j.id, x.id);
     assert.equal((await x.b.go('leave')).s, 200);
     assert.equal(x.b.cookie, '');
-    assert.equal((await x.b.ask('/api/world/me')).s, 404);
+    const none = await x.b.ask('/api/world/me');
+    assert.deepEqual([none.s, none.j], [200, null], 'somebody new is no fault');
   });
   await test('entry: "Do you already have a world?" is answered in any order, and no second player is born', async () => {
     // the invitation first, then the page finds its world: the chat that starts afterwards comes back

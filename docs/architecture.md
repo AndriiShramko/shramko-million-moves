@@ -127,6 +127,8 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `juts.js` | what a plot has built out into a street or over it (`juts`), and the sentence about it for the AI (`inStreet`) | cells client/streets.js |
 | `room.js` | how much room a plot has for what walks and drives over it: the full cells as boxes (`blocks`), how far an animal reaches (`reach`), a map one cell wider (`grown`), a free straight way for a car (`line`) | |
 | `inway.js` | what stands on the road of a race of players, things and walls of anybody (`inWay`): one sentence for the AI | event say cells |
+| `trackway.js` | what stands in the straight way from gate to gate of a track, as a drone would hit it | say |
+| `heirs.js` | the old numbers of a move that was made anew, and which move took its place | |
 | `near.js` | who is where, who is awake, search, memory of things | laws cells client/karting.js |
 | `lands.js` | the laws of a place: who may build, hit, take; the program `rules.on` | laws cells |
 | `view.js` | what one page gets: only what is around it. What all get who look at the same plots is made once for a step (`picture`, `since`); what belongs to one person stands apart (`shows`) | laws cells event |
@@ -349,6 +351,7 @@ Modules of the browser, sent as they are, without a build. A file says with `imp
 | `client/pilot-list.js`, `client/pilot-values.js`, `client/pilot-line.js` | `GROUPS`, `values`, `lines` | the list of the settings; one setting and its limits; a profile as one line of text |
 | `client/settings.js`, `client/settings-feel.js`, `client/settings-hands.js` | `show`; `rates`, `pid`; `hands`, `keys` | the window for them: groups and search; the curves; channels, switches and keys |
 | `client/sticks-menu.js`, `client/goggles.js` | `MMSticksMenu`, `MMGoggles` | the sticks as a mouse; the way in for a pilot with goggles on |
+| `client/land-rim.js` | `MMRim` | the net of light where a place ends |
 | `client/horizon.js` | `MMHorizon` | how far one sees from high up |
 | `client/fly.js` | `MMFly` | the door to the flight: the page gives it what it needs and gets what others may ask |
 | `client/seat.js` | `seat`, `app`, small tools | who sits in the cockpit, where he is; it knows none of the files below |
@@ -363,6 +366,8 @@ Modules of the browser, sent as they are, without a build. A file says with `imp
 | `client/hangar.js`, `client/instruments.js`, `client/tips.js` | `open`, `draw`, `invited`; `cfg`, `dress`, `hud`, `drive` and others; `tip` | the window before a flight; what stands over the picture; the one line of advice |
 | `client/mode.js`, `client/mark.js` | `mode`, `choose`, `next`, `switched`; `turn`, `nod`, `draw` | acro, horizon or level: the last one who spoke; the mark for it and for the angle of the camera |
 | `client/air.js`, `client/pilots.js` | `net`, `pts`; `others`, `call`, `live` and others | what the server hears and says; the others in the air |
+| `client/handed.js` | `handed`, `seek`, `missing` | who has chosen a radio and has none does not take off, go on or stay in the air |
+| `client/lap-gates.js` | `sign`, `ahead`, `bend`, `called`, `left` | what a gate is called on its sign and on the screen, the bend behind it, and when somebody has left the track; page and server use the same |
 | `client/coins.js`, `client/laps.js` | `coins`, `paint`; `gates`, `tracks`, `next`, `toGate` | coins in the air; tracks, gates and the lap |
 | `client/looks.js` | `quality`, `looks`, `quick`, `dear` | how good the picture is while it stays quick |
 | `client/arena.js` | `MMArena` | how the Crater Ring looks: puts its parts together, `client/arena-state.js` is what they share |
@@ -570,7 +575,7 @@ Which check when, and how to add one: [testing.md](testing.md). All of them with
 | `test/module.js` | no test: a file of the page in a made-up browser, with a clock and a memory of its own |
 | `test/tell.js` `test/news.js` `test/mechanics.js` | faults, news, the map of the mechanics |
 | `test/hands.js` | what a pilot brings from the simulator, a switch that presses a button of a thing, where a thing is aimed that one drives from behind |
-| `test/fly.js` `test/cockpit.js` `test/land-end.js` `test/first-flight.js` `test/pilots.js` | flying; the cockpit in a made-up place with a made-up vehicle, and how one starts and what one hears where the place ends; where the first flight begins; the settings of a pilot |
+| `test/fly.js` `test/cockpit.js` `test/land-end.js` `test/first-flight.js` `test/lap-gates.js` `test/trackway.js` `test/handed.js` `test/pilots.js` | flying; the cockpit in a made-up place with a made-up vehicle, and how one starts and what one hears where the place ends; where the first flight begins; the gates of a lap in words, and who has left it; what an AI hears about its track, and that its link stays; nobody flies without hands; the settings of a pilot |
 | `test/settings.js` | what each number in the settings of a pilot does to the flight of the real simulator |
 | `test/walls.js` | walls: which one falls first, and which one costs force |
 | `test/race.js` `test/event.js` | the race track and its judge, races that players make |

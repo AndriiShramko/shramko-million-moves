@@ -13,6 +13,7 @@ const { ready } = require('./cage.js'),
   access = require('./access.js'),
   { sha } = access,
   { Bin, official, A_PLAYER } = require('./bin.js'),
+  { seed } = require('./heirs.js'),
   { Entry } = require('./entry.js'),
   { Drafts } = require('./drafts.js'),
   { DATA, PORT, PUBLIC, CLIENT } = require('./where.js'),
@@ -136,6 +137,7 @@ function load() {
   }
   villagers.meet({ W, tasks, finds: () => game.finds, shop: () => game.shop });
   disk.back();
+  seed(W, bin); // needs the moves and the bin
   // whoever is not in the list of the owner any more, but wears a name like the game's own, is a player like everybody
   for (const p of [...W.players.values()])
     if (!p.npc && !p.guest && official(p.name) && !p.name.endsWith(A_PLAYER) && !owner(p)) nick(p, p.name + A_PLAYER);
