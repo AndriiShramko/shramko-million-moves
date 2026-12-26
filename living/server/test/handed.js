@@ -24,7 +24,7 @@ async function pure(test, { plateau, sledge, sit }) {
           $: (id) => ({ scrollIntoView: () => shown.push(id) }),
         },
       ),
-      x = sit(plateau({}), sledge, { handed, missing, seek }),
+      x = sit(plateau({}), sledge, { handed, missing, seek, set, R: { ...R, reset() {}, show() {} } }),
       soon = () => new Promise((go) => setTimeout(go, 5)),
       moved = () => {
         const [a, , c] = x.pos;
@@ -51,6 +51,16 @@ async function pure(test, { plateau, sledge, sit }) {
     x.resume();
     await soon();
     assert(moved());
+    // the motors stand after every pause with a radio, so what was in the air waits there
+    let waits = 0;
+    Object.assign(x.seat.ride, { on: true, wait: () => waits++ });
+    x.pause();
+    x.resume();
+    assert.equal(waits, 1, 'it falls after a pause');
+    x.seat.ride.on = false;
+    x.pause();
+    x.resume();
+    assert.equal(waits, 1, 'what stands on the ground is not lifted');
     x.pause();
     R.dev = null;
     set.by = 'keys';

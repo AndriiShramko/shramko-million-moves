@@ -354,7 +354,12 @@ function resume() {
   if (R) {
     R.show(null);
     if (R.busy) R.finish(false);
-    if (set.by === 'radio') R.reset();
+    if (set.by === 'radio') {
+      // the motors of a radio stand until the sticks have moved again: what was in the air waits there and does not fall
+      const flew = st === 'fly' && seat.ride.on && seat.ride.wait;
+      R.reset();
+      if (flew) seat.ride.wait();
+    }
   }
 }
 

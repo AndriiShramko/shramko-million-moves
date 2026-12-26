@@ -123,7 +123,6 @@ function sit(place, vehicle, held) {
       hands: () => x.wish,
       lock: nothing,
       unlock: nothing,
-      ...(held || { handed: () => true, missing: nothing, seek: async () => true }),
       lead: nothing,
       mateAt: null,
       open: nothing,
@@ -180,6 +179,7 @@ function sit(place, vehicle, held) {
       $: (id) => page[id] || (page[id] = node()),
       T,
       toast: (s) => x.toasts.push(s),
+      ...(held || { handed: () => true, missing: nothing, seek: async () => true }),
       S: {
         say: (k, o) => k + ' ' + o.name,
         flWait: 'wait',
