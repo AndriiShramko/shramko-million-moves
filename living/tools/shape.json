@@ -227,6 +227,7 @@
     "karting.js",
     "land.js",
     "lang/en.json",
+    "lap-gates.js",
     "nature.js",
     "ribbon.js",
     "rides.js",

@@ -1065,6 +1065,7 @@ async function pure(test) {
     y.fly.laps.set('old', { top: [['p1', 'Olga', 9000, 1]] });
     assert.equal(y.fly.laps.get('old').top[0][4], undefined);
   });
+  await require('./lap-gates.js').pure(test, { sky, pilot, RING });
 }
 
 async function server(test, req) {

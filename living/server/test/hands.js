@@ -180,6 +180,7 @@ async function pure(test) {
       },
       heard = [],
       { net } = inside('air.js', box, {
+        off() {},
         ...{ on: true, paused: false, st: 'fly', thrown: nothing, renewed: nothing, coins: new Map(), pick: nothing },
         ...{ lead: nothing, big: nothing, cfg: {}, counts: nothing, crowd: nothing, app: {}, nameOf: nothing },
         ...{ eye, pos, seat, time: nothing, toast: nothing, S: {}, T: { Vector3: Object } },

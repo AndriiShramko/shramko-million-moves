@@ -3,6 +3,7 @@
 'use strict';
 const Rides = require('../client/rides.js'),
   { stands } = require('../client/solid.js'),
+  { sign } = require('../client/lap-gates.js'),
   { others } = require('./vehicle.js');
 const GATES = 30,
   PAINT = ['#ff6b2b', '#ffd23f', '#2a9d6f', '#3f88c5', '#c65bcf'],
@@ -14,7 +15,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
   };
 
 // the frame of one gate, drawn as if one flew through it to the north; y is the middle of the opening
-function frame(y, size, n, last) {
+function frame(y, size, n, word) {
   const h = size / 2,
     floor = stands(y, size), // no bar below: the way is open down to the ground
     low = y - h,
@@ -37,8 +38,7 @@ function frame(y, size, n, last) {
     o.push([0, low - BAR, 0, size, BAR, BAR, col]);
     for (const s of [-1, 1]) o.push([s * (h + BAR / 2), 0, 0, 0.12, low - BAR, 0.12, '#5b6673']);
   }
-  const word = n ? (last ? 'FINISH' : String(n + 1)) : 'START',
-    w = Math.max(0.8, word.length * 0.42);
+  const w = Math.max(0.8, word.length * 0.42);
   o.push([0, y + h + BAR * 1.6 + 0.05, 0, w, 0.7, 0.1, '#23262e', '', word]);
   return o;
 }
@@ -113,7 +113,7 @@ function read(t, home, text, local, soil) {
       name: i ? 'Gate ' + (i + 1) : 'Start gate',
       solid: false,
       turn: g.turn,
-      look: frame(g.y, g.size, i, line && i === n - 1),
+      look: frame(g.y, g.size, i, sign(i, n, line)),
       at: [[g.x, g.z]],
       count: 1,
     };

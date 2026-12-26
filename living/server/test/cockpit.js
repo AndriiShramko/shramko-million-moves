@@ -458,7 +458,7 @@ async function pure(test) {
       gate = (x, z) => ({ m: x, sig: 'a', also: x ? ['car'] : ['ship'], gates: [{ x, y: 3, z, turn: 0, size: 3 }] }),
       seat = { ride: {}, place: { play: () => ({ tracks: [gate(60, 0), gate(0, 30), gate(-40, 0)] }) } },
       given = Object.fromEntries('st list big app eye pos time M S flat who'.split(' ').map((k) => [k, null])),
-      { toGate } = inside('laps.js', box, { ...given, seat, kind: () => sits });
+      { toGate } = inside('laps.js', box, { ...given, left: () => false, seat, kind: () => sits });
     assert.deepEqual([toGate(0, 0), toGate(30, 0), toGate(0, 200)], [180, 90, undefined]);
     sits = 'car';
     t += 1000;
@@ -793,6 +793,7 @@ async function pure(test) {
         ],
       },
       { away } = inside('laps.js', box, {
+        left: () => false,
         st: 'fly',
         list,
         big: nothing,
@@ -896,6 +897,7 @@ async function pure(test) {
       ],
       anew = [],
       { net } = inside('air.js', Object.assign(box, { performance: { now: () => 8000 } }), {
+        off() {},
         on: true,
         paused: false,
         st: 'fly',
@@ -952,6 +954,7 @@ async function pure(test) {
     let clock = 1000,
       level = false;
     const { gates, missed, wrong } = inside('laps.js', box, {
+        left: () => false,
         st: 'fly',
         list: null,
         big: nothing,

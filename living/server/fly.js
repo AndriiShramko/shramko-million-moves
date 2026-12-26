@@ -10,6 +10,7 @@ const crypto = require('crypto'),
   M = require('../client/solid.js'),
   KART = require('../client/karting.js'),
   { RIDES } = require('../client/rides.js'),
+  { left } = require('../client/lap-gates.js'),
   Laps = require('./lapboard.js'),
   { L, clamp } = require('./laws.js'),
   { SIDE } = require('./cells.js');
@@ -594,7 +595,8 @@ class Fly {
       );
     if (P.lap) {
       const m = this.track(P.lap.m, P.w);
-      if (!m || !m.track || m.track.sig !== P.lap.sig || b.ms - P.lap.t0 > LONG) P.lap = null;
+      if (!m || !m.track || m.track.sig !== P.lap.sig || b.ms - P.lap.t0 > LONG || left(P.lap.gates, P.lap.i, b.at))
+        P.lap = null;
     }
     for (let g = 0, from = -1; g < 6; g++) {
       // the first gate that this piece of the way goes through after the one before
