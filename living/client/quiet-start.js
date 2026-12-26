@@ -6,6 +6,7 @@ import { JB, PB, worldCard } from './quiet-cards.js';
 import { $, A, app, hero, lordAt, mine, now, quiet, say } from './quiet-state.js';
 import { load } from './quiet-tasks.js';
 import * as SHARE from './share.js';
+import * as SOLVED from './solved.js';
 import { WORDS as S } from './words.js';
 
 // where this visit began
@@ -43,6 +44,10 @@ async function start() {
     }
     return;
   }
+  if (await SOLVED.came(location.search)) {
+    if (!mine()) startAt = [96, 98];
+    return;
+  } // a link to what was solved here
   const j = await JB.came();
   if (j) {
     if (!mine()) {

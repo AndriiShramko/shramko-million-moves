@@ -155,4 +155,4 @@ function timed(o) {
     if (n === drawn && box.isConnected) draw(box);
   };
 }
-export { asked, clock, likes, line, sizes, timed, TIMES };
+export { asked, clock, likes, line, pick, sizes, timed, TIMES };

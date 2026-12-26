@@ -26,6 +26,7 @@ const { L, num, text } = require('../laws.js'),
   Beyond = require('../beyond.js'),
   frames = require('./beyond.js'),
   shown = require('./shown.js'),
+  solved = require('./solved.js'),
   Models = require('../models.js'),
   { show } = require('./card.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
@@ -176,6 +177,7 @@ const pointOrPickOrReport = async ({ req, res, P, ip }) => {
 const PAGES = {
   ...frames.ROWS,
   ...shown.ROWS,
+  ...solved.ROWS,
   '/api/world/health': ({ res }) =>
     send(res, 200, {
       ok: true,

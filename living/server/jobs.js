@@ -216,11 +216,12 @@ function readJobs(file) {
     if (e.code !== 'ENOENT') console.log('jobs.json', e.message);
   }
   const ok = [],
+    grounds = [], // of those that are no wish, read once: with thousands of finished tasks reading them again for each took half a minute
     ids = new Set();
   for (const e of l) {
     const bad = faultsOf(e);
     if (e && ids.has(e.id)) bad.push('id: twice');
-    const same = !bad.length && e.kind !== 'wish' && twin(ground(e), ok.filter((x) => x.kind !== 'wish').map(ground));
+    const same = !bad.length && e.kind !== 'wish' && twin(ground(e), grounds);
     if (same) bad.push(`the same as ${same.ref}, from the same place`);
     if (bad.length) {
       console.log('jobs.json', e && e.id, bad.join('; '));
@@ -228,6 +229,7 @@ function readJobs(file) {
     }
     ids.add(e.id);
     ok.push(e);
+    if (e.kind !== 'wish') grounds.push(ground(e));
   }
   return ok;
 }

@@ -16,6 +16,7 @@ const near = (w, lang) => {
 // the board of a problem as this page shows it: its title out of the card, and the sentences of the game out of the words of the page. Everything else stays as it was built
 const INK = '#2b2d42',
   TITLE = [26, 3],
+  TOWN = ['#fbf3dd', '#2b2d43'],
   SIGNS = [
     [/^NOBODY HAS LOOKED AT IT YET$/, 'bd_new'],
     [/^ONE HAS LOOKED AT IT\. WHO ELSE\?$/, 'bd_one'],
@@ -41,6 +42,15 @@ const INK = '#2b2d42',
     [/^(\d+) TRIED, (\d+) FOUND$/, 'bd_tried'],
     [/^THE WORK GOES ON$/, 'bd_goes'],
     [/^WHO GOES ON WITH IT\?$/, 'bd_who'],
+    [/^SOLVED HERE: (\d+)$/, 'bd_here'],
+    [/^THE FIRST ONE IS STILL FREE$/, 'bd_first'],
+    [/^EVERY BRICK IS A SOLVED PROBLEM$/, 'bd_brick'],
+    [/^SOLVED: (\d+)$/, 'bd_count'],
+    [/^A STEP IS FREE: (\d+) MIN$/, 'bd_free'],
+    [/^SOMEBODY IS AT IT$/, 'bd_busy'],
+    ...'PEOPLE MATHS COMPUTING SKY EARTH NATURE LANGUAGE HISTORY PLACES SOCIETY ARTS'
+      .split(' ')
+      .map((k) => [new RegExp(`^${k}$`), 'bt_' + k.toLowerCase()]),
     [/^(.+) sent a result$/, 'bd_result'],
     [/^(.+) added a step$/, 'bd_step'],
     [/^(.+) said: it helps$/, 'bd_helps'],
@@ -72,7 +82,16 @@ function sign(d, S) {
     }
     return s;
   };
+  // a house in the town of the solved ones: as many lines as its board has
+  const town = d.look.filter((b) => b[7] === 'words' && TOWN.includes(b[6])),
+    its = t && town.length ? lines(t, 20, town.length) : null;
   for (const b of d.look) {
+    if (its && town.includes(b)) {
+      const c = b.slice();
+      c[8] = its[town.indexOf(b)];
+      if (c[8]) look.push(c);
+      continue;
+    }
     if (t && title(b)) {
       if (b !== d.look.find(title)) continue;
       const l = lines(t, TITLE[0], TITLE[1]);

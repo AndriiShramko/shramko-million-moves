@@ -17,6 +17,7 @@ import { MMRace } from './race.js';
 import { chests, rings } from './rings.js';
 import { cam, gl, scene } from './scene.js';
 import { burst } from './show.js';
+import * as SOLVED from './solved.js';
 import { AC, notes, sndOn } from './sound.js';
 import { $, A, CH, EDGE, esc, here, LH, M, numOf, P, plotOf, seen, target, vis } from './state.js';
 import { THREE as T } from './three.js';
@@ -42,6 +43,10 @@ for (const [id, k] of [
   $(id).title = S[k];
   $(id).setAttribute('aria-label', S[k]);
 }
+// what was solved here (solved.js) moves the eye and opens the list of worlds through these two
+here.look_ = look;
+here.worlds_ = worlds;
+SOLVED.ready();
 // how near the view was before a flight
 let low = 0;
 // the texts over the world, the cards, the news and the bar: quiet.js

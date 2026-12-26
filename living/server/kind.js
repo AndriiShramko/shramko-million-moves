@@ -12,6 +12,12 @@ const MIN = 60000,
 const name = (s) => '"' + String(s || '').replace(/"/g, '') + '"';
 // a deed in three voices: what the other one did (for the chat of the one who got it), what the thanks are for (for the chat of the one who did it), and the same for the chat of the one who thanks
 const DEEDS = {
+  solved: {
+    rank: 8,
+    did: (d) => `solved a trouble that your person had: ${name(d.what)}`,
+    thx: (d) => `solving a trouble that they had: ${name(d.what)}`,
+    own: (d) => `solving ${name(d.what)}`,
+  },
   repaired: {
     rank: 7,
     did: (d) => `repaired something in the game that your person had told about: ${name(d.what)}`,

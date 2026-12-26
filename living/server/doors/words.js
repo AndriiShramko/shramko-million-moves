@@ -263,7 +263,7 @@ function person(G) {
 
 // the problems of the game and of people
 function problems(G) {
-  const { desk, finds, works } = G;
+  const { desk, finds, works, solved } = G;
   function jobAt(c, k, act) {
     const t = job(c.p, c.key, k === 'drop' ? '' : k, act, c.by);
     return [t.startsWith('NOT') ? 404 : 200, t, PAGE];
@@ -310,7 +310,21 @@ function problems(G) {
     );
     return [t.startsWith('NOT') ? (/no such task/.test(t) ? 404 : 400) : 200, t, PAGE];
   }
+  // solved/r12/too: which one, and what is said about it
+  const solvedAt = (c, x, post) => {
+    const l = halves(x.at).filter(Boolean),
+      act = ['off', 'on'].includes(l[l.length - 1]) || l[1] ? l.pop() : '';
+    if (act && !post) return [405, `Send solved/${[...l, act].join('/')} with POST.`];
+    // a record has a / in its name: task/labs303
+    return done(solved.say(c.p, `${c.base}`, l.join('/'), act, { find: x.get('find'), area: x.get('area'), table: x.get('table') }), PAGE);
+  };
   return {
+    solved: {
+      quiet: true,
+      tool: (c, a) => solved.say(c.p, `${c.base}`, String(a.id || ''), a.act || '', a),
+      ask: (c, x) => solvedAt(c, x, false),
+      send: (c, x) => solvedAt(c, x, true),
+    },
     job: {
       most: 200000,
       tool: (c, a) => {
