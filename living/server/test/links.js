@@ -126,6 +126,10 @@ exports.pure = async (test) => {
     links.report({ move: m.id, owner: anna.id });
     assert.equal(head('m=' + m.id), general);
     assert.equal(head('w=' + anna.id), general, 'a reported thing is in the picture of its world');
+    const near = links.spoiled;
+    links.spoiled = () => false; // it has walked out of the picture
+    assert.equal(head('m=' + m.id), general);
+    links.spoiled = near;
     links.fine([m.id]);
     assert.notEqual(head('m=' + m.id), general);
     links.report({ move: '', owner: anna.id });
@@ -234,7 +238,8 @@ exports.pure = async (test) => {
     w.scan = { m: { id: 'm1', p: anna.id }, s: {} };
     const p = links.card('inner', anna.id);
     assert.equal(p.plain, 'scan');
-    assert(!(await draw(p)).equals(await draw({ ...p, plain: '' })), 'an empty field is shown for a scanned place');
+    // the place itself is not even looked at
+    assert.deepEqual(size(await draw({ ...p, w: null })), [WIDE, HIGH]);
     assert(/scanned in 3D/.test(Head.told(p, 'en').about));
   });
   await test('links: the button "Share" gives a link that leads back to the same thing, and copies it or opens the window of the phone', async () => {
