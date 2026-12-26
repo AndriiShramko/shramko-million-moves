@@ -418,7 +418,7 @@ const jobs = {
 function run(what, dir, env, hear) {
   return new Promise((ok) => {
     const c = spawn(process.execPath, ['--expose-gc', __filename, what], {
-      env: Object.assign({}, process.env, { DATA_DIR: dir }, env),
+      env: Object.assign({}, process.env, { DATA_DIR: dir, NODE_NO_WARNINGS: '1' }, env), // Node 22.12 warns of its own accord, and that is no word of the server
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let log = '';
