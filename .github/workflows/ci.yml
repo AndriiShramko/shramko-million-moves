@@ -1,4 +1,4 @@
-# Checks on every pull request and every push to main.
+# Checks on every pull request and every push to main or release.
 # - Read-only token, no secrets, plain `pull_request` (never `pull_request_target`).
 # - Actions pinned by full commit SHA (tags resolved with git ls-remote on 2026-12-16).
 # - On a pull request the library check is taken from the base branch, not from the pull request,
@@ -10,7 +10,7 @@ name: ci
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, release] # release: what the maintainer is about to put live, looked at here first
 
 permissions:
   contents: read
@@ -139,3 +139,26 @@ jobs:
         run: git diff --exit-code -- llms.txt server.json
       - name: Every fact has its proof in the code, and no text says something else
         run: node site/tools/check-facts.mjs
+
+  # The web server and the release scripts in real containers, for whoever has no Docker (docs/testing.md: nginx, doors, fakehub).
+  # The hub is made up, on this machine; no secret is here and nothing outside is written.
+  containers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: The site
+        working-directory: site
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node build.mjs
+      - name: The web server takes our settings and answers as they say
+        run: bash deploy/tests/nginx.sh
+      - name: Every door gives an AI the card made for it
+        if: ${{ !cancelled() }}
+        run: bash deploy/tests/doors.sh
+      - name: The release scripts switch, refuse and roll back as they should
+        if: ${{ !cancelled() }}
+        run: bash deploy/tests/fakehub.sh
