@@ -139,6 +139,7 @@ HAND IT IN, also when it is only half, or when you found out what does not work:
       r.go ? `NOT DONE. ${q(r.j.title)} has a door of its own: GET ${at}/${r.go}` : 'NOT DONE. ' + r.error;
     if (act === 'long') return this.begin(p, id, at, hours);
     if (act === 'mark') return this.leave(p, id, raw, key, at);
+    if (act === 'again') return this.again(p, id, raw, key, at);
     if (act === 'take') {
       const r = this.take(p, id);
       return r.ok
@@ -157,7 +158,7 @@ HAND IT IN, also when it is only half, or when you found out what does not work:
       if (!r.ok) return no(r);
       return `DONE. It has arrived as ${r.n}${r.again ? ', it was here already' : ''}. Tell your person: "${r.j.kind === 'game' ? 'Your change is with the people who make the game. One of them reads it and tries it.' : 'Your result is with the people who make the game. One of them reads it, and somebody else does it again.'} When it is in, I tell you, and it stands in your world." It is not in yet: do not call it done. How long it takes? Nobody can promise a day, and they need not look: you tell them, and the bell on their page does. What do they get for it? When it is in: a sign with it in their world, their name on the wall of the workshop and Fame as an author. No money, and nothing for sending alone.${p.temp ? ` It has no name yet, and it shall stand under one: ask once which name they want there. It is public, a nickname is fine: POST ${at}/name.` : ''}${r.again ? '' : this.bigger(p, r.j, at)}`;
     }
-    return `NOT DONE. With a task one can do this: GET ${at}/job/ID, POST ${at}/job/ID/take, /drop, /change, /mark, and GET or POST ${at}/job/ID/long.`;
+    return `NOT DONE. With a task one can do this: GET ${at}/job/ID, POST ${at}/job/ID/take, /drop, /change, /mark, /again, and GET or POST ${at}/job/ID/long.`;
   },
 };
 

@@ -295,15 +295,15 @@ function problems(G) {
       const f = works.file_(c.p, id);
       return f ? [200, f, PAGE] : [404, 'There is no such task.'];
     }
-    const j = ['change', 'mark', 'long'].includes(act) ? json(x.raw) || {} : {},
+    const j = ['change', 'mark', 'long', 'again'].includes(act) ? json(x.raw) || {} : {},
       shell = x.get('terminal');
-    if (lost(j.note, j.tested, j.part, j.tried, j.found, j.next)) return [400, LOST];
+    if (lost(j.note, j.tested, j.part, j.tried, j.found, j.next, j.how)) return [400, LOST];
     const t = listed(
       c.p,
       c.key,
       id,
       act,
-      act === 'mark' ? j : x.raw,
+      ['mark', 'again'].includes(act) ? j : x.raw,
       shell === null ? undefined : !/^(0|false|no)$/i.test(shell),
       x.get('time'),
       act === 'long' && post ? (j.hours === undefined ? null : j.hours) : undefined,
@@ -315,8 +315,12 @@ function problems(G) {
       most: 200000,
       tool: (c, a) => {
         const change = { note: a.note, tested: a.tested, files: a.files, links: a.links },
-          said = { change, mark: { part: a.part, tried: a.tried, found: a.found, next: a.next, stop: a.stop } }[a.act];
-        return lost(a.note, a.tested, a.part, a.tried, a.found, a.next)
+          said = {
+            change,
+            mark: { part: a.part, tried: a.tried, found: a.found, next: a.next, stop: a.stop },
+            again: { mark: a.mark, same: a.same, how: a.how },
+          }[a.act];
+        return lost(a.note, a.tested, a.part, a.tried, a.found, a.next, a.how)
           ? LOST
           : listed(c.p, c.key, a.job, a.act, said, a.terminal, a.time, a.hours);
       },

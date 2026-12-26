@@ -196,6 +196,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `solving.js` | the way through a real problem: take it, put it aside, send an answer, put the answer up in the own world, and what that world gets | laws tasks prizes villagers |
 | `finds.js` | a checked answer stands in the world as a thing | board cells checks laws |
 | `prizes.js` | how much land which work brings; waits for a keeper before the large part | laws problems |
+| `part-prize.js` | a share of the land of an answer for the parts of long work it was built on | |
 | `stake.js` | coins that people lay on a problem | |
 | `problems.js` | problems that people bring: the class, its rows in the save, who holds what. Every deed is one row that never changes. The rest are methods of it in files of their own | the seven below |
 | `problems/terms.js` | its numbers: how long, how many, how large | |
@@ -230,6 +231,8 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `works/time.js` | the four sizes of a task, from ten minutes to a weekend, and the list of one size for the AI of a player | terms |
 | `works/long.js` | work that takes hours: the order for the AI, the time the person gave, the marks (`marks.jsonl`), where it stands for whoever goes on | shelf laws mark time terms |
 | `works/mark.js` | what a mark may hold: a note about the task that speaks to nobody, looked at in pieces and as one text | laws problems/clean |
+| `works/part.js` | a mark that a player of another house got too: when it holds, what it brings | shelf laws mark terms |
+| `works/camp.js` | the camp in the world of whoever is at long work, drawn from the marks | board hand |
 | `works/page.js` | the list as data for the page and for the robot of GitHub | jobs terms time |
 | `works/chat.js` | the list as a text for the AI of a player | tell jobs gate terms time |
 | `plaque.js` | the sign in the world of whoever did a work, an ordinary move | board |
@@ -508,7 +511,7 @@ These are the places where a change in one file breaks another without a word:
 | `test/access.js` `test/entry.js` `test/story.js` `test/after.js` | who comes in, the way back, what stays after a stranger |
 | `test/problems.js` `test/stake.js` | problems of people, coins on them |
 | `test/prizes.js` `test/fields.js` `test/finds.js` `test/lead.js` | land for work, answers as things, the way to a problem |
-| `test/jobs.js` `test/time.js` `test/long.js` `test/standing.js` `test/workshop.js` `test/issues.js` | the one list of tasks, those for the time somebody has, the work that takes hours, its boards in the world, the robot that writes the issues |
+| `test/jobs.js` `test/time.js` `test/long.js` `test/part.js` `test/standing.js` `test/workshop.js` `test/issues.js` | the one list of tasks, those for the time somebody has, the work that takes hours, its boards in the world, the robot that writes the issues |
 | `test/found.js` `test/found-file.js` `test/found-jobs.js` `test/found-prize.js` | the way of a problem that a player found, its file, what it brings |
 | `test/check-found.js` `test/keep-found.js` | the check of such a file on GitHub, the sheets of a keeper |
 | `test/shape.js` | a JSON of a stranger with every trick inside |

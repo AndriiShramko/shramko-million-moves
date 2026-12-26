@@ -26,6 +26,8 @@ const fs = require('fs'),
   { L, text } = require('./laws.js'),
   { spoken } = require('./problems/card.js'),
   { isFind } = require('./found-file.js'),
+  { join } = require('./join.js'),
+  { PartPrize } = require('./part-prize.js'),
   R = L.PRIZE,
   LAND = [0, R.better, R.years, R.science],
   TEAM = { small: R.small, middle: R.middle, big: R.big };
@@ -309,7 +311,7 @@ class Prizes {
         e.paid = 1;
         e.paidfor = e.score;
         e.paidat = this.W().now();
-        e.n = Math.max(e.n, LAND[e.c]);
+        e.n = Math.max(e.n, this.parted(p, k, e, o, LAND[e.c], what)); /* part-prize.js */
         e.why = why;
         const l = this.give(p),
           coins = e.due ? this.tasks().late300(p.id, k) : 0;
@@ -466,6 +468,11 @@ class Prizes {
           of: l.length > 1 ? l.length : undefined,
           best: l.length > 1 && !i ? 1 : undefined,
           had: had.length ? had : undefined,
+          parts: this.parts
+            ? this.parts('task/' + id)
+                .filter((m) => m.at <= e.at)
+                .map((m) => ({ n: m.n, p: m.p, found: m.found }))
+            : undefined,
         }));
       })
       .sort((a, b) => {
@@ -773,4 +780,6 @@ class Prizes {
     return (l.length ? `${this.heard(p, l)} They are for work on real problems.` : '') + this.easy(p);
   }
 }
+join(Prizes, PartPrize);
+Prizes.prototype.shares = shares;
 module.exports = { Prizes, housed, plain, prizeOf, lands, half, portions, shares, solo, whose, SAY, WAITS, LAND, TEAM };

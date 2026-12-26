@@ -34,6 +34,7 @@ const { L, text } = require('./laws.js'),
   { FoundPrize } = require('./found-prize.js'),
   { Jobs, FILES } = require('./jobs.js'),
   { Works } = require('./works.js'),
+  { Camps } = require('./works/camp.js'),
   { Shop } = require('./workshop.js'),
   { Hub } = require('./hub.js'),
   { doors } = require('./standing.js'),
@@ -330,7 +331,10 @@ function labour() {
       return r ? { p: r.owner, x: r.x, z: r.z } : undefined;
     },
     hub: new Hub(path.join(DATA, 'github.json')),
+    near: (a, b) => a === b || fame.home(W.players.get(a) || { id: a }, W.players.get(b) || { id: b }),
+    placed: (id) => housed(W.players.get(id)),
   });
+  works.camps = new Camps({ W: () => W, works, mark, made: (p, m) => entry.made(p, '', m) });
 }
 // the way of a problem that a player found somewhere (found-way.js)
 const finding = () =>
@@ -423,6 +427,7 @@ function problems() {
         told: (p, f, quiet) => ground.told(p, f, quiet),
         dir: DATA,
         build: stone,
+        parts: (ref) => works.parts_(ref),
       });
   prizes.stones();
   foundWay.prize = new FoundPrize({ Z: prizes, P: () => desk.P, W: () => W, placed: foundWay.placed, fame, mark });

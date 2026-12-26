@@ -166,6 +166,7 @@ function sweep() {
   game.desk.P.hands();
   game.desk.foundWay.sweep();
   game.works.answers();
+  game.works.camps.sweep();
   game.desk.boards();
   game.shop.sweep();
 }

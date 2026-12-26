@@ -107,6 +107,7 @@
       "plan.js",
       "pick.js",
       "pilots.js",
+      "part-prize.js",
       "plaque.js",
       "prizes.js",
       "problems.js",
@@ -150,6 +151,8 @@
       "works/page.js",
       "works/terms.js",
       "works/time.js",
+      "works/camp.js",
+      "works/part.js",
       "workshop.js",
       "links.js",
       "postcard.js"

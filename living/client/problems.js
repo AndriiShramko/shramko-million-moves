@@ -37,6 +37,10 @@ const INK = '#2b2d42',
     [/^THE ANSWER STANDS ON ITS CARD$/, 'bd_answer'],
     [/^WHO BROUGHT IT TOOK IT BACK$/, 'bd_taken'],
     [/^(\d+) AT WORK ON IT NOW$/, 'bd_work'],
+    [/^DAY (\d+) OF WORK$/, 'bd_day'],
+    [/^(\d+) TRIED, (\d+) FOUND$/, 'bd_tried'],
+    [/^THE WORK GOES ON$/, 'bd_goes'],
+    [/^WHO GOES ON WITH IT\?$/, 'bd_who'],
     [/^(.+) sent a result$/, 'bd_result'],
     [/^(.+) added a step$/, 'bd_step'],
     [/^(.+) said: it helps$/, 'bd_helps'],
@@ -64,7 +68,7 @@ function sign(d, S) {
   const said = (s) => {
     for (const [re, k] of SIGNS) {
       const m = re.exec(s);
-      if (m) return S.say(k, m[1] === undefined ? {} : { n: Number(m[1]) || 0, name: m[1] }) || s;
+      if (m) return S.say(k, m[1] === undefined ? {} : { n: Number(m[1]) || 0, name: m[1], m: m[2] }) || s;
     }
     return s;
   };
