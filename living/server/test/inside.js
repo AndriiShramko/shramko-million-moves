@@ -553,6 +553,14 @@ async function server(test) {
       /^DONE.*already/,
     );
     assert.equal((await W(ANNA, 'save/../x')).s, 404);
+    // the public package has nothing of an inner world, and comes only once to who has it
+    const pub = await fetch(base + '/api/world/public'),
+      l = require('zlib')
+        .gunzipSync(Buffer.from(await pub.arrayBuffer()))
+        .toString();
+    assert(/"t":"end"/.test(l) && !l.includes('Lamp 4') && !l.includes(ANNA));
+    const again = await fetch(pub.url, { headers: { 'If-None-Match': pub.headers.get('etag') } });
+    assert.equal(again.status, 304);
     await done(ANNA, 'remove/' + m);
     await done(ANNA, 'inside/out');
   });

@@ -26,7 +26,8 @@ const { L, num, text } = require('../laws.js'),
   Beyond = require('../beyond.js'),
   frames = require('./beyond.js'),
   Models = require('../models.js'),
-  { show } = require('./card.js');
+  { show } = require('./card.js'),
+  Public = require('../public.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
 let W, spaces, A, NEWS, db, entry, way, stats, picks, desk, fame, tell, tasks, words, fly, race, pilots;
 let pulse, works;
@@ -419,6 +420,19 @@ const PAGES = {
     const from = Math.max(0, Math.floor(num(par.get('from'), 0))),
       l = open(from, 100);
     return send(res, 200, { next: l.length ? l[l.length - 1].n + 1 : from, rows: l });
+  },
+  // everything that is public as one packed file (gzip), for a copy outside of the game
+  '/api/world/public': async ({ req, res, ip }) => {
+    if (!limit('public', ip, 20, 3600)) return send(res, 429, { error: 'It is made once an hour. Ask again later.' });
+    const h = await Public.get({ W, desk, tasks }),
+      same = String(req.headers['if-none-match'] || '').includes(h.tag);
+    res.writeHead(same ? 304 : 200, {
+      ...HEAD,
+      ETag: h.tag,
+      'Cache-Control': 'public, max-age=3600',
+      ...(same ? {} : { 'Content-Type': 'application/gzip', 'Content-Length': h.zip.length }),
+    });
+    res.end(same ? undefined : h.zip);
   },
   '/api/world/join': { post: joinOrGuest },
   '/api/world/guest': { post: joinOrGuest },

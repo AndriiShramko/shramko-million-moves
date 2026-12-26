@@ -184,6 +184,7 @@
       "doors/letters.js",
       "doors/mcp.js",
       "doors/pages.js",
+      "public.js",
       "doors/tools.js",
       "doors/words.js",
       "entry.js"

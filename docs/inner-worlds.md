@@ -16,11 +16,11 @@
 | D4 a look of its own | done | `rules.feel.style` and `rules.feel.sky` as data, programs of a player in the cage, and a whole world with a program of its own as `elsewhere` in a sealed frame ([beyond.md](beyond.md)) |
 | D5 the code in a repository of the player | done otherwise | since 26.12. `save` gives the files, and the AI of the player carries them to a repository and back; the server fetches nothing. Missing: `worlds/<name>.json` in our repository, a list of worlds that others may take |
 | D6 room is free, code is not | done | ceilings for text, memory, ground, things and disk ([limits.md](limits.md)). Missing: the same code stored once |
-| D7 a, the public part as a package | partly | `/api/world/export` gives the moves of the common land, 100 at a time; no solutions, no ceiling for its cost |
+| D7 a, the public part as a package | done on our side | `/api/world/public` (`public.js`): moves of the common land, names of worlds, problems with solutions, tasks. The second repository with its job is only described (section 4); no translations in it yet |
 | D7 b, the encrypted backup | not looked at | it is work on the server and not in this repository |
 | D8.1, D8.2 seen at once, every answer says where it is kept | done | it stands in a second, and since 26.12. a DONE goes out only when the disk has it. The buttons of the page do not wait yet |
 | D8.3 nothing is thrown away | done for what stood | `back/m12` goes back one state, `back/m12/3` three; the last ten of a thing go last from the shelf of tries (`bin.js`), for 30 days. A move that was refused is not kept |
-| D8.4 "you stopped here" | done | `next` |
+| D8.4 "you stopped here" | partly | `next` begins with the step of a problem that is in hand (`desk/offer.js:top`). Whether it names a wish that was left half done was not looked at |
 | D8.5 "save everything" | done for the inner world | `save`, see below. What stands on the common land goes one by one with `give` |
 | D8.6 killed in the middle of writing | done | half a save never counts; `test/sleep.js` kills a server while it writes |
 
@@ -70,6 +70,10 @@ It comes back with its things, where and how they stood, what they made themselv
 
 **An older version** of the server reads this save: it leaves the row `u:` alone and reads moves as before. A save of an older version has moves without their weight (`is`); such a world is woken once at the start, written, and sleeps from then on.
 
+**Left of D4 to D8 (26.12.2026).** `worlds/<name>.json` with a list of worlds others may take (D5); the second repository and its job (D7 a, section 4); the restore of the encrypted backup (D7 b, on the server); a refused move is not kept as a draft (D8.3). The buttons of the page answer before the disk has it, only the words of an AI wait for it.
+
+*What this line of work cost:* most turns went into sleeping worlds and into shell quoting; the test over HTTP (`node living/server/test/inside.js`, two minutes) is cheapest when it runs once after all edits.
+
 **A world as files (26.12.2026, `parcel.js`).** `GET save` tells the AI how, `GET save/all` is one JSON of names and texts: `README.md`, `LICENSE.md` (AGPL-3.0-or-later, as all moves), `world.json` (the list with a sum for each file), `check.mjs` and a job for GitHub that runs it, and `moves/01-name.js`, one for each move. The first line of such a file holds what a hand changed and the code does not say: what was cut away and painted. `POST save` with one of them builds it in the own inner world; what stands there already is not built twice. Guests' moves are in it with the name of the guest. Not in it: the key, what the person said, letters, what the things remember (it can hold words of visitors), and files on other addresses.
 
 **A world out of a repository** goes the same way: the AI of the player reads the files at one commit and sends them. The server opens no address for it. A fetch from GitHub by the server would need a way out of its container, which it does not have, and a list of what may be fetched, which would have to hold against redirects and names that point inside. The AI has the way out already, and reads what it brings.
@@ -109,6 +113,8 @@ What players have today: 25 moves, 157 KB together, the largest player 51 KB, th
 - Disk: 100,000 worlds with 20 KB on average are 2 GB. That is far away, but the file `world.jsonl` is then no longer one file. Not to be built now.
 
 ## 4. The public copy in git
+
+**As it is built (26.12.2026, `public.js`).** One gzip file with a row of JSON on each line, made at most once an hour and only when somebody asks, at most 24 MB before packing; the last row says how many moves had no room and from which number on `/api/world/export?from=` has them. Twenty answers an hour for one address, and `304` for whoever sends the `ETag` back. No row holds the time of making, so a day without news is no commit. An inner world is never in it, also none that is open to all: its owner gives it out with `save`. What is removed is gone from it after an hour at most. The text below is the plan it came from.
 
 **What is given out**: `GET /api/world/public?day=…`, one packed file, read-only, made at most once an hour. In it, for every world: its name, its moves (code, place, colours, what stands), solutions and notes that are open in the game, translations. **Not in it:** the words a person said to their AI, letters, friends, who visited whom, GitHub names that a player did not show, keys, passkeys, addresses. A test takes every field of every row and is red when a new field is neither on the list "open" nor on the list "private".
 
