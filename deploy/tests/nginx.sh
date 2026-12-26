@@ -68,6 +68,8 @@ for _ in $(seq 1 40); do [ "$(code "$URL/healthz")" = 200 ] && break; sleep 0.25
 expect "/api/health while no API container exists" "$(code "$URL/api/health")" 502
 
 echo "== 4. language redirect at /"
+# a browser: programs without a name of one get the short card there (deploy/tests/doors.sh)
+curl() { command curl -A "Mozilla/5.0 (X11; Linux x86_64)" "$@"; }
 h=$(curl -s -D - -o /dev/null "$URL/")
 expect "/ no Accept-Language -> status" "$(printf '%s' "$h" | head -n 1 | awk '{print $2}')" 302
 expect "/ no Accept-Language -> Location" "$(hdr "$h" Location)" "/en/"
@@ -82,7 +84,7 @@ expect "/ Accept-Language RU (capitals)" "$(hdr "$(curl -s -D - -o /dev/null -H 
 expect "/ Accept-Language * -> en" "$(hdr "$(curl -s -D - -o /dev/null -H 'Accept-Language: *' "$URL/")" Location)" "/en/"
 expect "/ cookie moves_lang=en beats Accept-Language pl" "$(hdr "$(curl -s -D - -o /dev/null -H 'Cookie: moves_lang=en' -H 'Accept-Language: pl' "$URL/")" Location)" "/en/"
 expect "/pl/ stays /pl/ for Accept-Language ru" "$(curl -s -o /dev/null -w '%{http_code}' -H 'Accept-Language: ru' "$URL/pl/")" 200
-expect "/ Vary" "$(hdr "$(curl -s -D - -o /dev/null "$URL/")" Vary)" "Accept, Accept-Language, Cookie"
+expect "/ Vary" "$(hdr "$(curl -s -D - -o /dev/null "$URL/")" Vary)" "Accept, Accept-Language, User-Agent, Cookie"
 expect "/ cookie moves_lang=es beats Accept-Language ru" "$(hdr "$(curl -s -D - -o /dev/null -H 'Cookie: moves_lang=es' -H 'Accept-Language: ru' "$URL/")" Location)" "/es/"
 expect "/ bad cookie moves_lang=xx gives English" "$(hdr "$(curl -s -D - -o /dev/null -H 'Cookie: moves_lang=xx' -H 'Accept-Language: pl' "$URL/")" Location)" "/en/"
 expect "/?utm_source=x keeps the query" "$(hdr "$(curl -s -D - -o /dev/null "$URL/?utm_source=x")" Location)" "/en/?utm_source=x"
@@ -125,7 +127,8 @@ check_headers() {
 check_headers "/ (302)" "$URL/"
 # only the page of the world may show a frame of another server (docs/beyond.md), whatever the world server itself answers
 h=$(curl -s -D - -o /dev/null "$URL/world/")
-expect "/world/ CSP (exact)" "$(hdr "$h" Content-Security-Policy)" "$CSP_WANT; frame-src 'self' https:"
+# and only it may fetch scans, from the one address where SuperSplat keeps them
+expect "/world/ CSP (exact)" "$(hdr "$h" Content-Security-Policy)" "${CSP_WANT/connect-src 'self'/connect-src 'self' https://d28zzqy0iyovbz.cloudfront.net}; frame-src 'self' https:"
 expect "/world/ no COEP" "$(hdr "$h" Cross-Origin-Embedder-Policy)" ""
 expect "/world/ no COOP" "$(hdr "$h" Cross-Origin-Opener-Policy)" ""
 expect "/api/world/health CSP (exact)" "$(hdr "$(curl -s -D - -o /dev/null "$URL/api/world/health")" Content-Security-Policy)" "$CSP_WANT"

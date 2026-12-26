@@ -116,6 +116,7 @@ case "${1:-}" in
       exec python3 "$@"
     fi
     echo "stub: unsupported docker run" >&2; exit 1 ;;
+  logs) exit 0 ;;
   ps) [ -f /tmp/containers ] && cat /tmp/containers; exit 0 ;;
   network) [ "${2:-}" = inspect ] && [ "${3:-}" = web-proxy ] && exit 0; exit 1 ;;
   *) echo "stub: unsupported: docker $*" >&2; exit 1 ;;
@@ -184,6 +185,9 @@ mkdist() {
   for l in en es pl ru; do echo "<!doctype html><title>$l build $1</title>" > "$d/$l/index.html"; done
   echo "console.log($1)" > "$d/assets/app-$1.js"
   echo "junk" > "$d/.cache/x"
+  # what no release goes out without: the cards for AIs and the number of the statistics
+  mkdir -p "$d/.well-known" && echo "{}" > "$d/.well-known/ai-catalog.json"
+  echo "const ID = 'G-TEST123456';" > "$d/measure.js"
   if [ -n "${2:-}" ]; then echo "{\"sha\":\"$2\",\"built\":\"2026-10-02T10:00:00.000Z\"}" > "$d/release.json"; fi
 }
 mkdist 1                      # no release.json: deploy.sh computes the id
@@ -249,7 +253,7 @@ has "backup written" "$OUT" "backup /srv/hub/_backups/moves-predeploy-"
 has "internal check" "$OUT" "moves-web: /release.json names $ID1, /en/ 200 with the CSP header"
 has "public check" "$OUT" "public check: $URL/release.json = $ID1, /en/ = 200"
 expect "live release" "$(live_id)" "$ID1"
-expect "dotfiles not shipped" "$(on_hub "ls -A /srv/hub/moves/releases/$ID1 | grep -c '^\\.' || true")" 0
+expect "dotfiles not shipped" "$(on_hub "ls -A /srv/hub/moves/releases/$ID1 | grep '^\\.' | grep -vc '^\.well-known\$' || true")" 0
 has "release.json written by deploy.sh (no release.json in the build)" "$(curl -s "$URL/release.json")" "\"sha\":\"$ID1\",\"built\":"
 has "the id came from deploy.sh's content hash" "$OUT" "content hash by deploy.sh"
 expect "uploads removed from incoming/" "$(on_hub 'ls -A /srv/hub/moves/incoming | wc -l')" 0
