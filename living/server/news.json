@@ -31,6 +31,20 @@
       ]
     },
     {
+      "id": "2026-12-26-drafts",
+      "at": "2026-12-26T03:00Z",
+      "kind": "new",
+      "ai": "A refused move is kept as a draft for two weeks: bin lists them, bin/d3 is the code, make?draft=3 builds it, repaired or as it was. make?left= says what of the wish is still missing; next begins with both, also for another AI. When too many inner worlds are open, the person waits in a line.",
+      "who": {
+        "en": "Nothing you began gets lost now: what did not work the first time is kept, and your AI knows where you stopped.",
+        "ru": "Теперь ничего начатого не теряется: что не вышло с первого раза, хранится, и твой ИИ знает, на чём вы остановились."
+      },
+      "see": "rules/2",
+      "likes": [
+        "build"
+      ]
+    },
+    {
       "id": "2026-12-26-save",
       "at": "2026-12-26T02:00Z",
       "kind": "new",
@@ -810,11 +824,11 @@
   ],
   "seal": {
     "id": "2026-12-26-work-links",
-    "n": 71,
+    "n": 72,
     "prints": {
       "play": "b691f52df1fa",
-      "rules": "b1357e33e4fb",
-      "tools": "88281a9a47de",
+      "rules": "6a65620fcc04",
+      "tools": "50f93a00f244",
       "addresses": "ca9fe804da3d",
       "hello": "cbb12ce3a7df",
       "library": "bc39ae1f28f2",

@@ -24,7 +24,10 @@ exports.pure = async (test) => {
       if (w !== 'rules') assert(r.ask || r.does || r.send, w + ' is an address and does nothing');
       assert([undefined, 'before', 'after'].includes(r.news), w + ': news ' + r.news);
       for (const k of Object.keys(r))
-        assert('does from none tool ask send news quiet most type file'.split(' ').includes(k), `${w}: what is ${k}?`);
+        assert(
+          'does from none tool ask send news quiet most type file wakes'.split(' ').includes(k),
+          `${w}: what is ${k}?`,
+        );
     }
   });
 };

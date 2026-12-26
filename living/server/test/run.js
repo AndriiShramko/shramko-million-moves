@@ -56,7 +56,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   // the order is the one in which they came
   const more =
     'greedy creatures doors news stats owner rows jobs issues workshop found ' +
-    'found-file check-found keep-found standing found-jobs found-prize cheat house links sleep parcel public links-work part solved';
+    'found-file check-found keep-found standing found-jobs found-prize cheat house links sleep parcel public links-work part solved drafts';
   for (const f of more.split(' ')) await require(`./${f}.js`).pure(test);
   for (const f of 'time small spaces inside door shape can'.split(' ')) await require(`./${f}.js`).pure(test);
 
@@ -215,7 +215,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await test('a floor laid past the edge of a world is left out, and the answer says so', () => {
     const { plan } = require('../laws'),
       home = [16, 16],
-      one = (b) => plan({ build: [b] }, 100, home);
+      one = (b) => require('../slices.js').drain(plan({ build: [b] }, 100, home));
     for (const [level, n] of [
       [-1, 16],
       [0, 15],

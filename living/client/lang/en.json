@@ -2093,6 +2093,7 @@
  "iw_hands": "Your little person carries something. Tell your AI to put it down, then the way is open.",
  "iw_closed": "This inner world is not open to you. Only its owner can open it.",
  "iw_often": "That was many times in a few minutes. Wait a little.",
+ "iw_full": "So many inner worlds are open right now that there is no room for one more. You are in the line: keep this page open and you go in by yourself.",
  "scBy": "scan by {who}",
  "scMany": "Finer picture",
  "scFew": "Lighter picture",

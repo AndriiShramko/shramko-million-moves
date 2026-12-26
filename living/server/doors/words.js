@@ -74,10 +74,18 @@ function seeing(G) {
     next: {
       news: 'before',
       quiet: true,
-      from: (x) => ({ again: x.get('again') }),
-      does: (c, a) =>
-        entry.tell(c.p, c.by) +
-        (spaces.at(c.p).id ? onward(c.p, c.key) : line(c.p) + upNext(c.p, c.key, a.again) + linked(c.p)),
+      from: (x) => ({ again: x.get('again'), done: x.get('done') }),
+      does: (c, a) => {
+        if (a.done && c.p.left) {
+          delete c.p.left;
+          mark(c.p);
+        }
+        return (
+          entry.tell(c.p, c.by) +
+          G.drafts.stopped(c.p) +
+          (spaces.at(c.p).id ? onward(c.p, c.key) : line(c.p) + upNext(c.p, c.key, a.again) + linked(c.p))
+        );
+      },
     },
     look: {
       news: 'before',
@@ -142,7 +150,7 @@ function seeing(G) {
 
 // building and doing
 function building(G) {
-  const { W, spaces, way, entry, ground } = G;
+  const { W, spaces, way, entry, ground, drafts } = G;
   // .5, 'text' and {x: 1} are fine too: what is not strict JSON is read as data inside the player's own cage
   const loose = (p, s) => {
     const j = json(s);
@@ -156,14 +164,18 @@ function building(G) {
   return {
     make: {
       news: 'after',
+      wakes: (s) => s,
       tool: (c, a) => make(c.p, c.key, a.code, a, c.by),
       send: (c, x) => {
-        const o = Object.fromEntries(['words', 'price', 'in', 'field', 'use'].map((k) => [k, x.get(k)]));
+        const o = Object.fromEntries(
+          ['words', 'price', 'in', 'field', 'use', 'draft', 'left'].map((k) => [k, x.get(k)]),
+        );
         return done(make(c.p, c.key, x.raw, Object.assign(o, { replace: x.get('replace') || x.at }), c.by));
       },
     },
     do: {
       news: 'after',
+      wakes: (s) => /paint/.test(s) && 'all', // it goes over everything they have built
       tool: (c, a) => doit(c.p, a.orders, 20, c.by),
       send: async (c, x) => {
         const b = loose(c.p, x.raw);
@@ -182,20 +194,29 @@ function building(G) {
     },
     remove: {
       news: 'after',
+      wakes: (s) => s,
       tool: (c, a) => gone(c.p, a.move, a, c.by),
       send: (c, x) => {
         const o = { level: x.get('level'), kind: x.get('kind'), thing: x.get('thing') };
         return gone(c.p, x.at || x.raw.trim(), o, c.by);
       },
     },
-    bin: { news: 'before', quiet: true, does: (c) => entry.binPage(c.p, c.key) },
+    // what was taken away, and the moves that were refused; bin/d3 is the code of one of these
+    bin: {
+      news: 'before',
+      quiet: true,
+      from: (x) => ({ draft: x.at }),
+      does: (c, a) => (a.draft ? drafts.code(c.p, a.draft) : entry.binPage(c.p, c.key) + drafts.page(c.p)),
+    },
     back: {
       news: 'after',
+      wakes: () => 'all',
       tool: (c, a) => entry.back(c.p, c.by, a.move, a.state),
       ask: (c, x) => done(entry.statesPage(c.p, c.key, String(x.at || ''))),
       send: (c, x) => done(entry.back(c.p, c.by, x.at || x.raw)),
     },
     code: {
+      wakes: (s) => s,
       ask: (c, x) => {
         const m = spaces.thing(x.at || '', c.p);
         if (!m || m.p !== c.p.id) return [404, 'You have no such move.'];
@@ -208,11 +229,11 @@ function building(G) {
     inside: {
       news: 'after',
       does: (c, a) => inside(c.p, c.key, a),
-      ask: (c) => [200, inside(c.p, c.key), PAGE],
-      send: (c, x) => {
+      ask: async (c) => [200, await inside(c.p, c.key), PAGE],
+      send: async (c, x) => {
         const [a, b] = halves(x.at || x.raw.trim());
         return done(
-          inside(
+          await inside(
             c.p,
             c.key,
             a === 'let'
@@ -227,6 +248,7 @@ function building(G) {
     // the whole inner world as files (GET save, save/all, save/moves/01-x.js), and one of them back into it (POST save)
     save: {
       news: 'after',
+      wakes: () => 'own',
       most: L.INNER.code + 40000,
       tool: (c, a) =>
         a.bring

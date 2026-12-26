@@ -12,6 +12,8 @@ const { Spaces } = require('../spaces.js'),
   { Race } = require('../race.js'),
   { Ride } = require('../ride.js'),
   { FAR } = require('../open.js'),
+  { L } = require('../laws.js'),
+  Inside = require('../inside.js'),
   { ci } = require('../cells.js'),
   { ready } = require('../cage.js'),
   { place } = require('../library.js'),
@@ -240,6 +242,52 @@ async function pure(test) {
     assert.deepEqual(rest(fly.go(A, { w: A.id }), a.id), [['Ida', 7000]]);
     s.move(A, '');
     assert.deepEqual(rest(fly.go(A), open.id), [['Zoe', 5000]]);
+  });
+  await test('inside: with no room for one more awake world a visitor waits in a line and goes in by themselves, and an owner always comes home', async () => {
+    const s = new Spaces(),
+      P = 'Anna Boris Carl Dora Emma'.split(' ').map((name) => s.common.join({ name })),
+      [A, B, C, D, E] = P,
+      was = { ...L.AWAKE };
+    for (const p of P) p.lets = 'all';
+    Object.assign(L.AWAKE, { worlds: 2 });
+    try {
+      Inside.meet({ W: s.common, spaces: s, mark() {} });
+      const go = (p, id) => Inside.go(p, id);
+      assert.equal(await go(A, A.id), '');
+      assert.equal(await go(C, B.id), '');
+      assert.equal(await go(D, D.id), '', 'an owner stays outside because of strangers');
+      assert.deepEqual([C.place, D.place, s.turns.line.has(C.id)], [undefined, D.id, true]);
+      assert.match(s.common.body(C).last, /came home to their own world.*by yourself/);
+      s.tidy();
+      assert.equal(s.inner.size, 2);
+      assert.equal(await go(E, B.id), 'full');
+      assert.equal(await go(E, A.id), '', 'a world that is awake lets its visitors in');
+      assert.equal(await go(B, B.id), 'full', 'two owners are at home and there are two places');
+      assert.match(await Inside.inside(B, 'k', { act: 'in' }), /^NOT DONE\. .*no room for one more.*by themselves/);
+      assert(!B.place && s.common.body(B));
+      // Dora goes out: whoever waited longest goes in, and so does Boris, because his world is awake again
+      await go(D, '');
+      for (let i = 0; i < 3; i++) {
+        s.tidy();
+        await new Promise((ok) => setImmediate(ok));
+      }
+      assert.deepEqual([C.place, B.place], [B.id, B.id]);
+      assert(!s.turns.line.size && s.inner.size === 2);
+      // the same ceiling in bytes: a place counts with its things
+      Object.assign(L.AWAKE, { worlds: 100, bytes: 1e6 });
+      const w = s.at(A),
+        light = s.turns.weight(A.id);
+      assert(!w.make(A, `({ name: 'Many', things: { t: { name: 'T', count: 300, spread: 90, ${look} } } })`).error);
+      assert(s.turns.weight(A.id) > light + 300 * L.AWAKE.thing);
+      assert.equal(await go(D, D.id), 'full');
+      // whoever was inside when their world fell asleep hears the same no, and stands on the common land
+      D.place = D.id;
+      s.common.go(D);
+      assert.equal(s.at(D), s.common);
+      assert(s.common.body(D) && s.turns.line.has(D.id));
+    } finally {
+      Object.assign(L.AWAKE, was);
+    }
   });
   await test("inside: put: 'inside' is a door on the home land: it lets in who may, and says to the others and to the owner why not", () => {
     const { s, A, B } = game(),
@@ -553,6 +601,25 @@ async function server(test) {
       /^DONE.*already/,
     );
     assert.equal((await W(ANNA, 'save/../x')).s, 404);
+    // the lines of the page, as they are printed, in the shell of this system
+    const dir1 = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-page-')),
+      page1 = (await W(ANNA, 'save')).t,
+      lines = /into the new folder[^\n]*\n```\n([^]*?)\n```/.exec(page1)[1].split('\n'),
+      sh = (l) =>
+        new Promise((ok) =>
+          require('child_process').exec(l, { cwd: dir1 }, (e, out, err) => ok([e ? e.code : 0, String(out) + err])),
+        ),
+      runs = [];
+    for (const l of [...lines, /`(node my-world\/bring\.mjs [^`]+)`/.exec(page1)[1]]) runs.push(await sh(l));
+    assert.deepEqual(
+      runs.map((r) => r[0]),
+      [0, 0, 0],
+      JSON.stringify(runs),
+    );
+    assert.match(runs[1][1], /all of them whole/);
+    assert.match(runs[2][1], /lamp-4\.js: DONE.*already[^]*all of it stands/);
+    assert.equal((await sh('node my-world/bring.mjs'))[0], 1);
+    fs.rmSync(dir1, { recursive: true, force: true });
     // the public package has nothing of an inner world, and comes only once to who has it
     const pub = await fetch(base + '/api/world/public'),
       l = require('zlib')
@@ -562,6 +629,30 @@ async function server(test) {
     const again = await fetch(pub.url, { headers: { 'If-None-Match': pub.headers.get('etag') } });
     assert.equal(again.status, 304);
     await done(ANNA, 'remove/' + m);
+    await done(ANNA, 'inside/out');
+  });
+  await test('inside: a refused move lies in the drafts, next names it and what is missing of a wish, and it is built from there where it was meant to stand', async () => {
+    await done(ANNA, 'inside');
+    const bad = await W(ANNA, 'make?words=a%20shed', BOX.replace('Box', 'Shed').replace('at:', 'at: oops, x:'));
+    assert.match(bad.t, /^NOT DONE[^]*oops[^]*as d1\. Repair it.*draft=1/);
+    await done(ANNA, 'inside/out');
+    assert.match((await W(ANNA, 'next')).t, /YOU STOPPED HERE[^]*d1 "Shed", refused/);
+    assert.match((await W(ANNA, 'bin')).t, /DRAFTS: 1 move[^]*d1 "Shed"/);
+    const code = (await W(ANNA, 'bin/d1')).t;
+    assert.match(code, /^\/\/ draft d1, refused[^\n]*oops[^\n]*\n\(/);
+    assert.match((await W(ANNA, 'make?draft=1', '')).t, /^NOT DONE[^]*as d1/, 'it is tried as it was, and stays');
+    assert.match((await W(BORIS, 'make?draft=77', '')).t, /no such draft/);
+    await again();
+    const t = await done(ANNA, 'make?draft=d1&left=its%20roof', code.replace('at: oops, x:', 'at:'));
+    await done(ANNA, 'inside');
+    assert.match((await W(ANNA, 'look')).t, /"Shed"/, 'it stands where the person was and not where it was meant to');
+    const next = (await W(ANNA, 'next')).t;
+    assert(/still missing[^\n]*"its roof"/.test(next) && !/Shed/.test(next), next.slice(0, 600));
+    assert.doesNotMatch((await W(ANNA, 'next?done=1')).t, /STOPPED/);
+    assert.doesNotMatch((await W(ANNA, 'bin')).t, /DRAFTS/);
+    await done(ANNA, 'remove/' + /\b(m\d+)\b/.exec(t)[1]);
+    await W(ANNA, 'make', '({ oops');
+    assert.match(await done(ANNA, 'remove/d1'), /thrown away/);
     await done(ANNA, 'inside/out');
   });
   await test('inside: the owner lets friends in, they come and build only where they may, and are outside when it closes', async () => {
@@ -722,7 +813,7 @@ async function server(test) {
     // what happened in there: a list of its own that goes on counting after every start, and no line of it among those of the common land
     const line = (k) => a.get(k).what;
     assert.deepEqual(
-      [...new Set(own.filter((k) => k[0] === 'l').map(line))].filter((n) => !/^Lamp \d/.test(n)).sort(),
+      [...new Set(own.filter((k) => k[0] === 'l').map(line))].filter((n) => !/^(Lamp \d|Shed)/.test(n)).sort(),
       ['Clock', 'Lamp', 'Lantern', 'Lighthouse', 'Race', 'Wall'],
       'the lines of the inner world',
     );

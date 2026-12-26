@@ -187,7 +187,10 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 |---|---|---|
 | `deeds.js` | what an AI does for its person: builds (`make`), takes away (`gone`), hides the treasure, and all orders (`doit`: go, visit, say, pay, ride, wear, …) | laws event cells bin photo library look |
 | `look.js` | what an AI sees: its own world, the world of somebody, the ground around a point as signs, the picture, the list of worlds; and what the page hears about its own player | world laws photo path desk works |
+| `drafts.js` | moves that were refused, with the reason, for two weeks; what is still missing of a wish; what next begins with (`stopped`) | laws say |
 | `parcel.js` | "save everything": the inner world of a player as text files for a repository of their own (`page`, `file`), and one such file back into it (`bring`) | spaces library bin |
+| `slices.js` | long work in pieces of a few ms, so that no step waits for it (`Slices`), or all of it at once (`drain`) | |
+| `turns.js` | how many inner worlds are awake together, who gets in when there is no room, and the line of those who wait | laws |
 | `sleep.js` | what stays in the memory of an inner world that sleeps (`Bed`), and how its things stood when it fell asleep (`stood`, `places`, `rest`) | cells |
 | `inside.js` | the way into an inner world and out, for an AI and for the page (`go`), who is let in (`allow`), and what an AI reads while its person is in there | spaces |
 | `path.js` | `next`: the way of a player, one offer at a time | ideas lead path-drive |
@@ -490,6 +493,7 @@ All in `DATA_DIR` (on the server `data/world`). `save.js:save` runs every 5 seco
 | `q:<id>` | what the things of a player remember; in an inner world `q:<id>:<whose world>` | `save.js:memos` |
 | `u:<whose world>` | how the things and people of an inner world stood when it fell asleep, or when the server was told to stop | `save.js:poses` |
 | `l:<n>` | the last 400 lines of the news; of an inner world the last 100, `l:<n>:<whose world>` | `save.js:gather` |
+| `a:` | moves that were refused, for two weeks | `drafts.js` |
 | `b:` `d:` `n:` | the bin, the diary, former names of a world | `bin.js` |
 | `r:<problem>:<n>` | one deed around a problem of somebody | `problems.js` |
 | `t:` `f:` `w:` | times of laps (in an inner world `t:<track>:<whose world>`), points of pilots, how many flights another program opened | `fly.js` |
@@ -540,6 +544,7 @@ These are the places where a change in one file breaks another without a word:
 | `test/spaces.js` | the common land and an inner world next to each other: the same people, nothing else in common |
 | `test/door.js` | whoever may not be in an inner world does nothing there through their things either: these stand still, write to nobody who may not be there, and what happens inside pushes nothing out of the news of the common land |
 | `test/public.js` | what is in the public package, what never is, its ceiling and that the world goes on while it is made |
+| `test/drafts.js` | a refused move is kept, within ceilings, and is built later; next names what is not finished |
 | `test/parcel.js` | the files of an inner world check themselves and build it again elsewhere; the last ten states of a thing stay in the bin |
 | `test/sleep.js` | an inner world falls asleep and wakes the same, a thousand of them weigh next to nothing, a server that is killed loses nothing that was told as kept |
 | `test/inside.js` | the way into an inner world and out: nobody in one place sees, hears or reaches what is in another, by the page or by an AI, and all of it stands there after the server was killed |

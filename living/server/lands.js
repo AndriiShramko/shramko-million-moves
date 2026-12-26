@@ -570,7 +570,8 @@ const Lands = {
           ? ''
           : 'This door is closed: the owner has not opened the inner world to you.';
     if (!no) {
-      this.spaces.move(v, p.id);
+      if (this.spaces.turns.room(v, p.id)) this.spaces.enter(v, p.id);
+      else this.spaces.turns.wait(v, p.id);
       return;
     }
     u.last = no;
