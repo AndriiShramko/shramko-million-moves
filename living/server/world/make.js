@@ -173,13 +173,15 @@ function grounded(world, { p, o, old, ground }) {
     gone = (old && old.ground) || 0,
     here = world.laid() - gone;
   if (!ground || o.stood || ground <= gone) return '';
-  const laid = world.spaces.laid(),
+  const { turns } = world.spaces,
+    laid = turns.laid(p),
     most = world.folk.stock.share(p.id, ONE, laid, ALL),
     size = `This move needs ${ground} cells of floors, walls and water (of every piece of land of 32 by 32 steps that it touches at least ${piece} count)`,
     why = 'It is the size of the machine, not a rule of the game.';
   if (here + ground > most)
     return `${size}, and this inner world has room for ${Math.max(0, most - here)} more: it carries ${most}${most < ONE ? ` in the first ${L.YOUNG.days} days of its owner, because more than half of the room for everybody is taken` : ''}, and ${here} are laid. ${why} Lay it smaller or in one piece, or first remove ground that is not needed any more.`;
   const rest = ALL - laid + gone;
+  if (ground <= rest && !o.dry) turns.dig(p, world.id, ground - gone);
   if (ground > rest)
     return `${size}, and all inner worlds together have room for ${Math.max(0, rest)} more now. ${why} All that stands stays. Lay it smaller, or build without big floors for now and try again another day; a wish (wish) tells the makers of the game that more is needed.`;
   return '';

@@ -97,10 +97,11 @@ class Spaces {
     const w = this.inner.get(p.id) || this.asleep.get(p.id);
     return w ? w.moves.size : 0;
   }
-  // the ground of all inner worlds together, in cells (L.GROUND)
+  // the ground of all inner worlds that are awake together, in cells (L.GROUND). One that sleeps costs its disk only, and one that was just given up for
+  // somebody else (turns.js, empty) is about to
   laid() {
-    let n = this.still.cells;
-    for (const w of this.inner.values()) n += w.laid();
+    let n = 0;
+    for (const w of this.inner.values()) if (!w.given || w.here.size) n += w.laid();
     return n;
   }
   crowd() {
@@ -170,7 +171,7 @@ class Spaces {
     await h.done;
   }
   // the same for what a player is about to change: 'all' the places where they have anything, their 'own', that of one of their moves (with), or { at } a
-  // place that they may be in. Whatever goes on without this and opens a place that sleeps, stops the server for all until it stands
+  // place that whoever asks for it has looked at. Whatever goes on without this and opens a place that sleeps, stops the server for all until it stands
   async awaken(p, what) {
     if (!this.asleep.size || !what) return;
     if (Array.isArray(what)) {
@@ -179,7 +180,7 @@ class Spaces {
     }
     if (what === 'own') await this.ready(p.id);
     else if (what === 'all') for (const at of [...(this.folk.books.get(p.id) || [])]) await this.ready(at);
-    else if (what.at !== undefined) this.may(p, what.at) && (await this.ready(what.at));
+    else if (what.at !== undefined) await this.ready(what.at);
     else {
       const at = this.folk.stands.get(what),
         bed = this.asleep.get(at);
@@ -205,6 +206,7 @@ class Spaces {
     else this.asleep.delete(id);
     this.still.cells += n * bed.cells;
     this.still.things += n * bed.things;
+    for (const m of bed.moves.values()) this.folk.stock.kept -= n * m.held;
   }
   // a place out of the save that has not been awake since the server began
   lay(id, bed) {

@@ -68,12 +68,53 @@ class Turns {
   // everybody in these places goes out and stands in the line
   empty(l) {
     for (const e of l) {
+      const w = this.s.inner.get(e);
+      if (w) w.given = 1;
       const o = this.s.folk.players.get(e);
       for (const q of [...(o && o.place === e ? [o] : []), ...this.s.guests(e)]) {
         this.s.move(q, '');
         this.wait(q, e, YIELD);
       }
     }
+  }
+  // THE GROUND, by the same rule: address -> its places that are awake and what is laid there. Who has no address here is not in it
+  grounds() {
+    const m = new Map();
+    for (const [e, w] of this.s.inner) {
+      const h = this.whose(e),
+        n = h && w.laid();
+      if (!n) continue;
+      const o = m.get(h) || { n: 0, l: [] };
+      o.n += n;
+      o.l.push([e, n]);
+      m.set(h, o);
+    }
+    for (const h of [...m.keys()]) if (this.s.folk.players.has(h)) m.delete(h);
+    return m;
+  }
+  // how much is laid as this player finds it: of another address no more counts than its share, the rest it gives back when somebody needs it
+  laid(p) {
+    const most = SHARE * L.GROUND.all,
+      mine = this.home(p);
+    let n = this.s.laid();
+    for (const [h, o] of this.grounds()) if (h !== mine) n -= Math.max(0, o.n - most);
+    return n;
+  }
+  // so many cells more are laid in the place at: whoever holds more than their share gives up as many places as it needs, the largest first
+  dig(p, at, need) {
+    const most = SHARE * L.GROUND.all,
+      go = [];
+    let over = this.s.laid() + need - L.GROUND.all;
+    const l = [...this.grounds()].filter(([h]) => h !== this.home(p)).sort((a, b) => b[1].n - a[1].n);
+    for (const [, o] of l)
+      for (const [e, n] of o.l.sort((a, b) => b[1] - a[1])) {
+        if (over <= 0 || o.n <= most) break;
+        if (e === at) continue;
+        go.push(e);
+        o.n -= n;
+        over -= n;
+      }
+    this.empty(go);
   }
   // no room: the address that holds the most gives way, as long as it still holds as much afterwards as this player with their new place
   share(p, id, l) {

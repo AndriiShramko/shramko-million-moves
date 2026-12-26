@@ -407,6 +407,22 @@ class Story {
       }),
     };
   }
+  // the places that this would touch, so that they are awake before it begins (entry.js, awake)
+  places(p, me, o) {
+    const E = this.E,
+      { q, a } = this.plan(p, me, o),
+      rows = q
+        ? [...q.back.map((e) => [p.id, e.n]), ...a.leave.map((x) => [(E.spaces.thing(x.id) || {}).p, x.older]), ...a.come.map((x) => [x.who, x.n])]
+        : [];
+    return [
+      ...(E.spaces.folk.books.get(p.id) || []),
+      ...(a ? a.leave.map((x) => E.spaces.folk.stands.get(x.id)) : []),
+      ...rows
+        .map(([id, n]) => id && n && this.E.bin.get(id, n))
+        .filter(Boolean)
+        .flatMap((got) => E.spots(got)),
+    ];
+  }
   // Does it, all in one go. With a mark that does not fit any more nothing happens: {changed: the new plan}
   take(p, me, o) {
     const E = this.E,

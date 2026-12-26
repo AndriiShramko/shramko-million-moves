@@ -438,6 +438,48 @@ async function waking(test) {
     }
   });
 }
+// What the page says is done is on the disk, also when the server is killed the moment after; and to go back to a moment wakes in slices, too
+async function killed(test) {
+  await test('inside: a way back on the page wakes in slices, and a server killed the moment after it has kept it', async () => {
+    const { ownServer, ANNA } = require('./own-server.js'),
+      O = await ownServer(),
+      health = async () => JSON.parse((await O.word(ANNA, '../../api/world/health')).t).inner;
+    try {
+      const me = await O.page(ANNA),
+        done = async (u, b) => {
+          const r = await O.word(ANNA, u, b);
+          assert(/^DONE/.test(r.t), u + ': ' + r.t.slice(0, 200));
+        },
+        here = async () => /"Velvet"/.test((await O.word(ANNA, 'look?all=1')).t);
+      await done('inside', '');
+      await done('make', `({ name: 'Lamp', things: { a: { name: 'A', at: [5, 5], ${look} } } })`);
+      await done('make', `({ name: 'Velvet', things: { a: { name: 'A', at: [9, 9], ${look} } } })`);
+      const n = (await me.go('story')).j.groups.find((g) => g.n && g.lines.some((l) => l.name === 'Velvet')).n;
+      let o = { n };
+      for (let i = 0; i < 4; i++) {
+        await done('inside/out', '');
+        await O.again();
+        assert.equal((await health()).open, 0);
+        const r = await me.go('take', o);
+        assert.equal(r.s, 200, r.t);
+        await O.cut();
+        assert(!(await health()).open);
+        await done('inside', '');
+        assert.equal(await here(), !!(i % 2), 'what the page had said is lost, turn ' + i);
+        assert(!r.j.unsure);
+        o = { b: r.j.b };
+      }
+      await done('inside/out', '');
+      await O.again();
+      for (const [u, b] of [['story', {}], ['plan', o], ['take', o]]) {
+        assert.equal((await me.go(u, b)).s, 200);
+        assert.equal((await health()).whole, 0, u + ' stops the server');
+      }
+    } finally {
+      await O.end();
+    }
+  });
+}
 async function server(test) {
   let dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-inside-'));
   const port = await freePort(),
@@ -962,7 +1004,7 @@ async function server(test) {
   for (const d of [dir, books]) fs.rmSync(d, { recursive: true, force: true });
   return log;
 }
-module.exports = { pure: async (test) => (await pure(test), await waking(test)), server };
+module.exports = { pure: async (test) => (await pure(test), await waking(test), await killed(test)), server };
 if (require.main === module)
   (async () => {
     let bad = 0;
@@ -977,6 +1019,7 @@ if (require.main === module)
     };
     await pure(test);
     await waking(test);
+    await killed(test);
     await server(test);
     process.exit(bad ? 1 : 0);
   })();

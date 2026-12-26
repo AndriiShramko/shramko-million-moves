@@ -98,6 +98,11 @@ async function ownServer({ env } = {}) {
       assert.equal((await b.go('move', { key: k })).s, 200);
       return b;
     },
+    // the power goes this moment, whether anything is on the disk or not
+    cut: async () => {
+      await ended(srv, 'SIGKILL');
+      await start();
+    },
     again: async () => {
       await saved(base);
       await ended(srv, 'SIGKILL');

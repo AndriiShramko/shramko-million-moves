@@ -517,4 +517,4 @@ function last() {
   for (const w of spaces) if (w.id && w.moves.size) drain(poses(w));
   gather();
 }
-module.exports = { open, back, forget, invite, waits, mark, last, told, save, savedAt: () => savedAt };
+module.exports = { open, back, forget, invite, waits, mark, last, told, sure, save, savedAt: () => savedAt };
