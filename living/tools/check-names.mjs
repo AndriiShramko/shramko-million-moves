@@ -29,7 +29,7 @@ export const NODE = words(
 export const BROWSER = words(`
   window self top parent document location history screen localStorage sessionStorage indexedDB caches isSecureContext visualViewport devicePixelRatio
   innerWidth innerHeight scrollTo scrollX scrollY open close print alert confirm prompt matchMedia getComputedStyle requestAnimationFrame
-  cancelAnimationFrame requestIdleCallback addEventListener removeEventListener dispatchEvent createImageBitmap Image ImageData Audio AudioContext
+  cancelAnimationFrame requestIdleCallback addEventListener removeEventListener dispatchEvent createImageBitmap Image ImageData Audio AudioContext OfflineAudioContext
   Path2D OffscreenCanvas Element HTMLElement Node DOMParser XMLSerializer CSS EventSource FileReader Worker Notification ResizeObserver
   IntersectionObserver MutationObserver KeyboardEvent PointerEvent MouseEvent TouchEvent WheelEvent speechSynthesis SpeechSynthesisUtterance
   PublicKeyCredential crypto
@@ -174,6 +174,8 @@ export function names(text, { module = false, known = [] } = {}) {
 // what a file is: its names from outside, and whether it can be judged alone
 export function kind(file, text) {
   const module = /\.mjs$/.test(file) || /^(?:import|export)\b/m.test(text);
+  // these run in Node and hand functions over to the page of a real browser
+  if (/tools\/browser\//.test(file)) return { module, known: [...LANGUAGE, ...BOTH, ...NODE, ...BROWSER], alone: true };
   if (!/(?:^|\/)client\//.test(file)) return { module, known: [...LANGUAGE, ...BOTH, ...NODE], alone: true };
   // a file of the page that is no module gives its names to all others through the window, so nobody can say from it alone which are missing
   return { module, known: [...LANGUAGE, ...BOTH, ...BROWSER], alone: module };

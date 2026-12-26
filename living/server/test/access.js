@@ -913,7 +913,7 @@ module.exports = async (test) => {
       );
     const l = bin.list('p1');
     assert.equal(l.filter((e) => e.maker === 'good').length, 60);
-    assert(l.filter((e) => e.maker === 'bad').length <= 40);
+    assert.equal(l.filter((e) => e.maker === 'bad').length, 200, 'the shelf of tries has no end'); // OWN in bin.js
     for (let i = 500; i < 540; i++) assert(bin.put('p1', { why: 'removed', by: 'bad', row: row(i, 'good') }));
     assert.equal(bin.room('p1', 'bad', { by: 'good' }), false);
     assert.equal(

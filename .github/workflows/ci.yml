@@ -117,6 +117,9 @@ jobs:
       - name: No object and no class says one name twice
         if: ${{ !cancelled() }}
         run: node --test living/tools/check-doubled-names.test.mjs && node living/tools/check-doubled-names.mjs
+      - name: Every check stands in the list, and nothing the game can do has lost its check (docs/testing.md)
+        if: ${{ !cancelled() }}
+        run: node --test living/tools/checks/list.test.mjs && node living/tools/check.mjs functions --check
 
   # Is what the page, the README and the cards for AIs say still true? The list is site/content/facts.json. It runs beside the
   # other checks, holds no secret and only reads. Red: change the entry of the list, or the text that it names.

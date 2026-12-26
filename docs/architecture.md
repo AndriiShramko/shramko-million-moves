@@ -484,7 +484,7 @@ Today every place (`World`) runs in one process. These six rules are for whateve
 
 ## Where things are kept
 
-All in `DATA_DIR` (on the server `data/world`). `save.js:save` runs every 5 seconds: `save.js:memos` (memory of things), `save.js:gather` (what was marked), then `store.js:flush`.
+All in `DATA_DIR` (on the server `data/world`). `save.js:save` runs every 5 seconds (`SAVE_SEC`; the checks ask for less): `save.js:memos` (memory of things), `save.js:gather` (what was marked), then `store.js:flush`.
 
 **`world.jsonl`** is a list of lines that only grows. The newest line with a key counts. A line `{"c":n}` closes a save: what stands after the last one is thrown away at the start, so half a save never counts. A DONE to an AI goes out only when what it did is on the disk (`save.js:told`, asked in `doors/http.js` and `doors/mcp.js`); many who ask at once wait for one write. When old lines take too much room, `store.js:compact` writes the file anew.
 
@@ -539,6 +539,8 @@ These are the places where a change in one file breaks another without a word:
 
 ## Tests
 
+Which check when, and how to add one: [testing.md](testing.md). All of them with a sentence each: `node living/tools/check.mjs list`. The suite of the world alone:
+
 `cd living/server && npm ci --ignore-scripts && node test/run.js`. One part of four: `node test/run.js 2/4`. By name: `node test/run.js "words of the name"`; tests that need a server are then left out.
 
 | File | Guards |
@@ -574,6 +576,8 @@ These are the places where a change in one file breaks another without a word:
 | `test/tell.js` `test/news.js` `test/mechanics.js` | faults, news, the map of the mechanics |
 | `test/hands.js` | what a pilot brings from the simulator, a switch that presses a button of a thing, where a thing is aimed that one drives from behind |
 | `test/fly.js` `test/cockpit.js` `test/land-end.js` `test/first-flight.js` `test/lap-gates.js` `test/trackway.js` `test/handed.js` `test/pilots.js` | flying; the cockpit in a made-up place with a made-up vehicle, and how one starts and what one hears where the place ends; where the first flight begins; the gates of a lap in words, and who has left it; what an AI hears about its track, and that its link stays; nobody flies without hands; the settings of a pilot |
+| `test/settings.js` | what each number in the settings of a pilot does to the flight of the real simulator |
+| `test/walls.js` | walls: which one falls first, and which one costs force |
 | `test/race.js` `test/event.js` | the race track and its judge, races that players make |
 | `test/bodies.js` | the laws of the vehicles against measured cars and boats, and that no step makes speed out of nothing |
 | `test/guests.js` | every vehicle on every road: it gets round, its own start, its own table, the last word of the maker |
@@ -587,7 +591,7 @@ These are the places where a change in one file breaks another without a word:
 | `test/splat.js`, `test/splat-files.js`, `test/splat-ask.js` | real places: links, heights, who may send them; reading a scene, broken files, walls, ground, levels; nothing is loaded before a yes, and never more than was said |
 | `test/splat-page.js`, `test/client/splat-page.js` (with `test/splat-page.html`) | no check: one real place in a browser, to look at |
 | `test/beyond.js` | worlds on servers of their owners: every trick with an address, seats, the pass, messages of the frame, our headers, the whole way over HTTP |
-| `test/own-server.js` | no checks: a server of a check's own, with an old save, that can be killed and started anew |
+| `test/own-server.js` | no checks: a free port, the waiting for a server and for its disk (`freePort`, `answers`, `saved`), and a server of a check's own, with an old save, that can be killed and started anew |
 | `test/models.js` | real models: the words of a move, who sees them, the courier, the question, and the reader with good, broken and spoiled files |
 | `test/make-glb.js` | no checks: makes small .glb files. `node living/server/test/make-glb.js car.glb` writes one and says its sum |
 | `test/ride.js` | things of players that somebody drives: the word `ride`, seats, no strength on the way, the way home |
@@ -596,6 +600,9 @@ These are the places where a change in one file breaks another without a word:
 | `test/stats.js` `test/owner.js` | the numbers, the page of the owner |
 | `test/swallowed.js` | code that a remark in the middle of a line switches off |
 | `test/load.js` | a crowd: 5,000 worlds; run by hand |
+| `test/share.js` `test/times.json` | no tests: which of the four parts runs what, by the measured seconds |
+| `test/groups.js` | no checks: the files that need a server, each with one of its own, four at a time in a part |
+| `test/folder.js` | takes the throwaway repositories of the checks away; one that Windows still holds is no fault, a program left in it is |
 | `test/people.js` | how many open pages, walkers, pilots and building AIs one server carries; run by hand |
 | `test/clock.js` `test/table.js` | no tests: a server whose clock a test can put forward, a server with a worse table of known answers |
 
@@ -604,5 +611,5 @@ These are the places where a change in one file breaks another without a word:
 1. A test that is red without your change.
 2. An AI works from what you changed (`play.md`, `rules.md`, tools, addresses, mechanics)? One entry at the top of `news.json`, then `node living/server/news.js --seal`.
 3. A new thing goes into a file of its own, not into `server.js` or `world.js`. A new file gets a row in this map, and a file of the server its part in `living/tools/shape.json`.
-4. Once `npm ci --ignore-scripts --prefix living/tools`; then `node living/tools/format.mjs`, `npm run check --prefix living/tools` (look, map, shape, names), and all tests.
+4. Once `npm ci --ignore-scripts --prefix living/tools`; then `node living/tools/format.mjs`, `node living/tools/check.mjs commit`, and `node living/tools/check.mjs release` for all tests.
 5. You only moved code? `node living/tools/same-answers.mjs <checkout before> <checkout after> <folder of a saved world>` shows that the game still says the same.

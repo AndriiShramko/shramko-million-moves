@@ -7,6 +7,7 @@ const assert = require('assert'),
   path = require('path'),
   { Store } = require('../store.js'),
   P = require('../problems.js');
+const { freePort, answers, saved } = require('./own-server.js');
 const DAY = 864e5,
   CARD = () => ({
     title: 'Which day are the paper bins emptied',
@@ -1876,7 +1877,7 @@ const server = async (test) => {
     }
   };
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-prob-')),
-    port = 28000 + Math.floor(Math.random() * 1500),
+    port = await freePort(),
     base = 'http://localhost:' + port;
   let srv = null,
     log = '',
@@ -1893,15 +1894,7 @@ const server = async (test) => {
     srv.stderr.on('data', (d) => {
       log += d;
     });
-    for (let i = 0; ; i++) {
-      await sleep(100);
-      try {
-        if ((await new Browser(base).ask('/api/world/health')).s === 200) break;
-      } catch (e) {
-        void e;
-      }
-      if (i > 100) throw new Error('the server did not start: ' + log.slice(-600));
-    }
+    await answers(base, srv, () => log);
     if (ahead) {
       const n = ahead;
       ahead = 0;
@@ -2400,7 +2393,7 @@ const server = async (test) => {
       'make',
       "({name:'Hut',rules:{name:'Zzz Own Q'},things:{b:{at:[6,6],look:[[0,0,0,1,1,1,'#ff0000']]}}})",
     );
-    await sleep(5500);
+    await saved(base);
     srv.kill();
     await new Promise((r) => srv.once('exit', r));
     for (const f of fs.readdirSync(dir)) {
@@ -2427,7 +2420,7 @@ const server = async (test) => {
     );
     assert(!(await W(O, 'worlds?find=Shramko')).t.includes('Andrii Shramko (a player)'), 'the name of his world');
     assert.equal((await O.b.me()).name, 'Admin Old (a player)');
-    await sleep(5500);
+    await saved(base);
     srv.kill();
     await new Promise((r) => srv.once('exit', r));
     await start();
@@ -2583,7 +2576,7 @@ const server = async (test) => {
     await done(B, `problem/${id}/result`, { step: 0, text: 'ZZ. NEXT: a result' });
     const pos = (await B.b.me()).yard,
       near = `x=${pos[0]}&z=${pos[1]}&r=20`;
-    await sleep(5500);
+    await saved(base);
     for (const x of [A, C]) {
       for (const u of [
         'next',
@@ -2723,7 +2716,7 @@ const server = async (test) => {
     await done(H, `problem/${id}/take`);
     const held = async () => (await card(id)).working;
     assert.equal(await held(), 1);
-    await sleep(5500);
+    await saved(base);
     srv.kill();
     await sleep(400);
     await start();

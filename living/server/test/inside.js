@@ -18,7 +18,8 @@ const { Spaces } = require('../spaces.js'),
   { ready } = require('../cage.js'),
   { place } = require('../library.js'),
   { Store } = require('../store.js'),
-  { Browser } = require('./entry.js');
+  { Browser } = require('./entry.js'),
+  { freePort, answers } = require('./own-server.js');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const look = "look: [[0,0,0, 1,1,1, '#ffffff']]",
@@ -361,7 +362,7 @@ const ANNA = 'v1ZBrf1k62AdtHjn',
   BORIS = 'UOFymzeN5LzT2RqF';
 async function server(test) {
   let dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-inside-'));
-  const port = 28000 + Math.floor(Math.random() * 1500),
+  const port = await freePort(),
     base = 'http://localhost:' + port;
   const books = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-books-'));
   let srv = null,
@@ -374,6 +375,7 @@ async function server(test) {
         DATA_DIR: dir,
         PUBLIC_URL: base,
         MEMO_SEC: '1',
+        SAVE_SEC: '5', // as slow as the real one: what was promised with DONE must not come to the disk by the next save
         LIBRARY_DIR: books,
       }),
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -382,15 +384,7 @@ async function server(test) {
       s.on('data', (d) => {
         log += d;
       });
-    for (let i = 0; i < 100; i++) {
-      await sleep(100);
-      try {
-        if ((await new Browser(base).ask('/api/world/health')).s === 200) return;
-      } catch (e) {
-        void e;
-      }
-    }
-    throw new Error('the server did not start: ' + log.slice(-600));
+    await answers(base, srv, () => log);
   };
   // what was built is on the disk with the next save; then the server is killed as by a power cut
   const saved = async () => {
@@ -865,6 +859,25 @@ async function server(test) {
     await take({ b: u.b });
     assert.equal((await news('turned')).pop().came, 'Linen');
     assert(!/Velvet|Satin/.test(await all()), 'a name from inside stands in the news');
+  });
+  await test('inside: the plan of a town comes packed to whoever is in there, and to nobody else', async () => {
+    await done(ANNA, 'inside');
+    const m = /\b(m\d+)\b/.exec(
+        await done(
+          ANNA,
+          'make',
+          "({ name: 'Old town', town: { houses: [[14, 'stone shops', '#e8dcc0', [10, -30, 40, -30, 40, -14, 10, -14]]] } })",
+        ),
+      )[1],
+      [, sig] = (await anna.ask('/api/world/map?l=-1:0')).j.place.towns.find((t) => t[0] === m),
+      plan = (cookie) =>
+        fetch(`${base}/api/world/town?m=${m}&v=${sig}`, { headers: cookie ? { cookie: 'mm=' + cookie } : {} }),
+      r = await plan(anna.cookie);
+    assert.deepEqual([r.status, r.headers.get('content-encoding')], [200, 'gzip']);
+    assert.match(await r.text(), /stone shops/);
+    assert.equal((await plan()).status, 404, 'somebody who is not in there reads it');
+    await done(ANNA, 'remove/' + m);
+    assert.equal((await plan(anna.cookie)).status, 404, 'it was taken away and is still given out');
   });
   srv.kill();
   await sleep(300);

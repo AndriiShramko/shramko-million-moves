@@ -597,6 +597,20 @@
   ],
   "words": [
     {
+      "at": "2026-12-26T01:20Z",
+      "why": "the rules say the same in fewer words",
+      "parts": [
+        "rules"
+      ]
+    },
+    {
+      "at": "2026-12-26T01:17Z",
+      "why": "the rules say the same in fewer words",
+      "parts": [
+        "rules"
+      ]
+    },
+    {
       "at": "2026-12-25T22:34Z",
       "why": "the first page is shorter: two lines that the game says by itself at the right moment are gone",
       "parts": [
@@ -839,10 +853,10 @@
   ],
   "seal": {
     "id": "2026-12-26-track-way",
-    "n": 73,
+    "n": 75,
     "prints": {
       "play": "85e25be1f434",
-      "rules": "b890f67f6e6a",
+      "rules": "501dddeb71a6",
       "tools": "50f93a00f244",
       "addresses": "ca9fe804da3d",
       "hello": "cbb12ce3a7df",

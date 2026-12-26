@@ -15,7 +15,7 @@ Coming from the game? Change nothing here, press Create pull request.
 ## Before you send
 
 - [ ] One thing in this pull request.
-- [ ] Tests run: `cd living/server && node test/run.js`, `node living/server/check-library.js .`, `python -m unittest discover -s api/tests` (the ones my change touches).
+- [ ] `node living/tools/check.mjs release` is green ([docs/testing.md](https://github.com/AndriiShramko/shramko-million-moves/blob/main/docs/testing.md)), or I say above which check I could not run.
 - [ ] Commits signed off (`git commit -s`, DCO 1.1, https://developercertificate.org/).
 - [ ] No tokens, passwords, real addresses, faces or personal data.
 - [ ] Agent-steering files (`AGENTS.md`, `AGENT_SETUP.md`, `llms.txt`, `.github/`) only alone in their own pull request.

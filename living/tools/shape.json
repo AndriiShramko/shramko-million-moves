@@ -252,11 +252,11 @@
     "server/beings.js": 874,
     "server/laws.js": 802,
     "server/path.js": 1210,
-    "server/test/after.js": 1814,
-    "server/test/jobs.js": 1740,
-    "server/test/prizes.js": 2328,
-    "server/test/problems.js": 2782,
-    "server/test/run.js": 3824
+    "server/test/after.js": 1799,
+    "server/test/jobs.js": 1733,
+    "server/test/prizes.js": 2321,
+    "server/test/problems.js": 2775,
+    "server/test/run.js": 3763
   },
   "functions": {
     "client/cards.js:cards": 448,

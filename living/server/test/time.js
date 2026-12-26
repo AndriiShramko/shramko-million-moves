@@ -7,6 +7,7 @@ const assert = require('assert'),
 const { COST, TIMES, timeOf, meant } = require('../works/time.js'),
   { Jobs, FILES } = require('../jobs.js'),
   { TASKS } = require('../tasks.js');
+const { freePort, answers } = require('./own-server.js');
 const HERE = path.join(__dirname, '..'),
   LANG = path.join(HERE, '..', 'client', 'lang');
 
@@ -120,7 +121,7 @@ async function server(test) {
     { Browser } = require('./entry.js'),
     sleep = (ms) => new Promise((r) => setTimeout(r, ms)),
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-time-')),
-    port = 28100 + Math.floor(Math.random() * 900),
+    port = await freePort(),
     base = 'http://localhost:' + port;
   let log = '';
   const srv = spawn(process.execPath, [path.join(HERE, 'server.js')], {
@@ -130,17 +131,7 @@ async function server(test) {
     s.on('data', (d) => {
       log += d;
     });
-  for (let i = 0; ; i++) {
-    await sleep(100);
-    if (
-      await new Browser(base).ask('/api/world/health').then(
-        (r) => r.s === 200,
-        () => false,
-      )
-    )
-      break;
-    if (i > 100) throw new Error('the server did not start: ' + log);
-  }
+  await answers(base, srv, () => log);
   const chat = new Browser(base, 'curl/8'),
     b = new Browser(base),
     key = (await b.ask('/api/world/invite', {})).j.key,

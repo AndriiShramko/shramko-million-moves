@@ -9,6 +9,7 @@ const { Keeper, put, waiting } = require('../keep-found.js');
 const F = require('../found-file.js');
 const { card, file, ME } = require('./found-file.js');
 const { repo, at } = require('./check-found.js');
+const { away } = require('./folder.js');
 
 // t: what lies on GitHub. pr(files): a pull request with these files. k: the keeper with a clone of it
 function place(o = {}) {
@@ -64,7 +65,7 @@ function place(o = {}) {
   const end = t.end;
   t.end = () => {
     end();
-    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+    away(dir);
   };
   return t;
 }
