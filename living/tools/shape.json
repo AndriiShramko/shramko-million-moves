@@ -50,6 +50,7 @@
       "near.js",
       "open.js",
       "room.js",
+      "sleep.js",
       "view.js",
       "world.js",
       "world/build.js",

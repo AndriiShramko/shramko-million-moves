@@ -475,6 +475,21 @@ async function server(test) {
     assert(/House/.test(o) && !/YOUR MOVES HERE/.test(o), o.slice(0, 1500));
     assert(!log.split('\n').some((e) => /^(step|move|save) /.test(e)), log.slice(-800));
   });
+  await test('inside: a server that is killed right after its DONE has kept what it said', async () => {
+    await done(ANNA, 'inside');
+    const m = /\b(m\d+)\b/.exec(await done(ANNA, 'make', BOX.replace(/Box/g, 'Lamp')))[1];
+    srv.kill('SIGKILL');
+    await sleep(400);
+    await start();
+    assert((await W(ANNA, 'look')).t.includes(m), 'it said DONE and lost it');
+    await done(ANNA, 'remove/' + m);
+    srv.kill('SIGKILL');
+    await sleep(400);
+    await start();
+    const l = (await W(ANNA, 'look')).t;
+    assert(!l.includes(m), 'it said DONE and brought it back: ' + l);
+    await done(ANNA, 'inside/out');
+  });
   await test('inside: the owner lets friends in, they come and build only where they may, and are outside when it closes', async () => {
     const id = (await anna.ask('/api/world/me')).j.id;
     assert.match((await W(ANNA, 'inside/let/everybody', '')).t, /^NOT DONE/);

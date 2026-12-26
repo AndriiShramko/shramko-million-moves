@@ -55,7 +55,7 @@ function allow(p, who) {
 }
 // the world runs on another server: whoever opens it to all hears whether strangers see that, too
 const elsewhere = (p) => {
-  const w = spaces.of(p.id),
+  const w = spaces.own(p) && spaces.open(p.id),
     m = w && Beyond.of(w);
   return m ? ' It runs elsewhere. ' + Beyond.strangers(m.elsewhere) : '';
 };

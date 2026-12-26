@@ -188,7 +188,7 @@ function building(G) {
     },
     code: {
       ask: (c, x) => {
-        const m = spaces.thing(x.at || '');
+        const m = spaces.thing(x.at || '', c.p);
         if (!m || m.p !== c.p.id) return [404, 'You have no such move.'];
         way.like(c.p, 'code', 0.3);
         return m.code;

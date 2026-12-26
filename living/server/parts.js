@@ -417,8 +417,12 @@ function flying() {
   spaces.each((w) => {
     w.rides = rides;
   });
-  fly = game.fly = new Fly({ world, stays: (pid, id) => spaces.stays(pid, id), db, limit, rides });
+  fly = game.fly = new Fly({ world, stays: (pid, id) => spaces.stays(pid, id) && !!spaces.open(id), db, limit, rides });
   fly.load();
+  spaces.busy.push(
+    (id) => [...fly.byId.values()].some((P) => P.w === id && Date.now() - P.seen < 60000),
+    (id) => [...rides.seats.values()].some((S) => S.W.id === id),
+  );
   race = game.race = fly.race = new Race({ world: () => W, db, limit, fly });
   race.load();
   pilots = game.pilots = new Pilots({ db });

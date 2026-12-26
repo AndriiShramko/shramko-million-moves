@@ -210,7 +210,7 @@ class Entry {
   // the names of what lies in the bin and stands nowhere now, the newest first; what a stranger made in the name of the player is not offered
   lying(p) {
     const bad = this.story.acts.theirs(p),
-      here = new Set(this.living(p).map((m) => m.ord)),
+      here = new Set(this.spaces.notes(p).map((m) => m.ord)),
       seen = new Set();
     return this.bin
       .list(p.id)
@@ -289,7 +289,7 @@ class Entry {
   about(p, w) {
     const A = this.A,
       v = A.ways(p.id),
-      l = this.living(p).filter((m) => m.p === p.id);
+      l = this.spaces.notes(p).filter((m) => m.p === p.id);
     return {
       own: l.length,
       kept: v.kept,

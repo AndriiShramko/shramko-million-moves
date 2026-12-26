@@ -7,7 +7,7 @@ const { createServer } = require('http'),
 const { ready } = require('./cage.js'),
   { Spaces } = require('./spaces.js'),
   disk = require('./save.js'),
-  { mark, gather, memos, save } = disk,
+  { mark, save } = disk,
   { Tasks } = require('./tasks.js'),
   { L } = require('./laws.js'),
   access = require('./access.js'),
@@ -139,7 +139,7 @@ const away = (p) => {
     ? idle > 45000
     : !p.npc &&
         idle > 1728e5 &&
-        !spaces.living(p).some((m) => m.p === p.id) &&
+        !spaces.notes(p).some((m) => m.p === p.id) &&
         !disk.waits(p.id) &&
         !game.desk.P.took(p.id);
 };
@@ -272,8 +272,7 @@ async function main() {
   for (const s of ['SIGTERM', 'SIGINT'])
     process.on(s, () => {
       try {
-        memos(true);
-        gather();
+        disk.last();
         game.tell.keep(true);
         game.stats.keep();
         db.close();

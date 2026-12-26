@@ -4,6 +4,7 @@ const KART = require('../../client/karting.js'),
   { L, clamp, d2, f1, color, lev, local, WALL } = require('../laws.js'),
   { W, H, LV, base, ci, xOf, zOf, kOf, FAR } = require('../cells.js'),
   { NOACT, NOTHING } = require('../near.js'),
+  { stands } = require('../sleep.js'),
   { settle } = require('../splat.js');
 const GONE = Object.freeze({ n: -1, kind: '', name: '', look: [] });
 const Build = {
@@ -394,13 +395,14 @@ const Build = {
       src = T.from && [...m.us].find((u) => u.T.kind === T.from);
     for (let i = 0; i < T.count; i++) {
       if (m.cut && m.cut.some((c) => c.kind === T.kind && (c.n === undefined || c.n === i))) continue;
+      const was = m.bed && m.bed.get(T.kind) && m.bed.get(T.kind).get(i); // it stood already, before its place fell asleep (sleep.js)
       let b = list && list.length ? list[i % list.length] : at;
       const loose = !b || i >= (list && list.length ? list.length : 1);
       if (!b) b = src ? [src.x, src.z + src.T.ext + 1.5, src.lv] : [h[0], h[1] + 5, T.lv];
-      let x = b[0],
-        z = b[1];
-      const lv = b[2];
-      for (let k = 0; k < 60; k++) {
+      let x = was ? was[1] : b[0],
+        z = was ? was[2] : b[1];
+      const lv = was ? was[3] : b[2];
+      for (let k = 0; k < 60 && !was; k++) {
         if (k === 45 && lv && T.solid && !T.flies) {
           const sp = this.seatOn(T, G ? G.near(b[0] - h[0], b[1] - h[1]).map((v, i) => v + h[i]) : h, lv, b);
           if (sp) {
@@ -456,6 +458,7 @@ const Build = {
                   : 'taken';
         }
       }
+      if (u && was) stands(this, u, was.slice(4));
     }
   },
   // how far from the middle of the yard a thing may stand so that its walls stay inside the yard

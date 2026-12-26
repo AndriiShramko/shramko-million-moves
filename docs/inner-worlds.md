@@ -18,15 +18,15 @@
 | D6 room is free, code is not | done | ceilings for text, memory, ground, things and disk ([limits.md](limits.md)). Missing: the same code stored once |
 | D7 a, the public part as a package | partly | `/api/world/export` gives the moves of the common land, 100 at a time; no solutions, no ceiling for its cost |
 | D7 b, the encrypted backup | not looked at | it is work on the server and not in this repository |
-| D8.1, D8.2 seen at once, every answer says where it is kept | partly | it stands in a second; a DONE can come up to five seconds before the disk has it |
+| D8.1, D8.2 seen at once, every answer says where it is kept | done | it stands in a second, and since 26.12. a DONE goes out only when the disk has it. The buttons of the page do not wait yet |
 | D8.3 nothing is thrown away | partly | the bin keeps 30 days, and versions of a few minutes push each other out; the last ten states of one move are not sure |
 | D8.4 "you stopped here" | done | `next` |
 | D8.5 "save everything" | missing | |
-| D8.6 killed in the middle of writing | partly | half a save never counts, but see D8.2 |
+| D8.6 killed in the middle of writing | done | half a save never counts; `test/sleep.js` kills a server while it writes |
 
 Still to come, in this order:
 
-1. sleep of a world in which something stands (today it stays in memory, its clock goes on), waking in slices, and a second thread for the cages, with the ceilings of section 1;
+1. a second thread for the cages, and waking in slices (a world of 1,000 things wakes in 18 ms, so it is not pressing);
 2. the way in as a thing on the plot, made by its owner (D3); today it is a button, at home for the own world and on the land of somebody whose world is open to the visitor;
 3. nature and hills of a world of its own (section 7), more styles than `real` (25.12.2026: `living/client/style.js`) and code in git (D4 to D7);
 4. what happens inside comes into the news of the common land only with the name of the place; today it does not come there at all;
@@ -56,6 +56,19 @@ What follows:
 - **The cage for inner worlds is a second thread**, with its own limit of time. A hanging program in an inner world then does not touch the common land.
 - **Asleep means not in memory.** The store keeps only the place of a row in the file, 115 bytes. So 100,000 worlds with four rows each cost 46 MB asleep; 41 KB each would be 4 GB.
 - **Ceilings to begin with:** 30 inner worlds awake at once; all of them together 40 ms of a step, the common land goes first. When it is not enough, inner worlds step every second or fourth time, the ones with fewest visitors first; they do not stop. One inner world: 1,000 things, 60 that move or think. A world with nobody in it sleeps after 15 seconds, whatever its programs want. The 31st visitor's world opens too, and the one that was empty longest goes to sleep.
+
+**It is built (26.12.2026, `sleep.js`, `spaces.js:tidy`, `save.js`).** A place sleeps when nobody is in it (a page keeps it awake for 15 seconds after its last question, the chat for five minutes after its last word), nobody flies there and nothing that was driven is on its way home. First everything is written and it stands still, then it leaves the memory. At the start of the server all of them sleep. Whoever goes in, or changes a move that stands there, wakes it; a stranger who tries numbers of moves does not.
+
+| Measured on the laptop, the real classes and the real file | Result |
+|---|---|
+| 1,000 worlds of 20 things, asleep | 3.2 KB each with its player, 3 MB together; file 3.5 MB |
+| a step of the game with them, and with only their players | 0.001 ms and 0.003 ms: the same |
+| one of them wakes | 1.3 ms in the middle, 5.2 ms at most |
+| a world of 1,051 things, and of 5,051 | 18 and 48 ms; the longest step after it, where the programs are read, 13 and 37 ms |
+
+It comes back with its things, where and how they stood, what they made themselves, their `mem`, who stood there, and the list of what happened. Not kept: variables of a program outside of `mem`, a wall that lay in ruins (it stands again) and one that workers had not finished (it is finished), both as after every start of the server. There is no ceiling of 30 awake worlds: only somebody inside keeps one awake.
+
+**An older version** of the server reads this save: it leaves the row `u:` alone and reads moves as before. A save of an older version has moves without their weight (`is`); such a world is woken once at the start, written, and sleeps from then on.
 
 ## 2. The empty inner world
 

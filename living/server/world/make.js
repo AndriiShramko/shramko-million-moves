@@ -352,6 +352,7 @@ function moveOf(world, J) {
     notes: made.notes,
     units: count,
     ground: J.ground,
+    bed: o.bed, // how its things stood before the place fell asleep (sleep.js), until they stand
     size: J.size, // of its text, for the stock
     held: J.held, // and in the memory
     err: '',
@@ -589,6 +590,7 @@ const Make = {
     oldGoes(this, J);
     const m = moveOf(this, J);
     stand(this, J, m);
+    delete m.bed;
     seatedAgain(this, J, m);
     tellAll(this, J, m);
     const bad = o.data ? [] : this.trial(p, m);

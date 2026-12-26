@@ -9,8 +9,10 @@
 const { Folk } = require('./folk.js'),
   { L } = require('./laws.js'),
   { plotNo } = require('./cells.js'),
+  { bedOf } = require('./sleep.js'),
   { World } = require('./world.js');
 const MIDDLE = plotNo(128, 128); // the yard of the owner of an inner world, with 4 km of land on its short sides
+const PACKS = 20; // so many inner worlds may begin to fall asleep in one round (tidy)
 const ROOM = 40; // so many milliseconds of a step belong to all inner worlds together (docs/inner-worlds.md, section 1)
 
 class Spaces {
@@ -19,6 +21,10 @@ class Spaces {
     this.opt = opt;
     this.folk = new Folk(opt);
     this.inner = new Map(); // the inner worlds that are awake, by their number; the first one has waited longest for its step
+    this.asleep = new Map(); // the inner worlds that lie on the disk: their number and what one has to know of them without waking them (sleep.js)
+    this.still = { cells: 0, things: 0 }; // the ground and the things of all that sleep, for the ceilings
+    this.disk = null; // who puts a place away and brings it back: pack, quiet, wake (save.js). Without it nobody falls asleep
+    this.busy = []; // questions that keep a place awake: does somebody fly in it, is a thing on its way (parts.js)
     this.births = [];
     this.ms = 0; // so long did the last step of all inner worlds together take
     this.common = new World({ folk: this.folk, spaces: this });
@@ -28,19 +34,26 @@ class Spaces {
     this.births.push(f);
     for (const w of this) f(w);
   }
+  // the place with this name when it is awake. Whoever asks may change something in it, so it does not fall asleep now
   of(id) {
-    return id ? this.inner.get(id) : this.common;
+    if (!id) return this.common;
+    const w = this.inner.get(id);
+    if (w) w.packed = 0;
+    return w;
   }
-  // the place where this move stands, and the move
-  with(id) {
-    const at = this.folk.stands.get(id);
-    return at === undefined ? undefined : this.of(at);
+  // the place where this move stands, and the move; the place wakes for it. p: only when it is a move of this player, or stands in their inner world:
+  // a stranger who tries numbers wakes nobody
+  with(id, p) {
+    const at = this.folk.stands.get(id),
+      bed = at && this.asleep.get(at);
+    if (at === undefined || (bed && p && at !== p.id && bed.moves.get(id).p !== p.id)) return undefined;
+    return this.open(at);
   }
-  thing(id) {
-    const w = this.with(id);
+  thing(id, p) {
+    const w = this.with(id, p);
     return w && w.moves.get(id);
   }
-  // all moves of a player, wherever they stand, and what others have built on their land
+  // all moves of a player, wherever they stand, and what others have built on their land. Every place they stand in wakes
   living(p) {
     const l = [];
     for (const w of this.having(p.id)) {
@@ -49,9 +62,23 @@ class Spaces {
     }
     return l;
   }
-  // the places where somebody has anything: things, land or their own person
+  // the same as { id, ord, p } only, and nobody wakes
+  notes(p) {
+    const l = [];
+    for (const at of this.folk.books.get(p.id) || []) {
+      const bed = this.asleep.get(at),
+        w = at ? this.inner.get(at) : this.common;
+      if (bed) for (const m of bed.moves.values()) (m.p === p.id || at === p.id) && l.push(m);
+      else if (w) {
+        l.push(...w.book(p.id).moves);
+        for (const r of w.lands(p)) for (const m of r.moves) if (m.p !== p.id) l.push(m);
+      }
+    }
+    return l;
+  }
+  // the places where somebody has anything: things, land or their own person. They wake
   having(id) {
-    return [...(this.folk.books.get(id) || [])].map((at) => this.of(at)).filter(Boolean);
+    return [...(this.folk.books.get(id) || [])].map((at) => this.open(at)).filter(Boolean);
   }
   // who else is in the inner world of this player now. Whoever is about to be there again after a restart is not: they are asked at their next word (at)
   guests(id) {
@@ -61,24 +88,24 @@ class Spaces {
   }
   // how many moves stand in the inner world of a player
   own(p) {
-    const w = this.inner.get(p.id);
+    const w = this.inner.get(p.id) || this.asleep.get(p.id);
     return w ? w.moves.size : 0;
   }
   // the ground of all inner worlds together, in cells (L.GROUND)
   laid() {
-    let n = 0;
+    let n = this.still.cells;
     for (const w of this.inner.values()) n += w.laid();
     return n;
   }
   crowd() {
-    let n = this.common.units.size;
+    let n = this.common.units.size + this.still.things;
     for (const w of this.inner.values()) n += w.units.size;
     return n;
   }
   // the place with this name, awake: the inner world of a player wakes when it slept. Nothing when nobody has this number
   open(id) {
     if (!id) return this.common;
-    const w = this.inner.get(id);
+    const w = this.of(id);
     if (w) return w;
     const p = this.folk.players.get(id);
     if (!p || p.guest || p.npc) return undefined;
@@ -88,9 +115,49 @@ class Spaces {
     n.start = [r.x, r.z + 3];
     this.inner.set(id, n);
     for (const f of this.births) f(n);
+    const bed = this.asleep.get(id);
+    if (bed) this.wake(n, bed);
     return n;
   }
-  // a place falls asleep: it is not in memory any more. The common land never does
+  // everything that slept there stands again. What its moves weigh was counted all the time, and make counts it anew
+  wake(w, bed) {
+    this.lies(w.id, bed, -1);
+    w.came = bed.came;
+    for (const m of bed.moves.values()) {
+      this.folk.stock.count(m.p, -m.size, -m.held);
+      this.folk.stands.delete(m.id);
+    }
+    this.disk.wake(w, bed);
+  }
+  // a bed is there from now on (1), or not any more (-1)
+  lies(id, bed, n) {
+    if (n > 0) this.asleep.set(id, bed);
+    else this.asleep.delete(id);
+    this.still.cells += n * bed.cells;
+    this.still.things += n * bed.things;
+  }
+  // a place out of the save that has not been awake since the server began
+  lay(id, bed) {
+    for (const m of bed.moves.values()) {
+      this.folk.stock.count(m.p, m.size, m.held);
+      this.folk.stands.set(m.id, id);
+      this.folk.booked(m.p, id);
+    }
+    this.folk.booked(id, id);
+    this.lies(id, bed, 1);
+  }
+  // all of a place lies on the disk: it goes out of the memory, and what it weighs stays counted
+  sleep(id) {
+    const w = this.inner.get(id),
+      bed = bedOf(w),
+      makers = new Set([id, ...[...bed.moves.values()].map((m) => m.p)]);
+    for (const c of w.cages.values()) c.kill();
+    for (const q of w.books.keys()) if (!makers.has(q)) this.folk.unbooked(q, id);
+    this.folk.logs.delete(id);
+    this.inner.delete(id);
+    this.lies(id, bed, 1);
+  }
+  // a place is not there any more, and nothing of it is kept. The common land always is
   close(id) {
     const w = this.inner.get(id);
     if (!w) return false;
@@ -99,9 +166,21 @@ class Spaces {
     for (const m of w.moves.keys()) this.folk.stands.delete(m);
     return this.inner.delete(id);
   }
-  // an empty inner world is nothing to keep: it is there while somebody is in it, and it is made anew for the next one
+  // Nobody is in it (their page or their AI has been silent for a while, World.here), nobody flies there and no thing is on its way: an empty inner world is
+  // gone and is made anew for the next one. One with things falls asleep in two rounds: first all of it is written and it stands still (packed), then, when
+  // nothing of it waits for the disk any more, it goes out of the memory. Whoever asks for it in between has it awake as before
   tidy() {
-    for (const [id, w] of [...this.inner]) if (!w.moves.size && !w.here.size) this.close(id);
+    let packs = PACKS;
+    for (const [id, w] of [...this.inner]) {
+      if (w.here.size || this.busy.some((f) => f(id))) w.packed = 0;
+      else if (!w.moves.size) this.close(id);
+      else if (!this.disk) continue;
+      else if (w.packed) this.disk.quiet(id) && this.sleep(id);
+      else if (packs-- > 0) {
+        this.disk.pack(w);
+        w.packed = 1;
+      }
+    }
   }
   *[Symbol.iterator]() {
     yield this.common;
@@ -145,7 +224,7 @@ class Spaces {
   leave(id) {
     const p = this.folk.players.get(id);
     if (!p) return;
-    const own = this.inner.get(id);
+    const own = this.own(p) ? this.open(id) : this.inner.get(id);
     if (own) for (const m of [...own.moves.values()]) own.remove(m.id, true);
     for (const q of this.guests(id)) this.move(q, '');
     this.close(id);
@@ -163,6 +242,7 @@ class Spaces {
     let left = this.inner.size; // whoever had their step goes to the end of the list, and nobody is asked twice
     for (const [id, w] of this.inner) {
       if (!left-- || performance.now() >= end) break;
+      if (w.packed) continue;
       this.inner.delete(id);
       this.inner.set(id, w);
       w.t = Math.max(w.t, this.common.t - L.DT);
@@ -175,6 +255,7 @@ class Spaces {
     const l = [...this.inner.values()];
     return {
       open: l.length,
+      asleep: this.asleep.size,
       things: l.reduce((n, w) => n + w.units.size, 0),
       cells: this.laid(),
       text: this.folk.stock.all, // of the moves of all places, in bytes
