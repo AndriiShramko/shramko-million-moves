@@ -9,6 +9,7 @@ const assert = require('assert'),
   { Store } = require('../store.js'),
   { Problems } = require('../problems.js'),
   { Stakes } = require('../stake.js');
+const { freePort, answers } = require('./own-server.js');
 const DAY = 864e5,
   CARD = (o) =>
     Object.assign(
@@ -329,7 +330,7 @@ module.exports.server = async (test) => {
   const { Browser } = require('./entry.js'),
     sleep = (ms) => new Promise((r) => setTimeout(r, ms)),
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-stake-')),
-    port = 29600 + Math.floor(Math.random() * 300),
+    port = await freePort(),
     base = 'http://localhost:' + port;
   let log = '',
     nr = 1;
@@ -361,14 +362,7 @@ module.exports.server = async (test) => {
     },
     me = (x) => x.b.me();
   try {
-    for (let i = 0; i < 150; i++) {
-      await sleep(100);
-      try {
-        if ((await new Browser(base).ask('/api/world/health')).s === 200) break;
-      } catch (e) {
-        void e;
-      }
-    }
+    await answers(base, srv, () => log);
     await test('one thread, over HTTP: coins on a problem, a result that holds, a field and a lantern with one question, and the coins when it is solved', async () => {
       const V = await born('Vera S'),
         E = await born('Emil S'),

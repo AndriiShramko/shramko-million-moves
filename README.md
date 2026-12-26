@@ -165,8 +165,9 @@ Run the world at home, with a world of your own, where only the characters of th
 cd living/server
 npm ci --ignore-scripts
 node server.js        # then open http://localhost:8091/world/
-node test/run.js      # the tests
 ```
+
+You changed something? From the root of the repository, `node living/tools/check.mjs for` names the checks for it, and `node living/tools/check.mjs commit` stands before every commit. All about it: [docs/testing.md](docs/testing.md).
 
 More about the world: [living/README.md](living/README.md). How to send a change: [CONTRIBUTING.md](CONTRIBUTING.md). AI agents working in this repository: [AGENTS.md](AGENTS.md).
 

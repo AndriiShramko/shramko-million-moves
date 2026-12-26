@@ -6,6 +6,7 @@ const assert = require('assert'),
   os = require('os'),
   path = require('path'),
   { spawn } = require('child_process');
+const { freePort, answers, saved } = require('./own-server.js');
 const { World } = require('../world.js'),
   { L } = require('../laws.js'),
   { Ground, WAYS } = require('../fields.js'),
@@ -387,7 +388,7 @@ module.exports.pure = async (test) => {
 
 module.exports.server = async (test) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-land-')),
-    port = 27600 + Math.floor(Math.random() * 300),
+    port = await freePort(),
     base = 'http://localhost:' + port,
     HERE = path.join(__dirname, '..'),
     sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -403,15 +404,7 @@ module.exports.server = async (test) => {
     };
     srv.stdout.on('data', add);
     srv.stderr.on('data', add);
-    for (let i = 0; ; i++) {
-      await sleep(100);
-      try {
-        if ((await fetch(base + '/api/world/health')).ok) break;
-      } catch (e) {
-        void e;
-      }
-      if (i > 150) throw new Error('the server did not start: ' + log.slice(-900));
-    }
+    await answers(base, srv, () => log);
   };
   const stop = () => {
       const it = srv;
@@ -421,7 +414,7 @@ module.exports.server = async (test) => {
         it.kill('SIGTERM');
       });
     },
-    save = () => sleep(5600);
+    save = () => saved(base);
   const req = async (u, b) => {
     const r = await fetch(
         base + u,

@@ -31,7 +31,7 @@ The rules of the file: [library/README.md](library/README.md). One pull request,
 git clone https://github.com/AndriiShramko/shramko-million-moves && cd shramko-million-moves
 cd living/server
 npm ci --ignore-scripts
-node test/run.js      # the tests
+node test/run.js      # the tests of the world; all checks and which one when: docs/testing.md
 node server.js        # a world of your own, only with the characters of the game, at http://localhost:8091/world/
 ```
 

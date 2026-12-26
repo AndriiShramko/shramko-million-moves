@@ -270,9 +270,13 @@ async function main() {
       console.log('sweep', e.message);
     }
   }, 3000);
-  setInterval(() => {
-    save().catch((e) => console.log('save', e.message));
-  }, 5000);
+  // SAVE_SEC: the checks ask for less, so that none of them waits long for the disk
+  setInterval(
+    () => {
+      save().catch((e) => console.log('save', e.message));
+    },
+    (Number(process.env.SAVE_SEC) || 5) * 1000,
+  );
   for (const s of ['SIGTERM', 'SIGINT'])
     process.on(s, () => {
       try {

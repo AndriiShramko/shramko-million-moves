@@ -501,6 +501,8 @@ These are the places where a change in one file breaks another without a word:
 
 ## Tests
 
+Which check when, and how to add one: [testing.md](testing.md). All of them with a sentence each: `node living/tools/check.mjs list`. The suite of the world alone:
+
 `cd living/server && npm ci --ignore-scripts && node test/run.js`. One part of four: `node test/run.js 2/4`. By name: `node test/run.js "words of the name"`; tests that need a server are then left out.
 
 | File | Guards |
@@ -533,6 +535,8 @@ These are the places where a change in one file breaks another without a word:
 | `test/module.js` | no test: a file of the page in a made-up browser, with a clock and a memory of its own |
 | `test/tell.js` `test/news.js` `test/mechanics.js` | faults, news, the map of the mechanics |
 | `test/fly.js` `test/cockpit.js` `test/land-end.js` `test/first-flight.js` `test/pilots.js` | flying; the cockpit in a made-up place with a made-up vehicle, and how one starts and what one hears where the place ends; where the first flight begins; the settings of a pilot |
+| `test/settings.js` | what each number in the settings of a pilot does to the flight of the real simulator |
+| `test/walls.js` | walls: which one falls first, and which one costs force |
 | `test/race.js` `test/event.js` | the race track and its judge, races that players make |
 | `test/bodies.js` | the laws of the vehicles against measured cars and boats, and that no step makes speed out of nothing |
 | `test/guests.js` | every vehicle on every road: it gets round, its own start, its own table, the last word of the maker |
@@ -546,7 +550,7 @@ These are the places where a change in one file breaks another without a word:
 | `test/splat.js`, `test/splat-files.js`, `test/splat-ask.js` | real places: links, heights, who may send them; reading a scene, broken files, walls, ground, levels; nothing is loaded before a yes, and never more than was said |
 | `test/splat-page.js`, `test/client/splat-page.js` (with `test/splat-page.html`) | no check: one real place in a browser, to look at |
 | `test/beyond.js` | worlds on servers of their owners: every trick with an address, seats, the pass, messages of the frame, our headers, the whole way over HTTP |
-| `test/own-server.js` | no checks: a server of a check's own, with an old save, that can be killed and started anew |
+| `test/own-server.js` | no checks: a free port, the waiting for a server and for its disk (`freePort`, `answers`, `saved`), and a server of a check's own, with an old save, that can be killed and started anew |
 | `test/models.js` | real models: the words of a move, who sees them, the courier, the question, and the reader with good, broken and spoiled files |
 | `test/make-glb.js` | no checks: makes small .glb files. `node living/server/test/make-glb.js car.glb` writes one and says its sum |
 | `test/ride.js` | things of players that somebody drives: the word `ride`, seats, no strength on the way, the way home |
@@ -555,6 +559,8 @@ These are the places where a change in one file breaks another without a word:
 | `test/stats.js` `test/owner.js` | the numbers, the page of the owner |
 | `test/swallowed.js` | code that a remark in the middle of a line switches off |
 | `test/load.js` | a crowd: 5,000 worlds; run by hand |
+| `test/share.js` `test/times.json` | no tests: which of the four parts runs what, by the measured seconds |
+| `test/groups.js` | no checks: the files that need a server, each with one of its own, four at a time in a part |
 | `test/clock.js` `test/table.js` | no tests: a server whose clock a test can put forward, a server with a worse table of known answers |
 
 ## Before you send a change
@@ -562,5 +568,5 @@ These are the places where a change in one file breaks another without a word:
 1. A test that is red without your change.
 2. An AI works from what you changed (`play.md`, `rules.md`, tools, addresses, mechanics)? One entry at the top of `news.json`, then `node living/server/news.js --seal`.
 3. A new thing goes into a file of its own, not into `server.js` or `world.js`. A new file gets a row in this map, and a file of the server its part in `living/tools/shape.json`.
-4. Once `npm ci --ignore-scripts --prefix living/tools`; then `node living/tools/format.mjs`, `npm run check --prefix living/tools` (look, map, shape, names), and all tests.
+4. Once `npm ci --ignore-scripts --prefix living/tools`; then `node living/tools/format.mjs`, `node living/tools/check.mjs commit`, and `node living/tools/check.mjs release` for all tests.
 5. You only moved code? `node living/tools/same-answers.mjs <checkout before> <checkout after> <folder of a saved world>` shows that the game still says the same.

@@ -773,6 +773,13 @@ async function server(test, req, o) {
     );
     const t = (await req('/w/' + i.key + '/do', [{ shoo: 'all' }])).t;
     assert(/keep a few steps away/.test(t), t);
+    // the other words of an order reach them too, and hear what is nothing for a car
+    for (const o of [{ feed: 'car' }, { call: 'car' }])
+      assert.match(
+        (await req('/w/' + i.key + '/do', [o])).t,
+        /A car does not do that\. With it one can: /,
+        JSON.stringify(o),
+      );
     let near = '';
     for (let n = 0; n < 8 && !/^Your person rides|gets off/.test(near); n++)
       near = (await req('/w/' + i.key + '/do', [{ go: [100 + n * 7, 96] }, { ride: n % 2 ? 'suv' : 'car' }])).t;

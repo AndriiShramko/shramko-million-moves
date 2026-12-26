@@ -5,6 +5,7 @@ const assert = require('assert'),
   fs = require('fs'),
   os = require('os'),
   path = require('path');
+const { freePort, answers } = require('./own-server.js');
 const { Stats, STEPS, middle, dayOf, come, net } = require('../stats.js'),
   { asks, talk } = require('../access/label.js');
 const UA =
@@ -706,7 +707,7 @@ module.exports.server = async (test) => {
   const { Browser } = require('./entry.js'),
     { spawn } = require('child_process'),
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-stats-')),
-    port = 26000 + Math.floor(Math.random() * 1500),
+    port = await freePort(),
     base = 'http://localhost:' + port,
     sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   let log = '';
@@ -719,7 +720,7 @@ module.exports.server = async (test) => {
   srv.stderr.on('data', (d) => {
     log += d;
   });
-  for (let i = 0; i < 100 && !log.includes('living world on'); i++) await sleep(100);
+  await answers(base, srv, () => log);
   await test('stats: a page is told that steps wait, gets them once, and a foreign site gets nothing', async () => {
     const b = new Browser(base),
       chat = new Browser(base, 'curl/8'),

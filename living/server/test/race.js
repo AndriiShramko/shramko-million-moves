@@ -675,6 +675,12 @@ async function pure(test) {
       [59000, 59100, 59200, 70000],
       'one house gets more lines',
     );
+    T('5.5.5.5', 'Twin slow', 59900);
+    assert.deepEqual(
+      x.race.table(c).map((e) => e[1]),
+      [59000, 59100, 59200, 70000],
+      'a slower one of a house takes the line of a faster one',
+    );
     assert(!JSON.stringify([...x.race.laps.values()]).includes('5.5.5'), 'an address is kept');
     const z = place(),
       A = z.w.join({ name: 'Anna' }),

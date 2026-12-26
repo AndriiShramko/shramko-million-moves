@@ -1016,7 +1016,7 @@ async function server(test, req, o) {
   await test('tell: when the keepers have repaired it, next says so once, first of all, and the page gets it into its bell', async () => {
     const A = await join('Aurelia', 5);
     assert(/number 1/.test((await req(at(A) + '/tell/broken', BUG)).t));
-    await new Promise((r) => setTimeout(r, 6500)); // the world goes to the disk every five seconds
+    await require('./own-server.js').saved(o.base);
     fs.writeFileSync(
       path.join(o.dir, 'known.json'),
       JSON.stringify({

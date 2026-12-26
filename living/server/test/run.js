@@ -7,18 +7,25 @@ const assert = require('assert'),
   { spawn, spawnSync } = require('child_process');
 const { ready, Cage } = require('../cage.js'),
   { World, wrap, base, lvOf, ci } = require('../world.js');
-// node test/run.js 2/4 runs the second quarter of the checks; the four parts side by side are the whole suite; node test/run.js "every word" runs the checks with these words in the name (not those that need the server)
+// node test/run.js 2/4 runs the second part of the checks; the four parts side by side are the whole suite, share.js says what goes into which.
+// node test/run.js tell.js runs the checks of one file, with its server; node test/run.js "every word" runs those with these words in the name
+// (not those that need a server)
+// a server of the checks writes its world twice in a second, so whoever waits for the disk (own-server.js: saved) is soon done
+process.env.SAVE_SEC ||= '0.5';
+const share = require('./share.js'),
+  groups = require('./groups.js');
 const [part, parts] = (/^\d+\/\d+$/.test(process.argv[2] || '') ? process.argv[2] : '1/1').split('/').map(Number);
-const only = process.argv[2] && !process.argv[2].includes('/') ? process.argv[2] : '';
+const only = process.argv[2] && !process.argv[2].includes('/') ? process.argv[2] : '',
+  file = /^[\w-]+\.js$/.test(only) ? only.slice(0, -3) : '',
+  hand = share.share(parts),
+  mine = (group) => (file ? group === file : !only && hand.group(group) === part);
 const report = new (require('./report.js').Report)().watch();
-let nth = 0,
-  ran = 0,
-  chain = false;
-async function test(name, f, again) {
-  if (only ? !name.includes(only) : !chain && nth++ % parts !== part - 1) return;
-  ran++;
+let chain = false,
+  wanted = (name) => (file ? share.caller() === only : only ? name.includes(only) : hand.check(name) === part);
+async function test(name, f) {
+  if (!wanted(name)) return;
   // one of the long row on one server builds on those before it: it cannot be made again alone
-  await report.one(name, f, again || (chain ? null : (t) => t(name, f)));
+  await report.one(name, f, chain ? null : (t) => t(name, f));
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // every file of the server, wherever it stands (check-shape.mjs sees to it that the list is whole): a check that reads the code finds what was moved
@@ -39,7 +46,9 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await require('./fly.js').pure(test);
   await require('./cockpit.js').pure(test);
   await require('./race.js').pure(test);
-  for (const f of 'radio bodies robots event guests roads roam ride pilots town beyond models splat'.split(' '))
+  for (const f of 'radio bodies robots event guests roads roam ride pilots settings walls town beyond models splat'.split(
+    ' ',
+  ))
     await require(`./${f}.js`).pure(test);
   await require('./problems.js').pure(test);
   for (const f of ['stake', 'lead', 'prizes']) await require(`./${f}.js`).pure(test);
@@ -111,6 +120,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     process.env.MM_TEST = secret;
     const tries = [
       'typeof process + typeof require + typeof fetch + typeof globalThis.module',
+      'typeof eval + typeof Date + typeof performance + typeof WebAssembly',
       '(function(){return this})().process ? "out" : "in"',
       'Function("return typeof process")()',
       '(async()=>{}).constructor("return 1")()',
@@ -1838,7 +1848,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
         ...['wish text', 'line S', 'wish t', 'app.copy t', 'app.copy to'].map((x) => 'jobs-time.js ' + x),
         'quiet-start.js line S',
         'jobs.js wish text',
-        'jobs.js app.copy `${location.origin}/world/?job=${j.ref}`',
+        "jobs.js app.copy address('job=' + j.ref, 'job')",
         'entry-window.js h.copy t',
         ...['entry-chat.js', 'entry-long.js'].flatMap((f) => [f + ' quote t', f + ' copied t']),
         'entry-keep.js copied code',
@@ -2481,7 +2491,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
         w.may(A.id, 'build', A.id),
       'the world is not closed',
     );
-    assert(!w.fight(u, v));
+    assert(!w.fight(u, v) && !w.fight(u, { p: A.id }) && !w.fight(v, { p: B.id }), 'they fight on the land of nobody');
     w.harm(c, 5000, u);
     assert(w.wallAt(c) > 0, 'the wall of a closed world broke');
     const n = A.inbox.length;
@@ -2675,58 +2685,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   });
 
   // ---------- over HTTP, the way agents come ----------
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-')),
-    port = 18000 + Math.floor(Math.random() * 2000),
-    base = 'http://127.0.0.1:' + port;
-  let srv,
-    log = '';
-  const start = async () => {
-    srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
-      env: Object.assign(
-        {},
-        process.env,
-        { PORT: String(port), DATA_DIR: dir, PUBLIC_URL: base, LIBRARY_DIR: path.join(dir, 'library'), MEMO_SEC: '1' },
-        fs.existsSync(path.join(dir, 'known.json')) ? { KNOWN_FILE: path.join(dir, 'known.json') } : {},
-      ),
-    });
-    srv.stdout.on('data', (d) => {
-      log += d;
-    });
-    srv.stderr.on('data', (d) => {
-      log += d;
-    });
-    for (let i = 0; i < 300; i++) {
-      try {
-        if ((await fetch(base + '/api/world/health')).ok) return;
-      } catch (e) {
-        void e;
-      }
-      await sleep(100);
-    }
-    throw new Error('the server did not start: ' + log);
-  };
-  // what the page asks about its player, a chat asks at /w/KEY/me
-  const req = async (u, b, h) => {
-    u = u.replace(/^\/api\/world\/me\?k=(\w+)$/, '/w/$1/me');
-    const r = await fetch(
-      base + u,
-      b === undefined
-        ? { headers: h }
-        : {
-            method: 'POST',
-            body: typeof b === 'string' ? b : JSON.stringify(b),
-            headers: Object.assign({ origin: base }, h),
-          },
-    );
-    const t = await r.text();
-    let j = null;
-    try {
-      j = JSON.parse(t);
-    } catch (e) {
-      void e;
-    }
-    return { s: r.status, t, j };
-  };
+  const { dir, base, req, start, stop, log } = await groups.world();
   let K = '',
     P = '';
   {
@@ -2746,19 +2705,15 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
       ),
     );
   }
-  // from here one server lives through all the checks in their order, so only the last part runs them, and all of them
-  if (only && !ran) {
-    console.log(
-      `NOTHING RAN: no check with "${only}" in its name, or it needs the server and runs only in the whole suite`,
-    );
-    process.exit(1);
-  }
-  if (part !== parts || only) {
-    await report.twice();
-    process.exit(report.end() ? 1 : 0);
-  }
+  // the others that need a server have one of their own each (groups.js) and go on beside this row: most of their time is waiting
+  console.log('-- with a server');
+  const others = groups.run(hand.names(groups.NAMES.filter(mine)), report);
+  // from here one server lives through all the checks in their order, so one part runs them, and all of them
+  const long = mine('run'),
+    began = Date.now();
   chain = true;
-  await start();
+  wanted = () => long;
+  if (long) await start();
   await test('join, read the rules, make, hide, look', async () => {
     const r = await req('/api/world/join', { name: 'Андрей' });
     assert.equal(r.s, 200);
@@ -3215,6 +3170,9 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
       me.coins === c0 && me.inbox.some((e) => e.type === 'thanks' && e.text === 'What a swing!'),
       JSON.stringify(me.inbox),
     );
+    await req(`/w/${G.key}/do`, [{ grow: 1 }]);
+    const { coins, force } = (await req('/api/world/me?k=' + G.key)).j;
+    assert.deepEqual([coins, force], [c0 - 1, me.force + 1], 'one coin is not one force');
     const y = me.yard,
       map = (await req(`/api/world/map?x=${y[0]}&z=${y[1]}&r=20`)).j;
     assert.equal(map.players.find((p) => p.id === G.id).thx, 1);
@@ -3644,8 +3602,11 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
       Array.from({ length: 14 }, () => ({ say: 'x' })),
     );
     assert(/only the first 12 orders/.test(many.t), many.t);
-    const rm = await req(`/w/${K}/remove/${/as move (m\d+)/.exec(m.t)[1]}`, '');
-    assert(/gone/.test(rm.t), rm.t);
+    const id = /as move (m\d+)/.exec(m.t)[1],
+      there = async () => (await req(`/w/${K}/look`)).t.includes(id);
+    assert(await there(), 'look does not name the move');
+    const rm = await req(`/w/${K}/remove/${id}`, '');
+    assert(/gone/.test(rm.t) && !(await there()), rm.t);
   });
   await test('a person picks up an item and puts it down again', async () => {
     const mid = /middle (\d+),(\d+)/.exec((await req(`/w/${K}/look`)).t),
@@ -3723,10 +3684,8 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
         await sleep(200);
       }
     }
-    /* Windows ends the server without its last save: wait for a save that holds what was just done */ srv.kill(
-      'SIGTERM',
-    );
-    await new Promise((r) => srv.once('exit', r));
+    // Windows ends the server without its last save: wait for a save that holds what was just done
+    await stop('SIGTERM');
     await start();
     const after = await req(`/w/${K}/look`);
     assert.equal(after.s, 200);
@@ -3768,44 +3727,15 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
       assert(/^DONE/.test(r.t), f + ': ' + r.t.slice(0, 300));
     }
   });
-  // an address may bring 15 new players an hour, and all checks come from one address: a fresh server counts from zero
-  const fresh = async () => {
-    srv.kill();
-    await sleep(500);
-    await start();
-  };
-  // the checks of a file, or of those that share a server: a red one of them is made again with its whole group
-  const group = (run) => run((name, f) => test(name, f, run)),
-    anew = async (run) => {
-      const all = async (t) => {
-        await fresh();
-        return run(t);
-      };
-      return all((name, f) => test(name, f, all));
-    };
-  await group((t) => require('./window.js')(t, req, base));
-  await group(require('./access.js'));
-  await anew((t) => require('./life.js')(t, req, base));
-  await anew(async (t) => {
-    await require('./fly.js').server(t, req);
-    await require('./race.js').server(t, req);
-    await require('./pilots.js').server(t, Object.assign(req, { base }));
-  });
-  await anew((t) => require('./creatures.js').server(t, req, { dir, base }));
-  await anew((t) => require('./tell.js').server(t, req, { dir, base, fresh }));
-  await anew(async (t) => {
-    await require('./mechanics.js').server(t, req, { dir });
-    await require('./mechanics.js').tried(t);
-  });
-  const own =
-    'far entry story after fields finds names problems jobs time found house stake prizes stats news inside models splat';
-  const logs = await Promise.all(own.split(' ').map((n) => group(require(`./${n}.js`).server || require(`./${n}.js`))));
+  if (long) console.log('group run', Date.now() - began, 'ms');
+  await stop();
+  const errors = (log() + '\n' + (await others)).split('\n').filter((s) => /^(step|route|save|sweep|seed)/.test(s));
   await report.twice();
-  log += logs.join('\n');
-  srv.kill();
-  await sleep(300);
-  fs.rmSync(dir, { recursive: true, force: true });
-  const errors = log.split('\n').filter((s) => /^(step|route|save|sweep|seed)/.test(s));
+  if (only && !report.times.length) {
+    console.log(`NOTHING RAN: no check with "${only}" in its name, or it needs a server: node test/run.js <file>.js`);
+    process.exit(1);
+  }
+  fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   if (errors.length) {
     report.red.push({ name: 'server log', why: errors.slice(0, 5).join('\n') });
     console.log('FAIL server log:', errors.slice(0, 5).join('\n'));

@@ -12,8 +12,8 @@ const Splat = require('../splat.js'),
   { Spaces } = require('../spaces.js'),
   { ready } = require('../cage.js'),
   { shot } = require('../photo.js'),
-  { Browser } = require('./entry.js');
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  { Browser } = require('./entry.js'),
+  { freePort, answers, saved } = require('./own-server.js');
 const LINK = 'https://superspl.at/scene/70b50d42',
   MOVE = `({ name: 'Old town', splat: { url: '${LINK}', name: 'Square', by: 'Ann <b>', licence: 'CC BY' } })`,
   BOX = "({ name: 'Box', things: { box: { name: 'Box', at: [5, 5], up: 1, look: [[0,0,0, 1,1,1, '#ffffff']] } } })";
@@ -232,7 +232,7 @@ const ANNA = 'v1ZBrf1k62AdtHjn',
 async function server(test) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-splat-')),
     books = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-books-')),
-    port = 29600 + Math.floor(Math.random() * 300),
+    port = await freePort(),
     base = 'http://localhost:' + port;
   let srv = null,
     log = '';
@@ -243,12 +243,7 @@ async function server(test) {
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     for (const s of [srv.stdout, srv.stderr]) s.on('data', (d) => (log += d));
-    for (let i = 0; i < 100; i++) {
-      await sleep(100);
-      const r = await new Browser(base).ask('/api/world/health').catch(() => null);
-      if (r && r.s === 200) return;
-    }
-    throw new Error('the server did not start: ' + log.slice(-600));
+    await answers(base, srv, () => log);
   };
   const stop = () =>
     new Promise((ok) => {
@@ -283,7 +278,7 @@ async function server(test) {
       const tag = (await place()).splat.earth;
       assert.equal(tag, ok.j.earth);
       assert.match((await new Browser(base).ask(`/w/${ANNA}/look`)).t, /A REAL PLACE STANDS HERE.*at height 3\.0/);
-      await sleep(6500);
+      await saved(base);
       await stop();
       await start();
       const q = await place();
