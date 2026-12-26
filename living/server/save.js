@@ -2,7 +2,8 @@
 // from there. Whose row it is stands in its name: a move is m:12 on the common land and m:12:p7 in the inner world of p7, what the things of p3 remember
 // is q:p3 and q:p3:p7, how the things of p7's inner world stood when it fell asleep is u:p7 (sleep.js), what happened is l:5 and l:5:p7, the times of a track in the air are t:9f… and t:9f…:p7 (fly.js). So all rows of one place can be found, copied and read elsewhere without the others (test/inside.js does it)
 'use strict';
-const path = require('path');
+const path = require('path'),
+  { createHash } = require('crypto');
 const { INSIDE } = require('./folk.js'),
   { Store } = require('./store.js'),
   { drain } = require('./slices.js'),
@@ -222,6 +223,13 @@ async function told(t) {
 
 // ---------- an inner world falls asleep and wakes (spaces.js, tidy and wake) ----------
 const OF = 'mqlu'; // the kinds of rows that belong to one place
+// the state of a move that its things stood in. How they stood is true for this state alone: a world that woke may have been changed since, and then the server
+// was killed before it slept again. Such a move is put anew, as after every start of the server; without this its new things were gone for good
+const stateOf = (m, fd) =>
+  createHash('sha256')
+    .update(JSON.stringify([m.rev || 1, m.code, fd || m.in || '', m.on, m.cut || [], m.tints || []]))
+    .digest('hex')
+    .slice(0, 12);
 const poses = function* (w) {
   const lie = yield* stood(w),
     { things } = lie,
@@ -235,6 +243,8 @@ const poses = function* (w) {
     l.push(`"${id}":{${kinds.join()}}`);
   }
   lie.things = undefined;
+  lie.of = {};
+  for (const m of w.moves.values()) lie.of[m.id] = stateOf(m, m.fd);
   const s = `{"things":{${l.join()}}${JSON.stringify(lie).replace(/^{/, ',')}`;
   db.put('u:' + w.id, 0, () => (W.players.has(w.id) ? s : null));
 };
@@ -270,7 +280,8 @@ const asleep = {
         yield;
         if (!m) continue;
         try {
-          yield* again(m, places(lie, m.id), e.size, w, ((lie && lie.todo) || {})[m.id]);
+          const so = lie && lie.of && lie.of[m.id] === stateOf(m);
+          yield* again(m, so ? places(lie, m.id) : undefined, e.size, w, so && lie.todo ? lie.todo[m.id] : undefined);
         } catch (err) {
           broken.push(m);
           console.log('move', m.id, err && err.stack);
@@ -508,4 +519,4 @@ function last() {
   for (const w of spaces) if (w.id && w.moves.size) drain(poses(w));
   gather();
 }
-module.exports = { open, back, forget, invite, waits, mark, last, told, save, savedAt: () => savedAt };
+module.exports = { open, back, forget, invite, waits, mark, last, told, sure, save, savedAt: () => savedAt };

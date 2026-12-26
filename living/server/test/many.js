@@ -46,6 +46,18 @@ async function pure(test) {
       assert.equal(zlib.gunzipSync(pack(l)).toString(), said);
     }
   });
+  await test('many: whoever says that they take nothing packed gets it as it is', () => {
+    const { takes } = require('../doors/pack.js'),
+      of = (s) => takes({ headers: { 'accept-encoding': s } });
+    assert.deepEqual(['gzip', 'br, gzip', 'gzip;q=0.5, br', 'GZIP'].map(of), [true, true, true, true]);
+    assert.deepEqual(['gzip;q=0', 'gzip; q=0.000, br', 'identity', '', undefined].map(of), [
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
+  });
   await test('many: who looks at the same plots in the same step gets the same picture, made once', () => {
     const { w, A, B, step, get } = village();
     let made = 0;

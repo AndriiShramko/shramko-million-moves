@@ -194,6 +194,11 @@ FILES:
 ${[...f].map(([n, s]) => `- ${n}, ${Math.ceil(Buffer.byteLength(s) / 1000)} KB`).join('\n')}
 `;
 }
+// every reading makes all files anew, so it has a ceiling, whichever door it comes through. Gives the word of refusal, or nothing
+const often = (p, name) =>
+  limit('save', p.id, name === 'all' ? 30 : 400, 3600)
+    ? ''
+    : 'NOT DONE. That was many times in an hour. Wait a little.';
 // one file, or 'all' as one JSON of names and texts; null when there is none
 function file(p, name) {
   const f = files(p);
@@ -262,4 +267,4 @@ function bring(p, s, by) {
   mark(p);
   return `DONE. ${q(r.move.name)} stands in the inner world of your person as move ${r.move.id}.${r.notes.length ? '\nFITTED: ' + r.notes.join('; ') : ''}${r.bad.length ? '\nMISTAKES IN IT: ' + r.bad.join('; ') : ''}`;
 }
-module.exports = { meet, page, file, files, bring };
+module.exports = { meet, often, page, file, files, bring };

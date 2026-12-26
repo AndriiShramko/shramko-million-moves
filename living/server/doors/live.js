@@ -8,7 +8,7 @@
 'use strict';
 const { limit } = require('../limit.js'),
   { HEAD, send } = require('./answer.js'),
-  { Piece, pack } = require('./pack.js'),
+  { Piece, pack, takes } = require('./pack.js'),
   { seen } = require('./hello.js');
 const FRESH = 40;
 let spaces, entry, stats, fly, race;
@@ -62,7 +62,7 @@ const ROWS = {
     }
     if (w.seen({ x: v.x, z: v.z, r: 20 }).every((g) => g.on) || limit('rouse', ip, 240, 60)) w.watch(v);
     const a = made(w, v, Number(par.get('since')) || 0, me);
-    if (!piece(a.pic).many() || !/\bgzip\b/.test(req.headers['accept-encoding'] || ''))
+    if (!piece(a.pic).many() || !takes(req))
       return send(res, 200, a.l.map((p) => (p instanceof Piece ? p.text : p)).join(''), 'application/json');
     const b = packed(a);
     res.writeHead(200, {

@@ -12,7 +12,7 @@ const { L } = require('../laws.js'),
   { HEAD, send } = require('./answer.js'),
   { files } = require('./files.js'),
   { mcp } = require('./mcp.js'),
-  { told } = require('../save.js'),
+  { sure, told } = require('../save.js'),
   { PAGES } = require('./pages.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
 let W, spaces, A, ROWS, entry, way, picks, board;
@@ -23,6 +23,8 @@ const meet = (G) => {
 const BEHIND = /^(10[.]|172[.](1[6-9]|2[0-9]|3[01])[.]|192[.]168[.])/;
 // the address of one word of an AI: /w/<key>/<word>, or /w/<key>/<word>/<what>
 const DOOR = new RegExp(`^/w/([A-Za-z0-9]{8,40})/(${WORDS.join('|')})(?:/([^/]{1,200}(?:/[^/]{1,60}){0,2}))?$`);
+// words of the page that change nothing
+const READS = /\/(who|story|plan|ask|options)$/;
 // addresses that answer for everything below them
 const BELOW = Object.keys(PAGES).filter((a) => a.endsWith('/'));
 // one word of an AI that comes as an address, /w/<key>/<name>/<at>: start and rules are for everybody, the others are rows of doors/words.js
@@ -66,7 +68,7 @@ async function word(req, res, [key, name, at], { post, par, ip }) {
     x = { at, get: par.get, raw: '' };
   res.tells = [p, name];
   if (!par.get('file') && !par.get('json') && !(row.file && at)) res.key = key;
-  await spaces.rouse(p);
+  await spaces.rouse(p, ip);
   if (!W.players.has(p.id)) return send(res, 404, 'This key is not known. Read ' + PUBLIC + '/play');
   spaces.at(p).touch(p);
   way.touch(p);
@@ -74,7 +76,8 @@ async function word(req, res, [key, name, at], { post, par, ip }) {
   let r;
   if (post && row.send) x.raw = await body(req, row.most || L.INNER.code + 4000);
   // what sleeps and is asked for now stands before the word is done, and only the one who asked waits for it
-  if (row.wakes) await spaces.awaken(p, row.wakes(at || par.get('replace') || x.raw.trim()));
+  if (row.wakes)
+    await spaces.awaken(p, row.wakes(at || par.get('replace') || x.raw.trim(), c, { draft: par.get('draft') }));
   if (post && row.send) {
     r = await row.send(c, x);
   } else if (row.ask) r = await row.ask(c, x);
@@ -105,18 +108,20 @@ async function route(req, res) {
     return send(res, 429, 'Too many requests. Wait a minute.');
   const row = PAGES[P] || PAGES[BELOW.find((a) => P.startsWith(a))],
     page = typeof row === 'object' ? row[post ? 'post' : 'get'] : row;
-  if (P.startsWith('/api/world/') && spaces.asleep.size) {
+  if (P.startsWith('/api/world/')) {
     const p = seen(entry.viewer(req, par.get('k')));
-    if (p) await spaces.rouse(p);
-    // what changed, and the way back: it goes over everything they have built
-    if (p && post && /entry\/(plan|back|take)$/.test(P)) await spaces.awaken(p, 'all');
+    if (p) await spaces.rouse(p, ip, true);
   }
   if (page) return page({ req, res, P, ip, ua, par, post });
   if (
     await entry.page(P, req, res, {
       post,
       ip,
-      send: (c, o) => send(res, c, o),
+      // what the page is told is done, is on the disk (save.js, sure)
+      send: async (c, o) => {
+        const kept = c !== 200 || READS.test(P) || (await sure().catch(() => false));
+        send(res, c, kept ? o : { ...o, unsure: 1 });
+      },
       read: async () => json(await body(req, 20000)),
     })
   )

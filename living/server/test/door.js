@@ -236,6 +236,61 @@ async function pure(test) {
       L.GROUND.all = was;
     }
   });
+  await test('door: whoever fills the ground of all takes it from no newcomer, and a world that sleeps takes none', async () => {
+    const s = new Spaces(),
+      join = (name) => s.common.join({ name }),
+      many = Array.from({ length: 10 }, (_, i) => join('Many' + i)),
+      [N, B] = ['Nora', 'Boris'].map(join),
+      was = { ...L.GROUND },
+      sea = `({ name: 'Sea', build: [{ floor: '#3a8fd0', from: [-50, -50], to: [49, 49], fill: true }] })`;
+    Object.assign(L.GROUND, { world: 14000, all: 100000 });
+    for (const p of many) p.since -= 10 * 864e5;
+    try {
+      for (const p of many) await s.rouse(p, '203.0.113.7', true);
+      await s.rouse(N, '198.51.100.1', true);
+      await s.rouse(B, '198.51.100.2', true);
+      let full = '';
+      for (const p of many) full = s.move(p, p.id).make(p, sea).error || full;
+      assert(s.laid() > 80000 && s.laid() <= 100000, 'the ground is not full: ' + s.laid());
+      assert.match(full, /all inner worlds together|first 3 days/, 'one address has no ceiling');
+      const w = s.move(N, N.id),
+        r = w.make(N, sea, { dry: true });
+      assert(!r.error && many.every((p) => p.place), 'a question for the price drives somebody out');
+      made(w, N, sea, {});
+      assert(s.laid() <= 100000, 'more is laid than the server carries: ' + s.laid());
+      assert(many.some((p) => !p.place) && many.some((p) => p.place) && N.place === N.id);
+      // nobody else is touched, and Boris has room as well
+      made(s.move(B, B.id), B, sea, {});
+      assert(N.place === N.id && s.laid() <= 100000);
+    } finally {
+      Object.assign(L.GROUND, was);
+    }
+  });
+  await test('door: the ground is full from many addresses, and somebody new has their fair part of it at once', async () => {
+    const s = new Spaces(),
+      was = { ...L.GROUND },
+      floor = (n) =>
+        `({ name: 'Floor', build: [{ floor: '#3a8fd0', from: [-${n}, -${n}], to: [${n - 1}, ${n - 1}], fill: true }] })`,
+      go = async (name, i) => {
+        const p = s.common.join({ name });
+        p.since -= 10 * 864e5;
+        await s.rouse(p, '203.0.113.' + i, true);
+        return p;
+      };
+    Object.assign(L.GROUND, { world: 14000, all: 100000 });
+    try {
+      for (let i = 0; i < 16; i++) {
+        const p = await go('Many' + i, i);
+        s.move(p, p.id).make(p, floor(40));
+      }
+      assert(s.laid() > 90000, String(s.laid()));
+      const N = await go('Nora', 99);
+      made(s.move(N, N.id), N, floor(35), {});
+      assert(N.place === N.id && s.laid() <= 100000, String(s.laid()));
+    } finally {
+      Object.assign(L.GROUND, was);
+    }
+  });
   await test('door: the number of a world on the common land is a name inside too', () => {
     const { s, A, B, w } = game();
     for (const q of [s.common, w])

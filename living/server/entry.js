@@ -80,6 +80,14 @@ class Entry {
   living(p) {
     return this.spaces.living(p);
   }
+  // these places wake in slices. l may be a question that is asked again: while one wakes, another one may have fallen asleep
+  async awake(l) {
+    for (let i = 0; i < 5; i++) {
+      const at = [...new Set(typeof l === 'function' ? l() : l)].filter((id) => this.spaces.asleep.has(id));
+      if (!at.length) return;
+      for (const id of at) await this.spaces.ready(id);
+    }
+  }
   // painting touches many things at once: what they looked like is compared afterwards
   colours(p) {
     const l = this.living(p).map((m) => [m, JSON.stringify(m.tints || [])]);
@@ -105,7 +113,9 @@ class Entry {
     if (row.w && !this.spaces.may(owner, row.w))
       return { error: 'the inner world it stood in is not open to the player who made it' };
     const W = this.spaces.open(row.w);
-    const live = this.living(owner).find((m) => m.p === owner.id && m.ord === row.ord);
+    // only the place where it stands wakes, and not every place where its maker has anything
+    const note = this.spaces.notes(owner).find((m) => m.p === owner.id && m.ord === row.ord),
+      live = note && this.spaces.thing(note.id);
     if (live && owner !== p && (live.rev || 1) > row.rev)
       return { error: 'the guest who built it has changed it since then' };
     if (live && !undo && !this.bin.room(p.id, by, live)) return { error: FULL };
@@ -253,8 +263,19 @@ class Entry {
         '\n',
       )}\n\nPOST ${this.base}/w/${key}/back/${id} brings the first of them back, POST .../back/${id}/3 the third (the tool back with state). What stands now goes into the bin and can come back too.`;
   }
-  // what: a line of the bin, or a move. A move that stands goes back to an earlier state of itself: the one before, or the nth (state, or m12/3)
-  back(p, by, what, state) {
+  // the place where that would stand, before anything is done
+  came(p, what, state) {
+    const { got } = this.lost(p, what, state);
+    return got ? this.spots(got).map((at) => ({ at })) : [];
+  }
+  // the places that a line of the bin touches when it comes back: where it stood, and where a later version of it stands now
+  spots({ row }) {
+    const owner = this.world().players.get(row.p),
+      note = owner && this.spaces.notes(owner).find((m) => m.p === row.p && m.ord === row.ord);
+    return [row.w || '', (note && this.spaces.folk.stands.get(note.id)) || ''];
+  }
+  // Which entry of the bin is meant. what: a line of the bin, or a move. A move that stands goes back to an earlier state of itself: the one before, or the nth (state, or m12/3)
+  lost(p, what, state) {
     what = String(what || '')
       .trim()
       .replace(/^#/, '');
@@ -262,9 +283,12 @@ class Entry {
       here = /^m\d+$/.test(id) && this.spaces.notes(p).find((m) => m.id === id),
       n = Math.floor(Number(nth || state || 1)) || 1,
       was = here && this.bin.states(p.id, here.ord)[n - 1];
+    return { id, n, here, was, what, got: was ? this.bin.open(p.id, was) : here ? null : this.bin.get(p.id, id) };
+  }
+  back(p, by, from, state) {
+    const { id, n, here, was, what, got } = this.lost(p, from, state);
     if (here && !was)
       return `NOT DONE. Move ${id} has ${n > 1 ? `no ${n} earlier states` : 'no earlier state'} in the bin. GET back/${id} lists them.`;
-    const got = was ? this.bin.open(p.id, was) : this.bin.get(p.id, id);
     /* where they may not build any more it can not go: it stands at home then */ const host = got && got.row.in,
       home =
         host &&
@@ -439,7 +463,9 @@ class Entry {
           : this.did(p, me, r.out, b.not ? r.out.filter((x) => x === String(b.not) || news.includes(x)) : []),
       });
     }
-    // what changed, and back to a moment: first the plan, by names, then the deed
+    // what changed, and back to a moment: first the plan, then the deed. Asked after the body has come: a slow one would find the places asleep again
+    if (['story', 'plan', 'back', 'take'].includes(what))
+      await this.awake([...(this.spaces.folk.books.get(p.id) || [])]);
     if (what === 'story') return yes(this.story.page(p, me, Math.max(0, Math.floor(Number(b.skip)) || 0)));
     if (what === 'plan') {
       const r = this.story.plan(p, me, b);
@@ -449,12 +475,14 @@ class Entry {
     if (what === 'back') {
       if (!this.limit('take', p.id, 60, 3600)) return no('slow', {}, 429);
       const n = Math.floor(Number(b.e)) || 0,
-        got = this.story.loose(p, me)(n) && this.bin.get(p.id, n),
-        r = got ? this.restore(p, got, me) : { error: 'gone' };
+        got = this.story.loose(p, me)(n) && this.bin.get(p.id, n);
+      if (got) await this.awake(this.spots(got));
+      const r = got ? this.restore(p, got, me) : { error: 'gone' };
       return r.error ? no('gone') : yes({ ok: true, name: r.move.name });
     }
     if (what === 'take') {
       if (!this.limit('take', p.id, 60, 3600)) return no('slow', {}, 429);
+      await this.awake(() => this.story.places(p, me, b));
       const r = this.story.take(p, me, b);
       return r.passed ? no('passed', {}, 409) : r.changed ? no('changed', { plan: r.changed }, 409) : yes(r);
     }

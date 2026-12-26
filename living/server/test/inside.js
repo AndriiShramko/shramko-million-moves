@@ -244,6 +244,40 @@ async function pure(test) {
     s.move(A, '');
     assert.deepEqual(rest(fly.go(A), open.id), [['Zoe', 5000]]);
   });
+  await test('inside: one address that fills all places keeps nobody out: it gives way to an owner and to a visitor, and drives no guests away', async () => {
+    const s = new Spaces(),
+      was = { ...L.AWAKE },
+      join = (name) => Object.assign(s.common.join({ name }), { lets: 'all' }),
+      [A, B, C, D] = ['Anna', 'Boris', 'Carl', 'Dora'].map(join),
+      many = Array.from({ length: 24 }, (_, i) => join('Many' + i));
+    Object.assign(L.AWAKE, { worlds: 20 });
+    try {
+      Inside.meet({ W: s.common, spaces: s, mark() {} });
+      for (const p of many) await s.rouse(p, '203.0.113.7', true);
+      for (const [i, p] of [A, B, C, D].entries()) await s.rouse(p, '198.51.100.' + i, true);
+      // a guest in the world of somebody who is away
+      assert.equal(await Inside.go(C, D.id), '');
+      for (const p of many) await Inside.go(p, p.id);
+      assert.equal(C.place, D.id, 'the many drove a guest away');
+      assert.equal(s.turns.held().length, 20, 'the places are not full');
+      assert.equal(await Inside.go(A, A.id), '', 'an owner stays outside');
+      assert.equal(await Inside.go(B, A.id), '');
+      assert.equal(await Inside.go(B, ''), '');
+      assert.equal(await Inside.go(B, D.id), '', 'a visitor stays outside');
+      const out = many.filter((p) => s.turns.line.has(p.id));
+      assert(out.length >= 5 && !out.some((p) => p.place), 'whoever gave way does not wait');
+      for (let i = 0; i < 5; i++) {
+        s.tidy();
+        await new Promise((ok) => setImmediate(ok));
+      }
+      assert(A.place === A.id && C.place === D.id && s.turns.held().length <= 20);
+      // the word of a chat does not take somebody to the address of the chat while their page is open
+      await s.rouse(A, '203.0.113.7');
+      assert.equal(s.turns.home(A), '198.51.100.0');
+    } finally {
+      Object.assign(L.AWAKE, was);
+    }
+  });
   await test('inside: with no room for one more awake world a visitor waits in a line and goes in by themselves, and an owner always comes home', async () => {
     const s = new Spaces(),
       P = 'Anna Boris Carl Dora Emma'.split(' ').map((name) => s.common.join({ name })),
@@ -360,6 +394,96 @@ const way = (sig, w) =>
 // the whole way over HTTP, from an old save: Anna and Boris have things on the common land already
 const ANNA = 'v1ZBrf1k62AdtHjn',
   BORIS = 'UOFymzeN5LzT2RqF';
+// Every word of a chat that needs a world which sleeps wakes it in slices: a world of 40 programs in one piece stopped the server for all for a second (26.12.2026).
+// A server that has just started has all of them asleep
+async function waking(test) {
+  await test('inside: no word of a chat and no page wakes a world in one piece while everybody else waits', async () => {
+    const { ownServer, ANNA, BORIS } = require('./own-server.js'),
+      O = await ownServer(),
+      W = (k, u, b) => O.word(k, u, b),
+      box = (name, more = '') => `({ name: '${name}', things: { a: { name: 'A', at: [5, 5], ${look} } }${more} })`,
+      health = async () => JSON.parse((await W(ANNA, '../../api/world/health')).t).inner;
+    try {
+      const done = async (k, u, b) => {
+        const r = await W(k, u, b);
+        assert(/^DONE/.test(r.t), u + ': ' + r.t.slice(0, 200));
+        return r.t;
+      };
+      await done(ANNA, 'inside', '');
+      await done(ANNA, 'make', box('Lamp', ", rules: { name: 'Bay', let: { build: 'all' } }"));
+      assert.match((await W(ANNA, 'make', box('Shed').replace('at:', 'at: oops, x:'))).t, /as d1/);
+      // what Boris had in the world of Anna, and took away again
+      const at = /world "(world\d+)"/.exec(await done(ANNA, 'inside/let/all', ''))[1];
+      await done(ANNA, 'inside/out', '');
+      await done(BORIS, `inside/in/${at}`, '');
+      const mine = /\b(m\d+)\b/.exec(await done(BORIS, 'make', box('Guest')))[1];
+      await done(BORIS, 'remove/' + mine, '');
+      await W(BORIS, 'inside/out', '');
+      const quiet = [['next'], ['me'], ['bin'], ['give'], ['save']];
+      for (const [k, ...l] of [
+        [ANNA, ['inside/let/all', ''], ...quiet],
+        [ANNA, ['make?draft=1', '']],
+        [ANNA, ['do', '[{"\\u0070aint":{"what":"A","color":"#ff0000"}}]']],
+        [BORIS, ['back/' + mine, '']],
+      ]) {
+        await O.again();
+        assert.equal((await health()).open, 0);
+        for (const [u, b] of l) {
+          await W(k, u, b);
+          assert(!(await health()).whole, `${u} ${b || ''} stops the server`);
+        }
+      }
+    } finally {
+      await O.end();
+    }
+  });
+}
+// What the page says is done is on the disk, also when the server is killed the moment after; and to go back to a moment wakes in slices, too
+async function killed(test) {
+  await test('inside: a way back on the page wakes in slices, and a server killed the moment after it has kept it', async () => {
+    const { ownServer, ANNA } = require('./own-server.js'),
+      O = await ownServer(),
+      health = async () => JSON.parse((await O.word(ANNA, '../../api/world/health')).t).inner;
+    try {
+      const me = await O.page(ANNA),
+        done = async (u, b) => {
+          const r = await O.word(ANNA, u, b);
+          assert(/^DONE/.test(r.t), u + ': ' + r.t.slice(0, 200));
+        },
+        here = async () => /"Velvet"/.test((await O.word(ANNA, 'look?all=1')).t);
+      await done('inside', '');
+      await done('make', `({ name: 'Lamp', things: { a: { name: 'A', at: [5, 5], ${look} } } })`);
+      await done('make', `({ name: 'Velvet', things: { a: { name: 'A', at: [9, 9], ${look} } } })`);
+      const n = (await me.go('story')).j.groups.find((g) => g.n && g.lines.some((l) => l.name === 'Velvet')).n;
+      let o = { n };
+      for (let i = 0; i < 4; i++) {
+        await done('inside/out', '');
+        await O.again();
+        assert.equal((await health()).open, 0);
+        const r = await me.go('take', o);
+        assert.equal(r.s, 200, r.t);
+        await O.cut();
+        assert(!(await health()).open);
+        await done('inside', '');
+        assert.equal(await here(), !!(i % 2), 'what the page had said is lost, turn ' + i);
+        assert(!r.j.unsure);
+        o = { b: r.j.b };
+      }
+      await done('inside/out', '');
+      await O.again();
+      for (const [u, b] of [
+        ['story', {}],
+        ['plan', o],
+        ['take', o],
+      ]) {
+        assert.equal((await me.go(u, b)).s, 200);
+        assert.equal((await health()).whole, 0, u + ' stops the server');
+      }
+    } finally {
+      await O.end();
+    }
+  });
+}
 async function server(test) {
   let dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-inside-'));
   const port = await freePort(),
@@ -884,7 +1008,7 @@ async function server(test) {
   for (const d of [dir, books]) fs.rmSync(d, { recursive: true, force: true });
   return log;
 }
-module.exports = { pure, server };
+module.exports = { pure: async (test) => (await pure(test), await waking(test), await killed(test)), server };
 if (require.main === module)
   (async () => {
     let bad = 0;
@@ -898,6 +1022,8 @@ if (require.main === module)
       }
     };
     await pure(test);
+    await waking(test);
+    await killed(test);
     await server(test);
     process.exit(bad ? 1 : 0);
   })();

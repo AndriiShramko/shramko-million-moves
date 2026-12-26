@@ -311,6 +311,19 @@ exports.pure = async (test) => {
     assert.deepEqual([odd.x, odd.d, odd.lv], [32767, 150, 8]);
     assert.deepEqual({ ...share.seen('low') }, {});
   });
+  await test('links: the list of all worlds for search engines is made in slices, and the game goes on meanwhile', async () => {
+    const { W, links } = game();
+    for (let i = 0; i < 400; i++)
+      made(W, W.join({ name: 'P' + i, quiet: true }), `({name:'T',things:{a:{name:'a',count:20,${BOX}}}})`);
+    let turns = 0,
+      on = true;
+    const tick = () => on && (turns++, setImmediate(tick));
+    setImmediate(tick);
+    const l = await links.all(5000);
+    on = false;
+    assert.equal(l.length, 400);
+    assert(turns > 3, 'nobody had a turn while it was made: ' + turns);
+  });
   await test('links: which kind of link brought people is counted, and nothing else of it', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-sums-')),
       W = game().W,
@@ -330,6 +343,20 @@ exports.pure = async (test) => {
     now += 8 * 864e5;
     assert(links.told(anna));
     assert.equal(new Links({ W: () => W }).told({ ...anna, offer: {}, since: Date.now() }), '', 'on the first day');
+  });
+  await test('links: a flood of new pictures of one player leaves room for the first one of everybody else', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-flood-')),
+      C = new Postcards({ dir, now: () => 1e6, draw: async () => Buffer.alloc(10) }),
+      e = (by, n) => ({ kind: 'thing', id: by + n, by, sig: 'a'.repeat(12) });
+    try {
+      const flood = Array.from({ length: 40 }, (_, i) => C.get(e('mallory', i))),
+        nora = C.get(e('nora', 1));
+      assert(await nora, 'the flood has taken the picture of somebody else');
+      assert.equal((await Promise.all(flood)).filter(Boolean).length, 5);
+      assert(await C.get(e('nora', 2)), 'one player has one picture a minute only');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
   await test('links: pictures are drawn one at a time, each once a minute at most, so many for everybody, and the oldest go when the folder is full', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-cards-'));
@@ -354,7 +381,7 @@ exports.pure = async (test) => {
         },
       },
       C = new Postcards(o),
-      e = (id, k = 'a') => ({ kind: 'thing', id, sig: k.repeat(12) }),
+      e = (id, k = 'a') => ({ kind: 'thing', id, by: id, sig: k.repeat(12) }),
       name = (f) => path.basename(f);
     const l = await Promise.all([C.get(e('m1')), C.get(e('m1')), C.get(e('m2'))]);
     assert.deepEqual([n, most], [2, 1]);

@@ -124,6 +124,15 @@ async function pure(test) {
     ])
       assert.equal(P.bring(bad), null, String(bad));
     assert.equal(P.bring(' '.repeat(2e6) + '{}'), null);
+    // a file that breaks its reader in the middle: nothing of it is taken, also not its first half
+    const five = JSON.stringify(P.get('tune.rates')),
+      deep = '{"a":'.repeat(60000) + '1' + '}'.repeat(60000);
+    assert.equal(
+      P.bring(
+        `{"format":"gsfpv-prefs","settings":{"global":{"drone.current":"pavo20pro-3s","physics.gravity":1},"drone":{"pavo20pro-3s":{"tune.rates":${five.slice(0, -1)},"deep":${deep}}}}}}`,
+      ),
+      null,
+    );
     assert.equal(JSON.stringify(set), was, 'and nothing was changed');
     const stick = { index: 0, invert: false, center: 0, min: -1, max: 1 },
       sticks = { roll: stick, pitch: stick, throttle: stick, yaw: stick },
@@ -140,16 +149,19 @@ async function pure(test) {
           }),
           b: tx({ deviceKey: '__proto__' }),
           c: tx({ deviceKey: 'c', axes: { ...sticks, yaw: { ...stick, index: 1e9 } } }),
+          e: tx({ deviceKey: 'e', deviceName: { toString: 1 } }),
           d: tx({ deviceKey: 'd', arm: { kind: 'axis', index: 'x' } }),
         })},"last":{"key":"constructor"}}}}`);
     assert(r, 'the parts that are good are taken');
+    // a name that is no text is no name; it broke the reader once, and half of the file had been taken by then (26.12.2026)
+    assert.equal(set.profiles.e.deviceName, 'e');
     assert.deepEqual([r.drone, set.drone], ['five', 'five'], 'a drone that nobody knows: his own stays');
     set.drone = 'cine';
     assert.equal(P.get('physics.gravity'), P.D['physics.gravity'].max);
     assert.equal(P.get('physics.twr'), P.D['physics.twr'].max);
     assert.deepEqual([set.mode, set.sticks, P.get('respawn.delayS')], ['angle', 2, 2]);
     assert(r.bent.length >= 5, r.bent.join());
-    assert.deepEqual(Object.keys(set.profiles), ['a']);
+    assert.deepEqual(Object.keys(set.profiles).sort(), ['a', 'e']);
     assert.deepEqual(
       [set.profiles.a.deadband, set.profiles.a.evil, set.profiles.a.deviceName.length],
       [0, undefined, 40],

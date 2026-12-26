@@ -27,8 +27,14 @@ class Slices {
     const i = this.jobs.indexOf(job);
     if (i < 0) return;
     this.jobs.splice(i, 1);
-    drain(job.it);
-    job.end(true);
+    let well = false;
+    try {
+      drain(job.it);
+      well = true;
+    } finally {
+      // without it whoever waits for this job waits for ever
+      job.end(well);
+    }
   }
   run() {
     const until = performance.now() + SLICE;

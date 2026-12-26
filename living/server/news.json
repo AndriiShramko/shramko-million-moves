@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "id": "2026-12-26-both-houses",
+      "at": "2026-12-26T12:00Z",
+      "kind": "changed",
+      "ai": "What your person solves counts in the table once their page was opened one time. The same holds for a part of long work (job/ID/again): the game has to know the house of who did it and of who confirmed it. save: 400 readings an hour, 30 of all files at once.",
+      "who": {
+        "en": "Your solved steps count in the table once you have opened your page one time.",
+        "ru": "Твои решённые шаги идут в таблицу, как только ты один раз откроешь свою страницу."
+      },
+      "see": "solved",
+      "likes": [
+        "science",
+        "code"
+      ]
+    },
+    {
       "id": "2026-12-26-track-way",
       "at": "2026-12-26T10:00Z",
       "kind": "changed",
@@ -852,8 +867,8 @@
     }
   ],
   "seal": {
-    "id": "2026-12-26-track-way",
-    "n": 75,
+    "id": "2026-12-26-both-houses",
+    "n": 76,
     "prints": {
       "play": "85e25be1f434",
       "rules": "501dddeb71a6",
@@ -861,7 +876,7 @@
       "addresses": "ca9fe804da3d",
       "hello": "cbb12ce3a7df",
       "library": "bc39ae1f28f2",
-      "mechanics": "a5fa432d2800"
+      "mechanics": "802a6c044571"
     }
   }
 }

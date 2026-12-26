@@ -81,6 +81,19 @@ async function pure(test) {
     o.end();
   });
 
+  await test('part: a find of somebody whose house nobody knows brings nothing: it can be the second account of whoever says "the same"', () => {
+    const o = table(),
+      had = o.di.coins || 0;
+    o.say(o.di, 'take');
+    assert(/^DONE\. m1/.test(o.say(o.di, 'mark', M(1, '150 dots'))));
+    assert(/^DONE/.test(o.again(o.ola, 'm1')));
+    o.read('m1');
+    o.k.settle(BIG);
+    assert.strictEqual(o.di.coins || 0, had);
+    assert.equal(o.k.parts_(BIG).length, 0);
+    assert(/does not count yet/.test(o.again(o.bo, 'm1')), 'nobody hears why it does not count');
+    o.end();
+  });
   await test('part: a find that others do not get, an empty mark and a find in slices bring nothing more', () => {
     const o = table(),
       had = o.ola.coins || 0;

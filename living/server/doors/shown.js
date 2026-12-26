@@ -137,26 +137,27 @@ function readablePage({ res, P, ip, par }) {
   const e = links.numbered(P.slice('/world/w/'.length));
   return e ? send(res, 200, page(e, tongue(par.get('lang'))), 'text/html') : send(res, 404, 'There is no such world.');
 }
-// made anew every ten minutes at most, whoever asks
+// made anew every ten minutes at most, whoever asks; all who ask meanwhile wait for the same work
 let map = '',
-  mapAt = -KEPT;
-function sitemap({ res, ip }) {
+  mapAt = -KEPT,
+  making = null;
+async function mapped() {
+  const l = await links.all(WORLDS);
+  map = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...l.map(
+      (w) =>
+        `<url><loc>${esc(readable(w.n, 'en'))}</loc>${w.at ? `<lastmod>${new Date(w.at).toISOString().slice(0, 10)}</lastmod>` : ''}</url>`,
+    ),
+    '</urlset>',
+    '',
+  ].join('\n');
+  mapAt = Date.now();
+}
+async function sitemap({ res, ip }) {
   if (!limit('readable', ip, 600, 60)) return send(res, 429, 'Too many requests. Wait a minute.');
-  if (Date.now() - mapAt > KEPT) {
-    mapAt = Date.now();
-    map = [
-      '<?xml version="1.0" encoding="UTF-8"?>',
-      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-      ...links
-        .all(WORLDS)
-        .map(
-          (w) =>
-            `<url><loc>${esc(readable(w.n, 'en'))}</loc>${w.at ? `<lastmod>${new Date(w.at).toISOString().slice(0, 10)}</lastmod>` : ''}</url>`,
-        ),
-      '</urlset>',
-      '',
-    ].join('\n');
-  }
+  if (Date.now() - mapAt > KEPT) await (making = making || mapped().finally(() => (making = null)));
   return send(res, 200, map, 'application/xml');
 }
 const ROWS = {

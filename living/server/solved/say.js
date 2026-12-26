@@ -71,9 +71,13 @@ const Say = {
       o = this.o.offer(p);
     if (e.off)
       return 'They do not want to stand in the table: say nothing about places. POST solved/on brings them back.';
-    const way = o
-      ? ` The next real step: ${this.o.q(o.title)}, about ${o.min} minutes, GET ${at}/${o.go}.`
-      : ` The next real step: GET ${at}/problem or GET ${at}/job, whichever fits them.`;
+    const page = this.o.placed(p.id)
+        ? ''
+        : ` What they do counts in the table as soon as they have opened their page once, ${this.o.base}/world/ .`,
+      way =
+        (o
+          ? ` The next real step: ${this.o.q(o.title)}, about ${o.min} minutes, GET ${at}/${o.go}.`
+          : ` The next real step: GET ${at}/problem or GET ${at}/job, whichever fits them.`) + page;
     if (!e.above)
       return e.no
         ? `Nobody stands above them this month. Say it once, and then what waits for somebody.${way}`

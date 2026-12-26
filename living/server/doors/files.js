@@ -7,6 +7,7 @@ const fs = require('fs'),
 const { CLIENT, PUBLIC } = require('../where.js'),
   { HEAD } = require('./answer.js'),
   { limit } = require('../limit.js'),
+  { takes } = require('./pack.js'),
   { headed } = require('./head.js');
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -80,7 +81,7 @@ function files(P, req, res, par, ip, up = process.uptime()) {
     res.end();
     return true;
   }
-  const zip = /\bgzip\b/.test(req.headers['accept-encoding'] || ''),
+  const zip = takes(req),
     out = zip ? h.zip : h.raw;
   if (h.type) head['Content-Type'] = h.type;
   if (zip) head['Content-Encoding'] = 'gzip';

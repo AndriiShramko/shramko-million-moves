@@ -164,7 +164,11 @@ function building(G) {
   return {
     make: {
       news: 'after',
-      wakes: (s) => s,
+      // a draft is built where it was meant to stand (drafts.js)
+      wakes: (s, c, a) => {
+        const d = a.draft && drafts.get(c.p.id, a.draft);
+        return d ? [s, d.replace, { at: spaces.may(c.p, d.w) ? d.w : '' }] : s;
+      },
       tool: (c, a) => make(c.p, c.key, a.code, a, c.by),
       send: (c, x) => {
         const o = Object.fromEntries(
@@ -175,7 +179,7 @@ function building(G) {
     },
     do: {
       news: 'after',
-      wakes: (s) => /paint/.test(s) && 'all', // it goes over everything they have built
+      wakes: (s) => /paint|\\u/i.test(s) && 'all', // it goes over everything they have built
       tool: (c, a) => doit(c.p, a.orders, 20, c.by),
       send: async (c, x) => {
         const b = loose(c.p, x.raw);
@@ -210,7 +214,7 @@ function building(G) {
     },
     back: {
       news: 'after',
-      wakes: () => 'all',
+      wakes: (s, c, a) => ['all', entry.came(c.p, s, a.state)],
       tool: (c, a) => entry.back(c.p, c.by, a.move, a.state),
       ask: (c, x) => done(entry.statesPage(c.p, c.key, String(x.at || ''))),
       send: (c, x) => done(entry.back(c.p, c.by, x.at || x.raw)),
@@ -253,12 +257,13 @@ function building(G) {
       tool: (c, a) =>
         a.bring
           ? Parcel.bring(c.p, a.bring, c.by)
-          : a.file
-            ? Parcel.file(c.p, String(a.file)) || 'NOT DONE. There is no such file. save without anything lists them.'
-            : Parcel.page(c.p, c.base),
+          : Parcel.often(c.p, a.file) ||
+            (a.file
+              ? Parcel.file(c.p, String(a.file)) || 'NOT DONE. There is no such file. save without anything lists them.'
+              : Parcel.page(c.p, c.base)),
       ask: (c, x) => {
-        if (!limit('save', c.p.id, x.at === 'all' ? 30 : 400, 3600))
-          return [429, 'That was many times in an hour. Wait a little.'];
+        const no = Parcel.often(c.p, x.at);
+        if (no) return [429, no];
         if (!x.at) return [200, Parcel.page(c.p, c.base), PAGE];
         const f = Parcel.file(c.p, x.at);
         return f ? [200, f, x.at === 'all' ? 'application/json' : 'text/plain'] : [404, 'There is no such file.'];

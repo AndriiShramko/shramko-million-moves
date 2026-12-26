@@ -86,17 +86,8 @@ export function bringer({ G, set, keep }, { D, clean, first }) {
     all = ids.filter((id) => D[id].scope !== 'drone'),
     each = ids.filter((id) => D[id].scope === 'drone');
 
-  // text: the file as it is. Gives what was taken, or null when it is no such file
-  function bring(text) {
-    let o;
-    try {
-      o = JSON.parse(String(text || '').slice(0, MOST + 1));
-    } catch (e) {
-      return null;
-    }
-    if (own(o, 'format') !== 'gsfpv-prefs' || !own(o, 'settings')) return null;
-    const file = plain(o.settings),
-      said = { drone: '', drones: 0, remotes: [], n: 0, bent: [] };
+  // the file is taken whole or not at all: one that nobody can read to its end leaves everything as it was
+  function taken(file, o, before, said) {
     // the value in the file, inside its limits; nothing when there is none
     const read = (from, id) => {
       const v = own(from, id);
@@ -106,18 +97,6 @@ export function bringer({ G, set, keep }, { D, clean, first }) {
       if (c !== undefined) said.n++;
       return c;
     };
-    // everything as it is now, for the way back
-    const before = JSON.parse(
-      JSON.stringify({
-        own: set.own,
-        per: set.per,
-        drone: set.drone,
-        mode: set.mode,
-        speed: set.speed,
-        sticks: set.sticks,
-      }),
-    );
-
     const flown = own(file.global, 'drone.current') || G.defs['drone.current'].default;
     said.drone = set.drone = Object.keys(G.drones).find((k) => G.drones[k].id === flown) || set.drone;
 
@@ -164,11 +143,47 @@ export function bringer({ G, set, keep }, { D, clean, first }) {
     return said;
   }
 
+  // text: the file as it is. Gives what was taken, or null when it is no such file
+  function bring(text) {
+    let o;
+    try {
+      o = JSON.parse(String(text || '').slice(0, MOST + 1));
+    } catch (e) {
+      return null;
+    }
+    if (own(o, 'format') !== 'gsfpv-prefs' || !own(o, 'settings')) return null;
+    const file = plain(o.settings),
+      said = { drone: '', drones: 0, remotes: [], n: 0, bent: [] };
+    // everything as it is now, for the way back
+    const before = JSON.parse(
+      JSON.stringify({
+        own: set.own,
+        per: set.per,
+        drone: set.drone,
+        mode: set.mode,
+        speed: set.speed,
+        sticks: set.sticks,
+      }),
+    );
+
+    const { profiles, last } = set;
+    try {
+      return taken(file, o, before, said);
+    } catch (e) {
+      restore(before);
+      Object.assign(set, { profiles, last });
+      return null;
+    }
+  }
+  const restore = (b) => {
+    for (const k of ['own', 'per', 'drone', 'mode', 'speed', 'sticks']) if (b[k] !== undefined) set[k] = b[k];
+  };
+
   // the settings from before the last step are back
   function unbring() {
     const b = set.brought;
     if (!b || typeof b !== 'object') return false;
-    for (const k of ['own', 'per', 'drone', 'mode', 'speed', 'sticks']) if (b[k] !== undefined) set[k] = b[k];
+    restore(b);
     set.profiles = Object.fromEntries(Object.entries(set.profiles).filter(([k]) => !(b.remotes || []).includes(k)));
     delete set.brought;
     keep();

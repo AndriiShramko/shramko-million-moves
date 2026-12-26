@@ -59,7 +59,8 @@ function allow(p, who) {
   return true;
 }
 // the world runs on another server: whoever opens it to all hears whether strangers see that, too
-const elsewhere = (p) => {
+const elsewhere = async (p) => {
+  await spaces.ready(spaces.own(p) ? p.id : '');
   const w = spaces.own(p) && spaces.open(p.id),
     m = w && Beyond.of(w);
   return m ? ' It runs elsewhere. ' + Beyond.strangers(m.elsewhere) : '';
@@ -118,7 +119,7 @@ async function inside(p, key, a = {}) {
       who === 'nobody'
         ? 'Whoever else was inside stands outside again'
         : `They come in with inside, world "world${p.plot + 1}"`
-    }.${who === 'all' ? elsewhere(p) : ''}`;
+    }.${who === 'all' ? await elsewhere(p) : ''}`;
   }
   if (act !== 'in' && act !== 'out') return 'NOT DONE. act is one of: in, out, let.';
   const e = act === 'out' ? null : a.world ? W.who(named(a.world)) : p;

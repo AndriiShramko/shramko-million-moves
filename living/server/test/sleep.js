@@ -51,8 +51,8 @@ const jobs = {
       s = new Spaces();
     disk.open(s, { save: () => ({}), open() {}, openInvite() {}, invites: new Map() });
     disk.back();
-    const make = (w, p, code) => {
-      const r = w.make(p, code);
+    const make = (w, p, code, o) => {
+      const r = w.make(p, code, o);
       assert(!r.error, r.error);
       return r.move;
     };
@@ -95,7 +95,9 @@ const jobs = {
     assert.equal(s.of(A.id), w, 'whoever asks in between does not get it');
     await night();
     assert(!s.inner.size && s.asleep.size === 1, 'it does not fall asleep');
-    assert.deepEqual([...weighs(), s.crowd()], [...weigh, crowd - 1], 'its weight is not counted any more'); // the person is no thing
+    // its ground is free for whoever is awake, the rest stays counted. The person is no thing
+    assert.deepEqual([...weighs(), s.crowd()], [weigh[0], weigh[1], 0, crowd - 1]);
+    assert(weigh[2] > 0);
     assert.deepEqual([s.own(A), s.notes(A).length, s.notes(B).length], [2, 2, 1]);
     assert(!s.inner.size, 'a question that needs nothing of it wakes it');
     const C = s.common.join({ name: 'Carl' });
@@ -170,6 +172,37 @@ const jobs = {
     const { s } = jobs.game(),
       A = [...s.folk.players.values()][0];
     console.log('HERE ' + [...s.open(A.id).moves.keys()].join());
+  },
+  // it slept once and woke, its moves were changed, and the server is killed before it sleeps again
+  async changed() {
+    const { s, disk, make, night } = jobs.game(),
+      A = s.common.join({ name: 'Anna' }),
+      code = (more) => `({ name: 'Hut', things: { a: { name: 'A', count: 3, at: [3, 3], ${look} }${more} } })`,
+      w = s.move(A, A.id),
+      m = make(w, A, code('')),
+      t = make(w, A, code('').replace('Hut', 'Tent'));
+    assert(w.trim(t.id, { kind: 'a', n: 1 }).n);
+    w.here.clear();
+    await night();
+    assert.equal(s.asleep.size, 1);
+    const v = s.open(A.id),
+      r = v.make(A, code(`, b: { name: 'B', at: [9, 9], ${look} }`), { replace: m.id });
+    assert(!r.error, r.error);
+    v.remove(t.id, true);
+    make(v, A, code('').replace('Hut', 'Tent'), { id: t.id });
+    fs.writeFileSync(path.join(process.env.DATA_DIR, 'here.json'), JSON.stringify(jobs.kinds(v)));
+    assert.equal(await disk.told('DONE'), 'DONE');
+    process.kill(process.pid, 'SIGKILL');
+  },
+  kinds: (w) =>
+    [...w.units.values()]
+      .filter((u) => !u.hero)
+      .map((u) => `${u.T.name} ${u.kn}`)
+      .sort(),
+  async whole() {
+    const { s } = jobs.game(),
+      w = s.open([...s.folk.players.values()][0].id);
+    assert.deepEqual(jobs.kinds(w), JSON.parse(fs.readFileSync(path.join(process.env.DATA_DIR, 'here.json'), 'utf8')));
   },
   // the version before this one wrote rows without what a move weighs, and knows no row u:
   async older() {
@@ -447,6 +480,14 @@ async function pure(test) {
       for (const m of more) here.add(m);
       for (const m of lost) here.delete(m);
     }
+    fs.rmSync(d, { recursive: true, force: true });
+  });
+  await test('sleep: what was changed in a world after it woke stands there whole when the server is killed before the next night', async () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-sleep-')),
+      a = await run('changed', d);
+    assert(fs.existsSync(path.join(d, 'here.json')) && !/Error/.test(a.log), a.log);
+    const b = await run('whole', d);
+    assert.equal(b.code, 0, b.log);
     fs.rmSync(d, { recursive: true, force: true });
   });
   await test('sleep: a save of the version before is woken once, and every row says from then on what it weighs', async () => {
