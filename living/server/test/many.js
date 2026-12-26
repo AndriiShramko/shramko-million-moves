@@ -1,13 +1,16 @@
 // Many people at one place: the picture of it is made and packed once for all of them, and nobody gets what belongs to another one.
-// pure(test) needs no server; people.js counts by hand how many people one server carries
+// pure(test) starts one server for the last check; people.js counts by hand how many people one server carries
 'use strict';
 const assert = require('assert'),
+  fs = require('fs'),
+  path = require('path'),
   zlib = require('zlib'),
   { World } = require('../world.js'),
   { Fly } = require('../fly.js'),
   { Race } = require('../race.js'),
   { Piece, pack } = require('../doors/pack.js'),
-  live = require('../doors/live.js');
+  live = require('../doors/live.js'),
+  { ownServer } = require('./own-server.js');
 const CAT = `({name:'Cat',things:{cat:{speed:2,look:[[0,0,0,1,1,1,'#ffffff']],think(me){return{go:[me.home[0]+5,me.home[1]]}}}}})`;
 // Anna, Boris and Cleo on the common land, all three around the well; Anna's cat runs at her home
 function village() {
@@ -148,6 +151,32 @@ async function pure(test) {
     ask(page.B);
     assert.deepEqual(page.A.had, said);
     assert.deepEqual(page.B.had, said);
+  });
+  await test('many: after a release no file of the page goes out before the store in front has forgotten the old ones', async () => {
+    const at = Date.now(),
+      O = await ownServer({ env: { PUBLIC_URL: 'https://moves.example' } });
+    try {
+      const get = async (u, o) => {
+        const r = await fetch(O.base + u, o);
+        return [r.status, (await r.text()).length, Date.now() - at, r.headers.get('etag')];
+      };
+      const [ask, file, none] = await Promise.all(
+        ['/api/world/health', '/world/live.js', '/world/no.js'].map((u) => get(u)),
+      );
+      assert(ask[0] === 200 && none[0] === 404 && file[0] === 200 && file[1] > 1000, [ask, file, none].join(' '));
+      // nginx uses what it keeps for less than five seconds (deploy/nginx.conf: proxy_cache_valid 200 4s, counted in whole seconds)
+      assert(file[2] >= 5900, `the first file went out ${file[2]} ms after the start`);
+      const again = Date.now();
+      assert.equal((await get('/world/live.js', { headers: { 'If-None-Match': file[3] } }))[0], 304);
+      assert(Date.now() - again < 1500, 'it waits every time');
+    } finally {
+      await O.end();
+    }
+    const conf = fs.readFileSync(path.join(__dirname, '../../../deploy/nginx.conf'), 'utf8');
+    assert(
+      /proxy_cache_valid 200 4s;/.test(conf) && !/proxy_cache_use_stale/.test(conf),
+      'nginx keeps files for longer',
+    );
   });
 }
 module.exports = { pure };

@@ -4,7 +4,7 @@ const fs = require('fs'),
   path = require('path'),
   zlib = require('zlib'),
   crypto = require('crypto');
-const { CLIENT } = require('../where.js'),
+const { CLIENT, PUBLIC } = require('../where.js'),
   { HEAD } = require('./answer.js');
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -25,6 +25,9 @@ const COURIER = Object.assign({}, KEEP, {
   'Content-Security-Policy':
     "sandbox allow-scripts; default-src 'none'; script-src 'self'; connect-src https:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'",
 });
+// the web server in front keeps a file for four seconds and up to one more, and asks only then whether it is still the same (deploy/nginx.conf, moves_page). A
+// server that was started with new files waits so long with the first one that nothing of the release before is used any more
+const GAP = 6;
 const held = new Map(); // path -> the file as it was when it was read; there are only as many as the page has files
 function file(P) {
   const f = path.join(CLIENT, path.normalize(P.slice('/world'.length) || '/index.html'));
@@ -41,8 +44,12 @@ function file(P) {
   }
   return h;
 }
-// answers when P is a file of the page, else says no
-function files(P, req, res) {
+// answers when P is a file of the page, else says no. up: for how many seconds this server runs
+function files(P, req, res, up = process.uptime()) {
+  if (PUBLIC.startsWith('https:') && up < GAP && file(P)) {
+    setTimeout(() => files(P, req, res, GAP), (GAP - up) * 1000);
+    return true;
+  }
   const h = file(P);
   if (!h) return false;
   const head = Object.assign({ ETag: h.tag }, h.courier ? COURIER : KEEP);

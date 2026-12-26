@@ -56,7 +56,7 @@ function main() {
   // like a browser: a connection that the server has closed in the meantime is opened once more
   function ask(who, url, body, key, port = FRONT, again) {
     let a = agents.get(who);
-    if (!a) agents.set(who, (a = new http.Agent({ keepAlive: true, localAddress: addr(who), maxSockets: 6 })));
+    if (!a) agents.set(who, (a = new http.Agent({ keepAlive: true, localAddress: addr(who), maxSockets: 2 })));
     const headers = { Origin: ORIGIN, 'Accept-Encoding': 'gzip', 'X-Real-IP': addr(who) };
     if (key) headers['X-MM-Guest'] = key;
     const at = performance.now(),
