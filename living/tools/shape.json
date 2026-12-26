@@ -102,6 +102,7 @@
       "news.js",
       "owner.js",
       "owner/password.js",
+      "parcel.js",
       "path-drive.js",
       "path.js",
       "photo.js",

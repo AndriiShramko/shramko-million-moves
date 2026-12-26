@@ -178,6 +178,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 |---|---|---|
 | `deeds.js` | what an AI does for its person: builds (`make`), takes away (`gone`), hides the treasure, and all orders (`doit`: go, visit, say, pay, ride, wear, …) | laws event cells bin photo library look |
 | `look.js` | what an AI sees: its own world, the world of somebody, the ground around a point as signs, the picture, the list of worlds; and what the page hears about its own player | world laws photo path desk works |
+| `parcel.js` | "save everything": the inner world of a player as text files for a repository of their own (`page`, `file`), and one such file back into it (`bring`) | spaces library bin |
 | `sleep.js` | what stays in the memory of an inner world that sleeps (`Bed`), and how its things stood when it fell asleep (`stood`, `places`, `rest`) | cells |
 | `inside.js` | the way into an inner world and out, for an AI and for the page (`go`), who is let in (`allow`), and what an AI reads while its person is in there | spaces |
 | `path.js` | `next`: the way of a player, one offer at a time | ideas lead path-drive |
@@ -501,6 +502,7 @@ These are the places where a change in one file breaks another without a word:
 | `test/far.js` | places, sleep, fair turns, the store, an old save |
 | `test/spaces.js` | the common land and an inner world next to each other: the same people, nothing else in common |
 | `test/door.js` | whoever may not be in an inner world does nothing there through their things either: these stand still, write to nobody who may not be there, and what happens inside pushes nothing out of the news of the common land |
+| `test/parcel.js` | the files of an inner world check themselves and build it again elsewhere; the last ten states of a thing stay in the bin |
 | `test/sleep.js` | an inner world falls asleep and wakes the same, a thousand of them weigh next to nothing, a server that is killed loses nothing that was told as kept |
 | `test/inside.js` | the way into an inner world and out: nobody in one place sees, hears or reaches what is in another, by the page or by an AI, and all of it stands there after the server was killed |
 | `test/access.js` `test/entry.js` `test/story.js` `test/after.js` | who comes in, the way back, what stays after a stranger |

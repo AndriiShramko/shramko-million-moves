@@ -48,7 +48,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     'greedy creatures doors news stats owner rows jobs issues workshop found ' +
     'found-file check-found keep-found standing found-jobs found-prize cheat house';
   for (const f of more.split(' ')) await require(`./${f}.js`).pure(test);
-  for (const f of ['time', 'small', 'spaces', 'sleep', 'inside', 'door', 'shape', 'can'])
+  for (const f of 'time small spaces sleep parcel inside door shape can'.split(' '))
     await require(`./${f}.js`).pure(test);
 
   await test('page: no word of the page stands twice in a language, the second one would silently take the place of the first', () => {

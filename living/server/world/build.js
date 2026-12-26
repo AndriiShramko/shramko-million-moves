@@ -395,7 +395,8 @@ const Build = {
       src = T.from && [...m.us].find((u) => u.T.kind === T.from);
     for (let i = 0; i < T.count; i++) {
       if (m.cut && m.cut.some((c) => c.kind === T.kind && (c.n === undefined || c.n === i))) continue;
-      const was = m.bed && m.bed.get(T.kind) && m.bed.get(T.kind).get(i); // it stood already, before its place fell asleep (sleep.js)
+      const was = m.bed && (m.bed.get(T.kind) || new Map()).get(i); // it stood already, before its place fell asleep (sleep.js)
+      if (m.bed && !was) continue;
       let b = list && list.length ? list[i % list.length] : at;
       const loose = !b || i >= (list && list.length ? list.length : 1);
       if (!b) b = src ? [src.x, src.z + src.T.ext + 1.5, src.lv] : [h[0], h[1] + 5, T.lv];

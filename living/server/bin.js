@@ -13,7 +13,7 @@
 //  other  the work of ANOTHER access. Nothing is pushed out. When it is full, the server says no to the next such removal.
 //  long   the own work that stood five minutes or longer. In the first day nothing is pushed out (only the colours between two colours);
 //         when it is full of things of one day, the server says no. Older ones make room, first what stood the shortest time.
-//  churn  the own work of a few minutes: a chat that tries and tries again. Old ones make room for new ones.
+//  churn  the own work of a few minutes: a chat that tries and tries again. Old ones make room for new ones, first those that are not among the last ten of their thing.
 //  spent  what a "take back" took away, what came home from the world of somebody else (left), and what it has put back already. The last two of them are never pushed out.
 // What is pushed out keeps its note without the code: the diary still tells that it happened.
 'use strict';
@@ -23,7 +23,8 @@ const MIN = 6e4,
   DAY = 864e5,
   KEEP = 30 * DAY,
   GAP = 5 * MIN,
-  OWN = { n: 40, size: 1 << 20 },
+  STATES = 10, // so many earlier states of one thing go last from the shelf of tries
+  OWN = { n: 200, size: 2 << 20 },
   LONG = { n: 400, size: 3 << 20 },
   BIG = { n: 200, size: 2 << 20 },
   EACH = { n: 100, size: 1 << 20 },
@@ -359,7 +360,15 @@ class Bin {
         for (const e of l) n[e.by] = (n[e.by] || 0) + 1;
         who = Object.keys(n).sort((x, y) => n[y] - n[x])[0];
       }
-      return l.find((e) => e.by === who);
+      const late = new Map(),
+        mine = l.filter((e) => e.by === who);
+      for (const e of [...this.of(pid)].reverse())
+        if (e.size) {
+          const n = (late.get(e.ord) || 0) + 1;
+          late.set(e.ord, n);
+          if (n <= STATES) late.set(e, 1);
+        }
+      return mine.find((e) => !late.has(e)) || mine[0];
     }
     if (kind === 'spent') {
       const two = [...new Set([b, ...this.of(pid).map((e) => e.b)].filter(Boolean))].sort((x, y) => y - x).slice(0, 2);
@@ -439,6 +448,15 @@ class Bin {
       l = this.events(pid).filter((e) => e.size),
       e = /^m\d+$/.test(s) ? l.filter((x) => x.m === s).pop() : l.find((x) => String(x.n) === s);
     return e ? this.open(pid, e) : null;
+  }
+  // the earlier states of one thing, the newest first. The same state that went and came again stands there once
+  states(pid, ord) {
+    const seen = new Set();
+    return this.events(pid)
+      .filter((e) => e.size && e.ord === ord)
+      .reverse()
+      .filter((e) => !seen.has(e.m + ':' + e.size) && seen.add(e.m + ':' + e.size))
+      .slice(0, STATES);
   }
   open(pid, e) {
     const v = this.line(`b:${pid}:${e.n}`);

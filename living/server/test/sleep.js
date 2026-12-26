@@ -17,6 +17,7 @@ const look = "look: [[0,0,0, 1,1,1, '#ffffff']]",
     egg: { name: 'Egg', max: 0, ${look} },
     car: { name: 'Car', at: [3, -9], ride: 'car', ${look} },
     sign: { name: 'Sign', at: [0, 9], ${look}, think(me, w, mem) { if (mem.said) return {}; mem.said = 1; return { label: 'since ' + Math.round(w.t), pose: 'open' }; }, poses: { open: [[0,0,0, 2,2,1, '#ff0000']] } },
+    puff: { name: 'Puff', count: 2, at: [[8, 8], [9, 9]], ${look}, think(me) { return me.n ? { gone: true } : {}; } },
     ball: { name: 'Ball', at: [2, 3], item: true, ${look} } } })`;
 
 // everything that somebody could see of a place, without the numbers that are given anew
@@ -85,6 +86,7 @@ const jobs = {
     assert(
       was.things.length >= 20 && was.things.some((t) => /"egg"/.test(t)) && was.things.some((t) => /since/.test(t)),
     );
+    assert.equal(was.things.filter((t) => /"puff"/.test(t)).length, 1, 'one of the two has left for good');
     s.tidy();
     assert.equal(s.of(A.id), w, 'it sleeps while somebody is in it');
     w.here.clear();

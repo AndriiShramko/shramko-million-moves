@@ -14,20 +14,20 @@
 | Decision | State | What is there, what is missing |
 |---|---|---|
 | D4 a look of its own | done | `rules.feel.style` and `rules.feel.sky` as data, programs of a player in the cage, and a whole world with a program of its own as `elsewhere` in a sealed frame ([beyond.md](beyond.md)) |
-| D5 the code in a repository of the player | missing | nothing gives a world out as files, nothing brings one in |
+| D5 the code in a repository of the player | done otherwise | since 26.12. `save` gives the files, and the AI of the player carries them to a repository and back; the server fetches nothing. Missing: `worlds/<name>.json` in our repository, a list of worlds that others may take |
 | D6 room is free, code is not | done | ceilings for text, memory, ground, things and disk ([limits.md](limits.md)). Missing: the same code stored once |
 | D7 a, the public part as a package | partly | `/api/world/export` gives the moves of the common land, 100 at a time; no solutions, no ceiling for its cost |
 | D7 b, the encrypted backup | not looked at | it is work on the server and not in this repository |
 | D8.1, D8.2 seen at once, every answer says where it is kept | done | it stands in a second, and since 26.12. a DONE goes out only when the disk has it. The buttons of the page do not wait yet |
-| D8.3 nothing is thrown away | partly | the bin keeps 30 days, and versions of a few minutes push each other out; the last ten states of one move are not sure |
+| D8.3 nothing is thrown away | done for what stood | `back/m12` goes back one state, `back/m12/3` three; the last ten of a thing go last from the shelf of tries (`bin.js`), for 30 days. A move that was refused is not kept |
 | D8.4 "you stopped here" | done | `next` |
-| D8.5 "save everything" | missing | |
+| D8.5 "save everything" | done for the inner world | `save`, see below. What stands on the common land goes one by one with `give` |
 | D8.6 killed in the middle of writing | done | half a save never counts; `test/sleep.js` kills a server while it writes |
 
 Still to come, in this order:
 
 1. a second thread for the cages, and waking in slices (a world of 1,000 things wakes in 18 ms, so it is not pressing);
-2. the way in as a thing on the plot, made by its owner (D3); today it is a button, at home for the own world and on the land of somebody whose world is open to the visitor;
+2. (done 26.12.2026) the way in as a thing on the plot: a marked place and `put: 'inside'` in the laws, beside the button of the page;
 3. nature and hills of a world of its own (section 7), more styles than `real` (25.12.2026: `living/client/style.js`) and code in git (D4 to D7);
 4. what happens inside comes into the news of the common land only with the name of the place; today it does not come there at all;
 5. ground kept as rectangles and not cell by cell (D6): a sea is then one row of six numbers, and the ceilings of section 8 can go up.
@@ -69,6 +69,10 @@ What follows:
 It comes back with its things, where and how they stood, what they made themselves, their `mem`, who stood there, and the list of what happened. Not kept: variables of a program outside of `mem`, a wall that lay in ruins (it stands again) and one that workers had not finished (it is finished), both as after every start of the server. There is no ceiling of 30 awake worlds: only somebody inside keeps one awake.
 
 **An older version** of the server reads this save: it leaves the row `u:` alone and reads moves as before. A save of an older version has moves without their weight (`is`); such a world is woken once at the start, written, and sleeps from then on.
+
+**A world as files (26.12.2026, `parcel.js`).** `GET save` tells the AI how, `GET save/all` is one JSON of names and texts: `README.md`, `LICENSE.md` (AGPL-3.0-or-later, as all moves), `world.json` (the list with a sum for each file), `check.mjs` and a job for GitHub that runs it, and `moves/01-name.js`, one for each move. The first line of such a file holds what a hand changed and the code does not say: what was cut away and painted. `POST save` with one of them builds it in the own inner world; what stands there already is not built twice. Guests' moves are in it with the name of the guest. Not in it: the key, what the person said, letters, what the things remember (it can hold words of visitors), and files on other addresses.
+
+**A world out of a repository** goes the same way: the AI of the player reads the files at one commit and sends them. The server opens no address for it. A fetch from GitHub by the server would need a way out of its container, which it does not have, and a list of what may be fetched, which would have to hold against redirects and names that point inside. The AI has the way out already, and reads what it brings.
 
 ## 2. The empty inner world
 

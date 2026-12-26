@@ -16,7 +16,7 @@
 //   file(a)      true when the answer to a is a file: the news do not belong into it
 //   most         how many letters a body may have, when it is not the length of a move
 'use strict';
-const { num, clamp, lev, pt } = require('../laws.js'),
+const { L, num, clamp, lev, pt } = require('../laws.js'),
   { PUBLIC } = require('../where.js'),
   { limit } = require('../limit.js'),
   { q, named, lost, LOST } = require('../say.js'),
@@ -32,6 +32,7 @@ const { num, clamp, lev, pt } = require('../laws.js'),
   { rename } = require('../names.js'),
   { openCode, give, giving, answered, shelf } = require('../giving.js'),
   { mark } = require('../save.js'),
+  Parcel = require('../parcel.js'),
   Mechanics = require('../mechanics.js');
 const PAGE = 'text/markdown',
   LONG = 1100000;
@@ -183,7 +184,8 @@ function building(G) {
     bin: { news: 'before', quiet: true, does: (c) => entry.binPage(c.p, c.key) },
     back: {
       news: 'after',
-      tool: (c, a) => entry.back(c.p, c.by, a.move),
+      tool: (c, a) => entry.back(c.p, c.by, a.move, a.state),
+      ask: (c, x) => done(entry.statesPage(c.p, c.key, String(x.at || ''))),
       send: (c, x) => done(entry.back(c.p, c.by, x.at || x.raw)),
     },
     code: {
@@ -214,6 +216,26 @@ function building(G) {
           ),
         );
       },
+    },
+    // the whole inner world as files (GET save, save/all, save/moves/01-x.js), and one of them back into it (POST save)
+    save: {
+      news: 'after',
+      most: L.INNER.code + 40000,
+      tool: (c, a) =>
+        a.bring
+          ? Parcel.bring(c.p, a.bring, c.by)
+          : a.file
+            ? Parcel.file(c.p, String(a.file)) || 'NOT DONE. There is no such file. save without anything lists them.'
+            : Parcel.page(c.p, c.base),
+      ask: (c, x) => {
+        if (!limit('save', c.p.id, x.at === 'all' ? 30 : 400, 3600))
+          return [429, 'That was many times in an hour. Wait a little.'];
+        if (!x.at) return [200, Parcel.page(c.p, c.base), PAGE];
+        const f = Parcel.file(c.p, x.at);
+        return f ? [200, f, x.at === 'all' ? 'application/json' : 'text/plain'] : [404, 'There is no such file.'];
+      },
+      send: (c, x) => done(Parcel.bring(c.p, x.raw, c.by)),
+      file: (a) => !!a.file,
     },
     field: {
       quiet: true,

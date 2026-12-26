@@ -251,7 +251,7 @@ What is broken in the game, what somebody wishes for it, and open questions of t
 | You do | You get or pay | Why | In the code | Another way in your own world |
 |---|---|---|---|---|
 | Remove or change a thing | What stood there before is kept for 30 days | Nobody loses their world by a mistake or by a stranger | `bin.js: KEEP = 30 * DAY` | Yes: it is always your own world that you put back |
-| Try a lot in a few minutes | The versions of your last tries are kept, 40 of them | The bin is for things, not for every attempt | `bin.js: OWN = { n: 40` | No |
+| Try a lot in a few minutes | The versions of your last tries are kept, 200 of them, and the last ten of each thing longest | The bin is for things, not for every attempt | `bin.js: OWN = { n: 200` | No |
 | Turned coins into force, and take it back | They are gone like paid ones | The clock goes back for things, not for deals | `acts.js: coins that became strength. They are gone like the paid ones` | No |
 
 ## What no player feels

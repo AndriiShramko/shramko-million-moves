@@ -1,6 +1,20 @@
 {
   "entries": [
     {
+      "id": "2026-12-26-save",
+      "at": "2026-12-26T02:00Z",
+      "kind": "new",
+      "ai": "Tool save gives the inner world as text files for a repository of the player, and takes such files back. back/m12 on a move that stands: its state before, back/m12/3 three back. rules.on on the home land: put: 'inside' is a door into the inner world. A put to a name that nobody has is refused.",
+      "who": {
+        "en": "You can take your whole inner world with you now as files, and put any thing back to how it was, up to ten states.",
+        "ru": "Теперь можно забрать весь свой внутренний мир файлами, а любую вещь вернуть к тому, какой она была, до десяти шагов назад."
+      },
+      "see": "rules/2",
+      "likes": [
+        "build"
+      ]
+    },
+    {
       "id": "2026-12-25-can",
       "at": "2026-12-25T23:40Z",
       "kind": "new",
@@ -736,16 +750,16 @@
     }
   ],
   "seal": {
-    "id": "2026-12-25-can",
-    "n": 66,
+    "id": "2026-12-26-save",
+    "n": 67,
     "prints": {
       "play": "b691f52df1fa",
-      "rules": "2718daafbcd8",
-      "tools": "716155ead4a2",
-      "addresses": "ad78170aebb7",
+      "rules": "4bdf15e1b591",
+      "tools": "1541333ba506",
+      "addresses": "d08f35f5bbe2",
       "hello": "cbb12ce3a7df",
       "library": "bc39ae1f28f2",
-      "mechanics": "3ab171f1a082"
+      "mechanics": "d0d9dc6d6f0a"
     }
   }
 }

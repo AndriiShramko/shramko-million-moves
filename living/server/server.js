@@ -33,6 +33,7 @@ const PARTS = [
     require('./look.js'),
     require('./deeds.js'),
     require('./inside.js'),
+    require('./parcel.js'),
     require('./solving.js'),
     require('./giving.js'),
   ],
