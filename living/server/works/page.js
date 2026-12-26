@@ -10,7 +10,8 @@ const Page = {
   state() {
     const out = {},
       now = this.now();
-    for (const j of this.jobs.all()) if (j.state === 'over') out[j.ref] = { s: 'over', day: j.when };
+    for (const j of this.jobs.all())
+      if (j.state === 'over') out[j.ref] = { s: 'over', day: j.when, ...(this.won(j.ref) && { won: 1 }) };
     const open = (r) => {
       const j = this.jobs.get(r);
       return !!j && j.state === 'open';

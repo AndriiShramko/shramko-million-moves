@@ -25,6 +25,17 @@ async function pure(test) {
     assert(housed(p));
     assert.equal(p.paged, 1.9e12);
   });
+  await test('house: no side of fame grows by people of the own house, also not the side of an author', () => {
+    const P = (id, home) => ({ id, name: id, home }),
+      me = P('p1', ['p2']),
+      l = [me, P('p2'), P('p3')],
+      f = new Fame({ players: new Map(l.map((p) => [p.id, p])) }, { now: () => 1.9e12 });
+    f.trusted = new Set(['p2', 'p3']);
+    f.used(me, 'cat.js', l[1]);
+    assert.equal(f.units(me).author, 0, 'a second account of the own house has used it');
+    f.used(me, 'cat.js', l[2]);
+    assert.equal(f.units(me).author, 1);
+  });
 }
 
 async function server(test) {

@@ -46,6 +46,7 @@ const PARTS = [
     require('./doors/beyond.js'),
     require('./doors/head.js'),
     require('./doors/shown.js'),
+    require('./doors/solved.js'),
     http,
   ],
 ];
@@ -168,8 +169,10 @@ function sweep() {
   game.desk.P.hands();
   game.desk.foundWay.sweep();
   game.works.answers();
+  game.works.camps.sweep();
   game.desk.boards();
   game.shop.sweep();
+  game.solved.sweep();
 }
 // admin.json is written by the owner of the server: what to take away, whose GitHub name is proven, whom to trust, who is a test player, which players are his own
 function admin() {

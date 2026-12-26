@@ -27,6 +27,7 @@ const { L, num, text } = require('../laws.js'),
   frames = require('./beyond.js'),
   shown = require('./shown.js'),
   live = require('./live.js'),
+  solved = require('./solved.js'),
   Models = require('../models.js'),
   { show } = require('./card.js'),
   Public = require('../public.js');
@@ -179,6 +180,7 @@ const PAGES = {
   ...frames.ROWS,
   ...shown.ROWS,
   ...live.ROWS,
+  ...solved.ROWS,
   '/api/world/health': ({ res }) =>
     send(res, 200, {
       ok: true,

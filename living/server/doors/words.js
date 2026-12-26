@@ -285,7 +285,7 @@ function person(G) {
 
 // the problems of the game and of people
 function problems(G) {
-  const { desk, finds, works } = G;
+  const { desk, finds, works, solved } = G;
   function jobAt(c, k, act) {
     const t = job(c.p, c.key, k === 'drop' ? '' : k, act, c.by);
     return [t.startsWith('NOT') ? 404 : 200, t, PAGE];
@@ -317,28 +317,53 @@ function problems(G) {
       const f = works.file_(c.p, id);
       return f ? [200, f, PAGE] : [404, 'There is no such task.'];
     }
-    const j = ['change', 'mark', 'long'].includes(act) ? json(x.raw) || {} : {},
+    const j = ['change', 'mark', 'long', 'again'].includes(act) ? json(x.raw) || {} : {},
       shell = x.get('terminal');
-    if (lost(j.note, j.tested, j.part, j.tried, j.found, j.next)) return [400, LOST];
+    if (lost(j.note, j.tested, j.part, j.tried, j.found, j.next, j.how)) return [400, LOST];
     const t = listed(
       c.p,
       c.key,
       id,
       act,
-      act === 'mark' ? j : x.raw,
+      ['mark', 'again'].includes(act) ? j : x.raw,
       shell === null ? undefined : !/^(0|false|no)$/i.test(shell),
       x.get('time'),
       act === 'long' && post ? (j.hours === undefined ? null : j.hours) : undefined,
     );
     return [t.startsWith('NOT') ? (/no such task/.test(t) ? 404 : 400) : 200, t, PAGE];
   }
+  // solved/r12/too: which one, and what is said about it
+  const solvedAt = (c, x, post) => {
+    const l = halves(x.at).filter(Boolean),
+      act = ['off', 'on'].includes(l[l.length - 1]) || l[1] ? l.pop() : '';
+    if (act && !post) return [405, `Send solved/${[...l, act].join('/')} with POST.`];
+    // a record has a / in its name: task/labs303
+    return done(
+      solved.say(c.p, `${c.base}`, l.join('/'), act, {
+        find: x.get('find'),
+        area: x.get('area'),
+        table: x.get('table'),
+      }),
+      PAGE,
+    );
+  };
   return {
+    solved: {
+      quiet: true,
+      tool: (c, a) => solved.say(c.p, `${c.base}`, String(a.id || ''), a.act || '', a),
+      ask: (c, x) => solvedAt(c, x, false),
+      send: (c, x) => solvedAt(c, x, true),
+    },
     job: {
       most: 200000,
       tool: (c, a) => {
         const change = { note: a.note, tested: a.tested, files: a.files, links: a.links },
-          said = { change, mark: { part: a.part, tried: a.tried, found: a.found, next: a.next, stop: a.stop } }[a.act];
-        return lost(a.note, a.tested, a.part, a.tried, a.found, a.next)
+          said = {
+            change,
+            mark: { part: a.part, tried: a.tried, found: a.found, next: a.next, stop: a.stop },
+            again: { mark: a.mark, same: a.same, how: a.how },
+          }[a.act];
+        return lost(a.note, a.tested, a.part, a.tried, a.found, a.next, a.how)
           ? LOST
           : listed(c.p, c.key, a.job, a.act, said, a.terminal, a.time, a.hours);
       },

@@ -38,6 +38,8 @@ const L = {
   FIELD: { price: 50, bought: 3, things: 300, alive: 50, total: 6000, moving: 400, back: 0.5, step: 0.9 }, // a world that grows (fields.js): the first field that is bought costs 50 coins, every next one 50 more; total and moving: what one server carries of one player, however many fields
   // land from work (prizes.js): three easy fields, the first step above and one each for near-best answers to so many different problems and for help that held for so many people;
   // a whole land for an answer that nobody had, by how hard it was to find; one of its fields at once; and the land for all who solved a problem of a player together: half for the one whose result solved it, the rest by different steps, so many for one house
+  // a part of long work that somebody of another house got too (works/part.js): coins for it, how many of them one house has for a task, and how often a day one says "the same"
+  PART: { coins: 3, each: 3, day: 10 },
   PRIZE: {
     near: 0.9999,
     known: 4,

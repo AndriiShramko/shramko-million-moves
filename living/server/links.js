@@ -98,6 +98,7 @@ class Links {
     if (v('problem') !== null) return this.card('problem', v('problem'));
     if (v('job') !== null) return this.job(String(par.get('job')).slice(0, 60));
     if (v('jobs') !== null) return this.card('jobs', v('jobs'));
+    if (v('solved') !== null) return this.card('world', 'npc-solved'); // the town of the solved ones
     if (v('see') !== null) return this.numbered(v('see'));
     if (v('fly') === null && !at) return null;
     const over = at && this.over(+at[1], +at[2]);

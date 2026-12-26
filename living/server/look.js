@@ -8,7 +8,8 @@ const { L, text, pt, clamp, num, lev } = require('./laws.js'),
   { shot } = require('./photo.js'),
   { PRIZES } = require('./path.js'),
   { Desk } = require('./desk.js'),
-  { Works } = require('./works.js');
+  { Works } = require('./works.js'),
+  { Solved } = require('./solved.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
 let W, spaces, entry, way, ground, race, fly, desk, fame, picks, tasks, tell, stats, works;
 const meet = (G) => {
@@ -43,6 +44,7 @@ const LINE = {
 const MINE = {
   problem: (e) => Desk.line(e, q),
   ...Works.LINES(q),
+  ...Solved.LINES(q),
   ...PRIZES, // prize, prizeno, prizelate: what a keeper has said about work of theirs (path.js)
   voice: (e) => `the world of ${q(e.who)} said to your person: ${q(e.text)}`,
   guest_move: (e) => `${q(e.who)} built ${q(e.what)} (${e.m}) in your world. remove/${e.m} takes it away`,

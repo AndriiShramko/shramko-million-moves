@@ -34,7 +34,9 @@ const { L, text } = require('./laws.js'),
   { FoundPrize } = require('./found-prize.js'),
   { Jobs, FILES } = require('./jobs.js'),
   { Works } = require('./works.js'),
+  { Camps } = require('./works/camp.js'),
   { Shop } = require('./workshop.js'),
+  { Solved } = require('./solved.js'),
   { Hub } = require('./hub.js'),
   { doors } = require('./standing.js'),
   { ownText, ownNames } = require('./source.js'),
@@ -333,7 +335,10 @@ function labour() {
       return r ? { p: r.owner, x: r.x, z: r.z } : undefined;
     },
     hub: new Hub(path.join(DATA, 'github.json')),
+    near: (a, b) => a === b || fame.home(W.players.get(a) || { id: a }, W.players.get(b) || { id: b }),
+    placed: (id) => housed(W.players.get(id)),
   });
+  works.camps = new Camps({ W: () => W, works, mark, made: (p, m) => entry.made(p, '', m) });
 }
 // the way of a problem that a player found somewhere (found-way.js)
 const finding = () =>
@@ -389,6 +394,7 @@ function problems() {
     tell: (id, o, e) => desk.letter(id, o, e),
     changed: (r) => {
       desk.stale.add(r.id);
+      if (game.solved) game.solved.changed(r.id);
       foundWay.changed(r);
     },
     files: (id, n) => folder.url(id, n),
@@ -405,6 +411,7 @@ function problems() {
       desk.ended(p, id, step, o);
       const x = desk.P.get(id);
       stakes.share(x, desk.P.state(x));
+      game.solved.ended(id);
     },
     onRight: (p, id, step, o) => desk.right(p, id, step, o),
   });
@@ -426,6 +433,7 @@ function problems() {
         told: (p, f, quiet) => ground.told(p, f, quiet),
         dir: DATA,
         build: stone,
+        parts: (ref) => works.parts_(ref),
       });
   prizes.stones();
   foundWay.prize = new FoundPrize({ Z: prizes, P: () => desk.P, W: () => W, placed: foundWay.placed, fame, mark });
@@ -447,8 +455,34 @@ function flying() {
   race.load();
   pilots = game.pilots = new Pilots({ db });
 }
+// what was solved here, and the town of it (solved.js)
+function solving() {
+  const solved = (game.solved = new Solved({
+    W: () => W,
+    P: () => desk.P,
+    works: () => works,
+    TASKS,
+    fame,
+    near: (a, b) => desk.P.near(a, b),
+    placed: (id) => housed(W.players.get(id)),
+    limit,
+    mark,
+    q,
+    base: PUBLIC,
+    deed: (p, by, what) => kind.deed(p, by, 'solved', { what }),
+    offer: (p) => {
+      const o = desk.P.offers(p)[0];
+      return o ? { title: o.s.card.title, min: o.min, go: 'problem/' + o.s.id } : null;
+    },
+  }));
+  works.grown = () => {
+    solved.old = true;
+  };
+  works.won = (ref) => !!solved.get(ref.replace(/^problem\//, ''));
+}
 // how many people come, play and come back, and the page that shows it
 function numbers() {
+  game.solved.settle();
   shop = game.shop = new Shop({ W: () => W, works: () => works, code: () => seed('workshop.js') });
   shop.sweep(); // the boards of the workshop: what is open now
   // animals, cars and things in the sky (beings.js). What a dog may show the way to and what a plane may pull: only what stands in everybody's list of problems anyway
@@ -459,7 +493,7 @@ function numbers() {
   const helped = (id) =>
     [...(desk.P.of.get(id) || [])].some((r) => {
       const e = (desk.P.all.get(r) || { ev: [] }).ev;
-      return e.length && e[0].p !== id && e.some((x) => x.p === id && !x.off && x.k !== 'report');
+      return e.length && e[0].p !== id && e.some((x) => x.p === id && !x.off && !['report', 'grade'].includes(x.k));
     });
   stats = game.stats = new Stats({
     W: () => W,
@@ -497,6 +531,7 @@ function begin(G) {
   given();
   labour();
   problems();
+  solving();
   flying();
 }
 module.exports = { begin, numbers, game };

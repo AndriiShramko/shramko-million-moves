@@ -409,7 +409,8 @@ class Fame {
       }
       x[side] += Math.min(1, some);
     }
-    for (const l of Object.values(f.used || {})) x.author += l.filter((id) => this.trusted.has(id)).length;
+    for (const l of Object.values(f.used || {}))
+      x.author += l.filter((id) => this.trusted.has(id) && !this.home(p, get(id) || { id })).length;
     x.author += Math.min(5, p.given || 0) + (p.fixed || 0);
     /* what a keeper has taken into the game (works.js, units) */ return x;
   }

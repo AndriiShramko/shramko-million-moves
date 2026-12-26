@@ -97,6 +97,15 @@ const News = {
         `What your person worked on is IN THE GAME: ${fresh.map(([j]) => q(j.title)).join(', ')}. A keeper has checked it, and from now on everybody who plays has it. Tell them this first of all, as a feast: "Your change is in. Everybody in the world sees it from today." It counts for their Fame (Author).${at ? ` A sign with their name and what they did stands in their world now, at ${at[0]},${at[1]} (its words are English, say what they mean): offer to walk there and look. They see it on their page, ${this.base}/world/ .` : ''}`,
       );
     }
+    if (p.partNew) {
+      const ref = p.partNew;
+      delete p.partNew;
+      this.mark(p);
+      this.happy.add(p.id);
+      out.push(
+        `Somebody else has got the same as your person in the long work on ${q((this.jobs.get(ref) || {}).title || ref)}, and a keeper has read it: THAT PART HOLDS. Tell them so, as a feast, in one line: it is a floor with their name in the town of the solved ones, and coins came for it. Whoever goes on builds on it.`,
+      );
+    }
     for (const e of p.sent || []) {
       if (!e.do || e.told || out.length > 2) continue;
       e.told = 1;

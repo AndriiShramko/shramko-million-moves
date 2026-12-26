@@ -126,7 +126,8 @@ exports.pure = async (test) => {
       const text = fs.readFileSync(path.join(CLIENT, file), 'utf8'),
         all = {};
       for (const [, one, many] of text.matchAll(/^import (?:\* as (\w+)|\{([^}]*)\}) from/gm))
-        for (const n of one ? [one] : many.split(',')) if (n.trim()) all[n.trim().split(' as ').pop()] = () => {};
+        if (one) all[one] = new Proxy({}, { get: () => () => {} });
+        else for (const n of many.split(',')) if (n.trim()) all[n.trim().split(' as ').pop()] = () => {};
       return { ...all, ...o };
     };
     const open = [],
