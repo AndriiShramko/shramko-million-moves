@@ -58,9 +58,9 @@ const L = {
     plain: 7,
   }, // so many fields at most without anything new: bought ones, gifts, easy ones and small problems together
   MAX_THINGS: 300000, // in all places together: 6,000 things are 5.5 MB, and the program has 512 MB (docs/limits.md)
-  // the ground of inner worlds, in cells of floors, walls and water: what one of them carries and what all of them carry together. Memory goes by pieces of
+  // the ground of inner worlds, in cells of floors, walls and water: what one of them carries and what all that are awake carry together (as much as AWAKE.bytes). Memory goes by pieces of
   // land and not by cells (8 KB at most for 32 by 32 steps of one level), so a piece that is begun counts as `piece` cells at least (docs/inner-worlds.md)
-  GROUND: { world: 270000, all: 2000000, piece: 128 },
+  GROUND: { world: 270000, all: 3800000, piece: 128 },
   // the inner worlds that are awake together (turns.js): so many, and so many bytes of memory, counted for each world, thing and cell. The machine has 900 MB
   AWAKE: { worlds: 100, bytes: 2.4e8, base: 4e5, thing: 2500, cell: 63 },
   // an inner world has no neighbours, so it is held only by what the machine carries, measured in docs/limits.md. things, moving, thinking: of one player

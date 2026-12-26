@@ -95,7 +95,9 @@ const jobs = {
     assert.equal(s.of(A.id), w, 'whoever asks in between does not get it');
     await night();
     assert(!s.inner.size && s.asleep.size === 1, 'it does not fall asleep');
-    assert.deepEqual([...weighs(), s.crowd()], [...weigh, crowd - 1], 'its weight is not counted any more'); // the person is no thing
+    // its ground is free for whoever is awake, the rest stays counted. The person is no thing
+    assert.deepEqual([...weighs(), s.crowd()], [weigh[0], weigh[1], 0, crowd - 1]);
+    assert(weigh[2] > 0);
     assert.deepEqual([s.own(A), s.notes(A).length, s.notes(B).length], [2, 2, 1]);
     assert(!s.inner.size, 'a question that needs nothing of it wakes it');
     const C = s.common.join({ name: 'Carl' });

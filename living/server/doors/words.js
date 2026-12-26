@@ -167,7 +167,7 @@ function building(G) {
       // a draft is built where it was meant to stand (drafts.js)
       wakes: (s, c, a) => {
         const d = a.draft && drafts.get(c.p.id, a.draft);
-        return d ? [s, d.replace, { at: d.w || '' }] : s;
+        return d ? [s, d.replace, { at: spaces.may(c.p, d.w) ? d.w : '' }] : s;
       },
       tool: (c, a) => make(c.p, c.key, a.code, a, c.by),
       send: (c, x) => {
