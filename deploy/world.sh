@@ -17,8 +17,9 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
 [ -d "$SRC/server/node_modules/quickjs-emscripten-core" ] || die "run npm ci --ignore-scripts in living/server first"
-# every check that has to be green before a release (docs/testing.md). What is green already for this very commit is not run again; red shuts this door
-node "$SRC/tools/check.mjs" release --gate || die "the checks are not green (named above); nothing was uploaded"
+# every check that has to be green before a release (docs/testing.md). What is green already for this very commit is not run again; red shuts this door.
+# A path of its own folder: on Windows node does not know /c/...
+(cd "$SRC/tools" && node check.mjs release --gate) || die "the checks are not green (named above); nothing was uploaded"
 "${SSH[@]}" "df -Pm $(rq "$BASE") | awk 'NR==2{print \"free on the hub: \" \$4 \" MB\"; exit (\$4<2048)}'" || die "less than 2 GB free on the hub"
 [ "${1:-}" = --check ] && exit 0
 
@@ -121,4 +122,4 @@ rm -rf living.new turn.new
 echo "living/: live, /api/world/health 200 (previous files kept in living.prev)"
 REMOTE
 say "public: $(curl -fsS --max-time 15 "$PUBLIC_URL/api/world/health")"
-node "$SRC/tools/check.mjs" released world
+(cd "$SRC/tools" && node check.mjs released world)

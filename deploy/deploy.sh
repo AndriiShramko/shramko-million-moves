@@ -365,7 +365,7 @@ REMOTE
 )
 
 ours() { [ "$DIST" = "$ROOT/site/dist" ] && [ "$API_DIR" = "$ROOT/api" ]; }
-gate() { ! ours || node "$ROOT/living/tools/check.mjs" release --gate || die "the checks are not green (named above); nothing was uploaded"; }
+gate() { ! ours || (cd "$ROOT/living/tools" && node check.mjs release --gate) || die "the checks are not green (named above); nothing was uploaded"; }
 
 do_deploy() {
   gate
@@ -388,7 +388,7 @@ do_deploy() {
 
   if wait_public "$ID"; then
     say "DONE: release $ID is live at $PUBLIC_URL/en/ (previous: $prev)"
-    ! ours || node "$ROOT/living/tools/check.mjs" released site
+    ! ours || (cd "$ROOT/living/tools" && node check.mjs released site)
     (cd "$HERE/.." && node site/tools/indexnow.mjs) || say "note: the search engines were not told, the release itself is fine"
     return 0
   fi
