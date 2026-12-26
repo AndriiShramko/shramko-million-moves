@@ -17,9 +17,11 @@ const Part = {
       if (m) (m.again = m.again || []).push({ p: r.p, same: r.same === 1, at: Date.parse(r.at) || 0 });
     }
   },
-  // who says about this mark that it holds, one voice of a house, never the house of its finder, and nobody whose house the game does not know
+  // who says about this mark that it holds, one voice of a house, never the house of its finder, and nobody whose house the game does not know. The house
+  // of the finder has to be known as well: else it can be the second account of whoever says it
   voices(m) {
     const out = [];
+    if (!this.placed(m.p)) return out;
     for (const e of m.again || [])
       if (this.placed(e.p) && !this.near(e.p, m.p) && !out.some((x) => this.near(x.p, e.p))) out.push(e);
     return out;
@@ -67,9 +69,12 @@ const Part = {
     }
     this.repeated(row);
     this.settle(j.ref);
-    const known = this.placed(p.id);
+    const known = this.placed(p.id),
+      finder = this.placed(m.p);
     return `DONE. It stands beside ${m.n} that ${B.same ? 'another player got the same' : 'something else came out'}. ${
-      known
+      known && !finder
+        ? 'It does not count yet: the game does not know whether the finder lives in another house. It counts as soon as the finder has opened their page once.'
+        : known
         ? 'Thank your person in half a sentence: a find is worth something only when somebody else has got it too.'
         : `It does not count yet: the game does not know whether they live in another house than the finder. It counts as soon as your person has opened their page once, ${this.base}/world/ .`
     } Nothing is paid for saying "the same". Look whether it is right, go on from there: GET ${way}.`;

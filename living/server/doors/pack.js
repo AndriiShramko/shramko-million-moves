@@ -86,4 +86,6 @@ function pack(parts) {
   out.push(END, last);
   return Buffer.concat(out);
 }
-module.exports = { Piece, pack };
+// does whoever asks take it packed? gzip;q=0 says that they do not
+const takes = (req) => /\bgzip\b(?!\s*;\s*q=0(?:\.0*)?\s*(?:,|$))/i.test(req.headers['accept-encoding'] || '');
+module.exports = { Piece, pack, takes };

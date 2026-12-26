@@ -115,9 +115,11 @@ const Table = {
         M.set(d.p, { p, sure: 0, young: 0, n: { end: 0, held: 0, right: 0, found: 0, part: 0, too: 0, fresh: 0 } });
       const e = M.get(d.p);
       let w = d.sure ? 1 : 0;
-      for (const q of d.by || []) w = Math.max(w, F.weight(W.players.get(q), p) * (told.has(d.p + '>' + q) ? 0.5 : 1));
+      // of whom only an AI was here no house is known: it can be the second account of the other one
+      const by = (d.by || []).filter((q) => this.o.placed(q) && this.o.placed(d.p));
+      for (const q of by) w = Math.max(w, F.weight(W.players.get(q), p) * (told.has(d.p + '>' + q) ? 0.5 : 1));
       if (!w) continue;
-      if (d.sure || (d.by || []).some((q) => F.trusted.has(q))) e.sure += w * d.n;
+      if (d.sure || by.some((q) => F.trusted.has(q))) e.sure += w * d.n;
       else e.young += w * d.n;
       e.n[d.k]++;
       if (d.fresh) e.n.fresh++;

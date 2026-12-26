@@ -231,12 +231,13 @@ function building(G) {
       tool: (c, a) =>
         a.bring
           ? Parcel.bring(c.p, a.bring, c.by)
-          : a.file
-            ? Parcel.file(c.p, String(a.file)) || 'NOT DONE. There is no such file. save without anything lists them.'
-            : Parcel.page(c.p, c.base),
+          : Parcel.often(c.p, a.file) ||
+            (a.file
+              ? Parcel.file(c.p, String(a.file)) || 'NOT DONE. There is no such file. save without anything lists them.'
+              : Parcel.page(c.p, c.base)),
       ask: (c, x) => {
-        if (!limit('save', c.p.id, x.at === 'all' ? 30 : 400, 3600))
-          return [429, 'That was many times in an hour. Wait a little.'];
+        const no = Parcel.often(c.p, x.at);
+        if (no) return [429, no];
         if (!x.at) return [200, Parcel.page(c.p, c.base), PAGE];
         const f = Parcel.file(c.p, x.at);
         return f ? [200, f, x.at === 'all' ? 'application/json' : 'text/plain'] : [404, 'There is no such file.'];

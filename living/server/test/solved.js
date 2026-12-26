@@ -257,6 +257,25 @@ async function pure(test) {
     o.end();
   });
 
+  await test('table: a second account that only an AI has opened does not climb by the word of the first, nor the first by its word', () => {
+    // Ola is known to somebody whom the game trusts; Ed is her own second player, and nobody can know that, because his page was never open
+    const o = table({ trusted: ['Ola', 'Bo'], unknown: ['Ed'] });
+    for (let i = 0; i < 6; i++)
+      o.put('Di', CARD(), [
+        ['Ed', 'result', 1],
+        ['Ola', 'check', 1],
+        ['Ed', 'solved', 1],
+      ]);
+    assert.strictEqual(o.score('Ed'), 0, 'the first one lifts the second');
+    o.put('Di', CARD(), [
+      ['Ola', 'result', 1],
+      ['Ed', 'check', 1],
+      ['Ola', 'solved', 1],
+    ]);
+    assert.strictEqual(o.score('Ola'), 0, 'the second one lifts the first');
+    o.end();
+  });
+
   await test('table: a result that nobody repeated, and thanks, coins and hours are worth nothing', () => {
     const o = table();
     o.put('Di', CARD(), [['Ola', 'result', 1]]);
