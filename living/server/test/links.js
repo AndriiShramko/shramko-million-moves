@@ -315,6 +315,12 @@ exports.pure = async (test) => {
     const { W, links } = game();
     for (let i = 0; i < 400; i++)
       made(W, W.join({ name: 'P' + i, quiet: true }), `({name:'T',things:{a:{name:'a',count:20,${BOX}}}})`);
+    // every world takes a whole millisecond here, so the number of slices does not hang on how fast this computer is
+    const card = links.card;
+    links.card = function (...a) {
+      for (const t = performance.now() + 1; performance.now() < t;);
+      return card.apply(this, a);
+    };
     let turns = 0,
       on = true;
     const tick = () => on && (turns++, setImmediate(tick));
@@ -322,7 +328,7 @@ exports.pure = async (test) => {
     const l = await links.all(5000);
     on = false;
     assert.equal(l.length, 400);
-    assert(turns > 3, 'nobody had a turn while it was made: ' + turns);
+    assert(turns >= 60, 'nobody had a turn while it was made: ' + turns);
   });
   await test('links: which kind of link brought people is counted, and nothing else of it', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-sums-')),
