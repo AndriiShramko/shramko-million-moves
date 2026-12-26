@@ -44,8 +44,40 @@ Before 25.12.2026 a kind too much, a box too much and a place too much were left
 | **free disk** | nothing new under **1 GB** (new) | together | `TEXT.free` | the save needs room to be written anew | only with a made-up disk |
 | races of a player | 40 | none | `RACES` | guessed | |
 | thinking time | 36 ms a step for all; whoever takes more thinks more rarely | the same, and 40 ms a step for all inner worlds together | `world/minds.js:BUDGET`, `spaces.js:ROOM` | fairness | yes ([inner-worlds.md](inner-worlds.md)) |
+| **guests** who walk about at the same time | **300** (was 400) | together | `limit.js:GUESTS` | machine: half a core | yes, "People at the same time" below |
 | moves an hour | 300 | the same | `deeds.js:make` | machine | guessed |
 | memory of things (`mem`) | 20,000 signs a thing, 100,000 a player | the same | `world.js`, `cage-thread.js` | disk | guessed |
+
+## People at the same time
+
+Measured on 26.12.2026 with `living/server/test/people.js` on an i9-7980XE (Windows, Node 22), not on the live server. **Three other lines of work ran on the same computer**, so a line can be a quarter worse than it had to be. Every page asks like the real one; "play" means: they all stand within 12 steps of the well, 85 % walk to a new place every three seconds, 15 % fly, 6 AIs build a new version of a small world every five seconds. The server was held to **half a core** by the system, as on the hub. How fast a core of the hub is beside this one was not measured.
+
+| People, all in one place | Core used (0.5 is all there is) | `live`: middle / 95 % / worst, ms | A move of an AI, middle / worst, ms | Steps a second | Answers, Mbit/s |
+|---|---|---|---|---|---|
+| 200 play | 0.35 | 8 / 28 / 52 | 8 / 26 | 5 | 24 |
+| 400 play | 0.40 to 0.46 | 10 to 13 / 44 to 86 / 136 | 7 / 52 | 5 | 73 |
+| 500 play | 0.47, full | 22 / 216 / 241 | 89 / 216 | 5 | 96 |
+| 800 play | 0.48, full | 204 / 258 / 1,979 | 284 / 389 | 5 | 178 |
+| 600, half of them play | 0.49 | 12 / 80 / 234 | 10 / 65 | 5 | 86 |
+| 800, half of them play | 0.50, full | 17 / 174 / 275 | 24 / 337 | 5 | 135 |
+| 800 only look | 0.26 | 8 / 14 / 21 | none | 5 | 21 |
+| 100, half play, **40 AIs build** (470 moves a minute) | 0.27 | 12 / 30 / 35 | 6 / 42 | 5 | 6 |
+
+Before (8a4cd75), the same village and the same half core: 400 who play 0.50, 10 / 102 / 217 ms, 224 Mbit/s, and nginx had to pack all of that. Memory stays under 210 MB. A large move is another matter: 46,000 signs of code hold everybody up for 0.17 s (above), and two such moves a second would take all there is.
+
+**nginx in front** (the same half core on the hub), nginx 1.29.4 for Windows, half of the people play: with 200 people 0.48 of a core before and 0.20 now, with 400 now 0.34. Before, **400 people ended in "502"**: every question opened a new way to the world server, and a used port is blocked for a while. On Linux about 28,000 ports for 60 seconds are 470 questions a second, some 150 people; that is reckoned from the usual settings, not measured. Now 64 ways stay open.
+
+**So the present server carries about 400 people who play in one place, or about 600 of whom half only look.** The half core of the game is full first; nginx is close behind it. `limit.js:GUESTS` is 300 (was 400): at 300 about a fifth of the half core is left for worlds that are awake elsewhere, and whoever comes later still sees everything. Players with a name are never refused, so the ceiling holds only the guests back.
+
+**The next step, and when.** Watch `msLate` and `guests` of `/api/world/health`.
+
+| When | What |
+|---|---|
+| 200 people at the same time, or the slowest step over 150 ms again and again | give the game a whole core and nginx a whole one (`cpus` in `deploy/compose.yml`); the hub has two for all its containers, so ask who else needs them |
+| 400 people at the same time, day after day | a server only for the game, and the page is told what changed instead of asking. It costs money: the word of the owner first. **Not before** |
+| 1,000 and more | places in processes of their own, by the six rules in [architecture.md](architecture.md), "Rules for places" |
+
+Not measured: the live server itself, the web server of the hub that does the encryption, phones on a real net, many inner worlds awake together with a crowd.
 
 ## The disk
 

@@ -10,6 +10,7 @@ const assert = require('assert'),
   { Race } = require('../race.js'),
   { Piece, pack } = require('../doors/pack.js'),
   live = require('../doors/live.js'),
+  { GUESTS } = require('../limit.js'),
   { ownServer } = require('./own-server.js');
 const CAT = `({name:'Cat',things:{cat:{speed:2,look:[[0,0,0,1,1,1,'#ffffff']],think(me){return{go:[me.home[0]+5,me.home[1]]}}}}})`;
 // Anna, Boris and Cleo on the common land, all three around the well; Anna's cat runs at her home
@@ -181,6 +182,10 @@ async function pure(test) {
     const code = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
     for (const f of ['doors/pages.js', 'doors/live.js', 'look.js'])
       assert(!/players\.values\(\)/.test(code(f)), f + ' goes through all players');
+  });
+  await test('many: the ceiling for guests is the one that was measured and written down', () => {
+    const said = fs.readFileSync(path.join(__dirname, '../../../docs/limits.md'), 'utf8');
+    assert.equal(Number((/`limit\.js:GUESTS` is (\d+)/.exec(said) || [])[1]), GUESTS);
   });
   await test('many: after a release no file of the page goes out before the store in front has forgotten the old ones', async () => {
     const at = Date.now(),

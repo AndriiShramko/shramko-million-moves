@@ -107,19 +107,20 @@ function main() {
   const YARD = (n, v) =>
     `({name:'Yard ${n}',say:'number ${v}',things:{cat:{count:4,speed:3,look:[[0,0,0,.4,.4,.7,'#cc8844','step']],think(me,w,mem){if(!mem.t||w.t>mem.t){mem.t=w.t+5;mem.x=me.home[0]+w.t%9-4}return{go:[mem.x,me.home[1]]}}},house:{count:${10 + (v % 5)},look:[[0,0,0,2,1.6,2,'#cc9933'],[0,1.6,0,2.4,.6,2.4,'#993322']]}},build:[{floor:'#ccbb99',from:[-9,-9],to:[9,9],fill:true}]})`;
   let village = [];
+  const moveOf = (b) => (/ as move (m\d+)/.exec(b) || ['', ''])[1],
+    KEYS = path.join(dir, 'people-keys.json');
   async function settle() {
-    const f = path.join(dir, 'people-keys.json');
-    if (fs.existsSync(f)) return JSON.parse(fs.readFileSync(f, 'utf8'));
+    if (fs.existsSync(KEYS)) return JSON.parse(fs.readFileSync(KEYS, 'utf8'));
     const l = [];
     for (let i = 0; i < 60; i++) {
       const p = await own(20000 + i, '/api/world/join', { name: 'Villager ' + i }),
         r = await ask(20000 + i, `/w/${p.key}/make`, YARD(i, 0), undefined, PORT);
       if (r.s !== 200) throw new Error('make: ' + r.b.toString().slice(0, 300));
-      l.push({ key: p.key, id: p.id, x: p.yard[0], z: p.yard[1] });
+      l.push({ move: moveOf(r.b), key: p.key, id: p.id, x: p.yard[0], z: p.yard[1] });
     }
-    fs.writeFileSync(f, JSON.stringify(l));
     return l;
   }
+  let full = 0;
   let S; // what is counted in the stage that runs now
   const fresh = () => ({ live: [], fly: [], order: [], make: [], bytes: 0, bad: new Map() }),
     note = (kind, r) => {
@@ -148,14 +149,18 @@ function main() {
       seq = 0,
       x = spot.x + ((i * 13) % 21) - 10,
       z = spot.z + ((i * 29) % 21) - 10;
-    if (walks || flies) key = JSON.parse((await ask(who, '/api/world/guest', { name: 'Guest ' + i })).b).key || '';
-    if (walks)
+    if (walks || flies) {
+      const g = await ask(who, '/api/world/guest', { name: 'Guest ' + i });
+      if (g.s === 200) key = JSON.parse(g.b).key;
+      else full++; // the village is full: they look on
+    }
+    if (walks && key)
       spin(3000, async () => {
         x = Math.round(spot.x + Math.random() * 24 - 12);
         z = Math.round(spot.z + Math.random() * 24 - 12);
         note('order', await ask(who, '/api/world/order', { orders: [{ go: [x, z] }], now: 1 }, key));
       });
-    if (flies) {
+    if (flies && key) {
       const go = JSON.parse((await ask(who, '/api/world/fly', { go: 1, d: 'five' }, key)).b),
         from = performance.now();
       if (!go.k) lost(new Error('no flight'));
@@ -176,12 +181,12 @@ function main() {
     });
   }
   const chat = (i) => {
-    let v = 0,
-      id = '';
+    let v = 0;
     return spin(5000, async () => {
       const p = village[i],
+        id = p.move,
         r = note('make', await ask(15000 + i, `/w/${p.key}/make${id ? '?replace=' + id : ''}`, YARD(i, ++v)));
-      if (r.s === 200) id = (/\/move\/(m[0-9a-z]+)/.exec(r.b) || ['', ''])[1];
+      if (r.s === 200) p.move = moveOf(r.b);
     });
   };
   async function stage(n) {
@@ -196,6 +201,7 @@ function main() {
     return {
       pages: n,
       guests: k.guests,
+      full,
       asked: Math.round((S.live.length + S.fly.length + S.order.length + S.make.length) / s),
       core: +((b.cpu.user + b.cpu.system - a.cpu.user - a.cpu.system) / 1e6 / s).toFixed(2),
       msStep: +((k.stepMs - h.stepMs) / (k.tick - h.tick)).toFixed(1),
@@ -225,7 +231,8 @@ function main() {
       console.log(JSON.stringify(await stage(n)));
     }
     going = false;
-    await sleep(500);
+    await sleep(6000); // until the server has saved
+    fs.writeFileSync(KEYS, JSON.stringify(village));
   })()
     .catch((e) => {
       console.log(e.stack);
