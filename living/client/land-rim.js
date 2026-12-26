@@ -7,9 +7,9 @@ const VERTEX =
   'varying vec3 at; void main() { vec4 w = modelMatrix * vec4(position, 1.0); at = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
 const FRAGMENT = `
     uniform vec3 from; varying vec3 at;
-    float line(float v) { float d = abs(fract(v / ${MESH}.0 + 0.5) - 0.5) * ${MESH}.0; return 1.0 - smoothstep(0.05, 0.05 + 1.5 * fwidth(v), d); }
+    float mesh(float v) { float d = abs(fract(v / ${MESH}.0 + 0.5) - 0.5) * ${MESH}.0; return 1.0 - smoothstep(0.05, 0.05 + 1.5 * fwidth(v), d); }
     void main() {
-      float net = max(line(at.x + at.z), line(at.y)), far = distance(at, from);
+      float net = max(mesh(at.x + at.z), mesh(at.y)), far = distance(at, from);
       gl_FragColor = vec4(1.0, 0.88, 0.3, (0.06 + 0.6 * net) * (1.0 - smoothstep(${NEAR / 3}.0, ${NEAR}.0, far)));
     }`;
 

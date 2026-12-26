@@ -69,7 +69,7 @@ exports.pure = async (test) => {
             fly = AIR.includes(like);
           solid.put(
             1,
-            Track.frame(y, size, 1).map(([a, b, c, w, h, d]) => ({
+            Track.frame(y, size, 1, '2').map(([a, b, c, w, h, d]) => ({
               x: a,
               y: b + h / 2,
               z: c,

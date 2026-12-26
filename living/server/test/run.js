@@ -3463,7 +3463,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
       hi = (await req(`/w/${k}/start`, '')).t;
     assert(g.length + hi.length < 17000, 'too much to read before the first move: ' + (g.length + hi.length));
     assert(
-      /read nothing else before/.test(g) &&
+      /"Your first move" below is enough for it/.test(g) &&
         /Water, lava or ice/.test(g) &&
         /The chest beside them/.test(g) &&
         /Being good to each other/.test(g) &&

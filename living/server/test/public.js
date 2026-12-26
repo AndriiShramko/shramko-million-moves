@@ -9,7 +9,7 @@ const look = "look: [[0,0,0, 1,1,1, '#ffffff']]",
   hut = (name) => `({ name: '${name}', rules: { name: 'Bay' }, things: { a: { name: 'A', at: [3, 3], ${look} } } })`;
 // fields of a move that never leave the server, or say nothing to anybody outside; words is what the person said to their AI
 const CLOSED =
-  'words by us w reg ox oz soil on over json bed held size ground given units types builds todo notes err rev abs track race town splat earth elsewhere models problem'.split(
+  'words by us w reg ox oz soil on over json bed held size ground given units types builds todo notes err rev abs track race town splat earth elsewhere models problem was'.split(
     ' ',
   );
 const read = (h) =>
