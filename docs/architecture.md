@@ -349,6 +349,7 @@ Modules of the browser, sent as they are, without a build. A file says with `imp
 | `client/pilot-list.js`, `client/pilot-values.js`, `client/pilot-line.js` | `GROUPS`, `values`, `lines` | the list of the settings; one setting and its limits; a profile as one line of text |
 | `client/settings.js`, `client/settings-feel.js`, `client/settings-hands.js` | `show`; `rates`, `pid`; `hands`, `keys` | the window for them: groups and search; the curves; channels, switches and keys |
 | `client/sticks-menu.js`, `client/goggles.js` | `MMSticksMenu`, `MMGoggles` | the sticks as a mouse; the way in for a pilot with goggles on |
+| `client/land-rim.js` | `MMRim` | the net of light where a place ends |
 | `client/horizon.js` | `MMHorizon` | how far one sees from high up |
 | `client/fly.js` | `MMFly` | the door to the flight: the page gives it what it needs and gets what others may ask |
 | `client/seat.js` | `seat`, `app`, small tools | who sits in the cockpit, where he is; it knows none of the files below |

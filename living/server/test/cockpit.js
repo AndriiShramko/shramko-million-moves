@@ -129,10 +129,14 @@ function sit(place, vehicle, held) {
       open: nothing,
       status: (s) => x.told.push(s),
       MMHorizon: () => ({ step: nothing }),
+      MMRim: () => ({ step: (eye, at) => (x.rim = at) }),
       hull: () => new T.Group(),
       led: new Map(),
       spin: nothing,
-      big: (s) => x.big.push(s),
+      big: (s, ms) => {
+        x.big.push(s);
+        x.till = x.t + ms;
+      },
       cfg: x.cfg,
       counts: nothing,
       dress: nothing,

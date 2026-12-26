@@ -10,6 +10,7 @@ import { lead, mateAt, open, status } from './hangar.js';
 import { MMHorizon } from './horizon.js';
 import { hull, led, spin } from './hulls.js';
 import { big, cfg, counts, dress, fit, hud, stickL, stickR } from './instruments.js';
+import { MMRim } from './land-rim.js';
 import { around, gates, toGate } from './laps.js';
 import { LOOKS, dear, looks, quality, quick } from './looks.js';
 import { hum } from './motor.js';
@@ -40,7 +41,8 @@ let on = false,
   endAt = -1e9, // when it was said last that the place ends here
   atEnd = false; // is one there already
 
-const horizon = MMHorizon(T, scene); // the line between the ground and the sky (horizon.js)
+const horizon = MMHorizon(T, scene), // the line between the ground and the sky (horizon.js)
+  rim = MMRim(T, scene); // and where the place ends (land-rim.js)
 
 // how high one is over the ground of the place, wherever that lies
 const height = () => pos[1] - floor(seat.place, pos[0], pos[2]);
@@ -291,6 +293,7 @@ function land() {
   hum(false);
   dear();
   horizon.step(eye, 0);
+  rim.step(eye, null);
   nose(0);
   seat.place.leave({ x: pos[0] || from.x, y: pos[1], z: pos[2] || from.z });
   noCoins();
@@ -361,15 +364,15 @@ function renew() {
 }
 
 // ---------- one picture ----------
-// where the place ends nothing is to be seen that holds one: it is said on the way in, and again while the nose still looks out
+// where the place ends it is said on the way in, and the words stay as long as the nose looks out
 function end(a, now) {
   const L = seat.place,
     far = brink(L, a.x, a.z),
     near = far < SOFT,
     out = near && brink(L, a.x + Math.sin(a.yaw), a.z - Math.cos(a.yaw)) < far - 0.3;
-  if (near && (out || !atEnd) && now - endAt > 6000) {
+  if (near && (out || !atEnd) && now - endAt > 500) {
     endAt = now;
-    big(S.flEnd, 3000);
+    big(S.flEnd, 2500);
   }
   atEnd = near;
 }
@@ -507,6 +510,7 @@ function frame(now, dt) {
     const h = Math.max(0, height()),
       far = Math.hypot(LOOKS[looks][3], h) + 6;
     horizon.step(eye, far, h, L);
+    rim.step(eye, L);
     net(now);
     paint(now, pays());
     hud(now);
