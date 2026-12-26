@@ -152,6 +152,7 @@
       "works/time.js",
       "workshop.js",
       "links.js",
+      "links/work.js",
       "postcard.js"
     ],
     "save": [

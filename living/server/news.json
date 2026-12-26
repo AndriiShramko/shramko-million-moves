@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "id": "2026-12-26-work-links",
+      "at": "2026-12-26T09:00Z",
+      "kind": "new",
+      "ai": "A link to a problem or a task shows its own name and picture too: /world/?problem=<r12>, ?job=<job/name>, ?jobs=<hour>. It says whether it is open and how long it takes. Add &hl=ru to any link of the game when the people who get it read Russian: title and picture are Russian then.",
+      "who": {
+        "en": "Send somebody the link to a problem or a task: it shows the question, how long it takes and whether it is still open.",
+        "ru": "Отправь кому-нибудь ссылку на задачу: в ней видно сам вопрос, сколько времени он займёт и открыт ли он ещё."
+      },
+      "see": "next",
+      "likes": [
+        "science",
+        "code"
+      ]
+    },
+    {
       "id": "2026-12-26-links",
       "at": "2026-12-26T01:30Z",
       "kind": "new",
@@ -751,8 +766,8 @@
     }
   ],
   "seal": {
-    "id": "2026-12-26-links",
-    "n": 67,
+    "id": "2026-12-26-work-links",
+    "n": 68,
     "prints": {
       "play": "b691f52df1fa",
       "rules": "2718daafbcd8",

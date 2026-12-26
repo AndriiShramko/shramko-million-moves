@@ -3,6 +3,8 @@
 // screen with the same card, the same line at the top and the same buttons that quiet.js has for the problems of the game's own characters.
 // Everything here was written by other players: it goes to the page as text, never as markup.
 
+import { address } from './address.js';
+
 const SHOW = 4,
   NEW = 2,
   GAME = 3;
@@ -453,7 +455,7 @@ function page(o) {
   // the buttons of the card; true: it was one of ours
   async function act(id, e, x) {
     const c = x.prob,
-      url = `${location.origin}/world/?problem=${c.id}`;
+      url = address('problem=' + c.id, 'problem');
     if (id === 'board') {
       const at = c.place;
       if (over()) o.close();

@@ -144,7 +144,8 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `where.js` | the folder of the world, the port, the address that people see, the files of the page | |
 | `join.js` | one class out of several files; two files with one name stop the server at its start | |
 | `cage.js`, `cage-thread.js` | the only place where code of players runs: one worker thread, QuickJS, limits of time and memory | |
-| `links.js` | what a link means and whether a stranger may read about it: closed, unknown, reported things have no preview | laws cells splat beyond track |
+| `links.js` | what a link means and whether a stranger may read about it: closed, unknown, reported things have no preview | links/work laws cells splat beyond track |
+| `links/work.js` | the same for a problem of a player, a task of the list and the tasks of one size: only what their card shows to everybody | works/time |
 | `postcard.js` | the picture of a shared link: the place, its name, one drawing at a time, kept in the folder `cards` with a ceiling | photo |
 | `photo.js` | a PNG of a part of the world for an AI, without a graphics card | laws client/course.js client/ribbon.js |
 | `fly.js` | flights: tracks, times of laps, points for coins in the air, who is in the air | laws cells client/solid.js client/karting.js |
@@ -297,6 +298,7 @@ Modules of the browser, sent as they are, without a build. A file says with `imp
 | `client/texts.js` | `layout` and others | which words may stand over the world; pure, tested without a browser |
 | `client/cards.js` | `cards` | facts in, card out; pure |
 | `client/problems.js` | `cards`, `page` and others | problems of people: list, card, steps |
+| `client/address.js` | `address` | the address of a link that somebody sends, with the language of its preview |
 | `client/jobs-time.js` | `asked`, `clock`, `likes`, `line`, `sizes`, `timed` | the tasks by the time that somebody's AI has left, `/world/?jobs=hour`; what a task costs |
 | `client/jobs-long.js` | `road` | on the card of a big task: the way to let an AI work alone, and where the last one stopped |
 | `client/jobs.js` | `cards`, `page` and others | the list of tasks: cards, one task, taking it |
@@ -531,6 +533,7 @@ These are the places where a change in one file breaks another without a word:
 | `test/roam.js` | driving in the open: walls, steps, hills, water, gravity |
 | `test/robots.js` | robots that learn: calm at first, better with every lap, never past the measured limit; the board and the order of a race |
 | `test/links.js` | the head and the picture of a shared link, the readable page of a world, the button "Share" |
+| `test/links-work.js` | the head and the picture of a link to a problem or a task, the languages of a picture, the card behind a link to an inner world |
 | `test/can.js` | the limits, the ceiling of text, the sky, the page `can` with its examples, and the pass and the server of `starters/` |
 | `test/town.js` | the plan of a town within its limits, and every form of a look inside its box |
 | `test/splat.js`, `test/splat-files.js`, `test/splat-ask.js` | real places: links, heights, who may send them; reading a scene, broken files, walls, ground, levels; nothing is loaded before a yes, and never more than was said |

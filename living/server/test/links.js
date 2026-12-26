@@ -227,8 +227,8 @@ exports.pure = async (test) => {
     const { s, W, anna, links } = game(),
       m = made(W, anna, `({name:'Blue well',things:{well:{${BOX}}}})`),
       e = links.card('thing', m.id),
-      a = await draw(e),
-      b = await draw({ ...e, name: 'Red well' });
+      a = await draw(Head.face(e, 'en')),
+      b = await draw(Head.face({ ...e, name: 'Red well' }, 'en'));
     assert.deepEqual(size(a), [WIDE, HIGH]);
     assert(!a.equals(b), 'the name is not in the picture');
     const w = s.open(anna.id);
@@ -239,7 +239,7 @@ exports.pure = async (test) => {
     const p = links.card('inner', anna.id);
     assert.equal(p.plain, 'scan');
     // the place itself is not even looked at
-    assert.deepEqual(size(await draw({ ...p, w: null })), [WIDE, HIGH]);
+    assert.deepEqual(size(await draw(Head.face({ ...p, w: null }, 'en'))), [WIDE, HIGH]);
     assert(/scanned in 3D/.test(Head.told(p, 'en').about));
   });
   await test('links: the button "Share" gives a link that leads back to the same thing, and copies it or opens the window of the phone', async () => {
@@ -270,6 +270,7 @@ exports.pure = async (test) => {
       S = { say: (k, v) => `${v.name} ${v.time}` },
       share = inside('share.js', win, {
         get: ask,
+        address: inside('address.js', win, {}).address,
         $: () => B,
         EDGE: 32768,
         here,

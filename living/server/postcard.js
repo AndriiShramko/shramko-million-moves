@@ -20,14 +20,6 @@ const W = 1200,
   PAPER = [255, 253, 247],
   WARM = [255, 210, 122];
 const rest = () => new Promise(setImmediate);
-const WHAT = {
-  world: 'A world by',
-  inner: 'An inner world by',
-  track: 'A drone track by',
-  race: 'A race by',
-  thing: 'Made by',
-};
-const PLAIN = { scan: 'A real place, scanned in 3D', elsewhere: 'A world on a server of its own' };
 
 // ---------- words ----------
 // large letters (card-font.json, made once from a real font), read when the first card is drawn
@@ -106,23 +98,40 @@ async function place(e) {
   p.px.copy(px, 0, top * p.w * 3, Math.min(p.h, top + H) * p.w * 3);
   return px;
 }
+// a question is longer than a name: on up to three lines, cut between two words, and only what still is too long loses its end
+function lines(text, wide, k, most) {
+  const l = [''];
+  for (const w of text.split(' ')) {
+    const t = l[l.length - 1];
+    if (t && long(`${t} ${w}`) * k > wide && l.length < most) l.push(w);
+    else l[l.length - 1] = t ? `${t} ${w}` : w;
+  }
+  return l.map((t) => fitted(t, wide, k, k)[0]);
+}
+// e: what links.js found, with its name and its line in the language of the link (doors/head.js, face)
 async function draw(e) {
-  const px = e.plain ? evening() : await place(e);
+  const px = e.plain || e.calm ? evening() : await place(e),
+    wide = W - 96,
+    whole = long(e.name) * 0.95 <= wide,
+    [one, k] = fitted(e.name, wide, 1.5, 0.95),
+    size = e.work && !whole ? 1.05 : k,
+    text = e.work && !whole ? lines(e.name, wide, size, 3) : [one],
+    step = Math.round(56 * size),
+    band = BAND + (text.length - 1) * step;
   await rest();
-  for (let y = H - BAND; y < H; y++) {
-    const t = Math.min(0.9, ((y - H + BAND) / BAND) * 1.9);
+  for (let y = H - band; y < H; y++) {
+    const t = Math.min(0.9, ((y - H + band) / BAND) * 1.9);
     for (let x = 0; x < W; x++) mix(px, (y * W + x) * 3, INK, t);
   }
+  for (const [i, t] of text.entries()) {
+    await rest();
+    write(px, t, 48, Math.round(H - 86 - 44 * size) - (text.length - 1 - i) * step, size, PAPER);
+  }
   await rest();
-  const [name, k] = fitted(e.name, W - 96, 1.5, 0.95);
-  write(px, name, 48, Math.round(H - 86 - 44 * k), k, PAPER);
-  await rest();
-  const more = e.plain ? PLAIN[e.plain] + ', by' : WHAT[e.kind],
-    where = e.world && e.world !== e.name && !['world', 'inner'].includes(e.kind) ? `, in ${e.world}` : '',
-    brand = 'Shramko Million Moves',
+  const brand = 'Shramko Million Moves',
     side = Math.ceil(long(brand) * SMALL);
   write(px, brand, W - 48 - side, H - 74, SMALL, WARM);
-  const [line, s] = fitted(`${more} ${e.by}${where}${e.models ? ', with 3D models' : ''}`, W - 140 - side, SMALL, 0.56);
+  const [line, s] = fitted(e.line, W - 140 - side, SMALL, 0.56);
   write(px, line, 48, H - 74, s, PAPER);
   await rest();
   return packed(W, H, px, 6);
@@ -137,7 +146,7 @@ class Postcards {
       { room: () => Infinity, least: 0, draw, now: Date.now, files: FILES, bytes: BYTES, each: EACH },
       o,
     );
-    this.have = new Map(); // kind-id -> { sig, size, at }, the oldest first
+    this.have = new Map(); // kind-id, and .ru for a picture in another language than English -> { sig, size, at }, the oldest first
     this.tried = new Map(); // kind-id -> when it was drawn the last time
     this.coming = new Map();
     this.line = Promise.resolve();
@@ -151,7 +160,7 @@ class Postcards {
     fs.mkdirSync(this.dir, { recursive: true });
     const l = [];
     for (const f of fs.readdirSync(this.dir)) {
-      const m = /^([a-z]+-[a-z0-9-]+)\.([0-9a-f]{12})\.png$/.exec(f),
+      const m = /^([a-z]+-[a-z0-9-]+(?:\.[a-z]{2})?)\.([0-9a-f]{12})\.png$/.exec(f),
         s = fs.statSync(path.join(this.dir, f));
       if (m) l.push([m[1], { sig: m[2], size: s.size, at: s.mtimeMs }]);
       else if (s.isFile()) fs.rmSync(path.join(this.dir, f)); // half a file of a server that was stopped
@@ -187,7 +196,7 @@ class Postcards {
   }
   // the file with the picture of this thing (links.js): the one of today; an older one while a new one may not be drawn yet; or nothing
   async get(e) {
-    const k = `${e.kind}-${e.id}`,
+    const k = `${e.kind}-${e.id}${!e.lang || e.lang === 'en' ? '' : '.' + e.lang}`,
       v = this.have.get(k);
     if (v && v.sig === e.sig) return this.file(k, v);
     if (!this.coming.has(k)) {

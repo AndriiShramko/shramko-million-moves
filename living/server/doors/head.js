@@ -46,8 +46,10 @@ const address = (e, lang) =>
   e.path && !e.fly && !e.place
     ? `${PUBLIC}${e.path}${lang === 'en' ? '' : `${e.path.includes('?') ? '&' : '?'}hl=${lang}`}`
     : '';
-const picture = (e) =>
-  e.sig && !e.empty ? `${PUBLIC}/api/world/card/${e.kind}-${e.id}.png?v=${e.sig}` : `${PUBLIC}/og.png`;
+const picture = (e, lang) =>
+  e.sig && !e.empty
+    ? `${PUBLIC}/api/world/card/${e.kind}-${e.id}${lang === 'en' ? '' : '.' + lang}.png?v=${e.sig}`
+    : `${PUBLIC}/og.png`;
 // the title is cut in the name, so what it is stays readable
 function titled(k, e, lang) {
   const room = TITLE - [...say(lang, k, { name: '' })].length;
@@ -55,6 +57,61 @@ function titled(k, e, lang) {
 }
 // the readable page of a world (shown.js)
 const readable = (n, lang) => `${PUBLIC}/world/w/${n}/${lang === 'en' ? '' : '?lang=' + lang}`;
+// ---------- real work (links/work.js) ----------
+// the minutes in the short form of a preview, rounded as on the card (client/jobs.js)
+const lasts = (lang, n) => (n < 90 ? say(lang, 'hd_min', { n }) : say(lang, 'hd_hours', { n: Math.round(n / 60) }));
+const heard = (e, lang, k) => (e.said && e.said[lang] && e.said[lang][k]) || '';
+const named = (e, lang) =>
+  e.kind !== 'jobs'
+    ? heard(e, lang, 'name') || e.name
+    : e.id === 'all'
+      ? say(lang, 'hd_jobs')
+      : say(lang, 'hd_jobs_for', { time: say(lang, 'c_j_for_' + e.id) });
+const dot = (s) => (!s || /[.!?…]$/.test(s) ? s : s + '.');
+function work(e, lang) {
+  // a sentence that nobody has put into this language stays away; the name is needed and comes as it is
+  const own = (k) => (lang === 'en' ? e[k] : heard(e, lang, k)) || '',
+    open = e.state === 'open',
+    time =
+      open && e.minutes ? say(lang, e.kind === 'job' ? 'hd_takes' : 'hd_time', { time: lasts(lang, e.minutes) }) : '',
+    helps = own('helps').replace(/\.$/, ''),
+    all =
+      e.kind === 'jobs'
+        ? [say(lang, 'hd_jobs_p', { n: e.n })]
+        : e.kind === 'problem'
+          ? [
+              say(lang, e.from ? 'hd_problem_found' : 'hd_problem_p', { by: e.by, host: e.from }),
+              time,
+              helps && say(lang, 'hd_helps', { who: helps }),
+              own('about'),
+            ]
+          : [say(lang, e.game ? 'hd_job_game' : 'hd_job_p'), time, own('about')];
+  return {
+    title: titled(e.kind === 'jobs' ? 'hd_world' : 'hd_is_' + e.state, { name: named(e, lang) }, lang),
+    about: cut(all.filter(Boolean).map(dot).join(' '), ABOUT),
+    image: picture(e, lang),
+    url: address(e, lang),
+  };
+}
+// the two lines that stand on the picture (postcard.js): the name, and below it what it is
+function face(e, lang) {
+  const c = (k, v) => say(lang, 'hd_c_' + k, v),
+    by = { by: e.by },
+    line = !e.work
+      ? [
+          c(e.plain || e.kind, by),
+          e.world && e.world !== e.name && !['world', 'inner'].includes(e.kind) ? c('in', { world: e.world }) : '',
+          e.models ? c('models') : '',
+        ]
+      : e.kind === 'jobs'
+        ? [c('jobs')]
+        : [
+            c(e.state),
+            e.state === 'open' && e.minutes ? c('time', { time: lasts(lang, e.minutes) }) : '',
+            e.kind === 'problem' ? c(e.from ? 'found' : 'brought', by) : c('job'),
+          ];
+  return { ...e, lang, name: e.work ? named(e, lang) : e.name, line: line.filter(Boolean).join(e.work ? ' · ' : ', ') };
+}
 // e: what links.js found, or nothing. Gives { title, about, url, image, alt }
 function told(e, lang) {
   if (!e)
@@ -71,6 +128,7 @@ function told(e, lang) {
       image: `${PUBLIC}/og.png`,
       url: '',
     };
+  if (e.work) return work(e, lang);
   const kind = e.fly ? 'over' : e.place ? 'place' : e.kind,
     v = { name: e.name, by: e.by, world: e.world || e.by, n: e.gates, laws: laws(e.laws, lang).join(', ') },
     // what its maker says comes first: the end is cut
@@ -84,7 +142,7 @@ function told(e, lang) {
   return {
     title: titled(`hd_${kind}`, e, lang),
     about: cut(what.filter(Boolean).join(' '), ABOUT),
-    image: picture(e),
+    image: picture(e, lang),
     url: address(e, lang),
     canonical: e.kind === 'world' && !e.empty ? readable(e.n, lang) : '',
   };
@@ -116,4 +174,4 @@ function headed(html, par, many) {
     top = tags(told(many ? null : links.find(par), lang), 'noindex');
   return html.replace(BLOCK, (s) => (s[1] === 'h' ? `<html lang="${lang}">` : top));
 }
-module.exports = { meet, headed, tags, told, say, tongue, esc, cut, laws, readable };
+module.exports = { meet, headed, tags, told, face, say, tongue, esc, cut, laws, readable };

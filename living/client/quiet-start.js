@@ -71,9 +71,8 @@ async function start() {
   if (to) {
     startAt = [to.x + 0.5, to.z + 1];
     app.look(startAt[0], startAt[1], to.d || back_(40), to.lv || 0);
-    if (to.kind === 'inner') hint(S.shInner, 12000);
-    else if (!mine()) hint(S.start, 0);
-    if (to.kind === 'inner' || to.kind === 'world') soon(to.p);
+    if (!mine()) hint(S.start, 0);
+    if (to.kind === 'inner' || to.kind === 'world') soon(to.p, to.kind === 'inner');
     return;
   } // a link to a world, a thing or a place (share.js)
   const see = /[?&]see=(\d{1,7})/.exec(location.search);
@@ -96,9 +95,9 @@ async function start() {
   if (!mine()) hint(S.start, 0);
 }
 // the card of a world whose land is still on its way
-function soon(p, n = 0) {
-  if (app.WD.get(p)) worldCard(p);
-  else if (n < 40) setTimeout(() => soon(p, n + 1), 250);
+function soon(p, door, n = 0) {
+  if (app.WD.get(p)) worldCard(p, door);
+  else if (n < 40) setTimeout(() => soon(p, door, n + 1), 250);
 }
 function home() {
   close();

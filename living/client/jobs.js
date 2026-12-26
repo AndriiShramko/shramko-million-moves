@@ -3,6 +3,7 @@
 // screen with the card and the line at the top that quiet.js has. Whoever reads it need not know where the game is kept or how a change comes in:
 // that part belongs to their AI (living/server/works.js). Everything goes to the page as text, never as markup.
 
+import { address } from './address.js';
 import { road } from './jobs-long.js';
 import { clock, likes, sizes, timed } from './jobs-time.js';
 
@@ -225,7 +226,7 @@ function page(o) {
   async function act(id, e, x) {
     const j = x.job;
     if (id === 'tellConnect') o.wish(S.say('c_j_new'));
-    else if (id === 'link') app.copy(`${location.origin}/world/?job=${j.ref}`, e, S.jShare);
+    else if (id === 'link') app.copy(address('job=' + j.ref, 'job'), e, S.jShare);
     else if (id === 'others') o.times(j.time);
     else if (id === 'long') app.long({ ref: j.ref, what: C.local(j).title });
     else if (id === 'takeConnect') o.wish(S.say('c_j_came', { what: C.local(j).title, id: j.ref }), j.ref);

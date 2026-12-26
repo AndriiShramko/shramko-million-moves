@@ -1,5 +1,6 @@
 // "Share": a link to this world, thing, track or race, or to this place as one sees it, with the picture and the name that the server gives it. On a phone
 // its own window opens, elsewhere the link is copied. And the other way round: where a link that somebody has sent leads.
+import { address } from './address.js';
 import { get } from './net.js';
 import { $, EDGE, here, target } from './state.js';
 import { copy, toast } from './windows.js';
@@ -10,12 +11,6 @@ const usual = innerWidth < innerHeight ? 54 : 40, // so far does the eye stand w
   phone = () => !!navigator.share && matchMedia('(pointer: coarse)').matches;
 
 // ---------- out ----------
-// what: the part of the address that says which thing, as doors/head.js reads it. s: what kind of link brought somebody, for our own sums (stats.js).
-// hl: the language of the preview only; whoever opens the link keeps their own
-function address(what, kind) {
-  const hl = document.documentElement.lang;
-  return `${location.origin}/world/?${what}&s=${kind}${hl === 'ru' ? '&hl=ru' : ''}`;
-}
 async function send(url, words) {
   if (phone())
     try {

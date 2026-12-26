@@ -2,6 +2,8 @@
 // with something left of what they pay for their AI. /world/?jobs=hour opens it for anybody, also without an AI (a post leads there), a row of
 // buttons in the whole list does the same, and so does the card of a task. The words are those of the server (living/server/works/time.js).
 
+import { address } from './address.js';
+
 const TIMES = ['10min', 'hour', 'evening', 'weekend'],
   SHOW = { world: 6, game: 2 };
 const make = (tag, cls, text) => {
@@ -89,7 +91,7 @@ function timed(o) {
       );
       box.append(make('p', 'know', S.jLet), d);
     }
-    const to = `${location.origin}/world/?jobs=${time || 'all'}`;
+    const to = address('jobs=' + (time || 'all'), 'jobs');
     box.append(
       button('link', S.jShareList, (b) => app.copy(to, b, S.jShareList)),
       button('link', S.jWhole, () => app.worlds()),

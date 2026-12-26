@@ -9,7 +9,8 @@ const { L } = require('./laws.js'),
   { nasty } = require('./problems/clean.js'),
   Splat = require('./splat.js'),
   Beyond = require('./beyond.js'),
-  Track = require('./track.js');
+  Track = require('./track.js'),
+  { Work } = require('./links/work.js');
 const LOOK = 1, // raised when the picture itself is drawn in another way: every old one is drawn anew
   MOVE = /^m\d{1,9}$/,
   WHO = /^(?:p\d{1,9}|npc-[a-z0-9-]{1,30})$/,
@@ -38,9 +39,14 @@ function reach(moves) {
 const frame = (r, top) => Math.round(Math.max(8, Math.min(FAR, Math.max(r + 1.5, r * 0.9 + top * 1.2 + 2))));
 
 class Links {
-  // o: W() the common land, inner(id) an inner world that is awake, base the address of the game, reports the rows of earlier reports, test(p) a player for tests, now
+  // o: W() the common land, inner(id) an inner world that is awake, base the address of the game, reports the rows of earlier reports, test(p) a player for tests, now,
+  // desk(), works() and words(): what links/work.js asks
   constructor(o) {
-    Object.assign(this, { inner: () => undefined, base: '', test: () => false, now: Date.now }, o);
+    Object.assign(
+      this,
+      { inner: () => undefined, base: '', test: () => false, now: Date.now, desk: () => null, works: () => null },
+      o,
+    );
     this.bad = new Set();
     this.good = new Set();
     for (const r of o.reports || []) this.report(r);
@@ -73,6 +79,10 @@ class Links {
   fits(s) {
     return fits(s);
   }
+  reach(moves) {
+    const at = reach(moves);
+    return at && { ...at, r: frame(at.r, at.top) };
+  }
 
   // ---------- which thing ----------
   // par: what stands behind the question mark of a link. Nothing: the general page
@@ -85,6 +95,9 @@ class Links {
     if (v('m') !== null) return this.card('thing', v('m'));
     if (v('in') !== null) return this.card('inner', v('in'));
     if (v('w') !== null) return this.card('world', v('w'));
+    if (v('problem') !== null) return this.card('problem', v('problem'));
+    if (v('job') !== null) return this.job(String(par.get('job')).slice(0, 60));
+    if (v('jobs') !== null) return this.card('jobs', v('jobs'));
     if (v('see') !== null) return this.numbered(v('see'));
     if (v('fly') === null && !at) return null;
     const over = at && this.over(+at[1], +at[2]);
@@ -103,7 +116,16 @@ class Links {
   }
   // one thing by its kind and its number: the only way to a picture
   card(kind, id) {
-    const make = { track: 'move', race: 'race', thing: 'move', inner: 'land', world: 'world' }[kind];
+    const make = {
+      track: 'move',
+      race: 'race',
+      thing: 'move',
+      inner: 'land',
+      world: 'world',
+      problem: 'problem',
+      job: 'jobCard',
+      jobs: 'jobs',
+    }[kind];
     return make ? this[make](String(id)) : null;
   }
   // the link of what stands on the common land under this number
@@ -245,11 +267,16 @@ class Links {
     Object.assign(e, { name, by, about: fits(o.about || ''), world: fits(o.world || ''), w, empty: !moves.length });
     e.test = !!this.test(p);
     e.at = newest(moves);
-    e.sig = crypto
-      .createHash('sha256')
-      .update(JSON.stringify([LOOK, e.kind, name, by, e.world, e.plain, e.r, moves.map((m) => [m.id, m.at])]))
-      .digest('hex')
-      .slice(0, 12);
+    return this.signed(
+      e,
+      moves.map((m) => [m.id, m.at]),
+    );
+  }
+  // the sign of what its picture shows, in every language that it has
+  signed(e, moves = []) {
+    const of = [LOOK, e.kind, e.name, e.by, e.world, e.plain, e.r, moves];
+    if (e.work) of.push(e.said, e.state, e.minutes);
+    e.sig = crypto.createHash('sha256').update(JSON.stringify(of)).digest('hex').slice(0, 12);
     return e;
   }
 
@@ -283,4 +310,5 @@ class Links {
     return `\nTHEIR WORLD HAS A LINK with a picture and its name, for any chat or post: ${this.base}${e.path}&s=ai . Say it when it fits, and offer three ready sentences in their language to send with it; they send it themselves.`;
   }
 }
+Object.assign(Links.prototype, Work);
 module.exports = { Links, MOVE, WHO };

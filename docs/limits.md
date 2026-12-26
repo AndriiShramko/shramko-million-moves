@@ -64,7 +64,7 @@ A version that is not longer than the one before always comes in, also at a ceil
 | Limit | Number | Where | Why | Measured |
 |---|---|---|---|---|
 | new pictures, for everybody together | 20 a minute, one at a time, 12 in line | `postcard.js` | machine: half a processor | one costs 50 to 200 ms and 60 to 360 ms of processor time on a laptop (nine worlds with 1,000 to 40,000 boxes), the server stands still for 26 ms at the longest, 15 to 40 MB more memory while it is drawn. Not measured on the live server |
-| a new one of the same thing | one a minute; until then the old one is shown | `postcard.js` | a world that is being built changes all the time | |
+| a new one of the same thing, for each of its two languages | one a minute; until then the old one is shown | `postcard.js` | a world that is being built changes all the time | |
 | the folder `cards` | 1,500 pictures, 150 MB, the oldest go first; nothing new under 1 GB of free disk | `postcard.js` | disk | one is 13 to 40 KB |
 | heads of the page kept packed | 400 | `doors/files.js` | machine | finding what a link means takes 0.2 to 0.4 ms |
 

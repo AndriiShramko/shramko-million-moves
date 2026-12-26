@@ -6,22 +6,25 @@ const fs = require('fs');
 const { PUBLIC } = require('../where.js'),
   { limit } = require('../limit.js'),
   { HEAD, send } = require('./answer.js'),
-  { cut, esc, laws, readable, say, tags, told, tongue } = require('./head.js');
+  { cut, esc, face, laws, readable, say, tags, told, tongue } = require('./head.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
 let links, cards, desk;
 const meet = (G) => {
   ({ links, cards, desk } = G);
 };
-const CARD = /^\/api\/world\/card\/(world|inner|track|race|thing)-([a-z0-9-]{1,40})\.png$/;
+const CARD =
+  /^\/api\/world\/card\/(world|inner|track|race|thing|problem|jobs?)-([a-z0-9-]{1,48})(?:\.([a-z]{2}))?\.png$/;
 // Only a kind and a number that are there; whatever else stands in the address changes nothing. The page names the picture with its sign behind ?v=, so a
 // changed place has another address, and a reader of previews that keeps pictures asks anew
 async function card({ res, P, ip }) {
   if (!limit('card', ip, 600, 60)) return send(res, 429, 'Too many requests. Wait a minute.');
-  const [, kind, id] = CARD.exec(P) || [],
-    find = () => (kind ? links.card(kind, id) : null),
+  const [, kind, id, hl] = CARD.exec(P) || [],
+    lang = tongue(hl),
+    // one address for each language of the repository, and none for any other word
+    find = () => (kind && lang === (hl || 'en') && hl !== 'en' ? links.card(kind, id) : null),
     e = find();
   if (!e || e.empty) return send(res, 404, 'There is no such picture.');
-  const f = await cards.get(e),
+  const f = await cards.get(face(e, lang)),
     // it may have been closed or reported while the picture was drawn
     png = f && find() ? await fs.promises.readFile(f).catch(() => null) : null;
   if (png) {
@@ -42,7 +45,7 @@ async function card({ res, P, ip }) {
 function link({ res, ip, par }) {
   if (!limit('link', ip, 600, 60)) return send(res, 429, { error: 'slow down' });
   const e = par.has('thing') ? links.thing(par.get('thing')) : links.find(par);
-  if (!e || !e.sig) return send(res, 404, { error: 'none' });
+  if (!e || !e.sig || e.work) return send(res, 404, { error: 'none' });
   const [x, z] = links.door(e);
   return send(res, 200, { kind: e.kind, p: e.host || undefined, x, z, lv: e.lv, what: e.path.split('?')[1] });
 }
