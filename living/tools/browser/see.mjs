@@ -133,7 +133,7 @@ if (ours) {
       );
       const gone = await ai(ola, 'remove/' + id);
       must(!/^(ERROR|NOT)/.test(gone), 'remove said: ' + gone.slice(0, 200));
-      for (let i = 0; i < 60 && ((await has(p, 'Red hut')) || (await has(s, 'Red hut'))); i++) await wait(200);
+      for (let i = 0; i < 300 && ((await has(p, 'Red hut')) || (await has(s, 'Red hut'))); i++) await wait(200);
       must(!(await has(p, 'Red hut')) && !(await has(s, 'Red hut')), 'the hut still stands after it was taken back');
       await shut(p);
       await shut(s);

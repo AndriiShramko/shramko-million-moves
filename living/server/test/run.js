@@ -18,7 +18,7 @@ const [part, parts] = (/^\d+\/\d+$/.test(process.argv[2] || '') ? process.argv[2
 const only = process.argv[2] && !process.argv[2].includes('/') ? process.argv[2] : '',
   file = /^[\w-]+\.js$/.test(only) ? only.slice(0, -3) : '',
   hand = share.share(parts),
-  mine = (group) => (file ? group === file : !only && hand.group(group) === part);
+  mine = (group) => (file ? groups.fileOf(group) === file : !only && hand.group(group) === part);
 const report = new (require('./report.js').Report)().watch();
 let chain = false,
   wanted = (name) => (file ? share.caller() === only : only ? name.includes(only) : hand.check(name) === part);

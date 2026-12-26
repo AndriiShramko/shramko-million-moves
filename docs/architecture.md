@@ -447,7 +447,7 @@ A thing thinks about once in 1.2 seconds. A heavy world slows down itself, not t
 
 ## Where things are kept
 
-All in `DATA_DIR` (on the server `data/world`). `save.js:save` runs every 5 seconds: `save.js:memos` (memory of things), `save.js:gather` (what was marked), then `store.js:flush`.
+All in `DATA_DIR` (on the server `data/world`). `save.js:save` runs every 5 seconds (`SAVE_SEC`; the checks ask for less): `save.js:memos` (memory of things), `save.js:gather` (what was marked), then `store.js:flush`.
 
 **`world.jsonl`** is a list of lines that only grows. The newest line with a key counts. A line `{"c":n}` closes a save: what stands after the last one is thrown away at the start, so half a save never counts. A DONE to an AI goes out only when what it did is on the disk (`save.js:told`, asked in `doors/http.js` and `doors/mcp.js`); many who ask at once wait for one write. When old lines take too much room, `store.js:compact` writes the file anew.
 

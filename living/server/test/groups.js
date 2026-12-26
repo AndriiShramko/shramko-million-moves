@@ -16,6 +16,19 @@ const WITH = 'window life fly race pilots creatures tell mechanics'.split(' '),
 
 const { AT_ONCE } = require('./share.js');
 
+// a file whose row is longer than all others is run in several groups: the checks with such a name on a server of their own, the rest in the group of the file
+const HALF = {
+  'after-take': ['after', /^a whole take back: (what was built|a treasure|the first offer)/],
+  'after-back': ['after', /^a whole take back: (?!what was built|a treasure|the first offer)/],
+};
+const fileOf = (name) => (HALF[name] || [name])[0];
+// the checks of this group alone; every check of a file belongs to exactly one of its groups
+function only(name, test) {
+  const own = HALF[name] && HALF[name][1],
+    others = Object.values(HALF).flatMap(([file, words]) => (file === name ? [words] : []));
+  return (n, f) => ((own ? own.test(n) : !others.some((w) => w.test(n))) ? test(n, f) : undefined);
+}
+
 // an empty world on a free port. start(), stop(signal), fresh(): the same folder with a new server, req(): what comes back, as text and as JSON
 async function world() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-')),
@@ -66,9 +79,10 @@ async function world() {
 }
 
 // one group with everything it needs; gives what its server has said
-async function one(name, test) {
-  const f = require(`./${name}.js`);
-  if (OWN.includes(name)) return (f.server || f)(test);
+async function one(name, all) {
+  const f = require(`./${fileOf(name)}.js`),
+    test = only(name, all);
+  if (OWN.includes(fileOf(name))) return (f.server || f)(test);
   const w = await world();
   try {
     await w.start();
@@ -108,4 +122,4 @@ async function run(names, report) {
   return logs.join('\n');
 }
 
-module.exports = { NAMES: [...WITH, ...OWN], AT_ONCE, world, run };
+module.exports = { NAMES: [...WITH, ...OWN, ...Object.keys(HALF)], fileOf, world, run };
