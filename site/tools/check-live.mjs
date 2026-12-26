@@ -8,7 +8,7 @@ mkdirSync(SHOTS, { recursive: true });
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 let bad = 0;
 const jobs = [];
-for (const lang of ['en', 'es', 'pl', 'ru']) for (const [w, h] of [[360, 780], [768, 1024], [1440, 900]]) for (const page of ['', 'fpv/', 'privacy/']) jobs.push([lang, w, h, page]);
+for (const lang of ['en', 'es', 'pl', 'ru']) for (const [w, h] of [[360, 780], [768, 1024], [1440, 900]]) for (const page of ['', 'fpv/', 'investors/', 'privacy/']) jobs.push([lang, w, h, page]);
 const all = jobs.length;
 async function look(b, [lang, w, h, page]) {
   const p = await b.newPage(); const errs = [];

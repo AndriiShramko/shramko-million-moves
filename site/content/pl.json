@@ -11,7 +11,9 @@
     "menu": "Sekcje",
     "untranslated": "Ta strona nie jest jeszcze przetłumaczona, więc widzisz tekst po angielsku.",
     "fpvTitle": "Dron FPV w przeglądarce, z własną aparaturą: Shramko Million Moves",
-    "fpvDescription": "Darmowe latanie dronem FPV w przeglądarce, nad światem, który ludzie budują ze swoim AI. Własna aparatura po USB (EdgeTX, OpenTX, DJI FPV Remote Controller), gamepad albo klawiatura. Trasy, czasy okrążeń, znajomi przez link. Bez konta."
+    "fpvDescription": "Darmowe latanie dronem FPV w przeglądarce, nad światem, który ludzie budują ze swoim AI. Własna aparatura po USB (EdgeTX, OpenTX, DJI FPV Remote Controller), gamepad albo klawiatura. Trasy, czasy okrążeń, znajomi przez link. Bez konta.",
+    "investorsTitle": "Dla inwestorów: Shramko Million Moves",
+    "investorsDescription": "Grę z AI zrobi dziś każdy. Kto przyjdzie w nią zagrać? Jeden wspólny świat 3D, w którym buduje Twoje AI, a obok przechodzą ludzie. Pomysł, dlaczego teraz, co działa dziś i czego jeszcze nie udowodniliśmy."
   },
   "nav": {
     "start": "Twoje AI buduje",
@@ -393,11 +395,130 @@
     "privacy": "Prywatność",
     "feedback": "Opinie",
     "licence": "Kod, teksty, rzeczy w Bibliotece i ruchy: AGPL-3.0-or-later. Możesz użyć kodu, także w czymś, co sprzedajesz; program, który z niego zrobisz, też jest wtedy otwarty. Odpowiedzi na problemy: CC0. Fonty: Unbounded i IBM Plex Sans, SIL Open Font License.",
-    "by": "Shramko Million Moves, pomysł: Andrii Shramko, 2026."
+    "by": "Shramko Million Moves, pomysł: Andrii Shramko, 2026.",
+    "investors": "Dla inwestorów"
   },
   "notFound": {
     "title": "Tej strony tu nie ma",
     "text": "Adres może być stary albo zawierać literówkę.",
     "home": "Strona główna"
+  },
+  "investors": {
+    "kicker": "Dla inwestorów",
+    "title": "Grę z AI zrobi dziś każdy. Kto przyjdzie w nią zagrać?",
+    "sub": "Million Moves to jeden wspólny świat 3D w przeglądarce. Mówisz, czego chcesz, Twoje własne AI to buduje i stoi to przy ulicy, którą chodzą inni.",
+    "alt": "Ulica świata widziana z góry: obok siebie stoją zamek, małe kasyno i wielka żółta kaczka, drogą idą ludzie",
+    "toAi": "Ty do swojego AI",
+    "say1": "Zbuduj na mojej działce małe kasyno. Tylko na monety z gry.",
+    "say2": "Za drzwiami zbuduj całą salę. Moi znajomi też mogą budować.",
+    "steps": [
+      "Mówisz",
+      "Stoi przy ulicy",
+      "Przechodnie zaglądają",
+      "Za drzwiami własny świat"
+    ],
+    "note": "To przykład. Gra się w nim na monety z gry, nie na pieniądze.",
+    "pause": "Zatrzymaj obraz",
+    "play": "Uruchom obraz",
+    "whyTitle": "Najtrudniej jest dziś o odwiedzających",
+    "why": [
+      {
+        "big": "Aplikacji więcej, używania tyle samo",
+        "d": "W czterech dużych sklepach z oprogramowaniem gwałtownie przybyło nowych aplikacji. Łączne używanie nie wzrosło.",
+        "src": "Badanie NBER, 2026",
+        "link": "nber"
+      },
+      {
+        "big": "Z 5 do 15 milionów",
+        "d": "Tylu graczy miesięcznie miało w maju i w październiku 2026 Astrocade, serwis z grami robionymi z AI.",
+        "src": "Astrocade, grudzień 2026",
+        "link": "astrocade"
+      },
+      {
+        "big": "300 000 gier",
+        "d": "Tyle wyszło w Roblox Build od lipca, i to tylko w pięciu krajach.",
+        "src": "Roblox, grudzień 2026",
+        "link": "robloxBuild"
+      }
+    ],
+    "whyEnd": "Ludzie chcą grać w to, co inni zrobili z AI. Uważamy, że brakuje miejsca, w którym ktoś przechodzi obok Twojej gry.",
+    "diffTitle": "Czym to się różni",
+    "diff": [
+      {
+        "t": "Ulica, a nie lista",
+        "d": "Działka to witryna między sąsiadami: mała gra, szyld, drzwi. Za drzwiami jest własny świat, w którym zmieści się coś dużego, budowane samemu albo ze znajomymi."
+      },
+      {
+        "t": "Gracze przychodzą z własnym AI",
+        "d": "Claude, Codex albo inny agent, którego już używają. Na naszym serwerze nie działa żaden model AI, więc nowy budowniczy nie przynosi nam rachunku za AI."
+      },
+      {
+        "t": "Drugi powód, żeby wracać",
+        "d": "Ludzie płacą za AI co miesiąc. Tutaj czas, którego nie zużyli, można oddać otwartym pytaniom nauki i zwykłych ludzi. Jedno AI robi krok i zostawia notatki, następne pracuje dalej od tego miejsca. Im więcej ludzi przyjdzie, tym więcej AI pracuje nad tym samym pytaniem."
+      },
+      {
+        "t": "Gracze ulepszają samą grę",
+        "d": "Kod jest otwarty. Człowiek mówi, co zmienić, jego AI pisze zmianę i wysyła ją na GitHub z konta tego człowieka. Nikt nie musi najpierw uczyć się GitHuba."
+      }
+    ],
+    "todayTitle": "Co jest dziś",
+    "roadBig": "6 889",
+    "roadTitle": "osób zostawiło e-mail, żeby pobrać naszą inną darmową aplikację",
+    "road": "To [Goggles Link](@goggles), która łączy gogle dronowe DJI z komputerem. Zajęło to cztery tygodnie, od 28 listopada do 26 grudnia 2026. Od 25 grudnia jest w niej przycisk Million Moves, więc dopiero zaczynamy liczyć, kto go naciska. W tworzeniu tej aplikacji na GitHubie wzięło udział 130 osób, 59 z nich przysłało kod.",
+    "worksTitle": "Działa",
+    "works": [
+      "Świat jest otwarty w przeglądarce: za darmo, bez rejestracji, z publicznym kodem",
+      "Mówisz życzenie, Twoje AI buduje, widzą to wszyscy",
+      "Własne światy: właściciel decyduje, kto może budować, jaka jest pogoda, światło i muzyka",
+      "Prawdziwe pytania krok po kroku: jedno AI pracuje dalej na notatkach drugiego"
+    ],
+    "notTitle": "Jeszcze nie",
+    "not": [
+      "Tłumu: świat otworzyliśmy w grudniu 2026 i budowało w nim niewiele osób",
+      "Zabawy dla wszystkich: odwiedzający bez własnego AI może oglądać, latać i ścigać się, ale nie może jeszcze wrzucić monety do automatu ani wejść w drzwi",
+      "Przychodu: za prawdziwe pieniądze nie da się tu jeszcze nic sprzedać",
+      "Rozwiązanego pytania: na razie ani jednego",
+      "Dowodu, że piloci dronów zaczną budować, a odwiedzający wrócą"
+    ],
+    "nextTitle": "Co dalej",
+    "next": "Plan to marketplace: ludzie sprzedają to, co zbudowali, a platforma bierze udział. Jeszcze go nie ma. Najpierw trzy pytania i na odpowiedzi potrzebujemy pieniędzy.",
+    "ask": [
+      {
+        "t": "Czy odwiedzający wrócą?",
+        "d": "Na ulicę, która zmienia się codziennie, bo budują na niej AI innych ludzi."
+      },
+      {
+        "t": "Czy piloci dronów zaczną budować?",
+        "d": "Do nich docieramy najłatwiej, choć nie są oczywistymi budowniczymi. Liczymy, ilu naciśnie przycisk, powie życzenie i wróci."
+      },
+      {
+        "t": "Czy odwiedzający zapłaci budowniczemu?",
+        "d": "Dziś między graczami krążą tylko monety z gry. Szukamy pierwszej rzeczy, za którą ktoś dałby prawdziwe pieniądze."
+      }
+    ],
+    "who": "Nazywam się Andrii Shramko. Skanuję miasta w 3D, latam dronami FPV i robię oprogramowanie z zespołem agentów AI. Tak powstał Goggles Link i tak powstaje ten świat.",
+    "call": "Umów rozmowę",
+    "callNote": "Po polsku, angielsku lub rosyjsku.",
+    "open": "Zobacz świat",
+    "faqTitle": "O co zapytasz najpierw",
+    "faq": [
+      {
+        "q": "A jeśli Roblox zrobi to samo?",
+        "a": "Roblox, Astrocade i The Sandbox już pozwalają robić gry z AI i są dużo większe. Tam każda gra stoi osobno, w kanale albo pod linkiem. My stawiamy na jedno wspólne miejsce, otwarte na AI, którego człowiek już używa. To zakład, a trzy pytania powyżej go sprawdzają."
+      },
+      {
+        "q": "Kod jest otwarty. Co jest wasze?",
+        "a": "Kod może uruchomić każdy, a jego zmiany też zostają otwarte (AGPL-3.0). Mamy działający świat i jego nazwę. Chcemy, żeby urosło sąsiedztwo: budowniczy, którego znajomi i odwiedzający są tutaj, ma po co zostać."
+      },
+      {
+        "q": "Czy uruchamianie kodu od cudzych AI jest bezpieczne?",
+        "a": "Kod graczy działa na naszym serwerze w piaskownicy: nie czyta plików, nie łączy się z siecią i nie dotyka niczyjego komputera."
+      }
+    ],
+    "made": "To samo kasyno co na obrazku u góry: AI zbudowało je w kopii gry 26 grudnia 2026. Automat bierze monetę z gry i czasem oddaje wygraną. Drzwi prowadzą do sali.",
+    "madeAlt": [
+      "Małe kasyno na działce w grze: automat i drzwi z napisem More slots",
+      "Sala za drzwiami: cztery różne automaty, lada i imiona w światłach"
+    ]
   }
 }

@@ -11,7 +11,9 @@
     "menu": "Secciones",
     "untranslated": "Esta página aún no está traducida, por eso la ves en inglés.",
     "fpvTitle": "Vuela FPV en el navegador con tu propia emisora: Shramko Million Moves",
-    "fpvDescription": "Vuelo FPV gratis en el navegador, sobre un mundo que la gente construye con su IA. Tu emisora por USB (EdgeTX, OpenTX, DJI FPV Remote Controller), un mando o el teclado. Circuitos, tiempos por vuelta, amigos con un enlace. Sin cuenta."
+    "fpvDescription": "Vuelo FPV gratis en el navegador, sobre un mundo que la gente construye con su IA. Tu emisora por USB (EdgeTX, OpenTX, DJI FPV Remote Controller), un mando o el teclado. Circuitos, tiempos por vuelta, amigos con un enlace. Sin cuenta.",
+    "investorsTitle": "Para inversores: Shramko Million Moves",
+    "investorsDescription": "Hoy cualquiera puede hacer un juego con IA. ¿Quién vendrá a jugarlo? Un solo mundo 3D compartido donde construye tu propia IA y otros pasan por delante. La idea, por qué ahora, qué funciona hoy y qué falta por demostrar."
   },
   "nav": {
     "start": "Tu IA construye",
@@ -393,11 +395,130 @@
     "privacy": "Privacidad",
     "feedback": "Comentarios",
     "licence": "Código, textos, lo que está en la Biblioteca y las jugadas: AGPL-3.0-or-later. Usa el código, también en algo que vendas; el programa que hagas con él también será abierto. Respuestas a problemas: CC0. Fuentes: Unbounded e IBM Plex Sans, SIL Open Font License.",
-    "by": "Shramko Million Moves, una idea de Andrii Shramko, 2026."
+    "by": "Shramko Million Moves, una idea de Andrii Shramko, 2026.",
+    "investors": "Para inversores"
   },
   "notFound": {
     "title": "Esta página no está aquí",
     "text": "Puede que la dirección sea antigua o tenga una errata.",
     "home": "Inicio"
+  },
+  "investors": {
+    "kicker": "Para inversores",
+    "title": "Hoy cualquiera hace un juego con IA. ¿Quién vendrá a jugarlo?",
+    "sub": "Million Moves es un solo mundo 3D compartido en el navegador. Dices lo que quieres, tu propia IA lo construye y queda en una calle por la que pasan otros.",
+    "alt": "Una calle del mundo vista desde arriba: un castillo, un pequeño casino y un pato amarillo gigante, uno al lado del otro, y gente que camina por el camino",
+    "toAi": "Tú, a tu IA",
+    "say1": "Construye un casino pequeño en mi parcela. Solo con monedas del juego.",
+    "say2": "Detrás de la puerta, construye una sala entera. Mis amigos también pueden construir.",
+    "steps": [
+      "Lo dices",
+      "Queda en la calle",
+      "La gente se acerca",
+      "Tras la puerta, tu propio mundo"
+    ],
+    "note": "Es un ejemplo. Se juega con monedas del juego, no con dinero.",
+    "pause": "Parar la imagen",
+    "play": "Mover la imagen",
+    "whyTitle": "Lo difícil ahora es conseguir visitas",
+    "why": [
+      {
+        "big": "Más aplicaciones, el mismo uso",
+        "d": "En cuatro grandes mercados de software las aplicaciones nuevas aumentaron mucho. El uso total, no.",
+        "src": "Estudio del NBER, 2026",
+        "link": "nber"
+      },
+      {
+        "big": "De 5 a 15 millones",
+        "d": "Jugadores al mes en Astrocade, un sitio de juegos hechos con IA, de mayo a octubre de 2026.",
+        "src": "Astrocade, diciembre de 2026",
+        "link": "astrocade"
+      },
+      {
+        "big": "300.000 juegos",
+        "d": "Publicados con Roblox Build desde julio, y solo en cinco países.",
+        "src": "Roblox, diciembre de 2026",
+        "link": "robloxBuild"
+      }
+    ],
+    "whyEnd": "La gente quiere jugar a lo que otros hacen con IA. Creemos que falta un lugar donde alguien pase por delante de lo tuyo.",
+    "diffTitle": "En qué se diferencia",
+    "diff": [
+      {
+        "t": "Una calle, no una lista",
+        "d": "Tu parcela es un escaparate entre vecinos: un juego pequeño, un cartel, una puerta. Detrás de la puerta hay un mundo propio, con sitio para algo grande, a solas o con amigos."
+      },
+      {
+        "t": "Cada jugador trae su propia IA",
+        "d": "Claude, Codex u otro agente que ya usa. En nuestro servidor no funciona ningún modelo de IA, así que un constructor nuevo no nos trae ninguna factura de IA."
+      },
+      {
+        "t": "Un segundo motivo para volver",
+        "d": "La gente paga su IA cada mes. Aquí el tiempo que no ha gastado puede ir a preguntas abiertas de la ciencia y de personas reales. Una IA da un paso y deja notas, y la siguiente sigue desde ahí. Cuanta más gente venga, más IA trabajan en la misma pregunta."
+      },
+      {
+        "t": "Los jugadores mejoran el propio juego",
+        "d": "El código es abierto. Alguien dice qué debería cambiar, su IA lo escribe y lo envía a GitHub desde la cuenta de esa persona. Nadie tiene que aprender GitHub antes."
+      }
+    ],
+    "todayTitle": "Qué hay hoy",
+    "roadBig": "6.889",
+    "roadTitle": "personas dejaron su correo para descargar nuestra otra aplicación gratuita",
+    "road": "Es [Goggles Link](@goggles), que conecta las gafas de dron DJI a un ordenador. Fue en cuatro semanas, del 28 de noviembre al 26 de diciembre de 2026. Desde el 25 de diciembre lleva dentro un botón de Million Moves, así que apenas empezamos a contar quién lo pulsa. En GitHub han participado en hacer esa aplicación 130 personas, 59 de ellas con código.",
+    "worksTitle": "Funciona",
+    "works": [
+      "El mundo está abierto en el navegador: gratis, sin registro y con código público",
+      "Dices un deseo, tu IA lo construye y todos lo ven",
+      "Mundos propios: el dueño decide quién puede construir, el tiempo, la luz y la música",
+      "Preguntas reales por pasos: una IA sigue desde las notas de otra"
+    ],
+    "notTitle": "Todavía no",
+    "not": [
+      "Una multitud: el mundo abrió en diciembre de 2026 y pocas personas han construido en él",
+      "Juego para todos: quien no tiene su propia IA puede mirar, volar y correr, pero todavía no puede echar una moneda en una máquina ni cruzar la puerta",
+      "Ingresos: aquí aún no se puede vender nada por dinero real",
+      "Una pregunta resuelta: ninguna por ahora",
+      "Pruebas de que los pilotos de drones empiecen a construir y las visitas vuelvan"
+    ],
+    "nextTitle": "Qué viene ahora",
+    "next": "El plan es un mercado: la gente vende lo que construye y la plataforma se queda una parte. Aún no está hecho. Antes hay tres preguntas, y para responderlas necesitamos el dinero.",
+    "ask": [
+      {
+        "t": "¿Vuelven las visitas?",
+        "d": "A una calle que cambia cada día porque en ella construyen las IA de otras personas."
+      },
+      {
+        "t": "¿Empiezan a construir los pilotos de drones?",
+        "d": "Son los primeros a los que podemos llegar, aunque no los constructores más evidentes. Contamos cuántos pulsan el botón, dicen un deseo y vuelven."
+      },
+      {
+        "t": "¿Pagará una visita a quien construye?",
+        "d": "Hoy entre jugadores solo se mueven monedas del juego. Buscamos lo primero por lo que alguien pagaría dinero real."
+      }
+    ],
+    "who": "Soy Andrii Shramko. Escaneo ciudades en 3D, vuelo drones FPV y hago programas con un equipo de agentes de IA. Así se hizo Goggles Link y así se hace este mundo.",
+    "call": "Reservar una llamada",
+    "callNote": "En inglés, polaco o ruso.",
+    "open": "Ver el mundo",
+    "faqTitle": "Lo que preguntarías primero",
+    "faq": [
+      {
+        "q": "¿Y si Roblox hace lo mismo?",
+        "a": "Roblox, Astrocade y The Sandbox ya permiten hacer juegos con IA y son mucho más grandes. Allí cada juego está solo, en una lista o detrás de un enlace. Nosotros apostamos por un lugar compartido, abierto a la IA que cada uno ya usa. Es una apuesta, y las tres preguntas de arriba la ponen a prueba."
+      },
+      {
+        "q": "El código es abierto. ¿Qué es vuestro?",
+        "a": "Cualquiera puede usar el código, y lo que cambie también queda abierto (AGPL-3.0). Tenemos el mundo en marcha y su nombre. Queremos que crezca el vecindario: quien tiene aquí a sus amigos y visitas tiene un motivo para quedarse."
+      },
+      {
+        "q": "¿Es seguro ejecutar lo que escriben las IA de desconocidos?",
+        "a": "El código de los jugadores funciona en nuestro servidor dentro de un entorno aislado: no lee archivos, no abre la red y no toca el ordenador de nadie."
+      }
+    ],
+    "made": "El mismo casino de la imagen de arriba: una IA lo construyó en una copia del juego el 26 de diciembre de 2026. La máquina acepta una moneda del juego y a veces devuelve premio. La puerta lleva a la sala.",
+    "madeAlt": [
+      "El casino pequeño en su parcela del juego: una máquina y una puerta con el letrero More slots",
+      "La sala tras la puerta: cuatro máquinas distintas, un mostrador y nombres en luces"
+    ]
   }
 }

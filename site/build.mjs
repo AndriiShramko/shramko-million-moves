@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { homePage, fpvPage, privacyPage, notFoundPage, homeMd, fpvMd, privacyMd, makeFmt } from './templates/pages.mjs';
+import { homePage, fpvPage, investorsPage, privacyPage, notFoundPage, homeMd, fpvMd, investorsMd, privacyMd, makeFmt } from './templates/pages.mjs';
 import { card, author, skill, machine, SKILL } from './templates/card.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -94,8 +94,10 @@ for (const l of langs) {
     put(`${l.code}/index.html`, homePage(ctx));
     put(`${l.code}/privacy/index.html`, privacyPage(ctx));
     put(`${l.code}/fpv/index.html`, fpvPage(ctx));
+    put(`${l.code}/investors/index.html`, investorsPage(ctx));
     put(`${l.code}/index.md`, homeMd(ctx));
     put(`${l.code}/fpv/index.md`, fpvMd(ctx));
+    put(`${l.code}/investors/index.md`, investorsMd(ctx));
     put(`${l.code}/privacy/index.md`, privacyMd(ctx));
 }
 const enCtx = { c: en, lang: 'en', langs: langList, links, site, assets, translated: true, F: makeFmt(links) };
@@ -110,10 +112,10 @@ const open = facts.addresses.filter((a) => a.path.startsWith('/api/world/') && a
 put('robots.txt', `User-agent: *\nAllow: /\n${open}Allow: /api/world/join\nAllow: /api/world/card/\nDisallow: /api/\n\nSitemap: ${site}/sitemap.xml\nSitemap: ${site}/world/sitemap.xml\n`);
 const tr = langs.filter((l) => l.translated);
 // the day a page changed is the day of the last commit to its texts or its template; without git the line is left out, never guessed
-const day = (code) => { try { return execFileSync('git', ['log', '-1', '--format=%cs', '--', `content/${code}.json`, 'templates/pages.mjs'], { cwd: ROOT, encoding: 'utf8' }).trim(); } catch { return ''; } };
+const day = (code) => { try { return execFileSync('git', ['log', '-1', '--format=%cs', '--', `content/${code}.json`, 'templates/pages.mjs', 'templates/investors.mjs'], { cwd: ROOT, encoding: 'utf8' }).trim(); } catch { return ''; } };
 const days = Object.fromEntries(tr.map((l) => [l.code, day(l.code)]));
 const urls = [];
-for (const page of ['', 'fpv/', 'privacy/']) {
+for (const page of ['', 'fpv/', 'investors/', 'privacy/']) {
     for (const l of tr) {
         urls.push(`  <url>\n    <loc>${site}/${l.code}/${page}</loc>\n${days[l.code] ? `    <lastmod>${days[l.code]}</lastmod>\n` : ''}${tr.map((x) => `    <xhtml:link rel="alternate" hreflang="${x.code}" href="${site}/${x.code}/${page}"/>`).join('\n')}\n    <xhtml:link rel="alternate" hreflang="x-default" href="${page ? site + '/en/' + page : site + '/'}"/>\n  </url>`);
     }
@@ -141,6 +143,18 @@ if (process.argv.includes('--og')) {
     await tab.goto(pathToFileURL(join(ROOT, 'og/og.html')).href, { waitUntil: 'networkidle0' });
     await new Promise((r) => setTimeout(r, 500));
     await tab.screenshot({ path: out, type: 'png' });
+    // the page for investors has a picture of its own in each language: its question and its street
+    const { stage } = await import('./templates/stage.mjs');
+    // one after another: a tab in the background does not paint, and its screenshot waits forever
+    for (const l of langs) {
+        const tab = await browser.newPage(); await tab.setViewport({ width: 1200, height: 630, deviceScaleFactor: 1 });
+        const P = l.content.investors, f = join(ROOT, `og/investors-${l.code}.html`), to = join(ROOT, `public/og-investors-${l.code}.png`);
+        writeFileSync(f, `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="${pathToFileURL(join(DIST, css)).href}"><style>${fontCss.replaceAll('url(/', `url(${pathToFileURL(DIST).href}/`)}body{width:1200px;height:630px;overflow:hidden;background:linear-gradient(#4f86a3,#8fb7c9);color:#fff}.l{position:absolute;left:54px;top:0;width:480px;height:630px;display:flex;flex-direction:column;justify-content:center}h1{font-size:${P.title.length > 66 ? 40 : 46}px;line-height:1.1;margin:0 0 24px}p{font-size:23px;line-height:1.35;margin:0}.stage{position:absolute;left:560px;top:34px;width:606px;height:562px;aspect-ratio:auto}</style><div class="l"><h1>${P.title}</h1><p><b>Shramko Million Moves</b></p></div><div class="stage" data-step="3">${stage('')}</div>`);
+        await tab.goto(pathToFileURL(f).href, { waitUntil: 'networkidle0' });
+        await new Promise((r) => setTimeout(r, 2600));
+        await tab.screenshot({ path: to, type: 'png' });
+        rmSync(f); await tab.close(); cpSync(to, join(DIST, `og-investors-${l.code}.png`));
+    }
     await browser.close();
     cpSync(out, join(DIST, 'og.png'));
     console.log('og.png rendered');

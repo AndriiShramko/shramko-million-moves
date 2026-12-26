@@ -59,7 +59,7 @@ await each([1440, 390], async (w) => {
 }, 1);
 
 // ---------- no horizontal scroll at 360 ----------
-await each(['/en/', '/en/privacy/', '/es/', '/pl/', '/ru/', '/en/fpv/', '/es/fpv/', '/pl/fpv/', '/ru/fpv/', '/nothing-here'], async (path) => {
+await each(['/en/', '/en/privacy/', '/es/', '/pl/', '/ru/', '/en/fpv/', '/es/fpv/', '/pl/fpv/', '/ru/fpv/', '/en/investors/', '/es/investors/', '/pl/investors/', '/ru/investors/', '/nothing-here'], async (path) => {
     const p = await open(path, 360, { allow404: path === '/nothing-here' });
     await sleep(300);
     const [sw, cw] = await p.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
@@ -92,7 +92,19 @@ await each(['en', 'es', 'pl', 'ru'], async (lang) => {
     await tap(q, '#test [data-fb]'); await tap(q, '#fb-send'); await sleep(100);
     ok(`/${lang}/fpv/ asks for the radio, and the first words alone are no message`, await q.evaluate(() => document.querySelector('#fb-message').value.includes('\n') && document.querySelector('#fb .form-status').textContent === JSON.parse(document.querySelector('#mm-data').textContent).feedback.empty));
     ok(`/${lang}/fpv/ takes off in its language`, f.fly.length >= 2 && f.fly.every((h) => h === (lang === 'en' ? '/world/?fly=1' : `/world/?fly=1&lang=${lang}`)), f.fly.join(' '));
+    // the page for investors: five parts, a source at each number of others, and a picture that a person can stop
+    await q.goto(`${BASE}/${lang}/investors/`, { waitUntil: 'networkidle0' });
+    const inv = await q.evaluate(() => ({ sections: [...document.querySelectorAll('main section[id]')].map((e) => e.id).join(','), sources: document.querySelectorAll('.proofs li a[href^="https://"]').length, proofs: document.querySelectorAll('.proofs li').length, og: document.querySelector('meta[property="og:image"]').content, not: document.querySelectorAll('.no li').length }));
+    ok(`/${lang}/investors/ is whole`, inv.sections === 'top,why,different,today,next' && inv.proofs === 3 && inv.sources === 3 && inv.not >= 3 && inv.og.endsWith(`/og-investors-${lang}.png`), JSON.stringify(inv));
+    await q.waitForSelector('.stage-box.goes', { timeout: 4000 }).catch(() => {});
+    const moves = await q.$eval('.stage-box', (e) => e.classList.contains('goes')); await tap(q, '.s-play');
+    const step = await q.$eval('#stage', (e) => e.dataset.step); await sleep(5000);
+    ok(`/${lang}/investors/ moves by itself and stands still after one press`, moves && await q.$eval('.stage-box', (e) => !e.classList.contains('goes')) && step === await q.$eval('#stage', (e) => e.dataset.step), `moves ${moves}`);
+    for (const n of ['1', '2', '3', '4']) { await tap(q, `[data-go="${n}"]`); ok(`/${lang}/investors/ shows step ${n} by a press`, await q.$eval('#stage', (e) => e.dataset.step) === n && await q.$eval('[aria-current="step"]', (e) => e.dataset.go) === n); }
     await q.close();
+    const calm = await open(`/${lang}/investors/`, 390, { reduce: true }); await sleep(600);
+    ok(`/${lang}/investors/ does not move for a person who asked for less movement`, await calm.evaluate(() => !document.querySelector('.stage-box').classList.contains('goes') && document.querySelector('#stage').dataset.step === '3'));
+    await calm.close();
 });
 
 // ---------- home: the page itself ----------
@@ -153,7 +165,7 @@ for (const h of anchors) ok(`anchor ${h}`, h === '#' ? false : await p.$(h) !== 
 await p.close();
 
 const internal = new Set();
-await each(['/en/', '/en/privacy/', '/es/', '/pl/', '/ru/', '/en/fpv/', '/es/fpv/', '/pl/fpv/', '/ru/fpv/', '/404.html'], async (path) => {
+await each(['/en/', '/en/privacy/', '/es/', '/pl/', '/ru/', '/en/fpv/', '/es/fpv/', '/pl/fpv/', '/ru/fpv/', '/en/investors/', '/es/investors/', '/pl/investors/', '/ru/investors/', '/404.html'], async (path) => {
     const q = await open(path, 1200, { allow404: true });
     for (const h of await q.$$eval('a[href], link[href], script[src], img[src], source[srcset]', (els) => els.map((e) => e.getAttribute('href') || e.getAttribute('src') || e.getAttribute('srcset').split(' ')[0]))) {
         if (h.startsWith('/')) internal.add(h.split('#')[0]);
@@ -164,7 +176,7 @@ await each(['/en/', '/en/privacy/', '/es/', '/pl/', '/ru/', '/en/fpv/', '/es/fpv
     }
     await q.close();
 });
-for (const extra of ['/robots.txt', '/sitemap.xml', '/llms.txt', '/og.png', '/favicon.svg', '/release.json', '/en/index.md', '/en/fpv/index.md', '/en/privacy/index.md', '/.well-known/ai-catalog.json', '/.well-known/api-catalog', '/.well-known/agent-skills/index.json']) internal.add(extra);
+for (const extra of ['/robots.txt', '/sitemap.xml', '/llms.txt', '/og.png', '/favicon.svg', '/release.json', '/en/index.md', '/en/fpv/index.md', '/en/investors/index.md', '/og-investors-en.png', '/og-investors-es.png', '/og-investors-pl.png', '/og-investors-ru.png', '/en/privacy/index.md', '/.well-known/ai-catalog.json', '/.well-known/api-catalog', '/.well-known/agent-skills/index.json']) internal.add(extra);
 for (const h of internal) {
     if (h.startsWith('/world/')) continue; // the living world is its own server (living/), deploy/world.sh checks it
     const r = await fetch(BASE + h);
