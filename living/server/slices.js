@@ -32,7 +32,8 @@ class Slices {
       drain(job.it);
       well = true;
     } finally {
-      job.end(well); // else whoever waits for it waits for ever
+      // without it whoever waits for this job waits for ever
+      job.end(well);
     }
   }
   run() {
