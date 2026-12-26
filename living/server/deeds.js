@@ -17,9 +17,9 @@ const { L, bare, text, pt, num, lev } = require('./laws.js'),
   { inWay } = require('./inway.js'),
   { nobody } = require('./look.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
-let W, spaces, entry, way, kind, picks, fame, lib, desk, mark;
+let W, spaces, entry, way, kind, picks, fame, lib, desk, mark, drafts;
 const meet = (G) => {
-  ({ W, spaces, entry, way, kind, picks, fame, lib, desk, mark } = G);
+  ({ W, spaces, entry, way, kind, picks, fame, lib, desk, mark, drafts } = G);
 };
 // what there is on the common land only, asked for by somebody who is in an inner world
 const OUTSIDE =
@@ -523,6 +523,15 @@ function make(p, key, code, o, by) {
   if (!limit('make', p.id, 300, 3600))
     return 'NOT DONE. 300 moves an hour is what the server takes from one player. Wait a little.';
   if (lostCode(code)) return LOST;
+  // a draft (drafts.js) is taken up again: what is not said anew is as it was then
+  const d = o.draft ? drafts.get(p.id, o.draft) : null;
+  if (o.draft && !d) return 'NOT DONE. There is no such draft. GET bin lists them.';
+  if (d) {
+    if (!String(code || '').trim()) code = d.code;
+    o = Object.assign({}, o);
+    for (const k of ['words', 'replace', 'in', 'field']) if (!o[k]) o[k] = d[k];
+    if (o.replace && !spaces.thing(String(o.replace), p)) o.replace = undefined;
+  }
   const from = o.use ? lib.get(o.use) : null;
   if (o.use && !from) return `NOT DONE. There is no ${q(o.use)} in the library. GET library shows what there is.`;
   if (from && !String(code || '').trim()) code = from.body;
@@ -532,7 +541,7 @@ function make(p, key, code, o, by) {
   const had = o.replace && spaces.thing(String(o.replace), p),
     old = had && had.p === p.id ? had : undefined,
     stood = old && spaces.with(old.id),
-    w = stood || spaces.at(p);
+    w = stood || (d && !o.in && !o.field && (!d.w || spaces.may(p, d.w)) && spaces.open(d.w)) || spaces.at(p);
   if (w.id && !spaces.may(p, w.id))
     return 'NOT DONE. This move stands in an inner world that is closed to your person now. remove takes it away.';
   if (w.id && (o.in || o.field))
@@ -553,6 +562,7 @@ function make(p, key, code, o, by) {
     in: o.in || undefined,
     field: o.field || undefined,
     dry,
+    ...(d && code === d.code ? { cut: d.cut, tints: d.tints } : {}),
   });
   if (r.dry)
     return `PRICE ONLY, nothing was built. ${r.shut ? `And it can not be built there now: the rules of the world of ${q(r.shut)} do not let you. ` : ''}${r.made.asked > 0 ? `Its strength costs ${Math.round(r.made.asked)} force, you have ${r.left} free` : 'It costs nothing: there is no strength in it'}. ${prices(r.made.types)}${r.made.notes.length ? '\nFITTED: ' + r.made.notes.join('; ') : ''}`;
@@ -565,6 +575,11 @@ function make(p, key, code, o, by) {
     const id = from ? (from.game ? '' : from.id) : old && old.use;
     if (id) r.move.use = id;
     if (o.replace) p.fixes = (p.fixes || 0) + 1;
+    drafts.built(p.id, { draft: d && 'd' + d.n, replace: o.replace, name: r.move.name, code });
+    if (o.left !== undefined && o.left !== null) {
+      if (text(o.left, 300)) p.left = { text: text(o.left, 300), at: Date.now() };
+      else delete p.left;
+    }
     way.like(p, r.move.rules ? 'dream' : 'build');
     // in an inner world nobody sees it: whoever gave it to the library hears of it when it stands on the common land
     if (from && !w.id) {
@@ -579,6 +594,13 @@ function make(p, key, code, o, by) {
       }
     }
   }
+  if (r.error && !dry && !from) {
+    const { words, replace, field } = o;
+    return (
+      made(p, r, key, w) +
+      drafts.said(drafts.keep(p.id, { code, why: r.error, w: w.id, by, words, replace, in: o.in, field }))
+    );
+  }
   return (
     made(p, r, key, w) +
     (from && !from.game && !r.error ? `\nIt was made by ${q(from.by)}: say so to the player when you show it.` : '') +
@@ -588,6 +610,10 @@ function make(p, key, code, o, by) {
   );
 }
 function gone(p, id, o, by) {
+  if (/^d\d+$/.test(id))
+    return drafts.drop(p.id, Number(id.slice(1)))
+      ? `DONE. The draft ${id} is thrown away.`
+      : 'NOT DONE. There is no such draft.';
   const w = spaces.with(String(id), p),
     m = w && w.moves.get(String(id));
   if (!m || (m.p !== p.id && m.in !== p.id)) return 'NOT DONE. You have no such move.';

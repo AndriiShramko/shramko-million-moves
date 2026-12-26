@@ -16,7 +16,10 @@ const meet = (G) => {
 // one word of an AI that comes through a connector: its row stands in doors/words.js
 async function tool(c, name, a) {
   const row = ROWS[name] || {};
+  await spaces.rouse(c.p);
+  if (!W.players.has(c.p.id)) return 'NOT DONE. This player has left the game.';
   spaces.at(c.p).touch(c.p);
+  if (row.wakes) await spaces.awaken(c.p, row.wakes(String(a.move || a.replace || JSON.stringify(a.orders || ''))));
   way.touch(c.p);
   if (!row.tool && !row.does) return 'There is no such tool.';
   if (!row.quiet) picks.works(c.p);

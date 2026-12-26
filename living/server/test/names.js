@@ -88,6 +88,7 @@ module.exports = { NAMES };
 module.exports.pure = async (test) => {
   await test('names: no table that is asked with a word from outside knows "constructor", and no list of a player does', () => {
     const { WALL, COST, plan } = require('../laws.js'),
+      { drain } = require('../slices.js'),
       { WAYS } = require('../fields.js'),
       { TASKS } = require('../tasks.js'),
       { Finds } = require('../finds.js'),
@@ -105,7 +106,7 @@ module.exports.pure = async (test) => {
         `${n} in ${f} has an ancestor`,
       );
     for (const k of NAMES) {
-      const b = plan({ name: 'x', build: [{ wall: k, from: [1, 1], to: [4, 1] }] }, false, [100, 100]);
+      const b = drain(plan({ name: 'x', build: [{ wall: k, from: [1, 1], to: [4, 1] }] }, false, [100, 100]));
       assert.equal(b.builds.length, 1);
       assert(Number.isFinite(b.cost), k);
       for (const e of b.builds) assert.equal(e.mat, 'wood', k);

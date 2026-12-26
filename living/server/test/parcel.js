@@ -18,7 +18,14 @@ function game() {
     notes = [];
   A.lets = 'friends';
   A.friends.push(B.id);
-  Parcel.meet({ W: s.common, spaces: s, entry: { made: (p, by, m) => notes.push([p.id, by, m.id]) }, mark() {} });
+  const drafts = { keep: () => 1, said: () => '', built() {} };
+  Parcel.meet({
+    W: s.common,
+    spaces: s,
+    drafts,
+    entry: { made: (p, by, m) => notes.push([p.id, by, m.id]) },
+    mark() {},
+  });
   const make = (w, p, code, o) => {
     const r = w.make(p, code, o);
     assert(!r.error, r.error);
