@@ -411,6 +411,8 @@ const Q0 = new T.Quaternion(),
 
 const CATCH = 0.25; // seconds: so much a slow picture catches up, as in the simulator
 
+const AIM = 90; // metres ahead: there the cross of a thing that shoots is as high as the thing
+
 const LOW = 0.3; // metres over the vehicle: from here the view from outside begins
 
 // from outside: behind the vehicle as far as it says, nearer when something is in the way
@@ -428,7 +430,9 @@ function behind(e, p) {
   }
   const d = Math.max(0.5, S0.ray(p[0], p[1] + LOW, p[2], V0.x, rise, V0.z, 0.15, e.back) - 0.1);
   eye.position.set(p[0] + V0.x * d, p[1] + LOW + d * rise, p[2] + V0.z * d);
-  eye.lookAt(p[0] - V0.x * 3, p[1] + e.look, p[2] - V0.z * 3);
+  // what shoots is aimed with the middle of the picture, so that lies far ahead and not on the road before it
+  const ahead = seat.ride.show && seat.ride.show.includes('shots') ? AIM : 3;
+  eye.lookAt(p[0] - V0.x * ahead, p[1] + e.look, p[2] - V0.z * ahead);
 }
 
 function camera(dt) {

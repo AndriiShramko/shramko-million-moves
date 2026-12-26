@@ -938,6 +938,52 @@ async function pure(test) {
     C.clear();
     assert.equal(C.coins.size, 0);
   });
+  await test('cockpit: who drives a thing from behind aims from the thing, not from the eye over it, and its program hears the same', async () => {
+    const nothing = () => {},
+      box = vm.createContext({ console, performance: { now: () => 8000 } }),
+      // flat ground, and a wall right across 30 metres ahead
+      ray = (x, y, z, vx, vy, vz, r, far) =>
+        Math.min(far, vy < 0 ? -y / vy : Infinity, vz < 0 ? (z + 30) / -vz : Infinity),
+      place = { solid: { ray } },
+      pos = [0, 0, 0],
+      dir = [0, -0.16, -Math.sqrt(1 - 0.16 ** 2)],
+      eye = { position: { x: 0, y: 5, z: 11 }, getWorldDirection: () => ({ x: dir[0], y: dir[1], z: dir[2] }) },
+      seat = {
+        me: { k: 'k' },
+        place,
+        press: [0, 0],
+        like: { thing: 7 },
+        behind: false,
+        ride: { at: { q: [1, 0, 0, 0], v: [0, 0, 0] }, eye: { back: 11, up: 5, look: 2 } },
+      },
+      heard = [],
+      { net } = inside('air.js', box, {
+        ...{ on: true, paused: false, st: 'fly', thrown: nothing, renewed: nothing, coins: new Map(), pick: nothing },
+        ...{ lead: nothing, big: nothing, cfg: {}, counts: nothing, crowd: nothing, app: {}, nameOf: nothing },
+        ...{ eye, pos, seat, time: nothing, toast: nothing, S: {}, T: { Vector3: Object } },
+        LAPS: { paint: nothing, hear: nothing },
+        post: async (_, b) => {
+          heard.push(JSON.parse(JSON.stringify(b)));
+          return { c: [], sum: [0, 0, 0] };
+        },
+      }),
+      aim = async (now) => {
+        net(now);
+        await new Promise(setImmediate);
+        return heard.pop().e;
+      };
+    // the cross lies on the road 20 metres ahead: from the thing that is far less steep than from the eye
+    const [x, y, z, far] = await aim(8000),
+      road = (5 / 0.16) * -dir[2] - 11;
+    assert(Math.abs(y / z - 2 / road) < 0.002 && x === 0, [x, y, z] + '');
+    assert(Math.abs(far - Math.hypot(road, 2)) < 0.05, 'as far as the road: ' + far);
+    // level ahead: up to the wall, reckoned from the thing
+    dir.splice(0, 3, 0, 0, -1);
+    assert(Math.abs((await aim(9000))[3] - Math.hypot(30, 3)) < 0.05);
+    // who looks out of it is where it is
+    seat.ride.eye = { turn: [0, 0, 0], high: 0.05 };
+    assert.deepEqual(await aim(10000), [0, 0, -1, 41]);
+  });
   await test('cockpit: whoever flies past a gate hears where it was, and that it counts only from one side', () => {
     const box = vm.createContext({ console, performance: { now: () => clock } }),
       nothing = () => {},
