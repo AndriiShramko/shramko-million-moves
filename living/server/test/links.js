@@ -311,6 +311,19 @@ exports.pure = async (test) => {
     assert.deepEqual([odd.x, odd.d, odd.lv], [32767, 150, 8]);
     assert.deepEqual({ ...share.seen('low') }, {});
   });
+  await test('links: the list of all worlds for search engines is made in slices, and the game goes on meanwhile', async () => {
+    const { W, links } = game();
+    for (let i = 0; i < 400; i++)
+      made(W, W.join({ name: 'P' + i, quiet: true }), `({name:'T',things:{a:{name:'a',count:20,${BOX}}}})`);
+    let turns = 0,
+      on = true;
+    const tick = () => on && (turns++, setImmediate(tick));
+    setImmediate(tick);
+    const l = await links.all(5000);
+    on = false;
+    assert.equal(l.length, 400);
+    assert(turns > 3, 'nobody had a turn while it was made: ' + turns);
+  });
   await test('links: which kind of link brought people is counted, and nothing else of it', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-sums-')),
       W = game().W,

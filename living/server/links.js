@@ -10,6 +10,7 @@ const { L } = require('./laws.js'),
   Splat = require('./splat.js'),
   Beyond = require('./beyond.js'),
   Track = require('./track.js'),
+  { SLICE } = require('./slices.js'),
   { Work } = require('./links/work.js');
 const LOOK = 1, // raised when the picture itself is drawn in another way: every old one is drawn anew
   MOVE = /^m\d{1,9}$/,
@@ -289,10 +290,15 @@ class Links {
       .map((m) => this.move(m.id))
       .filter(Boolean);
   }
-  // the worlds that a search engine may read: something stands there, and nobody only tries the game
-  all(max) {
+  // the worlds that a search engine may read: something stands there, and nobody only tries the game. In slices, the game goes on between them
+  async all(max) {
     const l = [];
-    for (const p of this.W().players.values()) {
+    let since = performance.now();
+    for (const p of [...this.W().players.values()]) {
+      if (performance.now() - since > SLICE) {
+        await new Promise(setImmediate);
+        since = performance.now();
+      }
       if (l.length >= max) break;
       const e = !p.guest && this.card('world', p.id);
       if (e && !e.empty && !e.test) l.push({ n: e.n, at: e.at });

@@ -19,7 +19,8 @@ async function tool(c, name, a) {
   await spaces.rouse(c.p, c.ip);
   if (!W.players.has(c.p.id)) return 'NOT DONE. This player has left the game.';
   spaces.at(c.p).touch(c.p);
-  if (row.wakes) await spaces.awaken(c.p, row.wakes(String(a.move || a.replace || JSON.stringify(a.orders || '')), c, a));
+  if (row.wakes)
+    await spaces.awaken(c.p, row.wakes(String(a.move || a.replace || JSON.stringify(a.orders || '')), c, a));
   way.touch(c.p);
   if (!row.tool && !row.does) return 'There is no such tool.';
   if (!row.quiet) picks.works(c.p);

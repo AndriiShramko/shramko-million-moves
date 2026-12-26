@@ -75,8 +75,8 @@ const Part = {
       known && !finder
         ? 'It does not count yet: the game does not know whether the finder lives in another house. It counts as soon as the finder has opened their page once.'
         : known
-        ? 'Thank your person in half a sentence: a find is worth something only when somebody else has got it too.'
-        : `It does not count yet: the game does not know whether they live in another house than the finder. It counts as soon as your person has opened their page once, ${this.base}/world/ .`
+          ? 'Thank your person in half a sentence: a find is worth something only when somebody else has got it too.'
+          : `It does not count yet: the game does not know whether they live in another house than the finder. It counts as soon as your person has opened their page once, ${this.base}/world/ .`
     } Nothing is paid for saying "the same". Look whether it is right, go on from there: GET ${way}.`;
   },
   // what holds and was not given yet. Safe to call again and again: what a player has got stands with the player

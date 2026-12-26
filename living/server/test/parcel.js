@@ -91,6 +91,17 @@ async function pure(test) {
     assert.match(check().stdout, /key of a player/);
     fs.rmSync(dir, { recursive: true, force: true });
   });
+  await test('save: reading the files has a ceiling, and a chat with tools stands under the same one', () => {
+    const { A } = game(),
+      p = { ...A, id: 'p-often' };
+    let n = 0;
+    while (n < 1000 && !Parcel.often(p, 'world.json')) n++;
+    assert.equal(n, 400);
+    const row = /save: \{[^]*?tool: \(c, a\) =>([^]*?)ask:/.exec(
+      fs.readFileSync(path.join(__dirname, '..', 'doors', 'words.js'), 'utf8'),
+    )[1];
+    assert(/Parcel\.often\(/.test(row), 'the tool save reads without a ceiling');
+  });
   await test('save: a file that is no move, or lies in its first line, changes nothing it should not', () => {
     const { s, A, C } = game();
     assert.match(Parcel.page(A, 'x'), /nothing to save/);

@@ -192,7 +192,11 @@ const jobs = {
     assert.equal(await disk.told('DONE'), 'DONE');
     process.kill(process.pid, 'SIGKILL');
   },
-  kinds: (w) => [...w.units.values()].filter((u) => !u.hero).map((u) => `${u.T.name} ${u.kn}`).sort(),
+  kinds: (w) =>
+    [...w.units.values()]
+      .filter((u) => !u.hero)
+      .map((u) => `${u.T.name} ${u.kn}`)
+      .sort(),
   async whole() {
     const { s } = jobs.game(),
       w = s.open([...s.folk.players.values()][0].id);

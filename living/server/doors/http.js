@@ -74,7 +74,8 @@ async function word(req, res, [key, name, at], { post, par, ip }) {
   let r;
   if (post && row.send) x.raw = await body(req, row.most || L.INNER.code + 4000);
   // what sleeps and is asked for now stands before the word is done, and only the one who asked waits for it
-  if (row.wakes) await spaces.awaken(p, row.wakes(at || par.get('replace') || x.raw.trim(), c, { draft: par.get('draft') }));
+  if (row.wakes)
+    await spaces.awaken(p, row.wakes(at || par.get('replace') || x.raw.trim(), c, { draft: par.get('draft') }));
   if (post && row.send) {
     r = await row.send(c, x);
   } else if (row.ask) r = await row.ask(c, x);

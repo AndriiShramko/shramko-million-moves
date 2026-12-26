@@ -196,7 +196,9 @@ ${[...f].map(([n, s]) => `- ${n}, ${Math.ceil(Buffer.byteLength(s) / 1000)} KB`)
 }
 // every reading makes all files anew, so it has a ceiling, whichever door it comes through. Gives the word of refusal, or nothing
 const often = (p, name) =>
-  limit('save', p.id, name === 'all' ? 30 : 400, 3600) ? '' : 'NOT DONE. That was many times in an hour. Wait a little.';
+  limit('save', p.id, name === 'all' ? 30 : 400, 3600)
+    ? ''
+    : 'NOT DONE. That was many times in an hour. Wait a little.';
 // one file, or 'all' as one JSON of names and texts; null when there is none
 function file(p, name) {
   const f = files(p);
