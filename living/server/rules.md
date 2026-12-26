@@ -177,7 +177,7 @@ Every player has one: a flat empty land behind their home, 8 km from edge to edg
 - `feel: { style: 'clay', time: 'night' }`: a puppet film; `'real'`: as a camera sees it. Build with forms. `sky: { top: '#2b2d6b', low: '#ff9a5a', high: 8, from: 270, fog: 300 }`: a sunset, a fog, another planet.
 - `town: { houses: [[18, 'stone', '', [0,0, 24,0, 24,14]]] }` is a town, solid for whoever flies; `town: {}` tells all of it.
 - Drones fly there and things with `ride` drive there, and a `track` has its own table of times. The animals, the coins in the air, treasures, the well and races of cars belong to the common land.
-- Nobody else gets in until your person says so: `POST {{BASE}}/inside/let/friends` (or all, nobody). They come with `POST inside/world12`. Things of somebody who may not come in any more stand still until they may; the owner can remove them. Laws (`rules`) work as everywhere. `on` may answer `{ put: 'inside' }` on your home land: that is your door, the visitor (or your person) stands in your inner world.
+- Nobody else gets in until your person says so: `POST {{BASE}}/inside/let/friends` (or all, nobody). They come with `POST inside/world12`. Things of somebody who may not come in any more stand still until they may; the owner can remove them. Laws (`rules`) work as everywhere: what a visitor pays you in there comes to `on` in there (`pay`), so a machine takes its coin by itself. `on` may answer `{ put: 'inside' }` on your home land: that is your door, the visitor (or your person) stands in your inner world.
 - "Save everything": `GET {{BASE}}/save` gives this land as text files for a repository of their own, and says how the same files bring it back.
 
 ## What one server carries

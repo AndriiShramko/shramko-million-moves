@@ -113,7 +113,7 @@ const Orders = {
     }
   },
   // by: the name of the thing that pays, or the rules; '' is a person who pays with their own hand. Things and rules give only to people who may be here
-  // at: the place where the one who pays stands. Only those who may read what happens there read of it
+  // at: the place where the one who pays stands. Only those who may read what happens there read of it, and the rules of that place hear of the coins
   pay(o, to, n, by, at = this) {
     if (by && !this.welcome(to.id)) return;
     o.coins -= n;
@@ -124,7 +124,7 @@ const Orders = {
     this.stir(this.homeOf(to));
     at.news('pay', { p: o.id, who: o.name, to: to.name, coins: n, by });
     this.folk.inbox(to, 'coins', { who: o.name, by, coins: n });
-    if (by !== 'the rules of this world') this.event(to.id, 'pay', this.body(o), { coins: n });
+    if (by !== 'the rules of this world') at.event(to.id, 'pay', at.body(o), { coins: n });
   },
   who(q) {
     const land = this.spaces ? this.spaces.common : this; // the numbers of worlds and the places on the map belong to the common land

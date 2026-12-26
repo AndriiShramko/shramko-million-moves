@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "id": "2026-12-26-coin-inside",
+      "at": "2026-12-26T19:00Z",
+      "kind": "changed",
+      "ai": "A coin that a visitor pays inside an inner world now reaches `on` of the rules in there: type pay, with coins, x, z. So a machine, a till or a gate behind your door takes coins by itself; no need to watch w.coins. Visitors now hear the true middle of the world they are in.",
+      "who": {
+        "en": "A machine or a shop in your own inner world now notices the coin that a visitor pays, and can answer at once.",
+        "ru": "Автомат или лавка в твоём внутреннем мире теперь замечает монету, которую платит гость, и может сразу ответить."
+      },
+      "see": "rules",
+      "likes": [
+        "build",
+        "play"
+      ]
+    },
+    {
       "id": "2026-12-26-both-houses",
       "at": "2026-12-26T12:00Z",
       "kind": "changed",
@@ -867,11 +882,11 @@
     }
   ],
   "seal": {
-    "id": "2026-12-26-both-houses",
-    "n": 76,
+    "id": "2026-12-26-coin-inside",
+    "n": 77,
     "prints": {
       "play": "85e25be1f434",
-      "rules": "501dddeb71a6",
+      "rules": "a70da5547ff5",
       "tools": "50f93a00f244",
       "addresses": "ca9fe804da3d",
       "hello": "cbb12ce3a7df",

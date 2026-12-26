@@ -1008,7 +1008,65 @@ async function server(test) {
   for (const d of [dir, books]) fs.rmSync(d, { recursive: true, force: true });
   return log;
 }
-module.exports = { pure: async (test) => (await pure(test), await waking(test), await killed(test)), server };
+// Who pays inside an inner world: the rules of that place hear of the coins and answer, the rules of the same owner on the common land hear nothing.
+// And a visitor is told the middle that moves, zones and the owner count from (a machine in a hall behind a door took no coins, 26.12.2026)
+async function hall(test) {
+  await test('inside: rules in there hear of a coin that a visitor pays and answer it, and a visitor is told the true middle', async () => {
+    const { ownServer, ANNA, BORIS } = require('./own-server.js'),
+      O = await ownServer(),
+      done = async (k, u, b) => {
+        const r = await O.word(k, u, b);
+        assert(/^DONE/.test(r.t), u + ': ' + r.t.slice(0, 200));
+        return r.t;
+      },
+      coins = async (k) => JSON.parse((await O.word(k, 'me')).t).coins,
+      till = (name) =>
+        `({ name: '${name}', things: { slot: { name: 'Slot', at: [0, 0], ${look} } }, rules: { name: '${name}', on(e, w, mem) {
+          if (e.type !== 'pay') return;
+          mem.n = (mem.n || 0) + e.coins;
+          return [{ say: '${name} took ' + e.coins + ' of ' + e.who + ' at ' + e.x + ',' + e.z + ', in all ' + mem.n }, { pay: 1 }];
+        } } })`,
+      told = (t) => /middle is (\d+,\d+)/.exec(t)[1];
+    try {
+      await done(ANNA, 'make', till('Outer'));
+      await done(ANNA, 'inside', '');
+      await done(ANNA, 'make', till('Hall'));
+      const at = /world "(world\d+)"/.exec(await done(ANNA, 'inside/let/all', ''))[1],
+        middle = told((await O.word(ANNA, 'look')).t),
+        [x, z] = middle.split(',').map(Number),
+        came = await done(BORIS, 'inside/in/' + at, '');
+      assert.equal(told(came), middle, 'who comes in hears of another middle');
+      assert.equal(told((await O.word(BORIS, 'look')).t), middle, 'look tells a visitor of another middle');
+      const had = [await coins(ANNA), await coins(BORIS)],
+        pay = (await O.word(BORIS, 'do', JSON.stringify([{ go: [x + 4, z + 6] }, { pay: { to: at, coins: 2 } }]))).t;
+      assert.match(pay, /paid 2 to/);
+      for (let i = 0; i < 40 && (await coins(BORIS)) !== had[1] - 1; i++) await sleep(250);
+      assert.deepEqual(
+        [await coins(ANNA), await coins(BORIS)],
+        [had[0] + 1, had[1] - 1],
+        'the machine gave nothing back',
+      );
+      const heard = pay + (await O.word(BORIS, 'look')).t;
+      assert(/Hall took 2 of Boris at /.test(heard), heard.slice(0, 900));
+      assert(!/Outer took/.test(heard), 'the rules of the common land heard of a coin from inside');
+      // the numbers of a zone and of a step are the same ones: he stands where he was sent
+      await O.word(BORIS, 'do', JSON.stringify([{ go: [x + 4, z + 6] }]));
+      const by = (await O.word(BORIS, 'do', JSON.stringify([{ pay: { to: at, coins: 1 } }]))).t,
+        [, X, Z] = /Hall took 1 of Boris at (-?[\d.]+),(-?[\d.]+), in all 3/.exec(by) || assert.fail(by);
+      assert(Math.hypot(X - 4, Z - 6) < 1.5, `he stands at ${X},${Z} from the middle, and was sent to 4,6`);
+      // and on the common land the coin goes to the rules there, as before
+      await done(BORIS, 'inside/out', '');
+      const out = (await O.word(BORIS, 'do', JSON.stringify([{ pay: { to: at, coins: 1 } }]))).t;
+      assert(/Outer took 1 of Boris/.test(out) && !/Hall took/.test(out), out);
+    } finally {
+      await O.end();
+    }
+  });
+}
+module.exports = {
+  pure: async (test) => (await pure(test), await waking(test), await killed(test), await hall(test)),
+  server,
+};
 if (require.main === module)
   (async () => {
     let bad = 0;
@@ -1023,6 +1081,7 @@ if (require.main === module)
     };
     await pure(test);
     await waking(test);
+    await hall(test);
     await killed(test);
     await server(test);
     process.exit(bad ? 1 : 0);

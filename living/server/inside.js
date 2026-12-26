@@ -91,7 +91,8 @@ const over = (w, p) => {
 function came(p, w, base) {
   const mine = w.id === p.id,
     n = w.moves.size,
-    [x, z] = mine ? w.home(p) : w.start.map(Math.round);
+    [x, z] = w.home(W.players.get(w.id)).map(Math.round),
+    world = `go, dig and around use world coordinates, there the middle is ${x},${z}`;
   return `DONE. Your person stands in ${mine ? 'their own inner world' : whose(p, w.id)} now, and their page goes there by itself. ${
     n
       ? `Here ${stand(n)}: GET ${base}/look names what there is, GET ${base}/photo shows it.`
@@ -100,10 +101,10 @@ function came(p, w, base) {
   }${over(w, p)}
 ${
   mine
-    ? `What you make now stands here. Positions in a move are steps from the middle (0,0), up to ${FAR} to every side; go, dig and around use world coordinates, there the middle is ${x},${z}. Making is free here too, and what stands here has its own force. ${WHO[lets(p)][0].toUpperCase() + WHO[lets(p)].slice(1)}.`
+    ? `What you make now stands here. Positions in a move are steps from the middle (0,0), up to ${FAR} to every side; ${world}. Making is free here too, and what stands here has its own force. ${WHO[lets(p)][0].toUpperCase() + WHO[lets(p)].slice(1)}.`
     : w.may(p.id, 'build', w.id)
-      ? `Your person may build here: what you make now stands here, positions are steps from the middle.`
-      : 'Only its owner says who may build here, and your person may not.'
+      ? `Your person may build here: what you make now stands here, positions are steps from the middle; ${world}.`
+      : `Only its owner says who may build here, and your person may not. For walking: ${world}.`
 }
 Out again: POST ${base}/inside/out (the tool inside with act "out"). Everything stays as it is.`;
 }
@@ -171,7 +172,7 @@ function within(p, o = {}) {
   const w = spaces.at(p),
     host = W.players.get(w.id),
     mine = w.id === p.id,
-    [x, z] = [w.home(host), w.start][mine ? 0 : 1].map(Math.round),
+    [x, z] = w.home(host).map(Math.round),
     me = w.body(p),
     R = w.rule(w.id),
     base = `${PUBLIC}/w/${o.key || 'KEY'}`,
