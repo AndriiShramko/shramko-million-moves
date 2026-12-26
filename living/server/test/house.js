@@ -2,6 +2,7 @@
 // pure(test) needs no server; server(test) starts its own, and everybody in it comes from the address that the check gives them.
 'use strict';
 const assert = require('assert');
+const { freePort, answers } = require('./own-server.js');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -25,6 +26,17 @@ async function pure(test) {
     assert(housed(p));
     assert.equal(p.paged, 1.9e12);
   });
+  await test('house: what somebody makes brings them fame when trusted players use it, each of them once, never through accounts of their own that nobody trusts', () => {
+    const [A, B, C] = ['p1', 'p2', 'p3'].map((id) => ({ id, name: id })),
+      f = new Fame({ players: new Map([A, B, C].map((p) => [p.id, p])), t: 0 }, { now: () => 1.9e12 });
+    f.trusted = new Set([A.id, C.id]);
+    f.used(A, 'p1/lamp', B);
+    f.used(A, 'p1/lamp', A);
+    assert.equal(f.units(A).author, 0, 'an account that nobody trusts, or the maker alone, brings fame');
+    f.used(A, 'p1/lamp', C);
+    f.used(A, 'p1/lamp', C);
+    assert.equal(f.units(A).author, 1);
+  });
   await test('house: no side of fame grows by people of the own house, also not the side of an author', () => {
     const P = (id, home) => ({ id, name: id, home }),
       me = P('p1', ['p2']),
@@ -40,7 +52,7 @@ async function pure(test) {
 
 async function server(test) {
   const { Browser } = require('./entry.js');
-  const port = 27000 + Math.floor(Math.random() * 900),
+  const port = await freePort(),
     base = `http://127.0.0.1:${port}`;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-house-'));
   const env = Object.assign({}, process.env, { PORT: String(port), DATA_DIR: dir, PUBLIC_URL: base });
@@ -48,15 +60,7 @@ async function server(test) {
   let log = '';
   for (const s of [srv.stdout, srv.stderr]) s.on('data', (d) => (log += d));
   const up = async () => {
-    for (let i = 0; i < 150; i++) {
-      try {
-        if ((await fetch(base + '/api/world/health')).ok) return;
-      } catch (e) {
-        /* not yet */
-      }
-      await sleep(100);
-    }
-    throw new Error('the server did not start\n' + log.slice(-800));
+    await answers(base, srv, () => log);
   };
   // a person with an AI: both ask from the address that is given
   const born = async (name, from) => {

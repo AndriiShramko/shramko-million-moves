@@ -7,23 +7,73 @@ const assert = require('assert'),
   os = require('os'),
   path = require('path'),
   { spawn } = require('child_process');
-const { Browser } = require('./entry.js');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const ANNA = 'v1ZBrf1k62AdtHjn',
   BORIS = 'UOFymzeN5LzT2RqF';
-const free = () =>
-  new Promise((ok, no) => {
+// A port that nobody else has, and waiting until the server answers. No check rolls dice for a port or gives up after a few seconds: many servers start
+// at the same time in a run of the whole suite, and on a busy computer that takes a while.
+const part = Number((/^(\d+)\/\d+$/.exec(process.argv[2] || '') || [])[1]) || 0,
+  FROM = 20000 + part * 2000; // every part of the suite has its own 2000, so two of them never look at the same one
+let nth = Math.floor(Math.random() * 1500);
+
+const isFree = (port) =>
+  new Promise((done) => {
     const s = net.createServer();
-    s.on('error', no);
-    s.listen(0, '127.0.0.1', () => {
-      const { port } = s.address();
-      s.close(() => ok(port));
-    });
+    s.once('error', () => done(false));
+    s.listen(port, () => s.close(() => done(true)));
+  });
+async function freePort() {
+  for (;;) {
+    const port = FROM + (nth++ % 2000);
+    if (await isFree(port)) return port;
+  }
+}
+
+// srv: the process, log: gives what it has said until now. A dead one is told at once, so the clock may be patient: beside a whole suite
+// and the work of others a world has taken more than a minute to wake up
+async function answers(base, srv, log = () => '') {
+  const t = Date.now();
+  for (;;) {
+    try {
+      if ((await fetch(base + '/api/world/health')).ok) return;
+    } catch (e) {
+      void e; // not yet
+    }
+    const gone = srv && (srv.exitCode !== null || srv.signalCode !== null);
+    if (gone || Date.now() - t > 180000)
+      throw new Error(
+        `the server ${gone ? 'went down at its start' : 'did not start in three minutes'}: ${log().slice(-900)}`,
+      );
+    await new Promise((r) => setTimeout(r, 100));
+  }
+}
+
+// what stands in the world now is on the disk when this comes back. A write that was on its way already may have begun before, the one after it has not.
+// It asks for a change and not for an hour: the clock of the server may be put forward (clock.js)
+async function saved(base) {
+  const end = Date.now() + 120000,
+    at = async () => (await (await fetch(base + '/api/world/health')).json()).save.at;
+  let last = await at();
+  for (let n = 0; n < 2;) {
+    if (Date.now() > end) throw new Error('the server has not written its world for two minutes');
+    await sleep(50);
+    const now = await at();
+    if (now !== last) n++;
+    last = now;
+  }
+}
+// ends a server and comes back when it is gone, so that its port is free and its files are closed
+const ended = (srv, signal) =>
+  new Promise((ok) => {
+    if (!srv || srv.exitCode !== null || srv.signalCode !== null) return ok();
+    srv.once('exit', ok);
+    srv.kill(signal);
   });
 
 async function ownServer({ env } = {}) {
+  const { Browser } = require('./entry.js'); // it asks this file for a port itself
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-own-')),
-    port = await free(),
+    port = await freePort(),
     base = 'http://localhost:' + port;
   let srv = null,
     log = '';
@@ -34,25 +84,7 @@ async function ownServer({ env } = {}) {
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     for (const s of [srv.stdout, srv.stderr]) s.on('data', (d) => (log += d));
-    for (let i = 0; i < 100; i++) {
-      await sleep(100);
-      const r = await new Browser(base).ask('/api/world/health').catch(() => null);
-      if (r && r.s === 200) return;
-    }
-    srv.kill('SIGKILL');
-    throw new Error('the server did not start: ' + log.slice(-600));
-  };
-  const kill = () =>
-    new Promise((ok) => {
-      if (srv.exitCode !== null || srv.signalCode) return ok();
-      srv.once('exit', ok);
-      srv.kill('SIGKILL');
-    });
-  // what was built is on the disk with the next save
-  const saved = async () => {
-    const t = Date.now(),
-      b = new Browser(base);
-    while ((await b.ask('/api/world/health')).j.save.at <= t) await sleep(200);
+    await answers(base, srv, () => log);
   };
   await start();
   return {
@@ -67,14 +99,14 @@ async function ownServer({ env } = {}) {
       return b;
     },
     again: async () => {
-      await saved();
-      await kill();
+      await saved(base);
+      await ended(srv, 'SIGKILL');
       await start();
     },
     end: async () => {
-      await kill();
+      await ended(srv, 'SIGKILL');
       fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     },
   };
 }
-module.exports = { ownServer, ANNA, BORIS };
+module.exports = { freePort, answers, saved, ended, ownServer, ANNA, BORIS };

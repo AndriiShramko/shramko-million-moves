@@ -1,0 +1,645 @@
+{
+  "_note": "What the game can do is read from its sources by functions.mjs. Here stands what cannot be read: names for people (English, Russian), proof: a check that speaks of a function without its code saying the word, holes: functions without a check, with the reason. The list of holes may only grow shorter.",
+  "groups": {
+    "ai": [
+      "What an AI can do for its player",
+      "Что ИИ может сделать для игрока"
+    ],
+    "do": [
+      "What a person in the world can do",
+      "Что может человек в мире"
+    ],
+    "button": [
+      "Buttons of the page",
+      "Кнопки страницы"
+    ],
+    "drive": [
+      "Drive and fly, with every kind of hands",
+      "Ехать и лететь, с любым управлением"
+    ],
+    "event": [
+      "Events of the players: rings and lines",
+      "Мероприятия игроков: кольцо и линия"
+    ],
+    "setting": [
+      "Settings of the pilot",
+      "Настройки пилота"
+    ],
+    "address": [
+      "Addresses of the server",
+      "Адреса сервера"
+    ],
+    "site": [
+      "Pages of the site",
+      "Страницы сайта"
+    ]
+  },
+  "names": {
+    "ai:start": [
+      "come in as a new player",
+      "войти новым игроком"
+    ],
+    "ai:rules": [
+      "read the rules",
+      "прочитать правила"
+    ],
+    "ai:news": [
+      "hear what is new in the game",
+      "узнать, что нового в игре"
+    ],
+    "ai:look": [
+      "look round",
+      "осмотреться"
+    ],
+    "ai:next": [
+      "be told what to offer next",
+      "узнать, что предложить дальше"
+    ],
+    "ai:name": [
+      "give the player a name",
+      "дать игроку имя"
+    ],
+    "ai:make": [
+      "build a thing by words",
+      "построить вещь словами"
+    ],
+    "ai:do": [
+      "send the person and the things",
+      "послать человека и вещи"
+    ],
+    "ai:hide": [
+      "hide a thing",
+      "спрятать вещь"
+    ],
+    "ai:photo": [
+      "see a picture of what was built",
+      "увидеть снимок построенного"
+    ],
+    "ai:door": [
+      "open or close the own world",
+      "открыть или закрыть свой мир"
+    ],
+    "ai:bin": [
+      "see what was taken away",
+      "посмотреть корзину"
+    ],
+    "ai:back": [
+      "bring back what was taken away",
+      "вернуть убранное"
+    ],
+    "ai:remove": [
+      "take a thing away",
+      "убрать вещь"
+    ],
+    "ai:world": [
+      "look into a world",
+      "заглянуть в мир"
+    ],
+    "ai:worlds": [
+      "find worlds and people",
+      "найти миры и людей"
+    ],
+    "ai:task": [
+      "take a task",
+      "взять задание"
+    ],
+    "ai:problem": [
+      "bring a real problem",
+      "принести настоящую задачу"
+    ],
+    "ai:job": [
+      "take a piece of work of the project",
+      "взять работу проекта"
+    ],
+    "ai:solve": [
+      "answer a task",
+      "ответить на задание"
+    ],
+    "ai:library": [
+      "take a ready thing from the library",
+      "взять готовую вещь из библиотеки"
+    ],
+    "ai:fame": [
+      "see who is known for what",
+      "посмотреть славу"
+    ],
+    "ai:give": [
+      "give a thing to the library",
+      "отдать вещь в библиотеку"
+    ],
+    "ai:words": [
+      "translate the page",
+      "перевести страницу"
+    ],
+    "ai:wish": [
+      "wish for something in the game",
+      "пожелать что-то в игре"
+    ],
+    "ai:find": [
+      "search real data for a find",
+      "искать находку в настоящих данных"
+    ],
+    "ai:field": [
+      "get more land",
+      "получить ещё землю"
+    ],
+    "ai:mechanics": [
+      "change what gives what",
+      "изменить механику «что за что»"
+    ],
+    "ai:broken": [
+      "say that something is broken",
+      "сказать, что сломалось"
+    ],
+    "ai:tell": [
+      "say an opinion about the game",
+      "сказать мнение об игре"
+    ],
+    "ai:github": [
+      "join the account of GitHub",
+      "связать аккаунт GitHub"
+    ],
+    "do:visit": [
+      "visit somebody",
+      "пойти к кому-то в гости"
+    ],
+    "do:home": [
+      "go home",
+      "вернуться домой"
+    ],
+    "do:go": [
+      "walk to a place",
+      "пойти в место"
+    ],
+    "do:level": [
+      "go to another level",
+      "перейти на другой этаж"
+    ],
+    "do:dig": [
+      "dig",
+      "копать"
+    ],
+    "do:take": [
+      "take what lies there",
+      "взять, что лежит"
+    ],
+    "do:say": [
+      "say something aloud",
+      "сказать вслух"
+    ],
+    "do:thank": [
+      "thank somebody",
+      "сказать спасибо"
+    ],
+    "do:sorry": [
+      "say sorry",
+      "извиниться"
+    ],
+    "do:let": [
+      "close the own world to one player",
+      "закрыть свой мир от одного игрока"
+    ],
+    "do:order": [
+      "give an order to a thing",
+      "приказать вещи"
+    ],
+    "do:pay": [
+      "give coins to somebody",
+      "заплатить монетами"
+    ],
+    "do:friend": [
+      "become friends",
+      "подружиться"
+    ],
+    "do:grow": [
+      "buy force for coins",
+      "купить силу за монеты"
+    ],
+    "do:cash": [
+      "turn strength into coins",
+      "обменять силу на монеты"
+    ],
+    "do:wear": [
+      "wear a look",
+      "надеть облик"
+    ],
+    "do:ride": [
+      "sit on a thing and go with it",
+      "сесть на вещь и ехать"
+    ],
+    "do:off": [
+      "get off",
+      "слезть"
+    ],
+    "do:feed": [
+      "feed an animal",
+      "покормить животное"
+    ],
+    "do:pet": [
+      "stroke an animal",
+      "погладить животное"
+    ],
+    "do:call": [
+      "call an animal",
+      "позвать животное"
+    ],
+    "do:shoo": [
+      "send animals away",
+      "прогнать животных"
+    ],
+    "do:wave": [
+      "wave at a plane",
+      "помахать самолёту"
+    ],
+    "button:rc-sit": [
+      "the radio asks: sit down",
+      "пульт зовёт сесть в дрон"
+    ],
+    "button:lang": [
+      "language",
+      "язык"
+    ],
+    "button:ride": [
+      "get into the thing beside you",
+      "сесть в вещь рядом"
+    ],
+    "button:bell": [
+      "news",
+      "новости"
+    ],
+    "button:lv-up": [
+      "a level up",
+      "этажом выше"
+    ],
+    "button:lv-dn": [
+      "a level down",
+      "этажом ниже"
+    ],
+    "button:lv-sky": [
+      "up to the clouds",
+      "наверх, к облакам"
+    ],
+    "button:snd": [
+      "sound",
+      "звук"
+    ],
+    "button:dig": [
+      "look below the ground",
+      "заглянуть под землю"
+    ],
+    "button:off": [
+      "get off",
+      "слезть"
+    ],
+    "button:follow": [
+      "the camera follows",
+      "камера идёт следом"
+    ],
+    "button:ai": [
+      "connect my AI",
+      "подключить мой ИИ"
+    ],
+    "button:wb": [
+      "places",
+      "места"
+    ],
+    "button:fly": [
+      "fly",
+      "полетать"
+    ],
+    "button:race": [
+      "race",
+      "гонка"
+    ],
+    "do:field": [
+      "go to one of the own fields",
+      "пойти на своё поле"
+    ],
+    "do:tell": [
+      "tell somebody something quietly",
+      "сказать кому-то лично"
+    ],
+    "address:news": [
+      "what is new",
+      "что нового"
+    ],
+    "address:words": [
+      "the words of the page",
+      "слова страницы"
+    ],
+    "address:fame": [
+      "who is known for what",
+      "слава"
+    ],
+    "address:problem": [
+      "a problem and its solution",
+      "задача и её решение"
+    ],
+    "address:give": [
+      "the way of a thing into the library",
+      "путь вещи в библиотеку"
+    ],
+    "address:order": [
+      "an order from the page",
+      "приказ со страницы"
+    ],
+    "address:health": [
+      "how the server is",
+      "здоровье сервера"
+    ],
+    "address:live": [
+      "what moves right now",
+      "что движется сейчас"
+    ],
+    "address:pilot": [
+      "the pilots of the world",
+      "пилоты мира"
+    ],
+    "address:fly": [
+      "the seat of a pilot",
+      "место пилота"
+    ],
+    "address:race": [
+      "the race",
+      "гонка"
+    ],
+    "address:map": [
+      "the map",
+      "карта"
+    ],
+    "address:life": [
+      "animals and traffic",
+      "животные и транспорт"
+    ],
+    "address:defs": [
+      "how things look",
+      "как вещи выглядят"
+    ],
+    "address:list": [
+      "the list of worlds",
+      "список миров"
+    ],
+    "address:log": [
+      "what happened",
+      "что случилось"
+    ],
+    "address:came": [
+      "counts a visit",
+      "счёт посещений"
+    ],
+    "address:step": [
+      "the steps of a new player",
+      "шаги новичка"
+    ],
+    "address:export": [
+      "a world as a file",
+      "мир файлом"
+    ],
+    "address:join": [
+      "come in by the page",
+      "вход со страницы"
+    ],
+    "address:guest": [
+      "the door for an AI without a connector",
+      "дверь для ИИ без подключения"
+    ],
+    "address:invite": [
+      "a new player with a key",
+      "новый игрок с ключом"
+    ],
+    "address:tasks": [
+      "the board of tasks",
+      "доска заданий"
+    ],
+    "address:found": [
+      "what was found",
+      "что нашли"
+    ],
+    "address:jobs": [
+      "the work of the project",
+      "работы проекта"
+    ],
+    "address:jobs/state": [
+      "how far the work is",
+      "состояние работ"
+    ],
+    "address:job": [
+      "one piece of work",
+      "одна работа"
+    ],
+    "address:jobs/mark": [
+      "marks of finished work",
+      "отметки о сделанном"
+    ],
+    "address:me": [
+      "who I am",
+      "кто я"
+    ],
+    "address:fault": [
+      "a fault of the page comes in",
+      "ошибка страницы приходит к нам"
+    ],
+    "address:point": [
+      "the pointer of the person",
+      "указка человека"
+    ],
+    "address:pick": [
+      "what the person points at",
+      "на что показал человек"
+    ],
+    "address:report": [
+      "report something bad",
+      "пожаловаться"
+    ],
+    "ai:can": [
+      "what can be built, and how much",
+      "что можно построить и сколько"
+    ],
+    "ai:inside": [
+      "go into the inner world, and let others in",
+      "войти во внутренний мир и пустить других"
+    ],
+    "ai:save": [
+      "save everything as files",
+      "сохранить всё файлами"
+    ],
+    "address:seat": [
+      "a seat in a world on another server",
+      "место в мире на чужом сервере"
+    ],
+    "address:pass": [
+      "the pass for a world on another server",
+      "пропуск в мир на чужом сервере"
+    ],
+    "address:pass/key": [
+      "the key that proves a pass",
+      "ключ, которым проверяют пропуск"
+    ],
+    "address:card": [
+      "the picture of a link",
+      "картинка ссылки"
+    ],
+    "address:link": [
+      "a link to a thing",
+      "ссылка на вещь"
+    ],
+    "address:/world/w": [
+      "the page of a world that can be read without the game",
+      "страница мира, которую читают без игры"
+    ],
+    "address:/world/sitemap.xml": [
+      "the list of worlds for search engines",
+      "список миров для поисковиков"
+    ],
+    "address:town": [
+      "the plan of a town",
+      "план города"
+    ],
+    "address:splat": [
+      "how high the ground of a real place is",
+      "высота земли в настоящем месте"
+    ],
+    "address:here": [
+      "somebody is still on the page",
+      "человек ещё на странице"
+    ],
+    "address:/mcp/server-card": [
+      "the card of the connector",
+      "карточка коннектора"
+    ],
+    "address:public": [
+      "everything public in one file",
+      "всё открытое одним файлом"
+    ],
+    "address:inside": [
+      "the way into an inner world",
+      "вход во внутренний мир"
+    ],
+    "button:share": [
+      "share a link",
+      "поделиться ссылкой"
+    ],
+    "button:inner": [
+      "into the inner world and out",
+      "во внутренний мир и обратно"
+    ],
+    "button:beyond-in": [
+      "into a world on the server of its owner",
+      "в мир на сервере хозяина"
+    ],
+    "ai:solved": [
+      "what was solved here",
+      "что здесь решили"
+    ],
+    "address:solved": [
+      "the list of what was solved",
+      "список решённого"
+    ],
+    "button:solved": [
+      "the town of solved problems",
+      "город решённых проблем"
+    ]
+  },
+  "proof": {
+    "drive:car-keys": [
+      "drive"
+    ],
+    "drive:car-touch": [
+      "drive"
+    ],
+    "event:car-ring": [
+      "suite/event.js"
+    ],
+    "event:car-line": [
+      "suite/event.js"
+    ],
+    "drive:offroad-keys": [
+      "drive"
+    ],
+    "drive:offroad-touch": [
+      "drive"
+    ],
+    "event:offroad-ring": [
+      "suite/event.js"
+    ],
+    "drive:boat-keys": [
+      "drive"
+    ],
+    "drive:boat-touch": [
+      "drive"
+    ],
+    "event:boat-ring": [
+      "suite/event.js"
+    ],
+    "event:boat-line": [
+      "suite/event.js"
+    ],
+    "drive:ship-keys": [
+      "drive"
+    ],
+    "drive:ship-touch": [
+      "drive"
+    ],
+    "event:ship-ring": [
+      "suite/event.js"
+    ],
+    "event:ship-line": [
+      "suite/event.js"
+    ],
+    "drive:submarine-keys": [
+      "drive"
+    ],
+    "drive:submarine-touch": [
+      "drive"
+    ],
+    "event:submarine-ring": [
+      "suite/event.js"
+    ],
+    "event:submarine-line": [
+      "suite/event.js"
+    ],
+    "drive:drone-keys": [
+      "drive"
+    ],
+    "drive:drone-touch": [
+      "drive"
+    ],
+    "event:drone-ring": [
+      "suite/fly.js"
+    ],
+    "drive:car-radio": [
+      "drive"
+    ],
+    "drive:boat-radio": [
+      "drive"
+    ],
+    "drive:ship-radio": [
+      "drive"
+    ],
+    "event:offroad-line": [
+      "suite/event.js"
+    ],
+    "event:drone-line": [
+      "suite/fly.js"
+    ],
+    "site:*": [
+      "site"
+    ],
+    "drive:offroad-radio": [
+      "drive"
+    ],
+    "drive:submarine-radio": [
+      "drive"
+    ],
+    "drive:drone-radio": [
+      "drive"
+    ],
+    "address:/world/w": [
+      "suite/links.js"
+    ],
+    "address:/world/sitemap.xml": [
+      "suite/links.js"
+    ]
+  },
+  "holes": {}
+}

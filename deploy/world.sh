@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Puts living/ (the living world) live on the hub, in place, and proves that it answers.
-#   bash deploy/world.sh            # tests, upload, backup of the world, swap, restart, health or revert
-#   bash deploy/world.sh --check    # tests and a read-only look at the hub, no upload
+#   bash deploy/world.sh            # checks, upload, backup of the world, swap, restart, health or revert
+#   bash deploy/world.sh --check    # checks and a read-only look at the hub, no upload
 #   bash deploy/world.sh --turn F   # the same with a new form of the save: F (turn.mjs <old file> <new file>) turns it over while the world stands
 # What players built lives in $BASE/data/world and is never replaced: only copied to the backups.
 set -euo pipefail
@@ -17,12 +17,8 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
 [ -d "$SRC/server/node_modules/quickjs-emscripten-core" ] || die "run npm ci --ignore-scripts in living/server first"
-# the whole suite, in four parts at the same time
-pids=(); for i in 1 2 3 4; do (cd "$SRC/server" && exec node test/run.js "$i/4") > "$WORK/tests$i.txt" 2>&1 & pids+=("$!"); done
-passed=yes; for p in "${pids[@]}"; do wait "$p" || passed=no; done
-grep -h -A 8 "FAIL" "$WORK"/tests?.txt | cut -c1-600 || true
-[ "$passed" = yes ] && [ "$(grep -l "all checks passed" "$WORK"/tests?.txt | wc -l)" = 4 ] || { grep -h "^FAIL" "$WORK"/tests?.txt | cut -c1-160 | sed "s/^FAIL/RED:/" || true; die "the tests of the world do not pass (all red ones are named above); nothing was uploaded"; }
-echo "tests of the world: $(cat "$WORK"/tests?.txt | grep -c "^ok ") passed"
+# every check that has to be green before a release (docs/testing.md). What is green already for this very commit is not run again; red shuts this door
+node "$SRC/tools/check.mjs" release --gate || die "the checks are not green (named above); nothing was uploaded"
 "${SSH[@]}" "df -Pm $(rq "$BASE") | awk 'NR==2{print \"free on the hub: \" \$4 \" MB\"; exit (\$4<2048)}'" || die "less than 2 GB free on the hub"
 [ "${1:-}" = --check ] && exit 0
 
@@ -125,3 +121,4 @@ rm -rf living.new turn.new
 echo "living/: live, /api/world/health 200 (previous files kept in living.prev)"
 REMOTE
 say "public: $(curl -fsS --max-time 15 "$PUBLIC_URL/api/world/health")"
+node "$SRC/tools/check.mjs" released world

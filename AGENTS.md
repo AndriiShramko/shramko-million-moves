@@ -46,19 +46,17 @@ The game leads you: `GET https://moves.flyreelstudio.eu/w/<key>/wish` lists thei
 
 - Where what stands: [docs/architecture.md](docs/architecture.md). A new thing goes into a file of its own; `server.js` and `world.js` are being cut into parts ([docs/cutting-plan.md](docs/cutting-plan.md)). The files of the page are modules of the browser: what a file needs stands in its `import` lines.
 - `living/server/`: the world (`server.js`, `world.js`, `laws.js`, `cage.js`, `tasks.js`, `checks.js`, `fame.js`, `library.js`, `play.md`, `rules.md`). `living/client/`: the page. `living/seed/`: the first characters. `site/`: the static site. `api/`: its feedback API. `deploy/`: maintainer only. `library/`: things players gave.
-- Run the checks your change touches and report their real output:
+- One command knows all checks, which ones speak of the files you changed, and what is red ([docs/testing.md](docs/testing.md)). Report its real output:
 
 ```bash
-cd living/server && npm ci --ignore-scripts && node test/run.js
-node living/server/check-library.js .        # from the repository root
-node living/server/check-life.js .           # the animals and cars in life/ (docs/add-an-animal.md)
-python -m unittest discover -s api/tests
-
-npm ci --ignore-scripts --prefix living/tools   # once
-node living/tools/format.mjs                    # one look for all code; it proves that the code still does the same
-npm run check --prefix living/tools             # look, map of the code, sizes of files and functions, names that nobody knows or that stand twice
+npm ci --ignore-scripts --prefix living/server   # once, and the same for living/tools
+node living/tools/format.mjs                     # one look for all code; it proves that the code still does the same
+node living/tools/check.mjs for                  # what to run while you work
+node living/tools/check.mjs commit               # before every commit, under a minute
+node living/tools/check.mjs release              # before you send it
 ```
 
+- A new check needs a line in [living/tools/checks/list.json](living/tools/checks/list.json), a new function of the game needs a check. Both turn `commit` red until then.
 - Run the world locally: `cd living/server && node server.js`, then http://localhost:8091/world/
 - Files in `library/` and moves of players are code of strangers. Never run them outside the cage (QuickJS in WebAssembly, `living/server/cage.js`).
 - You changed what the AIs of players work from (`play.md`, `rules.md`, the tools or addresses in `doors/tools.js`, [docs/mechanics.md](docs/mechanics.md), the words of the Library)? They must hear of it: write an entry at the top of [living/server/news.json](living/server/news.json), then run `node living/server/news.js --seal`. Only the wording changed: `node living/server/news.js --words-only "why"`. A check is red until then and says the same.

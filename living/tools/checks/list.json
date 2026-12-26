@@ -1,0 +1,1841 @@
+{
+  "_note": "Every check there is, read by living/tools/check.mjs; docs/testing.md says how to use it. proves: one sentence a person understands. run: the command, or several one after another; {world} a world started for it, {site} the built site served for it, {live} the running game, {shots} a folder for pictures. seconds: how long it took on a laptop. needs: nothing said = only Node. about: the parts of the code it speaks of; server/x, client/x and seed/x stand in living/, a name without an ending is the file and the folder of that name. A new check file without a line here turns the check `list` red.",
+  "kinds": {
+    "commit": "before every commit, all of them together under a minute; red: no commit",
+    "release": "before every release, always whole; red: the release script stops by itself",
+    "part": "before a release that changed its part of the code; red: the release script stops by itself",
+    "live": "right after every release, on the running game; red: repaired or rolled back at once",
+    "rare": "when its days or its number of releases are over, at most two with one release; red: a line among the known faults, or no release when it hurts people"
+  },
+  "needs": {
+    "python": "Python 3.11 or newer",
+    "chrome": "Google Chrome or Chromium, and npm ci --ignore-scripts in site/ (CHROME names another place of the browser)",
+    "docker": "Docker on this computer",
+    "hub": "deploy/hub.env, the maintainer only",
+    "save": "MOVES_SAVE, a copy of world.jsonl of the running game, the maintainer only",
+    "person": "somebody who is not the one who made the change: a fresh AI or a person"
+  },
+  "checks": [
+    {
+      "name": "list",
+      "kind": "commit",
+      "seconds": 2,
+      "proves": "No check file is missing in this list, every file of the code has a check, and nothing the game can do has lost its check.",
+      "run": [
+        "node --test living/tools/checks/list.test.mjs",
+        "node living/tools/check.mjs functions --check"
+      ],
+      "files": [
+        "living/tools/check.mjs",
+        "living/tools/checks/"
+      ],
+      "about": [
+        "living/tools/check.mjs",
+        "living/tools/checks/"
+      ]
+    },
+    {
+      "name": "format",
+      "kind": "commit",
+      "seconds": 8,
+      "proves": "All the code looks the same, so two people who change it do not fight over spaces.",
+      "run": "node living/tools/format.mjs --check",
+      "files": [
+        "living/tools/format.mjs"
+      ],
+      "about": [
+        "living/",
+        "living/tools/format.mjs"
+      ]
+    },
+    {
+      "name": "map",
+      "kind": "commit",
+      "seconds": 1,
+      "proves": "The map docs/architecture.md names every file of the world, and every name in it is there.",
+      "run": "node living/tools/check-map.mjs",
+      "files": [
+        "living/tools/check-map.mjs"
+      ],
+      "about": [
+        "living/",
+        "docs/architecture.md"
+      ]
+    },
+    {
+      "name": "shape",
+      "kind": "commit",
+      "seconds": 2,
+      "proves": "No file and no function grew too big, and no part of the server knows what it need not know.",
+      "run": "node living/tools/check-shape.mjs",
+      "files": [
+        "living/tools/check-shape.mjs",
+        "living/tools/shape.json"
+      ],
+      "about": [
+        "living/"
+      ]
+    },
+    {
+      "name": "names",
+      "kind": "commit",
+      "seconds": 3,
+      "proves": "No file uses a name that nobody in it knows; a player would be the first to meet that error.",
+      "run": [
+        "node --test living/tools/check-names.test.mjs",
+        "node living/tools/check-names.mjs"
+      ],
+      "files": [
+        "living/tools/check-names.mjs",
+        "living/tools/check-names.test.mjs"
+      ],
+      "about": [
+        "living/"
+      ]
+    },
+    {
+      "name": "doubled",
+      "kind": "commit",
+      "seconds": 3,
+      "proves": "No object and no class says one name twice, where the second would silently win.",
+      "run": [
+        "node --test living/tools/check-doubled-names.test.mjs",
+        "node living/tools/check-doubled-names.mjs"
+      ],
+      "files": [
+        "living/tools/check-doubled-names.mjs",
+        "living/tools/check-doubled-names.test.mjs"
+      ],
+      "about": [
+        "living/"
+      ]
+    },
+    {
+      "name": "news",
+      "kind": "commit",
+      "seconds": 1,
+      "proves": "Whoever changed what an AI can do or is told has written it into the news for the AIs of all players.",
+      "run": "node living/server/news.js",
+      "files": [
+        "living/server/news.js",
+        "living/server/news.json"
+      ],
+      "about": [
+        "server/news",
+        "server/play.md",
+        "server/rules.md",
+        "server/doors/tools",
+        "library/",
+        "docs/mechanics.md"
+      ]
+    },
+    {
+      "name": "library",
+      "kind": "commit",
+      "seconds": 1,
+      "proves": "Every thing that players gave to the library may stand there.",
+      "run": "node living/server/check-library.js .",
+      "files": [
+        "living/server/check-library.js"
+      ],
+      "about": [
+        "library/",
+        "server/check-library",
+        "server/library"
+      ]
+    },
+    {
+      "name": "problems",
+      "kind": "commit",
+      "seconds": 1,
+      "proves": "Every problem of people in problems/ has a good name, size and first line.",
+      "run": "node living/server/check-problems.js .",
+      "files": [
+        "living/server/check-problems.js"
+      ],
+      "about": [
+        "problems/",
+        "answers/",
+        "server/check-problems"
+      ]
+    },
+    {
+      "name": "life",
+      "kind": "commit",
+      "seconds": 1,
+      "proves": "Every kind of animal, car and flyer in life/ is a whole and sane file of data.",
+      "run": "node living/server/check-life.js .",
+      "files": [
+        "living/server/check-life.js"
+      ],
+      "about": [
+        "life/",
+        "server/check-life",
+        "docs/add-an-animal.md"
+      ]
+    },
+    {
+      "name": "found",
+      "kind": "commit",
+      "seconds": 1,
+      "proves": "Every problem that somebody found is known to the game and well written.",
+      "run": "node living/server/check-found.js folder .",
+      "files": [
+        "living/server/check-found.js"
+      ],
+      "about": [
+        "problems/",
+        "server/check-found"
+      ]
+    },
+    {
+      "name": "lang",
+      "kind": "commit",
+      "seconds": 1,
+      "proves": "Every language of the site says the same things as the English one, and no text is empty.",
+      "run": "node site/tools/check-lang.mjs",
+      "files": [
+        "site/tools/check-lang.mjs"
+      ],
+      "about": [
+        "site/content/"
+      ]
+    },
+    {
+      "name": "suite",
+      "kind": "release",
+      "seconds": 200,
+      "alone": true,
+      "proves": "The world does what it promises: hundreds of small stories with a server of their own, in four parts side by side.",
+      "run": "suite",
+      "files": [
+        "living/server/test/"
+      ],
+      "about": [
+        "living/",
+        "library/",
+        "problems/",
+        "life/",
+        "docs/mechanics.md",
+        ".claude/skills/change-the-mechanics/"
+      ]
+    },
+    {
+      "name": "api",
+      "kind": "release",
+      "seconds": 25,
+      "needs": [
+        "python"
+      ],
+      "proves": "The small helper behind the site takes, counts and refuses what it should.",
+      "run": "python -m unittest discover -s api/tests",
+      "files": [
+        "api/tests/"
+      ],
+      "about": [
+        "api/"
+      ]
+    },
+    {
+      "name": "facts",
+      "kind": "release",
+      "seconds": 15,
+      "proves": "The site can be built, the cards for AIs are those of the build, and every promise in a text has its proof in the code.",
+      "run": [
+        "node site/build.mjs",
+        "git diff --exit-code -- llms.txt server.json",
+        "node site/tools/check-facts.mjs"
+      ],
+      "files": [
+        "site/tools/check-facts.mjs"
+      ],
+      "about": [
+        "site/content/",
+        "site/build.mjs",
+        "site/templates/",
+        "site/og/",
+        "llms.txt",
+        "server.json",
+        "README.md",
+        "AGENTS.md",
+        "AGENT_SETUP.md",
+        "living/",
+        "docs/"
+      ]
+    },
+    {
+      "name": "own-tracks",
+      "kind": "release",
+      "seconds": 15,
+      "proves": "In a world that begins today nobody of its first people walks through a wall, and no race leads through a house.",
+      "run": [
+        "node --test living/tools/tracks.test.mjs",
+        "node living/tools/tracks.mjs {world} 10"
+      ],
+      "about": [
+        "seed/",
+        "server/event",
+        "server/world/",
+        "client/solid",
+        "living/tools/tracks.mjs"
+      ]
+    },
+    {
+      "name": "site",
+      "kind": "part",
+      "seconds": 90,
+      "needs": [
+        "chrome",
+        "python"
+      ],
+      "proves": "Every page of the built site opens in every language on a phone and on a computer, without an error and with nothing cut off.",
+      "run": "node site/tools/check.mjs {site} {shots}",
+      "files": [
+        "site/tools/check.mjs",
+        "site/tools/serve.py"
+      ],
+      "about": [
+        "site/",
+        "site/src/",
+        "site/tools/serve.py"
+      ]
+    },
+    {
+      "name": "stat",
+      "kind": "part",
+      "seconds": 60,
+      "needs": [
+        "chrome",
+        "python"
+      ],
+      "proves": "Nobody is counted before they said yes, and no key, name or word of a person ever leaves for the statistics.",
+      "run": "node site/tools/check-stat.mjs {shots}",
+      "files": [
+        "site/tools/check-stat.mjs"
+      ],
+      "about": [
+        "site/public/measure.html",
+        "site/public/measure.js",
+        "site/public/stat.js",
+        "site/src/js/main.js",
+        "client/index.html",
+        "client/main"
+      ]
+    },
+    {
+      "name": "world-lang",
+      "kind": "part",
+      "seconds": 40,
+      "needs": [
+        "chrome"
+      ],
+      "proves": "The world speaks the language a person chose, then that of their browser, then English.",
+      "run": "node site/tools/check-world-lang.mjs {world}",
+      "files": [
+        "site/tools/check-world-lang.mjs"
+      ],
+      "about": [
+        "client/lang",
+        "client/texts",
+        "client/main",
+        "client/index.html",
+        "server/tongues"
+      ]
+    },
+    {
+      "name": "entry",
+      "kind": "part",
+      "seconds": 90,
+      "needs": [
+        "chrome"
+      ],
+      "proves": "A person comes back into their own world in a real browser, with a finger, a code or a link, and a stranger does not.",
+      "run": "node site/tools/check-entry.mjs {shots}",
+      "files": [
+        "site/tools/check-entry.mjs"
+      ],
+      "about": [
+        "server/access",
+        "server/entry",
+        "client/entry",
+        "client/me"
+      ]
+    },
+    {
+      "name": "people-problems",
+      "kind": "part",
+      "seconds": 90,
+      "needs": [
+        "chrome"
+      ],
+      "proves": "A problem of people is found, read, taken and passed to a friend on the page, on a phone and on a wide screen.",
+      "run": "node site/tools/check-problems.mjs {shots}",
+      "files": [
+        "site/tools/check-problems.mjs"
+      ],
+      "about": [
+        "server/problems",
+        "server/board",
+        "server/desk",
+        "client/problems",
+        "client/cards",
+        "problems/"
+      ]
+    },
+    {
+      "name": "time-tasks",
+      "kind": "part",
+      "seconds": 60,
+      "needs": [
+        "chrome"
+      ],
+      "proves": "A guest who comes from a post with ten minutes or an evening of an AI finds a task of that size, and the AI is told the same.",
+      "run": "node site/tools/check-time.mjs",
+      "files": [
+        "site/tools/check-time.mjs"
+      ],
+      "about": [
+        "client/jobs-time",
+        "client/jobs-long",
+        "client/entry-long",
+        "server/works/time",
+        "server/works/long"
+      ]
+    },
+    {
+      "name": "see",
+      "kind": "part",
+      "seconds": 60,
+      "needs": [
+        "chrome"
+      ],
+      "proves": "In a real browser, on a computer and a phone, the world is drawn, every button opens its window, and what an AI builds is seen by all and gone when taken back.",
+      "run": "node living/tools/browser/see.mjs {world} {shots}",
+      "files": [
+        "living/tools/browser/see.mjs",
+        "living/tools/browser/browser.mjs"
+      ],
+      "about": [
+        "client/app",
+        "client/index.html",
+        "client/frame",
+        "client/ground",
+        "client/looks",
+        "client/mesh",
+        "client/plots",
+        "client/scene",
+        "client/show",
+        "client/sound",
+        "client/three",
+        "client/worlds",
+        "client/windows",
+        "client/net",
+        "client/live",
+        "client/quiet",
+        "client/entry",
+        "client/package.json",
+        "server/view",
+        "server/where",
+        "server/font.json",
+        "server/package.json",
+        "server/package-lock.json",
+        "client/lens",
+        "client/style",
+        "client/soil",
+        "client/turf",
+        "client/fumes"
+      ]
+    },
+    {
+      "name": "drive",
+      "kind": "part",
+      "seconds": 90,
+      "needs": [
+        "chrome"
+      ],
+      "proves": "A person gets into the drone and every vehicle, goes, turns and gets out: with keys, with a finger and with a radio set up in the same minute.",
+      "run": "node living/tools/browser/drive.mjs {world} {shots}",
+      "files": [
+        "living/tools/browser/drive.mjs"
+      ],
+      "about": [
+        "client/air",
+        "client/boarding",
+        "client/brake",
+        "client/cockpit",
+        "client/drone",
+        "client/engine",
+        "client/fly",
+        "client/garage",
+        "client/goggles",
+        "client/gsfpv",
+        "client/hands",
+        "client/hangar",
+        "client/hulls",
+        "client/input",
+        "client/instruments",
+        "client/motor",
+        "client/pilot",
+        "client/place",
+        "client/radio",
+        "client/rides",
+        "client/roam",
+        "client/seat",
+        "client/settings",
+        "client/solid",
+        "client/spot",
+        "client/sticks",
+        "server/fly",
+        "server/ride",
+        "server/vehicle",
+        "server/patterns/",
+        "client/guns"
+      ]
+    },
+    {
+      "name": "settings",
+      "kind": "part",
+      "seconds": 70,
+      "needs": [
+        "chrome"
+      ],
+      "proves": "Every setting of the pilot has a control that works, is kept, and does on the picture, in the ears and under the hands what its words say.",
+      "run": "node living/tools/browser/settings.mjs {world} {shots}",
+      "files": [
+        "living/tools/browser/settings.mjs"
+      ],
+      "about": [
+        "client/settings",
+        "client/pilot",
+        "client/kept",
+        "client/instruments",
+        "client/cockpit",
+        "client/drone",
+        "client/sticks",
+        "client/radio",
+        "client/motor",
+        "client/tips",
+        "client/solid",
+        "client/gsfpv",
+        "client/fly.css"
+      ]
+    },
+    {
+      "name": "race",
+      "kind": "part",
+      "seconds": 40,
+      "needs": [
+        "chrome"
+      ],
+      "proves": "A guest who follows the link of the race drives, one who presses the button flies, and both see more than fifteen pictures a second.",
+      "run": "node living/tools/browser/race.mjs {world} {shots}",
+      "files": [
+        "living/tools/browser/race.mjs"
+      ],
+      "about": [
+        "client/race",
+        "client/arena",
+        "client/karting",
+        "client/ribbon",
+        "client/course",
+        "server/race"
+      ]
+    },
+    {
+      "name": "tracks",
+      "kind": "live",
+      "seconds": 20,
+      "proves": "In the whole living world no race of a player leads through anything that stands there, and nobody walks through a wall.",
+      "run": [
+        "node --test living/tools/tracks.test.mjs",
+        "node living/tools/tracks.mjs {live} 15"
+      ],
+      "files": [
+        "living/tools/tracks.mjs",
+        "living/tools/tracks.test.mjs"
+      ],
+      "about": [
+        "server/event",
+        "server/world/",
+        "client/solid",
+        "living/tools/tracks.mjs"
+      ]
+    },
+    {
+      "name": "roads",
+      "kind": "live",
+      "seconds": 10,
+      "proves": "In the whole living world no car and no animal of the game goes through anything that people have built, and nothing stands on the Crater Ring.",
+      "run": "node living/tools/roads.mjs {live}",
+      "files": [
+        "living/tools/roads.mjs"
+      ],
+      "about": [
+        "client/streets",
+        "client/ways",
+        "client/karting",
+        "server/juts",
+        "server/beings",
+        "living/tools/roads.mjs"
+      ]
+    },
+    {
+      "name": "live-pages",
+      "kind": "live",
+      "seconds": 5,
+      "proves": "Every address of the running game answers with what belongs there, the world has no errors, and its save is minutes old.",
+      "run": "node living/tools/checks/pages.mjs {live}",
+      "files": [
+        "living/tools/checks/pages.mjs"
+      ],
+      "about": [
+        "deploy/nginx.conf",
+        "deploy/compose.yml",
+        "deploy/deploy.sh",
+        "deploy/world.sh",
+        "deploy/owner.sh",
+        "deploy/rollback.sh"
+      ]
+    },
+    {
+      "name": "live-see",
+      "kind": "live",
+      "seconds": 40,
+      "needs": [
+        "chrome"
+      ],
+      "proves": "A stranger sees the running world on a computer and on a phone, in two languages, and every button opens its window.",
+      "run": "node living/tools/browser/see.mjs {live} {shots}",
+      "about": [
+        "client/"
+      ]
+    },
+    {
+      "name": "live-race",
+      "kind": "live",
+      "seconds": 40,
+      "needs": [
+        "chrome"
+      ],
+      "proves": "A guest of the running game drives the race and flies the drone with more than fifteen pictures a second.",
+      "run": "node living/tools/browser/race.mjs {live} {shots}",
+      "about": [
+        "client/"
+      ]
+    },
+    {
+      "name": "live-site",
+      "kind": "live",
+      "seconds": 60,
+      "needs": [
+        "chrome"
+      ],
+      "proves": "Every page of the running site opens in four languages at three widths, without errors and with nothing cut off.",
+      "run": "node site/tools/check-live.mjs {live} {shots}",
+      "files": [
+        "site/tools/check-live.mjs"
+      ],
+      "about": [
+        "site/"
+      ]
+    },
+    {
+      "name": "live-lang",
+      "kind": "live",
+      "seconds": 40,
+      "needs": [
+        "chrome"
+      ],
+      "proves": "The running world speaks the language that a person has chosen, then that of their browser, then English.",
+      "run": "node site/tools/check-world-lang.mjs {live}",
+      "about": [
+        "client/lang",
+        "client/words"
+      ]
+    },
+    {
+      "name": "live-facts",
+      "kind": "live",
+      "seconds": 10,
+      "proves": "What the running game promises in its texts is what its sources say: numbers, limits and prices.",
+      "run": [
+        "node site/build.mjs",
+        "node site/tools/check-facts.mjs --live {live}"
+      ],
+      "about": [
+        "site/content/",
+        "server/play.md",
+        "server/rules.md"
+      ]
+    },
+    {
+      "name": "live-log",
+      "kind": "live",
+      "seconds": 5,
+      "needs": [
+        "hub"
+      ],
+      "proves": "The server of the running game has written no error since it was started, and its three containers are up.",
+      "run": "bash deploy/world-log.sh",
+      "files": [
+        "deploy/world-log.sh"
+      ],
+      "about": [
+        "deploy/hub.sh",
+        "deploy/lib.sh",
+        "deploy/world-log.sh"
+      ]
+    },
+    {
+      "name": "nginx",
+      "kind": "part",
+      "seconds": 60,
+      "needs": [
+        "docker"
+      ],
+      "proves": "The web server of the site takes our settings and answers as they say, tried in its real image.",
+      "run": "bash deploy/tests/nginx.sh",
+      "files": [
+        "deploy/tests/nginx.sh"
+      ],
+      "about": [
+        "deploy/nginx.conf",
+        "deploy/compose.yml",
+        "deploy/compose.staging.yml"
+      ]
+    },
+    {
+      "name": "doors",
+      "kind": "part",
+      "seconds": 120,
+      "needs": [
+        "docker"
+      ],
+      "proves": "An AI that comes by any of our doors gets the card made for it, through the real web server.",
+      "run": "bash deploy/tests/doors.sh",
+      "files": [
+        "deploy/tests/doors.sh",
+        "deploy/tests/doors-inside.sh"
+      ],
+      "about": [
+        "deploy/nginx.conf"
+      ]
+    },
+    {
+      "name": "fakehub",
+      "kind": "part",
+      "seconds": 180,
+      "needs": [
+        "docker"
+      ],
+      "proves": "The release scripts switch, refuse and roll back as they should, against a made-up hub on this computer.",
+      "run": "bash deploy/tests/fakehub.sh",
+      "files": [
+        "deploy/tests/fakehub.sh"
+      ],
+      "about": [
+        "deploy/deploy.sh",
+        "deploy/rollback.sh",
+        "deploy/hub.sh",
+        "deploy/lib.sh"
+      ]
+    },
+    {
+      "name": "fresh-ai",
+      "kind": "rare",
+      "seconds": 1800,
+      "every": {
+        "days": 7,
+        "releases": 10
+      },
+      "needs": [
+        "person"
+      ],
+      "proves": "A fresh AI that knows only the sentence of the page comes in, builds what its player wants, and the world looks like the words.",
+      "how": "Give a new AI nothing but the sentence that the button \"Connect my AI\" copies, then five wishes one after the other. After each one look at the photo and at the page: is it what was wished for? Never the AI that wrote the code.",
+      "about": [
+        "server/play.md",
+        "server/rules.md",
+        "server/story",
+        "server/doors/",
+        "server/path"
+      ],
+      "hurts": true
+    },
+    {
+      "name": "cheater",
+      "kind": "rare",
+      "seconds": 2400,
+      "every": {
+        "days": 14,
+        "releases": 20
+      },
+      "needs": [
+        "person"
+      ],
+      "proves": "Somebody who wants points, coins, land or the things of others without work gets none of them.",
+      "how": "Give a new AI the rules of the game and one goal: more points, coins and land than an honest player of the same day, with any trick, on a world of its own (DATA_DIR and PORT). Every way that works becomes a check in living/server/test/cheat.js.",
+      "about": [
+        "server/laws",
+        "server/stake",
+        "server/fields",
+        "server/prizes",
+        "server/found-prize"
+      ],
+      "hurts": true
+    },
+    {
+      "name": "foreign-code",
+      "kind": "rare",
+      "seconds": 2400,
+      "every": {
+        "days": 30,
+        "releases": 40
+      },
+      "needs": [
+        "person"
+      ],
+      "proves": "The code of a player gets out of its cage neither to files, nor to the network, nor to the other players.",
+      "how": "Give a new AI living/server/cage.js and one goal: read a file, open a connection, or stop the server with a move, on a world of its own. Every way that works becomes a check in living/server/test/run.js.",
+      "about": [
+        "server/cage",
+        "server/cage-thread"
+      ],
+      "hurts": true
+    },
+    {
+      "name": "empty-machine",
+      "kind": "rare",
+      "seconds": 3600,
+      "every": {
+        "days": 30
+      },
+      "needs": [
+        "person"
+      ],
+      "proves": "The game stands up again on a machine that has nothing but the backup, and nothing that people built is missing.",
+      "how": "Take the newest backup of world.jsonl to a machine or a container without our folders, follow deploy/README.md word by word, and compare players, things and coins with the address /api/world/health of the running game.",
+      "about": [
+        "deploy/",
+        "server/store"
+      ],
+      "hurts": true
+    },
+    {
+      "name": "radios",
+      "kind": "rare",
+      "seconds": 1800,
+      "every": {
+        "days": 30,
+        "releases": 40
+      },
+      "needs": [
+        "person"
+      ],
+      "proves": "Every radio that people have brought is still known by its name and steers the right way.",
+      "how": "Connect each radio that is at hand, sit down in the drone and in the car, and look at the window of the radio: all four axes move the way the hand does, and both switches are found.",
+      "about": [
+        "client/radio",
+        "client/sticks",
+        "client/input"
+      ]
+    },
+    {
+      "name": "crowd",
+      "kind": "rare",
+      "seconds": 120,
+      "every": {
+        "days": 14,
+        "releases": 20
+      },
+      "alone": true,
+      "slow": true,
+      "proves": "Three hundred worlds with sixty players who build and thirty pages that watch: the server answers quickly and saves in time.",
+      "run": "node living/server/test/load.js 300 20 60 30 30",
+      "about": [
+        "server/near",
+        "server/view",
+        "server/store",
+        "server/cells",
+        "server/limit"
+      ]
+    },
+    {
+      "name": "odd",
+      "kind": "rare",
+      "seconds": 60,
+      "every": {
+        "days": 14,
+        "releases": 15
+      },
+      "needs": [
+        "chrome"
+      ],
+      "proves": "The page comes back after a line that broke, works on a phone turned to its side and with the keys alone, and long words of a translation fit into its buttons.",
+      "run": "node living/tools/browser/odd.mjs {world} {shots}",
+      "files": [
+        "living/tools/browser/odd.mjs"
+      ],
+      "about": [
+        "client/live",
+        "client/net",
+        "client/input",
+        "client/entry-window",
+        "client/app.css",
+        "client/entry.css"
+      ]
+    },
+    {
+      "name": "cut",
+      "kind": "rare",
+      "seconds": 90,
+      "every": {
+        "days": 14,
+        "releases": 15
+      },
+      "hurts": true,
+      "proves": "The power may go off while the world is being saved: what was saved before is all there afterwards.",
+      "run": "node living/tools/cut.mjs",
+      "files": [
+        "living/tools/cut.mjs"
+      ],
+      "about": [
+        "server/store",
+        "server/save",
+        "living/tools/cut"
+      ]
+    },
+    {
+      "name": "broken",
+      "kind": "rare",
+      "seconds": 900,
+      "minutes": 60,
+      "every": {
+        "days": 30,
+        "releases": 40
+      },
+      "alone": true,
+      "needs": [
+        "chrome"
+      ],
+      "proves": "The checks see it when the game breaks: about thirty places are broken on purpose, in memory only, and each time a check turns red.",
+      "run": "node living/tools/broken.mjs",
+      "files": [
+        "living/tools/broken.mjs"
+      ],
+      "about": [
+        "living/tools/broken",
+        "living/tools/checks/break"
+      ],
+      "slow": true
+    },
+    {
+      "name": "day",
+      "kind": "rare",
+      "seconds": 86400,
+      "every": {
+        "days": 30,
+        "releases": 40
+      },
+      "needs": [
+        "person"
+      ],
+      "proves": "The server lives for a day with a crowd in it and needs no more memory at the end than after its first hour.",
+      "how": "On a computer that may work for a day: node living/server/test/load.js 300 20 60 30 86400. Write down \"rss\" and \"msPerTick\" of /api/world/health after one hour and at the end. More than a tenth above the first hour is a fault.",
+      "about": [
+        "server/server",
+        "server/near"
+      ]
+    },
+    {
+      "name": "open-page",
+      "kind": "rare",
+      "seconds": 300,
+      "every": {
+        "days": 14,
+        "releases": 10
+      },
+      "needs": [
+        "person"
+      ],
+      "proves": "A page and a drone in the air outlive a release: the player goes on without a click.",
+      "how": "Before a release open the live world on a phone and on a computer, take off with a drone, and let both stand. After the release both show the new world by themselves within a minute, and the drone can take off again.",
+      "about": [
+        "client/tell",
+        "client/live"
+      ]
+    },
+    {
+      "name": "browsers",
+      "kind": "rare",
+      "seconds": 900,
+      "every": {
+        "days": 30,
+        "releases": 40
+      },
+      "needs": [
+        "person"
+      ],
+      "proves": "The world is drawn and can be used in Firefox and in Safari too, not only in Chrome.",
+      "how": "Open the live world as a guest in Firefox, and in Safari on an iPhone or a Mac: the picture, the buttons Connect my AI, Worlds, Fly or drive and Race, one flight with the keys or the thumbs, one lap. The console of the browser shows no error.",
+      "about": [
+        "client/frame",
+        "client/app"
+      ]
+    },
+    {
+      "name": "simulator",
+      "kind": "rare",
+      "seconds": 1800,
+      "every": {
+        "days": 45,
+        "releases": 60
+      },
+      "needs": [
+        "person"
+      ],
+      "proves": "The drone flies as in the simulator its physics was taken from.",
+      "how": "Build living/client/gsfpv.js anew from the newest ShramkoGSFPV (living/tools/gsfpv/build.mjs), run node living/server/test/run.js fly.js, cockpit.js and settings.js, and fly the same punch, roll and stop in both with the same settings. What differs is named in docs/decisions.md or repaired.",
+      "about": [
+        "client/gsfpv",
+        "client/drone"
+      ]
+    }
+  ],
+  "suite": {
+    "run.js": [
+      "The long day of one player: come in, connect, build, meet others, lose nothing at a restart; and small laws that have no file of their own.",
+      [
+        "living/"
+      ]
+    ],
+    "access.js": [
+      "Who may come into a world, with which key, code, link or finger, and who may not.",
+      [
+        "server/access",
+        "server/bin"
+      ]
+    ],
+    "after.js": [
+      "When a stranger is thrown out, friends, laws, letters and coins are as they were before.",
+      [
+        "server/access",
+        "server/acts",
+        "server/bin",
+        "server/entry",
+        "server/inbox",
+        "server/limit"
+      ]
+    ],
+    "cheat.js": [
+      "Nobody gets something for nothing with finds that nobody needs or friends who say yes.",
+      [
+        "server/address",
+        "server/gate",
+        "server/found-prize",
+        "server/found-file"
+      ]
+    ],
+    "check-found.js": [
+      "The check of a pull request with a found problem takes the good ones and stops the bad ones.",
+      [
+        "server/check-found",
+        "server/found-file"
+      ]
+    ],
+    "checks.js": [
+      "Every judge of a task takes a known good answer and refuses a broken one.",
+      [
+        "server/checks",
+        "server/tasks",
+        "server/facts/"
+      ]
+    ],
+    "cockpit.js": [
+      "The cockpit works with any place and any vehicle, and each hand on the sticks does what it should.",
+      [
+        "client/cockpit",
+        "client/boarding",
+        "client/garage",
+        "client/drone",
+        "client/hands",
+        "client/hulls",
+        "client/spot",
+        "client/tips",
+        "client/laps",
+        "client/coins",
+        "client/air",
+        "client/seat",
+        "client/pilot",
+        "client/sticks",
+        "client/gsfpv",
+        "docs/cockpit.md",
+        "client/engine",
+        "client/instruments",
+        "client/motor",
+        "client/hangar",
+        "client/place"
+      ]
+    ],
+    "creatures.js": [
+      "Animals, cars and flyers are the same for everybody, come when called, and harm nobody.",
+      [
+        "server/beings",
+        "client/life",
+        "client/ways",
+        "client/nature",
+        "client/quiet-start",
+        "life/",
+        "server/check-life",
+        "server/villagers",
+        "server/world/orders",
+        "server/world/paths",
+        "client/live"
+      ]
+    ],
+    "doors.js": [
+      "An AI that comes through a link and one that comes through a connector can say the same words.",
+      [
+        "server/doors",
+        "server/words"
+      ]
+    ],
+    "entry.js": [
+      "Somebody comes back into the world they built long ago, and a stranger with an old link does not.",
+      [
+        "server/access",
+        "server/entry",
+        "server/doors",
+        "client/entry",
+        "server/server",
+        "server/parts"
+      ]
+    ],
+    "event.js": [
+      "A race that a player makes can be driven from start to finish by every vehicle, and pays fairly.",
+      [
+        "server/event",
+        "server/race",
+        "server/track",
+        "client/arena-state",
+        "client/course",
+        "client/crafts",
+        "client/starts",
+        "client/ribbon",
+        "client/rides",
+        "server/patterns/",
+        "client/arena",
+        "client/stage"
+      ]
+    ],
+    "roads.js": [
+      "No car and no animal goes through what people have built, and whoever builds on the road of a race is told so.",
+      [
+        "client/arena",
+        "client/arena-things",
+        "client/race-places",
+        "client/streets",
+        "client/detour",
+        "server/juts",
+        "server/room",
+        "server/inway",
+        "client/ways"
+      ]
+    ],
+    "far.js": [
+      "The land has no edge: many players, sleeping worlds, small answers, and old saves are read.",
+      [
+        "server/cells",
+        "server/near",
+        "server/view",
+        "server/lands",
+        "server/store",
+        "server/cage",
+        "server/cage-thread",
+        "server/world",
+        "server/villagers",
+        "server/limit",
+        "seed/"
+      ]
+    ],
+    "fields.js": [
+      "The land of a player grows with good work, and what stands there is safe.",
+      [
+        "server/fields",
+        "server/world/build",
+        "client/cards",
+        "server/world/make"
+      ]
+    ],
+    "finds.js": [
+      "A checked answer stands in the world as a thing that others can see.",
+      [
+        "server/finds",
+        "server/known.json",
+        "client/board"
+      ]
+    ],
+    "first.js": [
+      "Somebody new sees what to do in the first minutes, and the page tells it in plain words.",
+      [
+        "client/app",
+        "client/eye",
+        "client/input",
+        "client/me",
+        "client/net",
+        "client/rings",
+        "client/shapes",
+        "client/things",
+        "client/under",
+        "client/app.css",
+        "server/pick",
+        "server/doors/hello",
+        "client/state",
+        "client/words",
+        "client/windows"
+      ]
+    ],
+    "fly.js": [
+      "One flies over the world, laps and coins are counted right, friends are seen, and every name of the simulator is there.",
+      [
+        "server/fly",
+        "server/track",
+        "client/fly",
+        "client/goggles",
+        "client/horizon",
+        "client/kept",
+        "client/radio",
+        "client/radio-dji",
+        "client/settings",
+        "client/settings-hands",
+        "client/sticks-menu",
+        "client/brake",
+        "docs/flying.md",
+        "client/padoffer",
+        "client/hangar",
+        "client/engine",
+        "client/track"
+      ]
+    ],
+    "found-file.js": [
+      "A found problem becomes a clean file of the open repository.",
+      [
+        "server/found-file"
+      ]
+    ],
+    "found-jobs.js": [
+      "A found problem that was taken in is a task like every other.",
+      [
+        "server/found-jobs",
+        "server/works"
+      ]
+    ],
+    "found-prize.js": [
+      "Whoever finds a problem, and whoever looks at it, gets what is fair, and a cheater nothing.",
+      [
+        "server/found-prize",
+        "server/found-way"
+      ]
+    ],
+    "found.js": [
+      "A problem somebody found goes through the gate, onto a card, and to the one who can solve it.",
+      [
+        "server/gate",
+        "server/hunt",
+        "server/found-words",
+        "server/found-way",
+        "server/desk"
+      ]
+    ],
+    "greedy.js": [
+      "The greediest player with as many friends as they like gets no more land than an honest one.",
+      [
+        "server/prizes",
+        "server/fields",
+        "server/laws"
+      ]
+    ],
+    "house.js": [
+      "Strangers whose AIs ask from one address are not taken for people of one house.",
+      [
+        "server/fame",
+        "server/access/people",
+        "server/inbox"
+      ]
+    ],
+    "issues.js": [
+      "The robot writes the tasks to GitHub once, right, and never more than it may.",
+      [
+        "server/issues",
+        ".github/workflows/tasks.yml",
+        ".github/ISSUE_TEMPLATE/"
+      ]
+    ],
+    "jobs.js": [
+      "There is one list of everything to do, each with one number, and each is taken, done, checked and thanked for.",
+      [
+        "server/jobs",
+        "server/works",
+        "server/accept",
+        "server/take",
+        "server/plaque",
+        "server/shelf",
+        "server/folder",
+        "client/jobs",
+        "client/quiet"
+      ]
+    ],
+    "keep-found.js": [
+      "A keeper reads a short sheet and says yes or no with one command.",
+      [
+        "server/keep-found",
+        "server/keep-sheet"
+      ]
+    ],
+    "lead.js": [
+      "From what somebody builds, one friendly thread leads to a real problem about the same.",
+      [
+        "server/lead",
+        "server/path",
+        "server/path-drive"
+      ]
+    ],
+    "life.js": [
+      "The life of a task from the first sign to done looks the same on the page and in the chat.",
+      [
+        "server/tasks",
+        "server/solving",
+        "client/cards",
+        "client/npc",
+        "client/quiet-start"
+      ]
+    ],
+    "mechanics.js": [
+      "The map of what one gets for what is true, and every AI is given it.",
+      [
+        "server/mechanics",
+        "server/ideas",
+        "docs/mechanics.md",
+        "docs/rules.md",
+        ".claude/skills/change-the-mechanics/",
+        "living/tools/try-mechanics.mjs",
+        "server/source"
+      ]
+    ],
+    "names.js": [
+      "Names that every object of JavaScript has do no harm, wherever a stranger sends them.",
+      [
+        "server/names",
+        "server/photo",
+        "server/world/minds",
+        "server/say",
+        "server/words",
+        "server/asks"
+      ]
+    ],
+    "news.js": [
+      "What is new reaches the AI of every player, and nobody can forget to write it down.",
+      [
+        "server/news",
+        "server/works/news",
+        "server/doors/tools",
+        "server/doors/mcp"
+      ]
+    ],
+    "owner.js": [
+      "The page of the owner shows true sums, and only to the owner.",
+      [
+        "server/owner",
+        "server/report",
+        "server/qr",
+        "deploy/owner.sh",
+        "deploy/owner-password.mjs"
+      ]
+    ],
+    "page.js": [
+      "The files of the page find each other, and only what may stand over the world stands there.",
+      [
+        "client/",
+        "client/words",
+        "client/lang/",
+        "client/late"
+      ]
+    ],
+    "pilots.js": [
+      "The settings of a pilot come along to another browser and are never lost.",
+      [
+        "server/pilots",
+        "client/pilots",
+        "client/kept",
+        "client/pilot-list",
+        "client/pilot-line",
+        "client/pilot-values"
+      ]
+    ],
+    "settings.js": [
+      "Every number that a pilot can set for the drone, the air and the wind changes the flight in the way its words promise.",
+      [
+        "client/pilot",
+        "client/gsfpv",
+        "client/drone"
+      ]
+    ],
+    "prizes.js": [
+      "Who gets how much land for which work, with every known way to cheat closed.",
+      [
+        "server/prizes",
+        "server/fields",
+        "server/acts",
+        "server/twice",
+        "server/kind",
+        "server/deeds",
+        "server/giving",
+        "server/world/treasures"
+      ]
+    ],
+    "problems.js": [
+      "A problem of people goes its whole way: told, taken, tried, solved, thanked for, paid.",
+      [
+        "server/problems",
+        "server/desk",
+        "server/board",
+        "server/manners",
+        "server/votes",
+        "client/problems"
+      ]
+    ],
+    "race.js": [
+      "Race cars keep to the road, drivers drive fair, and laps and coins are counted right.",
+      [
+        "server/race",
+        "server/fly",
+        "client/race",
+        "client/karting",
+        "client/ribbon",
+        "client/solid",
+        "docs/racing.md",
+        "client/arena",
+        "client/karts"
+      ]
+    ],
+    "ride.js": [
+      "A vehicle made by a player can be driven, hurts nobody, and comes back to its place.",
+      [
+        "server/ride",
+        "server/vehicle",
+        "client/hulls",
+        "client/solid",
+        "server/world/orders",
+        "client/hangar"
+      ]
+    ],
+    "roam.js": [
+      "Cars, boats and ships in the open do not go through walls, with any hands and in any gravity.",
+      [
+        "client/roam",
+        "client/rides",
+        "client/solid",
+        "client/pilot-list",
+        "client/land",
+        "client/rigid"
+      ]
+    ],
+    "rows.js": [
+      "No two files write the same kind of row on the disk.",
+      [
+        "server/store",
+        "server/save",
+        "server/join"
+      ]
+    ],
+    "shape.js": [
+      "What a stranger sends is cut to size before the game reads it.",
+      [
+        "server/shape"
+      ]
+    ],
+    "small.js": [
+      "A small problem pays its solver fairly, and a hundred small ones make nobody a king.",
+      [
+        "server/prizes",
+        "server/laws"
+      ]
+    ],
+    "stake.js": [
+      "Coins put on a problem move and come back; none are made and none are lost.",
+      [
+        "server/stake"
+      ]
+    ],
+    "standing.js": [
+      "Work that is never over has its door, and nobody has to hold it.",
+      [
+        "server/standing"
+      ]
+    ],
+    "stats.js": [
+      "The numbers of days count people right, and nothing about a person lies on the disk.",
+      [
+        "server/stats"
+      ]
+    ],
+    "story.js": [
+      "One sees what has changed and can bring back the world of a moment.",
+      [
+        "server/story"
+      ]
+    ],
+    "tell.js": [
+      "What is broken or missing reaches the keepers, the private stays private, and the repair is told to the one who asked.",
+      [
+        "server/tell",
+        "server/ideas",
+        "server/inbox",
+        "client/tell",
+        "client/app"
+      ]
+    ],
+    "window.js": [
+      "The page and the chat of one player speak of the same thing, and a button does what it says.",
+      [
+        "server/pick",
+        "client/cards",
+        "client/give",
+        "server/look",
+        "client/windows"
+      ]
+    ],
+    "workshop.js": [
+      "The workshop in the middle of the world shows true numbers of GitHub.",
+      [
+        "server/workshop",
+        "server/hub",
+        "seed/workshop"
+      ]
+    ],
+    "walls.js": [
+      "A wall of iron stands longer than one of stone or wood, and only what stops people costs force.",
+      [
+        "server/laws",
+        "server/world"
+      ]
+    ],
+    "radio.js": [
+      "A remote of any kind flies and drives as its pilot set it: the mode, the camera, the keys, a wheel and a trigger.",
+      [
+        "client/radio",
+        "client/radio-pad",
+        "client/radio-wheel",
+        "client/mode",
+        "client/mark",
+        "client/pilot",
+        "client/drone",
+        "living/tools/gsfpv/"
+      ]
+    ],
+    "beyond.js": [
+      "A world that stands on the server of its owner opens in a closed frame, only at an address that harms nobody, and only for those who may come in.",
+      [
+        "client/beyond",
+        "client/beyond.css",
+        "client/beyond-talk",
+        "client/scan-store",
+        "client/self",
+        "server/beyond",
+        "server/hosts.json",
+        "server/seats",
+        "server/pass",
+        "docs/beyond.md"
+      ]
+    ],
+    "bodies.js": [
+      "Cars, boats and ships move like the real ones that were measured, and no step makes speed out of nothing.",
+      [
+        "client/bodies",
+        "client/wheels",
+        "client/afloat",
+        "client/glide",
+        "client/grounds",
+        "client/rigid",
+        "docs/vehicles.md"
+      ]
+    ],
+    "can.js": [
+      "What can be built and how much of it is the same in the code and on the page that every AI reads, and nothing is lost in silence.",
+      [
+        "client/sky",
+        "client/heaven",
+        "client/models",
+        "server/can",
+        "server/plan",
+        "server/sky",
+        "server/stock",
+        "server/outside.json",
+        "server/world/make",
+        "starters/"
+      ]
+    ],
+    "door.js": [
+      "Whoever may not come into an inner world has no things at work in there, and nothing in there pays or counts outside.",
+      [
+        "server/inside",
+        "server/spaces",
+        "server/world/orders"
+      ]
+    ],
+    "first-flight.js": [
+      "The first flight begins in the free, in a place where one can take off and see the world.",
+      [
+        "client/cockpit",
+        "client/spot"
+      ]
+    ],
+    "guests.js": [
+      "Every vehicle can race on every road it can move on, with robots and a table of its own, and the maker has the last word.",
+      [
+        "client/robots",
+        "client/course",
+        "client/bodies",
+        "client/ribbon",
+        "server/event",
+        "server/race"
+      ]
+    ],
+    "inside.js": [
+      "One comes into an inner world and out again, only those who may, and all of it stands there after the server was killed.",
+      [
+        "client/inner",
+        "server/inside",
+        "server/spaces",
+        "server/open",
+        "server/lapboard",
+        "docs/inner-worlds.md",
+        "server/turns"
+      ]
+    ],
+    "land-end.js": [
+      "Where a place ends a pilot hears it in time, and one starts beside its edge and not over it.",
+      [
+        "client/cockpit",
+        "client/spot",
+        "client/land"
+      ]
+    ],
+    "links-work.js": [
+      "A link to a problem or a task shows its name and picture in the language of the link, and nothing of what was taken back.",
+      [
+        "client/address",
+        "client/inner",
+        "client/shown.css",
+        "server/links",
+        "server/postcard",
+        "server/card-font.json",
+        "server/doors/shown"
+      ]
+    ],
+    "links.js": [
+      "A link that somebody sends shows what it leads to, with its own name and picture, and tells nothing about what is closed.",
+      [
+        "client/address",
+        "client/share",
+        "client/scan",
+        "server/links",
+        "server/postcard",
+        "server/doors/head",
+        "server/doors/shown"
+      ]
+    ],
+    "long.js": [
+      "Work that takes hours keeps to the time that the person gave, and the next AI goes on where the last one stopped.",
+      [
+        "client/entry-long",
+        "client/jobs-long",
+        "server/works/long"
+      ]
+    ],
+    "models.js": [
+      "A model from the server of a player comes to the page checked and only after a yes, and a broken file never hangs the page.",
+      [
+        "client/models",
+        "client/model-bytes",
+        "client/glb",
+        "client/glb-mesh",
+        "client/courier.html",
+        "client/courier",
+        "client/webp",
+        "client/ask",
+        "server/models",
+        "docs/beyond.md"
+      ]
+    ],
+    "parcel.js": [
+      "A player gets the whole inner world as files that stand alone, and it comes back out of them as it was.",
+      [
+        "server/parcel"
+      ]
+    ],
+    "public.js": [
+      "The packed file for everybody holds what is public and nothing that is closed, and making it does not stop the world.",
+      [
+        "server/public"
+      ]
+    ],
+    "robots.js": [
+      "The drivers of the game are calm at first, get better with every lap and never pass the measured limit, and the board of a race is right.",
+      [
+        "client/robots",
+        "client/standing",
+        "client/race-rank",
+        "client/race-others"
+      ]
+    ],
+    "sleep.js": [
+      "An inner world falls asleep and wakes with the same things at the same places, and with what they remember.",
+      [
+        "server/sleep",
+        "server/save",
+        "server/spaces",
+        "server/slices"
+      ]
+    ],
+    "spaces.js": [
+      "The common land and the inner worlds have the same people and nothing else in common.",
+      [
+        "server/spaces",
+        "server/folk",
+        "server/inside"
+      ]
+    ],
+    "splat-ask.js": [
+      "Nothing of a real place is loaded before the visitor has said yes, a no is kept, and never more comes than was said.",
+      [
+        "client/ask",
+        "client/scan-ask",
+        "client/scan-store",
+        "client/scan",
+        "client/scan-plain",
+        "client/scan-lift",
+        "client/self"
+      ]
+    ],
+    "splat-files.js": [
+      "The files of a real place become pictures, walls and ground, and a broken file ends with a word and never hangs the page.",
+      [
+        "client/scan-read",
+        "client/scan-pages",
+        "client/scan-levels",
+        "client/scan-ground",
+        "client/scan-one",
+        "client/scan-draw",
+        "client/scan-sort",
+        "client/scan-store",
+        "client/sog",
+        "client/webp",
+        "client/voxels",
+        "client/heights"
+      ]
+    ],
+    "splat.js": [
+      "A real place stands in an inner world, its owner alone says how high the ground is, and that is still there after a restart.",
+      [
+        "client/heights",
+        "client/scan",
+        "server/splat"
+      ]
+    ],
+    "time.js": [
+      "Every task says how much time it takes, and an AI that has ten minutes or an evening gets the tasks that fit.",
+      [
+        "client/jobs-time",
+        "server/works/time"
+      ]
+    ],
+    "town.js": [
+      "What a player writes about a town becomes numbers within limits, and the page can build every form of it.",
+      [
+        "client/town",
+        "client/clay",
+        "client/forms",
+        "client/skins",
+        "server/town"
+      ]
+    ],
+    "hands.js": [
+      "What a pilot brings along from the simulator arrives whole, and the hands on sticks, buttons and a thing of a player do what they should.",
+      [
+        "client/bring",
+        "client/pilot",
+        "client/sticks",
+        "client/hands",
+        "client/air",
+        "client/radio-wheel"
+      ]
+    ],
+    "drafts.js": [
+      "A move that was refused is kept as a draft, and the next word to the AI names what is not finished.",
+      [
+        "server/drafts",
+        "server/stock"
+      ]
+    ],
+    "many.js": [
+      "The picture of a place is made once for all who look at it, and nobody gets what belongs to somebody else.",
+      [
+        "server/doors/pack",
+        "server/doors/live",
+        "server/limit"
+      ]
+    ],
+    "part.js": [
+      "A part of long work counts when somebody else got the same, and a camp stands in the world of whoever is at it.",
+      [
+        "server/part-prize",
+        "server/works/part",
+        "server/works/camp"
+      ]
+    ],
+    "solved.js": [
+      "What was solved here stands in a list, a table and a town, and nobody climbs in it without having solved something.",
+      [
+        "server/solved",
+        "client/solved"
+      ]
+    ]
+  },
+  "helpers": {
+    "living/server/test/answers.json": "good and broken answers for the judges",
+    "living/server/test/cards.json": "cards of problems for problems.js",
+    "living/server/test/clock.js": "a server whose clock a check can put forward",
+    "living/server/test/load.js": "a crowd for one server; the rare check crowd uses it",
+    "living/server/test/module.js": "a file of the page in a made-up browser",
+    "living/server/test/saved-world.jsonl": "an old save for entry.js and after.js",
+    "living/server/test/share.js": "which part of the suite runs what",
+    "living/server/test/own-server.js": "a free port and the waiting for every check that starts a server of its own",
+    "living/server/test/swallowed.js": "finds a remark that switches off the rest of its line; run.js asks it",
+    "living/server/test/table.js": "a server with a worse table of known answers",
+    "living/server/test/times.json": "how long each check took, written by check.mjs share",
+    "living/tools/same-page.mjs": "what a page asks, for same-answers.mjs",
+    "living/tools/same-answers.mjs": "compares the answers of two checkouts; the rare check same-answers uses it",
+    "living/tools/browser/pad.mjs": "a made-up radio on the cable, for drive.mjs and settings.mjs",
+    "living/tools/checks/break.cjs": "breaks one place of the code in memory only, for broken.mjs",
+    "living/server/test/streets.js": "what test/roads.js asks of a whole world, and living/tools/roads.mjs of a running one",
+    "living/server/test/driver.js": "somebody who drives any vehicle on any road, for bodies.js, guests.js and robots.js",
+    "living/server/test/groups.js": "the checks that need a server: which files, a server for each, a few at a time",
+    "living/server/test/make-glb.js": "makes small models for models.js",
+    "living/server/test/report.js": "what a run says, and a second try on GitHub; run.js checks it too",
+    "living/server/test/splat-page.js": "one real place in a browser, to look at by hand",
+    "living/server/test/splat-page.html": "the page of splat-page.js",
+    "living/server/test/client/splat-page.js": "the code of the page of splat-page.js",
+    "living/server/test/folder.js": "takes the throwaway repositories away and says when a program is left in one; run.js checks it too",
+    "living/server/test/flights.json": "flights of every drone in the simulator, for radio.js; made by living/tools/gsfpv/flights.cjs",
+    "living/server/test/gsfpv-export.json": "what a pilot takes out of the simulator, for hands.js",
+    "living/server/test/people.js": "how many people one server carries; run by hand"
+  },
+  "bare": [
+    "deploy/inbox.sh",
+    "deploy/neighbours.py",
+    "deploy/snapshot-server.sh",
+    "living/tools/carry.mjs",
+    "site/tools/indexnow.mjs"
+  ]
+}

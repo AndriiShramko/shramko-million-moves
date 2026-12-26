@@ -1,0 +1,250 @@
+{
+  "_note": "Places that living/tools/broken.mjs breaks in memory: what a person would suffer, the file, the text that stands there once, what stands there instead. by and only: the check that has to see it, when it is not one that the list names for the file.",
+  "places": [
+    {
+      "what": "whoever is shut out of a world builds there again",
+      "file": "living/server/lands.js",
+      "from": "    if (this.closed(host, pid)) return false;\n",
+      "to": ""
+    },
+    {
+      "what": "a world in which nobody may do a thing lets everybody do it",
+      "file": "living/server/lands.js",
+      "from": "    if (w === 'nobody') return false;",
+      "to": "    if (w === 'nobody') return true;"
+    },
+    {
+      "what": "two who shut each other out can still fight",
+      "file": "living/server/lands.js",
+      "from": "    if (this.closed(u.p, e.p) || this.closed(e.p, u.p)) return false;\n",
+      "to": ""
+    },
+    {
+      "what": "more force costs no coins",
+      "file": "living/server/deeds.js",
+      "from": "      p.coins -= n;\n",
+      "to": ""
+    },
+    {
+      "what": "what is taken back stays in the world",
+      "file": "living/server/deeds.js",
+      "from": "  W.remove(m.id);\n",
+      "to": ""
+    },
+    {
+      "what": "who leaves the game leaves everything standing",
+      "file": "living/server/world.js",
+      "from": "this.lands(p).flatMap((r) => r.moves))) this.remove(m.id, true);",
+      "to": "this.lands(p).flatMap((r) => r.moves))) void m;"
+    },
+    {
+      "what": "the slowest lap is kept as the best",
+      "file": "living/server/race.js",
+      "from": "if (!was || ms < was[2]) {",
+      "to": "if (!was || ms > was[2]) {"
+    },
+    {
+      "what": "a race for nobody is open for all",
+      "file": "living/server/race.js",
+      "from": "    if (!who || d.who === 'nobody') return false;\n",
+      "to": "    if (d.who === 'nobody') return true;\n"
+    },
+    {
+      "what": "one house fills the whole table of the best",
+      "file": "living/server/race.js",
+      "from": "      if (last && last[2] <= ms) return 0;\n",
+      "to": ""
+    },
+    {
+      "what": "somebody takes the seat of a driver",
+      "file": "living/server/ride.js",
+      "from": "    if (S && S.by) return P.pid && P.pid === u.p ? (W.t - S.since > TURN ? '' : 'turn') : 'taken';\n",
+      "to": ""
+    },
+    {
+      "what": "one gets into a broken vehicle",
+      "file": "living/server/ride.js",
+      "from": "    if (u.out) return 'broken';\n",
+      "to": ""
+    },
+    {
+      "what": "coins of the air have no end",
+      "file": "living/server/fly.js",
+      "from": "    if (e[1] + VALUE[kind] > CEILING) return false;\n",
+      "to": ""
+    },
+    {
+      "what": "an address stands among the words of the page",
+      "file": "living/server/words.js",
+      "from": "    if (why) return why;\n",
+      "to": ""
+    },
+    {
+      "what": "the code of a player may call eval",
+      "file": "living/server/cage-thread.js",
+      "from": "delete globalThis.eval;",
+      "to": ""
+    },
+    {
+      "what": "a cleaned save is never put in its place",
+      "file": "living/server/store.js",
+      "from": "      fs.renameSync(tmp, this.file);\n",
+      "to": ""
+    },
+    {
+      "what": "a dangerous topic gets in among the problems",
+      "file": "living/server/gate.js",
+      "from": "  for (const [re, why] of OUT) if (re.test(t)) return why;\n",
+      "to": ""
+    },
+    {
+      "what": "a second account of one's own brings fame",
+      "file": "living/server/fame.js",
+      "from": "for (const l of Object.values(f.used || {})) x.author += l.filter((id) => this.trusted.has(id)).length;",
+      "to": "for (const l of Object.values(f.used || {})) x.author += l.length;"
+    },
+    {
+      "what": "land that goes back brings no coins",
+      "file": "living/server/acts.js",
+      "from": "        p.coins += x.coins;\n",
+      "to": ""
+    },
+    {
+      "what": "a new field costs nothing",
+      "file": "living/server/fields.js",
+      "from": "      p.coins -= cost;\n",
+      "to": ""
+    },
+    {
+      "what": "a page of a stranger speaks for a player",
+      "file": "living/server/entry.js",
+      "from": "    if (!A.site.ours(req.headers)) return no('origin', {}, 403);\n",
+      "to": "",
+      "by": "suite/entry.js"
+    },
+    {
+      "what": "nobody counts how often somebody asks",
+      "file": "living/server/limit.js",
+      "from": "  return ++b.n <= max;",
+      "to": "  return true;",
+      "by": "suite/far.js"
+    },
+    {
+      "what": "a wall of wood stands like one of iron",
+      "file": "living/server/laws.js",
+      "from": "    wood: { hp: 50, cost: 0.1 },",
+      "to": "    wood: { hp: 260, cost: 0.1 },"
+    },
+    {
+      "what": "words of a player become code on the page",
+      "file": "living/client/state.js",
+      "from": "'<': '&lt;'",
+      "to": "'<': '<'",
+      "by": "see",
+      "only": "stays words"
+    },
+    {
+      "what": "the button \"Dig\" does nothing",
+      "file": "living/client/input.js",
+      "from": "  if (a) order({ dig: [a.x, a.z] });",
+      "to": "  if (a) order({});",
+      "by": "see",
+      "only": "who digs"
+    },
+    {
+      "what": "the drone does not come back by itself",
+      "file": "living/client/cockpit.js",
+      "from": "  if (crashAt && cfg.auto && now - crashAt > cfg.wait) back();\n",
+      "to": "",
+      "by": "settings",
+      "only": "after a crash"
+    },
+    {
+      "what": "a drone stuck on its back stays there",
+      "file": "living/client/cockpit.js",
+      "from": "  if (cfg.unstuck && ride.state === 'stuck') back();\n",
+      "to": "",
+      "by": "settings",
+      "only": "after a crash"
+    },
+    {
+      "what": "the setting for the way back is not read",
+      "file": "living/client/instruments.js",
+      "from": "    back: g('respawn.rewindS'),\n",
+      "to": "    back: 2,\n",
+      "by": "settings",
+      "only": "after a crash"
+    },
+    {
+      "what": "the delay of the goggles is not read",
+      "file": "living/client/instruments.js",
+      "from": "    lag: P.delay(),\n",
+      "to": "    lag: { video: 0, control: 0 },\n",
+      "by": "settings",
+      "only": "felt in the hands"
+    },
+    {
+      "what": "the delay of the radio is not read",
+      "file": "living/client/sticks.js",
+      "from": "  lag: () => cfg.lag.control,\n",
+      "to": "  lag: () => 0,\n",
+      "by": "settings",
+      "only": "a radio"
+    },
+    {
+      "what": "the motors are heard although they are off",
+      "file": "living/client/instruments.js",
+      "from": "    hum: g('sound.motors') ? g('sound.volume') / 50 : 0,\n",
+      "to": "    hum: g('sound.volume') / 50,\n",
+      "by": "settings",
+      "only": "what stands over"
+    },
+    {
+      "what": "the names stay over the picture",
+      "file": "living/client/instruments.js",
+      "from": "  names.classList.toggle('off', seat.bare || !g('screen.names'));\n",
+      "to": "",
+      "by": "settings",
+      "only": "what stands over"
+    },
+    {
+      "what": "the mouse can not be turned over",
+      "file": "living/client/instruments.js",
+      "from": "    flip: g('input.mouseInvertY'),\n",
+      "to": "    flip: false,\n",
+      "by": "settings",
+      "only": "felt in the hands"
+    },
+    {
+      "what": "the brake before a wall is always on",
+      "file": "living/client/instruments.js",
+      "from": "    brake: g('crash.brake'),\n",
+      "to": "    brake: true,\n",
+      "by": "settings",
+      "only": "felt in the hands"
+    },
+    {
+      "what": "every save writes over the one before",
+      "file": "living/server/store.js",
+      "from": "    this.end = at;\n",
+      "to": "",
+      "by": "cut"
+    },
+    {
+      "what": "a page whose line was cut stays silent",
+      "file": "living/client/live.js",
+      "from": "  setTimeout(poll, document.hidden ? 4000 : bad ? 2000 : 380);",
+      "to": "  if (!bad) setTimeout(poll, document.hidden ? 4000 : 380);",
+      "by": "odd",
+      "only": "the line breaks"
+    },
+    {
+      "what": "the key Escape closes no window",
+      "file": "living/client/input.js",
+      "from": "  if (e.key === 'Escape') alone('');\n",
+      "to": "",
+      "by": "odd",
+      "only": "without a mouse"
+    }
+  ]
+}

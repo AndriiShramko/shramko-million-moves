@@ -13,6 +13,7 @@ const { Spaces } = require('../spaces.js'),
   Models = require('../models.js'),
   { ready } = require('../cage.js'),
   { Browser } = require('./entry.js'),
+  { freePort, answers, saved } = require('./own-server.js'),
   { inside, CLIENT } = require('./module.js'),
   { pack, whole, png, Maker, box, car, sum } = require('./make-glb.js');
 const { read, LIMITS } = require(path.join(CLIENT, 'glb.js'));
@@ -711,7 +712,7 @@ async function pure(test) {
 
 async function server(test) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-models-')),
-    port = 28400 + Math.floor(Math.random() * 300),
+    port = await freePort(),
     base = 'http://localhost:' + port,
     KEY = 'v1ZBrf1k62AdtHjn', // Anna of the old save
     sleep = (ms) => new Promise((r) => setTimeout(r, ms)),
@@ -728,15 +729,7 @@ async function server(test) {
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     for (const s of [srv.stdout, srv.stderr]) s.on('data', (d) => (log += d));
-    for (let i = 0; i < 100; i++) {
-      await sleep(100);
-      try {
-        if ((await ask('/api/world/health')).s === 200) return;
-      } catch (e) {
-        void e;
-      }
-    }
-    throw new Error('the server did not start: ' + log.slice(-600));
+    await answers(base, srv, () => log);
   };
   try {
     await start();
@@ -760,8 +753,7 @@ async function server(test) {
       };
       const want = [['car', SUM, GOOD.url, 2400, 1]];
       assert.deepEqual(await see(), want);
-      const t = Date.now();
-      while (JSON.parse((await ask('/api/world/health')).t).save.at <= t) await sleep(200);
+      await saved(base);
       srv.kill('SIGKILL');
       await sleep(400);
       await start();

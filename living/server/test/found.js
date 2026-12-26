@@ -13,6 +13,7 @@ const assert = require('assert'),
   { Desk } = require('../desk.js'),
   { STEPS } = require('../path.js'),
   { Browser } = require('./entry.js');
+const { freePort, answers } = require('./own-server.js');
 const { FoundWay } = require('../found-way.js');
 const HERE = path.join(__dirname, '..'),
   DAY = 864e5,
@@ -626,7 +627,7 @@ async function words(test) {
   });
 }
 async function server(test) {
-  const port = 24000 + Math.floor(Math.random() * 2000),
+  const port = await freePort(),
     base = `http://127.0.0.1:${port}`,
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-found-s-'));
   let srv = null,
@@ -638,15 +639,7 @@ async function server(test) {
     });
     srv.stdout.on('data', (d) => (log += d));
     srv.stderr.on('data', (d) => (log += d));
-    for (let i = 0; i < 150; i++) {
-      try {
-        if ((await fetch(base + '/api/world/health')).ok) return;
-      } catch (e) {
-        /* not yet */
-      }
-      await new Promise((r) => setTimeout(r, 100));
-    }
-    throw new Error('the server did not start\n' + log.slice(-800));
+    await answers(base, srv, () => log);
   };
   let no_ = 40;
   const born = async (name) => {
