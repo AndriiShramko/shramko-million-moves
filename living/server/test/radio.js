@@ -56,7 +56,8 @@ function flight(set = {}, dji = true, prof0, pad) {
     seat = { ride: null, like: null },
     Nature = inside('nature.js', box),
     Mode = inside('mode.js', box, { G, P, set }),
-    Wheel = inside('radio-wheel.js', box, { el: nothing, S: {} });
+    Wheel = inside('radio-wheel.js', box, { el: nothing, S: {} }),
+    Pad = inside('radio-pad.js', box, { G });
   for (const id of ['camera.uptiltDeg', 'camera.levelDeg', 'camera.handsDeg']) cfg.tilt[id] = P.get(id);
   const Sticks = inside('sticks.js', box, {
     flying: true,
@@ -78,6 +79,7 @@ function flight(set = {}, dji = true, prof0, pad) {
     asSticks: Wheel.asSticks,
     inputs: Wheel.inputs,
     seen: Wheel.seen,
+    switches: Pad.switches,
   });
   const Drone = inside('drone.js', box, {
     MMBrake: Brake,
@@ -998,6 +1000,56 @@ async function pure(test) {
       P.reset('battery.drain');
       seat.place.nature = null;
     }
+  });
+
+  await test('radio: a remote of DJI fires and goes off without a set-up, by what is free on it, and what a pilot has chosen himself holds', () => {
+    // the FPV remote: button 4 is the shutter, button 1 is C1; the mode switch, the start button and the way home stay what they are
+    const x = flight(),
+      does = () => [x.Sticks.pressed('act.a'), x.Sticks.pressed('act.b')],
+      say = (buttons, axes) => {
+        x.fly(0.1, axes ? { axes } : {}, buttons);
+        return does();
+      };
+    assert.deepEqual(say(N), [false, false]);
+    assert.deepEqual(say(N | 8), [true, false], 'it shoots');
+    assert.deepEqual(say(N), [false, false]);
+    assert.deepEqual(say(N | 1), [false, true], 'it goes off');
+    assert.deepEqual(say(N | 6), [false, false], 'pause and start are no weapons');
+    // his own choice instead of that
+    const { G } = x,
+      p = x.Sticks.setup(),
+      input = { kind: 'button', bit: 1 };
+    x.Sticks.setProfile({ ...p, switches: G.assignRange({ v: 1, ranges: [] }, 'act.a', input, ...G.bandOf(input, 2000)) });
+    say(N);
+    assert.deepEqual(say(N | 9), [false, false]);
+    say(N);
+    assert.deepEqual(say(N | 2), [true, false]);
+    // the RC 2 has no button at all: the right dial
+    const rc2 = flight({}, false, (G) => {
+      const m = G.recognise({
+        path: 'hid',
+        vendorId: 0x2ca3,
+        productId: 0x1021,
+        axisUsages: [0x30, 0x31, 0x32, 0x33, 0x34, 0x35],
+        logical: Array(6).fill([364, 1684]),
+        axisCount: 6,
+        buttonCount: 0,
+        edgeTxLayout: false,
+        productName: 'DJI RC 2',
+      });
+      return { ...G.knownProfile(m, 'pad', 'DJI RC 2') };
+    });
+    const dial = (v) => {
+      rc2.fly(0.1, { axes: [0, 0, 0, 0, 0, v, 0, 0] }, 0);
+      return [rc2.Sticks.pressed('act.a'), rc2.Sticks.pressed('act.b')];
+    };
+    assert.deepEqual([dial(0), dial(0.9), dial(0), dial(-0.9), dial(0)], [
+      [false, false],
+      [true, false],
+      [false, false],
+      [false, true],
+      [false, false],
+    ]);
   });
 
   await test('radio: who changes to acro with a stick that springs back hears that its middle is half the power', () => {

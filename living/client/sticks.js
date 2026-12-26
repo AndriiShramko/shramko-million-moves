@@ -5,6 +5,7 @@ import { G, P, keep } from './engine.js';
 import { X, how } from './hangar.js';
 import { big } from './instruments.js';
 import { mode, switched } from './mode.js';
+import { switches } from './radio-pad.js';
 import { asSticks, inputs, seen } from './radio-wheel.js';
 import { seat, set } from './seat.js';
 import { $ } from './state.js';
@@ -206,14 +207,15 @@ function heard(f) {
     ch[4] = G.profileArmLevel(p, f, latch) ? 1 : -1;
     push(f.t, 0);
   }
+  const work = switches(q);
   OWN.forEach((n, i) => {
-    const on = !!q.switches && !flips && G.fnOn(q.switches, n, f),
+    const on = !flips && G.fnOn(work, n, f),
       was = own[i];
     own[i] = on ? was && 2 : 1;
     if (own[i] === 2 && was === 1) act(n);
   });
   if (flips) watch.reset();
-  else for (const a of watch.update(q.switches, f)) if (ACTIONS[a]) act(ACTIONS[a]);
+  else for (const a of watch.update(work, f)) if (ACTIONS[a]) act(ACTIONS[a]);
 }
 
 // the next switch that somebody flips: f(input, from, to in microseconds). A stick is never a switch, and a flip that is asked for here does not act

@@ -1107,6 +1107,7 @@ async function pure(test) {
       set = { drone: 'five', speed: 'normal', mode: 'angle', sticks: 2, by: 'radio' };
     Object.assign(box, { performance: { now: () => 5000 }, document: { visibilityState: 'visible' } });
     const Sticks = inside('sticks.js', box, {
+        switches: (p) => p.switches,
         flying: true,
         paused: false,
         st: 'fly',

@@ -28,6 +28,37 @@ function signs(id) {
   return { below, right, left, above };
 }
 
+// The remotes of DJI that the simulator knows by name have no switch to spare, so what a thing of a player can do lies on what is free there: on the FPV
+// remotes the shutter button and C1, on the RC 2, which sends no button at all, the right dial, to the one side and to the other. Which bit is which
+// button is assumed by the simulator too (its list of known remotes): a pilot can give them other work in the settings
+const SPARE = {
+  'dji-virtual-joystick': [
+    ['act.a', { kind: 'button', bit: 3 }, 2000],
+    ['act.b', { kind: 'button', bit: 0 }, 2000],
+  ],
+  'dji-rc-2': [
+    ['act.a', { kind: 'axis', index: 5 }, 2000],
+    ['act.b', { kind: 'axis', index: 5 }, 1000],
+  ],
+};
+
+const worked = new WeakMap();
+
+// what every switch and button of a remote does: what the pilot has chosen, else what it brings
+function switches(p) {
+  if (p.switches) return p.switches;
+  if (!worked.has(p)) {
+    let s = G.switchesFromProfile(p);
+    for (const [what, input, us] of SPARE[p.known] || []) s = G.assignRange(s, what, input, ...G.bandOf(input, us));
+    worked.set(p, s);
+  }
+  return worked.get(p);
+}
+
+// where the first free action of a thing lies on this remote, for the words on the screen: a remote by its name, own when the pilot chose it, none
+const lies = (p) =>
+  !switches(p).ranges.some((r) => r.fn === 'act.a') ? 'none' : !p.switches && SPARE[p.known] ? p.known : 'own';
+
 // the pad as the browser sees it, or nothing when it is no standard one
 function standard(src) {
   const g = navigator.getGamepads && navigator.getGamepads()[src.index];
@@ -60,4 +91,4 @@ function padSetup(key, name) {
   };
 }
 
-export { padSetup, signs, standard };
+export { lies, padSetup, signs, standard, switches };

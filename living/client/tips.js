@@ -122,6 +122,13 @@ function flies() {
   });
 }
 
+// what a thing of a player can do, and where that lies on the remote
+function does(ride) {
+  const [a, b] = ride.acts,
+    where = { 'dji-virtual-joystick': 'flActsDji', 'dji-rc-2': 'flActsRc2', none: 'flActsNone' }[R.acts];
+  return where ? S.say(where, { a, b: b || '–' }) : S.say('flRadioTip', { mode: kn('mode'), home: kn('home') });
+}
+
 // what cannot wait, also for those who want no tips: a call, a crash, an empty battery, a radio that is gone or not in use yet, an anchor, motors
 // that do not run
 function must(now, ride) {
@@ -199,6 +206,7 @@ function tip(now) {
   if (since > 14000) return '';
   if (!ride.sim) return wheels(ride.kind);
   if (set.by === 'radio' && since < 6000) return flies();
+  if (set.by === 'radio' && ride.acts && ride.acts.length && !R.plain) return does(ride);
   if (set.by === 'radio') return R.plain ? padHelp() : S.say('flRadioTip', { mode: kn('mode'), home: kn('home') });
   return set.by === 'keys' ? keysHelp() : cfg.swap ? S.flTouchTipR : S.flTouchTip;
 }

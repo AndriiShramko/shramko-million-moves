@@ -17,7 +17,7 @@
 //   R.act(name)         says that an action has happened (whoever reads the keys calls it) -> true when somebody listened
 import { P } from './engine.js';
 import { again, cable, dji, drop, gamepad, gone, isDji, plain, title } from './radio-find.js';
-import { signs } from './radio-pad.js';
+import { lies, signs } from './radio-pad.js';
 import { anew, change, check, draw, finish, match, w } from './radio-wizard.js';
 import {
   act,
@@ -103,6 +103,10 @@ const R = {
   },
   /* what stands on the four buttons of such a gamepad */ get signs() {
     return R.plain ? signs(rc.dev.src.id) : null;
+  },
+  /* where the first free action of a thing lies on it: own, none, or the name of a remote that brings it */ get acts() {
+    const p = setup();
+    return p ? lies(p) : 'none';
   },
   /* it was pulled out */ get gone() {
     return gone();
