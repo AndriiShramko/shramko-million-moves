@@ -95,6 +95,11 @@ if [ -n "$TURN" ]; then
     { rm -rf living.new turn.new; echo "REFUSED: the save was not turned over; the old server runs again"; exit 1; }
 fi
 rm -rf living.prev && cp -R living living.prev
+# nobody may get a new file from the old server: nginx keeps the files of the page for four seconds and relies on this (deploy/nginx.conf, moves_page)
+if [ -z "$TURN" ] && docker inspect moves-world >/dev/null 2>&1; then
+  trap 'docker start moves-world >/dev/null 2>&1 || true' EXIT
+  docker stop -t 10 moves-world >/dev/null
+fi
 sync_tree living.new living
 start() { if docker inspect moves-world >/dev/null 2>&1; then docker restart -t 10 moves-world >/dev/null; else docker compose up -d --no-deps moves-world; fi; }
 start

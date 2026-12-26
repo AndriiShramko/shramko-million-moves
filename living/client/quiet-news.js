@@ -89,7 +89,7 @@ function inbox(e, text) {
       ? () => letterCard(e)
       : e.type === 'problem'
         ? () => PB.open(e.id)
-        : /^job_/.test(e.type) && e.id
+        : /^(?:job_|part$)/.test(e.type) && e.id
           ? () => JB.open(e.id)
           : null,
   );
@@ -146,7 +146,7 @@ const readyNews = () => {
       li.prepend(Object.assign(document.createElement('time'), { textContent: app.when(q.at) }), ' ');
       if (q.e && ['letter', 'thanks', 'sorry'].includes(q.e.type)) li.onclick = () => letterCard(q.e);
       else if (q.e && q.e.type === 'problem') li.onclick = () => PB.open(q.e.id);
-      else if (q.e && /^job_/.test(q.e.type) && q.e.id) li.onclick = () => JB.open(q.e.id);
+      else if (q.e && /^(?:job_|part$)/.test(q.e.type) && q.e.id) li.onclick = () => JB.open(q.e.id);
       else if (q.go)
         li.onclick = () => {
           box.hidden = true;

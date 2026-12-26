@@ -1,6 +1,6 @@
 // What the page of a person gets: only the part of the land that person looks at. Two questions go to and fro: "live" several times a
 // second (what moves near you, and the numbers of the plots around), and "map" for the plots whose number has changed since.
-// The answers are built once for a plot and shared by all who look at it. These are methods of World (world.js).
+// The answers are built once for a plot, and the picture of a place once for all who look at it (picture). These are methods of World (world.js).
 'use strict';
 const { L, clamp, f1 } = require('./laws.js'),
   { SIDE, LV } = require('./cells.js'),
@@ -9,6 +9,7 @@ const PICS = 48e6,
   ROWS = 1500,
   LOUD = new Set(['join', 'make', 'won', 'found', 'cash', 'hide']),
   AWAKE = 40,
+  MARKS = 32, // of so many steps it is known where their events begin
   SEEN = Symbol.for('mm.at');
 
 const View = {
@@ -21,19 +22,28 @@ const View = {
       r: clamp(num(r, 48), 8, this.id ? 240 : 112), // in an inner world there are few plots, and a pilot has to see far
     };
   },
-  // the plots of a view that hold something, the nearest first
-  seen(v) {
-    const o = [],
-      a = Math.max(0, (v.x - v.r) >> 5),
-      b = Math.min(SIDE - 1, (v.x + v.r) >> 5),
-      c = Math.max(0, (v.z - v.r) >> 5),
-      d = Math.min(SIDE - 1, (v.z + v.r) >> 5);
+  // the square of plots that a view touches: from and to, counted in plots
+  square(v) {
+    return [
+      Math.max(0, (v.x - v.r) >> 5),
+      Math.min(SIDE - 1, (v.x + v.r) >> 5),
+      Math.max(0, (v.z - v.r) >> 5),
+      Math.min(SIDE - 1, (v.z + v.r) >> 5),
+    ];
+  },
+  // the plots of a square that hold something, the nearest to v first
+  standing([a, b, c, d], v) {
+    const o = [];
     for (let j = c; j <= d; j++)
       for (let i = a; i <= b; i++) {
         const r = this.regs.get(j * SIDE + i);
         if (r) o.push(r);
       }
     return o.sort((p, q) => Math.hypot(p.x - v.x, p.z - v.z) - Math.hypot(q.x - v.x, q.z - v.z));
+  },
+  // the plots of a view that hold something, the nearest first
+  seen(v) {
+    return this.standing(this.square(v), v);
   },
   // whom a page looks at, wakes; the plots at the edge of the picture may sleep on
   watch(v) {
@@ -50,20 +60,38 @@ const View = {
     }
     return r.rowS;
   },
-  heard(e, v, me) {
+  // what happened near enough to be seen by whoever looks there
+  heard(e, v) {
     const p = e[SEEN];
     if (p && Math.abs(p[0] - v.x) < v.r + 16 && Math.abs(p[1] - v.z) < v.r + 16) return true;
-    if (e.X !== undefined && Math.abs(e.X - v.x) < v.r && Math.abs(e.Z - v.z) < v.r) return true;
-    return !!me && (e.p === me.id || (!!e.news && (e.owner === me.name || e.to === me.name)));
+    return e.X !== undefined && Math.abs(e.X - v.x) < v.r && Math.abs(e.Z - v.z) < v.r;
   },
-  frame(v, since, me) {
-    const l = this.seen(v),
+  // what a person hears of wherever they look: what they did, and the news about what is theirs
+  concerns(e, me) {
+    return e.p === me.id || (!!e.news && (e.owner === me.name || e.to === me.name));
+  },
+  // THE PICTURE OF A PLACE: what everybody gets who looks at the same square of plots, made once for a step. Nothing in it may depend on who asks: what is
+  // for one person stands in shows(). It is made anew when a plot has changed or somebody plays with an animal, so nobody waits for the next step to see
+  // what they did. text ends inside the list of what moves; shows() goes on there
+  picture(v) {
+    const now = this.tick + ' ' + this.mv + ' ' + (this.beings ? this.beings.n : ''),
+      q = this.square(v),
+      k = q.join();
+    if (this.shownAt !== now) {
+      this.shownAt = now;
+      this.shown = new Map();
+      if (this.marks[this.marks.length - 1] !== this.folk.seq) this.marks.push(this.folk.seq);
+      if (this.marks.length > MARKS) this.marks.shift();
+    }
+    let pic = this.shown.get(k);
+    if (pic) return pic;
+    const [a, b, c, d] = q,
+      eye = { x: (a + b + 1) * 16, z: (c + d + 1) * 16, r: Math.max(b - a + 1, d - c + 1) * 16 },
+      plots = this.standing(q, eye),
       nums = [],
-      u = [],
-      ev = [];
-    let n = 0,
-      far = 0;
-    for (const r of l) {
+      u = [];
+    let n = 0;
+    for (const r of plots) {
       nums.push(r.k, r.mv, r.cv);
       if (n < ROWS && r.act.size) {
         const s = this.rows(r);
@@ -73,14 +101,61 @@ const View = {
         }
       }
     }
-    const h = this.body(me);
-    if (h && !l.includes(h.reg)) u.push(JSON.stringify(this.row(h)));
-    for (let i = this.events.length - 1; i >= 0 && this.events[i].n > since && ev.length < 120; i--) {
+    const life = this.beings ? this.beings.live(eye) : '';
+    pic = {
+      eye,
+      plots,
+      any: u.length > 0,
+      late: new Map(),
+      text: `"t":${+this.t.toFixed(2)},"day":${+this.day.toFixed(3)},"people":[${this.folk.people}],"v":[${nums}],${life ? `"life":${life},` : ''}"u":[${u}`,
+    };
+    this.shown.set(k, pic);
+    return pic;
+  },
+  // what happened at this place since a number, once for all who ask from about the same number on: they hear some of it twice, and the page knows by the
+  // number what it had. seq says how far the list goes, so what happens after it was made comes with the next question and is never lost
+  since(pic, from) {
+    const seq = this.folk.seq;
+    let n = Math.min(from, seq);
+    if (n < seq) n = this.marks.findLast((m) => m <= n) || n;
+    let l = pic.late.get(n);
+    if (!l) pic.late.set(n, (l = this.happened(pic.eye, n, seq, null)));
+    return l;
+  },
+  // the end of an answer: the events of a place, and with me those that are for this person alone, all in their order
+  happened(v, from, seq, me) {
+    const ev = [],
+      has = new Set();
+    let far = 0;
+    for (let i = this.events.length - 1; i >= 0 && this.events[i].n > from && ev.length < 120; i--) {
       const e = this.events[i];
-      if (this.heard(e, v, me) || (e.news && LOUD.has(e.type) && far++ < 6)) ev.push(e);
+      if (e.n > seq) continue;
+      if (this.heard(e, v) || (e.news && LOUD.has(e.type) && far++ < 6)) has.add(e.n);
+      else if (!me || !this.concerns(e, me)) continue;
+      ev.push(e);
     }
-    const life = this.beings ? this.beings.live(v) : '';
-    return `{"t":${+this.t.toFixed(2)},"day":${+this.day.toFixed(3)},"seq":${this.folk.seq},"v":[${nums}],"people":[${this.folk.people}],${life ? `"life":${life},` : ''}"u":[${u}],"ev":${JSON.stringify(ev.reverse())}}`;
+    return { from, seq, has, text: `],"seq":${seq},"ev":${JSON.stringify(ev.reverse())}}` };
+  },
+  // has anything happened that only this person hears of
+  alone(l, me) {
+    for (let i = this.events.length - 1; i >= 0 && this.events[i].n > l.from; i--) {
+      const e = this.events[i];
+      if (e.n <= l.seq && this.concerns(e, me) && !l.has.has(e.n)) return true;
+    }
+    return false;
+  },
+  // one answer in three parts: the picture, this person themselves when they stand outside of it, and what happened. The first belongs to everybody and may be
+  // kept, the second never, the third only when it is one of the lists of the picture (pic.late)
+  shows(v, since, me) {
+    const pic = this.picture(v),
+      h = this.body(me),
+      own = h && !pic.plots.includes(h.reg) ? (pic.any ? ',' : '') + JSON.stringify(this.row(h)) : '',
+      l = this.since(pic, since);
+    return { pic, own, late: me && this.alone(l, me) ? this.happened(pic.eye, l.from, l.seq, me) : l };
+  },
+  frame(v, since, me) {
+    const { pic, own, late } = this.shows(v, since, me);
+    return '{' + pic.text + own + late.text;
   },
   // cells that follow each other are told as a start and a length
   runs(ix, i) {
@@ -297,7 +372,7 @@ const View = {
     return {
       near: near.map((p) => this.card(p)),
       top: this.popular(12).map((p) => this.card(p)),
-      all: [...this.players.values()].reduce((n, p) => n + (this.homeOf(p) ? 1 : 0), 0),
+      all: this.homes,
     };
   },
 

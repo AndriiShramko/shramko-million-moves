@@ -5,7 +5,8 @@ const KART = require('../../client/karting.js'),
   { W, H, LV, base, ci, xOf, zOf, kOf, FAR } = require('../cells.js'),
   { NOACT, NOTHING } = require('../near.js'),
   { stands } = require('../sleep.js'),
-  { settle } = require('../splat.js');
+  { settle } = require('../splat.js'),
+  { drain } = require('../slices.js');
 const GONE = Object.freeze({ n: -1, kind: '', name: '', look: [] });
 const Build = {
   // a look that nobody wears any more is forgotten, its number is never given again
@@ -71,12 +72,18 @@ const Build = {
     return any && cut;
   },
   build(m) {
+    drain(this.building(m));
+  },
+  // the same in pieces (slices.js)
+  *building(m) {
     for (const b of m.builds) {
       b.left = 0;
       if (m.cut && m.cut.some((c) => c.lv === b.lv)) continue;
-      b.cells.forEach((e, i) => {
-        if (!b.by || b.done.has(i)) this.lay(m, b, e);
-      });
+      for (let i = 0; i < b.cells.length; i++) {
+        if (!b.by || b.done.has(i)) this.lay(m, b, b.cells[i]);
+        if (i % 1000 === 999) yield;
+      }
+      yield;
     }
     this.stir(m.reg, true);
     if (m.over) for (const r of m.over) this.stir(r, true);
@@ -361,7 +368,7 @@ const Build = {
     const c = ci(x, z, lv);
     return (this.id || !KART.inside(x, z)) && this.realAt(c) && !this.moatAt(c) && this.wallAt(c) <= 0 && !this.hard(c);
   },
-  place(m, T, p) {
+  *placing(m, T, p) {
     // where a thing may stand: inside its plot, or on several fields as on one ground. What finds no room over a border stands on the nearest field, whole
     const h = this.ground(m),
       Y = this.reach(T),
@@ -394,6 +401,7 @@ const Build = {
       at = list && list.length ? null : one(T.at),
       src = T.from && [...m.us].find((u) => u.T.kind === T.from);
     for (let i = 0; i < T.count; i++) {
+      if (i % 25 === 24) yield;
       if (m.cut && m.cut.some((c) => c.kind === T.kind && (c.n === undefined || c.n === i))) continue;
       const was = m.bed && (m.bed.get(T.kind) || new Map()).get(i); // it stood already, before its place fell asleep (sleep.js)
       if (m.bed && !was) continue;

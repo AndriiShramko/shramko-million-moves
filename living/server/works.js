@@ -15,11 +15,12 @@ const fs = require('fs'),
   { Page } = require('./works/page.js'),
   { Chat } = require('./works/chat.js'),
   { Time } = require('./works/time.js'),
-  { Long } = require('./works/long.js');
+  { Long } = require('./works/long.js'),
+  { Part, LINES } = require('./works/part.js');
 
 class Works {
   // o: W() the world, jobs the list, dir the data folder, base the address, mark(p), limit, isKey(word), read(file) the text of a file of the game as it runs or null,
-  // names(folder) what lies in a folder of the game or null, room how big the shelf of the changes may be (shelf.js), full(id) why this player can not take more, sign(p) their mark, tell (tell.js), made(p, by, move), last(id) when they took something else, finds(p) the problems they found somewhere that others have looked at, hub what GitHub says about a task (hub.js)
+  // names(folder) what lies in a folder of the game or null, room how big the shelf of the changes may be (shelf.js), full(id) why this player can not take more, sign(p) their mark, tell (tell.js), near(a, b) one person or one house, placed(id) the game knows their house, camps (works/camp.js), grown(ref) a part of this task holds, made(p, by, move), last(id) when they took something else, finds(p) the problems they found somewhere that others have looked at, hub what GitHub says about a task (hub.js)
   constructor(o) {
     Object.assign(
       this,
@@ -43,6 +44,11 @@ class Works {
         shop: () => undefined,
         hub: null,
         fame: null,
+        camps: null,
+        near: (a, b) => a === b,
+        placed: () => true,
+        grown: () => {},
+        won: () => false, // is this problem solved, and not only over
       },
       o,
     );
@@ -68,6 +74,7 @@ class Works {
     }
     this.answers();
     this.done();
+    for (const ref of this.marks.keys()) this.settle(ref);
   }
   file(n) {
     return path.join(this.dir, n);
@@ -236,6 +243,7 @@ class Works {
   // what stands in the list of news of a player, as one line (server.js, MINE)
   static LINES(q) {
     return {
+      ...LINES,
       job_in: (e) => `what your person worked on is in the game: ${q(e.what)}`,
       job_yes: (e) => `a keeper said yes to what your person handed in for ${q(e.what)}`,
       job_more: (e) => `one thing is missing in what your person handed in for ${q(e.what)}: ${q(e.text)}`,
@@ -243,6 +251,6 @@ class Works {
     };
   }
 }
-join(Works, Hand, News, Page, Chat, Time, Long);
+join(Works, Hand, News, Page, Chat, Time, Long, Part);
 
 module.exports = { Works, units, HOLD, gate, twin };

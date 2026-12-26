@@ -38,6 +38,8 @@ const L = {
   FIELD: { price: 50, bought: 3, things: 300, alive: 50, total: 6000, moving: 400, back: 0.5, step: 0.9 }, // a world that grows (fields.js): the first field that is bought costs 50 coins, every next one 50 more; total and moving: what one server carries of one player, however many fields
   // land from work (prizes.js): three easy fields, the first step above and one each for near-best answers to so many different problems and for help that held for so many people;
   // a whole land for an answer that nobody had, by how hard it was to find; one of its fields at once; and the land for all who solved a problem of a player together: half for the one whose result solved it, the rest by different steps, so many for one house
+  // a part of long work that somebody of another house got too (works/part.js): coins for it, how many of them one house has for a task, and how often a day one says "the same"
+  PART: { coins: 3, each: 3, day: 10 },
   PRIZE: {
     near: 0.9999,
     known: 4,
@@ -59,6 +61,8 @@ const L = {
   // the ground of inner worlds, in cells of floors, walls and water: what one of them carries and what all of them carry together. Memory goes by pieces of
   // land and not by cells (8 KB at most for 32 by 32 steps of one level), so a piece that is begun counts as `piece` cells at least (docs/inner-worlds.md)
   GROUND: { world: 270000, all: 2000000, piece: 128 },
+  // the inner worlds that are awake together (turns.js): so many, and so many bytes of memory, counted for each world, thing and cell. The machine has 900 MB
+  AWAKE: { worlds: 100, bytes: 2.4e8, base: 4e5, thing: 2500, cell: 63 },
   // an inner world has no neighbours, so it is held only by what the machine carries, measured in docs/limits.md. things, moving, thinking: of one player
   // in one place; code: signs of one move; json: signs of what its code gives; reach: how wide a marked place may be,
   // drawn: the boxes of all things of a player there, each as often as it stands, because the page of every visitor draws them
@@ -500,7 +504,7 @@ const who = (v, d) =>
 // A floor in the sky or under the ground goes to the very edge of the plot, from -16 to 15: there it meets the floor of the
 // neighbour, so tunnels and bridges join. Everything else keeps the road between the worlds free
 // soil: the author has fields side by side (fields.js), then all of them are one ground; or the open ground of an inner world (open.js). Its room is what one move may lay
-function cells(b, home, soil) {
+function* cells(b, home, soil) {
   const edge = b.floor && !b.moat && !b.bridge && lev(b.level, 0) !== 0,
     Y = edge ? L.PLOT / 2 : L.YARD,
     hi = edge ? Y - 1 : Y;
@@ -549,7 +553,7 @@ function cells(b, home, soil) {
       return;
     }
     if (gaps.some((g) => (X - g[0]) ** 2 + (Z - g[1]) ** 2 < g[2] * g[2])) return;
-    out.set(X + ',' + Z, [home[0] + X, home[1] + Z]);
+    out.set(X * 131072 + Z, [home[0] + X, home[1] + Z]);
   };
   const laid = () => {
     if (soil) soil.room -= out.size;
@@ -597,7 +601,10 @@ function cells(b, home, soil) {
       z1 -= dz;
       b.far = 3;
     }
-    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) put(x, z);
+    for (let z = z0; z <= z1; z++) {
+      for (let x = x0; x <= x1; x++) put(x, z);
+      if (z % 16 === 0) yield;
+    }
     return laid();
   }
   const len = Math.hypot(t[0] - f[0], t[1] - f[1]),
@@ -629,8 +636,8 @@ function spilt(types, kinds, builds, BUILDS, most) {
     `${l.join('; ')}. The rest goes into another kind or another move${most ? '' : `, or into the inner world of your person (inside): there one kind has ${I.boxes} boxes and ${I.count} pieces, and one move ${I.builds} pieces of build`}`,
   ];
 }
-// what has no strength is made whole, whatever its size and number; strength is fitted into the force the player has left: fewer, then weaker, never "no"
-function plan(move, force, home, soil) {
+// what has no strength is made whole, whatever its size and number; strength is fitted into the force the player has left: fewer, then weaker, never "no". In pieces (slices.js)
+function* plan(move, force, home, soil) {
   const notes = [],
     types = Object.create(null),
     most = soil && soil.most,
@@ -667,22 +674,22 @@ function plan(move, force, home, soil) {
       } else notes.push('it needs at least two gates. ' + Track.HOW);
     }
   } else if (move.race) notes.push('the race was left out. ' + Event.HOW);
-  const builds = (Array.isArray(move.build) ? move.build : [])
-    .slice(0, BUILDS)
-    .filter((b) => b && typeof b === 'object')
-    .map((b) => {
-      const kind = b.moat ? 'moat' : b.bridge ? 'bridge' : b.floor ? 'floor' : 'wall';
-      return {
+  const builds = [];
+  for (const b of (Array.isArray(move.build) ? move.build : []).slice(0, BUILDS)) {
+    if (!b || typeof b !== 'object') continue;
+    const kind = b.moat ? 'moat' : b.bridge ? 'bridge' : b.floor ? 'floor' : 'wall',
+      one = {
         kind,
         lv: lev(b.level, 0),
         mat: WALL[b.wall] ? b.wall : 'wood',
         h: clamp(num(b.h, 2), 0.4, 5),
         color: color(b.color || b.floor, kind === 'floor' ? '#9c8f78' : ''),
         by: types[b.by] && types[b.by].speed ? String(b.by) : '',
-        cells: cells(b, home, soil),
+        cells: yield* cells(b, home, soil),
       };
-    })
-    .filter((b) => b.cells.length);
+    if (one.cells.length) builds.push(one);
+    yield;
+  }
   for (const b of builds)
     if (b.by && types[b.by].work < 1) {
       types[b.by].work = 2;

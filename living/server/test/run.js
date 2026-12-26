@@ -5,14 +5,7 @@ const assert = require('assert'),
   os = require('os'),
   path = require('path'),
   { spawn, spawnSync } = require('child_process');
-const { ready, Cage } = require('../cage.js'),
-  { World, wrap, base, lvOf, ci } = require('../world.js');
-// node test/run.js 2/4 runs the second part of the checks; the four parts side by side are the whole suite, share.js says what goes into which.
-// node test/run.js tell.js runs the checks of one file, with its server; node test/run.js "every word" runs those with these words in the name
-// (not those that need a server)
-// a server of the checks writes its world twice in a second, so whoever waits for the disk (own-server.js: saved) is soon done
-process.env.SAVE_SEC ||= '0.5';
-// the settings of this computer do nothing to a repository of the checks: a git that watches the folder leaves a program behind in every one of them
+// git for Windows starts a watcher for every folder it works in, and the watcher outlives a repository made for one check: 719 of them held 29 GB (26.12.2026)
 Object.assign(process.env, {
   GIT_CONFIG_COUNT: '2',
   GIT_CONFIG_KEY_0: 'core.fsmonitor',
@@ -20,6 +13,13 @@ Object.assign(process.env, {
   GIT_CONFIG_KEY_1: 'maintenance.auto',
   GIT_CONFIG_VALUE_1: 'false',
 });
+const { ready, Cage } = require('../cage.js'),
+  { World, wrap, base, lvOf, ci } = require('../world.js');
+// node test/run.js 2/4 runs the second part of the checks; the four parts side by side are the whole suite, share.js says what goes into which.
+// node test/run.js tell.js runs the checks of one file, with its server; node test/run.js "every word" runs those with these words in the name
+// (not those that need a server)
+// a server of the checks writes its world twice in a second, so whoever waits for the disk (own-server.js: saved) is soon done
+process.env.SAVE_SEC ||= '0.5';
 const share = require('./share.js'),
   groups = require('./groups.js'),
   folder = require('./folder.js');
@@ -56,7 +56,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await require('./fly.js').pure(test);
   await require('./cockpit.js').pure(test);
   await require('./race.js').pure(test);
-  for (const f of 'radio hands bodies robots event guests roads roam ride pilots settings walls town beyond models splat'.split(
+  for (const f of 'radio hands bodies robots event guests roads roam ride pilots settings walls town beyond models splat many'.split(
     ' ',
   ))
     await require(`./${f}.js`).pure(test);
@@ -65,7 +65,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   // the order is the one in which they came
   const more =
     'greedy creatures doors news stats owner rows jobs issues workshop found ' +
-    'found-file check-found keep-found standing found-jobs found-prize cheat house links sleep parcel public links-work';
+    'found-file check-found keep-found standing found-jobs found-prize cheat house links sleep parcel public links-work part solved drafts';
   for (const f of more.split(' ')) await require(`./${f}.js`).pure(test);
   for (const f of 'time small spaces inside door shape can'.split(' ')) await require(`./${f}.js`).pure(test);
 
@@ -225,7 +225,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await test('a floor laid past the edge of a world is left out, and the answer says so', () => {
     const { plan } = require('../laws'),
       home = [16, 16],
-      one = (b) => plan({ build: [b] }, 100, home);
+      one = (b) => require('../slices.js').drain(plan({ build: [b] }, 100, home));
     for (const [level, n] of [
       [-1, 16],
       [0, 15],

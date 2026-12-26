@@ -16,7 +16,7 @@ function replay(s, ev) {
     if (e.p && e.p !== s.by && !s.helpers.some((h) => h.p === e.p)) s.helpers.push({ p: e.p, at: e.at });
   };
   for (const e of ev) {
-    if (!['asked', 'report', 'stake', 'later'].includes(e.k)) {
+    if (!['asked', 'report', 'stake', 'later', 'grade'].includes(e.k)) {
       since = e.at;
       if (e.k !== 'still') rest = 0;
     }

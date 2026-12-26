@@ -45,6 +45,13 @@ An obligatory check has to be worth its time on every release. Which kind? It gu
 slow, needs a person, or guards what seldom changes: `rare`. A rare one that has found a fault twice moves up; a slow one whose faults another check sees as well
 moves down, with the reason in the text of the commit.
 
+**The line in ten seconds.** A file `living/server/test/x.js`: under `"suite"` add `"x.js": ["One sentence that says what is proved.", ["server/x", "client/x"]]`. No
+check but a helper of one: under `"helpers"` add `"living/server/test/x.js": "what it is for"`. Then `node living/tools/check.mjs run list`; it names what is missing.
+
+**A check that needs a server** exports `server(test)` and its name goes into `OWN` in `living/server/test/groups.js` (or into `WITH`, then a server is given to it: `server(test, req, world)`).
+It takes its port and its patience from `own-server.js`: `freePort()`, `answers(base, process)`, and `saved(base)` where it waits for the disk. Never wait for a
+number of seconds when you can ask: on a full computer the seconds are too few, on an empty one too many.
+
 ## What the game can do, and who checks it
 
 `node living/tools/check.mjs functions` reads from the code what an AI can say, the addresses, the buttons, the vehicles with keys, finger and radio, the

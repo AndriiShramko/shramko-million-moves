@@ -526,6 +526,18 @@
     "button:beyond-in": [
       "into a world on the server of its owner",
       "в мир на сервере хозяина"
+    ],
+    "ai:solved": [
+      "what was solved here",
+      "что здесь решили"
+    ],
+    "address:solved": [
+      "the list of what was solved",
+      "список решённого"
+    ],
+    "button:solved": [
+      "the town of solved problems",
+      "город решённых проблем"
     ]
   },
   "proof": {

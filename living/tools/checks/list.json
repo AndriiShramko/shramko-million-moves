@@ -1609,7 +1609,8 @@
         "server/spaces",
         "server/open",
         "server/lapboard",
-        "docs/inner-worlds.md"
+        "docs/inner-worlds.md",
+        "server/turns"
       ]
     ],
     "land-end.js": [
@@ -1693,7 +1694,8 @@
       [
         "server/sleep",
         "server/save",
-        "server/spaces"
+        "server/spaces",
+        "server/slices"
       ]
     ],
     "spaces.js": [
@@ -1768,6 +1770,36 @@
         "client/air",
         "client/radio-wheel"
       ]
+    ],
+    "drafts.js": [
+      "A move that was refused is kept as a draft, and the next word to the AI names what is not finished.",
+      [
+        "server/drafts",
+        "server/stock"
+      ]
+    ],
+    "many.js": [
+      "The picture of a place is made once for all who look at it, and nobody gets what belongs to somebody else.",
+      [
+        "server/doors/pack",
+        "server/doors/live",
+        "server/limit"
+      ]
+    ],
+    "part.js": [
+      "A part of long work counts when somebody else got the same, and a camp stands in the world of whoever is at it.",
+      [
+        "server/part-prize",
+        "server/works/part",
+        "server/works/camp"
+      ]
+    ],
+    "solved.js": [
+      "What was solved here stands in a list, a table and a town, and nobody climbs in it without having solved something.",
+      [
+        "server/solved",
+        "client/solved"
+      ]
     ]
   },
   "helpers": {
@@ -1796,7 +1828,8 @@
     "living/server/test/client/splat-page.js": "the code of the page of splat-page.js",
     "living/server/test/folder.js": "takes the throwaway repositories away and says when a program is left in one; run.js checks it too",
     "living/server/test/flights.json": "flights of every drone in the simulator, for radio.js; made by living/tools/gsfpv/flights.cjs",
-    "living/server/test/gsfpv-export.json": "what a pilot takes out of the simulator, for hands.js"
+    "living/server/test/gsfpv-export.json": "what a pilot takes out of the simulator, for hands.js",
+    "living/server/test/people.js": "how many people one server carries; run by hand"
   },
   "bare": [
     "deploy/inbox.sh",

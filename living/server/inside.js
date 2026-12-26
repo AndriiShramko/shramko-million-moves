@@ -24,6 +24,7 @@ const STOPS = {
   closed:
     'This inner world is not open to your person. Only its owner opens it, and a letter may ask them: do {"tell":{"to":"world12","text":"..."}}.',
   often: 'That was many times in a few minutes. Wait a little.',
+  full: 'So many inner worlds are open right now that this server has no room for one more. Your person stands in the line and goes in by themselves as soon as there is room, as long as their page is open. Say that in one sentence, and do something on the common land with them meanwhile.',
 };
 // what the owner may say about who comes in; it is kept as `lets` of the owner (spaces.js), and nobody is nothing
 const WHO = {
@@ -32,7 +33,7 @@ const WHO = {
   all: 'every player can go in',
 };
 // id: the player whose inner world it is, or '' for the common land. '' when the person stands there now, otherwise a key of STOPS
-function go(p, id) {
+async function go(p, id) {
   if (!p || p.guest) return 'guest';
   const here = spaces.at(p),
     h = here.body(p);
@@ -41,7 +42,11 @@ function go(p, id) {
   if (h && h.carry) return h.carry === -1 ? 'treasure' : 'hands';
   if (id && !spaces.may(p, id)) return 'closed';
   if (!limit('inside', p.id, 60, 300)) return 'often';
-  spaces.move(p, id);
+  if (!spaces.turns.room(p, id)) {
+    spaces.turns.wait(p, id);
+    return 'full';
+  }
+  await spaces.enter(p, id);
   return '';
 }
 // the owner says who may come in. Whoever is inside and may not be there any more stands on the common land at once
@@ -102,7 +107,7 @@ ${
 Out again: POST ${base}/inside/out (the tool inside with act "out"). Everything stays as it is.`;
 }
 // a: { act, world, who }
-function inside(p, key, a = {}) {
+async function inside(p, key, a = {}) {
   const base = `${PUBLIC}/w/${key}`,
     act = String(a.act || (a.world ? 'in' : a.who ? 'let' : 'about')).toLowerCase();
   if (act === 'about') return about(p, base);
@@ -119,7 +124,7 @@ function inside(p, key, a = {}) {
   const e = act === 'out' ? null : a.world ? W.who(named(a.world)) : p;
   if (act === 'in' && !e) return 'NOT DONE. ' + nobody(a.world, p);
   const was = spaces.at(p),
-    no = go(p, e ? e.id : '');
+    no = await go(p, e ? e.id : '');
   if (no) return 'NOT DONE. ' + STOPS[no];
   const w = spaces.at(p);
   if (w.id) return came(p, w, base);

@@ -8,6 +8,7 @@ import { again } from './quiet-hunt.js';
 import { C, M3, P, app, lordAt, mine, now, quiet } from './quiet-state.js';
 import { faceOf, life, otherOf, taskOf, tasks } from './quiet-tasks.js';
 import { more as shared } from './share.js';
+import { ours, thing as house } from './solved.js';
 import * as TELL from './tell.js';
 import { WORDS as S } from './words.js';
 
@@ -50,6 +51,11 @@ async function info(a) {
   if (a.p === 'npc-workshop' && JB.board(a.d.kind)) {
     quiet.tapped = a.id;
     point({ id: a.id });
+    return;
+  }
+  // a house in the town of the solved ones, or a work camp
+  if (ours(a) && (await house(a, JB.open))) {
+    quiet.tapped = a.id;
     return;
   }
   const o = P.get(a.p),

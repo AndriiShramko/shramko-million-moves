@@ -103,21 +103,46 @@ function near(u, v) {
   const b = asked(v);
   return [...asked(u)].every(([k, x]) => !b.has(k) || b.get(k) === x);
 }
+// what is compared of a problem, read out of it once: a list is gone through again for every one that comes to it
+const READ = new WeakMap();
+function shared(a, b) {
+  let n = 0;
+  for (const w of b) if (a.has(w)) n++;
+  return n;
+}
+function parts(o) {
+  let r = READ.get(o);
+  if (!r) {
+    const from = o.from || [];
+    READ.set(
+      o,
+      (r = {
+        title: plain(o.title),
+        bag: bag(`${o.title} ${o.what}`),
+        from,
+        at: from.map(place),
+        bare: from.map(bare),
+      }),
+    );
+  }
+  return r;
+}
 // is this the same problem as one of the list? One page can hold a hundred questions, so the page alone does not say it: a third of the words has to
 // be the same too, two thirds when only one of the addresses goes on (?page=2), and four fifths when it is said to stand at another place
 // one: { title, what, from: [addresses] }, list: the same with ref. Gives the one of the list or null
 function twin(one, list) {
-  const a = bag(`${one.title} ${one.what}`),
-    at = one.from || [];
+  const me = parts(one),
+    a = me.bag;
   const same = (o) => {
-    if (plain(one.title) && plain(one.title) === plain(o.title)) return true;
-    const b = bag(`${o.title} ${o.what}`),
+    const it = parts(o);
+    if (me.title && me.title === it.title) return true;
+    const b = it.bag,
       least = Math.min(a.size, b.size),
-      n = [...b].filter((w) => a.has(w)).length,
-      from = o.from || [];
+      n = shared(a, b);
     if (n < 3) return false;
-    if (at.some((u) => place(u) && from.some((v) => place(v) === place(u)))) return n * 3 >= least;
-    if (at.some((u) => from.some((v) => near(u, v)))) return n * 3 >= least * 2;
+    if (me.at.some((u) => u && it.at.includes(u))) return n * 3 >= least;
+    if (me.from.some((u, i) => me.bare[i] && it.from.some((v, k) => me.bare[i] === it.bare[k] && near(u, v))))
+      return n * 3 >= least * 2;
     // "a row of 5" and "a row of 6" are two questions with the same words
     return least >= 8 && n * 5 >= least * 4 && numbers(one.title) === numbers(o.title);
   };
