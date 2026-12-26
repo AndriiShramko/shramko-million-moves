@@ -42,6 +42,7 @@ const TAKEN = [
   'physics.propInertia',
   'physics.propWash',
   'physics.idlePct',
+  'drone.current',
   'drone.payload',
   'physics.gravity',
   'physics.gravityMode',

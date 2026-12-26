@@ -1059,6 +1059,86 @@ async function pure(test) {
     for (const k of ['ControlLeft', 'AltLeft', 'MetaLeft', 'F5', 'F1', 'Escape', 'Tab', 'KeyF', 'ArrowUp', '<b>'])
       assert.equal(Q.setKey('up', k), false, k + ' was taken');
   });
+  await test('flying: a pilot of the simulator brings his settings file, and every drone of his is the one he flies there', () => {
+    // the file as the simulator writes it, and what its own page builds out of it
+    const { file, model } = JSON.parse(fs.readFileSync(path.join(__dirname, 'gsfpv-export.json'), 'utf8')),
+      G = simulator(),
+      set = { by: 'radio', profiles: { mine: { deviceKey: 'mine', axes: {} } }, keys: { up: 'KeyT' } },
+      P = pilotOf(G, set),
+      flat = (o) => JSON.parse(JSON.stringify(o, (k, v) => (ArrayBuffer.isView(v) ? [...v] : v))),
+      // the page keeps the width of the camera beside the model, and so does the game (dress in instruments.js)
+      body = (o) => ({ ...flat(o), cameraFovDeg: 0 });
+    P.put('physics.twr', 6);
+    P.put('screen.big', true);
+    const old = JSON.parse(JSON.stringify(set)),
+      r = P.bring(JSON.stringify(file));
+    assert.deepEqual([r.drone, r.drones, r.bent], ['cine', 2, []], JSON.stringify(r));
+    assert.equal(set.drone, 'cine', 'he flies his own drone');
+    assert.deepEqual([set.mode, set.sticks, P.get('respawn.delayS'), P.get('battery.refill')], ['acro', 1, 4, 'respawn']);
+    assert.deepEqual([P.get('respawn.rewindS'), P.get('crosshair.shape')], [5, 'dot'], 'what he never changed there, too');
+    assert.deepEqual([P.get('camera.uptiltDeg'), P.get('camera.fovDeg')], [35, 120]);
+    assert.equal(P.get('camera.levelDeg'), 35, 'one angle for every mode, as there');
+    assert.equal(P.get('wind.mode'), 'off');
+    assert.equal(P.get('screen.big'), true, 'what only the game has stays');
+    assert.equal(set.keys.up, 'KeyT');
+    let n = 0;
+    for (const k of Object.keys(G.drones)) {
+      const there = model[G.drones[k].id];
+      if (!there) continue;
+      set.drone = k;
+      assert.deepEqual(body(G.compileParams(G.drones[k], P.overrides())), body(there), k);
+      n++;
+    }
+    assert.equal(n, 3);
+    set.drone = 'cine';
+    // his remote needs no set-up
+    assert.deepEqual(r.remotes, ['RadioMaster TX16S']);
+    const tx = set.profiles['1209:4f54'],
+      out = new Float32Array(8);
+    G.mapFrame(tx, { t: 0, axes: Float32Array.from([1, 1, 0, 0, 0, 0, 0, 0]), buttons: 0 }, out);
+    assert(out[0] > 0.98 && out[1] < -0.98, 'its sticks answer: ' + out);
+    assert.equal(set.last, '1209:4f54');
+    // and one press brings back what was
+    assert(P.unbring());
+    delete set.last;
+    assert.deepEqual(JSON.parse(JSON.stringify(set)), old);
+    assert.equal(P.unbring(), false);
+  });
+  await test('flying: a settings file from anywhere is only data: names are looked for, values are limited, nothing of it stays that is not known', () => {
+    const G = simulator(),
+      set = { by: 'radio' },
+      P = pilotOf(G, set),
+      was = JSON.stringify(set);
+    for (const bad of ['', 'hello', '[]', 'null', '7', '{}', '{"format":"gsfpv-prefs"}', '{"format":"other","settings":{}}', undefined])
+      assert.equal(P.bring(bad), null, String(bad));
+    assert.equal(P.bring(' '.repeat(2e6) + '{}'), null);
+    assert.equal(JSON.stringify(set), was, 'and nothing was changed');
+    const stick = { index: 0, invert: false, center: 0, min: -1, max: 1 },
+      sticks = { roll: stick, pitch: stick, throttle: stick, yaw: stick },
+      tx = (o) => ({ version: 1, deviceKey: 'a', deviceName: 'A', axes: sticks, arm: { kind: 'key' }, ...o }),
+      r = P.bring(`{"format":"gsfpv-prefs","version":99,"settings":{
+        "global":{"drone.current":"rocket","__proto__":{"evil":1},"physics.gravity":1e9,"flight.mode":"<b>","input.stickMode":"9","constructor":1,"evil":"alert(1)","respawn.delayS":"5"},
+        "drone":{"__proto__":{"evil":1},"toString":{"physics.twr":3},"pavo20pro-3s":{"physics.twr":900,"tune.rates":{"type":"ACTUAL","roll":"x"},"camera.fovDeg":null,"evil":1}}},
+        "collections":{"radioProfiles":{"items":${JSON.stringify({
+          a: tx({ deviceName: '<img src=x>\u202e' + 'n'.repeat(300), evil: 1, deadband: 9, switches: { v: 1, ranges: [{ fn: 'evil' }] } }),
+          b: tx({ deviceKey: '__proto__' }),
+          c: tx({ deviceKey: 'c', axes: { ...sticks, yaw: { ...stick, index: 1e9 } } }),
+          d: tx({ deviceKey: 'd', arm: { kind: 'axis', index: 'x' } }),
+        })},"last":{"key":"constructor"}}}}`);
+    assert(r, 'the parts that are good are taken');
+    assert.deepEqual([r.drone, set.drone], ['five', 'five'], 'a drone that nobody knows: his own stays');
+    set.drone = 'cine';
+    assert.equal(P.get('physics.gravity'), P.D['physics.gravity'].max);
+    assert.equal(P.get('physics.twr'), P.D['physics.twr'].max);
+    assert.deepEqual([set.mode, set.sticks, P.get('respawn.delayS')], ['angle', 2, 2]);
+    assert(r.bent.length >= 5, r.bent.join());
+    assert.deepEqual(Object.keys(set.profiles), ['a']);
+    assert.deepEqual([set.profiles.a.deadband, set.profiles.a.evil, set.profiles.a.deviceName.length], [0, undefined, 40]);
+    assert(!set.last, 'a remote that nobody knows');
+    assert(!/evil|toString|rocket/.test(JSON.stringify(set)), JSON.stringify(set));
+    assert.equal({}.evil, undefined);
+    hover(G, G.compileParams(G.drones.cine, P.overrides()), 'whatever came in', 99);
+  });
   await test('flying: the few wanted settings fit the way of steering, one press brings the first day back, and "as it was" still works', () => {
     const G = simulator(),
       set = { by: 'touch' },

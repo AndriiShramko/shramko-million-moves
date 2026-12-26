@@ -1,5 +1,6 @@
 // The window before a flight, which is the pause of a flight too: drone, hands, power, tracks, who is in the air, the link for a friend, and
 // the way to all settings.
+import { panel as bring } from './bring.js';
 import { back, land, on, pause, paused, renew, restart, resume, st, take } from './cockpit.js';
 import { G, P, R, keep, kept, load } from './engine.js';
 import { api } from './fly.js';
@@ -170,6 +171,7 @@ function how() {
             redo();
           },
         ),
+        ...(way ? [] : [bring(draw)]), // a pilot in goggles has no hand free for a file
       );
   }
   strong();

@@ -1,6 +1,7 @@
 // The screen "Set up everything" inside the window of the flight: every setting of pilot.js in folded groups, a search over all of them, the
 // curves of the sticks, the switches of a radio, the keys, and the pilot's own profiles. The first window of the flight stays short: which
 // drone, how strong it is and how it is steered. Words of the settings come from the simulator (G.texts) in the languages it has.
+import { panel, take } from './bring.js';
 import { on, renew } from './cockpit.js';
 import { G, P } from './engine.js';
 import { draw as back } from './hangar.js';
@@ -292,6 +293,7 @@ function profiles() {
   r2.append(
     text,
     btn(S.fsUse, () => {
+      if (/^\s*\{/.test(text.value)) return void take(text.value, () => show(box)); // the settings of the simulator as text
       const o = P.read(text.value);
       if (!o || (!o.n && !o.drone)) {
         out.textContent = S.fsBad;
@@ -301,8 +303,8 @@ function profiles() {
       use(o);
     }),
   );
-  d.append(el('h3', '', S.fsMine), el('p', 'dim', S.fsMineH), list, r1, r2, undo, out);
-  d.dataset.find = S.fsMine + ' ' + S.fsPaste;
+  d.append(el('h3', '', S.fsMine), el('p', 'dim', S.fsMineH), list, r1, r2, undo, out, panel(() => show(box)));
+  d.dataset.find = S.fsMine + ' ' + S.fsPaste + ' ' + S.fbHow;
   draw();
   return d;
 }

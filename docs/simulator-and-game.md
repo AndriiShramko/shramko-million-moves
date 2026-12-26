@@ -71,6 +71,7 @@ Most of these remotes were played by a program and not yet held in a hand (`docs
 | Looking at the flight again | replays | missing (`job/see-it-again`) |
 | A video of the flight | F9, export as a film | missing (`job/flight-as-video`) |
 | Settings for a friend | a link | there as one line of text; as a link it is missing (`job/profile-link`) |
+| Your drone, rates, throttle curve, camera, limits and remotes from the one into the other | "Export settings" writes a file | there: the button "My settings from the simulator" takes that file, and one press brings the old ones back |
 | Your drone, rates and radios on another computer | a file | there: they stay with the player |
 
 ## Places and company
