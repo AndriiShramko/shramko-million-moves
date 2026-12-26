@@ -10,9 +10,9 @@ const { L, text } = require('./laws.js'),
   { slug } = require('./library.js'),
   { q, some, lostCode } = require('./say.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
-let W, spaces, entry, mark;
+let W, spaces, entry, mark, drafts;
 const meet = (G) => {
-  ({ W, spaces, entry, mark } = G);
+  ({ W, spaces, entry, mark, drafts } = G);
 };
 const HEAD = '// Million Moves ', // the first line of the file of a move: what was changed on it by hand and does not stand in its code
   MOST = 8e6, // bytes of one parcel. The own moves have a ceiling of 4 MB (L.TEXT), so what is left out is the work of guests
@@ -224,9 +224,11 @@ function bring(p, s, by) {
     );
   if (same) return `DONE. ${q(same.name)} stands there already, as move ${same.id}. Nothing was built twice.`;
   const r = w.make(p, code, { cut, tints, words: maker && maker !== p.name ? 'made by ' + maker : '' });
-  if (r.error) return 'NOT DONE. ' + r.error;
+  if (r.error)
+    return 'NOT DONE. ' + r.error + drafts.said(drafts.keep(p.id, { code, why: r.error, w: p.id, by, cut, tints }));
   r.move.by = by || '';
   entry.made(p, by || '', r.move);
+  drafts.built(p.id, { name: r.move.name, code });
   mark(p);
   return `DONE. ${q(r.move.name)} stands in the inner world of your person as move ${r.move.id}.${r.notes.length ? '\nFITTED: ' + r.notes.join('; ') : ''}${r.bad.length ? '\nMISTAKES IN IT: ' + r.bad.join('; ') : ''}`;
 }

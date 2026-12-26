@@ -37,6 +37,7 @@
     "world": [
       "beings.js",
       "bin.js",
+      "drafts.js",
       "cage-thread.js",
       "cage.js",
       "cells.js",

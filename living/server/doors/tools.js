@@ -45,7 +45,13 @@ const TOOLS = [
     name: 'next',
     description:
       'What to say to the player now: what happened while they were away and the one thing to offer. Call it after every finished wish and when the player comes back.',
-    inputSchema: S({ again: n }),
+    inputSchema: S({
+      again: n,
+      done: {
+        type: 'boolean',
+        description: 'true: what was still missing of the last wish is built, or not wanted any more',
+      },
+    }),
   },
   {
     name: 'name',
@@ -69,6 +75,16 @@ const TOOLS = [
           'id of a thing from the library: puts it into the world of the player; code may stay empty or hold your changed version',
       },
       price: { type: 'boolean', description: 'true: only tell the price, build nothing' },
+      draft: {
+        type: 'string',
+        description:
+          'number of a refused move (bin lists them): builds it again, with code as you repaired it, without code as it was',
+      },
+      left: {
+        type: 'string',
+        description:
+          'what of the wish is still missing after this move, one sentence; next says it to whoever goes on, also to another AI. Empty when all of it stands',
+      },
     }),
   },
   {
@@ -98,8 +114,9 @@ const TOOLS = [
   },
   {
     name: 'bin',
-    description: 'What was removed or replaced in the last 30 days in the world of the player.',
-    inputSchema: S({}),
+    description:
+      'What was removed or replaced in the last 30 days in the world of the player, and the moves that were refused (drafts). draft: the code of one of these.',
+    inputSchema: S({ draft: str }),
     annotations: { readOnlyHint: true },
   },
   {

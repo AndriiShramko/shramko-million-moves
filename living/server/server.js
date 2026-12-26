@@ -14,6 +14,7 @@ const { ready } = require('./cage.js'),
   { sha } = access,
   { Bin, official, A_PLAYER } = require('./bin.js'),
   { Entry } = require('./entry.js'),
+  { Drafts } = require('./drafts.js'),
   { DATA, PORT, PUBLIC, CLIENT } = require('./where.js'),
   { limit, forget } = require('./limit.js'),
   { q } = require('./say.js'),
@@ -57,6 +58,7 @@ let W = null, // the common land
   spaces = null, // all places, the common land too
   db = null,
   bin = null,
+  drafts = null, // moves that were refused
   entry = null,
   errors = 0,
   tasks = new Tasks(),
@@ -77,6 +79,7 @@ function out(id) {
   spaces.leave(id);
   A.forget(id);
   bin.forget(id);
+  drafts.forget(id);
   game.pilots.forget(id);
   disk.forget(id);
 }
@@ -95,6 +98,7 @@ function load() {
   W.house = (a, b) => game.desk.P.home(a, b);
   W.luck = (p, who, coins, home) => entry.story.acts.luck(p, who, coins, home);
   bin = new Bin({ db }).load();
+  drafts = new Drafts({ db, stock: W.folk.stock }).load();
   names.meet({ W, spaces, bin, mark, first: (p, what) => game.fame.first(p, what) });
   {
     let a = null;
@@ -154,6 +158,7 @@ function sweep() {
   if (now - swept > 60000) {
     swept = now;
     bin.sweep();
+    drafts.sweep();
     if (game.stakes) game.stakes.sweep();
     forget(now);
   }
@@ -211,7 +216,7 @@ async function main() {
   await ready();
   load();
   // the other files know the world and the parts of the game only through what is handed to them here
-  const G = { W, spaces, A, db, bin, entry, words, tasks, mark, keepTasks, keepWords };
+  const G = { W, spaces, A, db, bin, drafts, entry, words, tasks, mark, keepTasks, keepWords };
   G.pulse = () => ({ errors, savedAt: disk.savedAt() });
   begin(G);
   admin();

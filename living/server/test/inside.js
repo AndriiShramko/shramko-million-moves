@@ -612,6 +612,30 @@ async function server(test) {
     await done(ANNA, 'remove/' + m);
     await done(ANNA, 'inside/out');
   });
+  await test('inside: a refused move lies in the drafts, next names it and what is missing of a wish, and it is built from there where it was meant to stand', async () => {
+    await done(ANNA, 'inside');
+    const bad = await W(ANNA, 'make?words=a%20shed', BOX.replace('Box', 'Shed').replace('at:', 'at: oops, x:'));
+    assert.match(bad.t, /^NOT DONE[^]*oops[^]*as d1\. Repair it.*draft=1/);
+    await done(ANNA, 'inside/out');
+    assert.match((await W(ANNA, 'next')).t, /YOU STOPPED HERE[^]*d1 "Shed", refused/);
+    assert.match((await W(ANNA, 'bin')).t, /DRAFTS: 1 move[^]*d1 "Shed"/);
+    const code = (await W(ANNA, 'bin/d1')).t;
+    assert.match(code, /^\/\/ draft d1, refused[^\n]*oops[^\n]*\n\(/);
+    assert.match((await W(ANNA, 'make?draft=1', '')).t, /^NOT DONE[^]*as d1/, 'it is tried as it was, and stays');
+    assert.match((await W(BORIS, 'make?draft=77', '')).t, /no such draft/);
+    await again();
+    const t = await done(ANNA, 'make?draft=d1&left=its%20roof', code.replace('at: oops, x:', 'at:'));
+    await done(ANNA, 'inside');
+    assert.match((await W(ANNA, 'look')).t, /"Shed"/, 'it stands where the person was and not where it was meant to');
+    const next = (await W(ANNA, 'next')).t;
+    assert(/still missing[^\n]*"its roof"/.test(next) && !/Shed/.test(next), next.slice(0, 600));
+    assert.doesNotMatch((await W(ANNA, 'next?done=1')).t, /STOPPED/);
+    assert.doesNotMatch((await W(ANNA, 'bin')).t, /DRAFTS/);
+    await done(ANNA, 'remove/' + /\b(m\d+)\b/.exec(t)[1]);
+    await W(ANNA, 'make', '({ oops');
+    assert.match(await done(ANNA, 'remove/d1'), /thrown away/);
+    await done(ANNA, 'inside/out');
+  });
   await test('inside: the owner lets friends in, they come and build only where they may, and are outside when it closes', async () => {
     const id = (await anna.ask('/api/world/me')).j.id;
     assert.match((await W(ANNA, 'inside/let/everybody', '')).t, /^NOT DONE/);
@@ -770,7 +794,7 @@ async function server(test) {
     // what happened in there: a list of its own that goes on counting after every start, and no line of it among those of the common land
     const line = (k) => a.get(k).what;
     assert.deepEqual(
-      [...new Set(own.filter((k) => k[0] === 'l').map(line))].filter((n) => !/^Lamp \d/.test(n)).sort(),
+      [...new Set(own.filter((k) => k[0] === 'l').map(line))].filter((n) => !/^(Lamp \d|Shed)/.test(n)).sort(),
       ['Clock', 'Lamp', 'Lantern', 'Lighthouse', 'Race', 'Wall'],
       'the lines of the inner world',
     );
