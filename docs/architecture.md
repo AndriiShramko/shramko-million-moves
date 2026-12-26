@@ -363,6 +363,7 @@ Modules of the browser, sent as they are, without a build. A file says with `imp
 | `client/hangar.js`, `client/instruments.js`, `client/tips.js` | `open`, `draw`, `invited`; `cfg`, `dress`, `hud`, `drive` and others; `tip` | the window before a flight; what stands over the picture; the one line of advice |
 | `client/mode.js`, `client/mark.js` | `mode`, `choose`, `next`, `switched`; `turn`, `nod`, `draw` | acro, horizon or level: the last one who spoke; the mark for it and for the angle of the camera |
 | `client/air.js`, `client/pilots.js` | `net`, `pts`; `others`, `call`, `live` and others | what the server hears and says; the others in the air |
+| `client/handed.js` | `handed`, `seek`, `missing` | who has chosen a radio and has none does not take off, go on or stay in the air |
 | `client/lap-gates.js` | `sign`, `ahead`, `bend`, `called`, `left` | what a gate is called on its sign and on the screen, the bend behind it, and when somebody has left the track; page and server use the same |
 | `client/coins.js`, `client/laps.js` | `coins`, `paint`; `gates`, `tracks`, `next`, `toGate` | coins in the air; tracks, gates and the lap |
 | `client/looks.js` | `quality`, `looks`, `quick`, `dear` | how good the picture is while it stays quick |
@@ -569,7 +570,7 @@ These are the places where a change in one file breaks another without a word:
 | `test/module.js` | no test: a file of the page in a made-up browser, with a clock and a memory of its own |
 | `test/tell.js` `test/news.js` `test/mechanics.js` | faults, news, the map of the mechanics |
 | `test/hands.js` | what a pilot brings from the simulator, a switch that presses a button of a thing, where a thing is aimed that one drives from behind |
-| `test/fly.js` `test/cockpit.js` `test/land-end.js` `test/first-flight.js` `test/lap-gates.js` `test/pilots.js` | flying; the cockpit in a made-up place with a made-up vehicle, and how one starts and what one hears where the place ends; where the first flight begins; the gates of a lap in words, and who has left it; the settings of a pilot |
+| `test/fly.js` `test/cockpit.js` `test/land-end.js` `test/first-flight.js` `test/lap-gates.js` `test/handed.js` `test/pilots.js` | flying; the cockpit in a made-up place with a made-up vehicle, and how one starts and what one hears where the place ends; where the first flight begins; the gates of a lap in words, and who has left it; nobody flies without hands; the settings of a pilot |
 | `test/race.js` `test/event.js` | the race track and its judge, races that players make |
 | `test/bodies.js` | the laws of the vehicles against measured cars and boats, and that no step makes speed out of nothing |
 | `test/guests.js` | every vehicle on every road: it gets round, its own start, its own table, the last word of the maker |

@@ -6,7 +6,7 @@ import { G, P, R, keep, kept, load } from './engine.js';
 import { api } from './fly.js';
 import * as Garage from './garage.js';
 import { MMGoggles } from './goggles.js';
-import { big, drive } from './instruments.js';
+import { big, cfg, drive } from './instruments.js';
 import { choose, mode } from './mode.js';
 import { get } from './net.js';
 import { lets } from './laps.js';
@@ -149,6 +149,9 @@ function how() {
       if (G.HidSource.supported()) r.append(btn(S.flHid, () => R.cable(say), 'big'));
       r.append(btn(S.flPad, () => R.gamepad(say), 'big'));
       if (G.usbApi()) r.append(btn(S.rcBtn, () => R.dji(say), 'big'));
+      const none = el('p', 'fact fl-none', S.flNoneYet);
+      none.setAttribute('role', 'status');
+      box2.append(none);
       if (['ground', 'water'].includes(Garage.way())) box2.append(el('p', '', S.whAny));
       box2.append(el('p', '', G.HidSource.supported() ? S.flHidHelp : S.flHidNo), r);
       if (G.usbApi()) box2.append(el('p', 'dim', S.rcHint));
@@ -178,6 +181,10 @@ function how() {
   strong();
 }
 
+// metres in a second with keys or fingers, the same for every drone: the simulator says so (GameAssist), and a check asks it
+const PACE = { slow: 4, normal: 8, fast: 14 },
+  fast = (v) => S.say(cfg.feet ? 'flGoFeet' : 'flGoNow', { v: Math.round(PACE[v] * (cfg.feet ? 2.23694 : 3.6)) });
+
 // how strong: for keys, fingers and a remote with a springing throttle how fast it goes, for a radio how hard the motors pull
 function strong() {
   const box = $('fl-strong');
@@ -198,6 +205,7 @@ function strong() {
           set.speed = v;
           strong();
         },
+        set.by === 'radio' ? '' : S.say('flPace', { v: fast(set.speed) }) + ' ' + S.flAcroNeeds,
       ),
     );
   else if (P) {
@@ -223,7 +231,7 @@ function strong() {
 }
 
 // everything a pilot can set (settings.js)
-const model = (d) => S['fl_' + d] || (G ? G.drones[d].name.replace(/ class,.*/, '') : d);
+const model = (d) => S['fl_' + d] || (G ? G.drones[d].name.replace(/ class\b/, '') : d);
 
 async function all() {
   status(S.flWait);
@@ -261,19 +269,37 @@ const sound = () => {
   return b;
 };
 
-// which drone it is: only for somebody who flies one
-const drones = () =>
-  chips(
-    S.flDrone,
-    (DRONES.includes(set.drone) ? DRONES : [...DRONES, set.drone]).map((d) => [d, model(d)]),
-    set.drone,
-    (v) => {
-      set.drone = v;
-      renew();
-      draw();
-    },
-    S['fl_' + set.drone + 'P'],
-  );
+// which drone it is: only for somebody who flies one. Four with a name of their own, and behind a button all that the simulator has
+let every = false;
+function drones() {
+  const four = DRONES.includes(set.drone) ? DRONES : [...DRONES, set.drone],
+    box = chips(
+      S.flDrone,
+      (every && G ? [...DRONES, ...Object.keys(G.drones).filter((d) => !DRONES.includes(d))] : four).map((d) => [
+        d,
+        model(d),
+      ]),
+      set.drone,
+      (v) => {
+        set.drone = v;
+        renew();
+        draw();
+      },
+      S['fl_' + set.drone + 'P'],
+    );
+  if (!every)
+    box.querySelector('.fl-chips').append(
+      btn(
+        S.flMoreDrones,
+        () => {
+          every = true;
+          load().then(draw, () => status(S.lost));
+        },
+        'pale',
+      ),
+    );
+  return box;
+}
 
 function draw() {
   const box = $('hangar-in');
@@ -298,6 +324,8 @@ function draw() {
     row.append(btn(S.flBack, toSafe), sound(), btn(air ? S.flLand : S.flGetOut, land));
     if (app.race && app.race.near(pos[0], pos[2])) row.append(btn(S.raSit, drive));
   }
+  // the tracks stand below everything else that one can set, and they are what a pilot looks for
+  row.append(btn(S.flTracks, () => ($('fl-tracks') || $('fl-lists')).scrollIntoView({ block: 'start' })));
   box.append(row, stat);
   box.append(
     chips(
@@ -377,7 +405,7 @@ function tell() {
   const box = $('fl-lists');
   if (!box) return;
   box.textContent = '';
-  const H = (t) => box.append(el('h3', 'w-head', t));
+  const H = (t) => box.appendChild(el('h3', 'w-head', t));
   if (!list) return;
   H(S.flAir);
   const air = list.air.filter((e) => !seat.me || e.id !== seat.me.id);
@@ -396,7 +424,7 @@ function tell() {
   const kind = Garage.kind(),
     drone = kind === 'drone',
     tracks = list.tracks.filter(lets);
-  H(S.flTracks);
+  H(S.flTracks).id = 'fl-tracks';
   if (!tracks.length) box.append(el('p', 'dim', S.flNoTracks));
   for (const t of tracks) {
     const best = drone ? t.best[0] : t.rode[kind],

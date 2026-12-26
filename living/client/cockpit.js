@@ -5,7 +5,8 @@ import { clear as noCoins, paint, take1 } from './coins.js';
 import { G, P, R, load, loading } from './engine.js';
 import * as Garage from './garage.js';
 import { hands, lock, unlock } from './hands.js';
-import { how, lead, mateAt, open, status } from './hangar.js';
+import { handed, missing, seek } from './handed.js';
+import { lead, mateAt, open, status } from './hangar.js';
 import { MMHorizon } from './horizon.js';
 import { hull, led, spin } from './hulls.js';
 import { big, cfg, counts, dress, fit, hud, stickL, stickR } from './instruments.js';
@@ -150,12 +151,12 @@ async function take(p) {
     status(S.lost);
     return;
   }
-  if (set.by === 'radio' && !((await R.again()) && R.fits(Garage.way()))) {
-    if (p && p.thing) open();
-    how();
-    status(R.dev && !R.gone ? '' : S.flNone);
-    const h = $('fl-how');
-    if (h) h.scrollIntoView({ block: 'center' });
+  status('');
+  if (!(await seek())) {
+    if (p && p.thing) {
+      open();
+      missing();
+    }
     return;
   }
   if (on) {
@@ -331,6 +332,10 @@ function pause() {
 }
 
 function resume() {
+  if (paused && !handed()) {
+    seek().then((ok) => ok && paused && resume());
+    return;
+  }
   if (paused && st === 'fly' && seat.ride.mark !== Garage.mark(seat.place)) put(trail[trail.length - 1] || home);
   dress();
   paused = false;
@@ -479,6 +484,11 @@ function frame(now, dt) {
   if (on && refused()) {
     toast(refused(), 6000);
     land();
+  }
+  // the radio was pulled out in the air: everything waits until there are hands again
+  if (on && !paused && st === 'fly' && !handed()) {
+    pause();
+    missing();
   }
   if (on) {
     const L = seat.place;

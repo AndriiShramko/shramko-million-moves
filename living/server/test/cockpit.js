@@ -68,7 +68,7 @@ let three = null;
 const node = () => ({ hidden: false, classList: { add() {}, remove() {}, toggle() {} }, scrollIntoView() {} });
 
 // the real cockpit.js with a clock, hands and words of its own around it; vehicle(place): what one sits in
-function sit(place, vehicle) {
+function sit(place, vehicle, held) {
   const box = vm.createContext({ console, URLSearchParams, navigator: {}, location: { search: '' } });
   box.window = box.self = box;
   Object.assign(box, { innerWidth: 800, innerHeight: 600, addEventListener() {}, document: { body: node() } });
@@ -123,7 +123,7 @@ function sit(place, vehicle) {
       hands: () => x.wish,
       lock: nothing,
       unlock: nothing,
-      how: nothing,
+      ...(held || { handed: () => true, missing: nothing, seek: async () => true }),
       lead: nothing,
       mateAt: null,
       open: nothing,
@@ -1144,6 +1144,7 @@ async function pure(test) {
         });
     assert.deepEqual(bad, []);
   });
+  await require('./handed.js').pure(test, { plateau, sledge, sit });
   await require('./land-end.js').pure(test, { plateau, sledge, sit });
   await require('./first-flight.js').pure(test, { plateau, sledge, sit });
 }
