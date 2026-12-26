@@ -384,9 +384,11 @@ async function pure(test) {
         assert.deepStrictEqual(r.move.notes, []);
         assert(code.length < 60000);
       }
-      for (const r of o.w.awake)
-        for (const u of r.act)
-          assert.notStrictEqual((u.p ? u : o.w.units.get(u) || {}).p, p.id, 'something in the town moves');
+      assert.deepStrictEqual(
+        [...o.w.units.values()].filter((u) => u.p === p.id && (u.live || u.T.dyn)),
+        [],
+        'something in the town moves',
+      );
       for (const m of [...o.w.moves.values()]) if (m.p === p.id) o.w.remove(m.id, true);
       assert(D.bricks(n) <= D.ROW * D.COURSES);
       assert.strictEqual(D.bricks(n) > 0, n > 0);
@@ -414,6 +416,15 @@ async function pure(test) {
     assert.strictEqual(o.s.draw(), 2);
     const u = [...o.w.units.values()].find((x) => x.p === 'npc-solved' && x.T.kind === 'house1');
     assert.deepStrictEqual(o.s.thing(u), { ref: id });
+    // the link to the flight is one that the page opens, and it stays when the next one is solved
+    assert.strictEqual(o.s.at().track, undefined, 'one house is no flight');
+    for (let i = 0; i < 2; i++) {
+      o.put('Di', CARD(), WON);
+      o.t += 10 * 60000;
+      o.s.draw();
+      assert(/^m\d{1,9}$/.test(o.s.at().track));
+      assert.strictEqual(o.w.moves.get('m900000001').track.gates.length, i + 2);
+    }
     assert.strictEqual(
       [...o.w.units.values()].filter((x) => x.p === 'npc-solved' && x.T.kind === 'arch').length,
       1,
@@ -466,8 +477,24 @@ async function robot(test) {
       j = { ref: 'problem/r12', kind: 'people', title: 'Bins', what: 'Bins are out.', state: 'open' },
       day = '2026-12-26',
       said = (won) => {
-        const issue = { number: 5, state: 'open', title: 'Bins', body: '<!-- smm:problem/r12 -->', labels: [], created_at: day, user: { login: 'github-actions[bot]', type: 'Bot' } };
-        return JSON.stringify(plan({ jobs: [j], issues: [issue], state: stateOf({ jobs: { 'problem/r12': { s: 'over', day, won } } }), game: 'https://x.test', now: Date.parse(day) }));
+        const issue = {
+          number: 5,
+          state: 'open',
+          title: 'Bins',
+          body: '<!-- smm:problem/r12 -->',
+          labels: [],
+          created_at: day,
+          user: { login: 'github-actions[bot]', type: 'Bot' },
+        };
+        return JSON.stringify(
+          plan({
+            jobs: [j],
+            issues: [issue],
+            state: stateOf({ jobs: { 'problem/r12': { s: 'over', day, won } } }),
+            game: 'https://x.test',
+            now: Date.parse(day),
+          }),
+        );
       };
     assert(said(1).includes('https://x.test/world/?solved=r12'), said(1));
     assert(!said().includes('?solved='));
@@ -482,13 +509,15 @@ module.exports = {
 };
 if (require.main === module) {
   let bad = 0;
-  module.exports.pure(async (n, f) => {
-    try {
-      await f();
-      console.log('ok   ' + n);
-    } catch (e) {
-      bad++;
-      console.log('FAIL ' + n + '\n     ' + e.message);
-    }
-  }).then(() => process.exit(bad ? 1 : 0));
+  module.exports
+    .pure(async (n, f) => {
+      try {
+        await f();
+        console.log('ok   ' + n);
+      } catch (e) {
+        bad++;
+        console.log('FAIL ' + n + '\n     ' + e.message);
+      }
+    })
+    .then(() => process.exit(bad ? 1 : 0));
 }

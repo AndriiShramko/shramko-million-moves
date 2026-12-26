@@ -4,7 +4,9 @@
 const D = require('./draw.js'),
   { FLOORS } = require('./terms.js');
 const ID = 'npc-solved',
-  WAIT = 5 * 60000;
+  WAIT = 5 * 60000,
+  // the flight keeps one number for good, one that no move of a player reaches: a link to it, and its table, outlive the next house
+  FLIGHT = 'm900000001';
 
 const Town = {
   // the problems somebody works on: those with proven steps first. A site shows them and one free step
@@ -104,10 +106,11 @@ const Town = {
         delete this.moves[k];
         continue;
       }
+      if (old && k === 'gates') W.remove(old.id, true);
       const r = W.make(p, code, {
         quiet: true,
-        id: `s-solved-${k}-${this.o.now()}-${++this.turn}`,
-        replace: old && old.id,
+        id: k === 'gates' ? FLIGHT : `s-solved-${k}-${this.o.now()}-${++this.turn}`,
+        replace: k === 'gates' ? undefined : old && old.id,
       });
       if (r.error || (r.move && r.move.notes.length)) console.log('seed solved', k, r.error || r.move.notes.join('; '));
       if (!r.error) this.moves[k] = r.move.id;
