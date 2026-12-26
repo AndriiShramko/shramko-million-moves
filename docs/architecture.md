@@ -180,6 +180,8 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `deeds.js` | what an AI does for its person: builds (`make`), takes away (`gone`), hides the treasure, and all orders (`doit`: go, visit, say, pay, ride, wear, …) | laws event cells bin photo library look |
 | `look.js` | what an AI sees: its own world, the world of somebody, the ground around a point as signs, the picture, the list of worlds; and what the page hears about its own player | world laws photo path desk works |
 | `parcel.js` | "save everything": the inner world of a player as text files for a repository of their own (`page`, `file`), and one such file back into it (`bring`) | spaces library bin |
+| `slices.js` | long work in pieces of a few ms, so that no step waits for it (`Slices`), or all of it at once (`drain`) | |
+| `turns.js` | how many inner worlds are awake together, who gets in when there is no room, and the line of those who wait | laws |
 | `sleep.js` | what stays in the memory of an inner world that sleeps (`Bed`), and how its things stood when it fell asleep (`stood`, `places`, `rest`) | cells |
 | `inside.js` | the way into an inner world and out, for an AI and for the page (`go`), who is let in (`allow`), and what an AI reads while its person is in there | spaces |
 | `path.js` | `next`: the way of a player, one offer at a time | ideas lead path-drive |

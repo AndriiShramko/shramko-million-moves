@@ -564,7 +564,7 @@ const PAGES = {
       if (b.let !== undefined)
         return allow(p, String(b.let)) ? answer(200, { ok: true }) : answer(400, { error: 'who' });
       if (b.in === undefined && !b.out) return answer(200, { ok: true });
-      const no = go(p, b.out ? '' : String(b.in));
+      const no = await go(p, b.out ? '' : String(b.in));
       return no ? answer(409, { error: no }) : answer(200, { ok: true });
     },
   },

@@ -12,6 +12,8 @@ const { Spaces } = require('../spaces.js'),
   { Race } = require('../race.js'),
   { Ride } = require('../ride.js'),
   { FAR } = require('../open.js'),
+  { L } = require('../laws.js'),
+  Inside = require('../inside.js'),
   { ci } = require('../cells.js'),
   { ready } = require('../cage.js'),
   { place } = require('../library.js'),
@@ -240,6 +242,52 @@ async function pure(test) {
     assert.deepEqual(rest(fly.go(A, { w: A.id }), a.id), [['Ida', 7000]]);
     s.move(A, '');
     assert.deepEqual(rest(fly.go(A), open.id), [['Zoe', 5000]]);
+  });
+  await test('inside: with no room for one more awake world a visitor waits in a line and goes in by themselves, and an owner always comes home', async () => {
+    const s = new Spaces(),
+      P = 'Anna Boris Carl Dora Emma'.split(' ').map((name) => s.common.join({ name })),
+      [A, B, C, D, E] = P,
+      was = { ...L.AWAKE };
+    for (const p of P) p.lets = 'all';
+    Object.assign(L.AWAKE, { worlds: 2 });
+    try {
+      Inside.meet({ W: s.common, spaces: s, mark() {} });
+      const go = (p, id) => Inside.go(p, id);
+      assert.equal(await go(A, A.id), '');
+      assert.equal(await go(C, B.id), '');
+      assert.equal(await go(D, D.id), '', 'an owner stays outside because of strangers');
+      assert.deepEqual([C.place, D.place, s.turns.line.has(C.id)], [undefined, D.id, true]);
+      assert.match(s.common.body(C).last, /came home to their own world.*by yourself/);
+      s.tidy();
+      assert.equal(s.inner.size, 2);
+      assert.equal(await go(E, B.id), 'full');
+      assert.equal(await go(E, A.id), '', 'a world that is awake lets its visitors in');
+      assert.equal(await go(B, B.id), 'full', 'two owners are at home and there are two places');
+      assert.match(await Inside.inside(B, 'k', { act: 'in' }), /^NOT DONE\. .*no room for one more.*by themselves/);
+      assert(!B.place && s.common.body(B));
+      // Dora goes out: whoever waited longest goes in, and so does Boris, because his world is awake again
+      await go(D, '');
+      for (let i = 0; i < 3; i++) {
+        s.tidy();
+        await new Promise((ok) => setImmediate(ok));
+      }
+      assert.deepEqual([C.place, B.place], [B.id, B.id]);
+      assert(!s.turns.line.size && s.inner.size === 2);
+      // the same ceiling in bytes: a place counts with its things
+      Object.assign(L.AWAKE, { worlds: 100, bytes: 1e6 });
+      const w = s.at(A),
+        light = s.turns.weight(A.id);
+      assert(!w.make(A, `({ name: 'Many', things: { t: { name: 'T', count: 300, spread: 90, ${look} } } })`).error);
+      assert(s.turns.weight(A.id) > light + 300 * L.AWAKE.thing);
+      assert.equal(await go(D, D.id), 'full');
+      // whoever was inside when their world fell asleep hears the same no, and stands on the common land
+      D.place = D.id;
+      s.common.go(D);
+      assert.equal(s.at(D), s.common);
+      assert(s.common.body(D) && s.turns.line.has(D.id));
+    } finally {
+      Object.assign(L.AWAKE, was);
+    }
   });
   await test("inside: put: 'inside' is a door on the home land: it lets in who may, and says to the others and to the owner why not", () => {
     const { s, A, B } = game(),

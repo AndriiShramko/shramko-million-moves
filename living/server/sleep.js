@@ -40,12 +40,14 @@ function marks(u) {
 const now = (u) => [r2(u.x), r2(u.z), u.lv, r2(u.a), ...marks(u)];
 // things, of every move: what is not in it has left for good (gone, eaten). move -> kind -> [number in the kind, where it was put first (x, z, level), how it stands now]; born: what other things have made;
 // who: the people who stand here and are only not looking
-function stood(w) {
+function* stood(w) {
   const things = {},
     born = [],
     who = {};
   for (const id of w.moves.keys()) things[id] = {};
+  let n = 0;
   for (const u of w.units.values()) {
+    if (++n % 200 === 0) yield;
     if (u.hero) who[u.p] = [r2(u.x), r2(u.z), u.lv, r2(u.a)];
     else if (u.born) {
       const s = w.units.get(u.src);

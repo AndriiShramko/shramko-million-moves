@@ -5,6 +5,7 @@
 const path = require('path');
 const { INSIDE } = require('./folk.js'),
   { Store } = require('./store.js'),
+  { drain } = require('./slices.js'),
   { Bed, kept: weighs, stood, places, rest } = require('./sleep.js'),
   Splat = require('./splat.js'),
   { DATA } = require('./where.js');
@@ -220,15 +221,32 @@ async function told(t) {
 
 // ---------- an inner world falls asleep and wakes (spaces.js, tidy and wake) ----------
 const OF = 'mqlu'; // the kinds of rows that belong to one place
-const poses = (w) => {
-  const s = JSON.stringify(stood(w));
+const poses = function* (w) {
+  const lie = yield* stood(w),
+    { things } = lie,
+    l = [];
+  for (const id in things) {
+    const kinds = [];
+    for (const k in things[id]) {
+      kinds.push(JSON.stringify(k) + ':' + JSON.stringify(things[id][k]));
+      yield;
+    }
+    l.push(`"${id}":{${kinds.join()}}`);
+  }
+  lie.things = undefined;
+  const s = `{"things":{${l.join()}}${JSON.stringify(lie).replace(/^{/, ',')}`;
   db.put('u:' + w.id, 0, () => (W.players.has(w.id) ? s : null));
 };
 const asleep = {
   // everything that is only in the memory goes on its way to the disk; from now on the place stands still
-  pack(w) {
-    for (const [id, b] of w.books) if (w.cages.has(id) || b.nap) memo(w, id);
-    poses(w);
+  *pack(w) {
+    for (const [id, b] of w.books)
+      if (w.cages.has(id) || b.nap) {
+        memo(w, id);
+        yield;
+      }
+    yield* poses(w);
+    yield;
     for (const m of w.moves.values()) if (m.bare) w.keep(m);
     gather();
   },
@@ -238,7 +256,8 @@ const asleep = {
       if (l) for (const k of l.keys()) if (OF.includes(k[0]) && k.endsWith(':' + id)) return false;
     return true;
   },
-  wake(w, bed) {
+  // up: a move of the bed is about to stand again. In pieces (slices.js); one that breaks is tried again another time, and the others stand
+  *wake(w, bed, up) {
     const lie = db.get('u:' + w.id),
       tried = broken.filter((m) => m.w === w.id);
     broken = broken.filter((m) => m.w !== w.id);
@@ -246,12 +265,25 @@ const asleep = {
     try {
       for (const e of [...bed.moves.values(), ...tried]) {
         const m = db.get(moveKey({ id: e.id, w: w.id }));
-        if (m) again(m, places(lie, m.id), e.size);
+        if (bed.moves.get(e.id) === e) up(e);
+        yield;
+        if (!m) continue;
+        try {
+          yield* again(m, places(lie, m.id), e.size, w);
+        } catch (err) {
+          broken.push(m);
+          console.log('move', m.id, err && err.stack);
+        }
+        yield;
       }
     } finally {
       w.hold = 0;
     }
     for (const id of w.books.keys()) remind(w, id);
+    // the programs are read now and not in the first step
+    for (const [id, b] of w.books)
+      if (!w.cages.has(id) && [...b.moves].some((m) => Object.values(m.types).some((T) => T.thinks)))
+        yield* w.caging(id);
     rest(w, lie, (p) => p.place === w.id && spaces.may(p, w.id));
     happened(w.id);
   },
@@ -311,13 +343,13 @@ function open(places, access) {
   return db;
 }
 // a move out of the save stands again. bed: how its things stood when its place fell asleep (sleep.js), size: how it was counted until now
-function again(m, bed, size) {
+// w: the place, when it is not there for anybody yet
+function* again(m, bed, size, w = spaces.open(m.w)) {
   const p = W.players.get(m.p),
-    w = spaces.open(m.w),
     f = W.acres.get(m.in),
     host = f ? (f.of === m.p ? undefined : f.of) : m.in;
   if (!p || !w || (host && !W.players.has(host))) return db.del(moveKey(m));
-  const r = w.make(p, m.code, {
+  const r = yield* w.making(p, m.code, {
     id: m.id,
     in: host,
     fd: f ? f.id : '',
@@ -357,7 +389,7 @@ function inner(places) {
       for (const e of l) bed.add(e);
       spaces.lay(id, bed);
     } else {
-      for (const e of l) again(db.get(moveKey({ id: e.id, w: id })));
+      for (const e of l) drain(again(db.get(moveKey({ id: e.id, w: id }))));
       const w = spaces.of(id);
       if (!w) continue;
       for (const q of w.books.keys()) remind(w, q);
@@ -414,7 +446,7 @@ function back() {
     const away = new Map();
     for (const k of db.keys('m:')) {
       const m = db.get(k);
-      if (m && !m.w) again(m);
+      if (m && !m.w) drain(again(m));
       else if (m) {
         if (!away.has(m.w)) away.set(m.w, []);
         away.get(m.w).push({ id: m.id, p: m.p, ord: m.ord, size: db.at.get(k).l, is: m.is });
@@ -465,7 +497,7 @@ const waits = (id) => broken.some((m) => m.p === id); // a move of theirs did no
 // the server is told to stop: what is only in the memory of the places that are awake
 function last() {
   memos(true);
-  for (const w of spaces) if (w.id && w.moves.size) poses(w);
+  for (const w of spaces) if (w.id && w.moves.size) drain(poses(w));
   gather();
 }
 module.exports = { open, back, forget, invite, waits, mark, last, told, save, savedAt: () => savedAt };

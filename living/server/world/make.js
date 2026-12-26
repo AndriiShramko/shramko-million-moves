@@ -6,6 +6,7 @@ const { L, f1, plan, text } = require('../laws.js'),
   { official, notOurs, A_PLAYER } = require('../bin.js'),
   { Cage, plain } = require('../cage.js'),
   { held } = require('../stock.js'),
+  { drain } = require('../slices.js'),
   { rules } = require('../lands.js'),
   Sky = require('../sky.js'),
   Town = require('../town.js'),
@@ -74,12 +75,12 @@ function beyond(world, p, o) {
       };
 }
 // weighed: the plan of the move (made), its kinds (T), the ground it may use (soil) and the laws it brings (R)
-function weighed(world, J) {
+function* weighed(world, J) {
   const { p, o, data, old, host, into, home, r, left } = J;
   const noRace = world.id && data.race;
   if (noRace) delete data.race;
   const soil = world.soil(host, r, o.id ? o.on || [] : undefined),
-    made = plan(data, o.dry ? Math.max(left, p.force) : left, home, soil),
+    made = yield* plan(data, o.dry ? Math.max(left, p.force) : left, home, soil),
     T = Object.values(made.types),
     kids = new Set(T.filter((t) => t.makes).map((t) => t.makes.kind));
   if (noRace)
@@ -152,13 +153,15 @@ function dressed(world, { data, old }, made) {
   return (models && Models.room(world, models, old)) || models;
 }
 // what the ground of a move weighs in an inner world, laid or still to be laid by its workers
-function weight(builds) {
+function* weight(builds) {
   const l = new Map();
   let n = 0;
   for (const b of builds)
-    for (const [x, z] of b.cells) {
-      const k = blockOf(base(b.lv) + z * W + x);
+    for (let i = 0; i < b.cells.length; i++) {
+      const [x, z] = b.cells[i],
+        k = blockOf(base(b.lv) + z * W + x);
       l.set(k, (l.get(k) || 0) + 1);
+      if (i % 8000 === 7999) yield;
     }
   for (const c of l.values()) n += Math.max(L.GROUND.piece, c);
   return n;
@@ -183,7 +186,7 @@ function grounded(world, { p, o, old, ground }) {
 const thinkers = (bk, old) => [...bk.units].filter((u) => u.T.thinks && u.m !== (old && old.id)).length;
 const drawn = (l) => l.reduce((n, [t, many]) => n + t.look.length * (t.crowd || 1) * many, 0);
 // carried: is there room for it in the memory of the server
-function carried(world, J) {
+function* carried(world, J) {
   const { p, o, made, old, T } = J;
   const count = T.reduce((n, t) => n + t.count, 0),
     alive = T.reduce((n, t) => n + (t.dyn ? t.count : 0), 0);
@@ -223,7 +226,7 @@ function carried(world, J) {
   const heavy = o.stood ? '' : world.folk.stock.refuse(p.id, J.size, old, J.held);
   if (heavy) return heavy;
   J.count = count;
-  J.ground = world.id ? weight(made.builds) : 0;
+  J.ground = world.id ? yield* weight(made.builds) : 0;
   return grounded(world, J);
 }
 // the player hears when a table of best times begins anew
@@ -238,7 +241,7 @@ function newTimes({ old, made }) {
       'the road or the vehicle is not the same as before, so the table of the best times of this race begins anew. With exactly the old ones the old times are back',
     );
 }
-function layCells(J) {
+function* layCells(J) {
   const { o, old, made, soil, r } = J;
   // the cells of a build are kept as places inside the plot, two bytes each
   const ox = r.px * L.PLOT,
@@ -251,9 +254,15 @@ function layCells(J) {
       });
   let todo = 0;
   for (const b of made.builds) {
-    b.cells = soil
-      ? Int32Array.from(b.cells, (e) => ((e[1] - oz + FAR) << 14) | (e[0] - ox + FAR))
-      : Uint16Array.from(b.cells, (e) => ((e[1] - oz) << 5) | (e[0] - ox));
+    const from = b.cells,
+      l = (b.cells = new (soil ? Int32Array : Uint16Array)(from.length));
+    for (let i = 0; i < l.length; i++) {
+      const x = from[i][0] - ox,
+        z = from[i][1] - oz;
+      l[i] = soil ? ((z + FAR) << 14) | (x + FAR) : (z << 5) | x;
+      if (i % 8000 === 7999) yield;
+    }
+    yield;
     if (!b.by) continue;
     b.done = new Set();
     b.taken = new Map();
@@ -362,7 +371,7 @@ function moveOf(world, J) {
   };
 }
 // floors and walls first, then the things
-function stand(world, J, m) {
+function* stand(world, J, m) {
   const { p, id, old, r, soil, made, T } = J;
   // a move sent anew keeps its place in the order: the floors of the later ones stay on top
   world.moves.set(id, m);
@@ -392,7 +401,7 @@ function stand(world, J, m) {
     const c = world.cages.get(p.id);
     if (c) c.rest = 0;
   }
-  world.build(m);
+  yield* world.building(m);
   if (old) for (const o of world.tied([r, ...(m.over || [])])) if (o.ord > m.ord) world.build(o);
   if (world.id) for (const q of world.here.keys()) world.ashore(world.body(world.players.get(q)));
   {
@@ -406,8 +415,8 @@ function stand(world, J, m) {
     t.move = id;
     world.def(t);
   }
-  for (const t of T.filter((q) => !q.from)) world.place(m, t, p);
-  for (const t of T.filter((q) => q.from)) world.place(m, t, p);
+  for (const t of T.filter((q) => !q.from)) yield* world.placing(m, t, p);
+  for (const t of T.filter((q) => q.from)) yield* world.placing(m, t, p);
   if (soil)
     world.reaches(
       m,
@@ -479,12 +488,16 @@ function tellAll(world, J, m) {
 const Make = {
   // ---------- moves: somebody's words turned into things ----------
   cage(pid) {
-    let c = this.cages.get(pid);
+    const c = this.cages.get(pid);
     if (c && !c.dead) {
       c.use = this.tick;
       return c;
     }
-    c = new Cage();
+    return drain(this.caging(pid));
+  },
+  // a new cage reads all moves of the player, one after the other
+  *caging(pid) {
+    const c = new Cage();
     c.use = this.tick;
     this.cages.set(pid, c);
     const b = this.book(pid),
@@ -504,6 +517,7 @@ const Make = {
         m.err = text(e.message, 160);
       }
       left -= performance.now() - from;
+      yield;
     }
     // the player was away and the cage was put away too: what the things remember comes back
     if (s) {
@@ -540,7 +554,11 @@ const Make = {
     this.read1 = j;
     return plain(j);
   },
-  make(p, code, o = {}) {
+  make(p, code, o) {
+    return drain(this.making(p, code, o));
+  },
+  // the same in pieces (slices.js), for a place that nobody sees yet
+  *making(p, code, o = {}) {
     code = String(code || '').trim();
     const longest = this.id ? L.INNER.code : L.CODE;
     if (code.length > longest)
@@ -569,8 +587,9 @@ const Make = {
               : 'The whole body must be ONE JavaScript object in round brackets: ({ name, say, things: {...}, build: [...] })'),
       };
     }
+    yield;
     const J = { p, code, o, id, data },
-      no = where(this, J) || weighed(this, J) || carried(this, J);
+      no = where(this, J) || (yield* weighed(this, J)) || (yield* carried(this, J));
     if (no) {
       this.forget(p.id, id);
       return { error: no };
@@ -586,10 +605,12 @@ const Make = {
         shut: J.into && !this.may(p.id, 'build', J.into) ? J.host.name : '',
       };
     }
-    layCells(J);
+    yield;
+    yield* layCells(J);
+    yield;
     oldGoes(this, J);
     const m = moveOf(this, J);
-    stand(this, J, m);
+    yield* stand(this, J, m);
     delete m.bed;
     seatedAgain(this, J, m);
     tellAll(this, J, m);

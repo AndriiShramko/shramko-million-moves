@@ -203,6 +203,68 @@ const jobs = {
       'the row is not written anew',
     );
   },
+  // a big world wakes and falls asleep in slices, and whoever can not wait for it gets all of it at once
+  async big() {
+    const { s, disk, make } = jobs.game(),
+      [A, B] = ['Anna', 'Boris'].map((name) => s.common.join({ name })),
+      w = s.move(A, A.id);
+    make(w, A, YARD);
+    make(
+      w,
+      A,
+      `({ name: 'Wood', build: [{ floor: '#88aa66', from: [-100, -100], to: [100, 100], fill: true }], things: { ${[1, 2, 3].map((n) => `t${n}: { name: 'T', count: 1000, spread: 290, solid: true, ${look} }`).join()} } })`,
+    );
+    const pause = () => new Promise((ok) => setImmediate(ok)),
+      night = async () => {
+        for (let i = 0; i < 100 && s.inner.size; i++) {
+          s.tidy();
+          await disk.save();
+          await pause();
+        }
+        assert.equal(s.asleep.size, 1);
+      },
+      was = (s.move(A, ''), w.here.clear(), seen(w)),
+      weighs = () => [s.folk.stock.all, s.folk.stock.kept, s.laid()],
+      weigh = weighs();
+    let turns = 0;
+    await night();
+    const on = s.ready(A.id);
+    assert(!s.inner.size && s.waking.size === 1, 'it stood up in one piece');
+    assert.deepEqual([s.own(A), s.notes(A).length], [2, 2], 'nobody knows of its moves while it wakes');
+    const clock = setInterval(() => (s.step(), turns++), 1);
+    await on;
+    clearInterval(clock);
+    assert(turns > 2, 'the common land waited for it: ' + turns);
+    assert(!s.waking.size && !s.asleep.size);
+    s.of(A.id).here.clear();
+    await night();
+    // somebody needs it in the middle of that
+    const two = s.ready(A.id);
+    assert.equal(s.waking.size, 1);
+    const now = seen(s.open(A.id));
+    await two;
+    assert(!s.waking.size && s.inner.size === 1);
+    assert.equal(now.things.length, was.things.length);
+    assert.deepEqual([now.moves, now.cells], [was.moves, was.cells]);
+    assert.deepEqual(weighs(), weigh);
+    // somebody comes while it is on its way to sleep: it stays awake
+    s.tidy();
+    assert.equal(s.inner.get(A.id).packed, 1, 'it was written in one piece');
+    A.lets = 'all';
+    await s.enter(B, A.id);
+    for (let i = 0; i < 40; i++) await pause();
+    assert.equal(s.inner.get(A.id).packed, 0);
+    // and who leaves the game in the middle of waking takes all of it along
+    s.move(B, '');
+    await night();
+    const three = s.ready(A.id);
+    s.leave(A.id);
+    await three;
+    assert(
+      !s.inner.size && !s.asleep.size && !s.waking.size && !s.still.cells && !s.folk.stock.all && !s.folk.stands.size,
+    );
+    fs.writeFileSync(1, 'WELL');
+  },
   // a thousand worlds of twenty things
   async many() {
     const N = Number(process.env.WORLDS || 1000),
@@ -296,6 +358,12 @@ async function pure(test) {
     const n = JSON.parse((/NUMBERS (.*)/.exec(r.log) || [, 'null'])[1]);
     assert(n, r.log);
     assert(n.kbEach < 25 && n.wakeMost < 2000, JSON.stringify(n));
+  });
+  await test('sleep: a big world wakes and falls asleep in slices while the common land goes on, and it is whole for whoever can not wait', async () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-sleep-')),
+      r = await run('big', d);
+    fs.rmSync(d, { recursive: true, force: true });
+    assert(/WELL/.test(r.log) && r.code === 0, r.log);
   });
   await test('sleep: a server that is killed while it writes loses nothing that somebody was told is kept, and brings nothing back that is gone', async () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-sleep-')),

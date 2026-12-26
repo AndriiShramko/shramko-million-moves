@@ -256,7 +256,7 @@ What is broken in the game, what somebody wishes for it, and open questions of t
 
 ## What no player feels
 
-Laws of one server or of the drawing, not of the play; they need no row: `L.W` `L.H` `L.SIDE` `L.PLOT` `L.YARD` `L.DT` `L.HERO` `L.LEVELS` `L.RISE` `L.MAX_THINGS` `L.GROUND` `L.KINDS` `L.COUNT` `L.BUILDS` `L.BOXES` `L.CODE` `L.JSON` `L.TEXT` `L.HELD` `L.YOUNG`.
+Laws of one server or of the drawing, not of the play; they need no row: `L.W` `L.H` `L.SIDE` `L.PLOT` `L.YARD` `L.DT` `L.HERO` `L.LEVELS` `L.RISE` `L.MAX_THINGS` `L.GROUND` `L.AWAKE` `L.KINDS` `L.COUNT` `L.BUILDS` `L.BOXES` `L.CODE` `L.JSON` `L.TEXT` `L.HELD` `L.YOUNG`.
 
 ## What we are not sure about
 

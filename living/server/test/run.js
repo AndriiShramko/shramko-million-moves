@@ -205,7 +205,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await test('a floor laid past the edge of a world is left out, and the answer says so', () => {
     const { plan } = require('../laws'),
       home = [16, 16],
-      one = (b) => plan({ build: [b] }, 100, home);
+      one = (b) => require('../slices.js').drain(plan({ build: [b] }, 100, home));
     for (const [level, n] of [
       [-1, 16],
       [0, 15],
