@@ -37,9 +37,9 @@ Before 25.12.2026 a kind too much, a box too much and a place too much were left
 | things of all players in all places that are awake | **300,000** (was 600,000 for each place) | together | `MAX_THINGS` | machine: 600,000 would be about 550 MB, more than the program has | from 6,000 things, 0.9 KB each |
 | ground: floors, walls, water | the plot | 65,536 cells a move, 270,000 a world, 3,800,000 all that are awake | `open.js`, `GROUND` | machine | measured before ([inner-worlds.md](inner-worlds.md), section 8). One full move takes about 80 ms while everybody waits, so a move does not get more; the next move goes on |
 | **text of one player**: code and plan of all moves | **4 MB** (new, was without end) | together | `TEXT.player`, `stock.js` | machine: the code is in memory and on the disk | 400 moves of 58 KB: 22 MB of text and 23 MB of memory in 0.9 s |
-| **disk of the moves of all players**, asleep or awake | **600 MB** and **100,000 moves**; from half of it on 20 MB and 5,000 moves for one house | together | `TEXT.all`, `TEXT.moves`, `TEXT.house` | machine: a sleeping world costs its rows on the disk and about 300 bytes of memory a move | 6,000 and 12,000 sleeping moves; the start with a save of 600 MB was not measured |
+| **disk of the moves of all players**, asleep or awake | **100 MB** and **50,000 moves**; from half of it on 8 MB and 2,500 moves for one house | together | `TEXT.all`, `TEXT.moves`, `TEXT.house` | machine: a sleeping world costs its rows on the disk and about 300 bytes of memory a move | what the server can start from again, see "The start with a full save" |
 | **memory of one player's moves**: 130 bytes for a box, 900 for a thing, 5,500 for a move, one or two for a sign of code | **20 MB** (new) | together | `HELD.player`, `stock.js` | machine: a loop of 100 signs makes 42,000 boxes, 5.4 MB for 0.6 MB of text | 42,000 boxes: 5.4 MB, the same nearly to the byte |
-| **memory of the moves that are awake** | **180 MB** on the common land, **160 MB** in the inner worlds that are awake, a fair part of it for each address | apart | `HELD.land`, `HELD.awake`, `turns.js` | machine: the heap has 512 MB | 26.12.2026, both full and 15 full players there: heap 346 MB, the whole program 466 MB; the same 15 asleep: 28 and 180 MB |
+| **memory of the moves that are awake** | **120 MB** on the common land, **160 MB** in the inner worlds that are awake, a fair part of it for each address | apart | `HELD.land`, `HELD.awake`, `turns.js` | machine: the heap has 512 MB | 26.12.2026, both full (the land with 180 MB then) and 15 full players there: heap 346 MB, the whole program 466 MB; the same 15 asleep: 28 and 180 MB |
 | **new players**, less than 3 days here, once more than half of a common room (text, memory, ground) is taken | a twentieth: 200 KB of text, 1 MB of memory, 13,500 cells | the same | `YOUNG`, `stock.js:share` | fairness: a key costs nothing, and 15 new ones could have taken the rest from everybody | counted: more than 200 keys now. It is slower and dearer, not impossible |
 | **free disk** | nothing new under **1 GB** (new) | together | `TEXT.free` | the save needs room to be written anew | only with a made-up disk |
 | races of a player | 40 | none | `RACES` | guessed | |
@@ -78,6 +78,19 @@ Before (8a4cd75), the same village and the same half core: 400 who play 0.50, 10
 | 1,000 and more | places in processes of their own, by the six rules in [architecture.md](architecture.md), "Rules for places" |
 
 Not measured: the live server itself, the web server of the hub that does the encryption, phones on a real net, many inner worlds awake together with a crowd.
+
+## The start with a full save (26.12.2026)
+
+A ceiling may never allow a save from which the server does not come up. A release (`deploy/world.sh`) waits 60 s for a trial on a copy and 30 s for the live one, with half a processor; and the copy lies in the memory of the trial, in the same 900 MB as the program. Measured on the machine of a maker with saves that a script wrote, 512 MB of heap. Half a processor takes twice the time of the processor. A processor slower than that one, and a disk that has to be read cold, come on top and were not measured.
+
+| Save | File | Until health answers | Processor | Heap | Program |
+|---|---|---|---|---|---|
+| 600 MB of moves, 100,000 asleep, as many old lines | 1,172 MB | 5.7 s | 7.8 s | 93 MB | 206 MB |
+| 27,000 small moves on the common land | 9 MB | 20.2 s, now 5.5 s | 21.6 s, now 7.2 s | 162 MB | 290 MB |
+| all ceilings of today, small moves on the land | 184 MB | 4.8 s | 6.5 s | 117 MB | 285 MB |
+| all ceilings of today, moves of many boxes on the land | 184 MB | 5.4 s | 6.9 s | 183 MB | 316 MB |
+
+So today: 14 s of the 30, and 500 MB of the 900. The 600 MB would have come up alive, but their copy does not fit into the trial, and no release would have been possible any more. A save writes only what has changed, at the end of the file (6 ms). When more than half of the file is old lines it is written anew, in pieces: the step goes on (46 ms at most), but a word that waits for the disk waits as long: 3.9 s with today's ceilings, 9.8 s with 600 MB.
 
 ## The disk
 

@@ -83,11 +83,12 @@ const L = {
   JSON: 200000,
   // the text of all moves, their code and their plan, in bytes: it lies on the disk (stock.js). free: so much of the disk stays
   // empty. Once `all` is half full, the players of one house have at most `house` together. moves: so many of all players, the sleeping ones too, because of
-  // each about 300 bytes stay in memory; houseMoves: the same as house
-  TEXT: { player: 4e6, all: 6e8, free: 1e9, house: 2e7, moves: 1e5, houseMoves: 5000 },
+  // each about 300 bytes stay in memory; houseMoves: the same as house.
+  // More than this and a release does not come up again in its time and memory (docs/limits.md, the start with a full save)
+  TEXT: { player: 4e6, all: 1e8, free: 1e9, house: 8e6, moves: 5e4, houseMoves: 2500 },
   // the same moves in the heap of the program, which has 512 MB: a box of a look, written in 14 signs, takes ten times as much there, and a move itself takes
   // `move`. land: all that stands on the common land; awake: all in the inner worlds that are awake. What sleeps takes nothing (docs/limits.md)
-  HELD: { player: 2e7, land: 1.8e8, awake: 1.6e8, box: 130, thing: 900, move: 5500 },
+  HELD: { player: 2e7, land: 1.2e8, awake: 1.6e8, box: 130, thing: 900, move: 5500 },
   // once a common room is half full, whoever came less than `days` ago gets one part of `parts` of what a player may have: new keys cost nothing, and with a
   // handful of them one person could otherwise take all that is left from everybody
   YOUNG: { days: 3, parts: 20 },
