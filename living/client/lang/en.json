@@ -296,6 +296,7 @@
  "e_f_home": "It comes home.",
  "e_f_hide": "It goes back to its old place.",
  "e_f_wore": "The old ones come back.",
+ "e_x_unsure": "Done, but not saved yet: the disk of the server did not take it. Look again in a minute.",
  "e_x_turns": "Too many times in a row. Try again in an hour.",
  "e_dead": "This browser was disconnected",
  "e_dead_p": "This was done from another device of yours, {when}.",
