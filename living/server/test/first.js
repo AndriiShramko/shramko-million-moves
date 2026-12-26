@@ -73,9 +73,10 @@ const finger = (T, given, parts) => {
       here: { ST: [], VL: 0, dist: 40, me: null, ...parts },
     },
   );
-  return () => {
-    on.pointerdown({ pointerId: 1, clientX: 400, clientY: 300 });
-    on.pointerup({ pointerId: 1, clientX: 400, clientY: 300, type: 'pointerup' });
+  return (clientX = 400, pointerType = 'mouse') => {
+    const e = { pointerId: 1, clientX, clientY: 300, pointerType };
+    on.pointerdown(e);
+    on.pointerup({ ...e, type: 'pointerup' });
   };
 };
 
@@ -267,7 +268,8 @@ exports.pure = async (test) => {
       here.ST = ch.st;
       return ch;
     };
-    let said = '';
+    let said = '',
+      board = true;
     const nobody = { at: () => null, tap: () => false },
       click = finger(
         T,
@@ -276,7 +278,7 @@ exports.pure = async (test) => {
           Q: {
             touched() {},
             tap: () => false,
-            asks: () => true,
+            asks: () => board,
             info: (a) => (said = 'thing ' + a.id),
             ground: () => (said = 'ground'),
           },
@@ -298,6 +300,18 @@ exports.pure = async (test) => {
     assert.equal(tap(2.8, 3, -2.8), 'thing 7', 'the far corner of the roof');
     assert.equal(tap(-2.8, 0.7, 3), 'thing 7', 'the foot of its wall');
     assert.equal(tap(5, 0, 5), 'ground', 'the grass beside it');
+    // the right wall ends somewhere on the row of the middle of the picture: a finger beside it means a board, an arrow does not
+    tap(0, 1.5, 0);
+    let end = 400;
+    while ((click(end), said) !== 'ground') end++;
+    assert(end > 420, 'the wall is wider than its middle');
+    const by = (dx, how) => (click(end + dx, how), said);
+    assert.equal(by(8, 'touch'), 'thing 7', 'a finger at the edge of a board');
+    assert.equal(by(8, 'mouse'), 'ground', 'an arrow beside it');
+    assert.equal(by(24, 'touch'), 'ground', 'a finger on the grass');
+    board = false;
+    assert.equal(by(8, 'touch'), 'ground', 'a finger beside a house walks there');
+    board = true;
     place(8, 2);
     assert.equal(tap(2.8, 3, -2.8), 'thing 8', 'a thing with a part that turns');
     place(9, 1);

@@ -30,7 +30,16 @@ const spot = (x, y) => {
 };
 // an animal, a car, the board of a race: nothing that a chat could name by a number. "This" is not the thing they touched before it any more
 const other = () => here.Q.point({});
-function click(x, y) {
+// A finger is wider than an arrow: right beside a board, or between its legs, it means the board, not the ground behind it
+const FINGER = 14,
+  beside = (x, y) => {
+    for (let i = 0; i < 8; i++) {
+      const a = under(x + FINGER * Math.cos((i * Math.PI) / 4), y + FINGER * Math.sin((i * Math.PI) / 4));
+      if (a && here.Q.asks(a)) return a;
+    }
+    return null;
+  };
+function click(x, y, touch) {
   here.Q.touched();
   const beast = here.Y.at(x, y);
   if (here.Q.tap(x, y, beast)) return;
@@ -55,7 +64,7 @@ function click(x, y) {
     here.Y.tap(beast.v);
     return other();
   }
-  if (!hit) hit = under(x, y);
+  if (!hit) hit = under(x, y) || (touch ? beside(x, y) : null);
   const by = hit ? null : here.Y.at(x, y, true);
   if (by) {
     here.Y.tap(by.v);
@@ -141,7 +150,7 @@ canvas.addEventListener('pointermove', (e) => {
 });
 const up = (e) => {
   if (!ptr.delete(e.pointerId)) return;
-  if (drag && drag.far <= 7 && e.type === 'pointerup') click(e.clientX, e.clientY);
+  if (drag && drag.far <= 7 && e.type === 'pointerup') click(e.clientX, e.clientY, e.pointerType === 'touch');
   drag = null;
 };
 canvas.addEventListener('pointerup', up);

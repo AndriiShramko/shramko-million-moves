@@ -89,6 +89,7 @@ see(
     must(!lost.length, 'forgotten after a new start of the page: ' + lost.join(', '));
     await hangar(p);
     await press(p, W.fsAll, '#hangar');
+    await until(p, () => document.querySelector('.fs-group'), 'the window of the settings does not open again');
     await press(p, W.fsAnew, '#hangar');
     const left = await p.evaluate(() => {
       const { P } = window.__is.engine;
@@ -388,9 +389,9 @@ see(
     // from the hand to the drone, in milliseconds
     const late = () =>
       p.evaluate(async () => {
-        const { seat, sticks } = window.__is,
+        const { seat } = window.__is,
           pad = window.__pad.axes,
-          said = () => sticks.forDrone(seat.seat.ride)[0];
+          said = () => seat.seat.ride.sim.ch[0]; // what the model hears: the delay of the link lies between the sticks and it (drone.js, time)
         pad[0] = 0;
         await new Promise((r) => setTimeout(r, 700));
         const t = performance.now();
