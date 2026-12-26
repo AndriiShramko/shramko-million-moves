@@ -5,6 +5,8 @@
 
 // the name of every language in that language itself: a person finds their language by its own name
 const OWN = { en: 'English', es: 'Español', pl: 'Polski', ru: 'Русский' };
+import { investorsMain, investorsText } from './investors.mjs';
+
 export const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 export function makeFmt(links) {
@@ -47,7 +49,7 @@ ${page === 'notFound' ? '' : `<link rel="alternate" type="text/markdown" href="$
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${site}/${lang}/${path}">
-<meta property="og:image" content="${site}/og.png">
+<meta property="og:image" content="${site}/${page === 'investors' ? `og-investors-${lang}.png` : 'og.png'}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -66,7 +68,7 @@ const fly = (ctx, where, cls, text) => `<a class="${cls}" href="${ctx.links.fly}
 
 function langSwitch(ctx, page, cls) {
     const { c, lang, langs } = ctx;
-    const path = page === 'privacy' || page === 'fpv' ? `${page}/` : '';
+    const path = ['privacy', 'fpv', 'investors'].includes(page) ? `${page}/` : '';
     return `<nav class="${cls}" aria-label="${esc(c.nav.language)}"><ul>${langs.map((l) => `<li><a href="/${l.code}/${path}" hreflang="${l.code}" lang="${l.code}" data-lang="${l.code}" title="${OWN[l.code] || l.code}" aria-label="${OWN[l.code] || l.code}"${l.code === lang ? ' aria-current="true"' : ''}>${l.code.toUpperCase()}</a></li>`).join('')}</ul></nav>`;
 }
 
@@ -123,7 +125,7 @@ function footer(ctx, page) {
     return `<footer class="foot">
   <div class="wrap foot-grid">
     <div><p class="foot-name">${esc(f.by)}</p><p class="small">${esc(f.licence)}</p></div>
-    <div><p class="foot-links">${a(links.repo, esc(f.repo), ' data-track="repo_click" data-where="footer"')} · <a href="/${lang}/privacy/" data-ga="page_nav" data-where="privacy">${esc(f.privacy)}</a> · <button type="button" class="link-btn" data-fb="bug" data-where="footer">${esc(f.feedback)}</button></p>${langSwitch(ctx, page, 'foot-lang')}<p class="small" data-consent hidden></p></div>
+    <div><p class="foot-links">${a(links.repo, esc(f.repo), ' data-track="repo_click" data-where="footer"')} · <a href="/${lang}/privacy/" data-ga="page_nav" data-where="privacy">${esc(f.privacy)}</a> · <a href="/${lang}/investors/" data-ga="page_nav" data-where="investors">${esc(f.investors)}</a> · <button type="button" class="link-btn" data-fb="bug" data-where="footer">${esc(f.feedback)}</button></p>${langSwitch(ctx, page, 'foot-lang')}<p class="small" data-consent hidden></p></div>
   </div>
 </footer>`;
 }
@@ -317,6 +319,11 @@ export function fpvPage(ctx) {
 </section>`;
     return shell(ctx, 'fpv', main, jsonLd(ctx, P.faq, 'fpv'));
 }
+
+// ---------------------------------------------------------------- the page for investors: templates/investors.mjs
+
+export const investorsPage = (ctx) => shell(ctx, 'investors', investorsMain({ ctx, esc, a, edge, lines, world, pic }), jsonLd(ctx, ctx.c.investors.faq, 'investors'));
+export const investorsMd = (ctx) => investorsText(ctx);
 
 // ---------------------------------------------------------------- the two small pages
 

@@ -168,3 +168,27 @@ if ($('news-rows')) get('/api/world/news').then((l) => {
     for (const n of news) row($('news-rows'), [['time', new Date(n.at).toLocaleDateString(data.lang, { day: 'numeric', month: 'long', year: 'numeric' })], ['q', n.who[data.lang] || n.who.en]]);
     $('news-box').hidden = false;
 });
+
+// ---------- the page for investors: a wish becomes a place, then a world. The picture is whole without this; here it only goes from step to step ----------
+(function street() {
+    const st = $('stage'); if (!st) return;
+    const box = st.closest('.stage-box'), says = st.querySelector('.s-say q'), play = st.querySelector('.s-play'), steps = [...box.querySelectorAll('[data-go]')], calm = matchMedia('(prefers-reduced-motion: reduce)');
+    const LONG = [0, 4600, 4600, 6400, 9000];
+    let now = 3, on = false, seen = false, next = 0, typing = 0;
+    // the hall opens out of the yellow door, wherever the picture is cut
+    const door = () => { const g = st.querySelector('.s-glow').getBoundingClientRect(), b = st.getBoundingClientRect(); if (!b.width || now === 4) return; st.style.setProperty('--dx', `${((g.left + g.width / 2 - b.left) / b.width * 100).toFixed(1)}%`); st.style.setProperty('--dy', `${((g.top + g.height / 2 - b.top) / b.height * 100).toFixed(1)}%`); };
+    const say = (text, slow) => { clearInterval(typing); if (!slow) { says.textContent = text; return; } let i = 0; says.textContent = ''; typing = setInterval(() => { says.textContent = text.slice(0, ++i); if (i >= text.length) clearInterval(typing); }, 48); };
+    const show = (n) => {
+        clearTimeout(next); now = n; st.dataset.step = box.dataset.now = n; box.style.setProperty('--t', `${LONG[n]}ms`);
+        for (const b of steps) b.dataset.go === String(n) ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current');
+        if (n === 1) say(says.dataset.first, on); else say(n === 4 ? says.dataset.second : says.dataset.first, on && n === 4);
+        if (on) next = setTimeout(() => show(n % 4 + 1), LONG[n]);
+    };
+    const run = (yes) => { on = yes; box.classList.toggle('goes', yes); play.classList.toggle('off', !yes); play.setAttribute('aria-label', yes ? play.dataset.pause : play.dataset.play); if (!yes) { clearTimeout(next); clearInterval(typing); show(now); } };
+    door(); addEventListener('resize', door);
+    play.hidden = false; play.classList.add('off');
+    let stopped = calm.matches; // a person who asked for less movement starts it by hand
+    play.addEventListener('click', () => { stopped = on; run(!on); if (on) show(now); });
+    for (const b of steps) b.addEventListener('click', () => { show(Number(b.dataset.go)); });
+    new IntersectionObserver((l) => { seen = l[l.length - 1].isIntersecting; if (stopped) return; if (seen && !on) { run(true); show(1); } else if (!seen && on) run(false); }, { threshold: .25 }).observe(st);
+})();

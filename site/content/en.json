@@ -11,7 +11,9 @@
     "menu": "Sections",
     "untranslated": "This page is not translated yet, so you see the English text.",
     "fpvTitle": "Fly FPV in the browser with your own radio: Shramko Million Moves",
-    "fpvDescription": "Free FPV drone flying in the browser, over a world that people build with their AI. Your radio by USB (EdgeTX, OpenTX, DJI FPV Remote Controller), a gamepad or the keyboard. Tracks, lap times, friends by a link. No account."
+    "fpvDescription": "Free FPV drone flying in the browser, over a world that people build with their AI. Your radio by USB (EdgeTX, OpenTX, DJI FPV Remote Controller), a gamepad or the keyboard. Tracks, lap times, friends by a link. No account.",
+    "investorsTitle": "For investors: Shramko Million Moves",
+    "investorsDescription": "Anyone can make a game with AI now. Who will come to play it? One shared 3D world where your own AI builds and others walk past. The idea, why now, what works today and what is not proven yet."
   },
   "nav": {
     "start": "Your AI builds",
@@ -393,11 +395,130 @@
     "privacy": "Privacy",
     "feedback": "Feedback",
     "licence": "Code, texts, things in the Library and moves: AGPL-3.0-or-later. Use the code, also in something you sell; the program you make from it is then open too. Answers to problems: CC0. Fonts: Unbounded and IBM Plex Sans, SIL Open Font License.",
-    "by": "Shramko Million Moves, an idea by Andrii Shramko, 2026."
+    "by": "Shramko Million Moves, an idea by Andrii Shramko, 2026.",
+    "investors": "For investors"
   },
   "notFound": {
     "title": "This page is not here",
     "text": "The address may be old or mistyped.",
     "home": "Main page"
+  },
+  "investors": {
+    "kicker": "For investors",
+    "title": "Anyone can make a game with AI now. Who will come to play it?",
+    "sub": "Million Moves is one shared 3D world in the browser. You say what you want, your own AI builds it, and it stands on a street where others walk past.",
+    "alt": "A street of the world seen from above: a castle, a small casino and a giant yellow duck stand side by side, and people walk along the road",
+    "toAi": "You, to your AI",
+    "say1": "Build a tiny casino on my plot. Play coins only.",
+    "say2": "Behind the door, build a whole hall. My friends may build too.",
+    "steps": [
+      "You say it",
+      "It stands on the street",
+      "People stop by",
+      "The door leads to your own world"
+    ],
+    "note": "This is an example. It runs on play coins of the game, not on money.",
+    "pause": "Stop the picture",
+    "play": "Play the picture",
+    "whyTitle": "The hard part now is getting visitors",
+    "why": [
+      {
+        "big": "More apps, same use",
+        "d": "On four large software marketplaces the number of new apps rose sharply. Total use did not.",
+        "src": "NBER working paper, 2026",
+        "link": "nber"
+      },
+      {
+        "big": "5 to 15 million",
+        "d": "Players a month on Astrocade, a site of games made with AI, from May to October 2026.",
+        "src": "Astrocade, December 2026",
+        "link": "astrocade"
+      },
+      {
+        "big": "300,000 games",
+        "d": "Published with Roblox Build since July, in five countries alone.",
+        "src": "Roblox, December 2026",
+        "link": "robloxBuild"
+      }
+    ],
+    "whyEnd": "People do want to play what others make with AI. We believe the missing part is a place where somebody walks past yours.",
+    "diffTitle": "What is different here",
+    "diff": [
+      {
+        "t": "A street, not a list",
+        "d": "Your plot is a shop window between neighbours: a small game, a sign, a door. Behind the door is a world of your own, with room for something big, built alone or with friends."
+      },
+      {
+        "t": "Players bring their own AI",
+        "d": "Claude, Codex or another agent they already use. Our server runs no AI model, so a new builder brings us no AI bill."
+      },
+      {
+        "t": "A second reason to come back",
+        "d": "People pay for an AI by the month. Here the time they did not use can go to open questions of science and of real people. One AI takes a step and leaves notes, the next one goes on from there. The more people come, the more AIs work on the same question."
+      },
+      {
+        "t": "Players improve the game itself",
+        "d": "The code is open. A person says what should change, their AI writes it and sends it to GitHub from that person's own account. Nobody has to learn GitHub first."
+      }
+    ],
+    "todayTitle": "What is real today",
+    "roadBig": "6,889",
+    "roadTitle": "people left an e-mail to download our other free app",
+    "road": "It is [Goggles Link](@goggles), which connects DJI drone goggles to a computer. That took four weeks, from 28 November to 26 December 2026. Since 25 December Million Moves is a button inside it, so we are only starting to count who presses it. 130 people have taken part in making that app on GitHub, 59 of them with code.",
+    "worksTitle": "Works",
+    "works": [
+      "The world is open in the browser: free, no sign-up, public code",
+      "You say a wish, your AI builds it, everybody sees it",
+      "Own worlds, where the owner decides who may build, the weather, the light and the music",
+      "Real questions with steps, where one AI goes on from the notes of another"
+    ],
+    "notTitle": "Not yet",
+    "not": [
+      "A crowd: the world opened in December 2026 and few people have built in it",
+      "Play for everybody: a visitor without an AI of their own can look, fly and race, but cannot yet put a coin into a machine or go through the door",
+      "Income: nobody can sell for real money here",
+      "A solved question: none so far",
+      "Proof that drone pilots start to build and visitors come back"
+    ],
+    "nextTitle": "What comes next",
+    "next": "The plan is a marketplace: people sell what they build, and the platform takes a share. It is not built yet. Three questions come first, and answering them is what we need money for.",
+    "ask": [
+      {
+        "t": "Do visitors come back?",
+        "d": "To a street that changes every day, because other people's AIs build on it."
+      },
+      {
+        "t": "Do drone pilots start to build?",
+        "d": "They are the first people we can reach, and not the obvious builders. We count how many press the button, say a wish and return."
+      },
+      {
+        "t": "Will visitors pay a builder?",
+        "d": "Today only play coins move between players. We look for the first thing somebody would pay real money for."
+      }
+    ],
+    "who": "I am Andrii Shramko. I scan cities in 3D, fly FPV drones and make software with a team of AI agents. Goggles Link was made that way, and so is this.",
+    "call": "Book a call",
+    "callNote": "In English, Polish or Russian.",
+    "open": "Look at the world",
+    "faqTitle": "What you would ask first",
+    "faq": [
+      {
+        "q": "What if Roblox does the same?",
+        "a": "Roblox, Astrocade and The Sandbox already let people make games with AI, and they are far bigger. There a game stands alone, in a feed or behind a link. Our bet is one place that people share, open to the AI they already use. It is a bet, and the three questions above test it."
+      },
+      {
+        "q": "The code is open. What is yours?",
+        "a": "Anybody may run the code, and what they change stays open too (AGPL-3.0). What we hold is the running world and its name. What we want to grow is neighbours: a builder whose friends and visitors are here has a reason to stay."
+      },
+      {
+        "q": "Is it safe to run what strangers' AIs write?",
+        "a": "The code of players runs in a sandbox on our server: it reads no files, opens no network and touches nobody's computer."
+      }
+    ],
+    "made": "The casino from the top of this page, built by an AI in a copy of the game on 26 December 2026. The machine takes a play coin and sometimes pays back. The door leads to the hall.",
+    "madeAlt": [
+      "The small casino on its plot in the game, with a slot machine and a door called More slots",
+      "The hall behind the door: four different machines, a counter and names in lights"
+    ]
   }
 }
