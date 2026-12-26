@@ -10,6 +10,7 @@ const { L } = require('./laws.js'),
   Splat = require('./splat.js'),
   Beyond = require('./beyond.js'),
   Track = require('./track.js'),
+  { find } = require('./heirs.js'),
   { Work } = require('./links/work.js');
 const LOOK = 1, // raised when the picture itself is drawn in another way: every old one is drawn anew
   MOVE = /^m\d{1,9}$/,
@@ -145,7 +146,7 @@ class Links {
   }
   move(id) {
     const W = this.W(),
-      m = MOVE.test(id) ? W.moves.get(id) : null,
+      m = MOVE.test(id) ? find(W, id) : null, // an old number leads to what took its place
       p = m && W.players.get(m.p);
     if (!p || p.guest || (m.race && m.race.draft)) return null;
     const home = W.ground(m),

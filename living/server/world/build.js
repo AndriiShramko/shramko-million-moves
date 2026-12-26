@@ -5,6 +5,7 @@ const KART = require('../../client/karting.js'),
   { W, H, LV, base, ci, xOf, zOf, kOf, FAR } = require('../cells.js'),
   { NOACT, NOTHING } = require('../near.js'),
   { stands } = require('../sleep.js'),
+  { leave } = require('../heirs.js'),
   { settle } = require('../splat.js'),
   { drain } = require('../slices.js');
 const GONE = Object.freeze({ n: -1, kind: '', name: '', look: [] });
@@ -217,6 +218,7 @@ const Build = {
       if (q.over) q.over.delete(m);
     }
     this.moves.delete(id);
+    leave(this, m);
     if (this.id) settle(this);
     this.folk.stands.delete(id);
     this.folk.stock.drop(m);

@@ -445,7 +445,9 @@ function tell() {
         btn(
           S.share,
           () => {
-            const at = /^m\d/.test(t.m) ? `track=${t.m}&at=${Math.round(t.x)}-${Math.round(t.z)}` : 'race=karting';
+            const at = /^m\d/.test(t.m)
+              ? `track=${(t.was && t.was[0]) || t.m}&at=${Math.round(t.x)}-${Math.round(t.z)}`
+              : 'race=karting';
             SHARE.lap(at, t.name, now ? time(now) : '');
           },
           'pale',
@@ -483,7 +485,7 @@ async function open(like) {
       );
   try {
     list = await get('fly?x=' + Math.round(p.x) + '&z=' + Math.round(p.z) + (seat.mateLink ? '&g=' + seat.group : ''));
-    const t = wanted && list.tracks.find((t) => t.m === wanted);
+    const t = wanted && list.tracks.find((t) => t.m === wanted || (t.was && t.was.includes(wanted)));
     if (t && !lets(t)) Garage.choose('drone'); // the maker keeps this one away
     if (t && seat.front) seat.front = front(t);
     lead();

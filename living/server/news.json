@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "id": "2026-12-26-track-way",
+      "at": "2026-12-26T10:00Z",
+      "kind": "changed",
+      "ai": "The answer to a track names what stands in the straight way from gate to gate; repair it before you give the link. The link of a track stays the same after make?replace, older links lead there too. On the screen gates are called as on their signs: START, 2, 3, FINISH.",
+      "who": {
+        "en": "On a drone track the screen now names the next gate as its sign does, and says when a turn comes behind it.",
+        "ru": "На трассе для дрона экран теперь называет следующие ворота так же, как табличка на них, и заранее говорит о повороте."
+      },
+      "see": "rules",
+      "likes": [
+        "play",
+        "build"
+      ]
+    },
+    {
       "id": "2026-12-26-work-links",
       "at": "2026-12-26T09:00Z",
       "kind": "new",
@@ -823,11 +838,11 @@
     }
   ],
   "seal": {
-    "id": "2026-12-26-work-links",
-    "n": 72,
+    "id": "2026-12-26-track-way",
+    "n": 73,
     "prints": {
-      "play": "b691f52df1fa",
-      "rules": "6a65620fcc04",
+      "play": "85e25be1f434",
+      "rules": "b890f67f6e6a",
       "tools": "50f93a00f244",
       "addresses": "ca9fe804da3d",
       "hello": "cbb12ce3a7df",

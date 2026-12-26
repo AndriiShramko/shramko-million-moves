@@ -752,6 +752,7 @@ class Fly {
       { x, y, z, turn } = gates[0];
     return {
       m: m.id,
+      was: m.was, // a link may hold a number that it had before
       name,
       by,
       n,

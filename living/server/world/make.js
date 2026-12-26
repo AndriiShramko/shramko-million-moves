@@ -11,6 +11,7 @@ const { L, f1, plan, text } = require('../laws.js'),
   { rules } = require('../lands.js'),
   Sky = require('../sky.js'),
   Town = require('../town.js'),
+  Heirs = require('../heirs.js'),
   Splat = require('../splat.js'),
   Beyond = require('../beyond.js'),
   Models = require('../models.js'),
@@ -327,6 +328,7 @@ function moveOf(world, J) {
   return {
     id,
     ord: old ? old.ord : o.ord || ++world.folk.ord,
+    was: (old && old.id !== id ? Heirs.after(old, id) : (old && old.was) || o.was) || undefined,
     reg: r,
     ox,
     oz,
@@ -377,6 +379,7 @@ function* stand(world, J, m) {
   const { p, id, old, r, soil, made, T } = J;
   // a move sent anew keeps its place in the order: the floors of the later ones stay on top
   world.moves.set(id, m);
+  Heirs.enter(world, m);
   if (world.id) Splat.settle(world);
   world.folk.stands.set(id, world.id);
   world.folk.stock.add(m);

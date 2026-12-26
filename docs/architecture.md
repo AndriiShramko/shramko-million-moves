@@ -127,6 +127,8 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `juts.js` | what a plot has built out into a street or over it (`juts`), and the sentence about it for the AI (`inStreet`) | cells client/streets.js |
 | `room.js` | how much room a plot has for what walks and drives over it: the full cells as boxes (`blocks`), how far an animal reaches (`reach`), a map one cell wider (`grown`), a free straight way for a car (`line`) | |
 | `inway.js` | what stands on the road of a race of players, things and walls of anybody (`inWay`): one sentence for the AI | event say cells |
+| `trackway.js` | what stands in the straight way from gate to gate of a track, as a drone would hit it | say |
+| `heirs.js` | the old numbers of a move that was made anew, and which move took its place | |
 | `near.js` | who is where, who is awake, search, memory of things | laws cells client/karting.js |
 | `lands.js` | the laws of a place: who may build, hit, take; the program `rules.on` | laws cells |
 | `view.js` | what one page gets: only what is around it. What all get who look at the same plots is made once for a step (`picture`, `since`); what belongs to one person stands apart (`shows`) | laws cells event |
@@ -571,7 +573,7 @@ These are the places where a change in one file breaks another without a word:
 | `test/module.js` | no test: a file of the page in a made-up browser, with a clock and a memory of its own |
 | `test/tell.js` `test/news.js` `test/mechanics.js` | faults, news, the map of the mechanics |
 | `test/hands.js` | what a pilot brings from the simulator, a switch that presses a button of a thing, where a thing is aimed that one drives from behind |
-| `test/fly.js` `test/cockpit.js` `test/land-end.js` `test/first-flight.js` `test/lap-gates.js` `test/handed.js` `test/pilots.js` | flying; the cockpit in a made-up place with a made-up vehicle, and how one starts and what one hears where the place ends; where the first flight begins; the gates of a lap in words, and who has left it; nobody flies without hands; the settings of a pilot |
+| `test/fly.js` `test/cockpit.js` `test/land-end.js` `test/first-flight.js` `test/lap-gates.js` `test/trackway.js` `test/handed.js` `test/pilots.js` | flying; the cockpit in a made-up place with a made-up vehicle, and how one starts and what one hears where the place ends; where the first flight begins; the gates of a lap in words, and who has left it; what an AI hears about its track, and that its link stays; nobody flies without hands; the settings of a pilot |
 | `test/race.js` `test/event.js` | the race track and its judge, races that players make |
 | `test/bodies.js` | the laws of the vehicles against measured cars and boats, and that no step makes speed out of nothing |
 | `test/guests.js` | every vehicle on every road: it gets round, its own start, its own table, the last word of the maker |

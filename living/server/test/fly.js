@@ -1066,6 +1066,7 @@ async function pure(test) {
     assert.equal(y.fly.laps.get('old').top[0][4], undefined);
   });
   await require('./lap-gates.js').pure(test, { sky, pilot, RING });
+  await require('./trackway.js').pure(test, { sky, listed });
 }
 
 async function server(test, req) {

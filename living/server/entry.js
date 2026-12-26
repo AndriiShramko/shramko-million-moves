@@ -4,6 +4,7 @@
 'use strict';
 const { pageLabel } = require('./access.js'),
   { FULL } = require('./bin.js'),
+  { after, before } = require('./heirs.js'),
   { Story } = require('./story.js'),
   HOUR = 36e5,
   DAY = 864e5;
@@ -127,7 +128,11 @@ class Entry {
     let r = W.make(
       owner,
       row.code,
-      Object.assign({ id: row.id }, live && !same ? { replace: live.id } : { ord: row.ord }, o),
+      Object.assign(
+        { id: row.id, was: live ? after(live, row.id) : before(this.bin.of(p.id), row.ord, row.id) },
+        live && !same ? { replace: live.id } : { ord: row.ord },
+        o,
+      ),
     );
     if (r.error) {
       if (same) {
