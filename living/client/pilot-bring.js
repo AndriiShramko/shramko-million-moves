@@ -108,7 +108,14 @@ export function bringer({ G, set, keep }, { D, clean, first }) {
     };
     // everything as it is now, for the way back
     const before = JSON.parse(
-      JSON.stringify({ own: set.own, per: set.per, drone: set.drone, mode: set.mode, speed: set.speed, sticks: set.sticks }),
+      JSON.stringify({
+        own: set.own,
+        per: set.per,
+        drone: set.drone,
+        mode: set.mode,
+        speed: set.speed,
+        sticks: set.sticks,
+      }),
     );
 
     const flown = own(file.global, 'drone.current') || G.defs['drone.current'].default;

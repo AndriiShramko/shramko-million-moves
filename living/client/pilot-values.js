@@ -130,7 +130,7 @@ export function values({ G, set, keep }) {
       : id === 'battery.refill'
         ? get('battery.drain')
         : /^wind\.(?!mode)/.test(id)
-        ? get('wind.mode') === 'custom'
-        : true;
+          ? get('wind.mode') === 'custom'
+          : true;
   return { D, whole, base, first, clean, link, get, put, drop, reset, changed, shown };
 }

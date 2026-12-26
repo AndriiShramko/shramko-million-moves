@@ -303,7 +303,16 @@ function profiles() {
       use(o);
     }),
   );
-  d.append(el('h3', '', S.fsMine), el('p', 'dim', S.fsMineH), list, r1, r2, undo, out, panel(() => show(box)));
+  d.append(
+    el('h3', '', S.fsMine),
+    el('p', 'dim', S.fsMineH),
+    list,
+    r1,
+    r2,
+    undo,
+    out,
+    panel(() => show(box)),
+  );
   d.dataset.find = S.fsMine + ' ' + S.fsPaste + ' ' + S.fbHow;
   draw();
   return d;

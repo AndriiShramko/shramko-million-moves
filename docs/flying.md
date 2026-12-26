@@ -39,8 +39,8 @@ Connected once, a radio is known in this browser: the next time it flies at once
 | Radio | In the simulator | In the game | Tried how |
 |---|---|---|---|
 | EdgeTX and OpenTX radios (RadioMaster, Jumper and others) in USB Joystick mode | the setup finds sticks and switches | the same | simulated, in Chrome |
-| DJI FPV Remote Controller 2 and 3 | known by name, flies without a setup | the same | the simulator has a recording of a real RC 3; in the game not tried |
-| DJI RC 2 | over USB: sticks only, Space starts the motors | the same | the simulator has a recording of a real one; in the game simulated |
+| DJI FPV Remote Controller 2 and 3 | known by name, flies without a setup; the shutter button and C1 are the two actions of a thing | the same | the simulator has a recording of a real RC 3; in the game simulated |
+| DJI RC 2 | over USB: sticks only, Space starts the motors; the right dial is the two actions of a thing | the same | the simulator has a recording of a real one; in the game simulated |
 | Any other radio, dongle or simulator adapter that is a USB joystick | the setup finds sticks and switches | the same | not tried |
 | Gamepads (Xbox, PlayStation and others) | the setup finds sticks and buttons | fly and drive at once when the browser knows the gamepad; the setup is there for whoever wants other sticks | simulated |
 | Remotes of model cars and boats with two channels, steering wheels with pedals | nothing to drive | the setup asks for four movements: right, left, gas, brake. Then they drive everything on wheels and on water | simulated: a wheel and a trigger on one axis, pedals on two, gas and brake on buttons |

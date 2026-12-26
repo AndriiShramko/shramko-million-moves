@@ -101,12 +101,12 @@ for (const l of ['en', 'ru', 'es', 'pl']) {
 }
 
 const alias = {
-    '@gsfpv/sim-core': path.join(sim, 'packages/sim-core/src/index.ts'),
-    '@gsfpv/input': path.join(sim, 'packages/input/src/index.ts'),
-    '@gsfpv/presets': path.join(sim, 'packages/sim-core/presets'),
-    '@gsfpv/defs': path.join(sim, 'packages/prefs/src/defs'),
-    '@fly': path.join(sim, 'apps/fly/src'),
-  };
+  '@gsfpv/sim-core': path.join(sim, 'packages/sim-core/src/index.ts'),
+  '@gsfpv/input': path.join(sim, 'packages/input/src/index.ts'),
+  '@gsfpv/presets': path.join(sim, 'packages/sim-core/presets'),
+  '@gsfpv/defs': path.join(sim, 'packages/prefs/src/defs'),
+  '@fly': path.join(sim, 'apps/fly/src'),
+};
 const r = buildSync({
   entryPoints: [path.join(here, 'entry.ts')],
   bundle: true,

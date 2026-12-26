@@ -38,7 +38,7 @@ A plain object of the page. Every answer is there at once, without waiting for t
 | `kind` | `air`, `ground`, `water`, `space` |
 | `make(numbers, place)` | a new one, or `null` when there is none for these numbers. The nature of the place is already in it |
 | `mark(place, numbers)` | beside `make`: a text that changes when it has to be made anew, because the pilot or the place changed something. Read at every start, never in the air |
-| `put(x, y, z, turn)` | stands there, whole, at rest; `turn` in degrees, 0 is north (-z), 90 is east. It gives back `at`: what drives may stand somewhat beside the point |
+| `put(x, y, z, turn, left)` | stands there, whole, at rest; `left` is how much of its battery is left, only a drone asks for it; `turn` in degrees, 0 is north (-z), 90 is east. It gives back `at`: what drives may stand somewhat beside the point |
 | `step(hands, dt, now)` | moves; `hands` below; `dt` in seconds, up to a quarter of one after a slow picture; `now` the clock of the page in milliseconds. It gives back `at` |
 | `still(now)`, `hear(channels, t)` | only what has a clock of its own: a picture of the pause, in which no time goes by; what the sticks of a radio said at the time `t`, between two pictures. The drone has both. Missing: the pictures are its clock |
 | `at` | `{ x, y, z, q, v, yaw }`: where, how it is turned (w x y z), how fast, and its direction in radians. Read by camera, instruments, network |

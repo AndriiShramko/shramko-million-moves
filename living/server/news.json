@@ -1,6 +1,20 @@
 {
   "entries": [
     {
+      "id": "2026-12-26-flight",
+      "at": "2026-12-26T01:30Z",
+      "kind": "new",
+      "ai": "Flying is now the same as in the simulator ShramkoGSFPV, and its settings file can be brought along. It is exported there (Settings, Data) and chosen in the flight window. The two acts of a driven thing work from DJI remotes too, and shots go to the cross.",
+      "who": {
+        "en": "Pilots of ShramkoGSFPV can bring their drone, rates and remotes here with one file, and a DJI remote can fire now.",
+        "ru": "Из симулятора ShramkoGSFPV теперь можно перенести свой дрон, рейты и пульты одним файлом, а кнопки пульта DJI стреляют."
+      },
+      "see": "rules",
+      "likes": [
+        "play"
+      ]
+    },
+    {
       "id": "2026-12-25-can",
       "at": "2026-12-25T23:40Z",
       "kind": "new",
@@ -736,8 +750,8 @@
     }
   ],
   "seal": {
-    "id": "2026-12-25-can",
-    "n": 66,
+    "id": "2026-12-26-flight",
+    "n": 67,
     "prints": {
       "play": "b691f52df1fa",
       "rules": "2718daafbcd8",

@@ -1019,7 +1019,10 @@ async function pure(test) {
     const { G } = x,
       p = x.Sticks.setup(),
       input = { kind: 'button', bit: 1 };
-    x.Sticks.setProfile({ ...p, switches: G.assignRange({ v: 1, ranges: [] }, 'act.a', input, ...G.bandOf(input, 2000)) });
+    x.Sticks.setProfile({
+      ...p,
+      switches: G.assignRange({ v: 1, ranges: [] }, 'act.a', input, ...G.bandOf(input, 2000)),
+    });
     say(N);
     assert.deepEqual(say(N | 9), [false, false]);
     say(N);
@@ -1043,13 +1046,16 @@ async function pure(test) {
       rc2.fly(0.1, { axes: [0, 0, 0, 0, 0, v, 0, 0] }, 0);
       return [rc2.Sticks.pressed('act.a'), rc2.Sticks.pressed('act.b')];
     };
-    assert.deepEqual([dial(0), dial(0.9), dial(0), dial(-0.9), dial(0)], [
-      [false, false],
-      [true, false],
-      [false, false],
-      [false, true],
-      [false, false],
-    ]);
+    assert.deepEqual(
+      [dial(0), dial(0.9), dial(0), dial(-0.9), dial(0)],
+      [
+        [false, false],
+        [true, false],
+        [false, false],
+        [false, true],
+        [false, false],
+      ],
+    );
   });
 
   await test('radio: who changes to acro with a stick that springs back hears that its middle is half the power', () => {
