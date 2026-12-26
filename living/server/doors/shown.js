@@ -1,13 +1,16 @@
-// What strangers see of a link beside the page itself: the picture of it, /api/world/card/<kind>-<number>.png. What may be shown says links.js, the drawing is postcard.js.
+// What strangers see beside the page itself: the picture of a link, /api/world/card/<kind>-<number>.png; the readable page of a world, /world/w/<number>/, for
+// people without our page, search engines and AIs; and the list of these pages, /world/sitemap.xml. What may be shown says links.js, the drawing is postcard.js.
+// Of a player only the chosen name stands here, and every word of a player goes through esc.
 'use strict';
 const fs = require('fs');
 const { PUBLIC } = require('../where.js'),
   { limit } = require('../limit.js'),
-  { HEAD, send } = require('./answer.js');
+  { HEAD, send } = require('./answer.js'),
+  { cut, esc, laws, readable, say, tags, told, tongue } = require('./head.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
-let links, cards;
+let links, cards, desk;
 const meet = (G) => {
-  ({ links, cards } = G);
+  ({ links, cards, desk } = G);
 };
 const CARD = /^\/api\/world\/card\/(world|inner|track|race|thing)-([a-z0-9-]{1,40})\.png$/;
 // Only a kind and a number that are there; whatever else stands in the address changes nothing. The page names the picture with its sign behind ?v=, so a
@@ -34,5 +37,119 @@ async function card({ res, P, ip }) {
   res.writeHead(302, { ...HEAD, Location: `${PUBLIC}/og.png` });
   return res.end();
 }
-const ROWS = { '/api/world/card/': { get: card } };
+
+// ---------- the readable page of a world ----------
+const THINGS = 24,
+  FINDS = 12,
+  WORLDS = 5000,
+  KEPT = 10 * 60000;
+const to = (path, lang) => esc(`${path}&s=page${lang === 'en' ? '' : '&lang=' + lang}`);
+const list = (head, l) =>
+  l.length ? [`<h2>${esc(head)}</h2>`, '<ul>', ...l.map((t) => `<li>${t}</li>`), '</ul>'] : [];
+// what an engine reads of it in its own language; no sign in it can end the piece of the page it stands in
+const facts = (e, o, at, lang) =>
+  JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'CreativeWork',
+    name: e.name,
+    description: o.about,
+    url: readable(e.n, lang),
+    image: o.image,
+    inLanguage: lang,
+    author: { '@type': 'Person', name: e.by },
+    dateModified: at ? new Date(at).toISOString() : undefined,
+    isPartOf: { '@type': 'VideoGame', name: 'Shramko Million Moves', url: `${PUBLIC}/` },
+  }).replace(/[<>&\u2028\u2029]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+function page(e, lang) {
+  const t = (k, v) => say(lang, k, { by: e.by, ...v }),
+    o = told(e, lang),
+    parts = links.parts(e.id),
+    ways = parts.filter((q) => q.kind !== 'thing'),
+    things = parts.filter((q) => q.kind === 'thing'),
+    build = e.laws ? e.laws.let.build : 'friends',
+    felt = laws(e.laws, lang),
+    finds = desk.finds({ id: e.id }).filter((f) => links.fits(f.title)),
+    link = (path, words) => `<a href="${to(path, lang)}">${esc(words)}</a>`,
+    other = lang === 'en' ? 'ru' : 'en';
+  Object.assign(o, { url: readable(e.n, lang), canonical: '' });
+  return [
+    '<!doctype html>',
+    `<html lang="${lang}">`,
+    '<head>',
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    tags(o, e.empty || e.test ? 'noindex' : 'index, follow, max-image-preview:large'),
+    ...['en', 'ru'].map((l) => `<link rel="alternate" hreflang="${l}" href="${esc(readable(e.n, l))}">`),
+    '<link rel="icon" href="data:,">',
+    '<link rel="stylesheet" href="/world/shown.css">',
+    `<script type="application/ld+json">${facts(e, o, e.at, lang)}</script>`,
+    '</head>',
+    '<body>',
+    `<header><a href="/${lang}/">Shramko Million Moves</a><a href="${esc(readable(e.n, other))}" hreflang="${other}" lang="${other}">${other === 'ru' ? 'Русский' : 'English'}</a></header>`,
+    '<main>',
+    `<img src="${esc(o.image)}" width="1200" height="630" alt="${esc(e.name)}">`,
+    '<div class="in">',
+    `<h1>${esc(e.name)}</h1>`,
+    `<p class="dim">${esc(t('hd_by'))}</p>`,
+    ...(e.about ? [`<p>${esc(e.about)}</p>`] : []),
+    `<p class="row"><a class="hot" href="${to(e.path, lang)}">${esc(t('hd_go'))}</a><a href="${to(`/world/?fly=1&at=${Math.round(e.x)}-${Math.round(e.z)}`, lang)}">${esc(t('hd_flyover'))}</a></p>`,
+    ...list(
+      t('hd_h_do'),
+      ways.map((q) => `${esc(t('hd_do_' + q.kind))}: ${link(q.path, q.name)}`),
+    ),
+    ...list(t('hd_h_laws'), [
+      ...(felt.length ? [esc(felt.join(', '))] : []),
+      esc(t(`hd_let_${['all', 'friends', 'nobody'].includes(build) ? build : build.length ? 'some' : 'nobody'}`)),
+      ...(e.laws ? [] : [esc(t('hd_nolaws'))]),
+    ]),
+    ...(e.empty ? [`<p>${esc(t('hd_empty'))}</p>`] : []),
+    ...list(
+      t('hd_h_things'),
+      things.slice(-THINGS).map((q) => link(q.path, q.name)),
+    ),
+    ...list(
+      t('hd_h_work'),
+      finds.slice(0, FINDS).map((f) => link(`/world/?problem=${f.id}`, cut(f.title, 120))),
+    ),
+    `<h2>${esc(t('hd_h_game'))}</h2>`,
+    `<p>${esc(t('hd_about'))} <a href="/${lang}/">${esc(t('hd_more'))}</a></p>`,
+    '</div>',
+    '</main>',
+    '</body>',
+    '</html>',
+    '',
+  ].join('\n');
+}
+function readablePage({ res, P, ip, par }) {
+  if (!limit('readable', ip, 600, 60)) return send(res, 429, 'Too many requests. Wait a minute.');
+  const e = links.numbered(P.slice('/world/w/'.length));
+  return e ? send(res, 200, page(e, tongue(par.get('lang'))), 'text/html') : send(res, 404, 'There is no such world.');
+}
+// made anew every ten minutes at most, whoever asks
+let map = '',
+  mapAt = -KEPT;
+function sitemap({ res, ip }) {
+  if (!limit('readable', ip, 600, 60)) return send(res, 429, 'Too many requests. Wait a minute.');
+  if (Date.now() - mapAt > KEPT) {
+    mapAt = Date.now();
+    map = [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+      ...links
+        .all(WORLDS)
+        .map(
+          (w) =>
+            `<url><loc>${esc(readable(w.n, 'en'))}</loc>${w.at ? `<lastmod>${new Date(w.at).toISOString().slice(0, 10)}</lastmod>` : ''}</url>`,
+        ),
+      '</urlset>',
+      '',
+    ].join('\n');
+  }
+  return send(res, 200, map, 'application/xml');
+}
+const ROWS = {
+  '/api/world/card/': { get: card },
+  '/world/w/': { get: readablePage },
+  '/world/sitemap.xml': { get: sitemap },
+};
 module.exports = { meet, ROWS };

@@ -92,7 +92,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `doors/http.js` | the door over HTTP: who asks, how often, for what; the words of an AI as addresses | laws limit where address, answer files hello letters mcp pages tools |
 | `doors/files.js` | the files of the page: read and packed once, "nothing new" for whoever has them; the page itself goes out with the head of its link | where limit answer head |
 | `doors/head.js` | the head of the page for each link: name, words, picture, for whoever makes a preview | where, links words |
-| `doors/shown.js` | what strangers see of a link beside the page: its picture | where limit, answer links postcard |
+| `doors/shown.js` | what strangers see beside the page: the picture of a link, the readable page of a world `/world/w/<number>/`, the list of these pages for search engines | where limit, answer head links postcard desk |
 | `doors/pages.js` | every address of the page, `/api/world/<what>`: one row for each | laws limit say where access bin tasks, answer hello letters |
 | `doors/beyond.js` | what the page asks about a world on another server: a seat, a pass, the open key | laws beyond seats pass, answer hello letters |
 | `doors/mcp.js` | the door for a chat with connectors | laws limit where access entry, hello tools |

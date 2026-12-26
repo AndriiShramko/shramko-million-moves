@@ -1,0 +1,20 @@
+/* the readable page of a world, /world/w/<number>/ (living/server/doors/shown.js). It runs no program */
+:root { --ink: #23262e; --paper: #fffdf7; --line: #e6dfcf; --hot: #d8481f; --dim: #666b76; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #efe7d6; color: var(--ink); font: 17px/1.5 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+header, footer { max-width: 860px; margin: 0 auto; padding: 16px 20px; display: flex; gap: 14px; justify-content: space-between; flex-wrap: wrap; }
+header a, footer a { color: var(--ink); font-weight: 700; text-decoration: none; }
+main { max-width: 860px; margin: 0 auto; background: var(--paper); border-radius: 18px; overflow: hidden; box-shadow: 0 4px 18px #0002; }
+main > img { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; background: #96c674; }
+.in { padding: 8px 26px 26px; }
+h1 { margin: 16px 0 0; font-size: 32px; line-height: 1.2; overflow-wrap: anywhere; }
+h2 { margin: 26px 0 6px; font-size: 20px; }
+p, li { overflow-wrap: anywhere; }
+.dim { color: var(--dim); margin-top: 4px; }
+ul { margin: 0; padding-left: 22px; }
+main a { color: #1f5fa8; font-weight: 600; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; margin: 18px 0; }
+main .row a { background: var(--paper); color: var(--ink); border-radius: 12px; padding: 12px 20px; font-weight: 700; text-decoration: none; box-shadow: 0 2px 8px #0003; }
+main .row a.hot { background: var(--hot); color: #fff; }
+a:focus-visible { outline: 3px solid #2f7dd1; outline-offset: 2px; }
+@media (max-width: 880px) { main { border-radius: 0; } .in { padding: 4px 18px 22px; } h1 { font-size: 26px; } }

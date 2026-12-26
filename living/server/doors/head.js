@@ -53,6 +53,8 @@ function titled(k, e, lang) {
   const room = TITLE - [...say(lang, k, { name: '' })].length;
   return say(lang, k, { name: cut(e.name, Math.max(12, room)) });
 }
+// the readable page of a world (shown.js)
+const readable = (n, lang) => `${PUBLIC}/world/w/${n}/${lang === 'en' ? '' : '?lang=' + lang}`;
 // e: what links.js found, or nothing. Gives { title, about, url, image, alt }
 function told(e, lang) {
   if (!e)
@@ -71,17 +73,20 @@ function told(e, lang) {
     };
   const kind = e.fly ? 'over' : e.place ? 'place' : e.kind,
     v = { name: e.name, by: e.by, world: e.world || e.by, n: e.gates, laws: laws(e.laws, lang).join(', ') },
+    // what its maker says comes first: the end is cut
+    own = e.fly || e.place || !e.about ? '' : /[.!?…]$/.test(e.about) ? e.about : e.about + '.',
     what = [
-      say(lang, `hd_${kind}_p`, v),
-      e.plain ? say(lang, 'hd_' + e.plain) : '',
+      own,
       v.laws ? say(lang, 'hd_laws', v) : '',
-      e.fly || e.place ? '' : e.about,
+      e.plain ? say(lang, 'hd_' + e.plain) : '',
+      say(lang, `hd_${kind}_p`, v),
     ];
   return {
     title: titled(`hd_${kind}`, e, lang),
     about: cut(what.filter(Boolean).join(' '), ABOUT),
     image: picture(e),
     url: address(e, lang),
+    canonical: e.kind === 'world' && !e.empty ? readable(e.n, lang) : '',
   };
 }
 function tags(o, robots) {
@@ -111,4 +116,4 @@ function headed(html, par, many) {
     top = tags(told(many ? null : links.find(par), lang), 'noindex');
   return html.replace(BLOCK, (s) => (s[1] === 'h' ? `<html lang="${lang}">` : top));
 }
-module.exports = { meet, headed, tags, told, say, tongue, esc, cut, laws, picture };
+module.exports = { meet, headed, tags, told, say, tongue, esc, cut, laws, readable };

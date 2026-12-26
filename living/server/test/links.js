@@ -137,19 +137,24 @@ exports.pure = async (test) => {
           const r = await fetch(`${O.base}/world/${q}`, { headers: h });
           return { s: r.status, tag: r.headers.get('etag'), t: await r.text() };
         },
-        j = await (
-          await fetch(`${O.base}/api/world/join`, {
-            method: 'POST',
-            body: '{"name":"Clara"}',
-            headers: { origin: O.base },
-          })
-        ).json(),
-        r = await (
-          await fetch(`${O.base}/w/${j.key}/make`, {
-            method: 'POST',
-            body: `({name:'Red kite',things:{kite:{${BOX}}}})`,
-          })
-        ).text(),
+        join = async (name, h) =>
+          (
+            await fetch(`${O.base}/api/world/join`, {
+              method: 'POST',
+              body: JSON.stringify({ name }),
+              headers: { origin: O.base, ...h },
+            })
+          ).json(),
+        make = async (key, name, h) =>
+          (
+            await fetch(`${O.base}/w/${key}/make`, {
+              method: 'POST',
+              body: `({name:'${name}',things:{kite:{${BOX}}}})`,
+              headers: h,
+            })
+          ).text(),
+        j = await join('Clara Mond'),
+        r = await make(j.key, 'Red kite'),
         id = /as move (m\d+)/.exec(r)[1],
         a = await get(''),
         b = await get('?m=' + id);
@@ -183,6 +188,28 @@ exports.pure = async (test) => {
         fs.readdirSync(path.join(O.dir, 'cards')).map((f) => f.split('.')[0]),
         ['thing-' + id],
       );
+      const page = async (n) => {
+          const r = await fetch(`${O.base}/world/w/${n}/`);
+          return { s: r.status, t: await r.text() };
+        },
+        number = async (p) => /see=(\d+)/.exec(meta((await get('?w=' + p.id)).t, 'og:url'))[1],
+        hers = await number(j),
+        w = await page(hers);
+      assert.equal(w.s, 200);
+      assert(w.t.includes('<h1>Clara') && w.t.includes('Red kite') && /^index/.test(meta(w.t, 'robots')), w.t);
+      const ld = JSON.parse(/ld\+json">(.*)<\/script>/.exec(w.t)[1]);
+      assert.deepEqual([ld['@type'], ld.author.name, ld.isPartOf['@type']], ['CreativeWork', j.name, 'VideoGame']);
+      assert(!w.t.includes(j.key), 'a key stands on a public page');
+      // somebody without anything, and somebody who only tries the game: a page, but not for an engine
+      const e = await join('Emil'),
+        q = await join('Tester', { 'x-mm-test': '1' });
+      await make(q.key, 'Test box', { 'x-mm-test': '1' });
+      for (const p of [e, q]) assert.equal(meta((await page(await number(p))).t, 'robots'), 'noindex', p.name);
+      const map = await (await fetch(`${O.base}/world/sitemap.xml`)).text();
+      assert(map.includes(`/world/w/${hers}/</loc>`), map.slice(0, 600));
+      for (const p of [e, q]) assert(!map.includes(`/world/w/${await number(p)}/<`), 'in the list: ' + p.name);
+      assert.deepEqual(await page(99999), await page('x'));
+      assert.equal((await page(99999)).s, 404);
       // what stands behind the question mark orders nothing
       await fetch(`${O.base}/api/world/card/thing-${id}.png?v=000000000000&name=x`);
       assert.equal(fs.readdirSync(path.join(O.dir, 'cards')).length, 1);

@@ -16,7 +16,8 @@ const LOOK = 1, // raised when the picture itself is drawn in another way: every
   AT = /^(\d{1,5})-(\d{1,5})$/,
   FAR = 30, // photo.js draws no more than so many steps to each side
   DAY = 864e5;
-const fits = (s) => (nasty(s) ? '' : s);
+const fits = (s) => (nasty(s) ? '' : s),
+  newest = (moves) => moves.reduce((n, m) => Math.max(n, m.at || 0), 0);
 
 // the middle of some moves, how far they reach and how high they are, by their things that stand still
 function reach(moves) {
@@ -66,6 +67,11 @@ class Links {
       for (const u of m.us) if (Math.max(Math.abs(u.x - x), Math.abs(u.z - z)) <= r + 2) return true;
     }
     return false;
+  }
+
+  // a word of a player that strangers may read, or nothing
+  fits(s) {
+    return fits(s);
   }
 
   // ---------- which thing ----------
@@ -227,6 +233,7 @@ class Links {
     const { p, moves, w, ...e } = o;
     Object.assign(e, { name, by, about: fits(o.about || ''), world: fits(o.world || ''), w, empty: !moves.length });
     e.test = !!this.test(p);
+    e.at = newest(moves);
     e.sig = crypto
       .createHash('sha256')
       .update(JSON.stringify([LOOK, e.kind, name, by, e.world, e.plain, e.r, moves.map((m) => [m.id, m.at])]))
@@ -249,15 +256,7 @@ class Links {
     for (const p of this.W().players.values()) {
       if (l.length >= max) break;
       const e = !p.guest && this.card('world', p.id);
-      if (e && !e.empty && !e.test)
-        l.push({
-          n: e.n,
-          at: Math.max(
-            ...this.W()
-              .mine(p.id)
-              .map((m) => m.at || 0),
-          ),
-        });
+      if (e && !e.empty && !e.test) l.push({ n: e.n, at: e.at });
     }
     return l;
   }
