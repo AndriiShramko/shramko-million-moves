@@ -8,7 +8,7 @@ const GROUPS = [
   ],
   [
     'drone',
-    'physics.twr physics.tauMs physics.dragScale physics.ductDrag physics.propInertia physics.propWash physics.idlePct drone.payload battery.drain physics.gravity physics.gravityMode',
+    'physics.twr physics.tauMs physics.dragScale physics.ductDrag physics.propInertia physics.propWash physics.idlePct drone.payload battery.drain battery.refill physics.gravity physics.gravityMode',
   ],
   ['wind', 'wind.mode wind.fromDeg wind.speed wind.gust'],
   [
@@ -42,7 +42,7 @@ const OURS = {
   'camera.levelDeg': angle(0, 50, { preset: 'camera_uptilt_deg', scale: 0.4, fallback: 8 }),
   'camera.handsDeg': angle(-60, 30, 0),
   'screen.noise': num(0, 100, 5, 0, 'pct'),
-  'battery.drain': yes(false),
+  'battery.drain': yes(false), // with a radio another first value: RADIO
   'crash.brake': yes(true),
   'input.deadband': num(0, 25, 1, 0, 'pct'),
   'input.thumbs': yes(false),
@@ -64,11 +64,14 @@ const OTHER = {
   'wind.gust': { scope: 'global' },
   'respawn.delayS': { default: 1.5 },
   'respawn.rewindS': { default: 2 },
+  'battery.refill': { default: 'respawn' },
   'crosshair.shape': { default: 'dot' },
   'crosshair.color': { default: 'white' },
   'crosshair.size': { default: 1 },
   'sound.volume': { default: 50 },
 };
+// who flies with a radio finds here what the simulator does: a battery that runs down and is full again at the start
+const RADIO = { 'battery.drain': true, 'battery.refill': 'start' };
 // these were settings of the flight before, and stay where they were kept
 const FIELD = { 'flight.mode': 'mode', 'input.gameSpeed': 'speed', 'input.stickMode': 'sticks' };
 // the hands, the eyes, the ears and the computer of a pilot do not travel with a profile
@@ -142,4 +145,4 @@ const KEYS = {
     'F12',
   ];
 
-export { BUILD, FIELD, FIXED, GROUPS, HIS, KEYS, OFTEN, OTHER, OURS, WITH };
+export { BUILD, FIELD, FIXED, GROUPS, HIS, KEYS, OFTEN, OTHER, OURS, RADIO, WITH };

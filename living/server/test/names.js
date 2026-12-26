@@ -159,6 +159,7 @@ module.exports.server = async (test) => {
       new Promise((yes, no) => {
         const q = http.request(
           {
+            agent: false, // a new line each time: the server may be closing the old one at this very moment (ECONNRESET)
             host: '127.0.0.1',
             port,
             localAddress: ip || '127.0.0.1',

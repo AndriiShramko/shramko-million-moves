@@ -709,6 +709,7 @@ async function pure(test) {
       wheelless = false,
       radio = '';
     const { tip } = inside('tips.js', box, {
+      G: null,
       MMBrake: Brake,
       crashAt: 0,
       hitAt: -1e9,
@@ -1096,59 +1097,35 @@ async function pure(test) {
     sticks.throttle = 1;
     assert.equal(hands(0, ship).lift, 0, 'a radio that is gone wants nothing');
   });
-  await test('cockpit: a switch of the radio presses a button of a thing, and one that is on when one gets in waits until it was off', () => {
-    const nothing = () => {},
-      w = vm.createContext({ console, performance, navigator: {} });
-    w.window = w.self = w;
-    vm.runInContext(fs.readFileSync(path.join(CLIENT, 'gsfpv.js'), 'utf8'), w);
-    const G = w.GSFPV,
-      box = vm.createContext({ console, setInterval: nothing, clearInterval: nothing, addEventListener: nothing }),
-      set = { drone: 'five', speed: 'normal', mode: 'angle', sticks: 2, by: 'radio' };
-    Object.assign(box, { performance: { now: () => 5000 }, document: { visibilityState: 'visible' } });
-    const Sticks = inside('sticks.js', box, {
-        flying: true,
-        paused: false,
-        st: 'fly',
-        G,
-        P: MMPilot({ G, S: { fkSpace: 'Space' }, set, keep() {} }),
-        keep: nothing,
-        X: null,
-        how: nothing,
-        big: nothing,
-        mode: () => 'angle',
-        switched: nothing,
-        cfg: { lag: { video: 0, control: 0 } },
-        seat: { ride: null },
-        set,
-        $: () => ({ hidden: true }),
-        S: {},
-        ...inside('radio-wheel.js', box, { el: nothing, S: {} }),
-      }),
-      frame = (v) => ({ t: 5000, axes: [0, 0, 0, 0, v, 0, 0, 0], buttons: 0 }),
-      own = G.assignRange({ v: 1, ranges: [] }, 'act.a', { kind: 'axis', index: 4 }, 1700, 2100),
-      hear = (v) => {
-        Sticks.heard(frame(v));
-        return [Sticks.pressed('act.a'), Sticks.pressed('act.b')];
+  await test('cockpit: who comes back after a crash has the battery that is left, at the start it is full, unless the pilot wants it another way', async () => {
+    const L = plateau({ here: true }),
+      got = [];
+    let charge = 1;
+    const x = sit(Object.assign(L, { ready: () => true }), (place) => {
+      const ride = sledge(place),
+        put = ride.put;
+      Object.defineProperty(ride, 'charge', { get: () => charge });
+      ride.put = (px, y, z, turn, left) => {
+        got.push(left);
+        return put(px, y, z, turn);
       };
-    const stick = (index) => ({ index, center: 0, min: -1, max: 1, invert: false });
-    Sticks.rc.dev = {
-      kind: 'gamepad',
-      key: 'k',
-      prof: {
-        deviceKey: 'k',
-        mode: 2,
-        deadband: 0,
-        axes: { roll: stick(0), pitch: stick(1), throttle: stick(2), yaw: stick(3) },
-        arm: { kind: 'key' },
-        switches: own,
-      },
-    };
-    Sticks.reset();
-    assert.deepEqual(hear(1), [false, false], 'it was on already');
-    assert.deepEqual(hear(-1), [false, false]);
-    assert.deepEqual(hear(1), [true, false]);
-    assert.deepEqual(hear(1), [true, false], 'held as long as it is on');
-    assert.deepEqual(hear(-1), [false, false]);
+      return ride;
+    });
+    x.cfg.refill = 'start';
+    await x.take({ x: 0, z: 0 });
+    x.run(1);
+    assert.deepEqual(got.splice(0), [1], 'a flight begins with a full one');
+    charge = 0.4;
+    x.back();
+    assert.deepEqual(got.splice(0), [0.4], 'the way back is no charger');
+    x.restart();
+    assert.deepEqual(got.splice(0), [1], 'the start is');
+    x.cfg.refill = 'never';
+    x.restart();
+    assert.deepEqual(got.splice(0), [0.4]);
+    x.cfg.refill = 'respawn';
+    x.back();
+    assert.deepEqual(got.splice(0), [1]);
   });
   await test('cockpit: no word about the common land, the race track or one vehicle stands in it', () => {
     const land = /\b(EDGE|KART|CH|LAND|landOf|target|app\.(hold|near|settled))\b|'\.\/(place|karting|drone)\.js'/,

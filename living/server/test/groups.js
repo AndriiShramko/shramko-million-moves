@@ -59,8 +59,12 @@ async function world() {
     const r = await fetch(
       base + u,
       b === undefined
-        ? { headers: h }
-        : { method: 'POST', body: typeof b === 'string' ? b : JSON.stringify(b), headers: { origin: base, ...h } },
+        ? { headers: { connection: 'close', ...h } } // a new line each time: the server may be closing the old one at this very moment
+        : {
+            method: 'POST',
+            body: typeof b === 'string' ? b : JSON.stringify(b),
+            headers: { connection: 'close', origin: base, ...h },
+          },
     );
     const t = await r.text();
     let j = null;

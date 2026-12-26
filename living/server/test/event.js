@@ -291,8 +291,8 @@ async function pure(test) {
       if (road === UP) assert(W.spot(p.car())[1] * s.d.size > 14, ride + ': the finish is not at the top');
       assert.deepEqual([p.done.length, p.fixes], [1, 0], ride + ': the page and the judge do not drive the same');
       assert.deepEqual(
-        x.race.best(s.d.sig).map((e) => [e[1], e[2]]),
-        [['Anna', p.done[0][2]]],
+        x.race.best(s.id).map(([kind, l]) => [kind, l.map((e) => [e[1], e[2]])]),
+        [[ride, [['Anna', p.done[0][2]]]]],
       );
     }
   });

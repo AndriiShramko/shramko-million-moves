@@ -1,5 +1,6 @@
 // The window before a flight, which is the pause of a flight too: drone, hands, power, tracks, who is in the air, the link for a friend, and
 // the way to all settings.
+import { panel as bring } from './bring.js';
 import { back, land, on, pause, paused, renew, restart, resume, st, take } from './cockpit.js';
 import { G, P, R, keep, kept, load } from './engine.js';
 import { api } from './fly.js';
@@ -15,7 +16,7 @@ import * as SHARE from './share.js';
 import { DRONES, app, btn, el, nameOf, pos, seat, set, time, touchy } from './seat.js';
 import { $ } from './state.js';
 import { MMSticksMenu } from './sticks-menu.js';
-import { keysHelp, pilotHelp, wheels } from './tips.js';
+import { flies, keysHelp, pilotHelp, wheels } from './tips.js';
 import { WORDS as S } from './words.js';
 
 let X = null;
@@ -157,6 +158,7 @@ function how() {
     box.append(box2);
     if (Garage.kind() === 'drone')
       box.append(
+        el('p', 'fact fl-flies', flies()),
         chips(
           S.flMode,
           [
@@ -170,6 +172,7 @@ function how() {
             redo();
           },
         ),
+        ...(way ? [] : [bring(draw)]), // a pilot in goggles has no hand free for a file
       );
   }
   strong();

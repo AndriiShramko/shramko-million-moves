@@ -1,5 +1,6 @@
 // The settings of the hands: the channels and the switches of a radio, and the keys.
 import { G, P, R } from './engine.js';
+import { switches } from './radio-pad.js';
 import { btn, el, set } from './seat.js';
 import { W, box, fill, page, refresh, rows, t, touch } from './settings.js';
 import { WORDS as S } from './words.js';
@@ -140,7 +141,7 @@ function hands() {
         refresh();
       };
     if (p.axes) d.append(...order(p, R.channels(), save));
-    const sw = p.switches || G.switchesFromProfile(p),
+    const sw = switches(p),
       into = (q) => {
         page.flipping = '';
         save(Object.assign({}, p, { switches: q }));
@@ -220,7 +221,7 @@ function lights() {
     p = R && R.profile(),
     f = R && R.raw;
   if (!p || !f) return;
-  const sw = p.switches || G.switchesFromProfile(p);
+  const sw = switches(p);
   for (const i of box.querySelectorAll('.fs-light')) i.classList.toggle('on', G.fnOn(sw, i.dataset.fn, f));
 }
 

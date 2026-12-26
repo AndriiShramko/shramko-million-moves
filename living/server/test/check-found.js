@@ -8,6 +8,7 @@ const { execFileSync } = require('child_process');
 const C = require('../check-found.js');
 const F = require('../found-file.js');
 const { SENT, card, file, ME } = require('./found-file.js');
+const { away } = require('./folder.js');
 
 // a repository with a main line, and branches of strangers. put(files, name) makes one commit on a new branch from the main line
 function repo() {
@@ -48,7 +49,7 @@ function repo() {
     g('commit', '-q', '-m', name);
     return name;
   };
-  t.end = () => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+  t.end = () => away(dir);
   return t;
 }
 const at = (id) => `${F.FOLDER}/${id}.json`;

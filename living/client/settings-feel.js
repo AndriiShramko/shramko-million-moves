@@ -1,6 +1,7 @@
 // The settings that make how a drone answers the sticks: rates, throttle, PID, each with its curve, and the text of a real drone
 // (Betaflight).
 import { G, P } from './engine.js';
+import { switches } from './radio-pad.js';
 import { btn, el } from './seat.js';
 import { radio } from './settings-hands.js';
 import { W, cell, label, refresh, row, t, touch } from './settings.js';
@@ -234,7 +235,7 @@ function betaflight() {
       if (w.switches.ranges.length) {
         R.setProfile(
           Object.assign({}, p, {
-            switches: G.importOver(p.switches || G.switchesFromProfile(p), w.switches).switches,
+            switches: G.importOver(switches(p), w.switches).switches,
           }),
         );
         got.push(t('switches.title'));

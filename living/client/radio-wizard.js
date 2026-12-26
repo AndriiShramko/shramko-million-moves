@@ -70,9 +70,12 @@ function redo(fresh) {
 const check = () => redo(false),
   anew = () => redo(true);
 
-// another vehicle was chosen in the middle of the set-up: it goes on with what that one needs, or it ends when everything is known already
+// another vehicle was chosen in the middle of the set-up: what was learned to its end stays, also when nobody has pressed Save yet; it goes on with
+// what the new one needs, or it ends when everything is known already
 function change() {
   if (!rc.dev || !(rc.wiz || rc.learn)) return;
+  const q = learned();
+  if (q) store(q);
   if (covers(known(rc.dev.src), Garage.way())) finish(false);
   else if (!!rc.learn !== rolls(Garage.way())) check();
 }
@@ -91,15 +94,19 @@ function learned() {
   return had && had.wheel ? { ...q, wheel: had.wheel } : q;
 }
 
+function store(q) {
+  set.profiles = Object.assign({}, set.profiles, { [rc.dev.key]: q });
+  set.last = rc.dev.key;
+  keep();
+}
+
 function finish(save) {
   dji.leave();
   const q = save && rc.dev ? learned() : null;
   rc.wiz = rc.learn = null;
   clearInterval(timer);
   if (q) {
-    set.profiles = Object.assign({}, set.profiles, { [rc.dev.key]: q });
-    set.last = rc.dev.key;
-    keep();
+    store(q);
     rc.dev.prof = q;
     reset();
   } else if (rc.dev) {

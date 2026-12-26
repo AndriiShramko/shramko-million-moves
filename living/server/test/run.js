@@ -12,8 +12,17 @@ const { ready, Cage } = require('../cage.js'),
 // (not those that need a server)
 // a server of the checks writes its world twice in a second, so whoever waits for the disk (own-server.js: saved) is soon done
 process.env.SAVE_SEC ||= '0.5';
+// the settings of this computer do nothing to a repository of the checks: a git that watches the folder leaves a program behind in every one of them
+Object.assign(process.env, {
+  GIT_CONFIG_COUNT: '2',
+  GIT_CONFIG_KEY_0: 'core.fsmonitor',
+  GIT_CONFIG_VALUE_0: 'false',
+  GIT_CONFIG_KEY_1: 'maintenance.auto',
+  GIT_CONFIG_VALUE_1: 'false',
+});
 const share = require('./share.js'),
-  groups = require('./groups.js');
+  groups = require('./groups.js'),
+  folder = require('./folder.js');
 const [part, parts] = (/^\d+\/\d+$/.test(process.argv[2] || '') ? process.argv[2] : '1/1').split('/').map(Number);
 const only = process.argv[2] && !process.argv[2].includes('/') ? process.argv[2] : '',
   file = /^[\w-]+\.js$/.test(only) ? only.slice(0, -3) : '',
@@ -36,6 +45,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await ready();
   await require('./page.js')(test);
   await require('./report.js').pure(test);
+  await folder.pure(test);
   await require('./first.js').pure(test);
   await require('./tell.js').pure(test);
   await require('./fields.js').pure(test);
@@ -46,7 +56,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await require('./fly.js').pure(test);
   await require('./cockpit.js').pure(test);
   await require('./race.js').pure(test);
-  for (const f of 'radio bodies robots event guests roads roam ride pilots settings walls town beyond models splat'.split(
+  for (const f of 'radio hands bodies robots event guests roads roam ride pilots settings walls town beyond models splat'.split(
     ' ',
   ))
     await require(`./${f}.js`).pure(test);
@@ -3547,8 +3557,11 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     assert.equal((await req('/mcp/wrongwrongwrong', { jsonrpc: '2.0', id: 1, method: 'ping' })).s, 404);
   });
   await test('the place of a treasure is not told to others', async () => {
-    const yd = (await req('/api/world/me?k=' + K)).j.yard,
-      at = `x=${yd[0]}&z=${yd[1]}&r=60`,
+    const yd = (await req('/api/world/me?k=' + K)).j.yard;
+    // where it lay until now somebody may have found it: the game went on all the time, longer on a slow computer
+    const hid = await req(`/w/${K}/hide`, { x: yd[0] + 3, z: yd[1] - 3 });
+    assert(hid.t.startsWith('DONE'), hid.t);
+    const at = `x=${yd[0]}&z=${yd[1]}&r=60`,
       live = await req('/api/world/live?since=0&' + at),
       map = await req('/api/world/map?' + at),
       all = live.t + map.t;
@@ -3736,6 +3749,12 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     process.exit(1);
   }
   fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  const { left, programs } = folder.sweep();
+  if (left.length) console.log('-- still held by something that is not ours:', left.join(' '));
+  if (programs.length) {
+    report.red.push({ name: 'programs left behind', why: programs.join('\n') });
+    console.log('FAIL programs left behind:', programs.join('\n'));
+  }
   if (errors.length) {
     report.red.push({ name: 'server log', why: errors.slice(0, 5).join('\n') });
     console.log('FAIL server log:', errors.slice(0, 5).join('\n'));

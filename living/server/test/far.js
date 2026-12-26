@@ -308,7 +308,15 @@ module.exports = async (test) => {
   const req = (u, b, from, headers = {}) =>
     new Promise((ok, no) => {
       const r = http.request(
-        { host: '127.0.0.1', port, path: u, method: b === undefined ? 'GET' : 'POST', localAddress: from, headers },
+        {
+          agent: false,
+          host: '127.0.0.1',
+          port,
+          path: u,
+          method: b === undefined ? 'GET' : 'POST',
+          localAddress: from,
+          headers,
+        },
         (res) => {
           const l = [];
           res.on('data', (d) => l.push(d));

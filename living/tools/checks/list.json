@@ -1529,7 +1529,8 @@
         "client/mode",
         "client/mark",
         "client/pilot",
-        "client/drone"
+        "client/drone",
+        "living/tools/gsfpv/"
       ]
     ],
     "beyond.js": [
@@ -1756,6 +1757,17 @@
         "client/skins",
         "server/town"
       ]
+    ],
+    "hands.js": [
+      "What a pilot brings along from the simulator arrives whole, and the hands on sticks, buttons and a thing of a player do what they should.",
+      [
+        "client/bring",
+        "client/pilot",
+        "client/sticks",
+        "client/hands",
+        "client/air",
+        "client/radio-wheel"
+      ]
     ]
   },
   "helpers": {
@@ -1781,14 +1793,16 @@
     "living/server/test/report.js": "what a run says, and a second try on GitHub; run.js checks it too",
     "living/server/test/splat-page.js": "one real place in a browser, to look at by hand",
     "living/server/test/splat-page.html": "the page of splat-page.js",
-    "living/server/test/client/splat-page.js": "the code of the page of splat-page.js"
+    "living/server/test/client/splat-page.js": "the code of the page of splat-page.js",
+    "living/server/test/folder.js": "takes the throwaway repositories away and says when a program is left in one; run.js checks it too",
+    "living/server/test/flights.json": "flights of every drone in the simulator, for radio.js; made by living/tools/gsfpv/flights.cjs",
+    "living/server/test/gsfpv-export.json": "what a pilot takes out of the simulator, for hands.js"
   },
   "bare": [
     "deploy/inbox.sh",
     "deploy/neighbours.py",
     "deploy/snapshot-server.sh",
     "living/tools/carry.mjs",
-    "living/tools/gsfpv/build.mjs",
     "site/tools/indexnow.mjs"
   ]
 }

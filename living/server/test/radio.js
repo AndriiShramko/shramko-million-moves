@@ -9,7 +9,9 @@ const assert = require('assert'),
 const M = require('../../client/solid.js'),
   Brake = require('../../client/brake.js'),
   { MMPilot } = require('../../client/pilot.js'),
-  { inside, CLIENT } = require('./module.js');
+  { inside, CLIENT } = require('./module.js'),
+  F = require('../../tools/gsfpv/flights.cjs'),
+  FLOWN = require('./flights.json');
 
 const RAD = Math.PI / 180,
   N = 1 << 6, // the mode switch of the DJI remote: N is where it rests, S is the middle, M the other end
@@ -54,7 +56,8 @@ function flight(set = {}, dji = true, prof0, pad) {
     seat = { ride: null, like: null },
     Nature = inside('nature.js', box),
     Mode = inside('mode.js', box, { G, P, set }),
-    Wheel = inside('radio-wheel.js', box, { el: nothing, S: {} });
+    Wheel = inside('radio-wheel.js', box, { el: nothing, S: {} }),
+    Pad = inside('radio-pad.js', box, { G });
   for (const id of ['camera.uptiltDeg', 'camera.levelDeg', 'camera.handsDeg']) cfg.tilt[id] = P.get(id);
   const Sticks = inside('sticks.js', box, {
     flying: true,
@@ -76,6 +79,7 @@ function flight(set = {}, dji = true, prof0, pad) {
     asSticks: Wheel.asSticks,
     inputs: Wheel.inputs,
     seen: Wheel.seen,
+    switches: Pad.switches,
   });
   const Drone = inside('drone.js', box, {
     MMBrake: Brake,
@@ -117,7 +121,8 @@ function flight(set = {}, dji = true, prof0, pad) {
   Sticks.rc.dev = { kind: dji ? 'hid' : 'gamepad', key, name: 'DJI', prof, src: { pollNow: nothing, index: 0 } };
   set.profiles[key] = prof;
   Sticks.reset();
-  seat.ride = Drone.make({ like: 'five' }, field());
+  x.drone = (like) => (seat.ride = Drone.make({ like }, field()));
+  x.drone('five');
   seat.ride.put(0, 300, 0, 0);
   // so many seconds with these sticks and this switch, a frame of the radio and a picture sixty times a second
   x.fly = (seconds, sticks, buttons = N, see) => {
@@ -725,11 +730,340 @@ async function pure(test) {
     assert.equal(short(all(1, 2), 100000), 1, 'one that has only two channels is known at once');
   });
 
+  await test('radio: what was learned of a remote stays when another vehicle is chosen before Save, and a finished set-up asks nothing again', () => {
+    const page = vm.createContext({
+        console,
+        performance,
+        document: { documentElement: {} },
+        requestAnimationFrame: () => {},
+        clearInterval: () => {},
+        setInterval: () => 0,
+      }),
+      nothing = () => {};
+    let way = 'air';
+    const set = { sticks: 2, profiles: {} },
+      rc = { dev: null, wiz: null, learn: null },
+      known = (src) => set.profiles[src.key] || null,
+      rolls = (w) => w === 'ground' || w === 'water',
+      ended = [],
+      W = inside('radio-wizard.js', page, {
+        G: {
+          words: { en: {} },
+          profileToSave: (p) => ({ ...p }),
+          recogniseSource: () => null,
+          CalibrationWizard: class {
+            start() {}
+          },
+        },
+        keep: nothing,
+        Garage: { way: () => way },
+        pick: null,
+        dji: { leave: nothing },
+        drop: () => (rc.dev = null),
+        known,
+        title: null,
+        use: (kind, src, name) => (rc.dev = { kind, src, name, key: src.key, prof: null }),
+        Wheel: { Learn: class {} },
+        el: null,
+        set,
+        covers: (p, w) => !!p && (!!p.axes || (!!p.wheel && rolls(w))),
+        env: { changed: nothing },
+        rc,
+        reset: nothing,
+        rolls,
+        S: {},
+      }),
+      start = () => {
+        rc.dev = { kind: 'hid', src: { key: 'tx' }, name: 'TX', key: 'tx', prof: null };
+        rc.done = (saved) => ended.push(saved);
+      };
+    start();
+    // in the middle of the four sticks a car needs only a wheel and a trigger
+    rc.wiz = { state: { profile: null } };
+    way = 'ground';
+    W.change();
+    assert(rc.learn && !rc.wiz, 'the car asks for a wheel');
+    assert.deepEqual(Object.keys(set.profiles), [], 'half a set-up is none');
+    // all four are known and shown for a check, nobody has pressed Save: they drive the car as they are
+    rc.learn = null;
+    rc.wiz = { state: { profile: { axes: { roll: {} } } } };
+    W.change();
+    assert(set.profiles.tx && set.profiles.tx.axes, 'the four sticks are kept');
+    assert.equal(rc.dev && rc.dev.prof, set.profiles.tx, 'and in use');
+    assert(!rc.wiz && !rc.learn, 'nothing is asked again');
+    assert.deepEqual(ended, [false], 'nobody is sent off by that: the window stays');
+    // the other way round: the wheel stays while the drone asks for its four sticks
+    set.profiles = {};
+    start();
+    rc.learn = { step: 'check', wheel: { right: {} } };
+    way = 'air';
+    W.change();
+    assert(set.profiles.tx.wheel, 'the wheel is kept');
+    assert(rc.wiz && !rc.learn, 'the drone still needs four sticks');
+  });
+
+  await test('radio: a radio that is back after a silence starts nothing by the push that woke it, and a worn stick that rests beside its middle still starts', () => {
+    const x = flight({});
+    x.start();
+    const away = () => {
+        for (let i = 0; i < 60; i++) {
+          x.now += 1000 / 60;
+          x.Sticks.step(x.now);
+          x.ride.step({ raw: x.Sticks.forDrone(x.ride) }, 1 / 60, x.now);
+        }
+        x.ride.put(0, 300, 0, 0);
+        x.ride.sim.s[x.G.S.armed] = 0;
+      },
+      push = (from) => {
+        for (let v = from; v < 0.7; v += 0.05) x.fly(1 / 60, { up: v });
+        x.fly(0.3, { up: 0.7 });
+      };
+    away();
+    push(0.05);
+    assert.equal(x.ride.on, false, 'the push was on its way when it was first seen');
+    x.fly(0.8, { roll: 0.05 });
+    push(0.05);
+    assert.equal(x.ride.on, true, 'it has rested, a little beside the middle, and is pushed again');
+  });
+
+  // how far two drones are apart: metres, and the largest difference in how they are turned
+  const apart = (a, b) => [
+    Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]),
+    Math.max(...[6, 7, 8, 9].map((i) => Math.abs(a[i] - b[i]))),
+  ];
+
+  await test('radio: the same sticks fly the same way in the simulator and in the game, every drone, acro, horizon and level, zero apart', () => {
+    const x = flight({}, false),
+      G = x.G,
+      names = Object.keys(G.drones);
+    Object.assign(x.cfg, { drain: true });
+    assert.equal(names.length, 11);
+    assert.deepEqual(
+      Object.keys(FLOWN.flights).sort(),
+      names.flatMap((n) => F.MODES.map((m) => n + ' ' + m)).sort(),
+      'the flights of the simulator: node living/tools/gsfpv/build.mjs',
+    );
+    assert.equal(G.commit, FLOWN.simulator, 'the page and the flights come from one simulator');
+    for (const like of names)
+      for (const mode of F.MODES) {
+        x.set.drone = like;
+        const ride = x.drone(like),
+          who = like + ' ' + mode,
+          marks = [];
+        ride.put(0, F.HIGH, 0, 0);
+        let last = F.sticks(0, mode),
+          far = 0,
+          turned = 0,
+          n = 0,
+          top = 0;
+        const { end } = F.fly(G, G.drones[like], mode, F.air, (sim) => marks.push(Float64Array.from(sim.s)));
+        for (const p of F.moments(mode)) {
+          for (const w of p.said) {
+            ride.hear(w.ch, w.t);
+            last = w.ch;
+          }
+          ride.step({ raw: last }, p.dt, p.now);
+          const [m, q] = apart(ride.sim.s, marks[n++]);
+          far = Math.max(far, m);
+          turned = Math.max(turned, q);
+          top = Math.max(top, Math.hypot(...ride.at.v));
+        }
+        assert.equal(far, 0, who + ' is so many metres away from the simulator');
+        assert.equal(turned, 0, who + ' is turned another way');
+        // the model of the page is the one of the source, and somebody really flew
+        const own = FLOWN.flights[who];
+        assert.deepEqual([...ride.sim.s.slice(0, 13), ride.sim.s[G.S.soc]], own.end, who + ' ends elsewhere');
+        assert.deepEqual(end, own.end, who);
+        assert(top === own.top && top > 12, who + ' was too slow for a proof: ' + top);
+        assert(own.end[13] < 0.97 && own.end[13] > 0.5, who + ' has used its battery');
+      }
+  });
+
+  await test('radio: from the word of the radio to the drone every step is the one of the simulator: the moment of the stick, a slow picture, the delay of the link', () => {
+    const stick = (index) => ({ index, center: 0, min: -1, max: 1, invert: false }),
+      prof = () => ({
+        version: 1,
+        deviceKey: 'pad',
+        deviceName: 'TX',
+        mode: 2,
+        deadband: 0,
+        axes: { roll: stick(0), pitch: stick(1), throttle: stick(2), yaw: stick(3) },
+        arm: { kind: 'axis', index: 4, threshold: 0, onAbove: true },
+        throttleStyle: 'zero',
+      });
+    for (const [mode, control] of [
+      ['acro', 0],
+      ['angle', 0],
+      ['acro', 40],
+    ]) {
+      const x = flight({ mode, by: 'radio' }, false, prof),
+        G = x.G,
+        marks = [];
+      Object.assign(x.cfg, { drain: true, lag: { video: 0, control } });
+      x.now = F.START;
+      x.ride.put(0, F.HIGH, 0, 0);
+      // the simulator: the same frames through its own gate and its own clock
+      const sim = new G.Sim(G.compileParams(G.drones.five, { vCrashGround: 7 }), F.air),
+        run = new G.Runner(sim, null),
+        clock = new G.SimClock(),
+        gate = new G.ArmGate({ keepArmedAfterCrash: true });
+      sim.respawn(0, F.HIGH, 0, 0, { soc: 1, platform: true, keepArmed: true });
+      clock.restart(F.START - sim.tick);
+      clock.delayMs = control;
+      let n = 0,
+        far = 0,
+        top = 0;
+      const c = new Float32Array(8);
+      for (const p of F.moments(mode)) {
+        for (const w of p.said) {
+          x.now = w.t;
+          const f = { t: w.t, axes: w.ch, buttons: 0 };
+          G.mapFrame(prof(), f, c);
+          c[4] = gate.update(prof(), Object.assign(c, { 4: w.ch[4] > 0 ? 1 : -1 }), 0, true, sim.crashed);
+          c[5] = G.MODE_CHANNEL[mode];
+          clock.push(c, w.t);
+          x.Sticks.heard(f);
+        }
+        x.now = p.now;
+        clock.advance(run, p.now);
+        marks.push(Float64Array.from(sim.s));
+        x.Sticks.step(p.now);
+        x.ride.step({ raw: x.Sticks.forDrone(x.ride) }, p.dt, p.now);
+        far = Math.max(far, ...apart(x.ride.sim.s, marks[n++]));
+        top = Math.max(top, Math.hypot(...x.ride.at.v));
+      }
+      assert(top > 30, 'nobody flew: ' + top);
+      assert.equal(far, 0, `${mode}, ${control} ms of delay`);
+    }
+  });
+
+  await test('radio: a slow picture is caught up to a quarter of a second, and a pause takes no time from the drone', () => {
+    const lives = (gap) => {
+      const x = flight({}, false),
+        r = x.ride,
+        a = r.sim.tick;
+      let now = 5000;
+      for (let t = 0; t < 3000; t += gap) r.step({ raw: x.Sticks.forDrone(r) }, gap / 1000, (now += gap));
+      return { of: (r.sim.tick - a) / (now - 5000), x, r, now };
+    };
+    for (const gap of [16, 100, 200, 250]) assert(Math.abs(lives(gap).of - 1) < 0.002, gap + ' ms: ' + lives(gap).of);
+    const slow = lives(500).of;
+    assert(slow > 0.45 && slow < 0.55, 'what is longer is left out: ' + slow);
+    const { r, x, now } = lives(20),
+      a = r.sim.tick;
+    for (let t = 10; t < 60000; t += 1000) r.still(now + t);
+    r.step({ raw: x.Sticks.forDrone(r) }, 0.02, now + 60020);
+    assert(r.sim.tick - a <= 40, 'a minute of pause became ' + (r.sim.tick - a) + ' ms of flight');
+  });
+
+  await test('radio: with a radio the battery runs down as in the simulator, with keys it stays full, and what a pilot has chosen himself holds', () => {
+    const x = flight({}, false),
+      { P, set, G } = x;
+    assert.deepEqual([P.get('battery.drain'), P.get('battery.refill')], [true, 'start']);
+    assert.equal(P.changed('battery.drain'), false, 'nobody has changed anything');
+    set.by = 'keys';
+    assert.deepEqual([P.get('battery.drain'), P.get('battery.refill')], [false, 'respawn']);
+    // chosen in the days of the old page: on, with the keys
+    P.put('battery.drain', true);
+    set.by = 'radio';
+    assert.equal(P.get('battery.drain'), true);
+    P.put('battery.drain', false);
+    assert.deepEqual([P.get('battery.drain'), P.shown('battery.refill')], [false, false], 'off with a radio');
+    P.reset('battery.drain');
+    // and the drone takes what it is given
+    const r = x.ride;
+    r.put(0, 300, 0, 0, 0.25);
+    assert(Math.abs(r.sim.s[G.S.soc] - 0.25) < 1e-6);
+    r.put(0, 300, 0, 0);
+    assert.equal(r.sim.s[G.S.soc], 1);
+  });
+
+  await test('radio: the page says which drone flies, how its camera stands, that there is no wind and what the battery does', () => {
+    const { P, G, set } = flight({ mode: 'acro' }, false),
+      seat = { place: { nature: null } },
+      no = Object.fromEntries(
+        'MMBrake crashAt height hitAt paused st startAt R locked refused cfg missed offered fresh hinted nearest pos'
+          .split(' ')
+          .map((k) => [k, null]),
+      );
+    for (const lang of ['en', 'ru']) {
+      const words = JSON.parse(fs.readFileSync(path.join(CLIENT, 'lang', lang + '.json'), 'utf8')),
+        S = { ...words, say: (k, o) => words[k].replace(/\{(\w+)\}/g, (m, n) => o[n]) },
+        { flies } = inside('tips.js', vm.createContext({ console }), { ...no, G, P, seat, set, S }),
+        has = (...l) => l.every((w) => flies().includes(w));
+      assert(has('iFlight Nazgul Evoque F5 V3, 6S', '30°', words.flWindOff, words.flBatOn), flies());
+      P.put('flight.mode', 'angle');
+      P.put('battery.drain', false);
+      seat.place.nature = { wind: 5 };
+      assert(has('12°', '5', words.flBatOff) && !has(words.flWindOff), flies());
+      P.put('flight.mode', 'acro');
+      P.reset('battery.drain');
+      seat.place.nature = null;
+    }
+  });
+
+  await test('radio: a remote of DJI fires and goes off without a set-up, by what is free on it, and what a pilot has chosen himself holds', () => {
+    // the FPV remote: button 4 is the shutter, button 1 is C1; the mode switch, the start button and the way home stay what they are
+    const x = flight(),
+      does = () => [x.Sticks.pressed('act.a'), x.Sticks.pressed('act.b')],
+      say = (buttons, axes) => {
+        x.fly(0.1, axes ? { axes } : {}, buttons);
+        return does();
+      };
+    assert.deepEqual(say(N), [false, false]);
+    assert.deepEqual(say(N | 8), [true, false], 'it shoots');
+    assert.deepEqual(say(N), [false, false]);
+    assert.deepEqual(say(N | 1), [false, true], 'it goes off');
+    assert.deepEqual(say(N | 6), [false, false], 'pause and start are no weapons');
+    // his own choice instead of that
+    const { G } = x,
+      p = x.Sticks.setup(),
+      input = { kind: 'button', bit: 1 };
+    x.Sticks.setProfile({
+      ...p,
+      switches: G.assignRange({ v: 1, ranges: [] }, 'act.a', input, ...G.bandOf(input, 2000)),
+    });
+    say(N);
+    assert.deepEqual(say(N | 9), [false, false]);
+    say(N);
+    assert.deepEqual(say(N | 2), [true, false]);
+    // the RC 2 has no button at all: the right dial
+    const rc2 = flight({}, false, (G) => {
+      const m = G.recognise({
+        path: 'hid',
+        vendorId: 0x2ca3,
+        productId: 0x1021,
+        axisUsages: [0x30, 0x31, 0x32, 0x33, 0x34, 0x35],
+        logical: Array(6).fill([364, 1684]),
+        axisCount: 6,
+        buttonCount: 0,
+        edgeTxLayout: false,
+        productName: 'DJI RC 2',
+      });
+      return { ...G.knownProfile(m, 'pad', 'DJI RC 2') };
+    });
+    const dial = (v) => {
+      rc2.fly(0.1, { axes: [0, 0, 0, 0, 0, v, 0, 0] }, 0);
+      return [rc2.Sticks.pressed('act.a'), rc2.Sticks.pressed('act.b')];
+    };
+    assert.deepEqual(
+      [dial(0), dial(0.9), dial(0), dial(-0.9), dial(0)],
+      [
+        [false, false],
+        [true, false],
+        [false, false],
+        [false, true],
+        [false, false],
+      ],
+    );
+  });
+
   await test('radio: who changes to acro with a stick that springs back hears that its middle is half the power', () => {
     const run = (mode, centred) => {
       const seat = { ride: { mode } };
       return inside('tips.js', vm.createContext({ console }), {
         MMBrake: null,
+        G: null,
         crashAt: 0,
         height: null,
         hitAt: 0,

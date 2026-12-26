@@ -325,8 +325,9 @@ Modules of the browser, sent as they are, without a build. A file says with `imp
 | `client/brake.js` | the brake | who flies with keys or fingers slows down before a wall and before earth that rises like one |
 | `client/radio.js` | `R` | every radio or gamepad: what others may ask; loaded with the simulator |
 | `client/sticks.js`, `client/radio-find.js`, `client/radio-wizard.js`, `client/radio-dji.js` | `step`, `heard`; `again`, `cable`; `setup`, `draw`; `MMRadioDji` | the sticks in flight; a radio is found, learned; a DJI controller with a screen |
-| `client/radio-wheel.js`, `client/radio-pad.js` | `Learn`, `asSticks`, `show`; `standard`, `padSetup` | the remote of a model car, pedals, buttons: what steers, gives gas and brakes; a gamepad as it comes out of its box |
+| `client/radio-wheel.js`, `client/radio-pad.js` | `Learn`, `asSticks`, `show`; `standard`, `padSetup`, `switches`, `lies` | the remote of a model car, pedals, buttons: what steers, gives gas and brakes; a gamepad as it comes out of its box |
 | `client/kept.js`, `client/pilot.js` | `MMKept`, `MMPilot` | where the settings of a pilot live, what they are |
+| `client/pilot-bring.js`, `client/bring.js` | `bringer`; `panel`, `take` | the settings file of the simulator: what of it is taken, and the button for it with the way back |
 | `client/pilot-list.js`, `client/pilot-values.js`, `client/pilot-line.js` | `GROUPS`, `values`, `lines` | the list of the settings; one setting and its limits; a profile as one line of text |
 | `client/settings.js`, `client/settings-feel.js`, `client/settings-hands.js` | `show`; `rates`, `pid`; `hands`, `keys` | the window for them: groups and search; the curves; channels, switches and keys |
 | `client/sticks-menu.js`, `client/goggles.js` | `MMSticksMenu`, `MMGoggles` | the sticks as a mouse; the way in for a pilot with goggles on |
@@ -534,6 +535,7 @@ Which check when, and how to add one: [testing.md](testing.md). All of them with
 | `test/first.js` | the first minutes: what the page shows and says while somebody new comes in |
 | `test/module.js` | no test: a file of the page in a made-up browser, with a clock and a memory of its own |
 | `test/tell.js` `test/news.js` `test/mechanics.js` | faults, news, the map of the mechanics |
+| `test/hands.js` | what a pilot brings from the simulator, a switch that presses a button of a thing, where a thing is aimed that one drives from behind |
 | `test/fly.js` `test/cockpit.js` `test/land-end.js` `test/first-flight.js` `test/pilots.js` | flying; the cockpit in a made-up place with a made-up vehicle, and how one starts and what one hears where the place ends; where the first flight begins; the settings of a pilot |
 | `test/settings.js` | what each number in the settings of a pilot does to the flight of the real simulator |
 | `test/walls.js` | walls: which one falls first, and which one costs force |
@@ -561,6 +563,7 @@ Which check when, and how to add one: [testing.md](testing.md). All of them with
 | `test/load.js` | a crowd: 5,000 worlds; run by hand |
 | `test/share.js` `test/times.json` | no tests: which of the four parts runs what, by the measured seconds |
 | `test/groups.js` | no checks: the files that need a server, each with one of its own, four at a time in a part |
+| `test/folder.js` | takes the throwaway repositories of the checks away; one that Windows still holds is no fault, a program left in it is |
 | `test/clock.js` `test/table.js` | no tests: a server whose clock a test can put forward, a server with a worse table of known answers |
 
 ## Before you send a change
