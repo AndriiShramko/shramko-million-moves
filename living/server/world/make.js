@@ -633,6 +633,21 @@ const Make = {
         m.err = text(e.message, 160);
       }
   },
+  // where the laws of a world send people: a door that leads nowhere is said at once, and not only when somebody stands before it
+  leads(p, m, all, bad) {
+    for (const to of new Set(all.map((a) => a && a.put).filter((to) => typeof to === 'string'))) {
+      if (to === 'inside' && this.id)
+        bad.add("rules.on: put: 'inside' is a door on the home land, and this move stands inside already");
+      else if (to === 'inside')
+        m.notes.push(
+          `put: 'inside' is the door into the inner world of your person. ${p.lets === 'all' ? 'Every player goes through' : p.lets === 'friends' ? 'Friends go through' : 'Now only your person goes through; inside with act "let" opens it for others, only when your person says so'}`,
+        );
+      else if (!this.who(to))
+        bad.add(
+          `rules.on: put: ${JSON.stringify(text(to, 24))} leads nowhere: there is no player with this name. A name of a player, 'inside' or [x, z, level]`,
+        );
+    }
+  },
   rehearse(p, m) {
     // the rules hear one made-up visit right away, for the same reason
     if (!m.rules || !m.rules.on) return [];
@@ -665,6 +680,7 @@ const Make = {
         ),
       );
       for (const a of r) if (a && a.error) bad.add('rules.on: ' + text(a.error, 160));
+      this.leads(p, m, r.flat(), bad);
       c.call('__gone', '@try', 20);
     } catch (x) {
       bad.add('rules.on: ' + text(x.message, 160));
