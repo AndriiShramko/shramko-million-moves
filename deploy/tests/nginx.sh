@@ -86,7 +86,8 @@ expect "/ cookie moves_lang=en beats Accept-Language pl" "$(hdr "$(curl -s -D - 
 expect "/pl/ stays /pl/ for Accept-Language ru" "$(curl -s -o /dev/null -w '%{http_code}' -H 'Accept-Language: ru' "$URL/pl/")" 200
 expect "/ Vary" "$(hdr "$(curl -s -D - -o /dev/null "$URL/")" Vary)" "Accept, Accept-Language, User-Agent, Cookie"
 expect "/ cookie moves_lang=es beats Accept-Language ru" "$(hdr "$(curl -s -D - -o /dev/null -H 'Cookie: moves_lang=es' -H 'Accept-Language: ru' "$URL/")" Location)" "/es/"
-expect "/ bad cookie moves_lang=xx gives English" "$(hdr "$(curl -s -D - -o /dev/null -H 'Cookie: moves_lang=xx' -H 'Accept-Language: pl' "$URL/")" Location)" "/en/"
+expect "/ bad cookie moves_lang=xx is no choice: the language of the browser" "$(hdr "$(curl -s -D - -o /dev/null -H 'Cookie: moves_lang=xx' -H 'Accept-Language: pl' "$URL/")" Location)" "/pl/"
+expect "/ bad cookie moves_lang=xx and a language the site has not" "$(hdr "$(curl -s -D - -o /dev/null -H 'Cookie: moves_lang=xx' -H 'Accept-Language: de' "$URL/")" Location)" "/en/"
 expect "/?utm_source=x keeps the query" "$(hdr "$(curl -s -D - -o /dev/null "$URL/?utm_source=x")" Location)" "/en/?utm_source=x"
 expect "/ru/theory/ is gone -> /ru/" "$(hdr "$(curl -s -D - -o /dev/null "$URL/ru/theory/")" Location)" "/ru/"
 expect "www host -> 301" "$(code -H "Host: www.moves.flyreelstudio.eu" "$URL/ru/")" 301
@@ -128,7 +129,8 @@ check_headers "/ (302)" "$URL/"
 # only the page of the world may show a frame of another server (docs/beyond.md), whatever the world server itself answers
 h=$(curl -s -D - -o /dev/null "$URL/world/")
 # and only it may fetch scans, from the one address where SuperSplat keeps them
-expect "/world/ CSP (exact)" "$(hdr "$h" Content-Security-Policy)" "${CSP_WANT/connect-src 'self'/connect-src 'self' https://d28zzqy0iyovbz.cloudfront.net}; frame-src 'self' https:"
+FETCH="connect-src 'self'"
+expect "/world/ CSP (exact)" "$(hdr "$h" Content-Security-Policy)" "${CSP_WANT/"$FETCH"/"$FETCH https://d28zzqy0iyovbz.cloudfront.net"}; frame-src 'self' https:"
 expect "/world/ no COEP" "$(hdr "$h" Cross-Origin-Embedder-Policy)" ""
 expect "/world/ no COOP" "$(hdr "$h" Cross-Origin-Opener-Policy)" ""
 expect "/api/world/health CSP (exact)" "$(hdr "$(curl -s -D - -o /dev/null "$URL/api/world/health")" Content-Security-Policy)" "$CSP_WANT"
