@@ -68,7 +68,7 @@ let three = null;
 const node = () => ({ hidden: false, classList: { add() {}, remove() {}, toggle() {} }, scrollIntoView() {} });
 
 // the real cockpit.js with a clock, hands and words of its own around it; vehicle(place): what one sits in
-function sit(place, vehicle) {
+function sit(place, vehicle, held) {
   const box = vm.createContext({ console, URLSearchParams, navigator: {}, location: { search: '' } });
   box.window = box.self = box;
   Object.assign(box, { innerWidth: 800, innerHeight: 600, addEventListener() {}, document: { body: node() } });
@@ -123,16 +123,19 @@ function sit(place, vehicle) {
       hands: () => x.wish,
       lock: nothing,
       unlock: nothing,
-      how: nothing,
       lead: nothing,
       mateAt: null,
       open: nothing,
       status: (s) => x.told.push(s),
       MMHorizon: () => ({ step: nothing }),
+      MMRim: () => ({ step: (eye, at) => (x.rim = at) }),
       hull: () => new T.Group(),
       led: new Map(),
       spin: nothing,
-      big: (s) => x.big.push(s),
+      big: (s, ms) => {
+        x.big.push(s);
+        x.till = x.t + ms;
+      },
       cfg: x.cfg,
       counts: nothing,
       dress: nothing,
@@ -176,6 +179,7 @@ function sit(place, vehicle) {
       $: (id) => page[id] || (page[id] = node()),
       T,
       toast: (s) => x.toasts.push(s),
+      ...(held || { handed: () => true, missing: nothing, seek: async () => true }),
       S: {
         say: (k, o) => k + ' ' + o.name,
         flWait: 'wait',
@@ -458,7 +462,7 @@ async function pure(test) {
       gate = (x, z) => ({ m: x, sig: 'a', also: x ? ['car'] : ['ship'], gates: [{ x, y: 3, z, turn: 0, size: 3 }] }),
       seat = { ride: {}, place: { play: () => ({ tracks: [gate(60, 0), gate(0, 30), gate(-40, 0)] }) } },
       given = Object.fromEntries('st list big app eye pos time M S flat who'.split(' ').map((k) => [k, null])),
-      { toGate } = inside('laps.js', box, { ...given, seat, kind: () => sits });
+      { toGate } = inside('laps.js', box, { ...given, left: () => false, seat, kind: () => sits });
     assert.deepEqual([toGate(0, 0), toGate(30, 0), toGate(0, 200)], [180, 90, undefined]);
     sits = 'car';
     t += 1000;
@@ -793,6 +797,7 @@ async function pure(test) {
         ],
       },
       { away } = inside('laps.js', box, {
+        left: () => false,
         st: 'fly',
         list,
         big: nothing,
@@ -896,6 +901,7 @@ async function pure(test) {
       ],
       anew = [],
       { net } = inside('air.js', Object.assign(box, { performance: { now: () => 8000 } }), {
+        off() {},
         on: true,
         paused: false,
         st: 'fly',
@@ -952,6 +958,7 @@ async function pure(test) {
     let clock = 1000,
       level = false;
     const { gates, missed, wrong } = inside('laps.js', box, {
+        left: () => false,
         st: 'fly',
         list: null,
         big: nothing,
@@ -1141,6 +1148,7 @@ async function pure(test) {
         });
     assert.deepEqual(bad, []);
   });
+  await require('./handed.js').pure(test, { plateau, sledge, sit });
   await require('./land-end.js').pure(test, { plateau, sledge, sit });
   await require('./first-flight.js').pure(test, { plateau, sledge, sit });
 }

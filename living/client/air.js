@@ -4,6 +4,7 @@ import { on, paused, renewed, st, thrown } from './cockpit.js';
 import { coins, pick } from './coins.js';
 import { lead } from './hangar.js';
 import { big, cfg, counts } from './instruments.js';
+import { off } from './laps.js';
 import * as LAPS from './laps-rank.js';
 import { post } from './net.js';
 import { crowd } from './pilots.js';
@@ -193,11 +194,10 @@ function hear(r) {
   // the server lost the lap (a jump, a long silence): so does the page
   if (seat.lap && !r.lap && now - seat.lap.t0 > 1500) {
     if (++seat.silentLap > 5) {
-      seat.lap = null;
+      off(paused ? '' : S.flLapOff);
       seat.silentLap = 0;
       lead();
       if (paused) seat.lapOff = true;
-      else big(S.flLapOff, 2600);
     }
   } else seat.silentLap = 0;
 }

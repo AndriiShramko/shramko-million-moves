@@ -5,10 +5,12 @@ import { clear as noCoins, paint, take1 } from './coins.js';
 import { G, P, R, load, loading } from './engine.js';
 import * as Garage from './garage.js';
 import { hands, lock, unlock } from './hands.js';
-import { how, lead, mateAt, open, status } from './hangar.js';
+import { handed, missing, seek } from './handed.js';
+import { lead, mateAt, open, status } from './hangar.js';
 import { MMHorizon } from './horizon.js';
 import { hull, led, spin } from './hulls.js';
 import { big, cfg, counts, dress, fit, hud, stickL, stickR } from './instruments.js';
+import { MMRim } from './land-rim.js';
 import { around, gates, toGate } from './laps.js';
 import { LOOKS, dear, looks, quality, quick } from './looks.js';
 import { hum } from './motor.js';
@@ -39,7 +41,8 @@ let on = false,
   endAt = -1e9, // when it was said last that the place ends here
   atEnd = false; // is one there already
 
-const horizon = MMHorizon(T, scene); // the line between the ground and the sky (horizon.js)
+const horizon = MMHorizon(T, scene), // the line between the ground and the sky (horizon.js)
+  rim = MMRim(T, scene); // and where the place ends (land-rim.js)
 
 // how high one is over the ground of the place, wherever that lies
 const height = () => pos[1] - floor(seat.place, pos[0], pos[2]);
@@ -150,12 +153,12 @@ async function take(p) {
     status(S.lost);
     return;
   }
-  if (set.by === 'radio' && !((await R.again()) && R.fits(Garage.way()))) {
-    if (p && p.thing) open();
-    how();
-    status(R.dev && !R.gone ? '' : S.flNone);
-    const h = $('fl-how');
-    if (h) h.scrollIntoView({ block: 'center' });
+  status('');
+  if (!(await seek())) {
+    if (p && p.thing) {
+      open();
+      missing();
+    }
     return;
   }
   if (on) {
@@ -290,6 +293,7 @@ function land() {
   hum(false);
   dear();
   horizon.step(eye, 0);
+  rim.step(eye, null);
   nose(0);
   seat.place.leave({ x: pos[0] || from.x, y: pos[1], z: pos[2] || from.z });
   noCoins();
@@ -331,6 +335,10 @@ function pause() {
 }
 
 function resume() {
+  if (paused && !handed()) {
+    seek().then((ok) => ok && paused && resume());
+    return;
+  }
   if (paused && st === 'fly' && seat.ride.mark !== Garage.mark(seat.place)) put(trail[trail.length - 1] || home);
   dress();
   paused = false;
@@ -346,7 +354,12 @@ function resume() {
   if (R) {
     R.show(null);
     if (R.busy) R.finish(false);
-    if (set.by === 'radio') R.reset();
+    if (set.by === 'radio') {
+      // the motors of a radio stand until the sticks have moved again: what was in the air waits there and does not fall
+      const flew = st === 'fly' && seat.ride.on && seat.ride.wait;
+      R.reset();
+      if (flew) seat.ride.wait();
+    }
   }
 }
 
@@ -356,15 +369,15 @@ function renew() {
 }
 
 // ---------- one picture ----------
-// where the place ends nothing is to be seen that holds one: it is said on the way in, and again while the nose still looks out
+// where the place ends it is said on the way in, and the words stay as long as the nose looks out
 function end(a, now) {
   const L = seat.place,
     far = brink(L, a.x, a.z),
     near = far < SOFT,
     out = near && brink(L, a.x + Math.sin(a.yaw), a.z - Math.cos(a.yaw)) < far - 0.3;
-  if (near && (out || !atEnd) && now - endAt > 6000) {
+  if (near && (out || !atEnd) && now - endAt > 500) {
     endAt = now;
-    big(S.flEnd, 3000);
+    big(S.flEnd, 2500);
   }
   atEnd = near;
 }
@@ -480,6 +493,11 @@ function frame(now, dt) {
     toast(refused(), 6000);
     land();
   }
+  // the radio was pulled out in the air: everything waits until there are hands again
+  if (on && !paused && st === 'fly' && !handed()) {
+    pause();
+    missing();
+  }
   if (on) {
     const L = seat.place;
     if (st === 'wait') {
@@ -497,6 +515,7 @@ function frame(now, dt) {
     const h = Math.max(0, height()),
       far = Math.hypot(LOOKS[looks][3], h) + 6;
     horizon.step(eye, far, h, L);
+    rim.step(eye, L);
     net(now);
     paint(now, pays());
     hud(now);

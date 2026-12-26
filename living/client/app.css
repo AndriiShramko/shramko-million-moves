@@ -2,6 +2,11 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #8fb7c9; font: 16px/1.4 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color: var(--ink); }
 [hidden] { display: none !important; }
+/* until the world is drawn: the meadow with its two roads, as the first picture shows it, and nothing that has no words yet and can not be pressed */
+#soon { display: none; }
+body.soon { background: linear-gradient(#0000 calc(50% - 32px), #efd6a4 0 calc(50% + 32px), #0000 0), linear-gradient(90deg, #0000 calc(50% - 32px), #efd6a4 0 calc(50% + 32px), #0000 0), repeating-conic-gradient(#8fcb5b 0 25%, #98d264 0 50%) 0 0 / 72px 72px; }
+body.soon > :not(#soon, #top) { visibility: hidden; }
+body.soon #soon { position: fixed; left: 50%; top: 50%; display: flex; gap: 10px; transform: translate(-50%, -50%); } #soon i { width: 20px; height: 20px; border-radius: 4px; background: var(--hot); box-shadow: 0 3px 0 #0003; animation: soon .9s ease-in-out infinite alternate; } #soon i:nth-child(2) { background: #ffd23f; animation-delay: .3s; } #soon i:nth-child(3) { background: #3f88c5; animation-delay: .6s; } @keyframes soon { to { transform: translateY(-16px); } } @media (prefers-reduced-motion: reduce) { #soon i { animation: none; } }
 #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
 #labels { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
 /* the texts over the world: texts.js says which and where, quiet.js puts them there */
@@ -27,7 +32,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #8fb7c9; fon
 #feed li { background: #23262ed9; color: #fff; border-radius: 10px; padding: 6px 11px; font-size: 13.5px; line-height: 1.35; pointer-events: auto; cursor: pointer; animation: in .25s ease-out; }
 #feed li i { font-style: normal; color: #ffd27a; }
 @keyframes in { from { opacity: 0; transform: translateY(-6px); } }
-#toast { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); background: var(--paper); border-radius: 16px; padding: 14px 22px; font-size: 20px; font-weight: 700; text-align: center; box-shadow: 0 8px 30px #0005; opacity: 0; pointer-events: none; transition: opacity .25s; width: max-content; max-width: min(640px, 92vw); }
+#toast { position: fixed; z-index: 4; /* over an open window, that comes later in the page */ left: 50%; top: 22%; transform: translateX(-50%); background: var(--paper); border-radius: 16px; padding: 14px 22px; font-size: 20px; font-weight: 700; text-align: center; box-shadow: 0 8px 30px #0005; opacity: 0; pointer-events: none; transition: opacity .25s; width: max-content; max-width: min(640px, 92vw); }
 #toast.on { opacity: 1; }
 #bar { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(640px, 94vw); pointer-events: none; }
 #hint { margin: 0; background: #23262ee0; color: #fff; padding: 8px 16px; border-radius: 12px; font-size: 16px; text-align: center; }

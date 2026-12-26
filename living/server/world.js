@@ -59,6 +59,7 @@ class World {
     this.came = new Map();
     this.moves = new Map();
     /* the races of players by the address that stays when the maker changes them */ this.races = new Map();
+    this.heirs = new Map(); // the old number of a move that was made anew -> the one it has today (heirs.js)
     this.units = new Map();
     this.cages = new Map();
     this.books = new Map();

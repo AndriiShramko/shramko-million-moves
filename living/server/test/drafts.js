@@ -59,13 +59,13 @@ async function pure(test) {
     const { d, stock, at, rows } = game();
     for (let i = 1; i <= MOST + 3; i++) assert(d.keep('p1', { code: move('N' + i, i), why: 'no' }));
     assert.deepEqual([d.list('p1').length, d.list('p1')[0].name], [MOST, 'N4']);
-    stock.count('p1', L.TEXT.player - 50000, 0);
+    stock.add({ p: 'p1', size: L.TEXT.player - 50000 });
     d.built('p1', { name: 'X', code: 'x' });
     assert.equal(d.list('p1').length, MOST);
     assert(d.keep('p1', { code: move('Big', `'${'x'.repeat(49000)}'`), why: 'no' }));
     assert(d.list('p1').length < MOST && d.list('p1').some((e) => e.name === 'Big'));
     assert.equal(d.keep('p1', { code: move('Huge', `'${'x'.repeat(60000)}'`), why: 'no' }), 0);
-    stock.count('p1', 49900, 0);
+    stock.add({ p: 'p1', size: 49900 });
     d.built('p1', { name: 'X', code: 'x' });
     assert(!d.list('p1').some((e) => e.name === 'Big'), 'a draft takes the room of what is built');
     assert(d.keep('p2', { code: move('Old', 1), why: 'no' }));

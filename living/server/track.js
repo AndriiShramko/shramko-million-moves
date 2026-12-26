@@ -3,6 +3,8 @@
 'use strict';
 const Rides = require('../client/rides.js'),
   { stands } = require('../client/solid.js'),
+  { sign } = require('../client/lap-gates.js'),
+  { known } = require('./heirs.js'),
   { others } = require('./vehicle.js');
 const GATES = 30,
   PAINT = ['#ff6b2b', '#ffd23f', '#2a9d6f', '#3f88c5', '#c65bcf'],
@@ -14,7 +16,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
   };
 
 // the frame of one gate, drawn as if one flew through it to the north; y is the middle of the opening
-function frame(y, size, n, last) {
+function frame(y, size, n, word) {
   const h = size / 2,
     floor = stands(y, size), // no bar below: the way is open down to the ground
     low = y - h,
@@ -37,8 +39,7 @@ function frame(y, size, n, last) {
     o.push([0, low - BAR, 0, size, BAR, BAR, col]);
     for (const s of [-1, 1]) o.push([s * (h + BAR / 2), 0, 0, 0.12, low - BAR, 0.12, '#5b6673']);
   }
-  const word = n ? (last ? 'FINISH' : String(n + 1)) : 'START',
-    w = Math.max(0.8, word.length * 0.42);
+  const w = Math.max(0.8, word.length * 0.42);
   o.push([0, y + h + BAR * 1.6 + 0.05, 0, w, 0.7, 0.1, '#23262e', '', word]);
   return o;
 }
@@ -113,7 +114,7 @@ function read(t, home, text, local, soil) {
       name: i ? 'Gate ' + (i + 1) : 'Start gate',
       solid: false,
       turn: g.turn,
-      look: frame(g.y, g.size, i, line && i === n - 1),
+      look: frame(g.y, g.size, i, sign(i, n, line)),
       at: [[g.x, g.z]],
       count: 1,
     };
@@ -141,9 +142,9 @@ function read(t, home, text, local, soil) {
 }
 const HOW =
   'track: { name, gates: [[x, height, z, turn, size], ...], line }, 2 to 30 gates; turn = the way one flies through in degrees, 0 is north, 90 to the right; size = width and height of the opening, 1.5 to 8, usual 3; line: true = from the start to a finish; cars and boats may come too, they pass under the gates and have tables of their own, also: false keeps it for drones';
-// the link that puts a drone in front of the first gate; at: where the page looks for the track
+// the link that puts a drone in front of the first gate, the same one also after make?replace; at: where the page looks for the track
 const link = (base, m) =>
-  `${base}/world/?track=${m.id}&at=${Math.max(0, Math.round(m.track.gates[0].x))}-${Math.max(0, Math.round(m.track.gates[0].z))}`;
+  `${base}/world/?track=${known(m)}&at=${Math.max(0, Math.round(m.track.gates[0].x))}-${Math.max(0, Math.round(m.track.gates[0].z))}`;
 // the same link for those who would rather drive: the page seats them in what stands behind sit
 const seats = (m) => {
   const l = m.track.also || Rides.guests('drone');

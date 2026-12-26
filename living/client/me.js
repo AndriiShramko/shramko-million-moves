@@ -22,12 +22,21 @@ function arrived(r) {
   here.focus = null;
   if (r.at && !r.guest) target.set(r.at[0], 0, r.at[1]);
 }
+// this page belongs to nobody (any more). dead: why, when the server knows
+function nobody(quiet, dead) {
+  here.key = '';
+  here.me = null;
+  hud();
+  if (quiet !== true) here.E.lost(dead);
+  return dead;
+}
 async function mine(quiet) {
   if (!here.key) return;
   const asked = here.key;
   try {
     const r = await get('me');
     if (here.key !== asked) return;
+    if (!r) return nobody(quiet);
     const old = here.me;
     here.me = r;
     if (r.steps && window.MMStat) window.MMStat.steps(() => post('step'));
@@ -45,12 +54,7 @@ async function mine(quiet) {
     else inboxAt = inboxAt || 1;
   } catch (e) {
     if ((e.status === 404 || e.status === 410) && here.key === asked) {
-      here.key = '';
-      here.me = null;
-      hud();
-      const dead = e.j && (e.j.back ? { at: 0, back: e.j.back, from: e.j.from } : e.j.dead);
-      if (quiet !== true) here.E.lost(dead);
-      return dead;
+      return nobody(quiet, e.j && (e.j.back ? { at: 0, back: e.j.back, from: e.j.from } : e.j.dead));
     }
   }
 }

@@ -31,6 +31,14 @@ class Turns {
     for (const m of moves) n += (m.held || 0) + (m.ground || 0) * A.cell + (m.us ? m.us.size : m.things) * A.thing;
     return n;
   }
+  // the part of it that lies in the heap of the program (L.HELD)
+  heap(id) {
+    const { inner, waking, asleep } = this.s,
+      w = inner.get(id) || asleep.get(id) || (waking.get(id) || {}).bed;
+    let n = 0;
+    if (w) for (const m of w.moves.values()) n += m.held || 0;
+    return n;
+  }
   // the places that somebody holds awake; one in which nobody is any more falls asleep in a few seconds
   held() {
     const { inner, waking, busy } = this.s,
@@ -49,7 +57,7 @@ class Turns {
   }
   // how much of the server a place takes, and whose it is: of its owner who is there, else of the first who is
   part(id) {
-    return Math.max(1 / A.worlds, this.weight(id) / A.bytes);
+    return Math.max(1 / A.worlds, this.weight(id) / A.bytes, this.heap(id) / L.HELD.awake);
   }
   whose(id) {
     const w = this.s.inner.get(id),
@@ -77,12 +85,13 @@ class Turns {
       }
     }
   }
-  // THE GROUND: address -> its places that are awake and what is laid there. Who has no address here is not in it
-  grounds() {
+  // THE GROUND AND THE MEMORY, what: 'laid' or 'held' (world/make.js). address -> its places that are awake and how much of it is there. Who has no address here
+  // is not in it
+  parts(what) {
     const m = new Map();
     for (const [e, w] of this.s.inner) {
       const h = this.whose(e),
-        n = h && w.laid();
+        n = h && w[what]();
       if (!n) continue;
       const o = m.get(h) || { n: 0, l: [] };
       o.n += n;
@@ -92,21 +101,21 @@ class Turns {
     for (const h of [...m.keys()]) if (this.s.folk.players.has(h)) m.delete(h);
     return m;
   }
-  // the others that have ground here, and the fair part of each when this player comes in as one more
-  fair(p) {
-    const l = [...this.grounds()].filter(([h]) => h !== this.home(p)).map((e) => e[1]);
-    return { l, most: L.GROUND.all / (l.length + 1) };
+  // the others that have some of it, and the fair part of each when this player comes in as one more. all: the ceiling
+  fair(p, what, all) {
+    const l = [...this.parts(what)].filter(([h]) => h !== this.home(p)).map((e) => e[1]);
+    return { l, most: all / (l.length + 1) };
   }
-  // how much is laid as this player finds it: of another address no more counts than its fair part, the rest it gives back when somebody needs it
-  laid(p) {
-    const { l, most } = this.fair(p);
-    return l.reduce((n, o) => n - Math.max(0, o.n - most), this.s.laid());
+  // how much is taken as this player finds it: of another address no more counts than its fair part, the rest it gives back when somebody needs it
+  laid(p, what, all) {
+    const { l, most } = this.fair(p, what, all);
+    return l.reduce((n, o) => n - Math.max(0, o.n - most), this.s[what]());
   }
-  // so many cells more are laid in the place at: whoever holds more than their part gives up as many places as it needs, the largest first
-  dig(p, at, need) {
-    const { l, most } = this.fair(p),
+  // so much more comes into the place at: whoever holds more than their part gives up as many places as it needs, the largest first
+  dig(p, at, need, what, all) {
+    const { l, most } = this.fair(p, what, all),
       go = [];
-    let over = this.s.laid() + need - L.GROUND.all;
+    let over = this.s[what]() + need - all;
     for (const o of l.sort((a, b) => b.n - a.n))
       for (const [e, n] of o.l.sort((a, b) => b[1] - a[1])) {
         if (over <= 0 || o.n <= most) break;
@@ -135,7 +144,8 @@ class Turns {
     return true;
   }
   fits(id, l) {
-    return l.length < A.worlds && l.reduce((n, e) => n + this.weight(e), this.weight(id)) <= A.bytes;
+    const sum = (f) => l.reduce((n, e) => n + this[f](e), this[f](id));
+    return l.length < A.worlds && sum('weight') <= A.bytes && sum('heap') <= L.HELD.awake;
   }
   // may this player go in there now. Asked only when they may be there at all (Spaces.may)
   room(p, id) {

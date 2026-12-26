@@ -4,7 +4,8 @@ import { beside, board } from './boarding.js';
 import { back, height, home, on, pause, paused, st } from './cockpit.js';
 import { P, R } from './engine.js';
 import { acts, taps, thumb } from './hands.js';
-import { away, next, wrong } from './laps.js';
+import { ahead, called } from './lap-gates.js';
+import { away, goal as aim, next, wrong } from './laps.js';
 import { draw as marks } from './mark.js';
 import { offered, steer } from './padoffer.js';
 import { accept, dist, mark } from './pilots.js';
@@ -278,12 +279,17 @@ function hud(now) {
     const e = g || far,
       d = dist(Math.hypot(e.x - pos[0], e.y - pos[1], e.z - pos[2]));
     if (far) txt(goal.lastChild, S.say(back ? 'flFarBehind' : 'flFar', { name: far.name, d }));
-    else txt(goal.lastChild, S.say(back ? 'flGoalBehind' : not ? 'flGoalBack' : 'flGoal', { d }));
+    else
+      txt(
+        goal.lastChild,
+        S.say(back ? 'gtBehind' : not ? 'gtOther' : 'gtMark', { gate: called(aim().t, aim().i, S), d }),
+      );
   }
-  const L = $('fl-lap');
-  L.hidden = !seat.lap && !seat.last && !g;
-  txt(L.firstChild, seat.lap ? time(now - seat.lap.t0) : seat.last ? time(seat.last.ms) : '');
-  txt(L.lastChild, seat.lap ? S.say('flGate', { i: seat.lap.i, n: seat.lap.t.gates.length }) : g ? S.flToStart : '');
+  const L = $('fl-lap'),
+    was = !seat.lap && seat.last && !seat.last.old; // the time of the lap that has just ended, and it says that it is one
+  L.hidden = !seat.lap && !was && !g;
+  txt(L.firstChild, seat.lap ? time(now - seat.lap.t0) : was ? time(seat.last.ms) : '');
+  txt(L.lastChild, seat.lap ? ahead(seat.lap.t, seat.lap.i, S) : was ? S.gtWas : g ? S.flToStart : '');
   if (st === 'fly') txt($('fl-air'), numbers(seat.ride, now));
   speaks();
   const thing = (seat.beside = beside());

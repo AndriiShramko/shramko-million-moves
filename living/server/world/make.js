@@ -11,6 +11,7 @@ const { L, f1, plan, text } = require('../laws.js'),
   { rules } = require('../lands.js'),
   Sky = require('../sky.js'),
   Town = require('../town.js'),
+  Heirs = require('../heirs.js'),
   Splat = require('../splat.js'),
   Beyond = require('../beyond.js'),
   Models = require('../models.js'),
@@ -174,14 +175,14 @@ function grounded(world, { p, o, old, ground }) {
     here = world.laid() - gone;
   if (!ground || o.stood || ground <= gone) return '';
   const { turns } = world.spaces,
-    laid = turns.laid(p),
+    laid = turns.laid(p, 'laid', ALL),
     most = world.folk.stock.share(p.id, ONE, laid, ALL),
     size = `This move needs ${ground} cells of floors, walls and water (of every piece of land of 32 by 32 steps that it touches at least ${piece} count)`,
     why = 'It is the size of the machine, not a rule of the game.';
   if (here + ground > most)
     return `${size}, and this inner world has room for ${Math.max(0, most - here)} more: it carries ${most}${most < ONE ? ` in the first ${L.YOUNG.days} days of its owner, because more than half of the room for everybody is taken` : ''}, and ${here} are laid. ${why} Lay it smaller or in one piece, or first remove ground that is not needed any more.`;
   const rest = ALL - laid + gone;
-  if (ground <= rest && !o.dry) turns.dig(p, world.id, ground - gone);
+  if (ground <= rest && !o.dry) turns.dig(p, world.id, ground - gone, 'laid', ALL);
   if (ground > rest)
     return `${size}, and all inner worlds together have room for ${Math.max(0, rest)} more now. ${why} All that stands stays. Lay it smaller, or build without big floors for now and try again another day; a wish (wish) tells the makers of the game that more is needed.`;
   return '';
@@ -204,7 +205,7 @@ function* carried(world, J) {
   const all = world.crowd(),
     boxes = world.id ? L.INNER.boxes : L.BOXES;
   if (all + count > L.MAX_THINGS && !o.stood)
-    return `The memory of the server is full: it holds ${all} things of all players now. It is the size of the machine, not a rule of the game. Try again later, or draw many small parts as boxes of one thing (a thing holds ${boxes} boxes).`;
+    return `The memory of the server is full: it holds ${all} things of all players that are awake now. It is the size of the machine, not a rule of the game. Try again later, or draw many small parts as boxes of one thing (a thing holds ${boxes} boxes).`;
   const room = world.bounds(p);
   if (mine + count > room.things)
     return `The server carries ${room.things} things of one player (you have ${mine}, this move adds ${count}). It is the size of the machine, not a rule of the game; ${room.things < L.FIELD.total ? `every new field brings room for ${L.FIELD.things} more, up to ${L.FIELD.total}, and in the inner world of your person (inside) ${L.INNER.things} have room at once` : 'more than that it does not carry for one person in one place'}. Draw many small parts as boxes of one thing (a thing holds ${boxes} boxes), or remove an old move. ${world.id ? 'Houses, roads and trees of a town cost no things at all: the word town.' : ''}`.trim();
@@ -226,11 +227,23 @@ function* carried(world, J) {
     ? o.size || 0
     : Buffer.byteLength(J.code) + Buffer.byteLength(o.data ? JSON.stringify(o.data) : world.read1);
   J.held = held(J.code, made.types, count);
-  const heavy = o.stood ? '' : world.folk.stock.refuse(p.id, J.size, old, J.held);
-  if (heavy) return heavy;
+  const { turns } = world.spaces || {},
+    awake = L.HELD.awake;
+  if (!o.stood) {
+    const heavy = world.folk.stock.refuse(
+      p.id,
+      J.size,
+      old,
+      J.held,
+      world.id ? turns.laid(p, 'held', awake) : undefined,
+    );
+    if (heavy) return heavy;
+  }
   J.count = count;
   J.ground = world.id ? yield* weight(made.builds) : 0;
-  return grounded(world, J);
+  const no = grounded(world, J);
+  if (!no && world.id && !o.stood && !o.dry) turns.dig(p, world.id, J.held - ((old && old.held) || 0), 'held', awake);
+  return no;
 }
 // the player hears when a table of best times begins anew
 function newTimes({ old, made }) {
@@ -329,6 +342,7 @@ function moveOf(world, J) {
   return {
     id,
     ord: old ? old.ord : o.ord || ++world.folk.ord,
+    was: (old && old.id !== id ? Heirs.after(old, id) : (old && old.was) || o.was) || undefined,
     reg: r,
     ox,
     oz,
@@ -379,9 +393,10 @@ function* stand(world, J, m) {
   const { p, id, old, r, soil, made, T } = J;
   // a move sent anew keeps its place in the order: the floors of the later ones stay on top
   world.moves.set(id, m);
+  Heirs.enter(world, m);
   if (world.id) Splat.settle(world);
   world.folk.stands.set(id, world.id);
-  world.folk.stock.add(m);
+  world.folk.stock.add(m, world.id);
   if (m.race) {
     m.race.id = 'g' + m.ord;
     world.races.set(m.race.id, m);
@@ -627,6 +642,12 @@ const Make = {
   laid() {
     let n = 0;
     for (const m of this.moves.values()) n += m.ground;
+    return n;
+  },
+  // the memory that its moves take, as it is counted for the ceiling (L.HELD)
+  held() {
+    let n = 0;
+    for (const m of this.moves.values()) n += m.held || 0;
     return n;
   },
   trial(p, m) {

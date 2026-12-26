@@ -55,7 +55,7 @@ async function pure(test, { plateau, sledge, sit }) {
       assert(Math.abs(s.x) <= 3 && Math.abs(s.z) <= 3 && Number.isFinite(s.turn), JSON.stringify(s));
     }
   });
-  await test('cockpit: whoever comes to the end of a place hears it, again while the nose looks out, and never on the way back', async () => {
+  await test('cockpit: whoever comes to the end of a place hears it, the words stay while the nose looks out and go on the way back', async () => {
     // on the ground and in the air alike: the place leads one back, a sledge that does not know its end stands for both
     for (const kind of ['ground', 'air']) {
       const L = plateau({}),
@@ -72,25 +72,58 @@ async function pure(test, { plateau, sledge, sit }) {
         said = () => x.big.filter((s) => s === 'end').length;
       await x.take({ x: 80, z: 30 });
       x.run(1);
-      const at = x.seat.ride.at;
+      const at = x.seat.ride.at,
+        reads = () => x.big[x.big.length - 1] === 'end' && x.till > x.t;
       at.yaw = 90 * RAD;
       x.run((95.8 - at.x) / 10, FORWARD);
       assert.equal(said(), 0, 'not before the soft end begins, ' + at.x);
       x.run(0.5, FORWARD);
-      assert.equal(said(), 1, 'at once when one comes into it, ' + at.x);
-      x.run(5, FORWARD);
-      assert.equal(said(), 1, 'not all the time');
-      x.run(8, FORWARD);
-      assert.equal(said(), 3, 'whoever still pushes hears it again after some seconds');
+      assert(reads(), 'at once when one comes into it, ' + at.x);
+      for (let i = 0; i < 130; i++) {
+        x.run(0.1, FORWARD);
+        assert(reads(), 'the words go on and off while one pushes');
+      }
       at.yaw = -90 * RAD;
-      x.run(20);
-      assert.equal(said(), 3, 'who has turned around knows it');
+      x.run(4);
+      assert(!reads(), 'who has turned around knows it');
       x.run(3, FORWARD);
+      assert(!reads(), 'and never on the way back');
+      const n = said();
       at.yaw = 90 * RAD;
-      x.run(4, FORWARD);
-      assert.equal(said(), 4, 'and the next time it is said again');
+      x.run(3.5, FORWARD);
+      assert(reads() && said() > n, 'and the next time it is said again');
+      assert(x.rim, 'the end is not drawn');
       x.land();
+      assert.equal(x.rim, null, 'nobody is on the way, and the end is still drawn');
     }
+  });
+  await test('cockpit: the end of a place is seen from near, on the side where one is, and not from the middle', () => {
+    const v = () => ({ x: 0, y: 0, z: 0, set: (x, y, z) => (seen = [x, z]), copy() {} }),
+      T = {
+        Vector3: function () {
+          return v();
+        },
+        ShaderMaterial: function (o) {
+          return Object.assign(o, { extensions: {} });
+        },
+        PlaneGeometry: function () {},
+        Mesh: function () {
+          return { position: { set: (...a) => (this.at = a) }, rotation: {}, visible: false };
+        },
+      },
+      { MMRim } = require('../../client/land-rim.js'),
+      R = MMRim(T, { add() {} }),
+      size = { x0: 0, z0: 0, x1: 400, z1: 300 },
+      sides = (x, z) => {
+        R.step({ position: { x, y: 5, z } }, { size });
+        return R.walls.map((m) => (m.visible ? 1 : 0)).join('');
+      };
+    let seen;
+    assert.equal(sides(200, 150), '0000');
+    assert.equal(sides(20, 150), '1000');
+    assert.equal(sides(390, 290), '0101');
+    R.step({ position: { x: 1, y: 5, z: 1 } }, null);
+    assert(R.walls.every((m) => !m.visible) && !seen);
   });
 }
 module.exports = { pure };

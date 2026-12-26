@@ -91,6 +91,7 @@ function moveRow(m) {
     JSON.stringify({
       id: m.id,
       ord: m.ord,
+      was: m.was,
       p: m.p,
       w: m.w,
       in: m.fd || m.in || undefined,
@@ -382,6 +383,7 @@ function* again(m, bed, size, w = spaces.open(m.w), todo) {
     earth: m.earth && Splat.back(m.earth),
     size: size || db.at.get(moveKey(m)).l,
     ord: m.ord,
+    was: m.was,
     bed,
     todo,
   });

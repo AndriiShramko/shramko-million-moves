@@ -121,6 +121,23 @@ async function pure(test) {
     const s = new Stock(() => Infinity);
     for (let i = 0; i * T1 < L.TEXT.all; i++) s.add({ p: 'p' + i, size: T1 });
     assert.match(s.refuse('new', T1), /all players together/);
+    // more than half full: one house has its part, whoever comes from another one has room
+    const h = new Stock(
+      () => Infinity,
+      () => false,
+      (a, b) => a[0] === b[0],
+    );
+    for (let i = 0; i * 2e6 <= L.TEXT.all / 2; i++) h.add({ p: 'x' + (i % 100), size: 2e6 });
+    assert.match(h.refuse('x101', 1000), /one house/);
+    assert.equal(h.refuse('n1', 1000), '');
+    const m = new Stock(
+      () => Infinity,
+      undefined,
+      (a, b) => a[0] === b[0],
+    );
+    for (let i = 0; i <= L.TEXT.moves / 2; i++) m.add({ p: 'x' + (i % 40), size: 10 });
+    assert.match(m.refuse('x50', 10), /one house/);
+    assert.equal(m.refuse('n1', 10), '');
   });
 
   await test('can: a short loop that gives very many boxes meets a ceiling before the memory of the program is full', () => {
@@ -138,15 +155,15 @@ async function pure(test) {
     assert.match(r.error || '', /memory of the server: a box is/);
     assert(n > 1 && n < 5, 'after ' + n);
     const T = L.HELD;
-    assert.equal(s.folk.stock.keeps.get(A.id), n * (many.length + 35 * 1200 * T.box + 35 * T.thing));
+    assert.equal(s.folk.stock.keeps.get(A.id), n * (many.length + 35 * 1200 * T.box + 35 * T.thing + T.move));
     made(inn, A, many, { replace: last.id }); // a repair of the same size
     for (const m of [...inn.moves.values()]) inn.remove(m.id);
-    assert.equal(s.folk.stock.kept, 0);
+    assert.equal(s.held(), 0);
     const text = `({ name: 'W', things: { a: { look: [${BOX}] } } /* Ж${'x'.repeat(50000)} */ })`;
     assert(made(inn, A, text).move.held > 100000, 'a sign takes two bytes when one of them is no Latin letter');
     // what stood before the start of the server stays, and is counted
     made(inn, A, many, { id: 'm900', built: true, stood: true });
-    assert(s.folk.stock.kept > 5e6);
+    assert(s.held() > 5e6);
   });
 
   await test('can: once a room for everybody is half full new players get a small part of it, so a handful of new keys can not take the rest', () => {
@@ -176,7 +193,7 @@ async function pure(test) {
     assert.match(s.refuse('new', T.player / 10), /whoever is new gets less/);
     assert.equal(s.refuse('new', T.player / 50), '');
     assert.equal(s.refuse('old', T.player / 2), '');
-    s.add({ p: 'x', size: 0, held: H.all * 0.6 });
+    s.add({ p: 'x', size: 0, held: H.land * 0.6 });
     assert.match(s.refuse('new', 1, null, H.player / 10), /memory of the server/);
     assert.equal(s.refuse('old', 1, null, H.player / 2), '');
     assert.match(s.refuse('old', 1, null, H.player), /^$/);

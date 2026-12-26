@@ -97,11 +97,12 @@ module.exports = async (test) => {
           );
   });
   await test('page: it opens itself again for a file it needs, never for the statistics, and never once it stands', () => {
+    const read = (f) => fs.readFileSync(path.join(CLIENT, f), 'utf8');
     const run = (what) => {
       let opened = 0,
         hear,
         out;
-      const busy = { hidden: true },
+      const busy = { hidden: true, soon: /<body class="soon">/.test(read('index.html')) },
         code = fs.readFileSync(path.join(CLIENT, 'late.js'), 'utf8').replace(/^export const (\w+)/gm, 'out.$1');
       out = {};
       new Function(
@@ -110,7 +111,7 @@ module.exports = async (test) => {
       )(
         out,
         { getItem: () => null, setItem: () => 0 },
-        { getElementById: () => busy },
+        { getElementById: () => busy, body: { classList: { remove: (c) => (busy[c] = false) } } },
         { reload: () => opened++ },
         { getEntriesByType: () => [] },
         (name, f) => (hear = f),
@@ -127,7 +128,9 @@ module.exports = async (test) => {
       assert(busy.hidden, 'the statistics do not come and the page opens itself again');
       hear(refused('http://localhost/world/main.js'));
       assert(!busy.hidden, 'main.js does not come and nobody says so');
+      assert(busy.soon, 'an empty page of one colour until the world is there');
       out.stands();
+      assert(!busy.soon, 'the meadow of the start stays over the world');
       assert(busy.hidden, 'it stands and still says that it does not');
     });
     run((hear, out, busy) => {
