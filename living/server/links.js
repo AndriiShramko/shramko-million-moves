@@ -85,6 +85,7 @@ class Links {
     if (v('m') !== null) return this.card('thing', v('m'));
     if (v('in') !== null) return this.card('inner', v('in'));
     if (v('w') !== null) return this.card('world', v('w'));
+    if (v('solved') !== null) return this.card('world', 'npc-solved'); // the town of the solved ones
     if (v('see') !== null) return this.numbered(v('see'));
     if (v('fly') === null && !at) return null;
     const over = at && this.over(+at[1], +at[2]);

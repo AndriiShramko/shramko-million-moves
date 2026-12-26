@@ -32,15 +32,28 @@ const Grade = {
       r = P.get(id),
       s = r && P.state(r),
       no = (error) => ({ error });
-    if (!s || ['gone', 'hidden'].includes(s.state)) return no('There is no such problem. GET solved lists what was solved.');
+    if (!s || ['gone', 'hidden'].includes(s.state))
+      return no('There is no such problem. GET solved lists what was solved.');
     const own = s.by === p.id;
-    if (GRADES[what] && !own) return no('Only the one who had the trouble says whether it helped. Their person has the same trouble? "same", and when it helped them, "too".');
-    if (!GRADES[what] && own) return no('It is the trouble of your person: they say "yes", "part" or "no", when it is solved.');
-    if (what !== 'same' && what !== 'none' && s.state !== 'solved') return no('It is not solved yet. Whoever has the same trouble says "same".');
+    if (GRADES[what] && !own)
+      return no(
+        'Only the one who had the trouble says whether it helped. Their person has the same trouble? "same", and when it helped them, "too".',
+      );
+    if (!GRADES[what] && own)
+      return no('It is the trouble of your person: they say "yes", "part" or "no", when it is solved.');
+    if (what !== 'same' && what !== 'none' && s.state !== 'solved')
+      return no('It is not solved yet. Whoever has the same trouble says "same".');
     const was = last(r, own ? Object.keys(GRADES) : ['same', 'too', 'none']).get(p.id);
     if (was && was.v === what) return { x: this.get(r.id), s, r };
     if (!this.o.limit('grade', p.id, 20, 86400)) return no('20 a day are enough. Tomorrow again.');
-    const e = { n: r.ev.reduce((m, x) => Math.max(m, x.n), 0) + 1, k: 'grade', p: p.id, by: '', at: this.o.now(), v: what };
+    const e = {
+      n: r.ev.reduce((m, x) => Math.max(m, x.n), 0) + 1,
+      k: 'grade',
+      p: p.id,
+      by: '',
+      at: this.o.now(),
+      v: what,
+    };
     r.ev.push(e);
     P.save(r, e);
     P.index(r, e);

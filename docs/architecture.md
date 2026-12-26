@@ -93,6 +93,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `doors/files.js` | the files of the page: read and packed once, "nothing new" for whoever has them; the page itself goes out with the head of its link | where limit answer head |
 | `doors/head.js` | the head of the page for each link: name, words, picture, for whoever makes a preview | where, links words |
 | `doors/shown.js` | what strangers see beside the page: the picture of a link, the readable page of a world `/world/w/<number>/`, the list of these pages for search engines | where limit, answer head links postcard desk |
+| `doors/solved.js` | what was solved here, for the page, the site and anybody: `/api/world/solved` | where limit, answer hello solved |
 | `doors/pages.js` | every address of the page, `/api/world/<what>`: one row for each | laws limit say where access bin tasks, answer hello letters |
 | `doors/beyond.js` | what the page asks about a world on another server: a seat, a pass, the open key | laws beyond seats pass, answer hello letters |
 | `doors/mcp.js` | the door for a chat with connectors | laws limit where access entry, hello tools |
@@ -237,6 +238,14 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `works/chat.js` | the list as a text for the AI of a player | tell jobs gate terms time |
 | `plaque.js` | the sign in the world of whoever did a work, an ordinary move | board |
 | `workshop.js` | the boards of the workshop (`living/seed/workshop.js`): the open tasks as things one can walk up to | board |
+| `solved.js` | the Town of Solved Problems: puts the files below together, draws and tells once in a while | join |
+| `solved/terms.js` | its numbers: what a deed is worth, the fields | jobs |
+| `solved/list.js` | the list of what was solved, read out of problems, tasks and prizes, and one of them as others may see it | jobs grade terms |
+| `solved/grade.js` | what the one who had the trouble says, and "it helped me too" | terms |
+| `solved/table.js` | who is good at it: this month, all time, newcomers, a field; who stands just above | laws terms |
+| `solved/draw.js` | how the town looks: houses, building sites, towers, gates | board terms |
+| `solved/town.js` | the town as a plot of the world, drawn anew when something was solved | draw terms |
+| `solved/say.js` | its sentences for the AI of a player | terms |
 | `source.js` | the files of the game as they run here, for a change that names the lines it takes the place of | where |
 | `hub.js` | which issue on GitHub is which task; reads the numbers that `api/github.py` wrote | jobs |
 | `issues.js` | the robot that writes the issues. It runs only on GitHub, in `.github/workflows/tasks.yml` | jobs standing tasks |
@@ -320,6 +329,7 @@ Modules of the browser, sent as they are, without a build. A file says with `imp
 | `client/ribbon.js` | the road | a road through the air and how a car drives on it; the server uses the same file |
 | `client/karting.js` | the ring | the Crater Ring: its road, its coins, its earth (the only ground of the game that is not flat); the server uses the same file |
 | `client/solid.js` | the boxes | walls and ground for a drone; the server uses the same file |
+| `client/solved.js` | the window and the card of what was solved, the table | what a tap on a house of the town opens |
 | `client/brake.js` | the brake | who flies with keys or fingers slows down before a wall and before earth that rises like one |
 | `client/radio.js` | `R` | every radio or gamepad: what others may ask; loaded with the simulator |
 | `client/sticks.js`, `client/radio-find.js`, `client/radio-wizard.js`, `client/radio-dji.js` | `step`, `heard`; `again`, `cable`; `setup`, `draw`; `MMRadioDji` | the sticks in flight; a radio is found, learned; a DJI controller with a screen |
@@ -511,7 +521,7 @@ These are the places where a change in one file breaks another without a word:
 | `test/access.js` `test/entry.js` `test/story.js` `test/after.js` | who comes in, the way back, what stays after a stranger |
 | `test/problems.js` `test/stake.js` | problems of people, coins on them |
 | `test/prizes.js` `test/fields.js` `test/finds.js` `test/lead.js` | land for work, answers as things, the way to a problem |
-| `test/jobs.js` `test/time.js` `test/long.js` `test/part.js` `test/standing.js` `test/workshop.js` `test/issues.js` | the one list of tasks, those for the time somebody has, the work that takes hours, its boards in the world, the robot that writes the issues |
+| `test/jobs.js` `test/time.js` `test/long.js` `test/part.js` `test/solved.js` `test/standing.js` `test/workshop.js` `test/issues.js` | the one list of tasks, those for the time somebody has, the work that takes hours, its boards in the world, the robot that writes the issues |
 | `test/found.js` `test/found-file.js` `test/found-jobs.js` `test/found-prize.js` | the way of a problem that a player found, its file, what it brings |
 | `test/check-found.js` `test/keep-found.js` | the check of such a file on GitHub, the sheets of a keeper |
 | `test/shape.js` | a JSON of a stranger with every trick inside |

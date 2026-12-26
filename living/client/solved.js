@@ -7,7 +7,19 @@ import { $, here } from './state.js';
 import { alone, copy } from './windows.js';
 import { WORDS } from './words.js';
 
-const AREAS = ['people', 'maths', 'computing', 'sky', 'earth', 'nature', 'language', 'history', 'places', 'society', 'arts'],
+const AREAS = [
+    'people',
+    'maths',
+    'computing',
+    'sky',
+    'earth',
+    'nature',
+    'language',
+    'history',
+    'places',
+    'society',
+    'arts',
+  ],
   REF = /^(?:r\d{1,9}|(?:job|task)\/[a-z0-9][a-z0-9-]{0,60})$/,
   DID = ['end', 'held', 'right', 'found', 'part', 'too'],
   HUB = 'https://github.com/AndriiShramko/shramko-million-moves/issues/';
@@ -21,7 +33,11 @@ function cards(S) {
     },
     day = (s) => {
       try {
-        return new Date(s + 'T12:00:00Z').toLocaleDateString(S.tongue || 'en', { day: 'numeric', month: 'long', year: 'numeric' });
+        return new Date(s + 'T12:00:00Z').toLocaleDateString(S.tongue || 'en', {
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+        });
       } catch (e) {
         return s;
       }
@@ -44,18 +60,27 @@ function cards(S) {
       .join(', ');
   // where the person stands and what brings them on. Nobody reads that they are the last
   const place = (m) =>
-    !m || m.off ? '' : !m.above ? (m.no ? say('sv_first') : '') : say(m.need <= 1 ? 'sv_one' : 'sv_more', { name: m.above.name, n: m.need });
+    !m || m.off
+      ? ''
+      : !m.above
+        ? m.no
+          ? say('sv_first')
+          : ''
+        : say(m.need <= 1 ? 'sv_one' : 'sv_more', { name: m.above.name, n: m.need });
   // the card. chat: an AI is here
   function card(o, chat) {
     const w = near(o.words) || {},
       foreign = !/^en\b/.test(lang) && !w.wrong && !w.what,
       link = (u) => ({ t: say('pLink'), href: u, a: u.replace(/^https:\/\//, '').split('/')[0] }),
-      parts = o.floors.map((f, i) => ({ t: `${i + 1}. ${f.name}${f.what ? ': ' + ((w.steps && w.steps[f.n - 1] && w.steps[f.n - 1].what) || f.what) : ''}` })),
+      parts = o.floors.map((f, i) => ({
+        t: `${i + 1}. ${f.name}${f.what ? ': ' + ((w.steps && w.steps[f.n - 1] && w.steps[f.n - 1].what) || f.what) : ''}`,
+      })),
       who = o.who.map((e) => (e.end ? say('sv_solver', { name: e.name }) : e.name));
     return {
       kind: 'solved',
       title: title(o),
-      who: say('sv_done', { day: day(o.at) }) + ' ' + say('sv_size_' + o.size) + '.' + (foreign ? ' ' + say('pEn') : ''),
+      who:
+        say('sv_done', { day: day(o.at) }) + ' ' + say('sv_size_' + o.size) + '.' + (foreign ? ' ' + say('pEn') : ''),
       text: [
         say('sv_wrong', { what: w.wrong || w.what || o.wrong }),
         say('sv_helped', { what: o.helped }),
@@ -179,7 +204,15 @@ async function list(area = '', view = '', kind = 'month') {
   top.append(button('big', S.sv_open, () => here.worlds_('')));
   box.append(top);
   box.append(
-    pick(S.sv_head, [['list', S.sv_t_list], ['table', S.sv_t_table]], view ? 'table' : 'list', () => list(area, view ? '' : 'table', kind)),
+    pick(
+      S.sv_head,
+      [
+        ['list', S.sv_t_list],
+        ['table', S.sv_t_table],
+      ],
+      view ? 'table' : 'list',
+      () => list(area, view ? '' : 'table', kind),
+    ),
   );
   if (view) return table(box, t, o.me, kind);
   const has = AREAS.filter((k) => o.areas[k]);
@@ -193,7 +226,10 @@ async function list(area = '', view = '', kind = 'month') {
       if (r.by) in_.append(make('p', '', r.by));
       if (r.grade) in_.append(make('p', 'now', r.grade));
       in_.append(make('p', 'dim', r.dim));
-      d.append(in_, button('', S.sv_see, () => open(r.ref)));
+      d.append(
+        in_,
+        button('', S.sv_see, () => open(r.ref)),
+      );
       box.append(d);
     }
   };
@@ -223,7 +259,11 @@ function table(box, t, me, kind) {
   box.append(make('p', 'dim', S.sv_rule));
   const w = make('div', 'w-areas');
   w.setAttribute('role', 'group');
-  for (const [k, x] of [['month', S.sv_month], ['all', S.sv_ever], ['new', S.sv_new]]) {
+  for (const [k, x] of [
+    ['month', S.sv_month],
+    ['all', S.sv_ever],
+    ['new', S.sv_new],
+  ]) {
     const b = button('', x, () => list('', 'table', k));
     b.setAttribute('aria-pressed', String(k === kind));
     w.append(b);

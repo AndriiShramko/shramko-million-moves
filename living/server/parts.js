@@ -471,6 +471,7 @@ function solving() {
   works.grown = () => {
     solved.old = true;
   };
+  works.won = (ref) => !!solved.get(ref.replace(/^problem\//, ''));
 }
 // how many people come, play and come back, and the page that shows it
 function numbers() {

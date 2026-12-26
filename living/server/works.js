@@ -48,6 +48,7 @@ class Works {
         near: (a, b) => a === b,
         placed: () => true,
         grown: () => {},
+        won: () => false, // is this problem solved, and not only over
       },
       o,
     );

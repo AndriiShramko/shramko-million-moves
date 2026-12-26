@@ -35,9 +35,21 @@ const HOUSES = [-1.5, 5].flatMap((z) => [-11, -5.6, 5.6, 11].map((x) => [x, z]))
   COURSES = 40;
 const FLOOR = 1.05,
   WIDE = [0, 2.7, 3.2, 3.8, 4.4];
-const cut = (s, n) => (String(s).length > n ? String(s).slice(0, n - 4).trimEnd() + ' ...' : String(s));
+const cut = (s, n) =>
+  String(s).length > n
+    ? String(s)
+        .slice(0, n - 4)
+        .trimEnd() + ' ...'
+    : String(s);
 const shade = (c, f) =>
-  '#' + [1, 3, 5].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(c.slice(i, i + 2), 16) * f))).toString(16).padStart(2, '0')).join('');
+  '#' +
+  [1, 3, 5]
+    .map((i) =>
+      Math.max(0, Math.min(255, Math.round(parseInt(c.slice(i, i + 2), 16) * f)))
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('');
 
 // a house. v: { title, area, size, names: one for each floor, '' when they left, grade }
 const tallOf = (v) => 0.4 + Math.max(1, v.names.length) * FLOOR;
@@ -56,18 +68,43 @@ function house(v) {
     );
     // windows to the sides, lit when it helped
     for (const x of [-1, 1])
-      l.push([(x * w) / 2, y + 0.26, 0, 0.06, 0.44, d * 0.5, v.grade === 'yes' ? '#ffe9a8' : '#6f7f92', v.grade === 'yes' ? 'glow' : '']);
+      l.push([
+        (x * w) / 2,
+        y + 0.26,
+        0,
+        0.06,
+        0.44,
+        d * 0.5,
+        v.grade === 'yes' ? '#ffe9a8' : '#6f7f92',
+        v.grade === 'yes' ? 'glow' : '',
+      ]);
   });
   const t = lines(v.title, 20, 2);
   // the title stands on a board before the house, so that a high house and a low one are read alike
   l.push([0, 0, d / 2 + 0.95, w + 0.2, 0.3 + t.length * 0.44, 0.14, DARK]);
   t.forEach((s, i) => l.push([0, 0.16 + (t.length - 1 - i) * 0.44, d / 2 + 1.04, w, 0.4, 0.04, TITLE[0], 'words', s]));
   if (v.size === 4) {
-    l.push([0, top, 0, w * 0.8, 0.5, d * 0.8, GOLD], [0, top + 0.5, 0, w * 0.6, w * 0.45, d * 0.7, GOLD, '', '', 'dome metal'], [0, top + 0.5 + w * 0.45, 0, 0.7, 0.7, 0.7, '#fff3b0', 'glow']);
+    l.push(
+      [0, top, 0, w * 0.8, 0.5, d * 0.8, GOLD],
+      [0, top + 0.5, 0, w * 0.6, w * 0.45, d * 0.7, GOLD, '', '', 'dome metal'],
+      [0, top + 0.5 + w * 0.45, 0, 0.7, 0.7, 0.7, '#fff3b0', 'glow'],
+    );
   } else {
     const R = [1.06, 0.74, 0.4];
     R.forEach((f, i) => l.push([0, top + i * 0.34, 0, w * f, 0.34, d * f, shade(c, 0.62 + i * 0.06)]));
-    l.push([0, top + 1.02, 0, 0.14, 0.5, 0.14, DARK], [0, top + 1.5, 0, 0.44, 0.44, 0.44, v.grade === 'yes' ? '#fff3a0' : v.grade === 'part' ? '#e0a94d' : '#8d8a84', v.grade === 'yes' ? 'glow' : '']);
+    l.push(
+      [0, top + 1.02, 0, 0.14, 0.5, 0.14, DARK],
+      [
+        0,
+        top + 1.5,
+        0,
+        0.44,
+        0.44,
+        0.44,
+        v.grade === 'yes' ? '#fff3a0' : v.grade === 'part' ? '#e0a94d' : '#8d8a84',
+        v.grade === 'yes' ? 'glow' : '',
+      ],
+    );
   }
   return l;
 }
@@ -84,7 +121,10 @@ function site(v) {
       n = v.names[i];
     l.push([0, y + FLOOR - 0.14, 1.3, w + 0.4, 0.1, 0.1, WOOD], [0, y + FLOOR - 0.14, -1.3, w + 0.4, 0.1, 0.1, WOOD]);
     if (n !== undefined)
-      l.push([0, y, 0, w - 0.3, FLOOR - 0.16, w - 0.9, FLAGS[i % 5]], [0, y + 0.2, 1.08, w - 0.6, 0.5, 0.05, PAPER, 'words', cut(n || '...', 22)]);
+      l.push(
+        [0, y, 0, w - 0.3, FLOOR - 0.16, w - 0.9, FLAGS[i % 5]],
+        [0, y + 0.2, 1.08, w - 0.6, 0.5, 0.05, PAPER, 'words', cut(n || '...', 22)],
+      );
   }
   // the crane, with what comes next on its hook
   l.push(
@@ -94,9 +134,17 @@ function site(v) {
     [-0.6, H + 0.4, -1.6, 0.7, 0.36, 0.5, c],
   );
   const t = lines(v.title, 20, 2),
-    rows = [...t.map((s) => [s, TITLE[1]]), [v.free ? `A STEP IS FREE: ${v.free} MIN` : 'SOMEBODY IS AT IT', v.free ? '#1f7a6d' : '#b0563a']];
+    rows = [
+      ...t.map((s) => [s, TITLE[1]]),
+      [v.free ? `A STEP IS FREE: ${v.free} MIN` : 'SOMEBODY IS AT IT', v.free ? '#1f7a6d' : '#b0563a'],
+    ];
   l.push([0, 0, 1.95, w + 0.6, 0.3 + rows.length * 0.42, 0.12, DARK]);
-  rows.forEach(([s, k], i) => l.push([0, 0.16 + (rows.length - 1 - i) * 0.42, 2.04, w + 0.4, 0.38, 0.04, PAPER], [0, 0.18 + (rows.length - 1 - i) * 0.42, 2.07, w + 0.2, 0.34, 0.03, k, 'words', s]));
+  rows.forEach(([s, k], i) =>
+    l.push(
+      [0, 0.16 + (rows.length - 1 - i) * 0.42, 2.04, w + 0.4, 0.38, 0.04, PAPER],
+      [0, 0.18 + (rows.length - 1 - i) * 0.42, 2.07, w + 0.2, 0.34, 0.03, k, 'words', s],
+    ),
+  );
   return l;
 }
 // how many solved ones a brick stands for, so that a tower never gets more than ROW * COURSES of them
@@ -147,11 +195,17 @@ ${TOWERS.map(
   build: [{ floor: '#a89a7c', from: [-1, -14], to: [1, 14], fill: true }, { floor: '#a89a7c', from: [-14, 2], to: [14, 3], fill: true }, { floor: '#a89a7c', from: [-14, 8], to: [14, 9], fill: true }] };
 })()`;
 }
-const titled = (v) => Object.fromEntries(Object.entries(v.words || {}).filter((e) => e[1] && e[1].title).map(([k, t]) => [k, t.title]));
+const titled = (v) =>
+  Object.fromEntries(
+    Object.entries(v.words || {})
+      .filter((e) => e[1] && e[1].title)
+      .map(([k, t]) => [k, t.title]),
+  );
 // the houses and the sites, l: the solved ones, the newest first; s: the open ones
 function streets(l, s) {
   const J = JSON.stringify,
-    put = (k, v, at, look) => `    ${k}: { name: ${J(cut(v.title, 38))}, at: ${J(at)}, tr: ${J({ en: cut(v.title, 38), ...titled(v) })}, look: ${J(look)} },`;
+    put = (k, v, at, look) =>
+      `    ${k}: { name: ${J(cut(v.title, 38))}, at: ${J(at)}, tr: ${J({ en: cut(v.title, 38), ...titled(v) })}, look: ${J(look)} },`;
   return `({
   name: 'The newest solved ones',
   things: {
@@ -165,7 +219,13 @@ function gates(l) {
   const n = Math.min(l.length, HOUSES.length),
     order = [...Array(4).keys(), 7, 6, 5, 4].filter((i) => i < n);
   if (n < 2) return '';
-  const g = order.map((i) => [+(HOUSES[i][0] + 2.7).toFixed(1), +(Math.max(...l.slice(0, HOUSES.length).map(tallOf)) + 3).toFixed(1), HOUSES[i][1], i < 4 ? 90 : 270, 2.6]);
+  const g = order.map((i) => [
+    +(HOUSES[i][0] + 2.7).toFixed(1),
+    +(Math.max(...l.slice(0, HOUSES.length).map(tallOf)) + 3).toFixed(1),
+    HOUSES[i][1],
+    i < 4 ? 90 : 270,
+    2.6,
+  ]);
   return `({ name: 'Over the solved ones', track: { name: 'Over the solved ones', also: false, gates: ${JSON.stringify(g)} } })`;
 }
 

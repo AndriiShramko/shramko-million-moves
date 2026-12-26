@@ -92,3 +92,16 @@ Models: `models.js:MOST`. Worlds on other servers: `beyond.js`. Both with their 
 3. **Hills**: heights for each step (section 7 of [inner-worlds.md](inner-worlds.md)). The page, the wheels and the server must mean the same ground.
 4. **Steady smoke, fire, a fountain** as a word of a box. The particles are there (`client/fumes.js`), a place in the list of effects of a style for 50 of them at once is not.
 5. **A way of the camera**: a list of points that a visitor is taken along once.
+
+## The Town of Solved Problems
+
+Measured on 26.12.2026 on a laptop with other work running, on copies with 0, 3 and 3,000 solved problems and 60 players (`server/solved.js`).
+
+| Limit | How much | Where | Why |
+|---|---|---|---|
+| houses, building sites, gates | the 8 newest, 4, one for each house | `solved/draw.js` | one plot |
+| bricks of a tower | 160; then a brick is 2, 4, 8 solved ones | `solved/draw.js:per` | cards of visitors: 300 boxes a kind |
+| drawing the town anew | when something changed, once in 5 minutes at most | `solved/town.js:WAIT` | a new move goes to everybody who looks at it. With 3,000: 164 ms at the start |
+| the table | made anew once a minute at most, when somebody asks | `solved/table.js:tables` | with 3,000 an answer took 3 ms, the list 9 to 27 ms |
+| step of the world | nothing moves or thinks there | | 0.12 ms a step with 3, 0.13 ms with 3,000, nobody there |
+| one page of the list | 50 | `solved/terms.js:PAGE` | 11 KB for 50 |

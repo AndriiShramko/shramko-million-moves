@@ -54,7 +54,9 @@ const Say = {
       `WHAT HELPED: ${q(c.helped)}`,
       `WHO: ${who || 'players who left'}`,
       `HOW IT WAS CHECKED: ${c.how}${c.tried.length ? `, by ${c.tried.map((e) => q(e.name)).join(', ')}` : ''}.${c.grade ? ` The one who had the trouble says: ${GRADES[c.grade]}.` : ''}${c.too ? ` It helped ${c.too} more who have the same.` : ''}`,
-      c.links.length || c.issue ? `WHERE: ${[...c.links, c.issue ? `https://github.com/AndriiShramko/shramko-million-moves/issues/${c.issue}` : ''].filter(Boolean).join(' , ')}` : '',
+      c.links.length || c.issue
+        ? `WHERE: ${[...c.links, c.issue ? `https://github.com/AndriiShramko/shramko-million-moves/issues/${c.issue}` : ''].filter(Boolean).join(' , ')}`
+        : '',
       c.kind === 'people'
         ? `They have the same trouble? POST ${at}/solved/${c.ref}/same, and when they have tried it: /too. It was their own: /yes, /part or /no. Everything about it: GET ${at}/problem/${c.ref}.`
         : '',
@@ -67,9 +69,15 @@ const Say = {
   step(p, at) {
     const e = this.place(p),
       o = this.o.offer(p);
-    if (e.off) return 'They do not want to stand in the table: say nothing about places. POST solved/on brings them back.';
-    const way = o ? ` The next real step: ${this.o.q(o.title)}, about ${o.min} minutes, GET ${at}/${o.go}.` : ` The next real step: GET ${at}/problem or GET ${at}/job, whichever fits them.`;
-    if (!e.above) return e.no ? `Nobody stands above them this month. Say it once, and then what waits for somebody.${way}` : `Nobody has solved anything this month yet. The first one is free.${way}`;
+    if (e.off)
+      return 'They do not want to stand in the table: say nothing about places. POST solved/on brings them back.';
+    const way = o
+      ? ` The next real step: ${this.o.q(o.title)}, about ${o.min} minutes, GET ${at}/${o.go}.`
+      : ` The next real step: GET ${at}/problem or GET ${at}/job, whichever fits them.`;
+    if (!e.above)
+      return e.no
+        ? `Nobody stands above them this month. Say it once, and then what waits for somebody.${way}`
+        : `Nobody has solved anything this month yet. The first one is free.${way}`;
     const name = this.o.q(e.above.name);
     return `${e.no ? `They have ${e.score} this month. ` : 'They are not in the table of this month yet. '}Just above them: ${name} with ${e.above.score}. ${
       e.need <= 1
@@ -81,7 +89,11 @@ const Say = {
     const o = this.open({ find, area: QUARTERS.includes(area) ? area : '', n: 8 }),
       q = this.o.q,
       t = ['month', 'all', 'new', ...QUARTERS].includes(table) ? table : 'month',
-      line = (e) => `- ${q(e.name)}: ${e.score} (${Object.entries(e.did).filter(([k]) => DID[k]).map(([k, n]) => DID[k](n)).join(', ')})`,
+      line = (e) =>
+        `- ${q(e.name)}: ${e.score} (${Object.entries(e.did)
+          .filter(([k]) => DID[k])
+          .map(([k, n]) => DID[k](n))
+          .join(', ')})`,
       top = this.top(t, 5),
       town = this.at();
     return [
@@ -91,10 +103,17 @@ const Say = {
         : find || area
           ? 'Nothing was found.'
           : 'Nothing yet. The first house in the town waits for its name.',
-      Object.values(o.areas).some(Boolean) ? `BY FIELD: ${Object.entries(o.areas).filter((e) => e[1]).map((e) => e.join(' ')).join(', ')}. GET ${at}/solved?area=maths, or ?find=word.` : '',
+      Object.values(o.areas).some(Boolean)
+        ? `BY FIELD: ${Object.entries(o.areas)
+            .filter((e) => e[1])
+            .map((e) => e.join(' '))
+            .join(', ')}. GET ${at}/solved?area=maths, or ?find=word.`
+        : '',
       `WHO IS GOOD AT IT, ${{ month: 'this month', all: 'of all time', new: 'new this month' }[t] || 'in ' + t}. Only what somebody of another house confirmed counts, never hours or how many things:\n${top.map(line).join('\n') || '- nobody yet'}\nOther tables: GET ${at}/solved?table=all, new, or a field.`,
       `YOUR PERSON: ${this.step(p, at)} They do not want to be in the table: POST ${at}/solved/off.`,
-      town ? `The town stands at ${town.x},${town.z}: do [{"go":[${town.x},${town.z + 13}]}]. On their page: ${this.o.base}/world/?solved=1${town.track ? `, and a flight with a drone over the newest houses: ${this.o.base}/world/?track=${town.track}` : ''}.` : '',
+      town
+        ? `The town stands at ${town.x},${town.z}: do [{"go":[${town.x},${town.z + 13}]}]. On their page: ${this.o.base}/world/?solved=1${town.track ? `, and a flight with a drone over the newest houses: ${this.o.base}/world/?track=${town.track}` : ''}.`
+        : '',
     ]
       .filter(Boolean)
       .join('\n\n');

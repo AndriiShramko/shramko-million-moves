@@ -42,7 +42,13 @@ const Table = {
           put(c.p, 'right', c.at, others(l, c.p, e.p), WORTH.right);
         }
     if (end && (!s.by || s.card.found || !near(s.by, end.p)) && (!x || x.grade !== 'no')) {
-      put(end.p, 'end', s.end.at, others([s.end, ...end.checks.filter((c) => c.same)], end.p), WORTH.end[x ? x.size : 1]);
+      put(
+        end.p,
+        'end',
+        s.end.at,
+        others([s.end, ...end.checks.filter((c) => c.same)], end.p),
+        WORTH.end[x ? x.size : 1],
+      );
       for (const e of (x && x.me.who) || []) put(end.p, 'too', e.at, [e.p], WORTH.too);
     }
     if (s.card.found && ['open', 'solved'].includes(s.state) && s.by)
@@ -57,11 +63,27 @@ const Table = {
       if (x.kind === 'record')
         out.push({ p: x.by[0].p, k: 'end', at: x.at, sure: 1, n: WORTH.end[4], area: x.area, ref: x.ref, fresh: 1 });
       else if (x.kind === 'world' && x.by[0].p)
-        out.push({ p: x.by[0].p, k: 'end', at: x.at, sure: 1, n: JOB[(K.jobs.get(x.ref) || {}).size || 0], area: x.area, ref: x.ref });
+        out.push({
+          p: x.by[0].p,
+          k: 'end',
+          at: x.at,
+          sure: 1,
+          n: JOB[(K.jobs.get(x.ref) || {}).size || 0],
+          area: x.area,
+          ref: x.ref,
+        });
     for (const ref of K.marks.keys())
       for (const m of K.parts_(ref)) {
         const l = K.voices(m).filter((e) => e.same);
-        out.push({ p: m.p, k: 'part', at: l[0].at, by: l.map((e) => e.p), n: WORTH.part, area: (K.jobs.get(ref) || {}).field, ref });
+        out.push({
+          p: m.p,
+          k: 'part',
+          at: l[0].at,
+          by: l.map((e) => e.p),
+          n: WORTH.part,
+          area: (K.jobs.get(ref) || {}).field,
+          ref,
+        });
       }
     return out;
   },
@@ -89,11 +111,11 @@ const Table = {
     for (const d of l) {
       const p = W.players.get(d.p);
       if (!p || !F.real(p) || p.notable) continue;
-      if (!M.has(d.p)) M.set(d.p, { p, sure: 0, young: 0, n: { end: 0, held: 0, right: 0, found: 0, part: 0, too: 0, fresh: 0 } });
+      if (!M.has(d.p))
+        M.set(d.p, { p, sure: 0, young: 0, n: { end: 0, held: 0, right: 0, found: 0, part: 0, too: 0, fresh: 0 } });
       const e = M.get(d.p);
       let w = d.sure ? 1 : 0;
-      for (const q of d.by || [])
-        w = Math.max(w, F.weight(W.players.get(q), p) * (told.has(d.p + '>' + q) ? 0.5 : 1));
+      for (const q of d.by || []) w = Math.max(w, F.weight(W.players.get(q), p) * (told.has(d.p + '>' + q) ? 0.5 : 1));
       if (!w) continue;
       if (d.sure || (d.by || []).some((q) => F.trusted.has(q))) e.sure += w * d.n;
       else e.young += w * d.n;
@@ -126,10 +148,17 @@ const Table = {
     return t.area.get(kind);
   },
   line_(e, i) {
-    return { no: i + 1, ...this.who({ p: e.p.id }), score: e.score, did: Object.fromEntries(Object.entries(e.n).filter((x) => x[1])) };
+    return {
+      no: i + 1,
+      ...this.who({ p: e.p.id }),
+      score: e.score,
+      did: Object.fromEntries(Object.entries(e.n).filter((x) => x[1])),
+    };
   },
   top(kind, n = 10) {
-    return this.table(kind).slice(0, n).map((e, i) => this.line_(e, i));
+    return this.table(kind)
+      .slice(0, n)
+      .map((e, i) => this.line_(e, i));
   },
   // where somebody stands this month, who is just above them, and how much brings them past. Nobody hears that they are the last
   place(p) {

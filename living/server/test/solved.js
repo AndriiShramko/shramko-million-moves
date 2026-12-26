@@ -19,7 +19,12 @@ const CARD = (steps = 1, more) => ({
   known: '',
   solved: 'a neighbour names the right day at once',
   by: 'repeat',
-  steps: Array.from({ length: steps }, (_, i) => ({ what: `Step ${i + 1} of the plan`, by: 'your AI', min: 10, out: 'a list' })),
+  steps: Array.from({ length: steps }, (_, i) => ({
+    what: `Step ${i + 1} of the plan`,
+    by: 'your AI',
+    min: 10,
+    out: 'a list',
+  })),
   own: '',
   links: [],
   words: {},
@@ -42,7 +47,18 @@ function table({ home = [], trusted = ['Bo', 'Cy'], unknown = [] } = {}) {
     known = new Set(trusted.map((n) => o[n].id)),
     not = unknown.map((n) => o[n].id);
   o.w = w;
-  o.P = new Problems({ db, W: () => w, now: () => o.t, act: () => ({}), home: near, hand: () => new Set(), tell: () => {}, limit: () => true, dir, base: 'https://x.test' });
+  o.P = new Problems({
+    db,
+    W: () => w,
+    now: () => o.t,
+    act: () => ({}),
+    home: near,
+    hand: () => new Set(),
+    tell: () => {},
+    limit: () => true,
+    dir,
+    base: 'https://x.test',
+  });
   o.P.load();
   const works = {
     marks: o.marks,
@@ -58,7 +74,11 @@ function table({ home = [], trusted = ['Bo', 'Cy'], unknown = [] } = {}) {
     TASKS,
     near,
     placed: (id) => !not.includes(id),
-    fame: { trusted: known, real: (p) => !p.npc && !p.guest, weight: (v, p) => (!v || near(v.id, p.id) ? 0 : known.has(v.id) ? 1 : 0.3) },
+    fame: {
+      trusted: known,
+      real: (p) => !p.npc && !p.guest,
+      weight: (v, p) => (!v || near(v.id, p.id) ? 0 : known.has(v.id) ? 1 : 0.3),
+    },
     q: (s) => JSON.stringify(String(s)),
     base: 'https://x.test',
     now: () => o.t,
@@ -73,7 +93,8 @@ function table({ home = [], trusted = ['Bo', 'Cy'], unknown = [] } = {}) {
   o.put = (by, card, rows) => {
     const n = ++o.rid + 500,
       ev = [];
-    const add = (p, k, more) => ev.push({ n: ev.length + 1, k, p: o[p].id, by: '', at: o.t - DAY + ev.length * 1000, ...more });
+    const add = (p, k, more) =>
+      ev.push({ n: ev.length + 1, k, p: o[p].id, by: '', at: o.t - DAY + ev.length * 1000, ...more });
     add(by, 'brought', { card });
     add('Fay', 'look', { ok: true, why: '' });
     add('Gus', 'look', { ok: true, why: '' });
@@ -123,7 +144,10 @@ async function pure(test) {
     const c = o.s.card(o.s.get(id));
     assert.strictEqual(c.helped, 'The list hangs on the door.');
     assert(c.who.some((e) => e.name === 'Ola' && e.end) && c.who.some((e) => e.name === 'Bo'), JSON.stringify(c.who));
-    assert.deepStrictEqual(c.tried.map((e) => e.name), ['Bo', 'Cy']);
+    assert.deepStrictEqual(
+      c.tried.map((e) => e.name),
+      ['Bo', 'Cy'],
+    );
     o.Ola.name = 'Olga';
     assert.deepStrictEqual(o.s.open().list[0].by, ['Olga']);
     o.put('Di', CARD(2), WON.slice(0, 2));
@@ -133,7 +157,11 @@ async function pure(test) {
 
   await test('solved: nothing of a player but the name and the GitHub name goes out', () => {
     const o = table();
-    Object.assign(o.Ola, { github: 'https://github.com/123+ola-dev'.split('/').pop(), key: 'K-secret', mail: 'a@b.test' });
+    Object.assign(o.Ola, {
+      github: 'https://github.com/123+ola-dev'.split('/').pop(),
+      key: 'K-secret',
+      mail: 'a@b.test',
+    });
     const id = o.put('Di', CARD(1, { own: 'my own words from the talk' }), WON),
       out = JSON.stringify([o.s.open(), o.s.card(o.s.get(id)), o.s.top('month')]);
     assert(/"github":"ola-dev"/.test(out), out);
@@ -202,15 +230,28 @@ async function pure(test) {
 
     // one problem cut into eight steps
     o = table();
-    o.put('Di', CARD(8), [1, 2, 3, 4, 5, 6, 7, 8].flatMap((n) => [['Ola', 'result', n], ['Bo', 'check', n]]));
+    o.put(
+      'Di',
+      CARD(8),
+      [1, 2, 3, 4, 5, 6, 7, 8].flatMap((n) => [
+        ['Ola', 'result', n],
+        ['Bo', 'check', n],
+      ]),
+    );
     assert.strictEqual(o.score('Ola'), 3);
     o.end();
 
     // two who confirm each other: half of what somebody else's word is worth
     o = table({ trusted: ['Ola', 'Bo'] });
-    o.put('Di', CARD(), [['Ola', 'result', 1], ['Bo', 'check', 1]]);
+    o.put('Di', CARD(), [
+      ['Ola', 'result', 1],
+      ['Bo', 'check', 1],
+    ]);
     assert.strictEqual(o.score('Ola'), 1);
-    o.put('Di', CARD(), [['Bo', 'result', 1], ['Ola', 'check', 1]]);
+    o.put('Di', CARD(), [
+      ['Bo', 'result', 1],
+      ['Ola', 'check', 1],
+    ]);
     assert.strictEqual(o.score('Ola'), 0.5);
     assert.strictEqual(o.score('Bo'), 0.5);
     o.end();
@@ -230,13 +271,25 @@ async function pure(test) {
     o.Bo.since = o.t - 90 * DAY;
     o.Ola.since = o.t - 90 * DAY;
     o.put('Di', CARD(), WON);
-    o.put('Di', CARD(), [['Ed', 'result', 1], ['Bo', 'check', 1]]);
+    o.put('Di', CARD(), [
+      ['Ed', 'result', 1],
+      ['Bo', 'check', 1],
+    ]);
     o.s.made = null;
-    assert.deepStrictEqual(o.s.top('month').map((e) => e.name), ['Ola', 'Ed']);
-    assert.deepStrictEqual(o.s.top('new').map((e) => e.name), ['Ed']);
+    assert.deepStrictEqual(
+      o.s.top('month').map((e) => e.name),
+      ['Ola', 'Ed'],
+    );
+    assert.deepStrictEqual(
+      o.s.top('new').map((e) => e.name),
+      ['Ed'],
+    );
     assert.deepStrictEqual(o.s.top('maths'), []);
     assert(/^DONE/.test(o.s.say(o.Ola, 'AT', '', 'off')));
-    assert.deepStrictEqual(o.s.top('all').map((e) => e.name), ['Ed']);
+    assert.deepStrictEqual(
+      o.s.top('all').map((e) => e.name),
+      ['Ed'],
+    );
     assert(!/Just above/.test(o.s.step(o.Ola, 'AT')));
     o.s.say(o.Ola, 'AT', '', 'on');
     assert.strictEqual(o.s.top('all')[0].name, 'Ola');
@@ -250,21 +303,48 @@ async function pure(test) {
   await test('table: a person hears who is just above them and never that they are the last; being passed is told once a week', () => {
     const o = table();
     for (const n of ['Ola', 'Ed']) o[n].act = o.t;
-    o.put('Di', CARD(), [['Ed', 'result', 1], ['Bo', 'check', 1]]);
-    o.put('Di', CARD(2), [['Ola', 'result', 1], ['Bo', 'check', 1], ['Ola', 'result', 2], ['Cy', 'check', 2]]);
+    o.put('Di', CARD(), [
+      ['Ed', 'result', 1],
+      ['Bo', 'check', 1],
+    ]);
+    o.put('Di', CARD(2), [
+      ['Ola', 'result', 1],
+      ['Bo', 'check', 1],
+      ['Ola', 'result', 2],
+      ['Cy', 'check', 2],
+    ]);
     o.s.made = null;
     const t = o.s.step(o.Ed, 'AT');
     assert(/Just above them: "Ola"/.test(t), t);
     assert(!/last|place 2|number 2/i.test(t.replace(/never what place.*/, '')), t);
     o.s.passed();
-    o.put('Di', CARD(), [['Ed', 'result', 1], ['Bo', 'check', 1], ['Cy', 'check', 1], ['Ed', 'solved', 1]]);
+    o.put('Di', CARD(), [
+      ['Ed', 'result', 1],
+      ['Bo', 'check', 1],
+      ['Cy', 'check', 1],
+      ['Ed', 'solved', 1],
+    ]);
     assert.strictEqual(o.s.passed(), 1);
     const letters = () => o.Ola.inbox.filter((e) => e.type === 'passed');
     assert.strictEqual(letters().length, 1);
     assert.strictEqual(letters()[0].who, 'Ed');
-    o.put('Di', CARD(3), [1, 2, 3].flatMap((n) => [['Ola', 'result', n], ['Bo', 'check', n]]));
+    o.put(
+      'Di',
+      CARD(3),
+      [1, 2, 3].flatMap((n) => [
+        ['Ola', 'result', n],
+        ['Bo', 'check', n],
+      ]),
+    );
     o.s.passed();
-    o.put('Di', CARD(3), [1, 2, 3].flatMap((n) => [['Ed', 'result', n], ['Bo', 'check', n]]));
+    o.put(
+      'Di',
+      CARD(3),
+      [1, 2, 3].flatMap((n) => [
+        ['Ed', 'result', n],
+        ['Bo', 'check', n],
+      ]),
+    );
     o.s.passed();
     assert.strictEqual(letters().length, 1, 'twice in a week');
     o.end();
@@ -286,7 +366,13 @@ async function pure(test) {
 
   await test('town: nothing, three and three thousand solved ones are a town inside the laws of a plot, and nothing in it moves', () => {
     const area = (n) => Object.fromEntries(D.TOWERS.map(([k], i) => [k, i % 2 ? n : Math.floor(n / 3)])),
-      v = (i) => ({ title: 'A very long title of a problem that goes on and on ' + i, area: D.TOWERS[i % 11][0], size: 1 + (i % 4), grade: 'yes', names: Array(8).fill('Somebody with a long name') });
+      v = (i) => ({
+        title: 'A very long title of a problem that goes on and on ' + i,
+        area: D.TOWERS[i % 11][0],
+        size: 1 + (i % 4),
+        grade: 'yes',
+        names: Array(8).fill('Somebody with a long name'),
+      });
     const o = table(),
       p = o.w.join({ id: 'npc-solved', name: 'K', npc: true, village: true, force: 200 });
     for (const n of [0, 3, 3000, 90000]) {
@@ -298,7 +384,9 @@ async function pure(test) {
         assert.deepStrictEqual(r.move.notes, []);
         assert(code.length < 60000);
       }
-      for (const r of o.w.awake) for (const u of r.act) assert.notStrictEqual((u.p ? u : o.w.units.get(u) || {}).p, p.id, 'something in the town moves');
+      for (const r of o.w.awake)
+        for (const u of r.act)
+          assert.notStrictEqual((u.p ? u : o.w.units.get(u) || {}).p, p.id, 'something in the town moves');
       for (const m of [...o.w.moves.values()]) if (m.p === p.id) o.w.remove(m.id, true);
       assert(D.bricks(n) <= D.ROW * D.COURSES);
       assert.strictEqual(D.bricks(n) > 0, n > 0);
@@ -310,7 +398,11 @@ async function pure(test) {
   await test('town: it is drawn anew only when something was solved, and a thing in it knows what it stands for', () => {
     const o = table();
     o.s.settle();
-    const moves = () => [...o.w.moves.values()].filter((m) => m.by === 'npc-solved' || m.p === 'npc-solved').map((m) => m.id).join();
+    const moves = () =>
+      [...o.w.moves.values()]
+        .filter((m) => m.by === 'npc-solved' || m.p === 'npc-solved')
+        .map((m) => m.id)
+        .join();
     const first = moves();
     assert(first);
     o.t += 10 * 60000;
@@ -322,7 +414,11 @@ async function pure(test) {
     assert.strictEqual(o.s.draw(), 2);
     const u = [...o.w.units.values()].find((x) => x.p === 'npc-solved' && x.T.kind === 'house1');
     assert.deepStrictEqual(o.s.thing(u), { ref: id });
-    assert.strictEqual([...o.w.units.values()].filter((x) => x.p === 'npc-solved' && x.T.kind === 'arch').length, 1, 'the old one still stands');
+    assert.strictEqual(
+      [...o.w.units.values()].filter((x) => x.p === 'npc-solved' && x.T.kind === 'arch').length,
+      1,
+      'the old one still stands',
+    );
     o.end();
   });
 
@@ -330,24 +426,63 @@ async function pure(test) {
     const o = table(),
       k = Object.keys(TASKS)[0];
     o.jobs.push(
-      { ref: 'job/a-b', kind: 'world', field: 'sky', title: 'A comet', what: 'Nobody had its orbit.', why: 'It is known now.', who: 'watchers', size: 2, when: '2026-12-20', player: o.Ola.id, by: 'Ola', source: ['https://example.org/a'] },
+      {
+        ref: 'job/a-b',
+        kind: 'world',
+        field: 'sky',
+        title: 'A comet',
+        what: 'Nobody had its orbit.',
+        why: 'It is known now.',
+        who: 'watchers',
+        size: 2,
+        when: '2026-12-20',
+        player: o.Ola.id,
+        by: 'Ola',
+        source: ['https://example.org/a'],
+      },
       { ref: 'job/c-d', kind: 'game', title: 'A button', what: 'x', when: '2026-12-20', by: 'Ola' },
     );
     o.P.prizes = { split: (x) => [k, x.slice(k.length)], size: () => 0, side: () => false, team: () => [] };
     o.Bo.won = { [k + '7']: { c: 1, ok: 'pay', at: o.t - DAY }, [k + '8']: { c: 1, at: o.t } };
     o.s.old = true;
     const l = o.s.open();
-    assert.deepStrictEqual(l.list.map((x) => [x.kind, x.size, x.by[0]]), [['record', 4, 'Bo'], ['world', 2, 'Ola']]);
+    assert.deepStrictEqual(
+      l.list.map((x) => [x.kind, x.size, x.by[0]]),
+      [
+        ['record', 4, 'Bo'],
+        ['world', 2, 'Ola'],
+      ],
+    );
     assert.strictEqual(o.score('Bo'), 16);
     assert.strictEqual(o.score('Ola', 'sky'), 6);
     o.end();
   });
 }
 
-module.exports = { pure };
+// the robot that writes on GitHub closes the issue of a solved one with a link to its house
+async function robot(test) {
+  await test('solved: the issue of a solved problem ends with a link to its place in the town, one that is only over does not', () => {
+    const { plan, stateOf } = require('../issues.js'),
+      j = { ref: 'problem/r12', kind: 'people', title: 'Bins', what: 'Bins are out.', state: 'open' },
+      day = '2026-12-26',
+      said = (won) => {
+        const issue = { number: 5, state: 'open', title: 'Bins', body: '<!-- smm:problem/r12 -->', labels: [], created_at: day, user: { login: 'github-actions[bot]', type: 'Bot' } };
+        return JSON.stringify(plan({ jobs: [j], issues: [issue], state: stateOf({ jobs: { 'problem/r12': { s: 'over', day, won } } }), game: 'https://x.test', now: Date.parse(day) }));
+      };
+    assert(said(1).includes('https://x.test/world/?solved=r12'), said(1));
+    assert(!said().includes('?solved='));
+  });
+}
+
+module.exports = {
+  pure: async (test) => {
+    await pure(test);
+    await robot(test);
+  },
+};
 if (require.main === module) {
   let bad = 0;
-  pure(async (n, f) => {
+  module.exports.pure(async (n, f) => {
     try {
       await f();
       console.log('ok   ' + n);

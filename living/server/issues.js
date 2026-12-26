@@ -122,11 +122,14 @@ function body(j, state, game = GAME) {
   return l.join('\n\n').replace('-->\n\n', '-->\n');
 }
 // what stands there when it is over
+// a solved one has a house in the town of the solved ones (solved.js): the link opens its card there
+const house = (j, game) =>
+  ` It has its place in the Town of Solved Problems: <${game}/world/?solved=${j.ref.replace(/^problem\//, '')}>`;
 const over = (j, game) =>
   j.state === 'over'
-    ? `**It is over in the game since ${date(j.when)}.** How it ended: ${door(j, game)}`
+    ? `**It is over in the game since ${date(j.when)}.** How it ended: ${door(j, game)}${j.won ? house(j, game) : ''}`
     : j.state === 'repaired'
-      ? `**Done on ${date(j.when)}**${j.by ? ` by ${md(j.by)}` : ''}${j.pr ? `, with #${j.pr}` : ''}. Thank you! It is in the game for everybody.`
+      ? `**Done on ${date(j.when)}**${j.by ? ` by ${md(j.by)}` : ''}${j.pr ? `, with #${j.pr}` : ''}. Thank you! It is in the game for everybody.${j.kind === 'game' ? '' : house(j, game)}`
       : `**It stays as it is.** ${md(j.why)}`;
 const ended = (j, game) => body(j, null, game).replace(NOWLINE, () => `<!-- now -->${over(j, game)}<!-- /now -->`);
 const labels = (j) => ['game-task', 'help wanted', ...(j.hard === 'easy' ? ['good first issue'] : [])],
@@ -142,7 +145,7 @@ function stateOf(x) {
       (['hands', 'sent'].includes(v.s) || (v.s === 'over' && k.startsWith('problem/'))) &&
       /^\d{4}-(0[1-9]|1[0-2])-\d\d$/.test(v.day || '')
     )
-      out[k] = { s: v.s, day: v.day };
+      out[k] = v.won ? { s: v.s, day: v.day, won: 1 } : { s: v.s, day: v.day };
   return out;
 }
 
@@ -164,7 +167,7 @@ function plan(o) {
   const S = (j) => (o.state || {})[j.ref],
     still = (j) => {
       const s = S(j);
-      return s && s.s === 'over' ? Object.assign({}, j, { state: 'over', when: s.day }) : j;
+      return s && s.s === 'over' ? Object.assign({}, j, { state: 'over', when: s.day, won: s.won }) : j;
     },
     fresh = (ms) => [...mine.values()].filter((i) => o.now - Date.parse(i.created_at) < ms).length,
     room = Math.max(0, Math.min(L.day - fresh(DAY), L.week - fresh(WEEK)));

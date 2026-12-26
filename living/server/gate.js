@@ -114,7 +114,16 @@ function parts(o) {
   let r = READ.get(o);
   if (!r) {
     const from = o.from || [];
-    READ.set(o, (r = { title: plain(o.title), bag: bag(`${o.title} ${o.what}`), from, at: from.map(place), bare: from.map(bare) }));
+    READ.set(
+      o,
+      (r = {
+        title: plain(o.title),
+        bag: bag(`${o.title} ${o.what}`),
+        from,
+        at: from.map(place),
+        bare: from.map(bare),
+      }),
+    );
   }
   return r;
 }
@@ -132,7 +141,8 @@ function twin(one, list) {
       n = shared(a, b);
     if (n < 3) return false;
     if (me.at.some((u) => u && it.at.includes(u))) return n * 3 >= least;
-    if (me.from.some((u, i) => me.bare[i] && it.from.some((v, k) => me.bare[i] === it.bare[k] && near(u, v)))) return n * 3 >= least * 2;
+    if (me.from.some((u, i) => me.bare[i] && it.from.some((v, k) => me.bare[i] === it.bare[k] && near(u, v))))
+      return n * 3 >= least * 2;
     // "a row of 5" and "a row of 6" are two questions with the same words
     return least >= 8 && n * 5 >= least * 4 && numbers(one.title) === numbers(o.title);
   };

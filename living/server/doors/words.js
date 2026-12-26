@@ -316,7 +316,14 @@ function problems(G) {
       act = ['off', 'on'].includes(l[l.length - 1]) || l[1] ? l.pop() : '';
     if (act && !post) return [405, `Send solved/${[...l, act].join('/')} with POST.`];
     // a record has a / in its name: task/labs303
-    return done(solved.say(c.p, `${c.base}`, l.join('/'), act, { find: x.get('find'), area: x.get('area'), table: x.get('table') }), PAGE);
+    return done(
+      solved.say(c.p, `${c.base}`, l.join('/'), act, {
+        find: x.get('find'),
+        area: x.get('area'),
+        table: x.get('table'),
+      }),
+      PAGE,
+    );
   };
   return {
     solved: {

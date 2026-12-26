@@ -45,7 +45,9 @@ const List = {
       from: { p: s.by, at: s.at },
       found: s.card.found ? { host: s.card.found.host, url: s.card.found.url } : undefined,
       floors,
-      by: this.P().part(s).map((e) => ({ ...e, at: s.end.at, end: e.p === x.p ? 1 : undefined })),
+      by: this.P()
+        .part(s)
+        .map((e) => ({ ...e, at: s.end.at, end: e.p === x.p ? 1 : undefined })),
       how: HOW[s.card.by] || HOW.repeat,
       judge: s.card.by,
       tried: (x.checks || []).filter((c) => c.same).map((c) => ({ p: c.p, at: c.at })),
@@ -84,7 +86,10 @@ const List = {
     if (!id) return null;
     const T = this.o.TASKS[id],
       j = this.o.works().jobs.get('task/' + id) || {},
-      parts = this.o.works().parts_('task/' + id).filter((m) => (e.shared || {})[m.p]);
+      parts = this.o
+        .works()
+        .parts_('task/' + id)
+        .filter((m) => (e.shared || {})[m.p]);
     return {
       ref: 'task/' + k,
       kind: 'record',
@@ -165,7 +170,8 @@ const List = {
     };
   },
   card(x) {
-    const names = (l) => l.map((e) => ({ ...this.who(e), did: e.did, end: e.end, n: e.n, what: e.what })).filter((e) => e.name);
+    const names = (l) =>
+      l.map((e) => ({ ...this.who(e), did: e.did, end: e.end, n: e.n, what: e.what })).filter((e) => e.name);
     return {
       ...this.brief(x),
       wrong: cut(x.wrong, 500),
@@ -188,11 +194,17 @@ const List = {
   },
   // o: { area, find, from, n }
   open(o = {}) {
-    const f = String(o.find || '').toLowerCase().slice(0, 40),
+    const f = String(o.find || '')
+        .toLowerCase()
+        .slice(0, 40),
       l = this.rows().filter(
         (x) =>
           (!o.area || x.area === o.area) &&
-          (!f || [x.title, ...Object.values(x.words || {}).map((w) => (w && w.title) || '')].join(' ').toLowerCase().includes(f)),
+          (!f ||
+            [x.title, ...Object.values(x.words || {}).map((w) => (w && w.title) || '')]
+              .join(' ')
+              .toLowerCase()
+              .includes(f)),
       ),
       from = Math.max(0, Math.floor(Number(o.from) || 0)),
       n = Math.max(1, Math.min(PAGE, Math.floor(Number(o.n) || 20)));

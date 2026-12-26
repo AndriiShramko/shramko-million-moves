@@ -335,7 +335,7 @@ const FAME = {
   say: () =>
     'This game has a table of fame. It does not count how much you make, only what other people do with it: who comes to your world and stays, who puts your things into their own world, which of your answers to real problems were checked. Shall I look where you stand?',
   help: (c, base) =>
-    `GET ${base}/fame, then say ONE sentence about it: the side they are best at and why. Never read the page out`,
+    `GET ${base}/fame, then say ONE sentence about it: the side they are best at and why. Never read the page out. GET ${base}/solved names who stands just above them among those who solve problems, and one real step that brings them past`,
 };
 
 // what is given for what can be changed by everybody (mechanics.js): asked once, when the person knows the game, never on a day with another question about GitHub

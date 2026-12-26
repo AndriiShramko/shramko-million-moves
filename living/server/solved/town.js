@@ -18,18 +18,44 @@ const Town = {
       if (s.state !== 'open') continue;
       const names = s.steps
           .filter((x) => x.done)
-          .map((x) => name(s.results.find((y) => y.s === x.n && ['checked', 'known'].includes(y.mark) && !['half', 'failed'].includes(y.kind)))),
+          .map((x) =>
+            name(
+              s.results.find(
+                (y) => y.s === x.n && ['checked', 'known'].includes(y.mark) && !['half', 'failed'].includes(y.kind),
+              ),
+            ),
+          ),
         f = P.free(s, null);
       if (names.length || s.working.length || s.results.length)
-        out.push({ ref: s.id, title: s.card.title, words: s.card.words, names, tall: s.steps.length, free: f ? f.min || 10 : 0, area: 'people', at: s.since });
+        out.push({
+          ref: s.id,
+          title: s.card.title,
+          words: s.card.words,
+          names,
+          tall: s.steps.length,
+          free: f ? f.min || 10 : 0,
+          area: 'people',
+          at: s.since,
+        });
     }
     for (const ref of K.marks.keys()) {
       const j = K.jobs.get(ref),
         l = j && j.state === 'open' ? K.parts_(ref) : [];
       if (l.length)
-        out.push({ ref, title: j.title, words: j.said, names: l.map(name), tall: Math.min(FLOORS, l.length + 2), free: j.minutes, area: D.COLOR[j.field] ? j.field : 'people', at: l[l.length - 1].at });
+        out.push({
+          ref,
+          title: j.title,
+          words: j.said,
+          names: l.map(name),
+          tall: Math.min(FLOORS, l.length + 2),
+          free: j.minutes,
+          area: D.COLOR[j.field] ? j.field : 'people',
+          at: l[l.length - 1].at,
+        });
     }
-    return out.sort((a, b) => b.names.length - a.names.length || b.at - a.at || (a.ref < b.ref ? -1 : 1)).slice(0, D.SITES.length);
+    return out
+      .sort((a, b) => b.names.length - a.names.length || b.at - a.at || (a.ref < b.ref ? -1 : 1))
+      .slice(0, D.SITES.length);
   },
   view() {
     return {
@@ -62,7 +88,11 @@ const Town = {
     if (!p || (!now && this.o.now() - this.drawn < WAIT)) return 0;
     this.drawn = this.o.now();
     const v = this.view(),
-      parts = { towers: D.towers(v.areas), streets: v.houses.length + v.sites.length ? D.streets(v.houses, v.sites) : '', gates: D.gates(v.houses) };
+      parts = {
+        towers: D.towers(v.areas),
+        streets: v.houses.length + v.sites.length ? D.streets(v.houses, v.sites) : '',
+        gates: D.gates(v.houses),
+      };
     let n = 0;
     for (const [k, code] of Object.entries(parts)) {
       if (this.codes[k] === code) continue;
@@ -74,7 +104,11 @@ const Town = {
         delete this.moves[k];
         continue;
       }
-      const r = W.make(p, code, { quiet: true, id: `s-solved-${k}-${this.o.now()}-${++this.turn}`, replace: old && old.id });
+      const r = W.make(p, code, {
+        quiet: true,
+        id: `s-solved-${k}-${this.o.now()}-${++this.turn}`,
+        replace: old && old.id,
+      });
       if (r.error || (r.move && r.move.notes.length)) console.log('seed solved', k, r.error || r.move.notes.join('; '));
       if (!r.error) this.moves[k] = r.move.id;
     }
