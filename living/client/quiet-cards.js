@@ -7,6 +7,7 @@ import { close, open, point } from './quiet-card.js';
 import { again } from './quiet-hunt.js';
 import { C, M3, P, app, lordAt, mine, now, quiet } from './quiet-state.js';
 import { faceOf, life, otherOf, taskOf, tasks } from './quiet-tasks.js';
+import { more as shared } from './share.js';
 import * as TELL from './tell.js';
 import { WORDS as S } from './words.js';
 
@@ -103,7 +104,7 @@ async function info(a) {
   const show = (r) => {
     const c = C.thing(t, o, w0 && Object.assign({}, w0, r ? { may: r.may } : null), app.me, r);
     if (drives(a)) c.buttons.unshift({ id: 'drive', t: S.flGetIn });
-    open(c, { a, task: t.find && t.find.row, find: t.find });
+    open(shared(c), { a, task: t.find && t.find.row, find: t.find });
   };
   show();
   const at = quiet.card,
@@ -122,7 +123,8 @@ async function worldCard(id) {
       task,
       s: life(),
     },
-    show = (r) => open(C.world(r ? Object.assign({}, w, { may: r.may }) : w, app.me, more), { world: id, task });
+    show = (r) =>
+      open(shared(C.world(r ? Object.assign({}, w, { may: r.may }) : w, app.me, more)), { world: id, task });
   quiet.tapped = null;
   show();
   const at = quiet.card,

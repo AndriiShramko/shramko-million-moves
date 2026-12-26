@@ -42,7 +42,7 @@ const done = (t, type) => [t.startsWith('NOT') ? 400 : 200, t, type];
 
 // what is there, and what comes next
 function seeing(G) {
-  const { spaces, fame, entry } = G;
+  const { spaces, fame, entry, links, mark } = G;
   // pictures in a minute. One costs about 16 ms of the machine (measured, 40 worlds), so all of them together may take a quarter of it.
   // Nobody takes them away from the others: not one player, not one home, not one address (the chats of many people come through the few
   // addresses of one company, so that one is wide). Who is refused is not counted further on
@@ -54,6 +54,12 @@ function seeing(G) {
     limit('photo-home', fame.roof(c.p), PICTURES.home, 60) &&
     limit('photo-from', c.ip || '', PICTURES.address, 60) &&
     limit('photos', 'all', PICTURES.all, 60);
+  // the link of their world, once a week (links.js)
+  const linked = (p) => {
+    const t = links.told(p);
+    if (t) mark(p);
+    return t;
+  };
   const shotAt = (x) => Object.fromEntries(['x', 'z', 'r', 'level', 'view', 'field'].map((k) => [k, x.get(k)]));
   return {
     rules: { tool: (c, a) => chapter(c.key, a.part, guide(c.key)) },
@@ -69,7 +75,8 @@ function seeing(G) {
       quiet: true,
       from: (x) => ({ again: x.get('again') }),
       does: (c, a) =>
-        entry.tell(c.p, c.by) + (spaces.at(c.p).id ? onward(c.p, c.key) : line(c.p) + upNext(c.p, c.key, a.again)),
+        entry.tell(c.p, c.by) +
+        (spaces.at(c.p).id ? onward(c.p, c.key) : line(c.p) + upNext(c.p, c.key, a.again) + linked(c.p)),
     },
     look: {
       news: 'before',

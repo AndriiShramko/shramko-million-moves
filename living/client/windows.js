@@ -31,6 +31,7 @@ const copy = async (t, b, was) => {
     document.execCommand('copy');
     a.remove();
   }
+  if (!b) return;
   b.textContent = S.copied;
   setTimeout(() => {
     b.textContent = old;

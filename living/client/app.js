@@ -37,6 +37,7 @@ for (const [id, k] of [
   ['lv-dn', 'down'],
   ['lv-sky', 'sky'],
   ['snd', 'snd'],
+  ['share', 'shHere'],
 ]) {
   $(id).title = S[k];
   $(id).setAttribute('aria-label', S[k]);
@@ -258,8 +259,8 @@ press();
 fit();
 here.E.enter()
   .then(async () => {
-    // a link to a pilot, a track or a race leads to the common land: whoever stands in an inner world comes out for it
-    if (here.me && here.me.w && /[?&](at|race)\b/.test(location.search)) await go({ out: 1 });
+    // a link to a pilot, a track, a race, a world, a thing or a place leads to the common land: whoever stands in an inner world comes out for it
+    if (here.me && here.me.w && /[?&](at|race|m|w|see)=/.test(location.search)) await go({ out: 1 });
     hud();
     here.Q.start();
     givePage();

@@ -2,9 +2,10 @@
 import { asked, line } from './jobs-time.js';
 import { bar, hint } from './quiet-bar.js';
 import { close } from './quiet-card.js';
-import { JB, PB } from './quiet-cards.js';
+import { JB, PB, worldCard } from './quiet-cards.js';
 import { $, A, app, hero, lordAt, mine, now, quiet, say } from './quiet-state.js';
 import { load } from './quiet-tasks.js';
+import * as SHARE from './share.js';
 import { WORDS as S } from './words.js';
 
 // where this visit began
@@ -66,6 +67,15 @@ async function start() {
     if (!mine()) hint(S.start, 0);
     return;
   } // a link to a race: race.js leads there
+  const to = await SHARE.came(location.search);
+  if (to) {
+    startAt = [to.x + 0.5, to.z + 1];
+    app.look(startAt[0], startAt[1], to.d || back_(40), to.lv || 0);
+    if (to.kind === 'inner') hint(S.shInner, 12000);
+    else if (!mine()) hint(S.start, 0);
+    if (to.kind === 'inner' || to.kind === 'world') soon(to.p);
+    return;
+  } // a link to a world, a thing or a place (share.js)
   const see = /[?&]see=(\d{1,7})/.exec(location.search);
   let w = null;
   const find = async (q) => {
@@ -84,6 +94,11 @@ async function start() {
     app.look(startAt[0], startAt[1], innerWidth < innerHeight ? 58 : 46);
   } else if (!mine()) startAt = [96, 98];
   if (!mine()) hint(S.start, 0);
+}
+// the card of a world whose land is still on its way
+function soon(p, n = 0) {
+  if (app.WD.get(p)) worldCard(p);
+  else if (n < 40) setTimeout(() => soon(p, n + 1), 250);
 }
 function home() {
   close();

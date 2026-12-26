@@ -4,7 +4,7 @@
 .fl-status { font-weight: 700; color: #a8391c; } .fl-status:empty { display: none; }
 .fl-pick { margin: 14px 0 4px; } .fl-pick h3 { margin: 0 0 6px; font-size: 15px; color: var(--dim); font-weight: 600; } .fl-chips { display: flex; flex-wrap: wrap; gap: 6px; } .fl-chips button { box-shadow: none; border: 1.5px solid var(--line); } .fl-chips button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .fl-inv { background: #f3ecdc; border-radius: 14px; padding: 4px 16px 14px; margin: 16px 0 4px; } .fl-dev { background: #f3ecdc; border-radius: 14px; padding: 8px 16px 10px; margin: 10px 0; } .fact { font-weight: 700; }
-.fl-two { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; } .fl-top { margin: 4px 0; padding-left: 24px; } #hangar .w p { margin: 0; }
+.fl-two { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; } #hangar .w .pale { background: var(--paper); color: var(--ink); order: 1; } .fl-top { margin: 4px 0; padding-left: 24px; } #hangar .w p { margin: 0; }
 /* the setup of a radio */
 .fl-wiz { position: relative; background: #f3ecdc; border-radius: 14px; padding: 10px 16px 14px; margin: 10px 0; } .fl-wiz::before { content: ""; position: absolute; left: 0; top: 0; height: 5px; width: var(--held, 0%); background: var(--hot); border-radius: 14px 0 0 0; transition: width .12s linear; } .fl-wiz select { font: inherit; padding: 8px 10px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; max-width: 100%; }
 .fl-say { font-size: 20px; font-weight: 700; } .fl-hint { font-weight: 600; min-height: 1.4em; }

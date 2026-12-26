@@ -9,6 +9,8 @@ const { Spaces } = require('../spaces.js'),
   { Links } = require('../links.js'),
   Head = require('../doors/head.js'),
   { Postcards, draw, W: WIDE, H: HIGH } = require('../postcard.js'),
+  { Stats } = require('../stats.js'),
+  { inside } = require('./module.js'),
   { ownServer } = require('./own-server.js');
 const CLIENT = path.join(__dirname, '..', '..', 'client'),
   HTML = fs.readFileSync(path.join(CLIENT, 'index.html'), 'utf8'),
@@ -76,7 +78,7 @@ exports.pure = async (test) => {
     assert(/always night/.test(meta(head(`w=${anna.id}`), 'og:description')));
     const ru = head(`track=${t.id}&lang=ru`);
     assert(/трасса для дрона/.test(meta(ru, 'og:title')) && ru.includes('<html lang="ru">'), meta(ru, 'og:title'));
-    assert(/&amp;lang=ru$/.test(meta(ru, 'og:url')), meta(ru, 'og:url'));
+    assert(/&amp;hl=ru$/.test(meta(ru, 'og:url')), meta(ru, 'og:url'));
     assert(head('lang=constructor').includes('<html lang="en">'));
   });
   await test('links: a word of a player stays a word in the head: escaped, cut, and what is no name for strangers is not said at all', () => {
@@ -234,6 +236,94 @@ exports.pure = async (test) => {
     assert.equal(p.plain, 'scan');
     assert(!(await draw(p)).equals(await draw({ ...p, plain: '' })), 'an empty field is shown for a scanned place');
     assert(/scanned in 3D/.test(Head.told(p, 'en').about));
+  });
+  await test('links: the button "Share" gives a link that leads back to the same thing, and copies it or opens the window of the phone', async () => {
+    const { s, W, anna, links } = game(),
+      m = made(W, anna, `({name:'Blue well',things:{well:{${BOX}}}})`),
+      here = { dist: 60, VL: 2, place: null, me: { id: anna.id, inner: { lets: 'nobody' } } },
+      [x, z] = W.home(anna),
+      got = [],
+      said = [],
+      B = { onclick: null };
+    let touch = false;
+    const win = {
+        innerWidth: 1200,
+        innerHeight: 800,
+        URLSearchParams,
+        location: { origin: 'http://x' },
+        document: { documentElement: { lang: 'ru' } },
+        matchMedia: () => ({ matches: touch }),
+        navigator: { share: async (o) => got.push(o.url) },
+      },
+      ask = async (u) => {
+        const q = par(u.split('?')[1]),
+          e = q.has('thing') ? links.thing(q.get('thing')) : links.find(q);
+        if (!e) throw new Error('404');
+        const [X, Z] = links.door(e);
+        return { kind: e.kind, p: e.host, x: X, z: Z, what: e.path.split('?')[1] };
+      },
+      S = { say: (k, v) => `${v.name} ${v.time}` },
+      share = inside('share.js', win, {
+        get: ask,
+        $: () => B,
+        EDGE: 32768,
+        here,
+        target: { x: x + 0.2, z },
+        copy: async (t) => got.push(t),
+        toast: (t) => said.push(t),
+        S,
+      });
+    const last = () => got[got.length - 1],
+      back = () => share.came(last().split('/world/')[1]);
+    await share.card({ a: { id: [...m.us][0].id } });
+    assert.equal(last(), `http://x/world/?m=${m.id}&s=thing&hl=ru`);
+    assert.equal((await back()).kind, 'thing');
+    await share.card({ world: anna.id });
+    assert.deepEqual([(await back()).x, (await back()).p], [Math.round(x), anna.id]);
+    await share.place();
+    assert(last().includes(`?at=${Math.round(x)}-${Math.round(z)}&look=60,2&`), last());
+    assert.deepEqual([(await back()).d, (await back()).lv], [60, 2]);
+    assert.equal(links.find(par(last().split('?')[1])).place, 1);
+    await share.lap('track=m1', 'Loop', '0:31.00');
+    assert(/^Loop 0:31\.00 http/.test(last()), last());
+    touch = true;
+    await share.lap('track=m1', 'Loop', '');
+    assert(/^http:.*s=lap/.test(last()), 'the window of the phone did not open');
+    // a closed inner world has no link, an open one leads to its door
+    const n = got.length;
+    here.place = { id: anna.id };
+    await share.place();
+    assert.equal(got.length, n);
+    here.me.inner.lets = anna.lets = 'all';
+    made(s.open(anna.id), anna, `({name:'In',things:{a:{${BOX}}}})`);
+    await share.place();
+    assert.deepEqual([(await back()).kind, (await back()).x], ['inner', Math.round(x)]);
+    // whatever stands in an address by mistake is left out
+    assert.equal(await share.came('?w=nobody'), null);
+    assert.equal(await share.came('?fly=1&at=5-5'), null);
+    const odd = await share.came('?at=99999-7&look=999,9');
+    assert.deepEqual([odd.x, odd.d, odd.lv], [32767, 150, 8]);
+    assert.deepEqual({ ...share.seen('low') }, {});
+  });
+  await test('links: which kind of link brought people is counted, and nothing else of it', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-sums-')),
+      W = game().W,
+      T = new Stats({ dir, W: () => W, fame: { test: new Set() } }),
+      ua = 'Mozilla/5.0 (Windows NT 10.0) Chrome/130';
+    ['world', 'lap', 'lap', 'anna-smith', undefined].forEach((s, i) => T.came('10.0.0.' + i, ua + i, {}, false, { s }));
+    assert.deepEqual(T.sum().links, { world: 1, lap: 2 });
+    fs.rmSync(dir, { recursive: true });
+  });
+  await test('links: the AI hears of the link of a world once a week, when something stands there', () => {
+    let now = Date.now() + 2 * 864e5;
+    const { W, anna, links } = game({ now: () => now });
+    assert.equal(links.told(anna), '', 'an empty world is praised');
+    made(W, anna, `({name:'Blue well',things:{well:{${BOX}}}})`);
+    assert(links.told(anna).includes(`http://x/world/?see=${anna.plot + 1}&s=ai`));
+    assert.equal(links.told(anna), '');
+    now += 8 * 864e5;
+    assert(links.told(anna));
+    assert.equal(new Links({ W: () => W }).told({ ...anna, offer: {}, since: Date.now() }), '', 'on the first day');
   });
   await test('links: pictures are drawn one at a time, each once a minute at most, so many for everybody, and the oldest go when the folder is full', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-cards-'));

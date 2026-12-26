@@ -1831,7 +1831,6 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
         'cards.js line k',
         'quiet-card.js app.copy l.t',
         'quiet-cards.js wish t',
-        'quiet-touch.js app.copy `${o}/world/?see=${(P.get(x.world) || {}).n}`',
         'problems.js wish text',
         'problems.js app.copy url',
         'problems.js app.copy t.say',

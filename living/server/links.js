@@ -106,6 +106,16 @@ class Links {
     const make = { track: 'move', race: 'race', thing: 'move', inner: 'land', world: 'world' }[kind];
     return make ? this[make](String(id)) : null;
   }
+  // the link of what stands on the common land under this number
+  thing(n) {
+    const u = this.W().units.get(Number(n));
+    return u ? this.move(u.m) : null;
+  }
+  // where on the common land one stands for it: an inner world is behind the home of its owner
+  door(e) {
+    const at = e.kind === 'inner' ? this.W().home(this.W().players.get(e.id)) : e.start || [e.x, e.z];
+    return at.map(Math.round);
+  }
   race(id) {
     const m = /^[a-z]\w{0,20}$/.test(id) && this.W().races.get(id);
     return m ? this.move(m.id) : null;
@@ -156,6 +166,7 @@ class Links {
     return this.whole({
       ...o,
       kind: 'thing',
+      lv: ([...m.us][0] || {}).lv || undefined,
       id: m.id,
       x: at.x,
       z: at.z,

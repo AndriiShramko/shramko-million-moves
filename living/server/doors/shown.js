@@ -38,6 +38,15 @@ async function card({ res, P, ip }) {
   return res.end();
 }
 
+// where a link leads, for the page that was opened with it, and which link a thing on the screen has (thing: its number there)
+function link({ res, ip, par }) {
+  if (!limit('link', ip, 600, 60)) return send(res, 429, { error: 'slow down' });
+  const e = par.has('thing') ? links.thing(par.get('thing')) : links.find(par);
+  if (!e || !e.sig) return send(res, 404, { error: 'none' });
+  const [x, z] = links.door(e);
+  return send(res, 200, { kind: e.kind, p: e.host || undefined, x, z, lv: e.lv, what: e.path.split('?')[1] });
+}
+
 // ---------- the readable page of a world ----------
 const THINGS = 24,
   FINDS = 12,
@@ -149,6 +158,7 @@ function sitemap({ res, ip }) {
 }
 const ROWS = {
   '/api/world/card/': { get: card },
+  '/api/world/link': { get: link },
   '/world/w/': { get: readablePage },
   '/world/sitemap.xml': { get: sitemap },
 };

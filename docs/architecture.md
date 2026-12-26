@@ -396,11 +396,12 @@ Modules of the browser, sent as they are, without a build. A file says with `imp
 | `client/me.js` | `mine`, `hud`, `told` | the person of this page: letters, treasure |
 | `client/show.js`, `client/sound.js` | `happen`, `burst`, `notes` and others | what happens is seen and heard |
 | `client/eye.js`, `client/input.js`, `client/under.js` | `look`, `hold`, `level`, `flag`, `under` and others | where one looks, and while one drives or flies; click, finger, wheel, keys; the thing that the finger is on |
+| `client/share.js` | `came`, `card`, `lap`, `place` | the button "Share", and where a link that was sent leads |
 | `client/windows.js`, `client/worlds.js`, `client/give.js` | `alone`, `toast`, `worlds`, `givePage` and others | one window at a time; the worlds of others; the page of a gift |
 | `client/frame.js` | `frame` | every picture: light, things on their way, camera |
 | `client/app.js` | | puts the parts together and starts them |
 
-Styles: `client/app.css`, `client/entry.css`, `client/fly.css`, `client/race.css`, `client/goggles.css`, `client/beyond.css`. The page decides nothing. It draws what the server says and sends where somebody clicked.
+Styles: `client/app.css`, `client/entry.css`, `client/fly.css`, `client/race.css`, `client/goggles.css`, `client/beyond.css`; `client/shown.css` is of the readable page of a world. The page decides nothing. It draws what the server says and sends where somebody clicked.
 
 ## Around the game
 

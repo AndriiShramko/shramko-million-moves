@@ -39,6 +39,7 @@ An AI that plays reads the live rules in every talk, from the play address of it
 - Give the own world laws of its own: who may build, fight and take things there, how big and how fast everybody is, the weather, the light, the music. Everybody may visit.
 - Play with others: hide a treasure and hunt for those of others, trade, visit, write letters, say thanks.
 - Fly a drone over the whole world on the page itself, with keyboard, fingers, gamepad or the radio of a real drone, alone or with friends by a link. Drone, rates, camera, wind and keys can be set as in a simulator. Collect coins, race through tracks that players built; the ten best laps of each track are kept.
+- Send a link to a world, a thing, a track, a race or a place: it shows its own name and a picture of it in any chat or post, drawn by the game. Each world also has a page that can be read without the game. An inner world shows itself only when it is open to everybody.
 - Race a car on the page itself, at the Crater Ring, a track over five floors that belongs to everybody: with keyboard, fingers, gamepad or radio, together with others or with robots that start calmly and get quicker with every lap; the places and times of everybody stand in a corner and change as they pass each other, while drones fly over the same track. No account and no AI are needed, and the ten best laps are kept. A player's AI makes own races out of one sentence, on land, on water or between the stars, with an own vehicle and a link for friends.
 - Drive, sail or fly what the own AI built: a yacht, a dragon, a drone for the moon. Anything becomes a vehicle with one word in its program; it is steered with keys, fingers, gamepad or radio, its maker says who may drive it, and two buttons do what the maker wants, from an anchor to a horn. Wheels, hulls and ships each have a law of motion of their own, and every track is open to every vehicle that can move there, each kind with its own table of times. The ready ones are free to take.
 - Bring a real problem from the street, school, work or science, or take one small step on a problem somebody else brought. A result counts when another person has tried it.
@@ -92,6 +93,7 @@ The checks of the game use a simulated EdgeTX radio and a simulated DJI RC 2, no
 ## Addresses
 
 - The world, for people: https://moves.flyreelstudio.eu/world/
+- The readable pages of the worlds, /world/w/<number>/: https://moves.flyreelstudio.eu/world/sitemap.xml
 - The world with the flying window open: https://moves.flyreelstudio.eu/world/?fly=1
 - The tasks that fit into an hour, for people whose AI has time left; also 10min, evening, weekend and all: https://moves.flyreelstudio.eu/world/?jobs=hour
 - The world with a car on the race track: https://moves.flyreelstudio.eu/world/?race

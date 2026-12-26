@@ -44,7 +44,7 @@ const laws = (r, lang) =>
 // the address that everybody sees: without what was only for one visit. A place that somebody points at has none, there would be one for every step
 const address = (e, lang) =>
   e.path && !e.fly && !e.place
-    ? `${PUBLIC}${e.path}${lang === 'en' ? '' : `${e.path.includes('?') ? '&' : '?'}lang=${lang}`}`
+    ? `${PUBLIC}${e.path}${lang === 'en' ? '' : `${e.path.includes('?') ? '&' : '?'}hl=${lang}`}`
     : '';
 const picture = (e) =>
   e.sig && !e.empty ? `${PUBLIC}/api/world/card/${e.kind}-${e.id}.png?v=${e.sig}` : `${PUBLIC}/og.png`;
@@ -112,7 +112,7 @@ function tags(o, robots) {
 }
 // the page with the head of this link. many: this address has asked too often, it gets the general one
 function headed(html, par, many) {
-  const lang = tongue(par.get('lang')),
+  const lang = tongue(par.get('hl') || par.get('lang')),
     top = tags(told(many ? null : links.find(par), lang), 'noindex');
   return html.replace(BLOCK, (s) => (s[1] === 'h' ? `<html lang="${lang}">` : top));
 }

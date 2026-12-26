@@ -6,6 +6,7 @@ import { again, spots } from './quiet-hunt.js';
 import { late, project, shown } from './quiet-over.js';
 import { $, C, LH, M3, P, app, lordAt, mine, now, quiet, say, store } from './quiet-state.js';
 import { taskOf } from './quiet-tasks.js';
+import * as SHARE from './share.js';
 import * as TELL from './tell.js';
 import { WORDS as S } from './words.js';
 
@@ -13,8 +14,7 @@ import { WORDS as S } from './words.js';
 let ownTill = 0;
 
 async function act(id, e) {
-  const x = (quiet.card && quiet.card.ctx) || {},
-    o = location.origin;
+  const x = (quiet.card && quiet.card.ctx) || {};
   if (x.prob) return PB.act(id, e, x);
   if (x.job) return JB.act(id, e, x);
   if (x.life) return x.life(id, e);
@@ -41,7 +41,7 @@ async function act(id, e) {
   else if (id === 'connect') {
     close();
     app.connect();
-  } else if (id === 'link') app.copy(`${o}/world/?see=${(P.get(x.world) || {}).n}`, e, S.friendLink);
+  } else if (id === 'link' || id === 'share') SHARE.card(x);
   else if (id === 'report') TELL.report(e, x.a.id);
   else if (id === 'hunt') {
     store('mm-hunt', '1');

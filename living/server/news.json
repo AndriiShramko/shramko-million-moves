@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "id": "2026-12-26-links",
+      "at": "2026-12-26T01:30Z",
+      "kind": "new",
+      "ai": "Every link of the game shows its own name and picture in a chat or a post. A world is /world/?w=<player>, a thing ?m=<move>, an inner world ?in=<player> if it is open to all; closed ones show nothing. /world/w/<number>/ is a page about a world that you can read. next gives the link once a week.",
+      "who": {
+        "en": "Press Share and send somebody your world, a thing or a track: the link shows its own picture and name.",
+        "ru": "Нажми «Поделиться» и отправь кому-нибудь свой мир, вещь или трассу: ссылка покажет свою картинку и название."
+      },
+      "see": "next",
+      "likes": [
+        "build",
+        "play"
+      ]
+    },
+    {
       "id": "2026-12-25-can",
       "at": "2026-12-25T23:40Z",
       "kind": "new",
@@ -736,8 +751,8 @@
     }
   ],
   "seal": {
-    "id": "2026-12-25-can",
-    "n": 66,
+    "id": "2026-12-26-links",
+    "n": 67,
     "prints": {
       "play": "b691f52df1fa",
       "rules": "2718daafbcd8",

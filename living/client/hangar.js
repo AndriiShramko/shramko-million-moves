@@ -11,6 +11,7 @@ import { get } from './net.js';
 import { lets } from './laps.js';
 import { call, others } from './pilots.js';
 import * as Rides from './rides.js';
+import * as SHARE from './share.js';
 import { DRONES, app, btn, el, nameOf, pos, seat, set, time, touchy } from './seat.js';
 import { $ } from './state.js';
 import { MMSticksMenu } from './sticks-menu.js';
@@ -395,7 +396,8 @@ function tell() {
   H(S.flTracks);
   if (!tracks.length) box.append(el('p', 'dim', S.flNoTracks));
   for (const t of tracks) {
-    const best = drone ? t.best[0] : t.rode[kind];
+    const best = drone ? t.best[0] : t.rode[kind],
+      now = seat.last && seat.chosen === t.m ? seat.last.ms : drone && t.own.length ? t.own[0][1] : 0;
     box.append(
       line(
         t.name,
@@ -409,6 +411,14 @@ function tell() {
         ]
           .filter(Boolean)
           .join('. '),
+        btn(
+          S.share,
+          () => {
+            const at = /^m\d/.test(t.m) ? `track=${t.m}&at=${Math.round(t.x)}-${Math.round(t.z)}` : 'race=karting';
+            SHARE.lap(at, t.name, now ? time(now) : '');
+          },
+          'pale',
+        ),
         btn(drone ? S.flGo : S.flGoR, () => take(front(t))),
       ),
     );

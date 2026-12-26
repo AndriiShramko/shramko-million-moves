@@ -7,6 +7,7 @@ import { crater, pl } from './race-places.js';
 import { rank } from './race-rank.js';
 import { change, land, resume } from './race-seat.js';
 import { $, app, btn, el, kept, race, time, txt, ui } from './race-state.js';
+import * as SHARE from './share.js';
 import { WORDS as S } from './words.js';
 
 let book = null,
@@ -79,6 +80,14 @@ function end() {
         () => {
           land();
           app.worlds(S.raBtn);
+        },
+        'big',
+      ),
+      btn(
+        S.share,
+        () => {
+          const best = Math.min(...race.times.filter(Boolean));
+          SHARE.lap('race=' + pl.base.id, pl.name || S.raList, best < Infinity ? time(best) : '');
         },
         'big',
       ),
