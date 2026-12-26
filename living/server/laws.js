@@ -57,7 +57,7 @@ const L = {
     find: { ready: 3, coins: 10, look: 3, looks: 5, trust: 5, alive: 3, field: 2, big: 4 },
     plain: 7,
   }, // so many fields at most without anything new: bought ones, gifts, easy ones and small problems together
-  MAX_THINGS: 300000, // in all places together: 6,000 things are 5.5 MB, and the program has 512 MB (docs/limits.md)
+  MAX_THINGS: 300000, // in all places that are awake: 6,000 things are 5.5 MB, and the program has 512 MB (docs/limits.md)
   // the ground of inner worlds, in cells of floors, walls and water: what one of them carries and what all that are awake carry together (as much as AWAKE.bytes). Memory goes by pieces of
   // land and not by cells (8 KB at most for 32 by 32 steps of one level), so a piece that is begun counts as `piece` cells at least (docs/inner-worlds.md)
   GROUND: { world: 270000, all: 3800000, piece: 128 },
@@ -81,10 +81,13 @@ const L = {
     spread: 300,
   },
   JSON: 200000,
-  // the text of all moves, their code and their plan, in bytes: it lies on the disk, and the code in memory too (stock.js). free: so much of the disk stays empty
-  TEXT: { player: 4e6, all: 1.2e8, free: 1e9 },
-  // the same moves in the memory of the program, which has 512 MB: a box of a look, written in 14 signs, takes ten times as much there (docs/limits.md)
-  HELD: { player: 2e7, all: 3e8, box: 130, thing: 900 },
+  // the text of all moves, their code and their plan, in bytes: it lies on the disk (stock.js). free: so much of the disk stays
+  // empty. Once `all` is half full, the players of one house have at most `house` together. moves: so many of all players, the sleeping ones too, because of
+  // each about 300 bytes stay in memory; houseMoves: the same as house
+  TEXT: { player: 4e6, all: 6e8, free: 1e9, house: 2e7, moves: 1e5, houseMoves: 5000 },
+  // the same moves in the heap of the program, which has 512 MB: a box of a look, written in 14 signs, takes ten times as much there, and a move itself takes
+  // `move`. land: all that stands on the common land; awake: all in the inner worlds that are awake. What sleeps takes nothing (docs/limits.md)
+  HELD: { player: 2e7, land: 1.8e8, awake: 1.6e8, box: 130, thing: 900, move: 5500 },
   // once a common room is half full, whoever came less than `days` ago gets one part of `parts` of what a player may have: new keys cost nothing, and with a
   // handful of them one person could otherwise take all that is left from everybody
   YOUNG: { days: 3, parts: 20 },

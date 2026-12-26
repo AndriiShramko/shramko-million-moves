@@ -335,7 +335,8 @@ function labour() {
       return r ? { p: r.owner, x: r.x, z: r.z } : undefined;
     },
     hub: new Hub(path.join(DATA, 'github.json')),
-    near: (a, b) => a === b || fame.home(W.players.get(a) || { id: a }, W.players.get(b) || { id: b }),
+    near: (W.folk.stock.near = (a, b) =>
+      a === b || fame.home(W.players.get(a) || { id: a }, W.players.get(b) || { id: b })),
     placed: (id) => housed(W.players.get(id)),
   });
   works.camps = new Camps({ W: () => W, works, mark, made: (p, m) => entry.made(p, '', m) });

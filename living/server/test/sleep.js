@@ -80,7 +80,7 @@ const jobs = {
     w.settle(w.body(A));
     const was = seen(w),
       mem = player(w, A),
-      weighs = () => [s.folk.stock.all, s.folk.stock.kept, s.laid()],
+      weighs = () => [s.folk.stock.all, s.held(), s.laid()],
       weigh = weighs(),
       crowd = s.crowd();
     assert(
@@ -95,9 +95,9 @@ const jobs = {
     assert.equal(s.of(A.id), w, 'whoever asks in between does not get it');
     await night();
     assert(!s.inner.size && s.asleep.size === 1, 'it does not fall asleep');
-    // its ground is free for whoever is awake, the rest stays counted. The person is no thing
-    assert.deepEqual([...weighs(), s.crowd()], [weigh[0], weigh[1], 0, crowd - 1]);
-    assert(weigh[2] > 0);
+    // its text stays counted, for it lies on the disk; its memory, its ground and its things are free for whoever is awake
+    assert.deepEqual([...weighs(), s.crowd()], [weigh[0], 0, 0, s.common.units.size]);
+    assert(weigh[1] > 0 && weigh[2] > 0);
     assert.deepEqual([s.own(A), s.notes(A).length, s.notes(B).length], [2, 2, 1]);
     assert(!s.inner.size, 'a question that needs nothing of it wakes it');
     const C = s.common.join({ name: 'Carl' });
@@ -311,7 +311,7 @@ const jobs = {
         assert.equal(s.asleep.size, 1);
       },
       was = (s.move(A, ''), w.here.clear(), seen(w)),
-      weighs = () => [s.folk.stock.all, s.folk.stock.kept, s.laid()],
+      weighs = () => [s.folk.stock.all, s.held(), s.laid()],
       weigh = weighs();
     let turns = 0;
     await night();

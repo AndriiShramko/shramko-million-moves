@@ -104,8 +104,15 @@ class Spaces {
     for (const w of this.inner.values()) if (!w.given || w.here.size) n += w.laid();
     return n;
   }
+  // the memory that the moves of the inner worlds take, those that are awake
+  held() {
+    let n = 0;
+    for (const w of this.inner.values()) if (!w.given || w.here.size) n += w.held();
+    return n;
+  }
+  // the things of all places that are awake
   crowd() {
-    let n = this.common.units.size + this.still.things;
+    let n = this.common.units.size;
     for (const w of this.inner.values()) n += w.units.size;
     return n;
   }
@@ -145,7 +152,7 @@ class Spaces {
     this.lies(id, bed, -1);
     this.asleep.set(id, bed);
     const up = (m) => {
-        this.folk.stock.count(m.p, -m.size, -m.held);
+        this.folk.stock.drop(m, id);
         this.folk.stands.delete(m.id);
       },
       h = { w, bed };
@@ -210,7 +217,7 @@ class Spaces {
   // a place out of the save that has not been awake since the server began
   lay(id, bed) {
     for (const m of bed.moves.values()) {
-      this.folk.stock.count(m.p, m.size, m.held);
+      this.folk.stock.add(m, id);
       this.folk.stands.set(m.id, id);
       this.folk.booked(m.p, id);
     }
