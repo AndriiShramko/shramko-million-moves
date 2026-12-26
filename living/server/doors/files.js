@@ -4,7 +4,7 @@ const fs = require('fs'),
   path = require('path'),
   zlib = require('zlib'),
   crypto = require('crypto');
-const { CLIENT } = require('../where.js'),
+const { CLIENT, PUBLIC } = require('../where.js'),
   { HEAD } = require('./answer.js'),
   { limit } = require('../limit.js'),
   { headed } = require('./head.js');
@@ -29,6 +29,9 @@ const COURIER = Object.assign({}, KEEP, {
 });
 const HEADS = 400; // so many pages with a head of their own are kept packed, the oldest go first
 const heads = new Map(); // the words of a page -> it packed, with its own mark
+// the web server in front keeps a file for four seconds and up to one more, and asks only then whether it is still the same (deploy/nginx.conf, moves_page). A
+// server that was started with new files waits so long with the first one that nothing of the release before is used any more
+const GAP = 6;
 const held = new Map(); // path -> the file as it was when it was read; there are only as many as the page has files
 function file(P) {
   const f = path.join(CLIENT, path.normalize(P.slice('/world'.length) || '/index.html'));
@@ -62,8 +65,12 @@ function page(h, par, ip) {
   }
   return o;
 }
-// answers when P is a file of the page, else says no. par: what stands behind the question mark, ip: who asks
-function files(P, req, res, par, ip) {
+// answers when P is a file of the page, else says no. par: what stands behind the question mark, ip: who asks, up: for how many seconds this server runs
+function files(P, req, res, par, ip, up = process.uptime()) {
+  if (PUBLIC.startsWith('https:') && up < GAP && file(P)) {
+    setTimeout(() => files(P, req, res, par, ip, GAP), (GAP - up) * 1000);
+    return true;
+  }
   let h = file(P);
   if (!h) return false;
   if (h.page) h = page(h, par, ip);

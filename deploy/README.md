@@ -31,6 +31,7 @@ bash deploy/hub.sh                       # interactive shell
 | `$BASE/api/` | the API code, mounted read-only at `/app` in `moves-api` |
 | `$BASE/data/` | what the API stores (reports, leads, counters) |
 | `$BASE/living/` | the living world (`living/client`, `seed`, `server`), mounted read-only at `/app` in `moves-world` (node, on `moves-cage` only: no internet, no host port) |
+| `/var/cache/nginx/moves-page` inside `moves-web` | nginx's own store of the files of the world's page, 24 MB at most, filled by itself and empty after the container is made anew. Nothing has to be emptied at a release: see the remark at `proxy_cache_path` in [`nginx.conf`](nginx.conf). `moves-web` has a disk of its own that can be written; whoever makes it `read_only` gives it `tmpfs: ["/var/cache/nginx:size=32m", "/var/run"]` |
 | `$BASE/data/world/` | what players built: `world.jsonl` (the state), what players told the makers: `wishes.jsonl`, `notes.jsonl`, `private.jsonl`, `reports.jsonl`, `marks.jsonl`, `faults.json` (none grows over 12 MB; the game promises that the keepers read them, so before every new version: `bash deploy/inbox.sh`), `admin.json`. Never replaced by a deploy |
 | `$MOVES_BACKUPS/moves-world-<UTC>.tgz` | a copy of `data/world`, written by every `world.sh`; the newest 14 are kept |
 | `$BASE/releases/<id>/` | unpacked releases; the newest `MOVES_KEEP_RELEASES` (5) are kept, plus the previous live one |

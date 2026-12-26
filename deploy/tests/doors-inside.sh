@@ -1,10 +1,10 @@
-# runs inside the container of doors.sh (busybox sh, curl). Without a number: all seven parts side by side
+# runs inside the container of doors.sh (busybox sh, curl). Without a number: all eight parts side by side
 if [ -z "${1:-}" ]; then
-  for n in 1 2 3 4 5 6 7; do sh "$0" $n > /tmp/part$n 2>&1 & done
+  for n in 1 2 3 4 5 6 7 8; do sh "$0" $n > /tmp/part$n 2>&1 & done
   wait
   grep -h FAIL /tmp/part? || true
   grep -E '\[(emerg|crit|alert)\]' /var/log/nginx/error.log && exit 1
-  [ "$(grep -l '^RESULT' /tmp/part? | wc -l)" = 7 ] || { echo "a part did not finish"; cat /tmp/part?; exit 1; }
+  [ "$(grep -l '^RESULT' /tmp/part? | wc -l)" = 8 ] || { echo "a part did not finish"; cat /tmp/part?; exit 1; }
   awk '/^RESULT/ { p += $2; f += $4 } END { print "RESULT: " p " passed, " f " failed"; exit f > 0 }' /tmp/part?
   exit $?
 fi
@@ -136,6 +136,25 @@ want 'no link of the owner in a log' "$(cat /var/log/nginx/*.log | grep -c "admi
 a=$(head_of $U/measure.html); want '/measure.html' "$(st "$a") $(h "$a" X-Frame-Options)$(h "$a" X-Robots-Tag)$(h "$a" Referrer-Policy)" '200 SAMEORIGIN|noindex|no-referrer|'
 want '/measure.html may ask Google' "$(h "$a" Content-Security-Policy)" '*googletagmanager.com*google-analytics.com*'
 for p in / /en/ /world/ /admin/ /stat.js; do case "$(h "$(head_of $U$p)" Content-Security-Policy)" in *google*) want "$p may not" google none ;; esac; done
+fi
+
+if [ "$1" = 8 ]; then
+# 8. the files of the page come from nginx's own store, and a new release is seen at once (doors.sh makes a world with one file, which says who made each answer)
+F=$U/world/kept/a.js M=${MADE:-/made}/world/kept/a.js
+a=$(head_of $F); b=$(head_of -H "Cookie: __Host-mm=ggggggggggggggggggg" "$F?x=1"); one=$(h "$a" X-Made)
+want 'a file of the page' "$(st "$a") $(h "$a" Cache-Control)$(h "$a" X-Frame-Options)" '200 no-cache|DENY|'
+want 'the second one does not go to the world' "$(h "$b" X-Made)" "$one"
+a=$(head_of -H 'Accept-Encoding: gzip, deflate, br' $F); b=$(head_of -H 'Accept-Encoding: br, gzip;q=0.5' $F)
+want 'packed and plain are kept apart' "$(h "$a" X-Heard)" '\[\] gzip *'
+want 'every browser that reads packed files gets the same one' "$(h "$b" X-Made)" "$(h "$a" X-Made)"
+want 'packed and refused' "$(h "$(head_of -H 'Accept-Encoding: gzip;q=0' $F)" X-Heard)" '\[\]  /*'
+e=$(h "$(head_of $F)" ETag | tr -d '|'); want 'who has it hears nothing new' "$(st "$(head_of -H "If-None-Match: $e" $F)")" 304
+want 'a dotted way ends at the same file' "$(curl -s --path-as-is $U/world/kept/../kept/a.js)" one
+want 'a file that is not there is not kept' "$(st "$(head_of $U/world/kept/b.js)")" 404; echo here > "$(dirname "$M")/b.js"
+want 'and is there as soon as it is, and nobody is named' "$(h "$(head_of -H "Cookie: __Host-mm=ggggggggggggggggggg" $U/world/kept/b.js)" X-Heard)" '\[\] *'
+# a release: the world is away for six seconds (living/server/doors/files.js), then the file is another one
+echo two > "$M"; sleep 6; want 'the new file after a release' "$(curl -s $F)" two
+want 'an address of the page that is no file goes to the world as before' "$(h "$(head_of $U/world/)" X-Was)" '*GET|'
 fi
 
 echo "RESULT: $PASS passed, $FAIL failed"

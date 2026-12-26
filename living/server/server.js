@@ -42,6 +42,7 @@ const PARTS = [
     answer,
     require('./doors/mcp.js'),
     require('./doors/pages.js'),
+    require('./doors/live.js'),
     require('./doors/beyond.js'),
     require('./doors/head.js'),
     require('./doors/shown.js'),

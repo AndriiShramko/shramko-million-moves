@@ -32,7 +32,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | the laws a player gives to their own world (who may build, how it feels, weather) | A law is a part of the code of a move and is kept with it. `lands.js:rules` reads it, `lands.js:relaw` picks the one in force, `lands.js:rule` gives it out, `lands.js:may` is asked everywhere, `lands.js:event` and `lands.js:obey` run what it wants to happen | `rules.md` |
 | who gets which place, who is awake | `near.js:freePlot`, `near.js:drowse`, `near.js:stow` | `test/far.js` |
 | floors, walls, water, levels | `cells.js` keeps them, `laws.js:plan` reads a move, `client/ground.js:paint` draws | |
-| what the page hears | `view.js:frame` (moving things, events), `view.js:plot` (one place), `view.js:chart` (the big map), `view.js:face` (a person), `view.js:card` (a world in a list) | |
+| what the page hears | `doors/live.js` (the answer), `view.js:picture` (moving things, the same for all who look there), `view.js:happened` (events), `view.js:plot` (one place), `view.js:chart` (the big map), `view.js:face` (a person), `view.js:card` (a world in a list) | |
 | something visible that happens | `world.js:ev` sends it, `client/show.js:happen` shows it | |
 | a line in the news of the whole world | `world.js:news` sends it, `LINE` in `look.js` says it to an AI, `client/quiet-news.js:news` to a person | `client/lang/en.json` |
 | a letter to one player ("somebody found your treasure") | `folk.js:inbox` sends it with a type. The sentences for that type stand in three places: `MINE` in `look.js` (AI), `mine_<type>` in `client/lang/en.json` (person), `path.js:news` (AI, when the player comes back) | other uses of the type: search `'found'` in `path.js`, `kind.js` |
@@ -94,6 +94,8 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `doors/head.js` | the head of the page for each link: name, words, picture, for whoever makes a preview | where, links words |
 | `doors/shown.js` | what strangers see beside the page: the picture of a link, the readable page of a world `/world/w/<number>/`, the list of these pages for search engines | where limit, answer head links postcard desk |
 | `public.js` | what is public in the game as one packed file, read-only, once an hour; which fields of a move are open | |
+| `doors/live.js` | what a page asks several times a second: the shared picture, who flies and races, and beside it what is for this person alone | hello limit answer pack |
+| `doors/pack.js` | gzip out of pieces: what many get is packed once | |
 | `doors/pages.js` | every address of the page, `/api/world/<what>`: one row for each | laws limit say where access bin tasks, answer hello letters |
 | `doors/beyond.js` | what the page asks about a world on another server: a seat, a pass, the open key | laws beyond seats pass, answer hello letters |
 | `doors/mcp.js` | the door for a chat with connectors | laws limit where access entry, hello tools |
@@ -126,7 +128,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `inway.js` | what stands on the road of a race of players, things and walls of anybody (`inWay`): one sentence for the AI | event say cells |
 | `near.js` | who is where, who is awake, search, memory of things | laws cells client/karting.js |
 | `lands.js` | the laws of a place: who may build, hit, take; the program `rules.on` | laws cells |
-| `view.js` | what one page gets: only what is around it | laws cells event |
+| `view.js` | what one page gets: only what is around it. What all get who look at the same plots is made once for a step (`picture`, `since`); what belongs to one person stands apart (`shows`) | laws cells event |
 | `fields.js` | a world of more than one place: whose land it is, where the next field lies; also what the AI hears about it (`Ground`) | laws cells prizes |
 | `laws.js` | limits, prices, reading of what a player wrote into plain safe data | track event |
 | `sky.js` | the word `sky` of the laws of an inner world: colours, sun, fog as numbers within limits | laws |
@@ -446,6 +448,19 @@ MCP takes the same way through other functions: `doors/mcp.js:mcp`, `doors/mcp.j
 
 A thing thinks about once in 1.2 seconds. A heavy world slows down itself, not the others.
 
+## Rules for places, so that one can move to another process
+
+Today every place (`World`) runs in one process. These six rules are for whatever is written from now on; the column on the right says where the code does not keep them yet (looked at on 26.12.2026). None of it has to be repaired before a place really moves, see [limits.md](limits.md), "People at the same time".
+
+| Rule | How it stands | Not yet |
+|---|---|---|
+| 1. A place never reads or changes another place. What passes between them is a message with a number that counts once | things, ground, laws, clock and events are apart: `test/spaces.js`, `test/inside.js` | messages have no numbers. Coins and letters are written straight into the player: `acts.js`, `kind.js`, `deeds.js:437`, `fields.js`, `found-prize.js` |
+| 2. Where a place runs is asked of the list (`spaces.js`), nobody assumes "here" | who and where goes through `spaces.at`, `of`, `with`, `open` | the answer is the `World` itself, and the callers go on with it at once |
+| 3. All that a place needs to wake is in its own rows | moves have rows of their own with their place | sleeping is built on a line of its own; "asleep in one server, awake in another" needs a check there |
+| 4. What belongs to a person is behind `folk.js` and may answer later | one list of people for all places | about 40 files take `W.players` directly and expect the answer at once |
+| 5. No loop over all places, players or things in a step or in a question of a page | the number of guests and of worlds are sums now (`Folk.people`, `World.homes`); `test/many.js` keeps `doors/live.js`, `doors/pages.js` and `look.js` clean | the most visited worlds (`near.js:popular`, three times a minute), the search by name (`near.js:search`), a new name (`names.js:nick`), `spaces.js:laid` and `crowd` at every move, who flies and drives (`fly.js:shown`, `race.js:shown`: all places together), the free spot of a board (`board.js:spot`), a race laid in the way (`inway.js`), prizes (`prizes.js:saw`, `rivals`) |
+| 6. The common land is a place like the others, and later there are many | the same class | treasures, animals, the race track, `/fly` lists and rules of the page ask "is it the common land" (`w.id` empty) |
+
 ## Where things are kept
 
 All in `DATA_DIR` (on the server `data/world`). `save.js:save` runs every 5 seconds: `save.js:memos` (memory of things), `save.js:gather` (what was marked), then `store.js:flush`.
@@ -526,6 +541,7 @@ These are the places where a change in one file breaks another without a word:
 | `test/cheat.js` | a group of cheaters with finds: they get less than one honest find brings |
 | `test/greedy.js` | the greediest player there can be: collecting stays less than the smallest prize for new work |
 | `test/doors.js` | every word of an AI has its row, for both doors |
+| `test/many.js` | many people at one place: one picture for all, nothing private in it, nothing lost between two questions |
 | `test/rows.js` | every kind of row on the disk has one file that writes and reads it; two files never give a class one name |
 | `test/names.js` | words like `__proto__` in every place where a word is taken |
 | `test/checks.js` | every judge with a good and a broken answer |
@@ -557,6 +573,7 @@ These are the places where a change in one file breaks another without a word:
 | `test/stats.js` `test/owner.js` | the numbers, the page of the owner |
 | `test/swallowed.js` | code that a remark in the middle of a line switches off |
 | `test/load.js` | a crowd: 5,000 worlds; run by hand |
+| `test/people.js` | how many open pages, walkers, pilots and building AIs one server carries; run by hand |
 | `test/clock.js` `test/table.js` | no tests: a server whose clock a test can put forward, a server with a worse table of known answers |
 
 ## Before you send a change

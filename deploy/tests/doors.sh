@@ -16,8 +16,9 @@ set -e
 mkdir -p /t && tar -xzf - -C /t
 cp /t/deploy/nginx.conf /etc/nginx/conf.d/default.conf
 # a world that knows one owner and nobody else, to see what nginx lets through to it and what comes out
-sed -i "s#http://moves-world:8091#http://127.0.0.1:8099#" /etc/nginx/conf.d/default.conf
-echo "server { listen 127.0.0.1:8099; access_log off; location = /mcp/server-card { types { } default_type application/mcp-server-card+json; return 200 \"{}\"; } location / { default_type text/html; add_header X-Was \"[\$http_cookie] \$request_method\" always; add_header X-Letter \"\$content_length\" always; if (\$http_cookie ~ ^__Secure-mm-owner=g) { return 200 numbers; } return 404 \"Nothing here. Agents: read\"; } }" > /etc/nginx/conf.d/world.conf
+sed -i "s#server moves-world:8091 resolve;#server 127.0.0.1:8099;#" /etc/nginx/conf.d/default.conf
+echo "server { listen 127.0.0.1:8099; access_log off; location = /mcp/server-card { types { } default_type application/mcp-server-card+json; return 200 \"{}\"; } location ~ ^/world/kept/ { root /made; add_header X-Made \$request_id always; add_header X-Heard \"[\$http_cookie] \$http_accept_encoding \$uri\" always; add_header Cache-Control no-cache; } location / { default_type text/html; add_header X-Was \"[\$http_cookie] \$request_method\" always; add_header X-Letter \"\$content_length\" always; if (\$http_cookie ~ ^__Secure-mm-owner=g) { return 200 numbers; } return 404 \"Nothing here. Agents: read\"; } }" > /etc/nginx/conf.d/world.conf
+mkdir -p /made/world/kept && echo one > /made/world/kept/a.js
 mkdir -p /srv/releases && mv /t/site/dist /srv/releases/r1 && ln -s r1 /srv/releases/current
 rm -f /var/log/nginx/*.log  # the image points them at the terminal; the test reads them
 nginx -t 2>&1 | tail -1

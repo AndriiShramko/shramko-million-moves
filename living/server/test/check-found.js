@@ -48,7 +48,7 @@ function repo() {
     g('commit', '-q', '-m', name);
     return name;
   };
-  t.end = () => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+  t.end = () => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 8, retryDelay: 200 });
   return t;
 }
 const at = (id) => `${F.FOLDER}/${id}.json`;

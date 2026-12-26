@@ -187,6 +187,8 @@
       "doors/files.js",
       "doors/http.js",
       "doors/letters.js",
+      "doors/live.js",
+      "doors/pack.js",
       "doors/mcp.js",
       "doors/pages.js",
       "public.js",
@@ -235,7 +237,7 @@
     "server/test/jobs.js": 1740,
     "server/test/prizes.js": 2328,
     "server/test/problems.js": 2782,
-    "server/test/run.js": 3814
+    "server/test/run.js": 3824
   },
   "functions": {
     "client/cards.js:cards": 448,

@@ -5,6 +5,14 @@ const assert = require('assert'),
   os = require('os'),
   path = require('path'),
   { spawn, spawnSync } = require('child_process');
+// git for Windows starts a watcher for every folder it works in, and the watcher outlives a repository made for one check: 719 of them held 29 GB (26.12.2026)
+Object.assign(process.env, {
+  GIT_CONFIG_COUNT: '2',
+  GIT_CONFIG_KEY_0: 'core.fsmonitor',
+  GIT_CONFIG_VALUE_0: 'false',
+  GIT_CONFIG_KEY_1: 'maintenance.auto',
+  GIT_CONFIG_VALUE_1: 'false',
+});
 const { ready, Cage } = require('../cage.js'),
   { World, wrap, base, lvOf, ci } = require('../world.js');
 // node test/run.js 2/4 runs the second quarter of the checks; the four parts side by side are the whole suite; node test/run.js "every word" runs the checks with these words in the name (not those that need the server)
@@ -39,7 +47,9 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   await require('./fly.js').pure(test);
   await require('./cockpit.js').pure(test);
   await require('./race.js').pure(test);
-  for (const f of 'radio hands bodies robots event guests roads roam ride pilots town beyond models splat'.split(' '))
+  for (const f of 'radio hands bodies robots event guests roads roam ride pilots town beyond models splat many'.split(
+    ' ',
+  ))
     await require(`./${f}.js`).pure(test);
   await require('./problems.js').pure(test);
   for (const f of ['stake', 'lead', 'prizes']) await require(`./${f}.js`).pure(test);
