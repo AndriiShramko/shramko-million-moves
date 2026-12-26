@@ -2695,7 +2695,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
   });
 
   // ---------- over HTTP, the way agents come ----------
-  const { dir, base, req, start, stop, log } = await groups.world();
+  const { dir, base, req, hide, start, stop, log } = await groups.world();
   let K = '',
     P = '';
   {
@@ -3556,18 +3556,9 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     assert(c.j.result.content[0].text.includes('Андрей'));
     assert.equal((await req('/mcp/wrongwrongwrong', { jsonrpc: '2.0', id: 1, method: 'ping' })).s, 404);
   });
-  // the dogs of the first check go on looking for treasures all the time: one of them may have just this one in its mouth, and brings it home
-  const hidden = async (o) => {
-    for (let i = 0; ; i++) {
-      const r = await req(`/w/${K}/hide`, o);
-      if (/^DONE/.test(r.t)) return r;
-      assert(i < 150 && /its state is: (hand|ground)/.test(r.t), r.t);
-      await sleep(1000);
-    }
-  };
   await test('the place of a treasure is not told to others', async () => {
     const yd = (await req('/api/world/me?k=' + K)).j.yard;
-    await hidden({ x: yd[0] + 3, z: yd[1] - 3 });
+    await hide(K, { x: yd[0] + 3, z: yd[1] - 3 });
     const at = `x=${yd[0]}&z=${yd[1]}&r=60`,
       live = await req('/api/world/live?since=0&' + at),
       map = await req('/api/world/map?' + at),
@@ -3673,7 +3664,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
     );
     const mid = /middle (\d+),(\d+)/.exec((await req(`/w/${K}/look`)).t);
     await req(`/w/${K}/make`, "({name:'Cellar',build:[{floor:'#554433',from:[0,2],to:[0,8],level:-3}]})");
-    const hid = await hidden({ x: +mid[1], z: +mid[2] + 6, level: -3 });
+    const hid = await hide(K, { x: +mid[1], z: +mid[2] + 6, level: -3 });
     assert(/is hidden on level -3/.test(hid.t), hid.t);
     const before = (await req(`/w/${K}/look`)).t;
     await sleep(300);

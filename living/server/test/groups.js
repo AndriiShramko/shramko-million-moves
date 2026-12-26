@@ -75,11 +75,20 @@ async function world() {
     }
     return { s: r.status, t, j };
   };
+  // hides the treasure of a player. A thing of somebody may have it in its mouth just now (the dogs of run.js never rest): then it waits until it is home
+  const hide = async (k, o) => {
+    for (let i = 0; ; i++) {
+      const r = await req(`/w/${k}/hide`, o);
+      if (/^DONE/.test(r.t)) return r;
+      if (i > 150 || !/its state is: (hand|ground)/.test(r.t)) throw new Error('it is not hidden: ' + r.t);
+      await new Promise((ok) => setTimeout(ok, 1000));
+    }
+  };
   const fresh = async () => {
     await stop();
     await start();
   };
-  return { dir, base, req, start, stop, fresh, log: () => log };
+  return { dir, base, req, hide, start, stop, fresh, log: () => log };
 }
 
 // one group with everything it needs; gives what its server has said

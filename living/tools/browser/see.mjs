@@ -122,7 +122,8 @@ if (ours) {
         /Red hut/.test(await text(p, '#card')),
         'a click on the hut opens no card of it: ' + (await text(p, '#card')).slice(0, 120),
       );
-      const s = await open(null, PHONE);
+      // in a browser of its own: a page behind another one draws nothing, and what is gone would stand there for ever
+      const s = await open(null, PHONE, { apart: true });
       await s.evaluate((x, z) => window.__mm.look(x, z, 24), x, z);
       await until(
         s,
@@ -133,7 +134,7 @@ if (ours) {
       );
       const gone = await ai(ola, 'remove/' + id);
       must(!/^(ERROR|NOT)/.test(gone), 'remove said: ' + gone.slice(0, 200));
-      for (let i = 0; i < 300 && ((await has(p, 'Red hut')) || (await has(s, 'Red hut'))); i++) await wait(200);
+      for (let i = 0; i < 60 && ((await has(p, 'Red hut')) || (await has(s, 'Red hut'))); i++) await wait(200);
       must(!(await has(p, 'Red hut')) && !(await has(s, 'Red hut')), 'the hut still stands after it was taken back');
       await shut(p);
       await shut(s);
@@ -172,7 +173,7 @@ if (ours) {
         /\/world\/\?at=\d+-\d+/.test(await share('the place')),
         'the link leads to no place: ' + (await share('the place')),
       );
-      must(/^DONE/.test(await ai(uma, 'make', HUT('#3366cc'))), 'the hut was not built');
+      must(/^DONE/.test(await ai(uma, 'make', HUT('#3366cc').replace('Red hut', 'Blue hut'))), 'the hut was not built');
       await shown(p, 'inner', 'who has built something gets no way into the own inner world');
       await click(p, 'inner');
       await until(p, async () => !!(await import('/world/state.js')).here.place, 'the button does not lead in', 15);
@@ -241,7 +242,7 @@ if (ours) {
       const { crater } = await import('/world/race-places.js');
       window.__mm.look(crater.door[0], crater.door[2], 70);
     });
-    await shown(q, 'rc-sit', 'no button over the start of the Crater Ring', 15);
+    await shown(q, 'rc-door', 'no button over the start of the Crater Ring', 15);
     await click(q, 'rc-sit');
     await racing(q, 'the button over the start does not lead into the race');
     await shut(q);
