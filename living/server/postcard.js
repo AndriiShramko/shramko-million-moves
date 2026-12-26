@@ -2,7 +2,7 @@
 // drawing, so nobody can put a foreign picture under the name of the game. What photo.js can not show (a scanned place, a world on another server) is said
 // in words over a plain evening sky.
 // The server has half a processor. So: one picture at a time, in small pieces between the steps of the world; each is kept as a file under the
-// sign of what it shows; a new one of the same thing at most once a minute; so many for everybody in a minute; and the folder has a ceiling, the oldest go first.
+// sign of what it shows; a new one of the same thing at most once a minute; so many for everybody in a minute, of which one player gets a part; and the folder has a ceiling, the oldest go first.
 'use strict';
 const fs = require('fs'),
   path = require('path');
@@ -13,6 +13,7 @@ const W = 1200,
   MINUTE = 60000,
   EACH = 20, // new pictures in a minute, for everybody together
   WAIT = 12, // so many may stand in line
+  OWN = 4, // the things of one player get at most this part of both, and only from the first half: the other half is for whoever had none in this minute
   FILES = 1500,
   BYTES = 150e6,
   SMALL = 0.66,
@@ -149,6 +150,7 @@ class Postcards {
     this.have = new Map(); // kind-id, and .ru for a picture in another language than English -> { sig, size, at }, the oldest first
     this.tried = new Map(); // kind-id -> when it was drawn the last time
     this.coming = new Map();
+    this.makers = new Map(); // whose things were drawn in this minute -> how many
     this.line = Promise.resolve();
     this.size = 0;
     this.from = 0;
@@ -185,14 +187,23 @@ class Postcards {
       this.drop(this.have.keys().next().value);
   }
   // may a new one be drawn now
-  may(k) {
+  may(k, by) {
     const now = this.now();
     if (now - this.from >= MINUTE) {
       this.from = now;
       this.made = 0;
+      this.makers.clear();
       for (const [q, at] of this.tried) if (now - at >= MINUTE) this.tried.delete(q);
     }
-    return !this.tried.has(k) && this.made < this.each && this.coming.size < WAIT && this.room() > this.least;
+    const had = this.makers.get(by) || 0,
+      part = had ? 2 : 1;
+    return (
+      !this.tried.has(k) &&
+      had < Math.max(1, this.each / OWN) &&
+      this.made < this.each / part &&
+      this.coming.size < WAIT / part &&
+      this.room() > this.least
+    );
   }
   // the file with the picture of this thing (links.js): the one of today; an older one while a new one may not be drawn yet; or nothing
   async get(e) {
@@ -200,8 +211,10 @@ class Postcards {
       v = this.have.get(k);
     if (v && v.sig === e.sig) return this.file(k, v);
     if (!this.coming.has(k)) {
-      if (!this.may(k)) return v ? this.file(k, v) : '';
+      const by = e.by || e.kind;
+      if (!this.may(k, by)) return v ? this.file(k, v) : '';
       this.made++;
+      this.makers.set(by, (this.makers.get(by) || 0) + 1);
       this.tried.set(k, this.now());
       const p = this.line.then(() => this.make(k, e)).finally(() => this.coming.delete(k));
       this.coming.set(k, p);

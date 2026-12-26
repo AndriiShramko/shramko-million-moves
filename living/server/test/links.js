@@ -344,6 +344,20 @@ exports.pure = async (test) => {
     assert(links.told(anna));
     assert.equal(new Links({ W: () => W }).told({ ...anna, offer: {}, since: Date.now() }), '', 'on the first day');
   });
+  await test('links: a flood of new pictures of one player leaves room for the first one of everybody else', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-flood-')),
+      C = new Postcards({ dir, now: () => 1e6, draw: async () => Buffer.alloc(10) }),
+      e = (by, n) => ({ kind: 'thing', id: by + n, by, sig: 'a'.repeat(12) });
+    try {
+      const flood = Array.from({ length: 40 }, (_, i) => C.get(e('mallory', i))),
+        nora = C.get(e('nora', 1));
+      assert(await nora, 'the flood has taken the picture of somebody else');
+      assert.equal((await Promise.all(flood)).filter(Boolean).length, 5);
+      assert(await C.get(e('nora', 2)), 'one player has one picture a minute only');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
   await test('links: pictures are drawn one at a time, each once a minute at most, so many for everybody, and the oldest go when the folder is full', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-cards-'));
     let now = 1e6,
@@ -367,7 +381,7 @@ exports.pure = async (test) => {
         },
       },
       C = new Postcards(o),
-      e = (id, k = 'a') => ({ kind: 'thing', id, sig: k.repeat(12) }),
+      e = (id, k = 'a') => ({ kind: 'thing', id, by: id, sig: k.repeat(12) }),
       name = (f) => path.basename(f);
     const l = await Promise.all([C.get(e('m1')), C.get(e('m1')), C.get(e('m2'))]);
     assert.deepEqual([n, most], [2, 1]);
