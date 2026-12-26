@@ -40,7 +40,7 @@ const STEPS = [
 const DOORS = ['link', 'mcp', 'open', 'api'],
   AIS = ['Claude', 'ChatGPT', 'Gemini', 'Copilot', 'Cursor', 'Grok', 'Mistral', 'DeepSeek', 'Qwen', 'Kimi'],
   KINDS = ['terminal', 'program', 'connector'],
-  LINKS = ['world', 'inner', 'thing', 'lap', 'place', 'page', 'ai'];
+  LINKS = ['world', 'inner', 'thing', 'lap', 'place', 'page', 'ai', 'problem', 'job', 'jobs'];
 const ROBOT =
   /bot\b|bot\/|crawl|spider|slurp|headless|phantom|lighthouse|prerender|puppeteer|playwright|selenium|externalhit|monitor|uptime/i;
 // where a person came from: only these words are kept, whatever the page says

@@ -138,6 +138,9 @@ const SENT = {
   place: 'Место',
   page: 'Страница мира',
   ai: 'Через ИИ',
+  problem: 'Задача игрока',
+  job: 'Дело из списка',
+  jobs: 'Список дел',
 };
 const PLACE = {
   chatgpt: 'ChatGPT',

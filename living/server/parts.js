@@ -97,6 +97,9 @@ function people() {
     base: PUBLIC,
     reports: shelf.rows(path.join(DATA, 'reports.jsonl')),
     test: (p) => !!p.tst || fame.test.has(p.id),
+    desk: () => game.desk,
+    works: () => game.works,
+    words: () => words,
   });
   game.cards = new Postcards({
     dir: path.join(DATA, 'cards'),

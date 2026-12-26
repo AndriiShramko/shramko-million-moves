@@ -111,7 +111,8 @@ async function info(a) {
     r = await point({ id: a.id });
   if (r && quiet.card === at) show(r);
 }
-async function worldCard(id) {
+// door: a link to the inner world has led here, and what this place is stands first on the card
+async function worldCard(id, door) {
   const w = worldOf(id);
   if (!w) return;
   const own = app.me && app.me.treasure,
@@ -123,8 +124,11 @@ async function worldCard(id) {
       task,
       s: life(),
     },
-    show = (r) =>
-      open(shared(C.world(r ? Object.assign({}, w, { may: r.may }) : w, app.me, more)), { world: id, task });
+    show = (r) => {
+      const d = shared(C.world(r ? Object.assign({}, w, { may: r.may }) : w, app.me, more));
+      if (door) d.text.unshift(S.shInner);
+      open(d, { world: id, task });
+    };
   quiet.tapped = null;
   show();
   const at = quiet.card,
