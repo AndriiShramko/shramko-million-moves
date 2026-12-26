@@ -44,6 +44,7 @@ addEventListener(
 // the rest of the page: it stands now, or it did not come
 export const stands = () => {
   done = true;
+  document.body.classList.remove('soon'); // the canvas draws from now on
   if (again) document.getElementById('busy').hidden = true;
   clearTimeout(again);
   tries(0);

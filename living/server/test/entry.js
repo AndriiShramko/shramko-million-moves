@@ -423,7 +423,8 @@ module.exports = async (test) => {
     assert.equal((await W(i.key, 'me')).j.id, x.id);
     assert.equal((await x.b.go('leave')).s, 200);
     assert.equal(x.b.cookie, '');
-    assert.equal((await x.b.ask('/api/world/me')).s, 404);
+    const none = await x.b.ask('/api/world/me');
+    assert.deepEqual([none.s, none.j], [200, null], 'somebody new is no fault');
   });
   await test('entry: "Do you already have a world?" is answered in any order, and no second player is born', async () => {
     // the invitation first, then the page finds its world: the chat that starts afterwards comes back

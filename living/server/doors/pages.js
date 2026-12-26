@@ -525,6 +525,8 @@ const PAGES = {
         if (w.a.kind === 'page') fame.same(p, ip);
       }
     }
+    // who shows no key is somebody new, and that is no fault: only a key that nobody knows is not found
+    if (!p && !w && !par.get('k') && !entry.cookie(req) && !req.headers['x-mm-guest']) return send(res, 200, null);
     return send(res, p ? 200 : 404, mine(p, w));
   },
   // the page tells what went wrong on it: short facts, at most ten; it hears which version of the game is running
