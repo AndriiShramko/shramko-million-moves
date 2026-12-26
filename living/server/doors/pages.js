@@ -103,7 +103,7 @@ const joinOrGuest = async ({ req, res, P, ip }) => {
   }
   if (!limit(guest ? 'guest' : 'join', ip, 200, 3600) || !limit(guest ? 'guests' : 'joins', 'all', WAVE, 3600))
     return send(res, 429, 'Too many new players from here. Wait an hour.');
-  if (guest && [...W.players.values()].filter((p) => p.guest).length >= GUESTS)
+  if (guest && W.folk.people[1] >= GUESTS)
     return send(res, 503, 'The village is full of guests now. You can still watch.');
   const p = guest
     ? W.join({ name: b.name || 'Guest', color: b.color, guest })

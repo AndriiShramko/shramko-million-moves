@@ -372,7 +372,7 @@ const View = {
     return {
       near: near.map((p) => this.card(p)),
       top: this.popular(12).map((p) => this.card(p)),
-      all: [...this.players.values()].reduce((n, p) => n + (this.homeOf(p) ? 1 : 0), 0),
+      all: this.homes,
     };
   },
 

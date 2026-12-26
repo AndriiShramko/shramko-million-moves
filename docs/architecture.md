@@ -437,6 +437,19 @@ MCP takes the same way through other functions: `doors/mcp.js:mcp`, `doors/mcp.j
 
 A thing thinks about once in 1.2 seconds. A heavy world slows down itself, not the others.
 
+## Rules for places, so that one can move to another process
+
+Today every place (`World`) runs in one process. These six rules are for whatever is written from now on; the column on the right says where the code does not keep them yet (looked at on 26.12.2026). None of it has to be repaired before a place really moves, see [limits.md](limits.md), "People at the same time".
+
+| Rule | How it stands | Not yet |
+|---|---|---|
+| 1. A place never reads or changes another place. What passes between them is a message with a number that counts once | things, ground, laws, clock and events are apart: `test/spaces.js`, `test/inside.js` | messages have no numbers. Coins and letters are written straight into the player: `acts.js`, `kind.js`, `deeds.js:437`, `fields.js`, `found-prize.js` |
+| 2. Where a place runs is asked of the list (`spaces.js`), nobody assumes "here" | who and where goes through `spaces.at`, `of`, `with`, `open` | the answer is the `World` itself, and the callers go on with it at once |
+| 3. All that a place needs to wake is in its own rows | moves have rows of their own with their place | sleeping is built on a line of its own; "asleep in one server, awake in another" needs a check there |
+| 4. What belongs to a person is behind `folk.js` and may answer later | one list of people for all places | about 40 files take `W.players` directly and expect the answer at once |
+| 5. No loop over all places, players or things in a step or in a question of a page | the number of guests and of worlds are sums now (`Folk.people`, `World.homes`); `test/many.js` keeps `doors/live.js`, `doors/pages.js` and `look.js` clean | the most visited worlds (`near.js:popular`, three times a minute), the search by name (`near.js:search`), a new name (`names.js:nick`), `spaces.js:laid` and `crowd` at every move, who flies and drives (`fly.js:shown`, `race.js:shown`: all places together), the free spot of a board (`board.js:spot`), a race laid in the way (`inway.js`), prizes (`prizes.js:saw`, `rivals`) |
+| 6. The common land is a place like the others, and later there are many | the same class | treasures, animals, the race track, `/fly` lists and rules of the page ask "is it the common land" (`w.id` empty) |
+
 ## Where things are kept
 
 All in `DATA_DIR` (on the server `data/world`). `save.js:save` runs every 5 seconds: `save.js:memos` (memory of things), `save.js:gather` (what was marked), then `store.js:flush`.

@@ -165,6 +165,7 @@ const Near = {
     const [i, j] = plotXY(n),
       r = this.reg1(j * SIDE + i);
     r.owner = p.id;
+    if (!this.homeOf(p)) this.homes++;
     this.book(p.id).yard = r;
     this.far = Math.max(this.far, i, j);
     this.stir(r);
@@ -175,6 +176,8 @@ const Near = {
     for (const f of [...(p.fields || [])]) this.shed(p, f);
     const r = this.homeOf(p);
     if (!r) return;
+    this.homes--;
+    this.book(p.id).yard = undefined;
     r.owner = '';
     this.low = Math.min(this.low, r.n < OLD * OLD ? 0 : Math.max(r.px, r.pz));
     this.stir(r, true);

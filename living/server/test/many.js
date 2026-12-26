@@ -152,6 +152,36 @@ async function pure(test) {
     assert.deepEqual(page.A.had, said);
     assert.deepEqual(page.B.had, said);
   });
+  await test('many: no question of a page goes through all players, and the number of worlds is right all the same', () => {
+    const { w, A, B, C, get } = village(),
+      worlds = () => [...w.players.values()].filter((p) => w.homeOf(p)).length;
+    assert.equal(w.homes, worlds());
+    w.leave(C.id);
+    const g = w.join({ name: 'Guest', guest: true });
+    w.leave(B.id);
+    w.leave(g.id);
+    w.join({ name: 'Dora' });
+    assert.equal(w.homes, 2);
+    assert.equal(w.homes, worlds());
+    const v = w.view(96, 96, 54);
+    w.popular(12); // counted anew three times a minute, for everybody
+    const all = w.folk.players.values;
+    w.folk.players.values = () => {
+      throw new Error('it went through all players');
+    };
+    try {
+      get(A);
+      get(null);
+      w.chart(v);
+      assert.equal(w.list(v, '').all, 2);
+    } finally {
+      w.folk.players.values = all;
+    }
+    // who asks for a guest or for the list of worlds hears sums as well
+    const code = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+    for (const f of ['doors/pages.js', 'doors/live.js', 'look.js'])
+      assert(!/players\.values\(\)/.test(code(f)), f + ' goes through all players');
+  });
   await test('many: after a release no file of the page goes out before the store in front has forgotten the old ones', async () => {
     const at = Date.now(),
       O = await ownServer({ env: { PUBLIC_URL: 'https://moves.example' } });
