@@ -269,7 +269,7 @@ class Story {
   loose(p, me) {
     const { A, bin } = this.E,
       l = new Map(bin.events(p.id).map((e) => [e.n, e])),
-      here = new Set(this.E.living(p).map((m) => m.ord));
+      here = new Set(this.E.spaces.notes(p).map((m) => m.ord));
     return (n) => {
       const e = l.get(n);
       return !!e && !!e.size && e.why === 'removed' && !here.has(e.ord) && A.above(p.id, me, e.by);

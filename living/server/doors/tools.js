@@ -104,8 +104,9 @@ const TOOLS = [
   },
   {
     name: 'back',
-    description: 'Brings a thing back from the bin. move: the number from the bin, or the id of a move like m12.',
-    inputSchema: S({ move: str }, ['move']),
+    description:
+      'Brings a thing back from the bin, or a move that stands to an earlier state of itself: "as it was before". move: the number from the bin, or the id of a move like m12. state: how many states back, 1 to 10 (1 when left out).',
+    inputSchema: S({ move: str, state: n }, ['move']),
   },
   {
     name: 'remove',
@@ -234,6 +235,12 @@ const TOOLS = [
     description:
       'The inner world of the player: a whole land of their own behind their home, 8 km wide, without roads and neighbours. Call it when they want a place only for themselves, much more room, a planet, a sea, a city of their own. act: in goes in (world: "world12" goes into the one of somebody who has opened it), out comes back to the common land, let with who (friends, all, nobody) says who may come in, only when the person says so. While the person is in there, look, around, photo, make and do work in there. Without act: how it stands now.',
     inputSchema: S({ act: str, world: str, who: str }),
+  },
+  {
+    name: 'save',
+    description:
+      'Save everything: the inner world of the player as text files, a ready repository of their own with licence and check. Call it when they say save everything, I want a copy, put my world on GitHub, or want to bring a world back or in from a repository. Without anything: how it goes and the list of files. file: one of them. bring: the text of one file of moves/, it stands in their inner world.',
+    inputSchema: S({ file: str, bring: str }),
   },
   {
     name: 'field',

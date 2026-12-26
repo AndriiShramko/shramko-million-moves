@@ -492,6 +492,7 @@ const Lands = {
       (q.e.type === 'zone' || q.e.type === 'say') &&
       this.t - (u.putAt || -99) > MOVED
     ) {
+      if (a.put === 'inside') return this.inward(p, m, u, v);
       let at = null;
       if (typeof a.put === 'string') {
         const o = this.who(a.put);
@@ -555,6 +556,33 @@ const Lands = {
         this.refit(g);
       }
     }
+  },
+  // put: 'inside' is a door on the land of a player: whoever steps through stands in the inner world of that player, if they may be there. Who may not
+  // reads why over their head, and the owner once in a letter: a door that does nothing would be a promise that is not kept
+  inward(p, m, u, v) {
+    if (!this.spaces || this.id || !u.hero || !v) return;
+    u.putAt = this.t;
+    const no = v.guest
+      ? 'Only a player with an AI goes through this door.'
+      : u.carry
+        ? 'Put down what you carry, then come through.'
+        : this.spaces.may(v, p.id)
+          ? ''
+          : 'This door is closed: the owner has not opened the inner world to you.';
+    if (!no) {
+      this.spaces.move(v, p.id);
+      return;
+    }
+    u.last = no;
+    this.ev('voice', { id: u.id, p: p.id, text: no, x: f1(u.x), z: f1(u.z) });
+    if (u.report) u.report.push({ voice: no, who: p.name });
+    if (v.guest || u.carry || m.putTold) return;
+    m.putTold = 1;
+    this.write(p, 'error', {
+      what: 'rules.on',
+      m: m.id,
+      text: `${v.name} stood before the door into your inner world and could not go in: it is not open to them. inside with act "let" and who "friends" or "all" opens it, only when your person says so`,
+    });
   },
   // what others may know about a world
   worldOf(m) {

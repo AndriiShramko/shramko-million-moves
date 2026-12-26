@@ -5,6 +5,7 @@ const { text } = require('../laws.js'),
   { limit } = require('../limit.js'),
   { asks, sha } = require('../access.js'),
   { Entry } = require('../entry.js'),
+  { told } = require('../save.js'),
   { NAME, HELLO, TOOLS } = require('./tools.js'),
   { chapter, guide, aware, waits, start, seen } = require('./hello.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
@@ -43,7 +44,8 @@ async function call(key, name, a, ip, as) {
     p = seen(w, as);
   if (w && w.dead) return entry.dead(w.dead);
   if (p) {
-    const t = await tool({ p, key, base: `${PUBLIC}/w/${key}`, by: w.a.id, ip, w }, name, a);
+    let t = await tool({ p, key, base: `${PUBLIC}/w/${key}`, by: w.a.id, ip, w }, name, a);
+    if (ROWS[name] && ROWS[name].news === 'after') t = await told(t);
     tell.heard(p, name, t);
     return !ROWS[name] || (ROWS[name].file && ROWS[name].file(a)) ? t : aware(key, name, t);
   }

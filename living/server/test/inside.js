@@ -241,6 +241,43 @@ async function pure(test) {
     s.move(A, '');
     assert.deepEqual(rest(fly.go(A), open.id), [['Zoe', 5000]]);
   });
+  await test("inside: put: 'inside' is a door on the home land: it lets in who may, and says to the others and to the owner why not", () => {
+    const { s, A, B } = game(),
+      gate = (to) =>
+        `({ name: 'Gate', rules: { zones: { gate: [6, 6, 2] }, on(e) { if (e.type === 'zone') return { put: '${to}' }; } } })`,
+      c = s.common,
+      r = c.make(A, gate('inside'));
+    assert(!r.error && !r.bad.length, r.error || r.bad.join());
+    assert.match(r.notes.join(), /only your person goes through/);
+    const step = (p) => {
+      const u = c.body(p),
+        h = c.home(A);
+      u.putAt = -99;
+      Object.assign(u, { x: h[0] + 0.5, z: h[1] + 9.5, lv: 0, path: null });
+      c.settle(u);
+      for (let i = 0; i < 15; i++) s.step();
+      Object.assign(u, { x: h[0] + 6.5, z: h[1] + 6.5 });
+      c.settle(u);
+      c.touch(p, 99);
+      for (let i = 0; i < 15; i++) s.step();
+      return u;
+    };
+    const u = step(B);
+    assert(!B.place && /not opened/.test(u.last), u.last);
+    assert(
+      A.inbox.some((e) => e.type === 'error' && /could not go in/.test(e.text)),
+      'the owner does not hear of it',
+    );
+    step(A);
+    assert.equal(A.place, A.id);
+    assert(s.of(A.id).body(A) && !c.body(A));
+    A.lets = 'all';
+    step(B);
+    assert.equal(B.place, A.id);
+    assert(s.of(A.id).body(B));
+    assert.match(c.make(B, gate('Nobody here')).bad.join(), /leads nowhere: there is no player/);
+    assert.match(s.of(A.id).make(A, gate('inside')).bad.join(), /stands inside already/);
+  });
   await test('inside: the more people fly anywhere, the longer every page waits between two messages', () => {
     const { fly } = game();
     const l = [];
@@ -475,6 +512,58 @@ async function server(test) {
     assert(/House/.test(o) && !/YOUR MOVES HERE/.test(o), o.slice(0, 1500));
     assert(!log.split('\n').some((e) => /^(step|move|save) /.test(e)), log.slice(-800));
   });
+  await test('inside: a server that is killed right after its DONE has kept what it said', async () => {
+    await done(ANNA, 'inside');
+    const m = /\b(m\d+)\b/.exec(await done(ANNA, 'make', BOX.replace(/Box/g, 'Lamp')))[1];
+    srv.kill('SIGKILL');
+    await sleep(400);
+    await start();
+    assert((await W(ANNA, 'look')).t.includes(m), 'it said DONE and lost it');
+    await done(ANNA, 'remove/' + m);
+    srv.kill('SIGKILL');
+    await sleep(400);
+    await start();
+    const l = (await W(ANNA, 'look')).t;
+    assert(!l.includes(m), 'it said DONE and brought it back: ' + l);
+    await done(ANNA, 'inside/out');
+  });
+  await test('inside: a thing goes back to an earlier state with one word, and what stood until then can come back too', async () => {
+    await done(ANNA, 'inside');
+    const id = (t) => /\b(m\d+)\b/.exec(t)[1],
+      name = async () => /"(Lamp \d)"/.exec((await W(ANNA, 'look')).t)[1];
+    let m = id(await done(ANNA, 'make', BOX.replace(/Box/g, 'Lamp 1')));
+    const first = await W(ANNA, 'back/' + m);
+    assert.match(first.t, /no earlier state/);
+    for (const n of [2, 3, 4]) m = id(await done(ANNA, 'make?replace=' + m, BOX.replace(/Box/g, 'Lamp ' + n)));
+    assert.match((await W(ANNA, 'back/' + m)).t, /1: "Lamp 3"[^]*2: "Lamp 2"[^]*3: "Lamp 1"/);
+    assert.match((await W(ANNA, `back/${m}/9`, '')).t, /^NOT DONE.*no 9 earlier/);
+    m = id(await done(ANNA, `back/${m}/3`));
+    assert.equal(await name(), 'Lamp 1');
+    m = id(await done(ANNA, 'back/' + m));
+    assert.equal(await name(), 'Lamp 4', 'what stood until then is lost');
+    await done(ANNA, 'remove/' + m);
+    m = id(await done(ANNA, 'back/' + m));
+    assert.equal(await name(), 'Lamp 4');
+    // and the whole land as files, over the address of the word
+    const all = await W(ANNA, 'save/all');
+    assert(JSON.parse(all.t)['world.json'] && !all.t.includes(ANNA), all.t.slice(0, 300));
+    assert.match((await W(ANNA, 'save')).t, /moves\/\d+-lamp-4\.js/);
+    assert.match(
+      (await W(ANNA, 'save', JSON.parse(all.t)['moves/' + /\d+-lamp-4\.js/.exec(all.t)[0]])).t,
+      /^DONE.*already/,
+    );
+    assert.equal((await W(ANNA, 'save/../x')).s, 404);
+    // the public package has nothing of an inner world, and comes only once to who has it
+    const pub = await fetch(base + '/api/world/public'),
+      l = require('zlib')
+        .gunzipSync(Buffer.from(await pub.arrayBuffer()))
+        .toString();
+    assert(/"t":"end"/.test(l) && !l.includes('Lamp 4') && !l.includes(ANNA));
+    const again = await fetch(pub.url, { headers: { 'If-None-Match': pub.headers.get('etag') } });
+    assert.equal(again.status, 304);
+    await done(ANNA, 'remove/' + m);
+    await done(ANNA, 'inside/out');
+  });
   await test('inside: the owner lets friends in, they come and build only where they may, and are outside when it closes', async () => {
     const id = (await anna.ask('/api/world/me')).j.id;
     assert.match((await W(ANNA, 'inside/let/everybody', '')).t, /^NOT DONE/);
@@ -633,7 +722,7 @@ async function server(test) {
     // what happened in there: a list of its own that goes on counting after every start, and no line of it among those of the common land
     const line = (k) => a.get(k).what;
     assert.deepEqual(
-      [...new Set(own.filter((k) => k[0] === 'l').map(line))].sort(),
+      [...new Set(own.filter((k) => k[0] === 'l').map(line))].filter((n) => !/^Lamp \d/.test(n)).sort(),
       ['Clock', 'Lamp', 'Lantern', 'Lighthouse', 'Race', 'Wall'],
       'the lines of the inner world',
     );

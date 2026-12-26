@@ -9,10 +9,25 @@
 | `living/server/inside.js` | the way in and out, and what an AI reads there |
 | `living/client/inner.js`, `place.js`, `soil.js`, `turf.js` | the page: going in and out, what the cockpit asks, colour and ground |
 
+**What of the decisions D4 to D8 is live** (looked up in the code on 26.12.2026):
+
+| Decision | State | What is there, what is missing |
+|---|---|---|
+| D4 a look of its own | done | `rules.feel.style` and `rules.feel.sky` as data, programs of a player in the cage, and a whole world with a program of its own as `elsewhere` in a sealed frame ([beyond.md](beyond.md)) |
+| D5 the code in a repository of the player | done otherwise | since 26.12. `save` gives the files, and the AI of the player carries them to a repository and back; the server fetches nothing. Missing: `worlds/<name>.json` in our repository, a list of worlds that others may take |
+| D6 room is free, code is not | done | ceilings for text, memory, ground, things and disk ([limits.md](limits.md)). Missing: the same code stored once |
+| D7 a, the public part as a package | done on our side | `/api/world/public` (`public.js`): moves of the common land, names of worlds, problems with solutions, tasks. The second repository with its job is only described (section 4); no translations in it yet |
+| D7 b, the encrypted backup | not looked at | it is work on the server and not in this repository |
+| D8.1, D8.2 seen at once, every answer says where it is kept | done | it stands in a second, and since 26.12. a DONE goes out only when the disk has it. The buttons of the page do not wait yet |
+| D8.3 nothing is thrown away | done for what stood | `back/m12` goes back one state, `back/m12/3` three; the last ten of a thing go last from the shelf of tries (`bin.js`), for 30 days. A move that was refused is not kept |
+| D8.4 "you stopped here" | partly | `next` begins with the step of a problem that is in hand (`desk/offer.js:top`). Whether it names a wish that was left half done was not looked at |
+| D8.5 "save everything" | done for the inner world | `save`, see below. What stands on the common land goes one by one with `give` |
+| D8.6 killed in the middle of writing | done | half a save never counts; `test/sleep.js` kills a server while it writes |
+
 Still to come, in this order:
 
-1. sleep of a world in which something stands (today it stays in memory, its clock goes on), waking in slices, and a second thread for the cages, with the ceilings of section 1;
-2. the way in as a thing on the plot, made by its owner (D3); today it is a button, at home for the own world and on the land of somebody whose world is open to the visitor;
+1. a second thread for the cages, and waking in slices (a world of 1,000 things wakes in 18 ms, so it is not pressing);
+2. (done 26.12.2026) the way in as a thing on the plot: a marked place and `put: 'inside'` in the laws, beside the button of the page;
 3. nature and hills of a world of its own (section 7), more styles than `real` (25.12.2026: `living/client/style.js`) and code in git (D4 to D7);
 4. what happens inside comes into the news of the common land only with the name of the place; today it does not come there at all;
 5. ground kept as rectangles and not cell by cell (D6): a sea is then one row of six numbers, and the ceilings of section 8 can go up.
@@ -41,6 +56,27 @@ What follows:
 - **The cage for inner worlds is a second thread**, with its own limit of time. A hanging program in an inner world then does not touch the common land.
 - **Asleep means not in memory.** The store keeps only the place of a row in the file, 115 bytes. So 100,000 worlds with four rows each cost 46 MB asleep; 41 KB each would be 4 GB.
 - **Ceilings to begin with:** 30 inner worlds awake at once; all of them together 40 ms of a step, the common land goes first. When it is not enough, inner worlds step every second or fourth time, the ones with fewest visitors first; they do not stop. One inner world: 1,000 things, 60 that move or think. A world with nobody in it sleeps after 15 seconds, whatever its programs want. The 31st visitor's world opens too, and the one that was empty longest goes to sleep.
+
+**It is built (26.12.2026, `sleep.js`, `spaces.js:tidy`, `save.js`).** A place sleeps when nobody is in it (a page keeps it awake for 15 seconds after its last question, the chat for five minutes after its last word), nobody flies there and nothing that was driven is on its way home. First everything is written and it stands still, then it leaves the memory. At the start of the server all of them sleep. Whoever goes in, or changes a move that stands there, wakes it; a stranger who tries numbers of moves does not.
+
+| Measured on the laptop, the real classes and the real file | Result |
+|---|---|
+| 1,000 worlds of 20 things, asleep | 3.2 KB each with its player, 3 MB together; file 3.5 MB |
+| a step of the game with them, and with only their players | 0.001 ms and 0.003 ms: the same |
+| one of them wakes | 1.3 ms in the middle, 5.2 ms at most |
+| a world of 1,051 things, and of 5,051 | 18 and 48 ms; the longest step after it, where the programs are read, 13 and 37 ms |
+
+It comes back with its things, where and how they stood, what they made themselves, their `mem`, who stood there, and the list of what happened. Not kept: variables of a program outside of `mem`, a wall that lay in ruins (it stands again) and one that workers had not finished (it is finished), both as after every start of the server. There is no ceiling of 30 awake worlds: only somebody inside keeps one awake.
+
+**An older version** of the server reads this save: it leaves the row `u:` alone and reads moves as before. A save of an older version has moves without their weight (`is`); such a world is woken once at the start, written, and sleeps from then on.
+
+**Left of D4 to D8 (26.12.2026).** `worlds/<name>.json` with a list of worlds others may take (D5); the second repository and its job (D7 a, section 4); the restore of the encrypted backup (D7 b, on the server); a refused move is not kept as a draft (D8.3). The buttons of the page answer before the disk has it, only the words of an AI wait for it.
+
+*What this line of work cost:* most turns went into sleeping worlds and into shell quoting; the test over HTTP (`node living/server/test/inside.js`, two minutes) is cheapest when it runs once after all edits.
+
+**A world as files (26.12.2026, `parcel.js`).** `GET save` tells the AI how, `GET save/all` is one JSON of names and texts: `README.md`, `LICENSE.md` (AGPL-3.0-or-later, as all moves), `world.json` (the list with a sum for each file), `check.mjs` and a job for GitHub that runs it, and `moves/01-name.js`, one for each move. The first line of such a file holds what a hand changed and the code does not say: what was cut away and painted. `POST save` with one of them builds it in the own inner world; what stands there already is not built twice. Guests' moves are in it with the name of the guest. Not in it: the key, what the person said, letters, what the things remember (it can hold words of visitors), and files on other addresses.
+
+**A world out of a repository** goes the same way: the AI of the player reads the files at one commit and sends them. The server opens no address for it. A fetch from GitHub by the server would need a way out of its container, which it does not have, and a list of what may be fetched, which would have to hold against redirects and names that point inside. The AI has the way out already, and reads what it brings.
 
 ## 2. The empty inner world
 
@@ -77,6 +113,8 @@ What players have today: 25 moves, 157 KB together, the largest player 51 KB, th
 - Disk: 100,000 worlds with 20 KB on average are 2 GB. That is far away, but the file `world.jsonl` is then no longer one file. Not to be built now.
 
 ## 4. The public copy in git
+
+**As it is built (26.12.2026, `public.js`).** One gzip file with a row of JSON on each line, made at most once an hour and only when somebody asks, at most 24 MB before packing; the last row says how many moves had no room and from which number on `/api/world/export?from=` has them. Twenty answers an hour for one address, and `304` for whoever sends the `ETag` back. No row holds the time of making, so a day without news is no commit. An inner world is never in it, also none that is open to all: its owner gives it out with `save`. What is removed is gone from it after an hour at most. The text below is the plan it came from.
 
 **What is given out**: `GET /api/world/public?day=…`, one packed file, read-only, made at most once an hour. In it, for every world: its name, its moves (code, place, colours, what stands), solutions and notes that are open in the game, translations. **Not in it:** the words a person said to their AI, letters, friends, who visited whom, GitHub names that a player did not show, keys, passkeys, addresses. A test takes every field of every row and is red when a new field is neither on the list "open" nor on the list "private".
 

@@ -529,7 +529,7 @@ function make(p, key, code, o, by) {
   if (from && !o.words && !from.game) o.words = from.said;
   // a move that is changed stays in its place, wherever the person is; a new one stands where the person is. Of a move of somebody else nobody hears
   // more than of a number that does not exist
-  const had = o.replace && spaces.thing(String(o.replace)),
+  const had = o.replace && spaces.thing(String(o.replace), p),
     old = had && had.p === p.id ? had : undefined,
     stood = old && spaces.with(old.id),
     w = stood || spaces.at(p);
@@ -588,7 +588,7 @@ function make(p, key, code, o, by) {
   );
 }
 function gone(p, id, o, by) {
-  const w = spaces.with(String(id)),
+  const w = spaces.with(String(id), p),
     m = w && w.moves.get(String(id));
   if (!m || (m.p !== p.id && m.in !== p.id)) return 'NOT DONE. You have no such move.';
   o = o || {};

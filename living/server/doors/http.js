@@ -12,6 +12,7 @@ const { L } = require('../laws.js'),
   { HEAD, send } = require('./answer.js'),
   { files } = require('./files.js'),
   { mcp } = require('./mcp.js'),
+  { told } = require('../save.js'),
   { PAGES } = require('./pages.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
 let W, spaces, A, ROWS, entry, way, picks, board;
@@ -77,6 +78,8 @@ async function word(req, res, [key, name, at], { post, par, ip }) {
     const o = row.from ? row.from(x) : {};
     r = row.does(c, o) || [404, row.none(c, o)];
   } else r = [405, post ? `Read ${name} with GET.` : `Send ${name} with POST.`];
+  // a deed is answered when the disk has it
+  if (post && row.news === 'after') r = Array.isArray(r) ? [r[0], await told(r[1]), r[2]] : await told(r);
   if (r.png) {
     res.writeHead(200, Object.assign({ 'Content-Type': 'image/png', 'X-About': r.text.replace(/[^ -~]/g, '?') }, HEAD));
     return res.end(r.png);

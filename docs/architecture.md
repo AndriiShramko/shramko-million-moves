@@ -93,6 +93,7 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 | `doors/files.js` | the files of the page: read and packed once, "nothing new" for whoever has them; the page itself goes out with the head of its link | where limit answer head |
 | `doors/head.js` | the head of the page for each link: name, words, picture, for whoever makes a preview | where, links words |
 | `doors/shown.js` | what strangers see beside the page: the picture of a link, the readable page of a world `/world/w/<number>/`, the list of these pages for search engines | where limit, answer head links postcard desk |
+| `public.js` | what is public in the game as one packed file, read-only, once an hour; which fields of a move are open | |
 | `doors/pages.js` | every address of the page, `/api/world/<what>`: one row for each | laws limit say where access bin tasks, answer hello letters |
 | `doors/beyond.js` | what the page asks about a world on another server: a seat, a pass, the open key | laws beyond seats pass, answer hello letters |
 | `doors/mcp.js` | the door for a chat with connectors | laws limit where access entry, hello tools |
@@ -182,6 +183,8 @@ One process, one `World`, one thread. Code of players runs in a second thread, i
 |---|---|---|
 | `deeds.js` | what an AI does for its person: builds (`make`), takes away (`gone`), hides the treasure, and all orders (`doit`: go, visit, say, pay, ride, wear, …) | laws event cells bin photo library look |
 | `look.js` | what an AI sees: its own world, the world of somebody, the ground around a point as signs, the picture, the list of worlds; and what the page hears about its own player | world laws photo path desk works |
+| `parcel.js` | "save everything": the inner world of a player as text files for a repository of their own (`page`, `file`), and one such file back into it (`bring`) | spaces library bin |
+| `sleep.js` | what stays in the memory of an inner world that sleeps (`Bed`), and how its things stood when it fell asleep (`stood`, `places`, `rest`) | cells |
 | `inside.js` | the way into an inner world and out, for an AI and for the page (`go`), who is let in (`allow`), and what an AI reads while its person is in there | spaces |
 | `path.js` | `next`: the way of a player, one offer at a time | ideas lead path-drive |
 | `path-drive.js` | The steps of `next` about driving and racing | vehicle |
@@ -444,7 +447,7 @@ A thing thinks about once in 1.2 seconds. A heavy world slows down itself, not t
 
 All in `DATA_DIR` (on the server `data/world`). `save.js:save` runs every 5 seconds: `save.js:memos` (memory of things), `save.js:gather` (what was marked), then `store.js:flush`.
 
-**`world.jsonl`** is a list of lines that only grows. The newest line with a key counts. A line `{"c":n}` closes a save: what stands after the last one is thrown away at the start, so half a save never counts. When old lines take too much room, `store.js:compact` writes the file anew.
+**`world.jsonl`** is a list of lines that only grows. The newest line with a key counts. A line `{"c":n}` closes a save: what stands after the last one is thrown away at the start, so half a save never counts. A DONE to an AI goes out only when what it did is on the disk (`save.js:told`, asked in `doors/http.js` and `doors/mcp.js`); many who ask at once wait for one write. When old lines take too much room, `store.js:compact` writes the file anew.
 
 | Key | What | Written by |
 |---|---|---|
@@ -454,6 +457,7 @@ All in `DATA_DIR` (on the server `data/world`). `save.js:save` runs every 5 seco
 | `e:<id>:<n>` | one letter in the box of a player | `save.js:letters` |
 | `m:<id>` | a move: its code and the data read from it; in an inner world `m:<id>:<whose world>` | `save.js:moveRow` |
 | `q:<id>` | what the things of a player remember; in an inner world `q:<id>:<whose world>` | `save.js:memos` |
+| `u:<whose world>` | how the things and people of an inner world stood when it fell asleep, or when the server was told to stop | `save.js:poses` |
 | `l:<n>` | the last 400 lines of the news; of an inner world the last 100, `l:<n>:<whose world>` | `save.js:gather` |
 | `b:` `d:` `n:` | the bin, the diary, former names of a world | `bin.js` |
 | `r:<problem>:<n>` | one deed around a problem of somebody | `problems.js` |
@@ -467,7 +471,7 @@ All in `DATA_DIR` (on the server `data/world`). `save.js:save` runs every 5 seco
 
 A row that would be the same is not written again (`store.js:same`). The server reads one form of the save (`save.js:FORM`) and stops at every other one before it touches anything. Whoever changes the form of a row raises the number and turns the save over once, on a copy, with a script that proves that everybody and everything came along.
 
-The open list `/api/world/export` is no file: `doors/pages.js:open` makes it from the moves that stand now, without the words of the person. What was removed or replaced is not in it.
+The open list `/api/world/export` is no file: `doors/pages.js:open` makes it from the moves that stand now, without the words of the person. What was removed or replaced is not in it. `/api/world/public` (`public.js`) is the same with problems, solutions and tasks as one packed file.
 
 Files beside it: `admin.json` (the keepers write, `server.js:admin` reads it every 3 seconds), `wishes.jsonl`, `notes.jsonl`, `faults.json` (what players and pages told), `picks.json`, `finds.json` (which answers stand where), `prizes.json` (the keepers write it: which new answer is right), `problems.json`, `problems.jsonl`, `marks.jsonl` (long work: what was tried; the keepers add `{"n":"m12","ok":1}` or `"out":1` at its end), and lists for the keepers: `prizes-waiting.json`, `claims.jsonl`, `candidates.jsonl`, `records.jsonl`, `asks.jsonl`. The numbers: `stats.json` (one row for a day), `stats-day.json` (today), `stats-before.json` (the copy of before), and the folder `owner/` with fingerprints of who may open `/admin/`.
 
@@ -504,6 +508,9 @@ These are the places where a change in one file breaks another without a word:
 | `test/far.js` | places, sleep, fair turns, the store, an old save |
 | `test/spaces.js` | the common land and an inner world next to each other: the same people, nothing else in common |
 | `test/door.js` | whoever may not be in an inner world does nothing there through their things either: these stand still, write to nobody who may not be there, and what happens inside pushes nothing out of the news of the common land |
+| `test/public.js` | what is in the public package, what never is, its ceiling and that the world goes on while it is made |
+| `test/parcel.js` | the files of an inner world check themselves and build it again elsewhere; the last ten states of a thing stay in the bin |
+| `test/sleep.js` | an inner world falls asleep and wakes the same, a thousand of them weigh next to nothing, a server that is killed loses nothing that was told as kept |
 | `test/inside.js` | the way into an inner world and out: nobody in one place sees, hears or reaches what is in another, by the page or by an AI, and all of it stands there after the server was killed |
 | `test/access.js` `test/entry.js` `test/story.js` `test/after.js` | who comes in, the way back, what stays after a stranger |
 | `test/problems.js` `test/stake.js` | problems of people, coins on them |

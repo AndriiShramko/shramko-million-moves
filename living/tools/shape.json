@@ -50,6 +50,7 @@
       "near.js",
       "open.js",
       "room.js",
+      "sleep.js",
       "view.js",
       "world.js",
       "world/build.js",
@@ -101,6 +102,7 @@
       "news.js",
       "owner.js",
       "owner/password.js",
+      "parcel.js",
       "path-drive.js",
       "path.js",
       "photo.js",
@@ -186,6 +188,7 @@
       "doors/letters.js",
       "doors/mcp.js",
       "doors/pages.js",
+      "public.js",
       "doors/tools.js",
       "doors/words.js",
       "entry.js"
@@ -231,7 +234,7 @@
     "server/test/jobs.js": 1740,
     "server/test/prizes.js": 2328,
     "server/test/problems.js": 2782,
-    "server/test/run.js": 3815
+    "server/test/run.js": 3814
   },
   "functions": {
     "client/cards.js:cards": 448,
@@ -246,6 +249,6 @@
     "server/acts.js:plan": 221,
     "server/inbox.js:report": 261,
     "server/path.js:page": 248,
-    "server/photo.js:shot": 456
+    "server/photo.js:shot": 454
   }
 }

@@ -210,7 +210,7 @@ class Entry {
   // the names of what lies in the bin and stands nowhere now, the newest first; what a stranger made in the name of the player is not offered
   lying(p) {
     const bad = this.story.acts.theirs(p),
-      here = new Set(this.living(p).map((m) => m.ord)),
+      here = new Set(this.spaces.notes(p).map((m) => m.ord)),
       seen = new Set();
     return this.bin
       .list(p.id)
@@ -236,11 +236,30 @@ class Entry {
         '\n',
       )}\n\nBring one back: POST ${this.base}/w/${key}/back/NUMBER (the first number of the line, or m12 for the last state of m12; the tool back). If a later version stands there now, it goes into the bin itself.`;
   }
-  back(p, by, what) {
+  // the earlier states of a move that stands: GET back/m12
+  statesPage(p, key, id) {
+    const m = this.spaces.notes(p).find((e) => e.id === id),
+      l = m ? this.bin.states(p.id, m.ord) : [];
+    if (!m) return `NOT DONE. No move ${this.q(id)} stands anywhere. GET bin shows what was taken away.`;
+    if (!l.length) return `Move ${id} has no earlier state in the last 30 days.`;
+    return `EARLIER STATES of move ${id}, the newest first:\n${l
+      .map((e, i) => `- ${i + 1}: ${this.q(e.name)}, stood until ${ago(e.at)}, then ${WHY[e.why]}`)
+      .join(
+        '\n',
+      )}\n\nPOST ${this.base}/w/${key}/back/${id} brings the first of them back, POST .../back/${id}/3 the third (the tool back with state). What stands now goes into the bin and can come back too.`;
+  }
+  // what: a line of the bin, or a move. A move that stands goes back to an earlier state of itself: the one before, or the nth (state, or m12/3)
+  back(p, by, what, state) {
     what = String(what || '')
       .trim()
       .replace(/^#/, '');
-    const got = this.bin.get(p.id, what);
+    const [id, nth] = what.split('/'),
+      here = /^m\d+$/.test(id) && this.spaces.notes(p).find((m) => m.id === id),
+      n = Math.floor(Number(nth || state || 1)) || 1,
+      was = here && this.bin.states(p.id, here.ord)[n - 1];
+    if (here && !was)
+      return `NOT DONE. Move ${id} has ${n > 1 ? `no ${n} earlier states` : 'no earlier state'} in the bin. GET back/${id} lists them.`;
+    const got = was ? this.bin.open(p.id, was) : this.bin.get(p.id, id);
     /* where they may not build any more it can not go: it stands at home then */ const host = got && got.row.in,
       home =
         host &&
@@ -289,7 +308,7 @@ class Entry {
   about(p, w) {
     const A = this.A,
       v = A.ways(p.id),
-      l = this.living(p).filter((m) => m.p === p.id);
+      l = this.spaces.notes(p).filter((m) => m.p === p.id);
     return {
       own: l.length,
       kept: v.kept,
