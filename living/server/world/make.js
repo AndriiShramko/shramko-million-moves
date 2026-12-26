@@ -170,11 +170,12 @@ function* weight(builds) {
 }
 // is there room for that ground. What stood here a moment ago, or before the server was started, stays (o.stood)
 function grounded(world, { p, o, old, ground }) {
-  const { world: ONE, all: ALL, piece } = L.GROUND,
-    gone = (old && old.ground) || 0,
-    here = world.laid() - gone;
+  const gone = (old && old.ground) || 0;
+  // before anything is added up over all moves: at the start of the server this is asked for each of them
   if (!ground || o.stood || ground <= gone) return '';
-  const { turns } = world.spaces,
+  const { world: ONE, all: ALL, piece } = L.GROUND,
+    here = world.laid() - gone,
+    { turns } = world.spaces,
     laid = turns.laid(p, 'laid', ALL),
     most = world.folk.stock.share(p.id, ONE, laid, ALL),
     size = `This move needs ${ground} cells of floors, walls and water (of every piece of land of 32 by 32 steps that it touches at least ${piece} count)`,

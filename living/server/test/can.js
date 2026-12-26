@@ -140,6 +140,17 @@ async function pure(test) {
     assert.equal(m.refuse('n1', 10), '');
   });
 
+  await test('can: the start of the server does not add up the ground of all moves for each of them', () => {
+    // 27,000 moves on the common land took 20 s, more than a release waits (26.12.2026)
+    const { A, out, inn } = game(),
+      code = `({ name: 'S', build: [{ floor: true, from: [0, 0], to: [3, 3], fill: true }] })`;
+    for (const w of [out, inn]) {
+      w.laid = () => assert.fail('added up');
+      made(w, A, code, { id: 'm900' + w.id, built: true, stood: true });
+      delete w.laid;
+    }
+  });
+
   await test('can: a short loop that gives very many boxes meets a ceiling before the memory of the program is full', () => {
     // 100 signs of code gave 42,000 boxes, 5.4 MB of memory for 0.6 MB of text: under the ceilings for text alone the program would have died (25.12.2026)
     const { s, A, inn } = game(),
