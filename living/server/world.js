@@ -90,6 +90,7 @@ class World {
     this.broken = new Map();
     this.q = new Map();
     this.cost = { think: 0, step: 0 };
+    this.marks = []; // the last number of an event before each of the last steps (view.js:since)
   }
   get day() {
     return (this.t % L.DAY) / L.DAY;

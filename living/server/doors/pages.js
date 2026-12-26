@@ -25,6 +25,7 @@ const { L, num, text } = require('../laws.js'),
   Splat = require('../splat.js'),
   Beyond = require('../beyond.js'),
   frames = require('./beyond.js'),
+  live = require('./live.js'),
   Models = require('../models.js'),
   { show } = require('./card.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
@@ -174,6 +175,7 @@ const pointOrPickOrReport = async ({ req, res, P, ip }) => {
 };
 const PAGES = {
   ...frames.ROWS,
+  ...live.ROWS,
   '/api/world/health': ({ res }) =>
     send(res, 200, {
       ok: true,
@@ -195,26 +197,6 @@ const PAGES = {
       save: Object.assign({ at: pulse().savedAt, file: db.end }, db.last),
       rss: Math.round(process.memoryUsage().rss / 1048576),
     }),
-  // a page tells where it looks (x, z) and how far it sees (r); it hears what moves there, and the numbers of the plots around: a number that has changed is a plot to ask for anew
-  '/api/world/live': ({ req, res, ip, ua, par }) => {
-    const [w, me] = eye(req, par.get('k')),
-      v = w.view(par.get('x'), par.get('z'), par.get('r'));
-    if (me) {
-      w.touch(me, 15);
-      stats.page(me, ip, ua, req.headers);
-    }
-    if (w.seen({ x: v.x, z: v.z, r: 20 }).every((g) => g.on) || limit('rouse', ip, 240, 60)) w.watch(v);
-    const eyes = me ? { pid: me.id } : null,
-      up = fly.byId.size ? fly.shown(v, eyes, w.id) : [],
-      cars = w.id ? null : race.shown(v.x, v.z, v.r, eyes);
-    return send(
-      res,
-      200,
-      `{"run":"${w.run}",${w.id ? `"w":"${w.id}",` : ''}${up.length ? `"fly":${JSON.stringify(up)},` : ''}${cars ? `"race":${JSON.stringify(cars)},` : ''}` +
-        w.frame(v, Number(par.get('since')) || 0, me).slice(1),
-      'application/json',
-    );
-  },
   // the settings of a pilot, for the pilot alone
   '/api/world/pilot': async ({ req, res, post }) => {
     const p = seen(entry.viewer(req)),

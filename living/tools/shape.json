@@ -180,6 +180,8 @@
       "doors/files.js",
       "doors/http.js",
       "doors/letters.js",
+      "doors/live.js",
+      "doors/pack.js",
       "doors/mcp.js",
       "doors/pages.js",
       "doors/tools.js",
