@@ -266,6 +266,34 @@ async function pure(test) {
       Object.assign(L.GROUND, was);
     }
   });
+  await test('door: fifteen full players asleep take no memory from a newcomer, and those who are awake give way', async () => {
+    const s = new Spaces(),
+      was = { ...L.HELD },
+      many = `(() => { const look = Array(1200).fill([1,1,1,1,1,1]), things = {}; for (let i = 0; i < 35; i++) things['a' + i] = { look }; return { name: 'B', things }; })()`,
+      go = async (name, i) => {
+        const p = s.common.join({ name });
+        p.since -= 10 * 864e5;
+        await s.rouse(p, '203.0.113.' + i, true);
+        return p;
+      };
+    Object.assign(L.HELD, { awake: 2.4e7 });
+    try {
+      const bed = new Map([['x', { id: 'x', p: 'z', ord: 1, size: 100, held: 2e7, ground: 0, things: 5000 }]]);
+      for (let i = 0; i < 15; i++) s.lay('z' + i, { moves: bed, cells: 0, things: 5000 });
+      const l = [];
+      for (let i = 0; i < 4; i++) {
+        l.push(await go('Many' + i, i));
+        made(s.move(l[i], l[i].id), l[i], many, {});
+        assert(s.held() <= 2.4e7, String(s.held()));
+      }
+      const N = await go('Nora', 99);
+      made(s.move(N, N.id), N, many.replace('< 35', '< 25'), {});
+      assert(N.place === N.id && s.held() <= 2.4e7, String(s.held()));
+      assert(l.some((p) => !p.place) && l.some((p) => p.place));
+    } finally {
+      Object.assign(L.HELD, was);
+    }
+  });
   await test('door: the ground is full from many addresses, and somebody new has their fair part of it at once', async () => {
     const s = new Spaces(),
       was = { ...L.GROUND },

@@ -468,6 +468,22 @@ module.exports = async (test) => {
       s = (await page().go('code', { code: 'CCCCDDDDEEEEFF' + 'CDEFGHJKMNPQ'[i] + 'C' })).s;
     assert.equal(s, 429, 'nobody counts the wrong codes');
   });
+  await test('entry: what the disk has not taken yet is said on the page, whatever word it was, and nothing is said when it has', async () => {
+    const said = [],
+      answer = { j: { ok: true, unsure: 1 } },
+      M = require('./module.js').inside(
+        'entry-state.js',
+        { fetch: async () => ({ ok: true, status: 200 }), document: {}, localStorage: {} },
+        { read: async () => answer.j, S: { e_x_unsure: 'not saved yet' } },
+      );
+    M.lend({ toast: (t) => said.push(t) });
+    assert((await M.go('take', {})).ok);
+    assert.deepEqual(said, ['not saved yet']);
+    answer.j = { ok: true };
+    await M.go('take', {});
+    assert.equal(said.length, 1);
+    for (const l of ['en', 'ru']) assert(require(`../../client/lang/${l}.json`).e_x_unsure, l);
+  });
   await test('entry: finger, face or PIN: kept on one browser, back in on an empty one', async () => {
     const { device } = require('./access.js'),
       x = await born('Nina'),

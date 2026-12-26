@@ -250,7 +250,7 @@
     "client/life.js": 901,
     "server/acts.js": 1012,
     "server/beings.js": 874,
-    "server/laws.js": 802,
+    "server/laws.js": 805,
     "server/path.js": 1210,
     "server/test/after.js": 1799,
     "server/test/jobs.js": 1733,

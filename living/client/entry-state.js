@@ -24,6 +24,7 @@ const go = async (word, b) => {
         body: JSON.stringify(b || {}),
       }),
       j = await read(r).catch(() => ({}));
+    if (j.unsure) h.toast(S.e_x_unsure, 12000);
     return Object.assign({ error: r.ok ? undefined : 'net' }, j, { s: r.status });
   } catch (e) {
     return { error: 'net', s: 0 };
