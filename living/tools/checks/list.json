@@ -237,6 +237,22 @@
       ]
     },
     {
+      "name": "reports",
+      "kind": "part",
+      "seconds": 3,
+      "needs": [
+        "python"
+      ],
+      "proves": "The maintainer reads reports and sums of days without a key, a number or an address of a player leaving the hub, and players for tests are not counted as people.",
+      "run": [
+        "python tools/reports/pull.py --selftest",
+        "python tools/reports/sources.py --selftest"
+      ],
+      "about": [
+        "tools/reports/"
+      ]
+    },
+    {
       "name": "facts",
       "kind": "release",
       "seconds": 15,

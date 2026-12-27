@@ -232,6 +232,9 @@ python tools/reports/pull.py show R-20261002-0007    # one report and its diagno
 python tools/reports/pull.py close R-20261002-0007 --note "fixed in <commit>"
 ```
 
+From which site people come, day by day, and how many of them stay, connect an AI and build: `python tools/reports/sources.py`. These are the
+sums of the page of the owner; players for tests and the owner are left out, and only sums leave the hub.
+
 ## Tests (local, no hub)
 
 `deploy.sh` and `world.sh` ask `node living/tools/check.mjs release --gate` before they send anything, and stop when something is red.
