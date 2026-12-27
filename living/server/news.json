@@ -641,6 +641,13 @@
   ],
   "words": [
     {
+      "at": "2026-12-27T12:50Z",
+      "why": "who joined a moment ago was greeted as somebody who comes back",
+      "parts": [
+        "hello"
+      ]
+    },
+    {
       "at": "2026-12-27T12:42Z",
       "why": "a newcomer looked for the page play, the copy of one thing and the field of a picture",
       "parts": [
@@ -905,13 +912,13 @@
   ],
   "seal": {
     "id": "2026-12-27-read-and-do",
-    "n": 79,
+    "n": 80,
     "prints": {
       "play": "85e25be1f434",
       "rules": "a70da5547ff5",
       "tools": "8f7cce2068dd",
       "addresses": "ca9fe804da3d",
-      "hello": "df7d1d062588",
+      "hello": "77033abbb670",
       "library": "bc39ae1f28f2",
       "mechanics": "802a6c044571"
     }
