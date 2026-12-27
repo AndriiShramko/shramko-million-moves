@@ -107,15 +107,7 @@ exports.server = async (test, req) => {
     for (const page of PAGES)
       for (const id of [
         undefined,
-        '1/no',
-        'help/x/no',
-        'cellar/take',
-        'r1/take',
-        'buy',
-        '2/back',
-        'let/all',
-        'in',
-        'pl',
+        ...'1/no help/x/no cellar/take r1/take buy 2/back let/all in pl easier hunt'.split(' '),
       ])
         await tool(k, 'read', { ...BAD, page, id });
     assert.deepEqual(await state(), was);

@@ -641,6 +641,14 @@
   ],
   "words": [
     {
+      "at": "2026-12-27T12:42Z",
+      "why": "a newcomer looked for the page play, the copy of one thing and the field of a picture",
+      "parts": [
+        "tools",
+        "hello"
+      ]
+    },
+    {
       "at": "2026-12-26T01:20Z",
       "why": "the rules say the same in fewer words",
       "parts": [
@@ -897,13 +905,13 @@
   ],
   "seal": {
     "id": "2026-12-27-read-and-do",
-    "n": 78,
+    "n": 79,
     "prints": {
       "play": "85e25be1f434",
       "rules": "a70da5547ff5",
-      "tools": "c498bd4c5b34",
+      "tools": "8f7cce2068dd",
       "addresses": "ca9fe804da3d",
-      "hello": "a7be369a85c8",
+      "hello": "df7d1d062588",
       "library": "bc39ae1f28f2",
       "mechanics": "802a6c044571"
     }

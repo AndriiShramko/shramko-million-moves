@@ -394,7 +394,7 @@
         "l": [
           "**Tu IA dice que no conoce la clave o quiere empezar un mundo nuevo.** Abre la página en el navegador donde jugaste, pulsa “My AI”, copia la línea y dásela a tu IA.",
           "**Estás en otro dispositivo.** Pulsa “I already have a world” en [la página del mundo](/world/) o pide a tu IA un enlace para este dispositivo: funciona una vez, durante 15 minutos.",
-          "**Tu IA dice que no puede abrir direcciones.** Un chat normal sin peticiones web no puede entrar. Cuáles pueden está en la [página principal](@home).",
+          "**Tu IA dice que no puede abrir direcciones.** El chat normal de ChatGPT todavía no puede entrar, ni otras IA sin peticiones web. Cuáles pueden está en la [página principal](@home).",
           "**La respuesta empieza por NOT DONE.** No ha cambiado nada. La frase siguiente dice por qué y qué ayuda; tu IA puede leerla e intentarlo de nuevo.",
           "**Algo ha desaparecido.** Lo quitado o sustituido queda 30 días en una papelera. Di a tu IA: «devuélvelo como estaba».",
           "**La página sigue vacía.** Recárgala una vez. Si sigue vacía, escríbenos qué navegador y qué dispositivo usas."

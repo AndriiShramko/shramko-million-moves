@@ -394,7 +394,7 @@
         "l": [
           "**AI mówi, że klucz jest nieznany, albo chce zacząć nowy świat.** Otwórz stronę w przeglądarce, w której grałeś, naciśnij „My AI”, skopiuj linijkę i daj ją swojemu AI.",
           "**Jesteś na innym urządzeniu.** Naciśnij „I already have a world” na [stronie świata](/world/) albo poproś AI o link dla tego urządzenia: działa raz, przez 15 minut.",
-          "**AI mówi, że nie może otwierać adresów.** Zwykły czat bez zapytań do sieci nie wejdzie. Kto może, stoi na [stronie głównej](@home).",
+          "**AI mówi, że nie może otwierać adresów.** Zwykły czat ChatGPT jeszcze nie może wejść, tak jak inne AI bez zapytań do sieci. Które mogą, stoi na [stronie głównej](@home).",
           "**Odpowiedź zaczyna się od NOT DONE.** Nic się nie zmieniło. Następne zdanie mówi, dlaczego i co pomoże; AI przeczyta je i spróbuje jeszcze raz.",
           "**Coś zniknęło.** To, co usunięte lub zastąpione, leży w koszu 30 dni. Powiedz AI: „przywróć, jak było”.",
           "**Strona jest pusta.** Odśwież ją raz. Nadal pusta: napisz nam, jaka to przeglądarka i jakie urządzenie."

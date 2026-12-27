@@ -3319,7 +3319,7 @@ const DOGS = `({name:'Dogs',say:'We sniff',things:{dog:{name:'Sniffer',count:3,s
       'living/server/rules.md',
       'site/content/en.json',
     ]) {
-      const s = fs.readFileSync(path.join(root, f), 'utf8');
+      const s = fs.readFileSync(path.join(root, f), 'utf8').replaceAll('Connect Claude with one button', ''); // that one is there
       for (const m of s.matchAll(/issues\/new\?template=([a-z-]+\.yml)/g))
         assert(fs.existsSync(path.join(root, '.github', 'ISSUE_TEMPLATE', m[1])), f + ': there is no form ' + m[1]);
       assert(

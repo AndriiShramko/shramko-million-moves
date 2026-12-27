@@ -394,7 +394,7 @@
         "l": [
           "**Your AI says that the key is not known, or wants to begin a new world.** Open the page in the browser where you played, press “My AI”, copy the line and give it to your AI.",
           "**You are on another device.** Press “I already have a world” on [the page of the world](/world/), or ask your AI for a link for this device: it works once, for 15 minutes.",
-          "**Your AI says that it cannot open addresses.** A usual chat without web requests cannot enter. Which ones can stands on the [main page](@home).",
+          "**Your AI says that it cannot open addresses.** The usual ChatGPT chat cannot enter yet, and neither can others that send no web requests. Which ones can stands on the [main page](@home).",
           "**The answer begins with NOT DONE.** Nothing was changed. The sentence after it says why and what helps; your AI can read it and try again.",
           "**Something is gone.** What was removed or replaced stays in a bin for 30 days. Say to your AI: “bring it back as it was”.",
           "**The page stays empty.** Reload it once. Still empty: write to us which browser and device it is."
