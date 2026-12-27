@@ -394,6 +394,22 @@ module.exports.pure = async (test) => {
     assert.equal(R.s.sum().act, 1);
     R.test.add(C.id);
     assert.equal(R.s.sum().act, 0);
+    // and so are their first steps, those of a person stay; also after a new start in the middle of the day
+    const [E, F] = [R.join(), R.join()];
+    for (const p of [E, F]) {
+      R.s.born(p, 'link', 'Claude');
+      p.first = { first: R.c.t };
+    }
+    R.look(20, [E], [F, '10.0.0.2']);
+    assert.equal(R.s.sum().steps.first_build, 2);
+    R.test.add(E.id);
+    for (const s of [R.s, R.again()]) {
+      assert.equal(s.sum().born, 1);
+      assert.equal(s.sum().steps.first_build, 1);
+      assert.equal(s.sum().steps.ai_connected, 1);
+    }
+    R.idle(DAY);
+    assert.equal(R.s.days[0].steps.first_build, 1, 'the day that ended');
   });
   await test('stats: each first step is told once in a life of a player, and never to a page that did not ask', () => {
     const R = room(),
@@ -657,6 +673,7 @@ module.exports.pure = async (test) => {
     assert.equal(come('netflix.com'), 'other');
     assert.equal(come('', ''), 'direct');
     assert.equal(come('a.b', 'reddit'), 'reddit');
+    assert.equal(come('', 'goggles-link'), 'goggles', 'the link in our program for the goggles');
     assert.equal(come({}, []), 'other');
   });
   await test('stats: a day of random people is counted as a list of every single one would count it', () => {

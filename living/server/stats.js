@@ -66,6 +66,7 @@ const FROM = [
   ['hackernews', /ycombinator|hackernews/],
   ['catalog', /mcp|glama|smithery|pulse/],
   ['mail', /mail|outlook/],
+  ['goggles', /goggles/],
   ['ours', /flyreelstudio|gsfpv/],
 ];
 const come = (ref, utm) => {
@@ -186,6 +187,7 @@ class Stats {
       this.T.lost = t.G || [];
       this.T.site = t.site || 0;
       this.T.b = t.b || [];
+      this.T.f = new Map(Object.entries(t.F || {}));
       this.T.D = Object.assign(this.T.D, t.D);
     }
     if (this.T.d !== d) this.roll(d);
@@ -203,6 +205,7 @@ class Stats {
       lost: [],
       site: 0,
       b: [],
+      f: new Map(),
       D: { d, born: 0, steps: {}, doors: {}, ai: {}, from: {} },
     };
   }
@@ -226,6 +229,7 @@ class Stats {
       d: T.d,
       D: T.D,
       b: T.b,
+      F: Object.fromEntries(T.f),
       site: T.site + [...T.G.values()].filter((e) => !e.n && !e.w).length,
       P: Object.fromEntries(
         [...T.P].map(([id, e]) => [id, [Math.round(e.g), Math.round(e.c), e.v, Math.round(e.w), e.in, e.q]]),
@@ -467,6 +471,7 @@ class Stats {
     st[0] |= fresh;
     st[2] = this.T.n;
     if (p.guest) return;
+    this.T.f.set(p.id, (this.T.f.get(p.id) || 0) | fresh);
     STEPS.forEach((s) => {
       if (fresh & BIT[s]) inc(this.T.D.steps, s);
     });
@@ -572,6 +577,11 @@ class Stats {
       D.born--;
       inc(D.doors, way, -1);
       inc(D.ai, kind, -1);
+    }
+    // and what such a player did for the first time today was done by nobody
+    for (const [id, b] of T.f) {
+      const p = W.players.get(id);
+      if (p && this.skip(p)) for (const s of STEPS) if (b & BIT[s]) inc(D.steps, s, -1);
     }
     const born = T.b.map((e) => W.players.get(Array.isArray(e) ? e[0] : e)).filter((p) => p && !this.skip(p)),
       housed = born.filter((p) => p.paged || p.clicked || (p.home || []).length || (p.crowd || []).length);

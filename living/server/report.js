@@ -164,6 +164,7 @@ const PLACE = {
   hackernews: 'Hacker News',
   catalog: 'Каталоги для ИИ',
   mail: 'Почта',
+  goggles: 'Наша программа Goggles Link',
   ours: 'Другие наши сайты',
   other: 'Другие сайты',
   direct: 'Открыли из сообщения или сами набрали адрес',

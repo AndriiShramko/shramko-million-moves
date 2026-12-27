@@ -43,14 +43,17 @@ def read(folder: Path, name: str) -> dict:
         return {}
 
 
-def line(r: dict, ours: int) -> dict:
-    """ours: how many of the new players of this day are players for tests or of the owner."""
+def line(r: dict, ours: int, theirs: int | None = None) -> dict:
+    """ours: how many of the new players of this day are players for tests or of the owner. theirs: how many of those
+    built their first thing that day, None when the server did not write it down (before the 27th of December 2026)."""
     steps = r.get("steps") or {}
     out = {"day": r["d"], "early": bool(r.get("est")), "came": r.get("came", 0), "game": r.get("look", 0),
            "stayed": r.get("stay", 0), "new": r.get("born", 0) - ours, "built": steps.get("first_build", 0), "from": r.get("from") or {}}
     out["unsaid"] = max(0, out["came"] - sum(out["from"].values()))
-    # the first things of players for tests stay in the sum of a day; when all new ones were such, so were their things
-    if ours and not out["new"]:
+    # when all new ones were such, so were their things
+    if theirs is not None:
+        out["built"] -= theirs
+    elif ours and not out["new"]:
         out["ours"] = {"new": ours, "built": min(ours, out["built"])}
         out["built"] -= out["ours"]["built"]
     return out
@@ -70,7 +73,9 @@ def sums(folder: Path) -> list[dict]:
         today = {**now["D"], "d": now["d"], "came": now.get("site", 0) + sum(max(1, g[1]) for g in guests),
                  "look": sum(g[1] for g in guests),
                  "stay": sum(g[1] - g[2] for g in guests if g[1] > g[2] and g[0] / (g[1] - g[2]) >= 60)}
-        rows.append({**line(today, sum(i in mine for i in born)), "today": True})
+        did = now.get("F")   # {player: the first steps of today, a bit for each; 2 is first_build}
+        theirs = None if did is None else sum(1 for i, b in did.items() if i in mine and b & 2)
+        rows.append({**line(today, sum(i in mine for i in born), theirs), "today": True})
     return rows
 
 
@@ -171,6 +176,8 @@ def selftest() -> None:
         check(lines[4].split(), "2026-12-27 so far 5 3 1 1 1 | 1 . 2 . 2".split(), "today, up to this minute")
         check(lines[5].split(), "sum of the days 12 9 4 5 3 | 4 4 2 1 2".split(), "the sum of the days")
         check("2 new and 2 built are left out" in out, True, "it says what it left out")
+        put("stats-day.json", {**today, "D": {**today["D"], "steps": {"first_build": 3}}, "F": {"p901": 3, "p902": 2, "p903": 1}})
+        check(json.loads(hub())[3]["built"], 2, "what a player for tests built today is taken out one by one")
         put("stats.json", {"days": [*days, {**days[2], "d": "2026-12-27"}]})
         check(len(json.loads(hub())), 4, "at midnight a day can stand in both files and is counted once")
         for f in d.iterdir():
