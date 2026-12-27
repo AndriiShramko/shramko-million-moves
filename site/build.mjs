@@ -7,7 +7,8 @@ import { createRequire } from 'node:module';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { homePage, fpvPage, investorsPage, privacyPage, notFoundPage, homeMd, fpvMd, investorsMd, privacyMd, makeFmt } from './templates/pages.mjs';
+import { homePage, fpvPage, investorsPage, privacyPage, supportPage, notFoundPage, homeMd, fpvMd, investorsMd, privacyMd, supportMd, makeFmt } from './templates/pages.mjs';
+import { favicon, icon } from './templates/icon.mjs';
 import { card, author, skill, machine, SKILL } from './templates/card.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -88,17 +89,19 @@ const assets = { css, js: jsUrl['js/main.js'], preload };
 const site = links.site;
 const langList = langs.map((l) => ({ code: l.code, translated: l.translated }));
 for (const l of langs) {
-    // @fly and @fpv in the texts lead to the flying window and to the page for pilots in the language of the page
-    const own = { ...links, fly: `/world/?fly=1${l.code === 'en' ? '' : `&lang=${l.code}`}`, fpv: `/${l.code}/fpv/` };
+    // @fly, @fpv, @home and @privacy in the texts lead to the flying window and to pages in the language of the page
+    const own = { ...links, fly: `/world/?fly=1${l.code === 'en' ? '' : `&lang=${l.code}`}`, fpv: `/${l.code}/fpv/`, home: `/${l.code}/`, privacy: `/${l.code}/privacy/` };
     const ctx = { c: l.content, lang: l.code, langs: langList, links: own, site, assets, translated: l.translated, F: makeFmt(own) };
     put(`${l.code}/index.html`, homePage(ctx));
     put(`${l.code}/privacy/index.html`, privacyPage(ctx));
+    put(`${l.code}/support/index.html`, supportPage(ctx));
     put(`${l.code}/fpv/index.html`, fpvPage(ctx));
     put(`${l.code}/investors/index.html`, investorsPage(ctx));
     put(`${l.code}/index.md`, homeMd(ctx));
     put(`${l.code}/fpv/index.md`, fpvMd(ctx));
     put(`${l.code}/investors/index.md`, investorsMd(ctx));
     put(`${l.code}/privacy/index.md`, privacyMd(ctx));
+    put(`${l.code}/support/index.md`, supportMd(ctx));
 }
 const enCtx = { c: en, lang: 'en', langs: langList, links, site, assets, translated: true, F: makeFmt(links) };
 put('404.html', notFoundPage(enCtx));
@@ -115,7 +118,7 @@ const tr = langs.filter((l) => l.translated);
 const day = (code) => { try { return execFileSync('git', ['log', '-1', '--format=%cs', '--', `content/${code}.json`, 'templates/pages.mjs', 'templates/investors.mjs'], { cwd: ROOT, encoding: 'utf8' }).trim(); } catch { return ''; } };
 const days = Object.fromEntries(tr.map((l) => [l.code, day(l.code)]));
 const urls = [];
-for (const page of ['', 'fpv/', 'investors/', 'privacy/']) {
+for (const page of ['', 'fpv/', 'investors/', 'support/', 'privacy/']) {
     for (const l of tr) {
         urls.push(`  <url>\n    <loc>${site}/${l.code}/${page}</loc>\n${days[l.code] ? `    <lastmod>${days[l.code]}</lastmod>\n` : ''}${tr.map((x) => `    <xhtml:link rel="alternate" hreflang="${x.code}" href="${site}/${x.code}/${page}"/>`).join('\n')}\n    <xhtml:link rel="alternate" hreflang="x-default" href="${page ? site + '/en/' + page : site + '/'}"/>\n  </url>`);
     }
@@ -131,7 +134,8 @@ const { 'server.json': registry, ...cards } = machine(facts, site, links.repo, s
 for (const [f, text] of Object.entries(cards)) put(f, text);
 // at the root of the repository: the same card, where an AI that reads the code finds it, and the entry for the MCP registry
 if (!TRIAL) for (const [f, text] of [['llms.txt', forAIs], ['server.json', registry]]) if (!existsSync(join(REPO, f)) || read(join(REPO, f)) !== text) { writeFileSync(join(REPO, f), text); console.log(`note: ${f} of the repository was written anew, commit it`); }
-put('favicon.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path fill="#d8481f" d="M1 1h8v8H1z"/><path fill="#79b84a" d="M11 11h8v8h-8z"/><path fill="#ffd23f" d="M11 1h8v8h-8z"/><path fill="#6b4a2f" d="M1 11h8v8H1z"/></svg>\n');
+put('favicon.svg', favicon());
+put('icon-512.png', icon(512));
 
 // ---------- og.png ----------
 if (process.argv.includes('--og')) {

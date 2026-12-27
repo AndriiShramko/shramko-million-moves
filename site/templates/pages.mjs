@@ -68,7 +68,7 @@ const fly = (ctx, where, cls, text) => `<a class="${cls}" href="${ctx.links.fly}
 
 function langSwitch(ctx, page, cls) {
     const { c, lang, langs } = ctx;
-    const path = ['privacy', 'fpv', 'investors'].includes(page) ? `${page}/` : '';
+    const path = ['privacy', 'support', 'fpv', 'investors'].includes(page) ? `${page}/` : '';
     return `<nav class="${cls}" aria-label="${esc(c.nav.language)}"><ul>${langs.map((l) => `<li><a href="/${l.code}/${path}" hreflang="${l.code}" lang="${l.code}" data-lang="${l.code}" title="${OWN[l.code] || l.code}" aria-label="${OWN[l.code] || l.code}"${l.code === lang ? ' aria-current="true"' : ''}>${l.code.toUpperCase()}</a></li>`).join('')}</ul></nav>`;
 }
 
@@ -125,7 +125,7 @@ function footer(ctx, page) {
     return `<footer class="foot">
   <div class="wrap foot-grid">
     <div><p class="foot-name">${esc(f.by)}</p><p class="small">${esc(f.licence)}</p></div>
-    <div><p class="foot-links">${a(links.repo, esc(f.repo), ' data-track="repo_click" data-where="footer"')} · <a href="/${lang}/privacy/" data-ga="page_nav" data-where="privacy">${esc(f.privacy)}</a> · <a href="/${lang}/investors/" data-ga="page_nav" data-where="investors">${esc(f.investors)}</a> · <button type="button" class="link-btn" data-fb="bug" data-where="footer">${esc(f.feedback)}</button></p>${langSwitch(ctx, page, 'foot-lang')}<p class="small" data-consent hidden></p></div>
+    <div><p class="foot-links">${a(links.repo, esc(f.repo), ' data-track="repo_click" data-where="footer"')} · <a href="/${lang}/support/" data-ga="page_nav" data-where="support">${esc(f.support)}</a> · <a href="/${lang}/privacy/" data-ga="page_nav" data-where="privacy">${esc(f.privacy)}</a> · <a href="/${lang}/investors/" data-ga="page_nav" data-where="investors">${esc(f.investors)}</a> · <button type="button" class="link-btn" data-fb="bug" data-where="footer">${esc(f.feedback)}</button></p>${langSwitch(ctx, page, 'foot-lang')}<p class="small" data-consent hidden></p></div>
   </div>
 </footer>`;
 }
@@ -325,12 +325,19 @@ export function fpvPage(ctx) {
 export const investorsPage = (ctx) => shell(ctx, 'investors', investorsMain({ ctx, esc, a, edge, lines, world, pic }), jsonLd(ctx, ctx.c.investors.faq, 'investors'));
 export const investorsMd = (ctx) => investorsText(ctx);
 
-// ---------------------------------------------------------------- the two small pages
+// ---------------------------------------------------------------- the small pages
 
 export function privacyPage(ctx) {
     const { c, lang } = ctx;
     const P = c.privacy;
     return shell(ctx, 'privacy', `<div class="wrap paper"><p><a href="/${lang}/">← ${esc(c.nav.home)}</a></p><h1>${esc(P.title)}</h1><p class="lead">${esc(P.lead)}</p>${P.sections.map((s) => `<section><h2>${esc(s.t)}</h2><p>${esc(s.p)}</p>${s.ask ? '<p class="now" data-consent hidden></p>' : ''}</section>`).join('')}<p class="small">${esc(P.updated)}</p></div>`);
+}
+
+// how to begin, what helps and where to write: the page that lists of connectors ask for
+export function supportPage(ctx) {
+    const { c, lang, F } = ctx;
+    const P = c.support, list = (tag, l) => (l ? `<${tag}>${l.map((x) => `<li>${F.fmt(x)}</li>`).join('')}</${tag}>` : '');
+    return shell(ctx, 'support', `<div class="wrap paper"><p><a href="/${lang}/">← ${esc(c.nav.home)}</a></p><h1>${esc(P.title)}</h1><p class="lead">${esc(P.lead)}</p>${P.sections.map((s) => `<section><h2>${esc(s.t)}</h2>${s.p ? `<p>${F.fmt(s.p)}</p>` : ''}${list('ul', s.l)}${list('ol', s.o)}</section>`).join('')}<p class="small">${esc(P.updated)}</p></div>`);
 }
 
 export function notFoundPage(ctx) {
@@ -363,4 +370,9 @@ export function fpvMd(ctx) {
 export function privacyMd(ctx) {
     const P = ctx.c.privacy;
     return [`# ${P.title}`, '', P.lead, '', ...P.sections.flatMap((s) => [`## ${s.t}`, '', s.p, '']), P.updated, ''].join('\n');
+}
+
+export function supportMd(ctx) {
+    const { c, F } = ctx, P = c.support;
+    return [`# ${P.title}`, '', P.lead, '', ...P.sections.flatMap((s) => [`## ${s.t}`, '', ...(s.p ? [F.md(s.p)] : []), ...(s.l || []).map((x) => `- ${F.md(x)}`), ...(s.o || []).map((x, i) => `${i + 1}. ${F.md(x)}`), '']), P.updated, ''].join('\n');
 }

@@ -22,7 +22,9 @@ const get = async (path, accept = 'text/html') => {
       if (i === 2) return { status: 0, headers: new Headers(), text: async () => String(e.cause || e) };
     }
 };
-const site = ['en', 'es', 'pl', 'ru'].flatMap((l) => ['', 'fpv/', 'privacy/'].map((p) => [`/${l}/${p}`, 'text/html']));
+const site = ['en', 'es', 'pl', 'ru'].flatMap((l) =>
+  ['', 'fpv/', 'support/', 'privacy/'].map((p) => [`/${l}/${p}`, 'text/html']),
+);
 const PAGES = [
   ['/', ''],
   ...site,
@@ -37,6 +39,7 @@ const PAGES = [
   ['/llms.txt', 'text/plain'],
   ['/robots.txt', 'text/plain'],
   ['/sitemap.xml', 'xml'],
+  ['/icon-512.png', 'image/png'],
   ['/api/world/words', 'json'],
   ['/api/world/fame', 'json'],
 ];

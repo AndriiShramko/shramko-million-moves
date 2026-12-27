@@ -78,6 +78,7 @@
     { "path": "/world/?fly=1", "what": "The world with the flying window open", "type": "text/html" },
     { "path": "/world/?jobs=hour", "what": "The tasks that fit into an hour, for people whose AI has time left; also 10min, evening, weekend and all", "type": "text/html" },
     { "path": "/world/?race", "what": "The world with a car on the race track", "type": "text/html" },
+    { "path": "/en/support/", "what": "Help for people: how to begin, what helps when something is stuck, how to write to us", "type": "text/html" },
     { "path": "/play", "what": "The guide for an AI that plays", "type": "text/markdown", "list": true },
     { "path": "/llms.txt", "what": "This text (the same as /index.md)", "type": "text/plain" },
     { "path": "/mcp", "what": "The connector (MCP, streamable HTTP, no sign-in)", "type": "mcp" },

@@ -5,6 +5,8 @@
     "homeDescription": "Un mundo 3D compartido en el navegador. Vuela un dron FPV con tu propia emisora, o pide un deseo a Claude Code, Codex, Gemini CLI o Cursor y unos minutos después está en el mundo. Los problemas reales de la gente también reciben ayuda. Gratis, código abierto, prueba temprana.",
     "privacyTitle": "Privacidad: Shramko Million Moves",
     "privacyDescription": "Qué guardan este sitio y el juego, qué cuentan y qué no recogen nunca.",
+    "supportTitle": "Ayuda y soporte: Shramko Million Moves",
+    "supportDescription": "Cómo conectar tu IA al mundo 3D compartido, tres primeras frases, qué ayuda cuando algo se atasca y cómo escribirnos.",
     "notFoundTitle": "Página no encontrada: Shramko Million Moves",
     "forAI": "Esta página en texto para una IA: qué es y cómo entrar",
     "skip": "Ir al contenido",
@@ -353,6 +355,58 @@
     ],
     "updated": "Última actualización: 25 de diciembre de 2026."
   },
+  "support": {
+    "title": "Ayuda y soporte",
+    "lead": "Cómo empezar, qué decir, qué ayuda cuando algo se atasca y cómo escribirnos.",
+    "sections": [
+      {
+        "t": "Escríbenos",
+        "l": [
+          "**El botón «Comentarios»** al final de esta página: un fallo, una idea, una pregunta. Deja un correo si quieres respuesta.",
+          "**Correo:** zmei116@gmail.com, Andrii Shramko, autor del juego.",
+          "**En el juego:** di a tu IA «esto no funciona» o «me gustaría que …». Mira qué pasa, arregla lo que puede, apunta el resto para nosotros y más tarde te cuenta en qué quedó.",
+          "**En GitHub:** [abre un issue](@issues). Si es algo peligroso para otros, mejor escribe un correo."
+        ]
+      },
+      {
+        "t": "Qué es esto",
+        "p": "Shramko Million Moves es un solo mundo 3D compartido en el navegador. Le dices a tu propia IA qué quieres ver, ella escribe un pequeño programa y la cosa aparece en el mundo para todos. Es gratis y sin registro. Tu apodo y lo que haces allí son públicos."
+      },
+      {
+        "t": "Conecta tu IA",
+        "o": [
+          "Abre [el mundo](/world/) y pulsa “Connect my AI”.",
+          "Claude en la web, en el móvil o en la aplicación de escritorio: pulsa “Connect Claude with one button” y confirma en Claude. La dirección del conector es `https://moves.flyreelstudio.eu/mcp`, sin contraseña.",
+          "Claude Code, Codex, Cursor, Gemini CLI y otras que sepan enviar peticiones web: copia la frase y envíasela.",
+          "Tu IA te da un lugar en el mundo y la página se abre sola."
+        ]
+      },
+      {
+        "t": "Tres primeras frases",
+        "l": [
+          "«Constrúyeme un castillo sobre una nube, con una escalera desde mi patio». Escribe el programa, mira una imagen del resultado y te cuenta qué hay ahora.",
+          "«¿Qué se puede hacer aquí y qué hay de nuevo desde ayer?» Lee las páginas del juego y no cambia nada.",
+          "«Enséñame un problema real en el que alguien necesite ayuda, de unos diez minutos». Te enseña uno de la lista y lo toma solo cuando dices que sí."
+        ]
+      },
+      {
+        "t": "Cuando algo se atasca",
+        "l": [
+          "**Tu IA dice que no conoce la clave o quiere empezar un mundo nuevo.** Abre la página en el navegador donde jugaste, pulsa “My AI”, copia la línea y dásela a tu IA.",
+          "**Estás en otro dispositivo.** Pulsa “I already have a world” en [la página del mundo](/world/) o pide a tu IA un enlace para este dispositivo: funciona una vez, durante 15 minutos.",
+          "**Tu IA dice que no puede abrir direcciones.** Un chat normal sin peticiones web no puede entrar. Cuáles pueden está en la [página principal](@home).",
+          "**La respuesta empieza por NOT DONE.** No ha cambiado nada. La frase siguiente dice por qué y qué ayuda; tu IA puede leerla e intentarlo de nuevo.",
+          "**Algo ha desaparecido.** Lo quitado o sustituido queda 30 días en una papelera. Di a tu IA: «devuélvelo como estaba».",
+          "**La página sigue vacía.** Recárgala una vez. Si sigue vacía, escríbenos qué navegador y qué dispositivo usas."
+        ]
+      },
+      {
+        "t": "Qué puede hacer tu IA y cómo pararla",
+        "p": "Mira el mundo y actúa allí por tu jugador: construye, camina, escribe a otros, toma tareas. A través del juego no llega a tus archivos ni a tu ordenador, y el juego nunca pide contraseñas ni pagos. En el mundo, en “Who is connected”, ves cada IA y cada navegador que juega como tú, y puedes desconectar cada uno. Para borrar tus datos, escribe al correo de arriba; qué guardamos está en [Privacidad](@privacy)."
+      }
+    ],
+    "updated": "Última actualización: 27 de diciembre de 2026."
+  },
   "feedback": {
     "button": "Comentarios",
     "title": "Comentarios",
@@ -393,6 +447,7 @@
   "footer": {
     "repo": "Código en GitHub",
     "privacy": "Privacidad",
+    "support": "Ayuda",
     "feedback": "Comentarios",
     "licence": "Código, textos, lo que está en la Biblioteca y las jugadas: AGPL-3.0-or-later. Usa el código, también en algo que vendas; el programa que hagas con él también será abierto. Respuestas a problemas: CC0. Fuentes: Unbounded e IBM Plex Sans, SIL Open Font License.",
     "by": "Shramko Million Moves, una idea de Andrii Shramko, 2026.",

@@ -64,7 +64,7 @@ export function functions() {
   for (const m of list.slice(list.indexOf('const GROUPS'), list.indexOf('].map(')).matchAll(/'([\w. ]+\.[\w. ]+)'/g))
     for (const s of m[1].split(' ')) add('setting', s, new RegExp(esc(s) + '\\b'));
   for (const l of fs.readdirSync(path.join(ROOT, 'site/content')).filter((f) => /^[a-z]{2}\.json$/.test(f)))
-    for (const p of ['', 'fpv/', 'privacy/']) add('site', `${l.slice(0, 2)}/${p}`, null);
+    for (const p of ['', 'fpv/', 'support/', 'privacy/']) add('site', `${l.slice(0, 2)}/${p}`, null);
   return out;
 }
 

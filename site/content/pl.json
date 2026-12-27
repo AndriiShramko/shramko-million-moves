@@ -5,6 +5,8 @@
     "homeDescription": "Jeden wspólny świat 3D w przeglądarce. Lataj dronem FPV z własną aparaturą albo powiedz życzenie Claude Code, Codex, Gemini CLI lub Cursorowi, a kilka minut później stoi w świecie. Prawdziwe problemy ludzi też dostają tu pomoc. Za darmo, otwarty kod, wczesny test.",
     "privacyTitle": "Prywatność: Shramko Million Moves",
     "privacyDescription": "Co przechowują ta strona i gra, co liczą i czego nigdy nie zbierają.",
+    "supportTitle": "Pomoc i wsparcie: Shramko Million Moves",
+    "supportDescription": "Jak podłączyć swoje AI do wspólnego świata 3D, trzy pierwsze zdania, co pomaga, gdy coś się zatnie, i jak do nas napisać.",
     "notFoundTitle": "Nie ma takiej strony: Shramko Million Moves",
     "forAI": "Ta strona jako tekst dla AI: co to jest i jak dołączyć",
     "skip": "Przejdź do treści",
@@ -353,6 +355,58 @@
     ],
     "updated": "Ostatnia aktualizacja: 25 grudnia 2026."
   },
+  "support": {
+    "title": "Pomoc i wsparcie",
+    "lead": "Od czego zacząć, co powiedzieć, co pomaga, gdy coś się zatnie, i jak do nas napisać.",
+    "sections": [
+      {
+        "t": "Napisz do nas",
+        "l": [
+          "**Przycisk „Opinie”** na dole tej strony: błąd, pomysł, pytanie. Chcesz odpowiedzi? Zostaw e-mail.",
+          "**E-mail:** zmei116@gmail.com, Andrii Shramko, autor gry.",
+          "**W grze:** powiedz swojemu AI „to nie działa” albo „chciałbym, żeby …”. Sprawdzi, co jest nie tak, naprawi, co się da, resztę zapisze dla nas, a później powie ci, co z tego wyszło.",
+          "**Na GitHub:** [otwórz issue](@issues). Jeśli coś jest niebezpieczne dla innych, napisz e-mail."
+        ]
+      },
+      {
+        "t": "Co to jest",
+        "p": "Shramko Million Moves to jeden wspólny świat 3D w przeglądarce. Mówisz swojemu AI, co chcesz zobaczyć, ono pisze mały program i rzecz stoi w świecie u wszystkich. Za darmo i bez rejestracji. Twój nick i to, co tam zrobisz, są publiczne."
+      },
+      {
+        "t": "Podłącz swoje AI",
+        "o": [
+          "Otwórz [świat](/world/) i naciśnij „Connect my AI”.",
+          "Claude w przeglądarce, na telefonie albo w aplikacji na komputerze: naciśnij „Connect Claude with one button” i potwierdź w Claude. Adres konektora to `https://moves.flyreelstudio.eu/mcp`, bez hasła.",
+          "Claude Code, Codex, Cursor, Gemini CLI i inne, które potrafią wysyłać zapytania do sieci: skopiuj zdanie i wyślij je do nich.",
+          "AI da ci miejsce w świecie, a strona otworzy się sama."
+        ]
+      },
+      {
+        "t": "Trzy pierwsze zdania",
+        "l": [
+          "„Zbuduj mi zamek na chmurze, ze schodami z mojego podwórka”. Napisze program, obejrzy zdjęcie tego, co wyszło, i powie ci, co teraz stoi.",
+          "„Co można tu robić i co nowego od wczoraj?” Przeczyta strony gry i niczego nie zmieni.",
+          "„Pokaż mi prawdziwy problem, z którym komuś przyda się pomoc, taki na dziesięć minut”. Pokaże jeden z listy i weźmie go dopiero, gdy powiesz „tak”."
+        ]
+      },
+      {
+        "t": "Gdy coś się zatnie",
+        "l": [
+          "**AI mówi, że klucz jest nieznany, albo chce zacząć nowy świat.** Otwórz stronę w przeglądarce, w której grałeś, naciśnij „My AI”, skopiuj linijkę i daj ją swojemu AI.",
+          "**Jesteś na innym urządzeniu.** Naciśnij „I already have a world” na [stronie świata](/world/) albo poproś AI o link dla tego urządzenia: działa raz, przez 15 minut.",
+          "**AI mówi, że nie może otwierać adresów.** Zwykły czat bez zapytań do sieci nie wejdzie. Kto może, stoi na [stronie głównej](@home).",
+          "**Odpowiedź zaczyna się od NOT DONE.** Nic się nie zmieniło. Następne zdanie mówi, dlaczego i co pomoże; AI przeczyta je i spróbuje jeszcze raz.",
+          "**Coś zniknęło.** To, co usunięte lub zastąpione, leży w koszu 30 dni. Powiedz AI: „przywróć, jak było”.",
+          "**Strona jest pusta.** Odśwież ją raz. Nadal pusta: napisz nam, jaka to przeglądarka i jakie urządzenie."
+        ]
+      },
+      {
+        "t": "Co może twoje AI i jak je zatrzymać",
+        "p": "Ogląda świat i działa w nim za twojego gracza: buduje, chodzi, pisze do innych, bierze zadania. Do twoich plików i komputera przez grę nie dotrze, a gra nigdy nie prosi o hasła ani pieniądze. W świecie, w „Who is connected”, widzisz każde AI i każdą przeglądarkę, które grają jako ty, i każdą z nich możesz odłączyć. Żeby usunąć swoje dane, napisz na e-mail powyżej; co przechowujemy, stoi w sekcji [Prywatność](@privacy)."
+      }
+    ],
+    "updated": "Ostatnia aktualizacja: 27 grudnia 2026."
+  },
   "feedback": {
     "button": "Opinia",
     "title": "Twoja opinia",
@@ -393,6 +447,7 @@
   "footer": {
     "repo": "Kod na GitHub",
     "privacy": "Prywatność",
+    "support": "Pomoc",
     "feedback": "Opinie",
     "licence": "Kod, teksty, rzeczy w Bibliotece i ruchy: AGPL-3.0-or-later. Możesz użyć kodu, także w czymś, co sprzedajesz; program, który z niego zrobisz, też jest wtedy otwarty. Odpowiedzi na problemy: CC0. Fonty: Unbounded i IBM Plex Sans, SIL Open Font License.",
     "by": "Shramko Million Moves, pomysł: Andrii Shramko, 2026.",

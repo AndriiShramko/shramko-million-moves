@@ -59,7 +59,7 @@ await each([1440, 390], async (w) => {
 }, 1);
 
 // ---------- no horizontal scroll at 360 ----------
-await each(['/en/', '/en/privacy/', '/es/', '/pl/', '/ru/', '/en/fpv/', '/es/fpv/', '/pl/fpv/', '/ru/fpv/', '/en/investors/', '/es/investors/', '/pl/investors/', '/ru/investors/', '/nothing-here'], async (path) => {
+await each(['/en/', '/en/privacy/', '/en/support/', '/es/support/', '/pl/support/', '/ru/support/', '/es/', '/pl/', '/ru/', '/en/fpv/', '/es/fpv/', '/pl/fpv/', '/ru/fpv/', '/en/investors/', '/es/investors/', '/pl/investors/', '/ru/investors/', '/nothing-here'], async (path) => {
     const p = await open(path, 360, { allow404: path === '/nothing-here' });
     await sleep(300);
     const [sw, cw] = await p.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
@@ -165,7 +165,7 @@ for (const h of anchors) ok(`anchor ${h}`, h === '#' ? false : await p.$(h) !== 
 await p.close();
 
 const internal = new Set();
-await each(['/en/', '/en/privacy/', '/es/', '/pl/', '/ru/', '/en/fpv/', '/es/fpv/', '/pl/fpv/', '/ru/fpv/', '/en/investors/', '/es/investors/', '/pl/investors/', '/ru/investors/', '/404.html'], async (path) => {
+await each(['/en/', '/en/privacy/', '/en/support/', '/es/support/', '/pl/support/', '/ru/support/', '/es/', '/pl/', '/ru/', '/en/fpv/', '/es/fpv/', '/pl/fpv/', '/ru/fpv/', '/en/investors/', '/es/investors/', '/pl/investors/', '/ru/investors/', '/404.html'], async (path) => {
     const q = await open(path, 1200, { allow404: true });
     for (const h of await q.$$eval('a[href], link[href], script[src], img[src], source[srcset]', (els) => els.map((e) => e.getAttribute('href') || e.getAttribute('src') || e.getAttribute('srcset').split(' ')[0]))) {
         if (h.startsWith('/')) internal.add(h.split('#')[0]);
@@ -176,7 +176,7 @@ await each(['/en/', '/en/privacy/', '/es/', '/pl/', '/ru/', '/en/fpv/', '/es/fpv
     }
     await q.close();
 });
-for (const extra of ['/robots.txt', '/sitemap.xml', '/llms.txt', '/og.png', '/favicon.svg', '/release.json', '/en/index.md', '/en/fpv/index.md', '/en/investors/index.md', '/og-investors-en.png', '/og-investors-es.png', '/og-investors-pl.png', '/og-investors-ru.png', '/en/privacy/index.md', '/.well-known/ai-catalog.json', '/.well-known/api-catalog', '/.well-known/agent-skills/index.json']) internal.add(extra);
+for (const extra of ['/robots.txt', '/sitemap.xml', '/llms.txt', '/og.png', '/favicon.svg', '/icon-512.png', '/en/support/index.md', '/release.json', '/en/index.md', '/en/fpv/index.md', '/en/investors/index.md', '/og-investors-en.png', '/og-investors-es.png', '/og-investors-pl.png', '/og-investors-ru.png', '/en/privacy/index.md', '/.well-known/ai-catalog.json', '/.well-known/api-catalog', '/.well-known/agent-skills/index.json']) internal.add(extra);
 for (const h of internal) {
     if (h.startsWith('/world/')) continue; // the living world is its own server (living/), deploy/world.sh checks it
     const r = await fetch(BASE + h);
