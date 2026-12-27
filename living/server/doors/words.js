@@ -21,6 +21,7 @@ const { L, num, clamp, lev, pt } = require('../laws.js'),
   { limit } = require('../limit.js'),
   { q, named, lost, LOST } = require('../say.js'),
   { letters, bytes, json } = require('./letters.js'),
+  { PAGES } = require('./tools.js'),
   { chapter, guide, newsPage } = require('./hello.js'),
   { Ideas } = require('../ideas.js'),
   { Tell } = require('../tell.js'),
@@ -38,6 +39,17 @@ const PAGE = 'text/markdown',
   LONG = 1100000;
 const noJson = (example) => [400, 'The body must be JSON. Example: ' + example];
 const halves = (s) => String(s || '').split('/');
+// the answer to the one question next asks about the map of the game (path.js, MECH)
+function unasked(p, answer) {
+  const never = /never/i.test(String(answer));
+  if (never) {
+    p.mech = Object.assign({ at: Date.now() }, p.mech, { never: 1 });
+    mark(p);
+  }
+  return never
+    ? 'DONE. It is kept: next does not ask about changing the game any more. When they bring it up themselves, help with joy.'
+    : 'DONE. Nothing needs to be kept: next asks this only once.';
+}
 // a deed that was refused is no 200
 const done = (t, type) => [t.startsWith('NOT') ? 400 : 200, t, type];
 
@@ -256,7 +268,7 @@ function building(G) {
       most: L.INNER.code + 40000,
       tool: (c, a) =>
         a.bring
-          ? Parcel.bring(c.p, a.bring, c.by)
+          ? 'NOT DONE. This tool only shows. Call bring with file: the whole text of the file.'
           : Parcel.often(c.p, a.file) ||
             (a.file
               ? Parcel.file(c.p, String(a.file)) || 'NOT DONE. There is no such file. save without anything lists them.'
@@ -270,6 +282,11 @@ function building(G) {
       },
       send: (c, x) => done(Parcel.bring(c.p, x.raw, c.by)),
       file: (a) => !!a.file,
+    },
+    bring: {
+      news: 'after',
+      wakes: () => 'own',
+      tool: (c, a) => Parcel.bring(c.p, a.file, c.by),
     },
     field: {
       quiet: true,
@@ -457,17 +474,6 @@ function open(G) {
     const bad = r.bad.length ? `\nNot taken (${r.bad.length}): ${r.bad.slice(0, 30).join('; ')}` : '';
     return `${r.name}: ${r.n} words taken${r.same ? `, ${r.same} were already the same` : ''}${r.wait ? `, ${r.wait} wait: another player translated them before, they change when one more player from another house sends the same (both have to be here for three days)` : ''}. ${Math.round(r.share * 100)} % of the page speaks ${r.name} now.${bad}\nThe player sees it at once: ${PUBLIC}/world/?lang=${r.code}  (everybody finds it behind the round button with the name of the language). ${r.share >= 1 ? 'It is complete. ' : 'What is still missing: GET words/' + r.code + '. '}`;
   }
-  // the answer to the one question next asks about the map of the game (path.js, MECH)
-  function unasked(p, answer) {
-    const never = /never/i.test(String(answer));
-    if (never) {
-      p.mech = Object.assign({ at: Date.now() }, p.mech, { never: 1 });
-      mark(p);
-    }
-    return never
-      ? 'DONE. It is kept: next does not ask about changing the game any more. When they bring it up themselves, help with joy.'
-      : 'DONE. Nothing needs to be kept: next asks this only once.';
-  }
   return {
     library: {
       news: 'before',
@@ -510,7 +516,11 @@ function open(G) {
       type: PAGE,
       from: (x) => ({ part: x.at }),
       does: (c, a) =>
-        a.answer ? unasked(c.p, a.answer) : a.part ? Mechanics.page(a.part, c.base) : Mechanics.front(c.base),
+        a.answer
+          ? 'NOT DONE. This tool only shows. They do not want to be asked about changing the game? Call wish with answer "never".'
+          : a.part
+            ? Mechanics.page(a.part, c.base)
+            : Mechanics.front(c.base),
       none: (c, a) => Mechanics.none(a.part),
       send: (c, x) => [200, unasked(c.p, x.raw)],
     },
@@ -606,6 +616,7 @@ function toKeepers(G) {
     wish: {
       news: 'after',
       tool: (c, a) => {
+        if (a.answer) return unasked(c.p, a.answer);
         const s = [a.title, a.text].filter(Boolean).join('\n');
         return s
           ? wish(c.p, c.key, s, c.by, a.part)
@@ -621,5 +632,41 @@ function toKeepers(G) {
   };
 }
 
-module.exports = (G) =>
-  Object.assign(Object.create(null), seeing(G), building(G), person(G), problems(G), open(G), toKeepers(G));
+// The tool read of a connector: what a GET says behind the address of a word. It only shows: words that do something are tools of their own, so
+// the program of the chat can ask its person before a deed and let a look pass
+const SAID = 'time find area table x z r level terminal'.split(' ');
+const reading = (rows) => ({
+  read: {
+    news: 'before',
+    quiet: true,
+    wakes: (s, c, a) => a.page === 'code' && String(a.id || ''),
+    file: (a) => a.page === 'code',
+    tool: async (c, a) => {
+      const page = String(a.page || ''),
+        at = String(a.id === undefined || a.id === null ? '' : a.id).replace(/^\/+|\/+$/g, '');
+      if (!PAGES.includes(page)) return `NOT DONE. There is no such page. There are: ${PAGES.join(', ')}.`;
+      // the end of two addresses under tell: an answer, and no page
+      if (/\/no$/.test(at)) return 'NOT DONE. This tool only shows. Call tell with answer "no" and note or help.';
+      // through a connector thousands come from one address, so it counts for nothing here
+      const r = await rows[page].ask(
+          { ...c, ip: undefined },
+          { at, get: (k) => (SAID.includes(k) && a[k] !== undefined && a[k] !== null ? String(a[k]) : null), raw: '' },
+        ),
+        [code, t] = Array.isArray(r) ? r : [200, r];
+      return code < 400 || /^NOT\b/.test(t) ? t : 'NOT DONE. ' + t;
+    },
+  },
+});
+
+module.exports = (G) => {
+  const rows = Object.assign(
+    Object.create(null),
+    seeing(G),
+    building(G),
+    person(G),
+    problems(G),
+    open(G),
+    toKeepers(G),
+  );
+  return Object.assign(rows, reading(rows));
+};

@@ -6,7 +6,8 @@ const { text } = require('../laws.js'),
   { asks, sha } = require('../access.js'),
   { Entry } = require('../entry.js'),
   { told } = require('../save.js'),
-  { NAME, HELLO, TOOLS } = require('./tools.js'),
+  { HELLO, TOOLS } = require('./tools.js'),
+  { about } = require('./card.js'),
   { chapter, guide, aware, waits, start, seen } = require('./hello.js');
 // the parts of the game that this file works with; server.js hands them in when the world stands
 let W, spaces, A, NEWS, ROWS, entry, way, picks, tell;
@@ -57,7 +58,7 @@ async function call(key, name, a, ip, as) {
   return (
     'NOT DONE. ' +
     (!key || waits(key)
-      ? 'A new player? First call start: it needs no name and gives you the first message for the player. Somebody who has played before? ' +
+      ? 'A new player who wants in? First call start: it needs no name and gives you the first message for the player. Somebody who has played before? ' +
         Entry.again(PUBLIC)
       : 'This key is not known.')
   );
@@ -76,7 +77,7 @@ async function mcp(key, m, ip, head) {
     return ok({
       protocolVersion: String((m.params || {}).protocolVersion || '2025-06-18').slice(0, 20),
       capabilities: { tools: {} },
-      serverInfo: { name: NAME, version: NEWS.version },
+      serverInfo: about(NEWS.version),
       instructions: HELLO + ' ' + NEWS.head(),
     });
   if (m.method === 'ping') return ok({});

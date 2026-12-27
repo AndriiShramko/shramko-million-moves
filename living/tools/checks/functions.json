@@ -43,6 +43,10 @@
       "read the rules",
       "прочитать правила"
     ],
+    "ai:read": [
+      "read a page of the game",
+      "прочитать страницу игры"
+    ],
     "ai:news": [
       "hear what is new in the game",
       "узнать, что нового в игре"
@@ -142,6 +146,10 @@
     "ai:field": [
       "get more land",
       "получить ещё землю"
+    ],
+    "ai:bring": [
+      "bring a saved file back",
+      "вернуть сохранённый файл"
     ],
     "ai:mechanics": [
       "change what gives what",

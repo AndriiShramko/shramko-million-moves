@@ -1,6 +1,20 @@
 {
   "entries": [
     {
+      "id": "2026-12-27-read-and-do",
+      "at": "2026-12-27T13:00Z",
+      "kind": "changed",
+      "ai": "With tools (a connector): read shows a page, page and id as in GET page/id, also code and around. task, problem, job, solved, field, inside, words, wish, find and tell now only do. A saved file comes back with bring. Your list is the old one until you connect again; it still works.",
+      "who": {
+        "en": "Your AI can look at everything here without touching anything, and Claude can tell a look from a deed.",
+        "ru": "Твой ИИ может смотреть здесь всё, ничего не трогая, и Claude отличает просмотр от действия."
+      },
+      "see": "rules",
+      "likes": [
+        "code"
+      ]
+    },
+    {
       "id": "2026-12-26-coin-inside",
       "at": "2026-12-26T19:00Z",
       "kind": "changed",
@@ -882,14 +896,14 @@
     }
   ],
   "seal": {
-    "id": "2026-12-26-coin-inside",
-    "n": 77,
+    "id": "2026-12-27-read-and-do",
+    "n": 78,
     "prints": {
       "play": "85e25be1f434",
       "rules": "a70da5547ff5",
-      "tools": "50f93a00f244",
+      "tools": "c498bd4c5b34",
       "addresses": "ca9fe804da3d",
-      "hello": "cbb12ce3a7df",
+      "hello": "a7be369a85c8",
       "library": "bc39ae1f28f2",
       "mechanics": "802a6c044571"
     }

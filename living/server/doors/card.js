@@ -9,6 +9,20 @@ const CARD = {
   title: NAME,
   description: 'One shared 3D world that people build by talking to their own AI. Free, no sign-up.',
 };
+// a picture for the lists of connectors: square, and made by the build of the site out of the same drawing as its favicon
+const ICONS = [
+  { src: `${PUBLIC}/icon-512.png`, mimeType: 'image/png', sizes: ['512x512'] },
+  { src: `${PUBLIC}/favicon.svg`, mimeType: 'image/svg+xml', sizes: ['any'] },
+];
+// what the connector says of itself at its first word (mcp.js)
+const about = (version) => ({
+  name: CARD.title,
+  title: CARD.title,
+  version,
+  description: CARD.description,
+  websiteUrl: `${PUBLIC}/`,
+  icons: ICONS,
+});
 const card = (version) => ({
   $schema: 'https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json',
   name: CARD.name,
@@ -17,6 +31,7 @@ const card = (version) => ({
   description: CARD.description,
   websiteUrl: `${PUBLIC}/`,
   repository: { url: REPO, source: 'github' },
+  icons: ICONS,
   remotes: [{ type: 'streamable-http', url: `${PUBLIC}/mcp`, supportedProtocolVersions: ['2025-06-18'] }],
 });
 // every site may read it, and it is kept for a minute only: after a release the next one is the new one
@@ -29,4 +44,4 @@ function show(res, version) {
   });
   res.end(JSON.stringify(card(version), null, 2) + '\n');
 }
-module.exports = { CARD, card, show };
+module.exports = { CARD, ICONS, about, card, show };

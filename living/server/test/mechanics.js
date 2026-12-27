@@ -512,7 +512,7 @@ module.exports.server = async (test, req, { dir }) => {
     assert(/not grown yet/.test(r) && /one coin in about 5 minutes/.test(r) && !/\+0/.test(r), r);
     assert(/kept/.test((await req(b + '/mechanics', 'never')).t));
     const n = await join('Nina');
-    assert(/kept/.test(await mcp(n, 'mechanics', { answer: 'never' })));
+    assert(/kept/.test(await mcp(n, 'wish', { answer: 'never' })));
   });
 };
 // the small try-out: a world of its own with made-up players

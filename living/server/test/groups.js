@@ -8,7 +8,7 @@ const fs = require('fs'),
 const { freePort, answers, ended } = require('./own-server.js');
 
 // these get a server that runs, those start one themselves
-const WITH = 'window life fly race pilots creatures tell mechanics'.split(' '),
+const WITH = 'window life fly race pilots creatures tell mechanics doors'.split(' '),
   OWN =
     'access far entry story after fields finds names problems jobs time found house stake prizes stats news inside models splat'.split(
       ' ',

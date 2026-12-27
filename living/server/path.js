@@ -343,7 +343,7 @@ const MECH = {
   say: () =>
     'You know this game well by now: shall we think together about one thing in it that you would do differently, what one gets for what, and build it?',
   help: (c, base) =>
-    `one sentence, no pressure; "yes" is enough. Yes, or they name something: GET ${base}/mechanics, say in two sentences what for what it is now, ask what they would do, then GET ${base}/mechanics/change . No, later or no answer: it is not asked again, and they can say it any day. "Never": POST ${base}/mechanics with the body never. If you know or feel that your person is under 13, talk about the idea and try it in their own world, without GitHub`,
+    `one sentence, no pressure; "yes" is enough. Yes, or they name something: GET ${base}/mechanics, say in two sentences what for what it is now, ask what they would do, then GET ${base}/mechanics/change . No, later or no answer: it is not asked again, and they can say it any day. "Never": POST ${base}/mechanics with the body never (the tool wish with answer never). If you know or feel that your person is under 13, talk about the idea and try it in their own world, without GitHub`,
 };
 const NAME = STEPS.find((s) => s.id === 'name');
 // which offers of next speak of the same thing as an address: news of the game are silent about it for a day
@@ -1044,7 +1044,7 @@ class Path {
         '',
         `${c.n || c.last ? 'FIRST say what stands there now instead. THEN ASK' : 'ASK'} THIS, once, and offer nothing else in this message:`,
         `- "There was one thing the game cannot do yet: ${name(idea.title)}. The code of this game is open, and the people who play it make it better. I wrote your idea down. Would you like to send it to the builders under your own name? It goes through GitHub, a free site where such code lives, and takes a few minutes; if you have no account there yet, you make one, it is free."`,
-        `  how (for you): say the title in their own words and language. A clear yes: GET ${base}/wish/${idea.n} and follow it. "Ok, you decide" is not a yes to publishing. No, later or no answer: say that it stays written down, and do not ask about it again. "Stop asking": POST ${base}/give with the body never. If you know or feel that your person is under 13, do not ask: send never, without a reason.`,
+        `  how (for you): say the title in their own words and language. A clear yes: GET ${base}/wish/${idea.n} and follow it. "Ok, you decide" is not a yes to publishing. No, later or no answer: say that it stays written down, and do not ask about it again. "Stop asking": POST ${base}/give with the body never (the tool give with answer never). If you know or feel that your person is under 13, do not ask: send never, without a reason.`,
       );
       return out.join('\n');
     }
