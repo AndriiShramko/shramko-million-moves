@@ -89,6 +89,32 @@ function result(j) {
     return `**Here.** Write a comment with what came out and how somebody else can do the same again. The whole card with its small steps: [${j.folder}](https://github.com/${REPO}/tree/main/${j.folder}).`;
   return `**Here.** Write a comment with your answer and everything that somebody else needs to do the same again: the program, the numbers, the steps.${/^job\//.test(j.ref) ? ` Longer than a comment? A pull request with a file in \`answers/${j.ref.slice(4)}/\` ([how](https://github.com/${REPO}/blob/main/answers/README.md)).` : ''}${j.how ? ` The form of an answer: ${md(j.how)}` : ''}`;
 }
+// what a person gives to their own AI, tried by fresh ones that knew nothing else (28.12.2026). The first is for a change of the code, the second for an answer
+const CODE = (ref, list) =>
+    `Help me with one task of the open game Shramko Million Moves: ${ref}. Its entry stands in ${list} of https://github.com/${REPO} . Read CONTRIBUTING.md and AGENTS.md there first. I may be no programmer: explain every word you need from me.
+Get the code onto my computer; my own copy on GitHub (a fork) is needed only for sending. node -v must say 20.19 or newer; if it is older, install the current LTS from nodejs.org with me. Run "npm ci --ignore-scripts --prefix" for living/server, living/tools and site. Only then run "node living/tools/check.mjs release" once in the background, before you change anything: it takes 5 to 10 minutes and the whole computer. What is red already is not my fault: tell me what it is and go on.
+If something is broken, make it happen first and show me a picture of it, also 375 and 320 wide when it is about the page, and say in one sentence why it happens. It happens in another way than the entry says, or not at all? Tell me what you saw, look into git log for a repair, and repair only what is left. If nothing is left, stop, and offer me one sentence for the task on GitHub that says so.
+If the task is a new thing, read how one knows that it is done, then ask me what I want it to be, with an example that I can simply agree to.
+Change only what this task needs, never known.json or jobs.json. If it is code, add a check and show me its result twice: red without your change, green with it. Then run the formatter and "check.mjs commit".
+Before the first commit tell me which name and e-mail everybody will see, and offer the private address of GitHub; if my computer has none for git yet, ask me. After the commit run "check.mjs release" once more.
+Start my own world on this computer with the change in it; if there is nothing to look at yet, build it there. Give me the link straight to it, tell me what to do there, and how I stop it and start it again. What only a person can do, ask me to do it, and write in the pull request whether it was done.
+Write the text of the pull request with smm:${ref} in it and show it to me. Send anything only when I say yes.`,
+  ANSWER = (ref, list) =>
+    `Help me with one open problem from the game Shramko Million Moves: ${ref}. Its entry stands in ${list} of https://github.com/${REPO} , how an answer looks stands in answers/README.md there. Read both first.
+Open the source that the task names. Look at that place, in the folder answers/ and in the task on GitHub whether somebody has answered it already. Tell me in two sentences what is known and what is not.
+Do the first step of the task (the field "first") with me: give me one link or one picture, ask what I see and wait for my answer. If I can not tell, go on, and write that no person looked.
+Then do the rest. Write down every step, program and number, so that a stranger can do the same again, and check the result once more in a second way. Keep what was seen apart from what we guess. Where the task leaves a limit open, choose one and say so. If it does not work out, say that: it is an answer too.
+A short answer is one comment for the task on GitHub; a longer one is the file that answers/README.md describes, sent as a pull request. Ask me which name shall stand on it, and show it to me. Send it only when I say yes. Write to nobody else, unless the task itself says that answers are welcome there.`;
+// only for what stands in one of the two lists and is answered here: work that is never over and the sites of others have words of their own
+function prompt(j) {
+  const list = /^known\//.test(j.ref)
+    ? 'living/server/known.json'
+    : /^job\//.test(j.ref)
+      ? 'living/server/jobs.json'
+      : '';
+  if (!list || j.here || j.folder || j.judge === 'official') return '';
+  return `<details><summary><b>Give this to your AI</b></summary>\n\n\`\`\`text\n${(j.where ? CODE : ANSWER)(j.ref, list)}\n\`\`\`\n\n</details>`;
+}
 const door = (j, game) =>
   `<${game}/world/?${j.ref.replace(/^problem\//, 'problem=').replace(/^(?=[a-z]+\/)/, 'job=')}>`;
 function body(j, state, game = GAME) {
@@ -117,6 +143,7 @@ function body(j, state, game = GAME) {
     '---',
     '### Two doors to the same task',
     result(j),
+    ...(prompt(j) ? [prompt(j)] : []),
     `**In the game, without a GitHub account.** ${door(j, game)} Your own AI takes it with you, step by step, and hands it in for you.`,
   );
   return l.join('\n\n').replace('-->\n\n', '-->\n');

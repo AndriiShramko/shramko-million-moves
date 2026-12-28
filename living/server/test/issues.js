@@ -144,7 +144,14 @@ async function pure(test) {
     ])
       assert(a.body.includes(w), 'not in the text: ' + w + '\n' + a.body);
     assert(!/undefined|null|\bAI (?:wrote|made)/.test(a.body));
-    assert(a.body.length < 6000);
+    assert(a.body.length < 9000);
+    // what a person gives to their own AI: one for a change of the code, one for an answer, none where the site of others decides
+    const given = (b) => (/```text\n([^]*?)\n```/.exec(b) || [])[1] || '';
+    assert(/ known\/two-news\. Its entry stands in living\/server\/known\.json /.test(given(a.body)), given(a.body));
+    assert(given(a.body).includes('smm:known/two-news') && !given(a.body).includes('answers/README.md'));
+    const answer = given(body(jobs([], [WORLD()])[0], null, GAME));
+    assert(answer.includes('living/server/jobs.json') && answer.includes('answers/README.md'), answer);
+    assert.strictEqual(given(body(jobs([], [WORLD({ judge: 'official' })])[0], null, GAME)), '');
     const w = go(jobs([], [WORLD()])).acts[0];
     assert(
       w.body.includes('<https://example.org/stone>') &&

@@ -59,28 +59,50 @@
     {
       "id": "page-in-spanish",
       "title": "The page of the world does not speak Spanish",
-      "see": "Open the page with a browser in Spanish: everything is in English. There is a file for English and one for Russian only. A player can translate it with their AI, a few words or all of them, and everybody sees them at once.",
-      "said": { "ru": {"title": "Страница мира не говорит по-испански", "what": "У кого браузер на испанском, тот видит всё по-английски. Есть только английские и русские слова. Перевести может любой игрок со своим ИИ, хоть несколько слов, хоть все, и все увидят их сразу."} },
+      "see": "Open the page with a browser in Spanish: everything is in English. There is a file for English and one for Russian only. A player can translate it with their AI, a few words or all of them, and everybody who picks Spanish with the language button sees them at once. By itself the page opens in Spanish when half of its words are there.",
+      "said": {
+        "ru": {
+          "title": "Страница мира не говорит по-испански",
+          "what": "У кого браузер на испанском, тот видит всё по-английски. Есть только английские и русские слова. Перевести может любой игрок со своим ИИ, хоть несколько слов, хоть все, и их сразу увидит каждый, кто выберет этот язык кнопкой языка. Сама страница открывается на нём, когда переведена половина слов."
+        }
+      },
       "where": [
-        { "file": "living/client/lang/en.json", "what": "the words to translate; the new file is es.json beside it" }
+        {
+          "file": "living/client/lang/en.json",
+          "what": "the words to translate; the new file is es.json beside it"
+        }
       ],
       "game": "words/es",
       "hard": "easy",
-      "likes": ["talk", "read"],
+      "likes": [
+        "talk",
+        "read"
+      ],
       "state": "open",
       "notes": []
     },
     {
       "id": "page-in-polish",
       "title": "The page of the world does not speak Polish",
-      "see": "Open the page with a browser in Polish: everything is in English. There is a file for English and one for Russian only. A player can translate it with their AI, a few words or all of them, and everybody sees them at once.",
-      "said": { "ru": {"title": "Страница мира не говорит по-польски", "what": "У кого браузер на польском, тот видит всё по-английски. Есть только английские и русские слова. Перевести может любой игрок со своим ИИ, хоть несколько слов, хоть все, и все увидят их сразу."} },
+      "see": "Open the page with a browser in Polish: everything is in English. There is a file for English and one for Russian only. A player can translate it with their AI, a few words or all of them, and everybody who picks Polish with the language button sees them at once. By itself the page opens in Polish when half of its words are there.",
+      "said": {
+        "ru": {
+          "title": "Страница мира не говорит по-польски",
+          "what": "У кого браузер на польском, тот видит всё по-английски. Есть только английские и русские слова. Перевести может любой игрок со своим ИИ, хоть несколько слов, хоть все, и их сразу увидит каждый, кто выберет этот язык кнопкой языка. Сама страница открывается на нём, когда переведена половина слов."
+        }
+      },
       "where": [
-        { "file": "living/client/lang/en.json", "what": "the words to translate; the new file is pl.json beside it" }
+        {
+          "file": "living/client/lang/en.json",
+          "what": "the words to translate; the new file is pl.json beside it"
+        }
       ],
       "game": "words/pl",
       "hard": "easy",
-      "likes": ["talk", "read"],
+      "likes": [
+        "talk",
+        "read"
+      ],
       "state": "open",
       "notes": []
     },
@@ -118,17 +140,18 @@
       "likes": [
         "code"
       ],
-      "state": "open",
-      "notes": []
+      "state": "repaired",
+      "notes": [],
+      "when": "2026-12-26"
     },
     {
       "id": "angle-over-start-line",
       "title": "On a phone the line about the start gate lies over the camera angle",
-      "see": "Fly at a track on a phone held upright, 375 wide. The line The lap begins at the start gate covers the right part of the button with the camera angle. In Russian it covers most of it, and on a phone 320 wide the button of the flight mode too. Expected: the line and both buttons can be read and tapped, in both languages, upright and lying.",
+      "see": "Fly at a track on a phone held upright, 375 or 320 wide, and tap the button with the camera angle. The line The lap begins at the start gate lies over the angle and the plus beside it, so neither can be read. Before the tap it touches only the edge of the button. A new world has no track: ask your AI for one with three gates. Expected: the line and both buttons can be read and tapped, in both languages, upright and lying.",
       "said": {
         "ru": {
           "title": "На телефоне фраза про стартовые ворота лежит на угле камеры",
-          "what": "Полети у трассы на телефоне, который держишь вертикально, ширина 375. Фраза «Круг начинается у стартовых ворот» закрывает почти всю кнопку с углом камеры, а на ширине 320 и кнопку режима полёта.",
+          "what": "Полети у трассы на телефоне, который держишь вертикально, ширина 375 или 320, и нажми на угол камеры. Фраза «Круг начинается у стартовых ворот» ляжет на угол и на плюс рядом, их не прочитать. До нажатия она задевает только край кнопки. В новом мире трассы нет: попроси у своего ИИ трассу из трёх ворот.",
           "done": "И фраза, и обе кнопки читаются и нажимаются, на обоих языках, вертикально и горизонтально."
         }
       },
@@ -175,24 +198,25 @@
       "likes": [
         "code"
       ],
-      "state": "open",
-      "notes": []
+      "state": "repaired",
+      "notes": [],
+      "when": "2026-12-26"
     },
     {
       "id": "flight-in-german",
       "title": "The flight window does not speak German",
-      "see": "Press Fly or drive with a browser in German: the window before the flight, the hints in the air and the marks on the picture are in English. They are fewer than 200 short lines, and a part of them helps too. Expected: a pilot reads the words that are used on German fields, short enough for the buttons, and everybody sees them at once.",
+      "see": "Press Fly or drive with a browser in German: the window before the flight, the hints in the air and the marks on the picture are in English. They are fewer than 300 short lines, and a part of them helps too. Expected: a pilot who picks German with the language button reads the words that are used on German fields, short enough for the buttons. By itself the page opens in German when half of all its words are there.",
       "said": {
         "ru": {
           "title": "Окно полёта не говорит по-немецки",
-          "what": "Нажми «Летать» в немецком браузере: окно перед полётом, подсказки в воздухе и метки на картинке по-английски. Это меньше 200 коротких строк, и часть тоже помогает.",
-          "done": "Пилот читает слова, какими говорят на немецких полях, они помещаются на кнопках, и их сразу видят все."
+          "what": "Нажми «Летать» в немецком браузере: окно перед полётом, подсказки в воздухе и метки на картинке по-английски. Это меньше 300 коротких строк, и часть тоже помогает.",
+          "done": "Пилот, который выбрал немецкий кнопкой языка, читает слова, какими говорят на немецких полях, и они помещаются на кнопках. Сама страница открывается по-немецки, когда переведена половина всех слов."
         }
       },
       "where": [
         {
           "file": "living/client/lang/en.json",
-          "what": "the short lines whose key begins with fl and a capital letter; the new file is de.json beside it, other lines may stay away"
+          "what": "the lines whose key begins with fl_, or with fl or fs and a capital letter; the new file is de.json beside it, all other lines may stay away and are shown in English"
         }
       ],
       "game": "words/de",
@@ -207,18 +231,18 @@
     {
       "id": "flight-in-french",
       "title": "A pilot from France gets the flight hints in English",
-      "see": "With a browser in French every sentence of the flight is English: how to start the motors, what a red gate means, why the drone waits. Start with the lines that somebody needs in the first minute in the air, the rest can follow. Expected: these sentences come in French, the way one pilot says them to another.",
+      "see": "With a browser in French every sentence of the flight is English: how to start the motors, what a red gate means, why the drone waits. Start with the lines that somebody needs in the first minute in the air, the rest can follow. Expected: who picks French with the language button reads these sentences the way one pilot says them to another. By itself the page opens in French when half of all its words are there.",
       "said": {
         "ru": {
           "title": "Пилот из Франции читает подсказки полёта по-английски",
           "what": "Во французском браузере каждая фраза полёта английская: как запустить моторы, что значат красные ворота, почему дрон ждёт. Начни со строк, которые нужны в первую минуту в воздухе, остальное потом.",
-          "done": "Эти фразы на французском, так, как один пилот говорит другому."
+          "done": "Кто выбрал французский кнопкой языка, читает эти фразы так, как один пилот говорит другому. Сама страница открывается по-французски, когда переведена половина всех слов."
         }
       },
       "where": [
         {
           "file": "living/client/lang/en.json",
-          "what": "the short lines whose key begins with fl and a capital letter; the new file is fr.json beside it, other lines may stay away"
+          "what": "the lines whose key begins with fl_, or with fl or fs and a capital letter; the new file is fr.json beside it, all other lines may stay away and are shown in English"
         }
       ],
       "game": "words/fr",
@@ -233,18 +257,18 @@
     {
       "id": "flight-in-ukrainian",
       "title": "Ukrainian pilots find no Ukrainian word in the cockpit",
-      "see": "With a browser in Ukrainian the flight window and all hints in the air are English. An AI writes the draft of these lines, fewer than 200, in minutes; a person who speaks Ukrainian at home hears what sounds like a translation and puts it right. Expected: from the first button to the landing it reads the way friends talk.",
+      "see": "With a browser in Ukrainian the flight window and all hints in the air are English. An AI writes the draft of these lines, fewer than 300, in minutes; a person who speaks Ukrainian at home hears what sounds like a translation and puts it right. Expected: who picks Ukrainian with the language button reads it the way friends talk, from the first button to the landing. By itself the page opens in Ukrainian when half of all its words are there.",
       "said": {
         "ru": {
           "title": "Украинские пилоты не находят в кабине ни одного украинского слова",
-          "what": "В браузере на украинском окно полёта и все подсказки в воздухе английские. Черновик этих строк, их меньше 200, ИИ пишет за минуты, а человек, который говорит по-украински дома, слышит, что звучит как перевод, и поправляет.",
-          "done": "От первой кнопки до посадки всё читается так, как говорят друзья."
+          "what": "В браузере на украинском окно полёта и все подсказки в воздухе английские. Черновик этих строк, их меньше 300, ИИ пишет за минуты, а человек, который говорит по-украински дома, слышит, что звучит как перевод, и поправляет.",
+          "done": "Кто выбрал украинский кнопкой языка, от первой кнопки до посадки читает всё так, как говорят друзья. Сама страница открывается по-украински, когда переведена половина всех слов."
         }
       },
       "where": [
         {
           "file": "living/client/lang/en.json",
-          "what": "the short lines whose key begins with fl and a capital letter; the new file is uk.json beside it, other lines may stay away"
+          "what": "the lines whose key begins with fl_, or with fl or fs and a capital letter; the new file is uk.json beside it, all other lines may stay away and are shown in English"
         }
       ],
       "game": "words/uk",
@@ -252,6 +276,34 @@
       "likes": [
         "talk",
         "read"
+      ],
+      "state": "open",
+      "notes": []
+    },
+    {
+      "id": "radio-line-cut",
+      "title": "On a small phone the sentence about the missing radio is cut off",
+      "see": "In the window before a flight choose Radio or gamepad with nothing connected, on a phone 320 wide and 568 high or lying at 844 by 390, go down to a track and press Fly it. The window goes to the part that connects a radio, but the sentence No radio or gamepad is connected yet is cut off at the upper edge. Expected: the whole sentence is in sight, in both languages.",
+      "said": {
+        "ru": {
+          "title": "На маленьком телефоне фраза про неподключённый пульт срезана",
+          "what": "В окне перед полётом выбери пульт или геймпад, ничего не подключая, на телефоне 320 на 568 или лёжа, 844 на 390, спустись к трассе и нажми «Пролететь». Окно уйдёт к подключению пульта, но фраза о том, что пульт не подключён, срезана верхним краем.",
+          "done": "Фраза видна целиком, на обоих языках."
+        }
+      },
+      "where": [
+        {
+          "file": "living/client/handed.js",
+          "what": "missing(): the part that connects a radio comes to the middle of the window, and on a low one its beginning is above the edge"
+        },
+        {
+          "file": "living/tools/browser/drive.mjs",
+          "what": "the check of a radio that is not there: a small window belongs into it"
+        }
+      ],
+      "hard": "easy",
+      "likes": [
+        "code"
       ],
       "state": "open",
       "notes": []

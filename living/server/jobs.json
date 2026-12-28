@@ -1244,12 +1244,13 @@
       "title": "Which bus stop belongs to these shelters in Adelaide?",
       "what": "The city of Adelaide lists 156 bus shelters in an open table. In 16 rows the stop number is empty, and in 3 more it says none. Each row still has a map position. The stop numbers can probably be found by matching these positions with a map of bus stops, and some shelters may turn out to stand at no stop at all.",
       "who": "Riders in Adelaide and the people who keep the city's table",
-      "first": "Your AI takes one row with an empty stop number, reads you the street and shows you the point on a map. You say what you see there.",
-      "done": "For each of the rows a stop number from a public map, or a clear note that no stop is near, which a second person can repeat.",
+      "first": "Your AI takes one row with an empty stop number, reads you the street and shows you the point on a map: its place stands in the column Geometry, the other two are empty in some rows. You say what you see there.",
+      "done": "For each of the rows a stop number from a public map or the timetable of the city, with its distance in metres, or a clear note that no bus stop is within 50 metres. A tram stop is named as one. A second person can repeat it.",
       "judge": "count",
       "source": [
         "https://data.sa.gov.au/data/dataset/bus-shelters/resource/934a31ed-db8c-43bf-a5cb-ba78a9231a86",
-        "https://s3.ap-southeast-2.amazonaws.com/dmzweb.adelaidecitycouncil.com/OpenData/Bus_Shelters/ACCBusShelters.csv"
+        "https://s3.ap-southeast-2.amazonaws.com/dmzweb.adelaidecitycouncil.com/OpenData/Bus_Shelters/ACCBusShelters.csv",
+        "https://gtfs.adelaidemetro.com.au/v1/static/latest/google_transit.zip"
       ],
       "since": "2015",
       "to": "folder",
@@ -1266,8 +1267,8 @@
         "ru": {
           "title": "Какой остановке принадлежат эти павильоны в Аделаиде?",
           "what": "Город Аделаида перечисляет 156 остановочных павильонов в открытой таблице. В 16 строках номер остановки пуст, ещё в 3 написано none, то есть «нет». Но у каждой строки есть положение на карте. Номера, вероятно, можно найти, сопоставив точки с картой остановок, а часть павильонов может стоять не у остановки.",
-          "first": "ИИ возьмёт строку без номера, прочитает тебе улицу и покажет точку на карте. А ты скажешь, что там видно.",
-          "done": "Для каждой строки номер остановки с открытой карты или пометка, что остановки рядом нет. Второй человек может повторить."
+          "first": "ИИ возьмёт строку без номера, прочитает тебе улицу и покажет точку на карте: место стоит в столбце Geometry. А ты скажешь, что там видно.",
+          "done": "Для каждой строки номер остановки с открытой карты или из расписания города и расстояние в метрах, либо пометка, что ближе 50 метров автобусной остановки нет. Трамвайная так и названа. Второй человек может повторить."
         }
       },
       "state": "open"
@@ -1801,7 +1802,7 @@
       "title": "A ready drone track that every AI can take and change",
       "what": "The game keeps seven ready builds that an AI takes and changes for its player: races for boats, star ships and cars on snow, a tower to climb, a yacht, a dragon and a drone of one's own look. A track of gates for drones is not among them, so each AI invents one from nothing, and many first tracks are a plain round. A pilot knows better what is fun to fly.",
       "first": "Fly one track of the game, then draw a better one on paper: where one climbs, where one dives, which gate is small. Tell it to your AI, it writes the gates, and you fly it in your own copy of the game.",
-      "done": "One new file in the folder of the patterns: the first line is its title, the second says what one may change. It gives a track without a note of the game, no gate is moved to fit, and you flew three laps of it without a crash.",
+      "done": "One new file in the folder of the patterns, named in the map of the code: the first line is its title, the second says what one may change. It gives a track without a note of the game, no gate is moved to fit, and you flew three laps of it without a crash.",
       "who": "Pilots, and everybody who asks an AI for a first track",
       "judge": "keeper",
       "where": [
@@ -1816,6 +1817,10 @@
         {
           "file": "living/server/test/fly.js",
           "what": "the checks of tracks: one line that your file gives a track without notes belongs there"
+        },
+        {
+          "file": "docs/architecture.md",
+          "what": "the line of the data names every ready build: put your file there, else the check called map is red"
         }
       ],
       "hard": "easy",

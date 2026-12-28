@@ -38,8 +38,11 @@ async function pure(test) {
       assert.equal(jobs.get(d.ref).title, d.title);
       for (const l of fs.readdirSync(LANG).map((f) => f.replace('.json', ''))) {
         const D = dict(l);
-        for (const k of PARTS) assert(D[`door:${d.door}:${k}`], `${l}: door:${d.door}:${k}`);
-        assert(D['c_door_' + d.door].includes('{id}'), l);
+        // a language that somebody has only begun shows the English words; what is there has to be right
+        const whole = l === 'en' || l === 'ru',
+          c = D['c_door_' + d.door];
+        for (const k of PARTS) assert(!whole || D[`door:${d.door}:${k}`], `${l}: door:${d.door}:${k}`);
+        assert(c === undefined ? !whole : c.includes('{id}'), l);
       }
       // the name goes into sentences for the AI of a person, and those never come from a player
       assert(OURS(`door:${d.door}:title`) && OURS('c_door_' + d.door) && !OURS(`door:${d.door}:what`));
