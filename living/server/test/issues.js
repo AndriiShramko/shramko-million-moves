@@ -149,6 +149,8 @@ async function pure(test) {
     const given = (b) => (/```text\n([^]*?)\n```/.exec(b) || [])[1] || '';
     assert(/ known\/two-news\. Its entry stands in living\/server\/known\.json /.test(given(a.body)), given(a.body));
     assert(given(a.body).includes('smm:known/two-news') && !given(a.body).includes('answers/README.md'));
+    const past = FAULT('two-news', { state: 'repaired', when: '2026-12-26' });
+    assert.strictEqual(given(body(jobs([past])[0], null, GAME)), '', 'what is done needs no prompt');
     const answer = given(body(jobs([], [WORLD()])[0], null, GAME));
     assert(answer.includes('living/server/jobs.json') && answer.includes('answers/README.md'), answer);
     assert.strictEqual(given(body(jobs([], [WORLD({ judge: 'official' })])[0], null, GAME)), '');

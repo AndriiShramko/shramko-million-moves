@@ -112,7 +112,7 @@ function prompt(j) {
     : /^job\//.test(j.ref)
       ? 'living/server/jobs.json'
       : '';
-  if (!list || j.here || j.folder || j.judge === 'official') return '';
+  if (!list || j.here || j.folder || j.judge === 'official' || (j.state && j.state !== 'open')) return '';
   return `<details><summary><b>Give this to your AI</b></summary>\n\n\`\`\`text\n${(j.where ? CODE : ANSWER)(j.ref, list)}\n\`\`\`\n\n</details>`;
 }
 const door = (j, game) =>
