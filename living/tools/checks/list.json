@@ -10,6 +10,7 @@
   "needs": {
     "python": "Python 3.11 or newer",
     "chrome": "Google Chrome or Chromium, and npm ci --ignore-scripts in site/ (CHROME names another place of the browser)",
+    "site": "npm ci --ignore-scripts --prefix site",
     "docker": "Docker on this computer",
     "hub": "deploy/hub.env, the maintainer only",
     "save": "MOVES_SAVE, a copy of world.jsonl of the running game, the maintainer only",
@@ -261,6 +262,9 @@
         "node site/build.mjs",
         "git diff --exit-code -- llms.txt server.json",
         "node site/tools/check-facts.mjs"
+      ],
+      "needs": [
+        "site"
       ],
       "files": [
         "site/tools/check-facts.mjs"

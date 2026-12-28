@@ -1,11 +1,11 @@
 # What is checked, and when
 
-One command knows every check of the game. It needs Node.js 20 or newer and, once, from the root of the repository:
+One command knows every check of the game. It needs Node.js 20.19 or newer and, once, from the root of the repository:
 
 ```bash
 npm ci --ignore-scripts --prefix living/server
 npm ci --ignore-scripts --prefix living/tools
-npm ci --ignore-scripts --prefix site        # only for the checks that open a page; they use your Chrome
+npm ci --ignore-scripts --prefix site        # for facts, and for the checks that open a page; they use your Chrome
 ```
 
 ## You changed something

@@ -35,6 +35,7 @@ const HUB = [process.env.MOVES_HUB_ENV, path.join(ROOT, 'deploy/hub.env'), path.
 );
 const HAVE = {
   chrome: () => chrome() && isFile(path.join(ROOT, 'site/node_modules/puppeteer-core/package.json')),
+  site: () => isFile(path.join(ROOT, 'site/node_modules/puppeteer-core/package.json')),
   python,
   docker: once(() => works('docker', 'info')),
   hub: () => isFile(HUB),
@@ -174,7 +175,7 @@ export async function run(check, { base = '', more = [] } = {}) {
 // light ones side by side, those that want the whole computer (alone) and those with a browser one after the other
 export async function many(list, tell, opt) {
   const results = new Map(),
-    heavy = (c) => c.alone || (c.needs || []).some((n) => n !== 'python'),
+    heavy = (c) => c.alone || (c.needs || []).some((n) => n !== 'python' && n !== 'site'),
     light = list.filter((c) => !heavy(c)),
     one = async (c) => {
       const r = await run(c, opt);

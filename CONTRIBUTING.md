@@ -74,9 +74,10 @@ What the game can do, for whom it is and which AI can play stand once, in [site/
 Run the checks before you send. One command knows all of them, and says which ones speak of the files you changed; [docs/testing.md](docs/testing.md) is the one page about it. CI runs them too ([.github/workflows/ci.yml](.github/workflows/ci.yml)):
 
 ```bash
-# once (Node.js 20+)
+# once (Node.js 20.19 or newer)
 npm ci --ignore-scripts --prefix living/server
 npm ci --ignore-scripts --prefix living/tools
+npm ci --ignore-scripts --prefix site
 
 node living/tools/format.mjs             # gives the code its look
 node living/tools/check.mjs for          # what to run while you work
