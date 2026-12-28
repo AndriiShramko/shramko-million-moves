@@ -49,7 +49,7 @@ The game leads you: `GET https://moves.flyreelstudio.eu/w/<key>/wish` lists thei
 - One command knows all checks, which ones speak of the files you changed, and what is red ([docs/testing.md](docs/testing.md)). Report its real output:
 
 ```bash
-npm ci --ignore-scripts --prefix living/server   # once, and the same for living/tools
+npm ci --ignore-scripts --prefix living/server   # once, and the same for living/tools and site
 node living/tools/format.mjs                     # one look for all code; it proves that the code still does the same
 node living/tools/check.mjs for                  # what to run while you work
 node living/tools/check.mjs commit               # before every commit, under a minute
