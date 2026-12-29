@@ -60,7 +60,8 @@ const seen = (v) => {
   const m = /^(\d{1,3}),(-?\d)$/.exec(v || '');
   return m ? { d: clamp(+m[1], 12, 150), lv: clamp(+m[2], -8, 8) } : {};
 };
-// where this link leads, { x, z, d, lv, p: whose world, inside: it is the inner one of them }, or nothing. Flights and races find their way themselves
+// where this link leads, { x, z, d, lv, p: whose world, inside: it is the inner one of them }, { gone } when the server knows nothing to show for it, or
+// nothing. Flights and races find their way themselves
 async function came(search) {
   const q = new URLSearchParams(search);
   if (['fly', 'track', 'race'].some((k) => q.has(k))) return null;
@@ -70,7 +71,7 @@ async function came(search) {
       const r = await get(`link?${k}=${encodeURIComponent(q.get(k))}`);
       return { ...r, ...seen(q.get('look')) };
     } catch (e) {
-      return null; // it is gone, or not for everybody
+      return e.status === 404 ? { gone: true } : null; // gone and not for everybody look the same; without an answer nobody can say
     }
   const at = /^(\d{1,5})-(\d{1,5})$/.exec(q.get('at') || '');
   return at ? { x: Math.min(+at[1], EDGE - 1), z: Math.min(+at[2], EDGE - 1), ...seen(q.get('look')) } : null;

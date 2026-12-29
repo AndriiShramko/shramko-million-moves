@@ -420,6 +420,8 @@
  "gvCopied": "The code is copied and GitHub is open in a new tab. Follow the steps below.",
  "gvSignup": "The page to make an account is open in a new tab. Three steps, below.",
  "start": "Tell your AI what to build, and it appears here. Tap anything to see what you can say.",
+ "seeGone": "There is no world number {n}, so you see another place.",
+ "linkGone": "What this link leads to is not there any more, or it is not open to everybody. So you see another place.",
  "home": "Home",
  "here": "You are here: {what}",
  "looking": "You are looking at: {what}",

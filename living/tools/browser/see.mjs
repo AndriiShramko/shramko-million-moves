@@ -1,7 +1,25 @@
 // The world as a person sees it, on a computer and on a phone: it is drawn, every button opens what it promises, and what an AI builds stands
 // there for everybody and is gone when it is taken back.   node living/tools/browser/see.mjs <address> [folder for pictures]
 // On the running game it only looks, as a guest.
-import { PC, PHONE, ai, done, key, must, open, ours, player, see, shot, shut, text, until, wait } from './browser.mjs';
+import {
+  PC,
+  PHONE,
+  ai,
+  base,
+  done,
+  key,
+  must,
+  open,
+  ours,
+  player,
+  see,
+  shot,
+  shut,
+  text,
+  until,
+  wait,
+  words,
+} from './browser.mjs';
 
 const VIEWS = { computer: PC, phone: PHONE };
 // words that a page shows when something behind it is missing
@@ -309,5 +327,37 @@ if (ours)
     must(met.length, 'no window shows the words of the stranger, so this looks at nothing: ' + shows.join(' | '));
     await shut(p);
   });
+
+see('a link that leads nowhere says so, and one that leads somewhere does not', async () => {
+  const hint = (p) => text(p, '#hint'),
+    { linkGone, seeGone } = words,
+    GONE = [
+      ['see=999999', seeGone.replace('{n}', '999999')],
+      ['w=p999999999', linkGone],
+      ['in=p999999999', linkGone],
+      ['m=m999999999', linkGone],
+    ];
+  for (const [way, sentence] of GONE)
+    for (const view of way.startsWith('w') ? [PC, PHONE] : [PC]) {
+      const p = await open(null, view, { at: '/world/?' + way, forgive: /^404 .*\/api\/world\/link$/ });
+      await until(
+        p,
+        (t) => document.getElementById('hint').textContent.trim() === t,
+        `?${way} says: ${await hint(p)}`,
+        10,
+        sentence,
+      );
+      await shot(p, `link-gone-${way.split('=')[0]}-${view === PC ? 'computer' : 'phone'}`);
+      await shut(p);
+    }
+  const { n, p: id } = (await (await fetch(`${base}/api/world/list?find=${encodeURIComponent('The Map Room')}`)).json())
+    .found[0];
+  for (const way of ['see=' + n, 'w=' + id]) {
+    const p = await open(null, PC, { at: '/world/?' + way });
+    await wait(2000);
+    must(!/another place/.test(await hint(p)), `?${way} is there and is called gone: ${await hint(p)}`);
+    await shut(p);
+  }
+});
 
 await done();

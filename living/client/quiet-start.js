@@ -73,23 +73,27 @@ async function start() {
     return;
   } // a link to a race: race.js leads there
   const to = await SHARE.came(location.search);
-  if (to) {
+  if (to && !to.gone) {
     startAt = [to.x + 0.5, to.z + 1];
     app.look(startAt[0], startAt[1], to.d || back_(40), to.lv || 0);
     if (!mine()) hint(S.start, 0);
     if (to.kind === 'inner' || to.kind === 'world') soon(to.p, to.kind === 'inner');
     return;
   } // a link to a world, a thing or a place (share.js)
-  const see = /[?&]see=(\d{1,7})/.exec(location.search);
-  let w = null;
+  const see = /[?&]see=(\d{1,12})/.exec(location.search);
+  let w = null,
+    unasked = false; // the server gave no answer, so nobody can say what is there
   const find = async (q) => {
     try {
       return (await app.get('list?find=' + encodeURIComponent(q))).found || [];
     } catch (e) {
+      unasked = true;
       return [];
     }
   };
   if (see) w = (await find('world' + see[1])).find((c) => c.n === +see[1]);
+  // said aloud: another place comes into sight
+  const gone = to ? S.linkGone : see && !w && !unasked ? say('seeGone', { n: see[1] }) : '';
   if (!w && !mine())
     for (const q of PRETTY)
       if ((w = (await find(q)).find((c) => c.name === q && String(c.p).startsWith('npc-')))) break;
@@ -97,7 +101,8 @@ async function start() {
     startAt = [w.x + 0.5, w.z + 1];
     app.look(startAt[0], startAt[1], innerWidth < innerHeight ? 58 : 46);
   } else if (!mine()) startAt = [96, 98];
-  if (!mine()) hint(S.start, 0);
+  if (gone) hint(gone, 15000);
+  else if (!mine()) hint(S.start, 0);
 }
 // the card of a world whose land is still on its way
 function soon(p, door, n = 0) {

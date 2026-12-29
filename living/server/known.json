@@ -11,8 +11,9 @@
       ],
       "hard": "easy",
       "likes": ["code", "build"],
-      "state": "open",
-      "notes": []
+      "state": "repaired",
+      "notes": [],
+      "when": "2026-12-29"
     },
     {
       "id": "two-equal-news",
