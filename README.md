@@ -23,7 +23,7 @@ Open https://moves.flyreelstudio.eu/world/?fly=1 and take off over everything pe
 - **After the landing:** connect your AI and say "build me an FPV track over my own field, ten gates". It builds the track, you fly it, and everybody can race you on it.
 - **Not only drones:** press **Race** for the Crater Ring, a car track over five floors, with others or with robots. And whatever your AI builds can be a vehicle: say "build me a yacht and let me sail it with my radio", then get in.
 
-We have tried it with a simulated EdgeTX radio and with a recording of a real DJI remote, not yet with every real radio. Yours works, or it does not? [Tell us](https://github.com/AndriiShramko/shramko-million-moves/issues). More for pilots: https://moves.flyreelstudio.eu/en/fpv/
+We have tried it with a simulated EdgeTX radio and with a recording of a real DJI remote. Two players have written about real ones: a DJI FPV Remote Controller 3 went really well, and a RadioMaster Pocket was used over Bluetooth. Yours works, or it does not? [Tell us](https://github.com/AndriiShramko/shramko-million-moves/issues). More for pilots: https://moves.flyreelstudio.eu/en/fpv/
 
 ## Start in three steps
 

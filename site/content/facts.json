@@ -70,7 +70,7 @@
     { "name": "DJI RC 2", "how": "Press “DJI RC 2” on the page and pick it in the list of the browser. Windows needs one small setup the first time; the page shows it step by step, with the way back. The sticks fly, Space starts the motors.", "proof": ["living/client/radio-dji.js", "MMRadioDji"] },
     { "name": "Any other radio, adapter or gamepad that the computer sees as a joystick", "how": "The page asks to move the sticks once and learns them.", "proof": ["living/client/lang/en.json", "Move any stick or press any button on it."] }
   ],
-  "radiosTried": "The checks of the game use a simulated EdgeTX radio and a simulated DJI RC 2, not real ones.",
+  "radiosTried": "The checks of the game use a simulated EdgeTX radio and a simulated DJI RC 2, not real ones. Two players have written about real ones: a DJI FPV Remote Controller 3 went really well, and a RadioMaster Pocket was used over Bluetooth.",
   "flyBrowser": "A radio connects directly in Chrome or Edge on a computer; another browser reads it only as a gamepad.",
   "addresses": [
     { "path": "/world/", "what": "The world, for people", "type": "text/html" },

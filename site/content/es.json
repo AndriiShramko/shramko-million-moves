@@ -284,7 +284,7 @@
     "aiOpen": "Conectar mi IA",
     "aiHow": "Cómo empezar",
     "testTitle": "Necesito pilotos que me digan la verdad",
-    "testBody": "Mis pruebas del juego usan una EdgeTX simulada y un DJI RC 2 simulado, no emisoras reales. ¿Conecta la tuya? ¿Se siente bien el dron? ¿Qué falta? Escríbeme cuál es tu emisora y cómo te fue. El vuelo en sí viene de [ShramkoGSFPV](@gsfpv), mi simulador FPV abierto.",
+    "testBody": "Mis pruebas del juego usan una EdgeTX simulada y un DJI RC 2 simulado. Dos jugadores me han escrito sobre emisoras reales: con un DJI FPV Remote Controller 3 fue muy bien, y una RadioMaster Pocket se usó por Bluetooth. ¿Conecta la tuya? ¿Se siente bien el dron? ¿Qué falta? Escríbeme cuál es tu emisora y cómo te fue. El vuelo en sí viene de [ShramkoGSFPV](@gsfpv), mi simulador FPV abierto.",
     "testSay": "Cuéntame cómo voló",
     "testStart": "Mi emisora: \nCómo me fue: ",
     "faqTitle": "Preguntas de pilotos",

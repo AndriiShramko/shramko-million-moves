@@ -34,12 +34,12 @@ The other keys of a pilot, all of them to be changed in the settings: T back to 
 
 ## Radios
 
-Connected once, a radio is known in this browser: the next time it flies at once. For a player of the world the settings, the measured radios and the own profiles stay with the player, so another browser or a cleared one has them too (`living/server/pilots.js`, `living/client/kept.js`). "Tried how" is meant word for word. Where it says *simulated*, a program played the radio, and nobody has flown the game with the real one yet. If you do, tell us how it went.
+Connected once, a radio is known in this browser: the next time it flies at once. For a player of the world the settings, the measured radios and the own profiles stay with the player, so another browser or a cleared one has them too (`living/server/pilots.js`, `living/client/kept.js`). "Tried how" is meant word for word. Where it says *simulated*, a program played the radio. *A player wrote* means that somebody told us about a real one; we have not held it ourselves. If you do, tell us how it went.
 
 | Radio | In the simulator | In the game | Tried how |
 |---|---|---|---|
-| EdgeTX and OpenTX radios (RadioMaster, Jumper and others) in USB Joystick mode | the setup finds sticks and switches | the same | simulated, in Chrome |
-| DJI FPV Remote Controller 2 and 3 | known by name, flies without a setup; the shutter button and C1 are the two actions of a thing | the same | the simulator has a recording of a real RC 3; in the game simulated |
+| EdgeTX and OpenTX radios (RadioMaster, Jumper and others) in USB Joystick mode | the setup finds sticks and switches | the same | simulated, in Chrome; a player wrote on 29.12.2026 that they tried a real RadioMaster Pocket over Bluetooth (browser and device not named) |
+| DJI FPV Remote Controller 2 and 3 | known by name, flies without a setup; the shutter button and C1 are the two actions of a thing | the same | the simulator has a recording of a real RC 3; in the game simulated, and a player wrote on 25.12.2026 that a real RC 3 of an Avata 2 went really well |
 | DJI RC 2 | over USB: sticks only, Space starts the motors; the right dial is the two actions of a thing | the same | the simulator has a recording of a real one; in the game simulated |
 | Any other radio, dongle or simulator adapter that is a USB joystick | the setup finds sticks and switches | the same | not tried |
 | Gamepads (Xbox, PlayStation and others) | the setup finds sticks and buttons | fly and drive at once when the browser knows the gamepad; the setup is there for whoever wants other sticks | simulated |
