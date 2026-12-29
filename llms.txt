@@ -122,6 +122,10 @@ https://github.com/AndriiShramko/shramko-million-moves (AGPL-3.0-or-later: use i
 - What a player gets and pays for what, and why: https://github.com/AndriiShramko/shramko-million-moves/blob/main/docs/mechanics.md
 - The Library: things that players gave to the open code: https://github.com/AndriiShramko/shramko-million-moves/blob/main/library/README.md
 
+## Articles by the author
+
+- [Every player comes with their own developer](https://moves.flyreelstudio.eu/en/articles/every-player-a-developer/index.md) (2026-12-29): In Million Moves the AI you play with can also repair and change the game. How a wish becomes code, what your agent does by itself, what is checked first.
+
 ## Author
 
 Andrii Shramko: scans cities in 3D, flies FPV drones, runs open-source projects. He looks for people who want to build this world with him, and for platforms that want to embed or fork it.
