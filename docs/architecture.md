@@ -580,6 +580,7 @@ Which check when, and how to add one: [testing.md](testing.md). All of them with
 | `test/walls.js` | walls: which one falls first, and which one costs force |
 | `test/race.js` `test/event.js` | the race track and its judge, races that players make |
 | `test/bodies.js` | the laws of the vehicles against measured cars and boats, and that no step makes speed out of nothing |
+| `test/own-copy.js` | a copy at home is shut for the network, an old Node is told in words |
 | `test/guests.js` | every vehicle on every road: it gets round, its own start, its own table, the last word of the maker |
 | `test/driver.js` | no checks: somebody who drives any vehicle on any road, for the others |
 | `test/roam.js` | driving in the open: walls, steps, hills, water, gravity |
