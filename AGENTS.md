@@ -2,6 +2,10 @@
 
 You are an AI agent (Claude Code, Codex, Cursor, Gemini CLI or other) in the repository of Shramko Million Moves: one shared 3D world that people build by talking to their own AI. You often work for a person who has never used git. Talk to them in their language, in plain words; write files here in English.
 
+## The person wants a copy of their own
+
+They want to repair or change the game for themselves, on their own computer, and may never send anything: [docs/your-own-copy.md](docs/your-own-copy.md) leads you, from the clone to a new version of ours. You can not tell whether they want this or to send a change? Ask that one question first.
+
 ## The person wants to play
 
 Nothing from this repository is needed. If they gave you a sentence with `https://moves.flyreelstudio.eu/play/<key>`, read that address with curl and follow it. Without a sentence there are two ways:

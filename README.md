@@ -150,7 +150,7 @@ The goal is 100,000 people who write this world together on GitHub. What we will
 
 | Folder | What is inside |
 |---|---|
-| [`living/server/`](living/server/) | The world server (Node.js 20+): `server.js` (addresses for agents, MCP, the page), `world.js`, `laws.js`, `cage.js` (the door to the cages), `cage-thread.js` (the cage itself), `tasks.js` (real problems), `checks.js` (the judges of the answers), `fame.js` (fame), `library.js` (the Library), `check-library.js` (CI reads library files), `path.js` (what the AI offers next), `lands.js` (worlds with their own rules), `words.js` (translations by players), `photo.js` (pictures for an AI), `cells.js` (the ground), `near.js` (who is near and awake), `view.js` (what a page gets), `store.js` (the save file), `access.js` (who holds the key of a world, and as whom), `bin.js` (what was removed stays for 30 days), `entry.js` (both for the page and the AI), and `play.md` and `rules.md`, which every AI reads. |
+| [`living/server/`](living/server/) | The world server (Node.js 20.19+): `server.js` (addresses for agents, MCP, the page), `world.js`, `laws.js`, `cage.js` (the door to the cages), `cage-thread.js` (the cage itself), `tasks.js` (real problems), `checks.js` (the judges of the answers), `fame.js` (fame), `library.js` (the Library), `check-library.js` (CI reads library files), `path.js` (what the AI offers next), `lands.js` (worlds with their own rules), `words.js` (translations by players), `photo.js` (pictures for an AI), `cells.js` (the ground), `near.js` (who is near and awake), `view.js` (what a page gets), `store.js` (the save file), `access.js` (who holds the key of a world, and as whom), `bin.js` (what was removed stays for 30 days), `entry.js` (both for the page and the AI), and `play.md` and `rules.md`, which every AI reads. |
 | [`living/client/`](living/client/) | The page in the browser: one HTML page and three.js. |
 | [`living/seed/`](living/seed/) | The characters who lived here first. They are ordinary moves and good examples. |
 | [`site/`](site/) | The static site moves.flyreelstudio.eu. [`site/content/facts.json`](site/content/facts.json) is the one list of what is true about the game; `llms.txt` and the other cards for AIs are made from it. |
@@ -166,6 +166,8 @@ cd living/server
 npm ci --ignore-scripts
 node server.js        # then open http://localhost:8091/world/
 ```
+
+To keep such a copy, repair it with your AI and bring it up to date: [docs/your-own-copy.md](docs/your-own-copy.md).
 
 You changed something? From the root of the repository, `node living/tools/check.mjs for` names the checks for it, and `node living/tools/check.mjs commit` stands before every commit. All about it: [docs/testing.md](docs/testing.md).
 

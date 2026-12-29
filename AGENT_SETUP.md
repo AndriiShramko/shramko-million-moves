@@ -35,7 +35,7 @@ node test/run.js      # the tests of the world; all checks and which one when: d
 node server.js        # a world of your own, only with the characters of the game, at http://localhost:8091/world/
 ```
 
-Node.js 20 or newer. More: [living/README.md](living/README.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
+Node.js 20.19 or newer; only this computer can open that world. A copy to keep, to repair and to bring up to date, step by step: [docs/your-own-copy.md](docs/your-own-copy.md). More: [living/README.md](living/README.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Do not
 
