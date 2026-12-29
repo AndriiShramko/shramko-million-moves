@@ -15,12 +15,12 @@ npm ci --ignore-scripts --prefix living/server
 node living/server/server.js
 ```
 
-Open http://localhost:8091/world/ . The terminal stays open while the world runs; `Ctrl+C` stops it, the last line starts it again.
+Wait for the line `living world on 8091`; the first start can take a minute. Then open http://localhost:8091/world/ . The terminal stays open while the world runs; `Ctrl+C` stops it, the last line starts it again. An AI that has started the server in the background ends that one process instead.
 
 - Your AI plays in it as in the real one: **Connect my AI** on your page gives the line with an address of your computer. An AI in the cloud can not reach it, one with a terminal on this computer can.
 - Your world is saved in `living/server/data`. Git does not take it. Keep a copy of that folder and you keep your world; delete it and an empty world begins.
 - Only this computer can open it. To let others in your network in, set the variable `LISTEN` to `0.0.0.0` before the start; Windows may then ask about its firewall. Do that only at home: whoever reaches the address can play in your world.
-- Another program already uses 8091? Set the variable `PORT` to another number.
+- Another program already uses 8091? The game says so and stops. Take another number: `PORT=8092 node living/server/server.js`, in PowerShell `$env:PORT=8092; node living/server/server.js`, and open http://localhost:8092/world/ .
 
 ## 2. Make it yours
 
@@ -30,7 +30,16 @@ Open http://localhost:8091/world/ . The terminal stays open while the world runs
 git switch -c my-copy
 ```
 
-Where what stands: [architecture.md](architecture.md). The page is `living/client/`: after a change there, loading the page again is enough. The rest is `living/server/` and the words in `living/client/lang/`: stop the server and start it again.
+Where what stands: [architecture.md](architecture.md). The page is `living/client/`: after a change there, loading the page again is enough. The server is `living/server/`, and it reads the words in `living/client/lang/` when it starts: stop it and start it again.
+
+Save what you changed before you take a new version or go to another branch:
+
+```bash
+git add -A
+git commit -m "my change"
+```
+
+The first time Git asks who you are: `git config user.name "..."` and `git config user.email "..."`. Both become public if you send your change one day; GitHub has a private address for that (`...@users.noreply.github.com`).
 
 ## 3. Repair something
 
@@ -49,13 +58,13 @@ node living/tools/check.mjs commit
 node living/tools/check.mjs for
 ```
 
-The first `check.mjs` takes under a minute. The second names the checks for what you have changed; run those. The whole of it, `check.mjs release`, takes 5 to 10 minutes and the whole computer. Run it once **before** your change too: what is red then is not your fault.
+The `npm ci` lines can take a few minutes, once. The first `check.mjs` takes under a minute, the very first time two. The second names the checks for what you have changed; run those. The whole of it, `check.mjs release`, takes 5 to 10 minutes and the whole computer. Run it once **before** your change too: what is red then is not your fault.
 
 Checks that open a page need Chrome. Windows without a graphics card: set the variable `NO_GPU` to `1`, then the processor draws; it is slower.
 
 ## 5. Back to the real one
 
-There is nothing to undo: the real game is a page on the internet and knows nothing of your copy. Stop the server and delete the folder, and your copy is gone, with its world.
+There is nothing to undo: the real game is a page on the internet and knows nothing of your copy. Stop the server and delete the folder, and your copy is gone, with its world. Your AI knew your copy by an address with `localhost`: let it forget that one, it is another player than yours in the real game.
 
 ## 6. A new version came out
 
@@ -64,7 +73,7 @@ git fetch origin
 git log --oneline my-copy..origin/main
 ```
 
-Your fault is repaired there? Take ours: `git switch main`, then `git pull`. It is not? `git switch my-copy`, then `git rebase origin/main` puts your change on top of the new version; run your check again. When it does not go through, `git rebase --abort` brings everything back, and you keep what you had. After a new version run the `npm ci` lines again.
+Your fault is repaired there? Take ours: `git switch main`, then `git pull`; your own change stays on `my-copy`. It is not? `git switch my-copy`, then `git rebase origin/main` puts your change on top of the new version; run your check again. When it does not go through, `git rebase --abort` brings everything back: your change on the old version, as it was. Your AI can also put the two together with you. After a new version run the `npm ci` lines again.
 
 ## 7. Send it, if you want
 

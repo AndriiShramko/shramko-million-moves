@@ -3,15 +3,16 @@
 const assert = require('assert'),
   net = require('net'),
   os = require('os'),
-  { execFileSync } = require('child_process');
-const { ownServer } = require('./own-server.js'),
+  path = require('path'),
+  { execFileSync, spawn } = require('child_process');
+const { freePort, ownServer } = require('./own-server.js'),
   { old } = require('../where.js');
 
 const listens = (env) => {
   const { PUBLIC_URL, LISTEN, ...rest } = process.env;
   (void PUBLIC_URL, LISTEN);
   return execFileSync(process.execPath, ['-p', "String(require('./where.js').LISTEN)"], {
-    cwd: require('path').join(__dirname, '..'),
+    cwd: path.join(__dirname, '..'),
     env: { ...rest, ...env },
     encoding: 'utf8',
   }).trim();
@@ -49,6 +50,30 @@ async function pure(test) {
       for (const a of mine) assert(!(await door(a, port)), 'open to the network');
     } finally {
       await O.end();
+    }
+  });
+  await test('own copy: a port that another program has is told in words, whichever way that one listens', async () => {
+    for (const host of [undefined, '127.0.0.1']) {
+      const other = net.createServer((s) => s.end()),
+        port = await freePort();
+      await new Promise((ok) => other.listen(port, host, ok));
+      const { LISTEN, PUBLIC_URL, ...rest } = process.env;
+      (void LISTEN, PUBLIC_URL);
+      const r = await new Promise((ok) => {
+        const p = spawn(process.execPath, ['server.js'], {
+          cwd: path.join(__dirname, '..'),
+          env: { ...rest, PORT: String(port), DATA_DIR: path.join(os.tmpdir(), 'mm-never-made-' + port) },
+        });
+        let said = '';
+        for (const s of [p.stdout, p.stderr]) s.on('data', (d) => (said += d));
+        const late = setTimeout(() => p.kill(), 60000);
+        p.on('close', (code) => {
+          clearTimeout(late);
+          ok({ code, said });
+        });
+      });
+      await new Promise((ok) => other.close(ok));
+      assert(r.code === 1 && r.said.includes(`Another program already uses the port ${port}`), JSON.stringify(r));
     }
   });
   await test('own copy: a Node that is too old is told in words, and one that is new enough is not', () => {

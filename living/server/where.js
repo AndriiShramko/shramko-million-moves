@@ -1,6 +1,7 @@
 // Where this server lies: the folder of the world, the port, who can reach it, the address that people see, the files of the page
 'use strict';
-const path = require('path');
+const net = require('net'),
+  path = require('path');
 const DATA = process.env.DATA_DIR || path.join(__dirname, 'data'),
   PORT = Number(process.env.PORT || 8091),
   PUBLIC = (process.env.PUBLIC_URL || 'http://localhost:' + PORT).replace(/\/$/, ''),
@@ -18,6 +19,19 @@ function old(have = process.versions.node) {
     ? ''
     : `This is Node.js ${have}, and the game needs ${NODE} or newer. Get the current LTS from https://nodejs.org , open a new terminal, and "node -v" says which one you have.`;
 }
+// does another program answer on this port of this computer? One that listens to everybody leaves 127.0.0.1 free, and the browser would open that one
+const answers = (host, port) =>
+  new Promise((ok) => {
+    const s = net.connect({ host, port, timeout: 1000 });
+    for (const e of ['connect', 'error', 'timeout'])
+      s.on(e, () => {
+        s.destroy();
+        ok(e === 'connect');
+      });
+  });
+const taken = async (port = PORT) =>
+  (await Promise.all(['::1', '127.0.0.1'].map((h) => answers(h, port)))).some(Boolean);
+const TAKEN = `Another program already uses the port ${PORT} on this computer. Stop it, or set the variable PORT to another number.`;
 const CLIENT = process.env.CLIENT_DIR || path.join(__dirname, '..', 'client'),
   SEED = path.join(__dirname, '..', 'seed');
-module.exports = { DATA, PORT, PUBLIC, LISTEN, REPO, CLIENT, SEED, old };
+module.exports = { DATA, PORT, PUBLIC, LISTEN, REPO, CLIENT, SEED, old, taken, TAKEN };

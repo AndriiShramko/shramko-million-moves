@@ -16,7 +16,7 @@ const { ready } = require('./cage.js'),
   { seed } = require('./heirs.js'),
   { Entry } = require('./entry.js'),
   { Drafts } = require('./drafts.js'),
-  { DATA, PORT, PUBLIC, LISTEN, CLIENT, old } = require('./where.js'),
+  { DATA, PORT, PUBLIC, LISTEN, CLIENT, old, taken, TAKEN } = require('./where.js'),
   { limit, forget } = require('./limit.js'),
   { q } = require('./say.js'),
   { Words } = require('./words.js'),
@@ -315,4 +315,9 @@ async function main() {
   }).listen(PORT, LISTEN, () => console.log('living world on', PORT, PUBLIC));
 }
 if (old()) console.log(old());
-main();
+// before anything is read or written: two programs on one port of a computer at home are told in words
+(LISTEN === '127.0.0.1' ? taken() : Promise.resolve(false)).then((yes) => {
+  if (!yes) return main();
+  console.error(TAKEN);
+  process.exit(1);
+});
