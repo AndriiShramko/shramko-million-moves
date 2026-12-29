@@ -7,6 +7,8 @@ const BASE = process.argv[2] || 'http://127.0.0.1:8787';
 const SHOTS = process.argv[3] || '../work/shots';
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 mkdirSync(SHOTS, { recursive: true });
+// the articles, as the sitemap names them: a new one is looked at without a word here
+const ARTICLES = [...(await (await fetch(BASE + '/sitemap.xml')).text()).matchAll(/<loc>https?:\/\/[^/]+(\/\w\w\/(?:articles|artykuly)\/[^<]*)<\/loc>/g)].map((m) => m[1]);
 const results = [];
 const ok = (name, cond, info = '') => { results.push({ name, pass: !!cond, info }); if (!cond) console.log(`FAIL ${name} ${info}`); };
 const tap = async (pg, sel) => { await pg.$eval(sel, (e) => e.scrollIntoView({ block: 'center', behavior: 'instant' })); await sleep(60); await pg.click(sel); };
@@ -59,7 +61,7 @@ await each([1440, 390], async (w) => {
 }, 1);
 
 // ---------- no horizontal scroll at 360 ----------
-await each(['/en/', '/en/privacy/', '/en/support/', '/es/support/', '/pl/support/', '/ru/support/', '/es/', '/pl/', '/ru/', '/en/fpv/', '/es/fpv/', '/pl/fpv/', '/ru/fpv/', '/en/investors/', '/es/investors/', '/pl/investors/', '/ru/investors/', '/nothing-here'], async (path) => {
+await each(['/en/', '/en/privacy/', '/en/support/', '/es/support/', '/pl/support/', '/ru/support/', '/es/', '/pl/', '/ru/', '/en/fpv/', '/es/fpv/', '/pl/fpv/', '/ru/fpv/', '/en/investors/', '/es/investors/', '/pl/investors/', '/ru/investors/', ...ARTICLES, '/nothing-here'], async (path) => {
     const p = await open(path, 360, { allow404: path === '/nothing-here' });
     await sleep(300);
     const [sw, cw] = await p.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
@@ -165,7 +167,7 @@ for (const h of anchors) ok(`anchor ${h}`, h === '#' ? false : await p.$(h) !== 
 await p.close();
 
 const internal = new Set();
-await each(['/en/', '/en/privacy/', '/en/support/', '/es/support/', '/pl/support/', '/ru/support/', '/es/', '/pl/', '/ru/', '/en/fpv/', '/es/fpv/', '/pl/fpv/', '/ru/fpv/', '/en/investors/', '/es/investors/', '/pl/investors/', '/ru/investors/', '/404.html'], async (path) => {
+await each(['/en/', '/en/privacy/', '/en/support/', '/es/support/', '/pl/support/', '/ru/support/', '/es/', '/pl/', '/ru/', '/en/fpv/', '/es/fpv/', '/pl/fpv/', '/ru/fpv/', '/en/investors/', '/es/investors/', '/pl/investors/', '/ru/investors/', ...ARTICLES, '/404.html'], async (path) => {
     const q = await open(path, 1200, { allow404: true });
     for (const h of await q.$$eval('a[href], link[href], script[src], img[src], source[srcset]', (els) => els.map((e) => e.getAttribute('href') || e.getAttribute('src') || e.getAttribute('srcset').split(' ')[0]))) {
         if (h.startsWith('/')) internal.add(h.split('#')[0]);
@@ -197,6 +199,21 @@ ok('home page under 350 KB without the photo (uncompressed)', bytes < 350 * 1024
 ok('layout shift below 0.05', cls < 0.05, cls.toFixed(4));
 console.log(`home bytes ${bytes}, CLS ${cls.toFixed(4)}`);
 await wp.close();
+
+// ---------- the articles: four languages that know each other, one author, words for machines equal to those for people ----------
+ok('there are articles in four languages', ARTICLES.length >= 8 && ARTICLES.length % 4 === 0, String(ARTICLES.length));
+await each(ARTICLES, async (path) => {
+    const q = await open(path, 1200), r = await q.evaluate(() => ({
+        h1: document.querySelectorAll('h1').length, text: document.querySelector('main').innerText.replace(/\s+/g, ' '), canonical: document.querySelector('link[rel=canonical]').href, og: document.querySelector('meta[property="og:image"]').content,
+        alt: [...document.querySelectorAll('link[rel=alternate][hreflang]')].map((e) => new URL(e.href).pathname), md: new URL(document.querySelector('link[type="text/markdown"]').href).pathname, lang: [...document.querySelectorAll('.top-lang a')].map((e) => e.getAttribute('href')),
+        data: JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent)['@graph'] }));
+    ok(`${path}: one title, its own address`, r.h1 === 1 && new URL(r.canonical).pathname === path, `${r.h1} ${r.canonical}`);
+    ok(`${path}: knows its four languages`, r.alt.length === 5 && r.alt.every((a) => ARTICLES.includes(a)) && r.lang.every((a) => ARTICLES.includes(a)), r.alt.join(' '));
+    for (const f of [r.md, new URL(r.og).pathname]) ok(`${path}: ${f} is there`, (await fetch(BASE + f)).status === 200);
+    ok(`${path}: the author is the one of all his sites`, r.data.some((x) => x['@type'] === 'Person' && x['@id'] === 'https://shramko.flyreelstudio.eu/#andrii'));
+    for (const x of (r.data.find((y) => y['@type'] === 'FAQPage') || { mainEntity: [] }).mainEntity) ok(`${path}: "${x.name}" is answered to people as to machines`, r.text.includes(x.name) && r.text.includes(x.acceptedAnswer.text));
+    await q.close();
+});
 
 ok('no console errors or CSP violations', problems.length === 0, problems.slice(0, 10).join('\n'));
 await browser.close();

@@ -35,6 +35,7 @@ ok('llms.txt of the repository is the one the build makes', existsSync(join(DIST
 // ---------- 2. every text against the list ----------
 const LANGS = ['en', 'es', 'pl', 'ru'], strings = (o) => (typeof o === 'string' ? [o] : o && typeof o === 'object' ? Object.values(o).flatMap(strings) : []);
 const texts = [...['README.md', 'AGENTS.md', 'AGENT_SETUP.md', 'CONTRIBUTING.md', 'llms.txt', 'library/README.md', 'living/README.md'].filter((f) => existsSync(join(REPO, f))).map((f) => [f, read(join(REPO, f))]),
+    ...readdirSync(join(ROOT, 'content/articles')).flatMap((d) => LANGS.map((l) => [`site/content/articles/${d}/${l}.md`, read(join(ROOT, 'content/articles', d, `${l}.md`)).replaceAll('](@world)', '](/world/)').replaceAll('](/world/)', '](https://moves.flyreelstudio.eu/world/)')])),
     ...LANGS.map((l) => [`site/content/${l}.json`, strings(JSON.parse(read(join(ROOT, `content/${l}.json`)))).join('\n')])];
 const KNOWN = new Set(F.addresses.map((a) => a.path)), KEYED = [/^\/play\/<key>$/, /^\/w\/<key>\//, /^\/mcp\/<key>$/, /^\/world\/\?give=ID#key$/, /^\/world\/#(help|have)$/, /^\/api\/world\/join$/, /^\/mcp\/server-card$/];
 // what the game learned since is no untruth any more

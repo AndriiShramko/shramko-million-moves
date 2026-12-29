@@ -6,6 +6,7 @@
 // the name of every language in that language itself: a person finds their language by its own name
 const OWN = { en: 'English', es: 'Español', pl: 'Polski', ru: 'Русский' };
 import { investorsMain, investorsText } from './investors.mjs';
+import { ANDRII, articleHead, articleMain, articleText, pathOf, sectionHead, sectionMain, sectionOf, sectionText } from './articles.mjs';
 
 export const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -28,10 +29,12 @@ const a = (href, text, attrs = '') => `<a href="${esc(href)}"${/^https?:|^mailto
 
 function head(ctx, page) {
     const { c, lang, langs, site, assets, translated } = ctx;
-    const path = page === 'home' ? '' : `${page}/`;
-    const title = c.meta[`${page}Title`];
-    const desc = c.meta[`${page}Description`] ?? c.meta.homeDescription;
-    const alt = langs.filter((l) => l.translated).map((l) => `<link rel="alternate" hreflang="${l.code}" href="${site}/${l.code}/${path}">`).join('\n');
+    // own: a page whose words and address stand in a file of their own (an article); its address may differ from language to language
+    const own = ctx.own, at = own ? own.at : () => (page === 'home' ? '' : `${page}/`), path = at(lang);
+    const title = own ? own.title : c.meta[`${page}Title`];
+    const desc = own ? own.desc : c.meta[`${page}Description`] ?? c.meta.homeDescription;
+    const image = own && own.image ? own.image : page === 'investors' ? `og-investors-${lang}.png` : 'og.png';
+    const alt = langs.filter((l) => l.translated).map((l) => `<link rel="alternate" hreflang="${l.code}" href="${site}/${l.code}/${at(l.code)}">`).join('\n');
     const preload = assets.preload(lang).map((f) => `<link rel="preload" href="${f}" as="font" type="font/woff2" crossorigin>`).join('\n');
     return `<!doctype html>
 <html lang="${translated ? lang : 'en'}" data-page="${page}" data-lang="${lang}">
@@ -42,17 +45,17 @@ function head(ctx, page) {
 <meta name="description" content="${esc(desc)}">
 ${translated ? '' : '<meta name="robots" content="noindex">\n'}<link rel="canonical" href="${site}/${lang}/${path}">
 ${alt}
-<link rel="alternate" hreflang="x-default" href="${path ? site + '/en/' + path : site + '/'}">
+<link rel="alternate" hreflang="x-default" href="${path ? site + '/en/' + at('en') : site + '/'}">
 ${page === 'notFound' ? '' : `<link rel="alternate" type="text/markdown" href="${site}/${lang}/${path}index.md" title="${esc(c.meta.forAI)}">\n`}<meta name="theme-color" content="#8fb7c9">
-<meta property="og:type" content="website">
+<meta property="og:type" content="${own && own.article ? 'article' : 'website'}">
 <meta property="og:site_name" content="${esc(c.meta.siteName)}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${site}/${lang}/${path}">
-<meta property="og:image" content="${site}/${page === 'investors' ? `og-investors-${lang}.png` : 'og.png'}">
+<meta property="og:image" content="${site}/${image}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image">
+${own && own.article ? `<meta property="og:image:alt" content="${esc(own.alt)}">\n<meta property="article:published_time" content="${own.article.published}">\n<meta property="article:modified_time" content="${own.article.updated}">\n<meta name="author" content="Andrii Shramko">\n` : ''}<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 ${preload}
 <link rel="stylesheet" href="${assets.css}">
@@ -68,8 +71,8 @@ const fly = (ctx, where, cls, text) => `<a class="${cls}" href="${ctx.links.fly}
 
 function langSwitch(ctx, page, cls) {
     const { c, lang, langs } = ctx;
-    const path = ['privacy', 'support', 'fpv', 'investors'].includes(page) ? `${page}/` : '';
-    return `<nav class="${cls}" aria-label="${esc(c.nav.language)}"><ul>${langs.map((l) => `<li><a href="/${l.code}/${path}" hreflang="${l.code}" lang="${l.code}" data-lang="${l.code}" title="${OWN[l.code] || l.code}" aria-label="${OWN[l.code] || l.code}"${l.code === lang ? ' aria-current="true"' : ''}>${l.code.toUpperCase()}</a></li>`).join('')}</ul></nav>`;
+    const at = ctx.own ? ctx.own.at : () => (['privacy', 'support', 'fpv', 'investors'].includes(page) ? `${page}/` : '');
+    return `<nav class="${cls}" aria-label="${esc(c.nav.language)}"><ul>${langs.map((l) => `<li><a href="/${l.code}/${at(l.code)}" hreflang="${l.code}" lang="${l.code}" data-lang="${l.code}" title="${OWN[l.code] || l.code}" aria-label="${OWN[l.code] || l.code}"${l.code === lang ? ' aria-current="true"' : ''}>${l.code.toUpperCase()}</a></li>`).join('')}</ul></nav>`;
 }
 
 function header(ctx, page) {
@@ -125,7 +128,7 @@ function footer(ctx, page) {
     return `<footer class="foot">
   <div class="wrap foot-grid">
     <div><p class="foot-name">${esc(f.by)}</p><p class="small">${esc(f.licence)}</p></div>
-    <div><p class="foot-links">${a(links.repo, esc(f.repo), ' data-track="repo_click" data-where="footer"')} · <a href="/${lang}/support/" data-ga="page_nav" data-where="support">${esc(f.support)}</a> · <a href="/${lang}/privacy/" data-ga="page_nav" data-where="privacy">${esc(f.privacy)}</a> · <a href="/${lang}/investors/" data-ga="page_nav" data-where="investors">${esc(f.investors)}</a> · <button type="button" class="link-btn" data-fb="bug" data-where="footer">${esc(f.feedback)}</button></p>${langSwitch(ctx, page, 'foot-lang')}<p class="small" data-consent hidden></p></div>
+    <div><p class="foot-links">${a(links.repo, esc(f.repo), ' data-track="repo_click" data-where="footer"')} · <a href="/${lang}/${sectionOf(lang)}" data-ga="page_nav" data-where="articles">${esc(c.articles.title)}</a> · <a href="/${lang}/support/" data-ga="page_nav" data-where="support">${esc(f.support)}</a> · <a href="/${lang}/privacy/" data-ga="page_nav" data-where="privacy">${esc(f.privacy)}</a> · <a href="/${lang}/investors/" data-ga="page_nav" data-where="investors">${esc(f.investors)}</a> · <button type="button" class="link-btn" data-fb="bug" data-where="footer">${esc(f.feedback)}</button></p>${langSwitch(ctx, page, 'foot-lang')}<p class="small" data-consent hidden></p></div>
   </div>
 </footer>`;
 }
@@ -256,10 +259,10 @@ export function homePage(ctx) {
 
 function jsonLd(ctx, questions, page) {
     const { c, lang, links, site, F } = ctx;
-    const me = { '@id': `${site}/#andrii` };
+    const me = { '@id': ANDRII };
     const graph = [
         { '@type': 'WebSite', '@id': `${site}/#site`, name: c.meta.siteName, url: `${site}/${lang}/`, inLanguage: lang, description: c.meta.homeDescription, author: me },
-        { '@type': 'Person', '@id': `${site}/#andrii`, name: 'Andrii Shramko', url: links.linkedin, image: `${site}/img/andrii-shramko-320.jpg`, sameAs: [links.linkedin, links.github], email: `mailto:${links.email}` },
+        { '@type': 'Person', '@id': ANDRII, name: 'Andrii Shramko', url: links.linkedin, image: `${site}/img/andrii-shramko-320.jpg`, sameAs: [links.linkedin, links.github], email: `mailto:${links.email}` },
         { '@type': ['VideoGame', 'WebApplication'], '@id': `${site}/#game`, name: c.meta.siteName, url: `${site}/world/`, description: c.hero.sub, applicationCategory: 'GameApplication', operatingSystem: 'Any (web browser)', playMode: 'MultiPlayer', gamePlatform: 'Web browser', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' }, image: `${site}/og.png`, author: me },
         ...(page ? [{ '@type': 'WebPage', '@id': `${site}/${lang}/${page}/`, url: `${site}/${lang}/${page}/`, name: c.meta[`${page}Title`], description: c.meta[`${page}Description`], inLanguage: lang, isPartOf: { '@id': `${site}/#site` }, about: { '@id': `${site}/#game` } }] : []),
         { '@type': 'SoftwareSourceCode', name: c.meta.siteName, codeRepository: links.repo, license: 'https://spdx.org/licenses/AGPL-3.0-or-later.html', programmingLanguage: 'JavaScript', author: me },
@@ -324,6 +327,14 @@ export function fpvPage(ctx) {
 
 export const investorsPage = (ctx) => shell(ctx, 'investors', investorsMain({ ctx, esc, a, edge, lines, world, pic }), jsonLd(ctx, ctx.c.investors.faq, 'investors'));
 export const investorsMd = (ctx) => investorsText(ctx);
+
+// ---------------------------------------------------------------- the articles: templates/articles.mjs, content/articles/
+
+export function articlesPage(ctx, list) { const own = { ...ctx, own: sectionHead(ctx) }, m = sectionMain({ ctx: own, esc, list }); return shell(own, 'articles', m.html, m.data); }
+export function articlePage(ctx, name, x) { const own = { ...ctx, own: articleHead(name, x, ctx.lang) }, m = articleMain({ ctx: own, esc, name, x }); return shell(own, 'article', m.html, m.data); }
+export const articlesMd = (ctx, list) => sectionText({ ctx, list });
+export const articleMd = (ctx, name, x) => articleText({ ctx, name, x });
+export { pathOf, sectionOf };
 
 // ---------------------------------------------------------------- the small pages
 

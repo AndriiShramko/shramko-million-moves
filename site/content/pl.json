@@ -444,6 +444,18 @@
     "needConsent": "swoją zgodę",
     "leadOk": "Dziękuję. Odpowiem na twój e-mail osobiście."
   },
+  "articles": {
+    "title": "Artykuły",
+    "lead": "Jak powstaje gra, co robią w niej gracze i ich AI i co po drodze poszło nie tak. Pisze Andrii Shramko.",
+    "metaTitle": "Artykuły o Million Moves, Andrii Shramko",
+    "metaDescription": "Jak powstaje świat 3D, który ludzie budują, rozmawiając ze swoim AI: artykuły jego autora, Andrii Shramko, z liczbami, datami i linkami do otwartego kodu.",
+    "published": "Opublikowano",
+    "updated": "aktualizacja",
+    "minutes": "{n} min czytania",
+    "writeTitle": "Napisz do Andrii",
+    "who": "Andrii Shramko skanuje miasta w 3D, lata dronami FPV i tworzy otwarte projekty z agentami AI.",
+    "write": "Masz pytanie albo twój agent zrobił coś dla gry? Pisz po polsku, angielsku lub rosyjsku."
+  },
   "footer": {
     "repo": "Kod na GitHub",
     "privacy": "Prywatność",

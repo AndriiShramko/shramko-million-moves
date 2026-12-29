@@ -8,21 +8,21 @@
   var ID = 'G-TFLDN0T46P', COOKIE = 'mm', KEEP = 395 * 86400; // the cookies live 13 months and are not made longer by a visit
   var STEPS = ['open_world', 'connect_shown', 'ai_connected', 'first_build', 'first_flight', 'first_answer', 'field_gift', 'problem_help', 'world_saved', 'github_linked', 'pull_request', 'came_back'];
   var CLICKS = ['world_open', 'repo_click', 'lang_switch', 'feedback_open', 'page_nav', 'world_connect', 'world_places', 'world_fly', 'world_race', 'world_news', 'world_language', 'world_sound', 'world_follow', 'world_dig', 'world_level'];
-  var PLACES = ['header', 'hero', 'hero-fly', 'have', 'fly', 'start', 'problems', 'fpv', 'fpv-ai', 'fpv-end', 'footer', 'code', 'score', 'ai', 'privacy', 'up', 'down', 'sky', 'en', 'es', 'pl', 'ru'];
+  var PLACES = ['header', 'hero', 'hero-fly', 'have', 'fly', 'start', 'problems', 'fpv', 'fpv-ai', 'fpv-end', 'footer', 'code', 'score', 'ai', 'privacy', 'articles', 'up', 'down', 'sky', 'en', 'es', 'pl', 'ru'];
   var AIS = ['Claude', 'ChatGPT', 'Gemini', 'Copilot', 'Cursor', 'Grok', 'Mistral', 'DeepSeek', 'Qwen', 'Kimi'];
-  var TITLES = { '/': 'Home', '/fpv/': 'FPV', '/privacy/': 'Privacy', '/world/': 'World', '/other/': 'Other' };
+  var TITLES = { '/': 'Home', '/fpv/': 'FPV', '/privacy/': 'Privacy', '/articles/': 'Articles', '/world/': 'World', '/other/': 'Other' };
   var UTM = ['utm_source', 'utm_medium', 'utm_campaign'];
   var HERE = location.origin, has = function (l, v) { return typeof v === 'string' && l.indexOf(v) >= 0; };
 
   // the words of a link that we made for a post. Where and how: only from these lists, everything else is "other". Which post: a word of ours
   // begins with moves- and is short; anybody can write another word into a link, a name for example, and that stays here
   var WORDS = {
-    utm_source: ['facebook', 'instagram', 'reddit', 'discord', 'telegram', 'youtube', 'tiktok', 'linkedin', 'x', 'devto', 'habr', 'hackernews', 'github', 'email', 'newsletter', 'goggles-link', 'gsfpv', 'flyreelstudio', 'mcp', 'glama', 'smithery', 'school', 'print', 'qr', 'chatgpt', 'claude', 'gemini'],
+    utm_source: ['facebook', 'instagram', 'reddit', 'discord', 'telegram', 'youtube', 'tiktok', 'linkedin', 'x', 'devto', 'habr', 'hackernews', 'github', 'email', 'newsletter', 'goggles-link', 'gsfpv', 'flyreelstudio', 'mcp', 'glama', 'smithery', 'school', 'print', 'qr', 'chatgpt', 'claude', 'gemini', 'shramko-articles', 'shramko'],
     utm_medium: ['post', 'group', 'profile', 'page', 'comment', 'message', 'news', 'article', 'video', 'reel', 'story', 'email', 'button', 'readme', 'catalog', 'qr', 'social', 'referral', 'chat']
   };
   function word(k, v) { v = String(v || ''); if (!v) return ''; if (k !== 'utm_campaign') return has(WORDS[k], v) ? v : 'other'; return v.length <= 30 && /^moves(?:-[a-z]{2,14}|-[0-9]{1,4}){1,3}$/.test(v) ? v : 'other'; }
   // one of our pages, by the list; everything else of ours is "other", without its address
-  function known(path) { var m = /^\/(en|es|pl|ru)\/((?:fpv|privacy)\/)?$/.exec(path); return m ? { path: path, title: TITLES['/' + (m[2] || '')] } : path === '/world' || path === '/world/' ? { path: '/world/', title: TITLES['/world/'] } : { path: '/other/', title: TITLES['/other/'] }; }
+  function known(path) { var a = /^\/(en|es|pl|ru)\/(articles|artykuly)\//.exec(path); if (a) return { path: a[0], title: TITLES['/articles/'] }; var m = /^\/(en|es|pl|ru)\/((?:fpv|privacy)\/)?$/.exec(path); return m ? { path: path, title: TITLES['/' + (m[2] || '')] } : path === '/world' || path === '/world/' ? { path: '/world/', title: TITLES['/world/'] } : { path: '/other/', title: TITLES['/other/'] }; }
   function page(href) {
     var u, p, q = []; try { u = new URL(href); } catch (e) { return { href: HERE + '/other/', title: TITLES['/other/'] }; }
     p = known(u.origin === HERE ? u.pathname : ''); UTM.forEach(function (k) { var v = word(k, u.searchParams.get(k)); if (v) q.push(k + '=' + v); });

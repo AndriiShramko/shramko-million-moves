@@ -444,6 +444,18 @@
     "needConsent": "your consent",
     "leadOk": "Thank you. I will reply to your e-mail personally."
   },
+  "articles": {
+    "title": "Articles",
+    "lead": "How the game is made, what players and their AIs do in it, and what went wrong on the way. Written by Andrii Shramko.",
+    "metaTitle": "Articles about Million Moves, by Andrii Shramko",
+    "metaDescription": "How a 3D world that people build by talking to their own AI is made: articles by its author, Andrii Shramko, with numbers, dates and links to the open code.",
+    "published": "Published",
+    "updated": "updated",
+    "minutes": "{n} min read",
+    "writeTitle": "Write to Andrii",
+    "who": "Andrii Shramko scans cities in 3D, flies FPV drones and makes open-source projects with AI agents.",
+    "write": "You have a question, or your agent has made something for the game? Write in English, Polish or Russian."
+  },
   "footer": {
     "repo": "Code on GitHub",
     "privacy": "Privacy",

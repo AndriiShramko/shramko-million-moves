@@ -175,3 +175,12 @@ fieldset { border: 0; padding: 0; margin: 0; } legend { padding: 0 0 8px; font-w
 @media (max-width: 1000px) { .invest-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 620px) { .hero-invest { padding-top: 84px !important; } .hero-invest h1 { font-size: 1.72rem; } .hero-invest .hero-sub { font-size: 1.05rem; } .stage { aspect-ratio: 1 / 1; } .s-say { left: 8px; bottom: 8px; max-width: 72%; font-size: .9rem; padding: 8px 12px 9px; } .s-say b { font-size: .72rem; } .s-steps { grid-template-columns: 1fr 1fr; gap: 8px 14px; } .s-steps button { min-height: 48px; font-size: .95rem; padding-top: 9px; } .road { grid-template-columns: 1fr; } .who { grid-template-columns: 1fr; gap: 16px; } }
 @media (prefers-reduced-motion: reduce) { .s-out, .s-hall, .s-piece, .s-guest, .s-new, .s-in, .s-posts { transition: none !important; } }
+
+/* ---------- articles ---------- */
+.page-articles main, .page-article main { background: var(--paper); min-height: 70vh; }
+.articles { list-style: none; padding: 0 !important; margin-top: 40px; } .articles li + li { margin-top: 56px; } .articles a { text-decoration: none; display: block; } .articles a:hover h2 { text-decoration: underline; } .articles img, .page-article figure img { width: 100%; border-radius: 14px; } .articles h2 { font-size: 1.5rem; margin: 18px 0 .4em; } .articles p { margin-bottom: .5em; }
+.page-article .paper h2 { font-size: clamp(1.3rem, 1.1rem + .8vw, 1.65rem); margin-top: 1.9em; } .page-article .paper h3 { margin-top: 1.5em; } .page-article .paper > p, .page-article .paper li { max-width: 68ch; } .page-article .paper li { margin-bottom: .6em; } .page-article .paper .lead { max-width: 60ch; }
+.page-article .paper > ol, .page-article .paper > ul { margin-bottom: 1.2em; }
+.page-article figure { margin: 26px 0 0; } .page-article figcaption { margin-top: 10px; color: #5b5f6b; }
+.by { display: flex; gap: 14px; align-items: center; } .by img { border-radius: 50%; } .by p { margin: 0; line-height: 1.35; }
+.writer { margin-top: 60px; padding: clamp(20px, 3vw, 32px); border-radius: 14px; background: var(--sand); } .page-article .writer h2 { margin-top: 0; }

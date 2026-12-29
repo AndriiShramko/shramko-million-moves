@@ -436,7 +436,7 @@ Styles: `client/app.css`, `client/entry.css`, `client/fly.css`, `client/race.css
 
 | Folder | What it is |
 |---|---|
-| `site/` | the page with the first words, in four languages (`site/content/`), and the texts for AIs. `site/content/facts.json` says what is true about the game, each fact with its day and its proof in the code |
+| `site/` | the page with the first words, in four languages (`site/content/`), and the texts for AIs. `site/content/facts.json` says what is true about the game, each fact with its day and its proof in the code. An article is a folder in `site/content/articles/` with one text for each language and nothing else to do by hand: the build makes its pages, its line in the sitemap and in `llms.txt`; its picture goes to `site/public/img/articles/`, and `node site/build.mjs --og-articles` makes the pictures that links show |
 | `api/` | a small Python server for the site; the world does not need it |
 | `library/`, `problems/` | files of players and people, sent as pull requests, checked by `check-library.js` and `check-problems.js` |
 | `life/` | animals, cars and things in the sky, one small file of data for each kind, sent as pull requests |

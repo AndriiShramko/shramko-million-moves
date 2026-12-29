@@ -9,6 +9,7 @@ const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application
 let bad = 0;
 const jobs = [];
 for (const lang of ['en', 'es', 'pl', 'ru']) for (const [w, h] of [[360, 780], [768, 1024], [1440, 900]]) for (const page of ['', 'fpv/', 'investors/', 'support/', 'privacy/']) jobs.push([lang, w, h, page]);
+for (const m of (await (await fetch(`${BASE}/sitemap.xml`)).text()).matchAll(/<loc>https?:\/\/[^/]+\/(\w\w)\/((?:articles|artykuly)\/[^<]*)<\/loc>/g)) for (const [w, h] of [[360, 780], [768, 1024], [1440, 900]]) jobs.push([m[1], w, h, m[2]]);
 const all = jobs.length;
 async function look(b, [lang, w, h, page]) {
   const p = await b.newPage(); const errs = [];

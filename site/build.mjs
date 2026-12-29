@@ -1,13 +1,15 @@
 // Build of the static site: content/<lang>.json + templates -> dist/.
 // node build.mjs          writes dist/ (og.png is copied from og/og.png)
 // node build.mjs --og     also renders og/og.png with headless Chrome first
+// node build.mjs --og-articles   renders the pictures that links to the articles show, one for each language
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { homePage, fpvPage, investorsPage, privacyPage, supportPage, notFoundPage, homeMd, fpvMd, investorsMd, privacyMd, supportMd, makeFmt } from './templates/pages.mjs';
+import { articleMd, articlePage, articlesMd, articlesPage, homePage, fpvPage, investorsPage, privacyPage, supportPage, notFoundPage, homeMd, fpvMd, investorsMd, privacyMd, supportMd, makeFmt } from './templates/pages.mjs';
+import { articlesCard, ogOf, pathOf, readArticles, sectionOf } from './templates/articles.mjs';
 import { favicon, icon } from './templates/icon.mjs';
 import { card, author, skill, machine, SKILL } from './templates/card.mjs';
 
@@ -87,10 +89,11 @@ const assets = { css, js: jsUrl['js/main.js'], preload };
 
 // ---------- pages ----------
 const site = links.site;
+const articles = readArticles(join(ROOT, 'content/articles'), LANGS);
 const langList = langs.map((l) => ({ code: l.code, translated: l.translated }));
 for (const l of langs) {
     // @fly, @fpv, @home and @privacy in the texts lead to the flying window and to pages in the language of the page
-    const own = { ...links, fly: `/world/?fly=1${l.code === 'en' ? '' : `&lang=${l.code}`}`, fpv: `/${l.code}/fpv/`, home: `/${l.code}/`, privacy: `/${l.code}/privacy/` };
+    const own = { ...links, fly: `/world/?fly=1${l.code === 'en' ? '' : `&lang=${l.code}`}`, fpv: `/${l.code}/fpv/`, home: `/${l.code}/`, world: `/world/${l.code === 'en' ? '' : `?lang=${l.code}`}`, privacy: `/${l.code}/privacy/` };
     const ctx = { c: l.content, lang: l.code, langs: langList, links: own, site, assets, translated: l.translated, F: makeFmt(own) };
     put(`${l.code}/index.html`, homePage(ctx));
     put(`${l.code}/privacy/index.html`, privacyPage(ctx));
@@ -102,6 +105,12 @@ for (const l of langs) {
     put(`${l.code}/investors/index.md`, investorsMd(ctx));
     put(`${l.code}/privacy/index.md`, privacyMd(ctx));
     put(`${l.code}/support/index.md`, supportMd(ctx));
+    put(`${l.code}/${sectionOf(l.code)}index.html`, articlesPage(ctx, articles));
+    put(`${l.code}/${sectionOf(l.code)}index.md`, articlesMd(ctx, articles));
+    for (const { name, by } of articles) {
+        put(`${l.code}/${pathOf(name)(l.code)}index.html`, articlePage(ctx, name, by[l.code]));
+        put(`${l.code}/${pathOf(name)(l.code)}index.md`, articleMd(ctx, name, by[l.code]));
+    }
 }
 const enCtx = { c: en, lang: 'en', langs: langList, links, site, assets, translated: true, F: makeFmt(links) };
 put('404.html', notFoundPage(enCtx));
@@ -123,9 +132,14 @@ for (const page of ['', 'fpv/', 'investors/', 'support/', 'privacy/']) {
         urls.push(`  <url>\n    <loc>${site}/${l.code}/${page}</loc>\n${days[l.code] ? `    <lastmod>${days[l.code]}</lastmod>\n` : ''}${tr.map((x) => `    <xhtml:link rel="alternate" hreflang="${x.code}" href="${site}/${x.code}/${page}"/>`).join('\n')}\n    <xhtml:link rel="alternate" hreflang="x-default" href="${page ? site + '/en/' + page : site + '/'}"/>\n  </url>`);
     }
 }
+// the articles: their address differs from language to language, and their day stands in their own text
+const newest = articles.map((a) => a.by.en.updated).sort().pop();
+for (const [at, d] of [...(articles.length ? [[sectionOf, () => newest]] : []), ...articles.map((a) => [pathOf(a.name), (l) => a.by[l].updated])]) {
+    for (const l of tr) urls.push(`  <url>\n    <loc>${site}/${l.code}/${at(l.code)}</loc>\n    <lastmod>${d(l.code)}</lastmod>\n${tr.map((x) => `    <xhtml:link rel="alternate" hreflang="${x.code}" href="${site}/${x.code}/${at(x.code)}"/>`).join('\n')}\n    <xhtml:link rel="alternate" hreflang="x-default" href="${site}/en/${at('en')}"/>\n  </url>`);
+}
 put('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join('\n')}\n</urlset>\n`);
 // ---------- the doors for AIs: one card behind all of them (templates/card.mjs, content/facts.json) ----------
-const cardText = card(facts, site, links.repo), forAIs = `${cardText}\n${author(links)}`, skillText = skill(cardText);
+const cardText = card(facts, site, links.repo), forAIs = `${cardText}\n${articlesCard(articles, site)}${author(links)}`, skillText = skill(cardText);
 for (const f of ['llms.txt', 'index.md']) put(f, forAIs);
 put('404.md', `# There is no such page\n\nWhat this is and how to join, for an AI: ${site}/llms.txt\n\nThe page for people: ${site}/\n`);
 put(`.well-known/agent-skills/${SKILL.name}/SKILL.md`, skillText);
@@ -163,6 +177,20 @@ if (process.argv.includes('--og')) {
     cpSync(out, join(DIST, 'og.png'));
     console.log('og.png rendered');
 }
+
+// ---------- the picture that a link to an article shows: its title and its own picture ----------
+if (process.argv.includes('--og-articles')) {
+    const { default: puppeteer } = await import('puppeteer-core');
+    const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--allow-file-access-from-files'] });
+    for (const { name, by } of articles) for (const l of LANGS) {
+        const tab = await browser.newPage(), x = by[l], f = join(ROOT, `og/article-${l}.html`), to = join(ROOT, 'public', ogOf(name, l)); await tab.setViewport({ width: 1200, height: 630, deviceScaleFactor: 1 });
+        writeFileSync(f, `<!doctype html><meta charset="utf-8"><style>${fontCss.replaceAll('url(/', `url(${pathToFileURL(DIST).href}/`)}*{box-sizing:border-box}body{margin:0;width:1200px;height:630px;overflow:hidden;background:url(${pathToFileURL(join(ROOT, 'public/img/articles', `${x.picture}.jpg`)).href}) center 30%/cover;font-family:'IBM Plex Sans'}div{position:absolute;left:44px;right:44px;bottom:40px;padding:30px 36px 28px;border-radius:20px;background:#fffdf7f5;color:#23262e}h1{font:700 ${x.title.length > 42 ? 46 : 50}px/1.14 Unbounded;margin:0 0 14px;text-wrap:balance}p{font-size:25px;font-weight:600;margin:0;color:#a83308}</style><div><h1>${x.title}</h1><p>Shramko Million Moves · Andrii Shramko</p></div>`);
+        await tab.goto(pathToFileURL(f).href, { waitUntil: 'networkidle0' }); await tab.evaluate(() => document.fonts.ready);
+        await tab.screenshot({ path: to, type: 'jpeg', quality: 86 }); rmSync(f); await tab.close(); cpSync(to, join(DIST, ogOf(name, l)));
+    }
+    await browser.close(); console.log('pictures of the articles rendered');
+}
+for (const { name, by } of articles) for (const l of LANGS) for (const f of [ogOf(name, l), ...['.jpg', '.webp', '-1000.webp', '-640.webp'].map((e) => `img/articles/${by[l].picture}${e}`)]) if (!existsSync(join(DIST, f))) throw new Error(`${f} is missing: site/public/img/articles/ holds the pictures, node build.mjs --og-articles makes those of the links`);
 
 // ---------- release.json: a hash of everything else ----------
 const all = [];
