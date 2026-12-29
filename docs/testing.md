@@ -16,6 +16,8 @@ node living/tools/check.mjs commit         # before every commit, under a minute
 node living/tools/check.mjs release        # before you send it: everything that a release needs
 ```
 
+A Windows without a graphics card: set `NO_GPU=1`, then Chrome draws with the processor. An older Node is refused before anything runs, so it leaves no red behind.
+
 A line begins with `ok` or `RED`. What your computer can not do (no Chrome, no Python, no Docker) is named and is not red; CI and the maintainer run it. A release without Docker: push the commit to the branch `release`, wait for CI, and when its job `containers` is green, write that down for `nginx`, `doors` and `fakehub`: `check.mjs done nginx green "CI run <number>"`.
 
 ## Five kinds

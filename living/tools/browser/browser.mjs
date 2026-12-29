@@ -34,7 +34,10 @@ const SIDE = Number(process.env.SIDE) || 3,
       headless: true,
       defaultViewport: null,
       args: [
-        ...(process.platform === 'win32' ? ['--use-angle=d3d11', '--enable-gpu'] : ['--enable-unsafe-swiftshader']),
+        // NO_GPU=1: a Windows without a graphics card, where the processor draws
+        ...(process.platform === 'win32' && !process.env.NO_GPU
+          ? ['--use-angle=d3d11', '--enable-gpu']
+          : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']),
         '--ignore-gpu-blocklist',
         '--mute-audio',
         '--no-first-run',

@@ -1460,6 +1460,13 @@
         "client/rigid"
       ]
     ],
+    "own-copy.js": [
+      "A copy of the game at home is shut for the rest of the network, and an old Node is told in words.",
+      [
+        "server/where",
+        "server/server"
+      ]
+    ],
     "rows.js": [
       "No two files write the same kind of row on the disk.",
       [

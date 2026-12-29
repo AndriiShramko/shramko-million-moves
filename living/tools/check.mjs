@@ -11,6 +11,7 @@
 //   ... done <check> green|red "what was seen"    for a check that a person or a fresh AI made
 //   ... released world|site       written by the release scripts           share: deals the suite out by its measured times
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { ROOT, checks, covers, forFile, git, inSuite, lines, named, whole } from './checks/list.mjs';
 import * as log from './checks/log.mjs';
@@ -231,6 +232,9 @@ function history() {
 const PACKAGES = ['server', 'tools'].filter((d) => !fs.existsSync(path.join(ROOT, 'living', d, 'node_modules')));
 
 async function main() {
+  // before anything is written down: a red that only an old Node made would hold up the release later
+  const old = createRequire(import.meta.url)('../server/where.js').old();
+  if (old) stop(old);
   const now = log.state();
   if (/^(commit|release|run|rare)$/.test(what) && PACKAGES.length)
     stop(`First, once: ${PACKAGES.map((d) => `npm ci --ignore-scripts --prefix living/${d}`).join('; ')}`);
